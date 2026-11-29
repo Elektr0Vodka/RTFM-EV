@@ -11,6 +11,45 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-11-29 (Filter menu stays inside the chat; fix/chat-filter-menu-overflow)
+
+Reported by Richard. No migration, no new dependency, frontend only.
+
+### Channel chat (`MessageList.tsx`)
+- The **Filter messages** menu no longer runs past the bottom of the chat. When
+  it does not fit, it takes the height that is there and scrolls, so the last
+  options (Hide bots, Bookmarked only) can always be reached.
+
+## Update 2026-11-29 (MCO Advanced: messages, vector pictures and the right sender; fix/chat-filter-menu-overflow)
+
+Reported by Richard. Receive only. No migration, no new setting, no new
+dependency. Adds a 0.9 MB language model file that is read on first use (about
+9 MB of memory once an MCMP message arrives).
+
+### Ingest (`app/message_codec.py`, `app/mcotxt.py`, `app/mcmp.py`, `app/mcoimg_v4.py`, `services/messages.py`)
+- **Compressed text from MCO Advanced is readable**: MCOtxt v1 (`mct:` text and
+  GRP_DATA `0x0120`/`0x31`), MCMP v3 (`mcmp3:` and `0x0120`/`0x20`) and MCMP v2
+  (`mcmp2:` and GRP_DATA `0xFFF1`), in channels, DMs and rooms. A datagram
+  becomes a normal channel message with the time the sender put in it. A reply
+  shows as `@[Name]` in front of the text. Text that does not decode stays as
+  it was. MCMP signatures are read but not checked.
+- **MCOimg v4 vector pictures** (GRP_DATA `0x0120`/`0x14` and `im4:` text) are
+  drawn. The backend renders an SVG (`Message.mcoimg.svg_base64`) that the chat
+  shows through an `<img>`. Text in a picture uses a font of the viewer, so it
+  can look slightly different from the sender's app. `mcoimg.reply_to` names
+  who the picture answers. Output is capped, so a small packet cannot describe
+  an endless drawing.
+- **Sender**: every MCO Advanced datagram takes its sender from the packet, also
+  when the contents cannot be read. The placeholder names the subtype
+  (`sub=0x..`) and the payload is kept in `messages.app_payload`.
+- Not decoded: MCOimg v1/v2 (`0xFFF0`, `im:`) and the meshcore-open image codec
+  (`0xAE1C`). Rows stored before this version stay placeholders.
+
+### Channel chat (`MessageList.tsx`, `BookmarksView.tsx`, `utils/messageImage.ts`)
+- A channel message without a sender shows **Unknown**. It used to show the
+  first 8 characters of the channel key, which on a private channel is part of
+  its secret.
+
 ## Update 2026-11-26 (Wardrive HUD warmer / colder trend; feat/wardrive-hud-signal-trend)
 
 No migration, no new dependency, frontend only. Nothing new goes over the air.

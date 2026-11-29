@@ -1,0 +1,112 @@
+"""Compressed and packaged message bodies, decoded once at ingest.
+
+Text bodies: ``s:`` (SMAZ), ``mct:`` (MCOtxt), ``mcmp3:`` / ``mcmp2:`` (MCMP).
+GRP_DATA datagrams: the MCO Advanced envelope (``data_type 0x0120`` and the
+older ``0xFFF0`` / ``0xFFF1``), see ``docs/CHANNEL_APP_DATA.md`` upstream.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from dataclasses import dataclass
+
+from app import mcmp, mcotxt, smaz
+from app.mcoimg_v3 import APP_DATA_TYPE, parse_app_envelope
+from app.mcotxt import ByteReader, McoTextMessage
+
+logger = logging.getLogger(__name__)
+
+LEGACY_IMAGE_DATA_TYPE = 0xFFF0
+
+
+def _with_reply(message: McoTextMessage) -> str:
+    """The text with its reply anchor as the ``@[Name]`` lead the chat shows."""
+    author = (message.reply_author or "").strip()
+    if not author or message.text.lstrip().startswith(f"@[{author}]"):
+        return message.text
+    return f"@[{author}] {message.text}"
+
+
+def _decode_mco_text(text: str) -> McoTextMessage | None:
+    body = text.lstrip()
+    try:
+        if body.startswith(mcotxt.TEXT_PREFIX):
+            return mcotxt.decode_text(body)
+        if body.startswith((mcmp.TEXT_PREFIX_V3, mcmp.TEXT_PREFIX_V2)):
+            return mcmp.decode_text(body)
+    except ValueError as exc:
+        logger.debug("MCO Advanced text did not decode: %s", exc)
+    return None
+
+
+async def decode_message_body(text: str) -> tuple[str, bool]:
+    """``(text, was_smaz)`` with any compression undone; other text is unchanged.
+
+    MCMP runs in a worker thread: its model is large and a crafted body can take
+    a noticeable fraction of a second to reject.
+    """
+    if text.lstrip().startswith(("mct:", "mcmp2:", "mcmp3:")):
+        message = await asyncio.to_thread(_decode_mco_text, text)
+        if message is not None and message.text:
+            return _with_reply(message), False
+        return text, False
+    return smaz.decode_message_body(text)
+
+
+async def decode_message_text(text: str) -> str:
+    return (await decode_message_body(text))[0]
+
+
+@dataclass(frozen=True)
+class McoDatagram:
+    """An MCO Advanced channel datagram."""
+
+    sender_name: str | None
+    subtype_version: int | None  # None for the two older data types
+    app_payload: bytes | None = None  # subtypeVersion | body, kept with the row
+    text: str | None = None  # set when the datagram is a readable text message
+    timestamp: int | None = None
+
+
+def _parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
+    if data_type in (LEGACY_IMAGE_DATA_TYPE, mcmp.V2_DATA_TYPE):
+        reader = ByteReader(data)
+        try:
+            name = reader.utf8() or None
+            body = reader.take(reader.remaining)
+            text = mcmp.decompress(body) if data_type == mcmp.V2_DATA_TYPE else None
+        except ValueError:
+            return None
+        return McoDatagram(name, None, text=text)
+    if data_type != APP_DATA_TYPE or (envelope := parse_app_envelope(data)) is None:
+        return None
+    name = envelope.sender_name or None
+    message: McoTextMessage | None = None
+    try:
+        if envelope.subtype_version == mcotxt.SUBTYPE_VERSION:
+            message = mcotxt.decode_container(envelope.body)
+        elif envelope.subtype_version == mcmp.SUBTYPE_VERSION:
+            message = mcmp.decode_body(envelope.body)
+    except ValueError as exc:
+        logger.debug("MCO Advanced datagram did not decode: %s", exc)
+    if message is None:
+        return McoDatagram(name, envelope.subtype_version, envelope.app_payload)
+    if envelope.subtype_version == mcotxt.SUBTYPE_VERSION:
+        name = message.sender_name or name  # MCOtxt carries the name inside
+    else:
+        name = name or message.sender_name
+    return McoDatagram(
+        name,
+        envelope.subtype_version,
+        envelope.app_payload,
+        text=_with_reply(message),
+        timestamp=message.timestamp,
+    )
+
+
+async def parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
+    """Read an MCO Advanced datagram; None when it is not one or is malformed."""
+    if data_type not in (APP_DATA_TYPE, LEGACY_IMAGE_DATA_TYPE, mcmp.V2_DATA_TYPE):
+        return None
+    return await asyncio.to_thread(_parse_mco_datagram, data_type, data)

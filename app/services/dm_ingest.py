@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from app.decoder import TXT_TYPE_CLI_COMMAND
 from app.log_redaction import redact_cli_command
+from app.message_codec import decode_message_body
 from app.models import (
     CONTACT_TYPE_REPEATER,
     CONTACT_TYPE_ROOM,
@@ -32,7 +33,6 @@ from app.services.messages import (
     truncate_for_log,
 )
 from app.services.radio_sightings import record_contact_sighting
-from app.smaz import decode_message_body
 
 if TYPE_CHECKING:
     from app.decoder import DecryptedDirectMessage
@@ -192,7 +192,7 @@ async def _store_direct_message(
     elif not outgoing and txt_type != 1:
         # Incoming SMAZ bodies ("s:<base64>") are stored decoded. Our own sends
         # are never SMAZ, so outgoing echoes keep matching the stored row.
-        text, was_smaz = decode_message_body(text)
+        text, was_smaz = await decode_message_body(text)
 
     async def store() -> Message | None:
         if linked_packet_dedup and packet_id is not None:

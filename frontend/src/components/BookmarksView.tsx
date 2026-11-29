@@ -7,6 +7,7 @@ import type { BookmarkEntry, Channel, Contact, Message, MessageImage } from '../
 import { subscribeBookmarkEvents } from '../utils/bookmarkEvents';
 import { saveMessageBookmarkNote, toggleMessageBookmark } from '../utils/bookmarkActions';
 import { formatTime } from '../utils/messageParser';
+import { messageImageSrc } from '../utils/messageImage';
 import { BOOKMARK_NOTE_MAX_LENGTH } from './MessageRowActions';
 import { Button } from './ui/button';
 import { toast } from './ui/sonner';
@@ -309,20 +310,21 @@ export function BookmarksView({
   );
 }
 
-/** An MCOimg picture as a small thumbnail; the raw `im3:` text is never shown. */
+/** An MCOimg picture as a small thumbnail; the raw `im3:`/`im4:` text is never shown. */
 function BookmarkPicture({ image }: { image: MessageImage }) {
   const t = useT();
-  if (!image.ok || !image.png_base64 || !image.width || !image.height) {
+  const src = messageImageSrc(image);
+  if (!src || !image.width || !image.height) {
     return <span className="italic text-muted-foreground">{t('chat_mcoimg_undecodable')}</span>;
   }
   const size = { width: image.width, height: image.height };
   return (
     <img
-      src={`data:image/png;base64,${image.png_base64}`}
+      src={src}
       alt={t('chat_mcoimg_alt', size)}
       data-testid="bookmark-picture"
       className="mt-1 block h-16 w-auto rounded-sm"
-      style={{ imageRendering: 'pixelated' }}
+      style={image.format === 'mcoimg_v4' ? undefined : { imageRendering: 'pixelated' }}
       draggable={false}
     />
   );

@@ -126,15 +126,15 @@ async def test_other_subtype_keeps_generic_placeholder(test_db, captured_broadca
 
     await ChannelRepository.upsert(key=CHANNEL_KEY_HEX, name="#six77", is_hashtag=True)
     _, mock_broadcast = captured_broadcasts
-    blob = _envelope("Bob", b"\x14" + b"\x00" * 10)  # MCOimg v4: not decoded here
+    blob = _envelope("Bob", b"\x15" + b"\x00" * 10)  # an MCOimg revision we do not know
 
     with patch("app.packet_processor.broadcast_event", mock_broadcast):
         await process_raw_packet(_packet(blob), timestamp=1700000000)
 
     (msg,) = await _messages()
-    assert msg.text.startswith("[data] type=0x0120 len=")
+    assert msg.text.startswith("Bob: [data] type=0x0120 sub=0x15 len=")
     assert msg.mcoimg is None
-    assert msg.sender_name is None
+    assert msg.sender_name == "Bob"
 
 
 @pytest.mark.asyncio

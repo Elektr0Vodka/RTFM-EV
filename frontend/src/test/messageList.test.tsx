@@ -112,6 +112,18 @@ describe('MessageList channel sender rendering', () => {
     expect(placeholder).toHaveAttribute('title', expect.stringContaining('0x1234, 5 bytes'));
   });
 
+  it('keeps the filter menu inside the chat pane and lets it scroll', () => {
+    render(<MessageList messages={[createMessage()]} contacts={[]} loading={false} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filter messages' }));
+    const menu = screen.getByTestId('chat-filter-menu');
+    // jsdom has no layout: check the classes that bound the menu to the pane.
+    expect(menu).toHaveClass('min-h-0', 'overflow-y-auto', 'pointer-events-auto');
+    expect(menu).not.toHaveClass('absolute');
+    // The column spans the pane, so it must let clicks through to the messages.
+    expect(menu.parentElement).toHaveClass('inset-y-2', 'flex-col', 'pointer-events-none');
+  });
+
   it('names the project of a known GRP_DATA type', () => {
     render(
       <MessageList
@@ -130,6 +142,87 @@ describe('MessageList channel sender rendering', () => {
     const placeholder = screen.getByTestId('group-data-placeholder');
     expect(placeholder).toHaveTextContent('MCO Advanced data (not supported)');
     expect(placeholder).toHaveAttribute('title', expect.stringContaining('0x0120, 40 bytes'));
+  });
+
+  it('names the subtype of an MCO Advanced datagram it cannot read, and its sender', () => {
+    render(
+      <MessageList
+        messages={[
+          createMessage({
+            text: 'Bob: [data] type=0x0120 sub=0x41 len=40 sha=2cf24dba',
+            sender_name: 'Bob',
+            txt_type: TXT_TYPE_GROUP_DATA,
+            sender_timestamp: null,
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+
+    const placeholder = screen.getByTestId('group-data-placeholder');
+    expect(placeholder).toHaveTextContent('MCO Advanced data (not supported)');
+    expect(placeholder).toHaveAttribute('title', expect.stringContaining('0x0120/0x41, 40 bytes'));
+    expect(screen.getByText('Bob')).toBeInTheDocument();
+  });
+
+  it('never shows the channel key as the sender', () => {
+    const key = 'D67016A5B1DA57F54B3A96EDEA9E8757';
+    render(
+      <MessageList
+        messages={[
+          createMessage({
+            conversation_key: key,
+            text: '[data] type=0x1234 len=5 sha=2cf24dba',
+            sender_name: null,
+            sender_key: null,
+            txt_type: TXT_TYPE_GROUP_DATA,
+            sender_timestamp: null,
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+
+    expect(screen.queryByText('D67016A5')).not.toBeInTheDocument();
+    expect(screen.getByText('Unknown')).toBeInTheDocument();
+  });
+
+  it('draws an MCOimg v4 picture as an SVG image with its reply target', () => {
+    const svg = btoa('<svg xmlns="http://www.w3.org/2000/svg"/>');
+    render(
+      <MessageList
+        messages={[
+          createMessage({
+            text: 'Bob: [image] MCOimg v4 sha=2cf24dba',
+            sender_name: 'Bob',
+            txt_type: TXT_TYPE_GROUP_DATA,
+            sender_timestamp: null,
+            mcoimg: {
+              format: 'mcoimg_v4',
+              source: 'datagram',
+              ok: true,
+              width: 16,
+              height: 8,
+              byte_length: 20,
+              svg_base64: svg,
+              reply_to: 'Alice',
+            },
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+
+    const img = screen.getByTestId('mcoimg-picture');
+    expect(img.tagName).toBe('IMG');
+    expect(img).toHaveAttribute('src', `data:image/svg+xml;base64,${svg}`);
+    expect(img).toHaveAttribute('width', '160');
+    expect(img).toHaveAttribute('title', expect.stringContaining('MCOimg v4'));
+    expect(img).not.toHaveStyle({ imageRendering: 'pixelated' });
+    expect(screen.getByText('@Alice')).toBeInTheDocument();
   });
 
   // 2x2 PNG the backend renders for the upstream "quadtree" MCOimg v3 fixture.
