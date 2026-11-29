@@ -37,6 +37,7 @@ from app.fuota import FUOTA_PAYLOAD_TYPE_NAME, detect_fuota
 from app.keystore import get_private_key, get_public_key, has_private_key
 from app.malformed import is_malformed_channel_message
 from app.meshcoreng import MESHCORENG_PAYLOAD_TYPE_NAME, meshcoreng_kind
+from app.message_codec import decode_message_text
 from app.models import (
     Contact,
     ContactUpsert,
@@ -83,7 +84,6 @@ from app.services.trackers import (
     handle_meshcoreng_location,
     handle_tracker_datagram,
 )
-from app.smaz import decode_message_text
 from app.websocket import broadcast_error, broadcast_event
 
 logger = logging.getLogger(__name__)
@@ -726,7 +726,7 @@ async def _process_group_text(
             "message": decrypted.message,
             # Same rule and same decoded text as the chat flag (services/messages.py).
             "malformed": is_malformed_channel_message(
-                decode_message_text(decrypted.message), decrypted.timestamp, timestamp
+                await decode_message_text(decrypted.message), decrypted.timestamp, timestamp
             ),
         }
 

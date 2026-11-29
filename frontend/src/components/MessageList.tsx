@@ -43,6 +43,7 @@ import {
 } from '../utils/meshcoreOpenPayloads';
 import { parseSarMarker } from '../utils/sarPayloads';
 import { groupDataOwner } from '../utils/groupDataTypes';
+import { messageImageSrc } from '../utils/messageImage';
 import {
   parseTeamPayload,
   teamBeaconIcon,
@@ -550,7 +551,7 @@ export interface HashtagRenderCtx {
 const EMPTY_NAME_SET: Set<string> = new Set();
 
 const GROUP_DATA_IMAGE_RE = /^\[image\] id=([0-9a-f]+) chunks=(\d+)$/;
-const GROUP_DATA_BLOB_RE = /^\[data\] type=0x([0-9A-Fa-f]+) len=(\d+)/;
+const GROUP_DATA_BLOB_RE = /^\[data\] type=0x([0-9A-Fa-f]+)(?: sub=0x([0-9A-Fa-f]+))? len=(\d+)/;
 
 // Placeholder for a GRP_DATA (channel datagram) row. The backend stores only
 // chunk metadata for these (meshcore-open image chunks need a neural codec we
@@ -577,7 +578,10 @@ function renderGroupDataPlaceholder(content: string, t: TFn): ReactNode | null {
       <span
         className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2 py-1 text-muted-foreground italic"
         data-testid="group-data-placeholder"
-        title={t('chat_group_data_detail', { type: blob[1], len: blob[2] })}
+        title={t('chat_group_data_detail', {
+          type: blob[2] ? `${blob[1]}/0x${blob[2]}` : blob[1],
+          len: blob[3],
+        })}
       >
         <FileQuestion className="h-4 w-4 shrink-0" aria-hidden="true" />
         {owner
@@ -593,16 +597,18 @@ function renderGroupDataPlaceholder(content: string, t: TFn): ReactNode | null {
 // 256x256 but usually tiny, so they are scaled up by a whole number.
 const MCOIMG_TARGET_PX = 160;
 
-// MCOimg v3 picture (issue #391). The backend decodes the payload and sends a
-// PNG at native size; a payload that does not decode arrives with ok=false and
-// shows a placeholder instead of the raw bytes.
+// MCOimg picture. The backend decodes the payload and sends a PNG at native
+// size (v3, issue #391) or an SVG (v4, vector); a payload that does not decode
+// arrives with ok=false and shows a placeholder instead of the raw bytes.
 function renderMcoImg(image: MessageImage, t: TFn): ReactNode {
-  if (!image.ok || !image.png_base64 || !image.width || !image.height) {
+  const src = messageImageSrc(image);
+  const version = image.format === 'mcoimg_v4' ? 'v4' : 'v3';
+  if (!src || !image.width || !image.height) {
     return (
       <span
         className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-muted-foreground/40 px-2 py-1 text-muted-foreground italic"
         data-testid="mcoimg-undecodable"
-        title={t('chat_mcoimg_undecodable_detail', { bytes: image.byte_length })}
+        title={t('chat_mcoimg_undecodable_detail', { version, bytes: image.byte_length })}
       >
         <ImageOff className="h-4 w-4 shrink-0" aria-hidden="true" />
         {t('chat_mcoimg_undecodable')}
@@ -611,18 +617,25 @@ function renderMcoImg(image: MessageImage, t: TFn): ReactNode {
   }
   const scale = Math.max(1, Math.floor(MCOIMG_TARGET_PX / Math.max(image.width, image.height)));
   const size = { width: image.width, height: image.height };
-  return (
+  const picture = (
     <img
-      src={`data:image/png;base64,${image.png_base64}`}
+      src={src}
       width={image.width * scale}
       height={image.height * scale}
       alt={t('chat_mcoimg_alt', size)}
-      title={t('chat_mcoimg_detail', { ...size, bytes: image.byte_length })}
+      title={t('chat_mcoimg_detail', { ...size, version, bytes: image.byte_length })}
       data-testid="mcoimg-picture"
       className="block max-w-full h-auto rounded-sm"
-      style={{ imageRendering: 'pixelated' }}
+      style={version === 'v3' ? { imageRendering: 'pixelated' } : undefined}
       draggable={false}
     />
+  );
+  if (!image.reply_to) return picture;
+  return (
+    <span className="flex flex-col items-start gap-1">
+      <span className="text-xs text-muted-foreground">@{image.reply_to}</span>
+      {picture}
+    </span>
   );
 }
 
@@ -2123,8 +2136,12 @@ export function MessageList({
   return (
     <div className="flex-1 overflow-hidden relative">
       {/* Hop-size filter: an overlay so it never affects the scroll container's
-          layout or the virtualizer's scrollMargin. */}
-      <div ref={hopFilterRef} className="absolute right-2 top-2 z-20">
+          layout or the virtualizer's scrollMargin. The column spans the pane so
+          the open menu shrinks and scrolls instead of being clipped by it. */}
+      <div
+        ref={hopFilterRef}
+        className="pointer-events-none absolute inset-y-2 right-2 z-20 flex flex-col items-end"
+      >
         <button
           type="button"
           onClick={() => setHopFilterOpen((v) => !v)}
@@ -2132,7 +2149,7 @@ export function MessageList({
           aria-expanded={hopFilterOpen}
           title={t('chat_hop_filter_button')}
           className={cn(
-            'flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card/90 shadow-xs backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card/90 shadow-xs backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
             hiddenHopWidths.size > 0 ||
               hiddenRadioSfs.size > 0 ||
               hideUnscoped ||
@@ -2149,7 +2166,10 @@ export function MessageList({
           <ListFilter className="h-4 w-4" aria-hidden="true" />
         </button>
         {hopFilterOpen && (
-          <div className="absolute right-0 top-full z-30 mt-1 w-56 rounded-md border border-border bg-popover p-2 shadow-lg">
+          <div
+            data-testid="chat-filter-menu"
+            className="pointer-events-auto mt-1 min-h-0 w-56 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-2 shadow-lg"
+          >
             <div className="mb-1 px-1 text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
               {t('chat_hop_filter_heading')}
             </div>
@@ -2419,7 +2439,9 @@ export function MessageList({
                 channelSenderName ||
                 (isCorruptChannelMessage
                   ? CORRUPT_SENDER_LABEL
-                  : msg.conversation_key?.slice(0, 8) || t('common_unknown'));
+                  : // A channel's conversation_key is its secret, never a sender.
+                    (msg.type !== 'CHAN' && msg.conversation_key?.slice(0, 8)) ||
+                    t('common_unknown'));
 
             const canClickSender =
               !msg.outgoing &&

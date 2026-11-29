@@ -4,7 +4,7 @@ import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any, Literal
 
-from app import mcoimg_v3
+from app import mcoimg_v3, mcoimg_v4
 from app.atak_payloads import envelope_body
 from app.decoder import TXT_TYPE_GROUP_DATA
 from app.malformed import (
@@ -12,6 +12,7 @@ from app.malformed import (
     is_malformed_channel_message,
     malformed_reason,
 )
+from app.message_codec import decode_message_body, parse_mco_datagram
 from app.models import Message, MessagePath, RadioStamp
 from app.name_filter import name_matches, shown_sender
 from app.repository import (
@@ -21,7 +22,6 @@ from app.repository import (
     RawPacketRepository,
 )
 from app.services import send_pacer
-from app.smaz import decode_message_body
 
 if TYPE_CHECKING:
     from app.decoder import DecryptedDirectMessage, DecryptedGroupData
@@ -405,7 +405,7 @@ async def create_message_from_decrypted(
     # Spam Guard reads the text as it was sent: that is what a forwarding
     # rule on the host repeater or an OpenHop node matches on.
     wire_text = message_text
-    message_text, was_smaz = decode_message_body(message_text)
+    message_text, was_smaz = await decode_message_body(message_text)
     text = f"{sender}: {message_text}" if sender else message_text
     channel_key_normalized = channel_key.upper()
     ahead = await clock_ahead_minutes()
@@ -518,10 +518,15 @@ async def create_message_from_decrypted(
     return msg_id
 
 
+# subtypeVersion -> MCOimg version of the pictures we draw.
+_PICTURE_VERSIONS = {mcoimg_v3.SUBTYPE_VERSION: 3, mcoimg_v4.SUBTYPE_VERSION: 4}
+
+
 def format_group_data_placeholder(
     decrypted: "DecryptedGroupData",
     sender_label: str | None,
     app_payload: bytes | None = None,
+    subtype_version: int | None = None,
 ) -> str:
     """Build the stored text for a GRP_DATA placeholder row.
 
@@ -531,19 +536,96 @@ def format_group_data_placeholder(
     up as one placeholder with one path per received chunk. Non-image datagrams
     get a per-blob digest instead so distinct blobs stay distinct rows.
 
-    An MCOimg v3 picture (``app_payload`` set) gets a digest of the whole app
+    An MCOimg picture (``app_payload`` set) gets a digest of the whole app
     payload. Its first body byte is a per-send nonce, so a resend is a new row
-    while repeats of one send collapse onto one row.
+    while repeats of one send collapse onto one row. Any other MCO Advanced
+    datagram names its ``subtypeVersion``.
     """
-    if app_payload is not None:
-        body = f"[image] MCOimg v3 sha={hashlib.sha256(app_payload).hexdigest()[:8]}"
+    if app_payload is not None and app_payload[0] in _PICTURE_VERSIONS:
+        version = _PICTURE_VERSIONS[app_payload[0]]
+        body = f"[image] MCOimg v{version} sha={hashlib.sha256(app_payload).hexdigest()[:8]}"
         return f"{sender_label}: {body}" if sender_label else body
     chunk = decrypted.image_chunk
     if chunk is not None:
         body = f"[image] id={chunk.img_id:02x} chunks={chunk.total}"
         return f"{sender_label}: {body}" if sender_label else body
     digest = hashlib.sha256(decrypted.data).hexdigest()[:8]
-    return f"[data] type=0x{decrypted.data_type:04X} len={len(decrypted.data)} sha={digest}"
+    subtype = f" sub=0x{subtype_version:02X}" if subtype_version is not None else ""
+    body = (
+        f"[data] type=0x{decrypted.data_type:04X}{subtype} len={len(decrypted.data)} sha={digest}"
+    )
+    return f"{sender_label}: {body}" if sender_label else body
+
+
+async def _create_mco_text_message(
+    *,
+    packet_id: int | None,
+    channel_key: str,
+    sender: str | None,
+    message_text: str,
+    timestamp: int | None,
+    received_at: int,
+    path: str | None,
+    path_len: int | None,
+    rssi: int | None,
+    snr: float | None,
+    channel_name: str | None,
+    realtime: bool,
+    broadcast_fn: BroadcastFn,
+    packet_hash: str | None,
+    transport_code: int | None,
+    region: str | None,
+) -> int | None:
+    """Store the text of an MCOtxt or MCMP datagram as a normal channel message."""
+    if packet_id is None:
+        message = await create_fallback_channel_message(
+            conversation_key=channel_key,
+            message_text=message_text,
+            sender_timestamp=timestamp if timestamp is not None else received_at,
+            received_at=received_at,
+            path=path,
+            path_len=path_len,
+            txt_type=0,
+            sender_name=sender,
+            channel_name=channel_name,
+            broadcast_fn=broadcast_fn,
+        )
+        return message.id if message is not None else None
+    if timestamp is None:
+        # MCMP v2 carries no time. A repeat of the packet has the same raw packet
+        # row, so it finds the stored message there instead of by timestamp.
+        linked = await RawPacketRepository.get_linked_message_id(packet_id)
+        existing = await MessageRepository.get_by_id(linked) if linked is not None else None
+        if existing is not None:
+            await reconcile_duplicate_message(
+                existing_msg=existing,
+                packet_id=packet_id,
+                path=path,
+                received_at=received_at,
+                path_len=path_len,
+                rssi=rssi,
+                snr=snr,
+                broadcast_fn=broadcast_fn,
+            )
+            return None
+    return await create_message_from_decrypted(
+        packet_id=packet_id,
+        channel_key=channel_key,
+        sender=sender,
+        message_text=message_text,
+        timestamp=timestamp if timestamp is not None else received_at,
+        received_at=received_at,
+        path=path,
+        path_len=path_len,
+        rssi=rssi,
+        snr=snr,
+        channel_name=channel_name,
+        realtime=realtime,
+        broadcast_fn=broadcast_fn,
+        packet_hash=packet_hash,
+        transport_code=transport_code,
+        region=region,
+    )
 
 
 async def create_group_data_message(
@@ -567,9 +649,11 @@ async def create_group_data_message(
 
     Only chunk metadata is stored (sender prefix, image id, chunk count, or the
     data type, length and a short digest); the blob itself is not persisted and
-    is never decoded. Exception: an MCO Advanced ``0x0120`` envelope carrying
-    MCOimg v3 (``subtypeVersion 0x13``) keeps ``0x13 | body`` in
-    ``messages.app_payload`` and uses the envelope's sender name. Returns ``(message_id, text, sender_label)``;
+    is never decoded. Exception: MCO Advanced datagrams (``app/message_codec.py``).
+    Their sender name comes from the envelope; MCOtxt and MCMP become a normal
+    channel message, and any other ``0x0120`` subtype (MCOimg v3 and v4 pictures,
+    or one we cannot read) keeps ``subtypeVersion | body`` in
+    ``messages.app_payload``. Returns ``(message_id, text, sender_label)``;
     ``message_id`` is None when the row already existed (a further chunk or a
     repeat), in which case the arrival is added as a path on the existing row.
     """
@@ -588,18 +672,39 @@ async def create_group_data_message(
             sender_label = chunk.sender_prefix.upper()
 
     app_payload: bytes | None = None
-    if chunk is None and decrypted.data_type == mcoimg_v3.APP_DATA_TYPE:
-        envelope = mcoimg_v3.parse_app_envelope(decrypted.data)
-        if envelope is not None and envelope.subtype_version == mcoimg_v3.SUBTYPE_VERSION:
-            app_payload = envelope.app_payload
-            sender_label = envelope.sender_name or None
-            if sender_label:
-                candidates = await ContactRepository.get_by_name(sender_label)
-                if len(candidates) == 1:
-                    resolved_sender_key = candidates[0].public_key
+    subtype_version: int | None = None
+    mco = await parse_mco_datagram(decrypted.data_type, decrypted.data) if chunk is None else None
+    if mco is not None:
+        if mco.text:
+            msg_id = await _create_mco_text_message(
+                packet_id=packet_id,
+                channel_key=channel_key_normalized,
+                sender=mco.sender_name,
+                message_text=mco.text,
+                timestamp=mco.timestamp,
+                received_at=received,
+                path=path,
+                path_len=path_len,
+                rssi=rssi,
+                snr=snr,
+                channel_name=channel_name,
+                realtime=realtime,
+                broadcast_fn=broadcast_fn,
+                packet_hash=packet_hash,
+                transport_code=transport_code,
+                region=region,
+            )
+            return msg_id, mco.text, mco.sender_name
+        app_payload = mco.app_payload
+        subtype_version = mco.subtype_version
+        sender_label = mco.sender_name
+        if sender_label:
+            candidates = await ContactRepository.get_by_name(sender_label)
+            if len(candidates) == 1:
+                resolved_sender_key = candidates[0].public_key
 
-    text = format_group_data_placeholder(decrypted, sender_label, app_payload)
-    if app_payload is not None:
+    text = format_group_data_placeholder(decrypted, sender_label, app_payload, subtype_version)
+    if mco is not None:
         sender_name = sender_label
     else:
         sender_name = sender_label if resolved_sender_key else None
@@ -795,7 +900,7 @@ async def create_fallback_channel_message(
         if await handle_tracker_text(envelope, ctx):
             return None
     wire_text = message_text  # what Spam Guard reads, as in create_message_from_decrypted
-    message_text, was_smaz = decode_message_body(message_text)
+    message_text, was_smaz = await decode_message_body(message_text)
     text = f"{sender_name}: {message_text}" if sender_name else message_text
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, sender_timestamp, received_at, ahead)

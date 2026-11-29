@@ -29,10 +29,10 @@ from app.decoder import (
     DecryptedGroupData,
     parse_group_data_image_chunk,
 )
+from app.message_codec import decode_message_text
 from app.radio import radio_manager
 from app.repository import ChannelRepository, MessageRepository
 from app.services.messages import create_fallback_channel_message, create_group_data_message
-from app.smaz import decode_message_text
 from app.websocket import broadcast_event
 
 if TYPE_CHECKING:
@@ -104,7 +104,7 @@ async def store_channel_message(channel_key: str, payload: dict) -> None:
     sender_name, message_text = _split_sender(payload.get("text", ""))
     # A frame names only a slot, and the slot may have changed under us. The raw
     # packet decrypted to the real channel, so its row wins over this copy.
-    decoded = decode_message_text(message_text)
+    decoded = await decode_message_text(message_text)
     stored_text = f"{sender_name}: {decoded}" if sender_name else decoded
     if ts is not None and await MessageRepository.has_recent_copy_in_other_channel(
         stored_text, ts, channel_key, received_at - OTHER_CHANNEL_COPY_WINDOW_SECONDS
