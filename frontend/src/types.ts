@@ -3502,9 +3502,11 @@ export interface HostRepeaterTypeLimits {
   soft: number;
 }
 
+/** A channel name (matched on its key) or a hash byte; the other one is empty. */
 export interface HostRepeaterBlockedChannel {
   hash: string;
   label: string;
+  name: string;
 }
 
 /** DMC filter sender / text rule: secs 0 = block, else throttle; prob = share decided. */

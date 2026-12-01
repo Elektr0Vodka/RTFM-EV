@@ -247,6 +247,28 @@ describe('HostRepeaterSettings', () => {
     expect(saved.advert_min_interval_seconds).toBe(3600);
   });
 
+  it('blocks a channel by name, next to hash entries', async () => {
+    vi.spyOn(api, 'getHostRepeater').mockResolvedValue(
+      state(2, settings({ filter_channels: [{ hash: '42', label: 'old', name: '' }] }))
+    );
+    const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
+    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    const input = await screen.findByLabelText('#channel or Public');
+    const button = screen.getByRole('button', { name: 'Block channel' });
+    await userEvent.type(input, 'bot');
+    expect(button).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, '#bot');
+    await userEvent.click(button);
+    expect(input).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][1].filter_channels).toEqual([
+      { hash: '42', label: 'old', name: '' },
+      { hash: '', label: '', name: '#bot' },
+    ]);
+  });
+
   it('saves the dmc-observer-dev filter options and the neighbour poll', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));

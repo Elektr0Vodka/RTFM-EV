@@ -45,6 +45,7 @@ import type { SettingsModalProps } from './SettingsModal';
 import type { Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
+import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
 
 const SettingsModal = lazy(() =>
@@ -493,7 +494,9 @@ export function AppShell({
           >
             {/* Chat rows are cards under the Atlas layout, bubbles otherwise. */}
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
-              <ConversationPane {...conversationPaneProps} sidebarOpen={sidebarOpen} />
+              <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
+                <ConversationPane {...conversationPaneProps} sidebarOpen={sidebarOpen} />
+              </PageErrorBoundary>
             </MessageLayoutProvider>
           </div>
 
@@ -505,27 +508,31 @@ export function AppShell({
                   'hidden'
               )}
             >
-              <Suspense fallback={<PaneSkeleton label={t('common_loading_search')} />}>
-                <SearchView {...searchProps} />
-              </Suspense>
+              <PageErrorBoundary resetKey="search">
+                <Suspense fallback={<PaneSkeleton label={t('common_loading_search')} />}>
+                  <SearchView {...searchProps} />
+                </Suspense>
+              </PageErrorBoundary>
             </div>
           )}
 
           {showSettings && (
             <div className="flex-1 flex flex-col min-h-0">
               <div className="flex-1 min-h-0 overflow-hidden">
-                <Suspense fallback={<PaneSkeleton label={t('common_loading_settings')} />}>
-                  <SettingsModal
-                    {...settingsProps}
-                    open={showSettings}
-                    pageMode
-                    externalSidebarNav
-                    desktopSection={settingsSection}
-                    onClose={onCloseSettingsView}
-                    onLocalLabelChange={onLocalLabelChange}
-                    onOpenBotLists={openBotLists}
-                  />
-                </Suspense>
+                <PageErrorBoundary resetKey="settings">
+                  <Suspense fallback={<PaneSkeleton label={t('common_loading_settings')} />}>
+                    <SettingsModal
+                      {...settingsProps}
+                      open={showSettings}
+                      pageMode
+                      externalSidebarNav
+                      desktopSection={settingsSection}
+                      onClose={onCloseSettingsView}
+                      onLocalLabelChange={onLocalLabelChange}
+                      onOpenBotLists={openBotLists}
+                    />
+                  </Suspense>
+                </PageErrorBoundary>
               </div>
             </div>
           )}
@@ -539,19 +546,21 @@ export function AppShell({
         )}
       >
         {crackerMounted.current && (
-          <Suspense
-            fallback={
-              <div className="flex items-center justify-center h-full text-muted-foreground">
-                {t('common_loading_channel_finder')}
-              </div>
-            }
-          >
-            <CrackerPanel
-              {...crackerProps}
-              visible={showCracker}
-              onRunningChange={onCrackerRunningChange}
-            />
-          </Suspense>
+          <PageErrorBoundary resetKey="cracker">
+            <Suspense
+              fallback={
+                <div className="flex items-center justify-center h-full text-muted-foreground">
+                  {t('common_loading_channel_finder')}
+                </div>
+              }
+            >
+              <CrackerPanel
+                {...crackerProps}
+                visible={showCracker}
+                onRunningChange={onCrackerRunningChange}
+              />
+            </Suspense>
+          </PageErrorBoundary>
         )}
       </div>
 
