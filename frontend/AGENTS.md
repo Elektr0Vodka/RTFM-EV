@@ -84,6 +84,7 @@ frontend/src/
 │   └── useRememberedServerPassword.ts # Browser-local repeater/room password persistence
 ├── components/
 │   ├── AppShell.tsx            # App-shell layout: status, sidebar, search/settings panes, cracker, modals, security warning
+│   ├── PageErrorBoundary.tsx   # Around each lazy page (AppShell) and the app (main.tsx): message + Reload instead of a blank app
 │   ├── ConversationPane.tsx    # Active conversation surface selection (map/raw/trace/repeater/room/chat/contact-info/empty)
 │   ├── visualizer/
 │   │   ├── useVisualizerData3D.ts   # Packet→graph data pipeline, repeat aggregation, simulation state

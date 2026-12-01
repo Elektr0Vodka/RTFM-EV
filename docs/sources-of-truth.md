@@ -84,7 +84,8 @@ machine this was authored on and may differ elsewhere.
   and `src/helpers/RoutingPolicy.h`, the packet filter from DMC `dmc-observer-dev`
   (`923fc428`, 2026-09-30) `examples/simple_repeater/Filter.{h,cpp}`, `Limiter.h`,
   `AdvertLimiter.h`, `PathBlock.h`, `SenderRules.h`, `MessageAge.h` and
-  `docs/packet_filter_reference.md`; the MQTT `filter` topic from
+  `docs/packet_filter_reference.md`, with the channel block by key (`aad25b32`) and the
+  malformed scan fix (`8dbcbc4f`, 2026-12-01) of `dmc-dev`; the MQTT `filter` topic from
   `src/helpers/MQTTFilterStatsJson.h`, the `config` extras from
   `src/helpers/MQTTMessageBuilder.cpp` `buildConfigMessage`, and the neighbours table,
   poll and `neighbors` topic from `examples/simple_repeater/MyMesh.cpp`

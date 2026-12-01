@@ -633,6 +633,78 @@ def test_dmc_malformed_public_scan():
     assert eng.filter_counters.malformed == {"short": 0, "time": 1, "empty": 1, "utf8": 1}
 
 
+def _colliding_secret(target: int) -> bytes:
+    for i in range(100_000):
+        secret = hashlib.sha256(b"private-%d" % i).digest()[:16]
+        if hashlib.sha256(secret).digest()[0] == target:
+            return secret
+    raise AssertionError("no colliding secret found")
+
+
+def _grp(secret: bytes, timestamp: int, text: bytes) -> bytes:
+    plain = timestamp.to_bytes(4, "little") + b"\x00" + text
+    plain += bytes(-len(plain) % 16)
+    ct = AES.new(secret, AES.MODE_ECB).encrypt(plain)
+    mac = hmac.new(secret + bytes(16), ct, hashlib.sha256).digest()[:2]
+    return bytes([hashlib.sha256(secret).digest()[0]]) + mac + ct
+
+
+def test_dmc_malformed_scan_leaves_a_private_channel_on_publics_hash_byte_alone():
+    """Public's key cannot open it, so there is no content to judge."""
+    eng = engine(filter_enabled=True, filter_malformed=True)
+    payload = _grp(_colliding_secret(0x11), int(time.time()), b"alice: hi")
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", payload)).forward
+    assert eng.filter_counters.malformed == {"short": 0, "time": 0, "empty": 0, "utf8": 0}
+
+
+def test_dmc_channel_block_by_name_checks_the_key():
+    own = hashlib.sha256(b"#bot").digest()[:16]
+    hash_byte = hashlib.sha256(own).digest()[0]
+    eng = engine(filter_enabled=True, filter_channels=[BlockedChannel(name="#bot")])
+    now = int(time.time())
+    other = _grp(_colliding_secret(hash_byte), now, b"alice: hi")
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", other)).forward
+    blocked = _hashtag_grp("#bot", now, b"alice: hi")
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", blocked)).reason == "filter_channel"
+    assert eng.filter_snapshot(time.time())["channels"] == [
+        {"hash": f"{hash_byte:02x}", "name": "#bot", "drops": 1}
+    ]
+
+
+def test_dmc_channel_block_by_name_works_for_public():
+    eng = engine(filter_enabled=True, filter_channels=[BlockedChannel(name="Public")])
+    payload = _public_grp(int(time.time()), b"alice: hi")
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", payload)).reason == "filter_channel"
+
+
+def test_dmc_channel_block_counts_name_and_hash_entries_apart():
+    hash_byte = hashlib.sha256(hashlib.sha256(b"#bot").digest()[:16]).digest()[0]
+    eng = engine(
+        filter_enabled=True,
+        filter_channels=[BlockedChannel(name="#bot"), BlockedChannel(hash=f"{hash_byte:02x}")],
+    )
+    other = _grp(_colliding_secret(hash_byte), int(time.time()), b"alice: hi")
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", other)).reason == "filter_channel"
+    drops = [c["drops"] for c in eng.filter_snapshot(time.time())["channels"]]
+    assert drops == [0, 1]
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {},
+        {"hash": "42", "name": "#bot"},
+        {"name": "bot"},
+        {"name": "#"},
+        {"name": "#two words"},
+        {"name": "#" + "x" * 31},
+    ],
+)
+def test_blocked_channel_needs_one_hash_or_one_valid_name(fields):
+    with pytest.raises(ValueError):
+        BlockedChannel(**fields)
+
+
 def test_dmc_malformed_skips_the_week_window_while_the_clock_is_unset():
     eng = engine(filter_enabled=True, filter_malformed=True)
     unset_clock = 1715731200.0  # 15 May 2024, the fw default boot date

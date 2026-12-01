@@ -84,3 +84,23 @@ def test_get_vapid_claims_honors_configured_subject(monkeypatch):
     """MESHCORE_VAPID_SUBJECT overrides the outgoing subject (required for APNs/iOS)."""
     monkeypatch.setattr("app.config.settings.vapid_subject", "mailto:ops@example.net")
     assert get_vapid_claims() == {"sub": "mailto:ops@example.net"}
+
+
+@pytest.mark.asyncio
+async def test_send_push_lets_the_push_service_hold_the_message():
+    """TTL 0 means: drop it unless the device is connected right now (Edge rejects it)."""
+    captured_kwargs: dict = {}
+
+    def fake_webpush(**kwargs):
+        captured_kwargs.update(kwargs)
+        return SimpleNamespace(status_code=201)
+
+    with patch("app.push.send.webpush", side_effect=fake_webpush):
+        await send_push(
+            subscription_info={"endpoint": "https://push.example.test", "keys": {}},
+            payload='{"message":"hello"}',
+            vapid_private_key="private-key",
+            vapid_claims={"sub": "mailto:test@example.com"},
+        )
+
+    assert captured_kwargs["ttl"] > 0

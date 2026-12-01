@@ -571,6 +571,20 @@ def test_an_observer_read_applied_to_itself_lists_nothing_to_skip() -> None:
     assert _skips(plan) == {}
 
 
+def test_a_channel_blocked_on_its_hash_keeps_its_name() -> None:
+    """DMC marks entries added with ``filter channel add hash`` as ``#test (5c hash)``."""
+    section = fleet_device_cli.read_filter({"filter channel list": "> #bot (a3),#test (5c hash)"})
+    assert section["channels"] == ["#bot", "#test"]
+
+
+def test_a_channel_blocked_on_its_hash_is_not_added_again() -> None:
+    """Adding a listed channel again switches its match mode, so nothing may be sent."""
+    replies, document = _current(observer_replies())
+    replies["filter channel list"] = "#test (a1 hash),Public (11)"
+    plan = _plan(document, replies)
+    assert [s.command for s in plan.steps if "filter channel" in s.command] == []
+
+
 def test_long_hostile_replies_are_parsed_quickly() -> None:
     """Replies come from a device: a long one must not make a parser backtrack for long."""
     import time
