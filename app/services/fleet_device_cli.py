@@ -366,7 +366,7 @@ _FILTER_HASH = re.compile(r"minimal\s+(\d+)\s+bytes", re.IGNORECASE)
 _FILTER_MALFORMED = re.compile(r"scan\s+(on|off)\b", re.IGNORECASE)
 # Anchored at the end of a stripped part, with no leading \s*: a long run of
 # spaces in a reply must not make the search backtrack (CodeQL polynomial-redos).
-_FILTER_CHANNEL_HASH = re.compile(r"\([0-9a-fA-F]{1,2}\)$")
+_FILTER_CHANNEL_HASH = re.compile(r"\([0-9a-fA-F]{1,2}(?: hash)?\)$")
 _FILTER_OK = re.compile(
     r"^>?\s*Filter:\s*(OK|on|off|channel \S+ (added|removed)|malformed scan (on|off))\s*$",
     re.IGNORECASE,
@@ -419,7 +419,12 @@ def _filter_channels(reply: str | None) -> list[str]:
 
 
 def _without_channel_hash(part: str) -> str:
-    """``#test (a1)`` -> ``#test``: the channel hash the firmware adds is dropped."""
+    """``#test (a1)`` -> ``#test``: the channel hash the firmware adds is dropped.
+
+    ``#test (a1 hash)`` marks an entry that matches on the hash byte alone. The file
+    has no place for that mode, so such an entry reads as a blocked channel like any
+    other and is left as it is on the device.
+    """
     text = part.strip()
     match = _FILTER_CHANNEL_HASH.search(text)
     return text[: match.start()].rstrip() if match else text

@@ -183,20 +183,44 @@ class RegionConfig(BaseModel):
 
 
 class BlockedChannel(BaseModel):
-    """One DMC channel blocklist entry, matched on the 1-byte channel hash."""
+    """One DMC channel blocklist entry: a channel name or a channel hash byte.
+
+    A name (``#name`` or ``Public``) blocks that channel only: the packet must also
+    verify with the channel's key. A hash byte blocks every channel that shares it,
+    about 1 in 256.
+    """
 
     model_config = ConfigDict(extra="forbid")
 
-    hash: str = Field(description="Channel hash byte, 2 lowercase hex chars")
+    hash: str = Field(default="", description="Channel hash byte, 2 lowercase hex chars")
     label: str = Field(default="", max_length=64)
+    name: str = Field(default="", description="#name or Public; empty for a hash entry")
 
     @field_validator("hash")
     @classmethod
     def _check_hash(cls, value: str) -> str:
         value = value.strip().lower()
-        if not _HEX_BYTE.match(value):
+        if value and not _HEX_BYTE.match(value):
             raise ValueError("channel hash must be one byte as 2 hex characters")
         return value
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        name = value.strip()
+        if name in ("", "Public"):
+            return name
+        if not name.startswith("#") or len(name) < 2 or any(c.isspace() for c in name):
+            raise ValueError(f"blocked channel '{name}' must be Public or a #name channel")
+        if len(name.encode("utf-8")) > 31:
+            raise ValueError(f"blocked channel '{name}' is longer than 31 bytes")
+        return name
+
+    @model_validator(mode="after")
+    def _check_one_of(self) -> BlockedChannel:
+        if bool(self.hash) == bool(self.name):
+            raise ValueError("a blocked channel needs either a name or a hash byte")
+        return self
 
 
 class FilterRule(BaseModel):

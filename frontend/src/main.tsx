@@ -7,6 +7,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
 import { App } from './App';
+import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { TapTooltipLayer } from './components/TapTooltipLayer';
 import './index.css';
 import './app-layers.css';
@@ -70,13 +71,16 @@ if (!onRadiosPage) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
-      {onRadiosPage ? (
-        <GatewayApp />
-      ) : (
-        <PushSubscriptionProvider>
-          <App />
-        </PushSubscriptionProvider>
-      )}
+      {/* For what loads outside a page (dialogs, popups); pages have their own. */}
+      <PageErrorBoundary resetKey="app">
+        {onRadiosPage ? (
+          <GatewayApp />
+        ) : (
+          <PushSubscriptionProvider>
+            <App />
+          </PushSubscriptionProvider>
+        )}
+      </PageErrorBoundary>
       {/* Tap tooltips for touch screens: on the radios page as well. */}
       <TapTooltipLayer />
     </I18nProvider>

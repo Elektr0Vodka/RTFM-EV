@@ -782,6 +782,15 @@ class ForwardingEngine:
             secret = dmc_channel_secret(name)
             secrets.setdefault(dmc_channel_hash(secret), secret)
         self._watched = secrets
+        # Per entry: hash byte, the key to verify with (None = hash byte alone) and
+        # the counter it reports under.
+        self._blocked_channels: list[tuple[int, bytes | None, str]] = []
+        for entry in s.filter_channels:
+            if entry.name:
+                secret = dmc_channel_secret(entry.name)
+                self._blocked_channels.append((dmc_channel_hash(secret), secret, entry.name))
+            else:
+                self._blocked_channels.append((int(entry.hash, 16), None, entry.hash))
         self._path_prefixes = [bytes.fromhex(p) for p in s.filter_paths]
         live = {("sender", r.pattern) for r in s.filter_sender_rules} | {
             ("text", r.pattern) for r in s.filter_text_rules
@@ -821,8 +830,10 @@ class ForwardingEngine:
             },
             "malformed": dict(c.malformed),
             "channels": [
-                {"hash": e.hash, "name": e.label, "drops": c.channel.get(e.hash, 0)}
-                for e in s.filter_channels
+                {"hash": f"{h:02x}", "name": e.name or e.label, "drops": c.channel.get(key, 0)}
+                for e, (h, _secret, key) in zip(
+                    s.filter_channels, self._blocked_channels, strict=True
+                )
             ],
             "top_sources": [{"hash": f"{h:02x}", "drops": n} for h, n in top],
             "advert": {
@@ -1302,10 +1313,10 @@ class ForwardingEngine:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
         Order follows dmc-observer-dev: hash size, path prefixes, hops, per-origin
-        advert window, group-text checks, rate limiter. Two DMC issues are not copied:
-        a packet a group-text check drops (channel, malformed, age, sender, text) no
-        longer consumes the GRP_TXT rate budget (those checks run before the limiter),
-        and values are range-checked by the settings model instead of wrapping.
+        advert window, group-text checks, rate limiter. A packet a
+        group-text check drops (channel, malformed, age, sender, text) does not consume
+        the GRP_TXT rate budget: those checks run before the limiter, as in DMC 8dbcbc4f.
+        Values are range-checked by the settings model.
         """
         s = self.settings
         c = self.filter_counters
@@ -1364,10 +1375,10 @@ class ForwardingEngine:
         if len(payload) <= 1 + CIPHER_MAC_SIZE:
             c.malformed["short"] += 1
             return "filter_malformed"
-        channel = f"{payload[0]:02x}"
-        if any(entry.hash == channel for entry in s.filter_channels):
-            _bump(c.channel, channel)
-            return "filter_channel"
+        for channel_hash, key, counter in self._blocked_channels:
+            if payload[0] == channel_hash and (key is None or _dmc_decrypt(key, payload)):
+                _bump(c.channel, counter)
+                return "filter_channel"
 
         want_malformed = s.filter_malformed and payload[0] == DMC_PUBLIC_CHANNEL_HASH
         want_rules = bool(s.filter_sender_rules or s.filter_text_rules)
@@ -1379,7 +1390,9 @@ class ForwardingEngine:
             secret if secret is not None else bytes.fromhex(PUBLIC_CHANNEL_KEY), payload
         )
 
-        if want_malformed:
+        # Nothing decrypted: a channel that only shares Public's hash byte, so there
+        # is no content to judge.
+        if want_malformed and data:
             reason = _dmc_message_invalid(data, when)
             if reason is not None:
                 c.malformed[reason] += 1

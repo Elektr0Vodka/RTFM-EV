@@ -11,6 +11,34 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-01 (DMC filter, web push and page loading fixes; fix/fork-check-2026-12-01)
+
+No migration, no new dependency.
+
+### Fleet config (`fleet_device_cli.py`)
+- `filter channel list` of newer DMC firmware marks an entry that matches on the
+  hash byte alone as `#test (5c hash)`. The whole text was read as the channel's
+  name; now the name is read. The config file has no place for the mode, so an
+  entry that is already on the device keeps its mode.
+
+### Host repeater (`host_repeater_engine.py`, `host_repeater_settings.py`, `HostRepeaterSettings.tsx`)
+- With the malformed scan on, a private channel whose hash byte equals Public's
+  (`11`, about 1 in 256 channels) was dropped as malformed. A packet that Public's
+  key cannot open is no longer judged.
+- A channel can be blocked by name (`#name` or `Public`). The packet must then also
+  verify with that channel's key, so other channels on the same hash byte pass.
+  Existing entries keep blocking on the hash byte and are marked "hash only".
+  Settings that hold a name entry cannot be read by an older build.
+
+### Web push (`push/send.py`)
+- Messages are sent with a TTL of 24 hours instead of 0, so the push service can
+  hold them for a device that is offline. Edge's push service rejects a TTL of 0.
+
+### Page loading (`PageErrorBoundary.tsx`)
+- A page that cannot be loaded, for example in a tab left open across an update,
+  shows a message with a Reload button. Before, the whole app went blank. The rest
+  of the app keeps working.
+
 ## Update 2026-11-29 (Filter menu stays inside the chat; fix/chat-filter-menu-overflow)
 
 Reported by Richard. No migration, no new dependency, frontend only.

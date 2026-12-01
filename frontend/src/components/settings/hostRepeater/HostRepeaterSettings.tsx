@@ -166,6 +166,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
   const prefillDone = useRef(false);
   const [newChannelHash, setNewChannelHash] = useState('');
   const [newChannelLabel, setNewChannelLabel] = useState('');
+  const [newChannelName, setNewChannelName] = useState('');
   const [armOpen, setArmOpen] = useState(false);
   const [armAck, setArmAck] = useState(false);
   const [arming, setArming] = useState(false);
@@ -851,9 +852,21 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             <p className="text-sm font-medium">{t('settings_host_repeater_channels_heading')}</p>
             <ul className="space-y-1">
               {draft.filter_channels.map((entry, i) => (
-                <li key={`${entry.hash}-${i}`} className="flex items-center gap-2 text-sm">
-                  <span className="font-mono">{entry.hash}</span>
-                  <span>{entry.label}</span>
+                <li
+                  key={`${entry.name || entry.hash}-${i}`}
+                  className="flex items-center gap-2 text-sm"
+                >
+                  {entry.name ? (
+                    <span>{entry.name}</span>
+                  ) : (
+                    <>
+                      <span className="font-mono">{entry.hash}</span>
+                      <span>{entry.label}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {t('settings_host_repeater_channel_hash_only')}
+                      </span>
+                    </>
+                  )}
                   <button
                     type="button"
                     className="text-xs text-destructive underline"
@@ -866,6 +879,34 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                 </li>
               ))}
             </ul>
+            <p className="text-xs text-muted-foreground">
+              {t('settings_host_repeater_channels_desc')}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                aria-label={t('settings_host_repeater_channel_name_placeholder')}
+                placeholder={t('settings_host_repeater_channel_name_placeholder')}
+                value={newChannelName}
+                onChange={(e) => setNewChannelName(e.target.value)}
+                className="w-52"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                disabled={!/^(Public|#\S+)$/.test(newChannelName.trim())}
+                onClick={() => {
+                  set({
+                    filter_channels: [
+                      ...draft.filter_channels,
+                      { hash: '', label: '', name: newChannelName.trim() },
+                    ],
+                  });
+                  setNewChannelName('');
+                }}
+              >
+                {t('settings_host_repeater_channel_add_name')}
+              </Button>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <Input
                 aria-label={t('settings_host_repeater_channel_hash_placeholder')}
@@ -889,7 +930,11 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                   set({
                     filter_channels: [
                       ...draft.filter_channels,
-                      { hash: newChannelHash.trim().toLowerCase(), label: newChannelLabel.trim() },
+                      {
+                        hash: newChannelHash.trim().toLowerCase(),
+                        label: newChannelLabel.trim(),
+                        name: '',
+                      },
                     ],
                   });
                   setNewChannelHash('');

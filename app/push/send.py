@@ -24,6 +24,10 @@ DEFAULT_TIMEOUT = object()
 DEFAULT_PUSH_CONNECT_TIMEOUT_SECONDS = 3
 IPV4_FALLBACK_CONNECT_TIMEOUT_SECONDS = 10
 DEFAULT_PUSH_READ_TIMEOUT_SECONDS = 10
+# How long the push service may hold a message for a device that is offline.
+# pywebpush sends 0, which drops the message unless the device is connected at
+# that moment, and which Edge's push service rejects.
+DEFAULT_PUSH_TTL_SECONDS = 24 * 3600
 
 
 def _create_ipv4_connection(
@@ -160,6 +164,7 @@ def _send_push_with_session(
         vapid_private_key=vapid_private_key,
         vapid_claims=vapid_claims,
         content_encoding="aes128gcm",
+        ttl=DEFAULT_PUSH_TTL_SECONDS,
         timeout=cast(Any, (connect_timeout_seconds, DEFAULT_PUSH_READ_TIMEOUT_SECONDS)),
         requests_session=session,
     )
