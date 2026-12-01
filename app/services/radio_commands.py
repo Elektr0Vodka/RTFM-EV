@@ -67,6 +67,19 @@ async def _query_client_repeat(mc, firmware_ver_code: int | None) -> bool | None
     return repeat if isinstance(repeat, bool) else None
 
 
+async def refresh_self_info(mc) -> None:
+    """Read the radio's settings again before changing one of the shared ones.
+
+    Advert location, multi ACKs, the three telemetry modes and manual add travel in
+    one frame (CMD_SET_OTHER_PARAMS). meshcore >= 2.3.20 fills in the settings we do
+    not change from the copy it holds, so a change another app made on the same
+    radio would be put back to the old value.
+    """
+    result = await mc.commands.send_appstart()
+    if result is None or result.type == EventType.ERROR:
+        raise RadioCommandRejectedError("Failed to read the radio's current settings")
+
+
 async def apply_radio_config_update(
     mc,
     update,
@@ -85,6 +98,18 @@ async def apply_radio_config_update(
     ``repeat_override`` sends that client-repeat value with the radio params
     instead of the current one (temporary radio settings turn repeat off).
     """
+    if any(
+        value is not None
+        for value in (
+            update.advert_location_source,
+            update.multi_acks_enabled,
+            update.telemetry_mode_base,
+            update.telemetry_mode_loc,
+            update.telemetry_mode_env,
+        )
+    ):
+        await refresh_self_info(mc)
+
     if update.advert_location_source is not None:
         advert_loc_policy = 0 if update.advert_location_source == "off" else 1
         logger.info(

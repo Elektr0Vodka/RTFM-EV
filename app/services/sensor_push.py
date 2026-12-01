@@ -15,8 +15,9 @@ A push reaches us as PUSH_CODE_BINARY_RESPONSE (0x8C): ``push_tag(4)
 timestamp(4) LPP``. meshcore reports the first 4 bytes as ``tag``, so the
 tag we stored is the only link back to the sensor.
 
-meshcore's ``BinaryReqType`` stops at 0x06, so the 0x32 request frame is built
-here with the same layout as ``CommandHandlerBase.send_binary_req``.
+The 0x32 request frame is built here with the same layout as
+``CommandHandlerBase.send_binary_req``: it was written before meshcore had
+``telemetry_subscribe`` (2.3.21).
 """
 
 import asyncio
@@ -26,7 +27,7 @@ import time
 
 from meshcore import EventType
 from meshcore.lpp_json_encoder import my_lpp_types
-from meshcore.parsing import lpp_parse
+from meshcore.parsing import lpp_parse_readings
 
 from app.models import LppSensor
 from app.perf.recorders import loops as perf_loops
@@ -152,9 +153,16 @@ def parse_subscribe_reply(data_hex: str) -> tuple[int, str]:
 
 
 def parse_push(data_hex: str) -> list[dict]:
-    """LPP readings of a push (the first 4 bytes are the sensor's timestamp)."""
+    """LPP readings of a push (the first 4 bytes are the sensor's timestamp).
+
+    A type nobody knows has no known length, so reading stops there; the readings
+    before it are kept.
+    """
     data = bytes.fromhex(data_hex or "")
-    return lpp_parse(data[4:]) if len(data) > 4 else []
+    readings, undecoded = lpp_parse_readings(data[4:])
+    if undecoded:
+        logger.debug("Sensor push: %d bytes not decoded", len(undecoded))
+    return readings
 
 
 async def _send_and_wait(mc, frame: bytes) -> dict | None:

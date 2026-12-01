@@ -326,3 +326,17 @@ async def test_unsubscribe_disables_even_when_the_radio_call_fails(test_db):
     row = await SensorPushRepository.get(KEY)
     assert row is not None
     assert row["enabled"] is False
+
+
+@pytest.mark.parametrize(
+    "tail",
+    [
+        bytes([2, 200, 1, 2]),  # a type nobody knows
+        bytes([2, 103, 1]),  # a temperature cut short
+        bytes([2]),  # ends after the channel
+    ],
+)
+def test_parse_push_keeps_the_readings_before_one_it_cannot_read(tail):
+    lpp = bytes([1, 116, 0x01, 0x9A])  # channel 1, 4.10 V
+    sensors = sp.parse_push((1_800_000_000).to_bytes(4, "little").hex() + (lpp + tail).hex())
+    assert [(s["channel"], s["type"], s["value"]) for s in sensors] == [(1, "voltage", 4.1)]
