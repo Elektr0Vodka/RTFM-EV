@@ -63,6 +63,9 @@ class FakeRadio:
         self.meshcore.self_info = SELF_INFO
         self.meshcore.commands.send = AsyncMock(side_effect=self._send)
         self.meshcore.commands.add_contact = AsyncMock(return_value=MagicMock(type=EventType.OK))
+        self.meshcore.commands.send_appstart = AsyncMock(
+            return_value=MagicMock(type=EventType.SELF_INFO)
+        )
         self.meshcore.commands.set_manual_add_contacts = AsyncMock(
             return_value=MagicMock(type=EventType.OK)
         )
@@ -494,6 +497,37 @@ async def test_manual_add_contacts_is_set_on_the_radio(db):
             client = await connect()
             assert await client.call(b"\x26\x01") == b"\x00"
     radio.meshcore.commands.set_manual_add_contacts.assert_awaited_once_with(True)
+
+
+@pytest.mark.asyncio
+async def test_manual_add_contacts_reads_the_shared_settings_first(db):
+    """The frame holds five more settings, which another app may have changed."""
+    radio = FakeRadio()
+    order: list[str] = []
+    commands = radio.meshcore.commands
+    commands.send_appstart = AsyncMock(
+        side_effect=lambda: order.append("read") or MagicMock(type=EventType.SELF_INFO)
+    )
+    commands.set_manual_add_contacts = AsyncMock(
+        side_effect=lambda value: order.append("write") or MagicMock(type=EventType.OK)
+    )
+    with patch("app.routers.radio.update_radio_config", AsyncMock()):
+        async with running(radio) as (_server, connect):
+            client = await connect()
+            assert await client.call(b"\x26\x01") == b"\x00"
+    assert order == ["read", "write"]
+
+
+@pytest.mark.asyncio
+async def test_manual_add_contacts_is_refused_when_the_settings_cannot_be_read(db):
+    radio = FakeRadio()
+    commands = radio.meshcore.commands
+    commands.send_appstart = AsyncMock(return_value=MagicMock(type=EventType.ERROR))
+    with patch("app.routers.radio.update_radio_config", AsyncMock()):
+        async with running(radio) as (_server, connect):
+            client = await connect()
+            assert await client.call(b"\x26\x01") == frames.err(frames.ERR_CODE_ILLEGAL_ARG)
+    assert commands.set_manual_add_contacts.await_count == 0
 
 
 @pytest.mark.asyncio

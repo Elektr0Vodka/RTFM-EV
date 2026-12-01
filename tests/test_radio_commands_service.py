@@ -2,6 +2,8 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from meshcore import EventType
+from meshcore.commands import CommandHandler
+from meshcore.events import Event
 
 from app.routers.radio import RadioConfigUpdate, RadioSettings
 from app.services.radio_commands import (
@@ -85,7 +87,6 @@ class TestApplyRadioConfigUpdate:
         )
 
         mc.commands.set_advert_loc_policy.assert_awaited_once_with(1)
-        mc.commands.send_appstart.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_updates_multi_acks_enabled(self):
@@ -100,7 +101,6 @@ class TestApplyRadioConfigUpdate:
         )
 
         mc.commands.set_multi_acks.assert_awaited_once_with(1)
-        mc.commands.send_appstart.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_raises_when_radio_rejects_multi_acks(self):
@@ -118,7 +118,8 @@ class TestApplyRadioConfigUpdate:
                 sync_radio_time_fn=AsyncMock(),
             )
 
-        mc.commands.send_appstart.assert_not_awaited()
+        # Read once before the change; not read back after the refusal.
+        mc.commands.send_appstart.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_raises_when_radio_rejects_advert_location_source(self):
@@ -136,7 +137,8 @@ class TestApplyRadioConfigUpdate:
                 sync_radio_time_fn=AsyncMock(),
             )
 
-        mc.commands.send_appstart.assert_not_awaited()
+        # Read once before the change; not read back after the refusal.
+        mc.commands.send_appstart.assert_awaited_once()
 
     @pytest.mark.asyncio
     async def test_rejects_unsupported_path_hash_mode(self):
@@ -431,3 +433,90 @@ class TestImportPrivateKeyAndRefreshKeystore:
             )
 
         assert export_fn.await_count == 2
+
+
+class _SharedRadio:
+    """A radio two apps use: meshcore's own command code against its settings frames."""
+
+    FIELDS = (
+        "manual_add_contacts",
+        "telemetry_mode_base",
+        "telemetry_mode_loc",
+        "telemetry_mode_env",
+        "adv_loc_policy",
+        "multi_acks",
+    )
+
+    def __init__(self, *, appstart_fails: bool = False):
+        self.device = dict.fromkeys(self.FIELDS, 0)
+        self.held = dict(self.device)  # what our connection read at connect time
+        self.appstart_fails = appstart_fails
+        self.written: list[bytes] = []
+        self.commands = CommandHandler()
+        self.commands.set_self_info_getter(lambda: self.held)
+        self.commands.send = self._send  # type: ignore[method-assign]
+
+    async def _send(self, data, expected_events=None, timeout=None):
+        if data[0] == 0x01:  # APP_START
+            if self.appstart_fails:
+                return Event(EventType.ERROR, {"reason": "no_event_received"})
+            self.held = dict(self.device)
+            return Event(EventType.SELF_INFO, self.held)
+        assert data[0] == 0x26  # SET_OTHER_PARAMS
+        self.written.append(bytes(data))
+        self.device = {
+            "manual_add_contacts": data[1],
+            "telemetry_mode_base": data[2] & 3,
+            "telemetry_mode_loc": (data[2] >> 2) & 3,
+            "telemetry_mode_env": (data[2] >> 4) & 3,
+            "adv_loc_policy": data[3],
+            "multi_acks": data[4],
+        }
+        return Event(EventType.OK, {})
+
+
+class TestSharedRadioSettings:
+    """CMD_SET_OTHER_PARAMS writes six settings at once. meshcore fills in the ones we do
+    not change from the copy it read at connect, so that copy has to be read again first."""
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("update", "field", "value"),
+        [
+            ({"advert_location_source": "current"}, "adv_loc_policy", 1),
+            ({"multi_acks_enabled": True}, "multi_acks", 1),
+            ({"telemetry_mode_loc": 1}, "telemetry_mode_loc", 1),
+            ({"telemetry_mode_env": 1}, "telemetry_mode_env", 1),
+        ],
+    )
+    async def test_a_setting_another_app_changed_is_kept(self, update, field, value):
+        radio = _SharedRadio()
+        radio.device["telemetry_mode_base"] = 2  # changed by another app since we connected
+        radio.device["manual_add_contacts"] = 1
+
+        await apply_radio_config_update(
+            radio,
+            RadioConfigUpdate(**update),
+            path_hash_mode_supported=True,
+            set_path_hash_mode=MagicMock(),
+            sync_radio_time_fn=AsyncMock(),
+        )
+
+        assert radio.device["telemetry_mode_base"] == 2
+        assert radio.device["manual_add_contacts"] == 1
+        assert radio.device[field] == value
+
+    @pytest.mark.asyncio
+    async def test_nothing_is_written_when_the_settings_cannot_be_read(self):
+        radio = _SharedRadio(appstart_fails=True)
+
+        with pytest.raises(RadioCommandRejectedError):
+            await apply_radio_config_update(
+                radio,
+                RadioConfigUpdate(multi_acks_enabled=True),
+                path_hash_mode_supported=True,
+                set_path_hash_mode=MagicMock(),
+                sync_radio_time_fn=AsyncMock(),
+            )
+
+        assert radio.written == []

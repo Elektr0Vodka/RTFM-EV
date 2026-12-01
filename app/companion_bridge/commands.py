@@ -348,6 +348,7 @@ async def _set_path_hash_mode(bridge, session, frame: bytes) -> None:
 
 
 async def _set_other_params(bridge, session, frame: bytes) -> None:
+    from app.services.radio_commands import RadioCommandRejectedError, refresh_self_info
     from app.services.radio_runtime import radio_runtime as radio_manager
 
     if len(frame) < 2:
@@ -368,6 +369,11 @@ async def _set_other_params(bridge, session, frame: bytes) -> None:
     info = bridge.self_info() or {}
     if manual != bool(info.get("manual_add_contacts")):
         async with radio_manager.radio_operation("companion_bridge_manual_add") as mc:
+            try:
+                await refresh_self_info(mc)
+            except RadioCommandRejectedError:
+                await _illegal(bridge, session)
+                return
             result = await mc.commands.set_manual_add_contacts(manual)
         if result is None or result.type == EventType.ERROR:
             await _illegal(bridge, session)

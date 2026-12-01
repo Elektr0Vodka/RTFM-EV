@@ -11,6 +11,40 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-01 (dependency updates, chore/dependency-upgrades-2026-12-01)
+
+Every dependency moved to its newest release that the rest of the toolchain
+supports. No migration, no new direct dependency. Tested without a radio;
+`meshcore` 2.3.22 is not tried on hardware.
+
+### Backend (`pyproject.toml`, `uv.lock`)
+- `meshcore` pin 2.3.19 to 2.3.22: releases a dropped Bluetooth link, checks frame
+  lengths before reading, reports an unreadable reply as an error instead of a
+  timeout, keeps message text, PINs and commands out of its log, and writes contact
+  names and positions back unchanged.
+- It no longer reads the radio's settings before changing one that shares a frame
+  with others (advert location, multi ACKs, telemetry modes, manual add), but fills
+  them in from the copy read at connect. `radio_commands.refresh_self_info` reads
+  them first, so a change another app made on the same radio is not undone. When
+  that read fails, nothing is written.
+- Sensor push keeps the readings before one it cannot decode; before, the whole push
+  was lost (`sensor_push.parse_push`).
+- `uv lock --upgrade`, 19 packages: httpx 0.28 to 0.29, uvicorn 0.55, apprise 2.3,
+  pycryptodome 4.7, boto3 1.44.17, certifi 2026.11.20. `uv.lock` written by uv 0.13.11.
+
+### Frontend (`frontend/package.json`, `tests/e2e/package.json`)
+- Vite 8.3 to 8.4 (adds the optional, Windows-only `napi-windows-process-start-time`),
+  maplibre-gl 6.20, deck.gl 9.4.2, lucide-react 1.85, mqtt 5.17, recharts 3.11.3,
+  eslint 10.16, typescript-eslint 8.74, Vitest 5.1.2, Playwright 1.65.2.
+- `cross-spawn` 7.0.6 to 7.1.2 (eslint tooling): fixes GHSA-ghv9-86vm-4v8m, command
+  injection on Windows.
+- **TypeScript stays on 6.0.3.** `typescript-eslint` 8.74.0 still requires `<6.1.0`.
+- `npm audit`: still open are `image-size` and `fflate` through deck.gl and
+  loaders.gl; the only offered fix is a downgrade to deck.gl 9.1.0.
+
+### CI
+- `astral-sh/setup-uv` 10.3.3 to 10.4.1.
+
 ## Update 2026-11-29 (Filter menu stays inside the chat; fix/chat-filter-menu-overflow)
 
 Reported by Richard. No migration, no new dependency, frontend only.
