@@ -32,7 +32,9 @@ from app.services import fleet_vault
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/fleet", tags=["fleet vault"])
 
-FleetSecretKind = Literal["private_key", "admin_password", "guest_password", "wifi", "other"]
+FleetSecretKind = Literal[
+    "private_key", "admin_password", "guest_password", "ro_password", "wifi", "other"
+]
 
 _PASSPHRASE_MIN = 12
 _PASSPHRASE_MAX = 1024

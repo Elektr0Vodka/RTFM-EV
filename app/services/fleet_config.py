@@ -58,6 +58,7 @@ _ANY = object()
 _SECRET_PATHS: tuple[tuple[tuple[Any, ...], str], ...] = (
     (("vars", "prv.key"), "private_key"),
     (("vars", "guest.password"), "guest_password"),
+    (("vars", "ro.password"), "ro_password"),
     (("mqtt", "wifiPassword"), "wifi"),
     (("mqtt", "alertPsk"), "other"),
     (("mqtt", "snmpCommunity"), "other"),

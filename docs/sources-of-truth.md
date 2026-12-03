@@ -1,6 +1,6 @@
 # Sources of Truth
 
-Date: 2026-09-10 (updated 2026-09-22: OpenHop, EU analyzer API endpoints; 2026-09-25: analyzer name resolution, channel naming; 2026-10-15: MeshCore 1.18)
+Date: 2026-09-10 (updated 2026-09-22: OpenHop, EU analyzer API endpoints; 2026-09-25: analyzer name resolution, channel naming; 2026-10-15: MeshCore 1.18; 2026-12-03: MeshCore 1.19)
 
 Canonical upstreams for the firmware and tooling RTFM-EV interoperates with. When
 a plan or feature depends on a wire format, CLI verb, MQTT payload shape, or URL
@@ -29,6 +29,19 @@ machine this was authored on and may differ elsewhere.
   transport code 0 is the wildcard region (`RegionMap::findMatch`). meshcore_py 2.3.22 has
   `run_cli_command` and the sensor requests 0x08 / 0x09 (`telemetry_subscribe`); we
   still build those frames ourselves in `app/services/sensor_push.py`.
+- 1.19 (2026-12-03, release notes https://blog.meshcore.io/2026/12/03/release-1-19-0,
+  compared as `companion-v1.18.0...companion-v1.19.0`): no companion frame change
+  (`FIRMWARE_VER_CODE` unchanged, no new `CMD_*`). Repeaters answer `REQ_TYPE_SUBSCRIBE`
+  0x08 / 0x09 like sensors (`examples/simple_repeater/MyMesh.cpp`: role read-only or
+  admin, grant capped at 3600 s, no GPS case). Sensors take an `LPP_GPS` threshold as a
+  movement distance (`SensorMesh::telemHasChanged`: 4-byte `LPP_DISTANCE` in an
+  11-byte entry; refused for shared logins). `ro.password` read-only login on repeaters
+  and sensors (`src/helpers/CommonCLI.cpp`, shared logins kept in RAM only,
+  `src/helpers/ClientACL.cpp`). GPS CLI moved to `src/helpers/CommonGpsPrefs.cpp`;
+  `get/set advert.loc` next to `gps advert`. GroupData types 0150 Road Events, 0160
+  Knit, 0170 MeshTrax (`docs/number_allocations.md`). Scope 0 is unscoped for
+  `flood.max.unscoped` and the wildcard deny flag (`RoutingPolicy.h`, `RegionMap.cpp`),
+  which the host repeater engine already did.
 
 ### DMC-MeshCore (two flavours - this distinction matters for the Repeater Manager)
 - Repo: https://github.com/Dutch-MeshCore/MeshCore (upstream: `meshcore-dev/MeshCore`).

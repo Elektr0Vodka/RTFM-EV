@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from meshcore import EventType
 
-from app.models import CONTACT_TYPE_SENSOR, ContactUpsert
+from app.models import CONTACT_TYPE_REPEATER, CONTACT_TYPE_SENSOR, ContactUpsert
 from app.repository import ContactRepository
 from app.repository.sensor_push import SensorPushRepository
 from app.services import sensor_push as sp
@@ -51,7 +51,45 @@ def test_threshold_below_resolution_rejected():
 
 def test_unsupported_type_rejected():
     with pytest.raises(sp.ThresholdError):
-        sp.encode_thresholds([{"channel": 1, "type_name": "gps", "min_delta": 1}])
+        sp.encode_thresholds([{"channel": 1, "type_name": "accelerometer", "min_delta": 1}])
+
+
+def test_movement_threshold_layout():
+    # SensorMesh::telemHasChanged (1.19): LPP_GPS entry, distance as LPP_DISTANCE
+    # (4 bytes, x1000, big endian), padded to 2 + getDataSize(LPP_GPS) = 11 bytes.
+    data = sp.encode_thresholds([{"channel": 1, "type_name": "gps", "min_delta": 50}])
+    assert data == bytes([1, 136]) + (50_000).to_bytes(4, "big") + bytes(5)
+    assert sp.threshold_size("gps") == 11
+
+
+def test_movement_plus_one_small_threshold_fits():
+    # 11 + 3 = 14 bytes: the firmware keeps exactly 14.
+    data = sp.encode_thresholds(
+        [
+            {"channel": 1, "type_name": "gps", "min_delta": 25},
+            {"channel": 2, "type_name": "presence", "min_delta": 1},
+        ]
+    )
+    assert len(data) == 14
+
+
+def test_movement_distance_range():
+    for bad in (0.5, 1_000_001):
+        with pytest.raises(sp.ThresholdError):
+            sp.encode_thresholds([{"channel": 1, "type_name": "gps", "min_delta": bad}])
+
+
+def test_repeater_has_no_movement_thresholds():
+    # simple_repeater (1.19) copied the 1.18 sensor code, without the GPS case.
+    assert "gps" not in sp.threshold_type_codes(CONTACT_TYPE_REPEATER)
+    assert "temperature" in sp.threshold_type_codes(CONTACT_TYPE_REPEATER)
+    with pytest.raises(sp.ThresholdError):
+        sp.encode_thresholds(
+            [{"channel": 1, "type_name": "gps", "min_delta": 50}], CONTACT_TYPE_REPEATER
+        )
+    assert sp.encode_thresholds(
+        [{"channel": 1, "type_name": "voltage", "min_delta": 0.1}], CONTACT_TYPE_REPEATER
+    ) == bytes([1, 116, 0, 10])
 
 
 def test_subscribe_body_and_frame():

@@ -16,6 +16,9 @@
 //
 // - src/helpers/CommonCLI.cpp at repeater-v1.18.0: `power` and `gps diag` are new;
 //   `room.post` (room server) and `extra.sf` (LR2021) are not on the docs page.
+// - docs/cli_commands.md and src/helpers/CommonGpsPrefs.cpp at repeater-v1.19.0:
+//   `ro.password`, `advert.loc` and the reworked `gps` commands are marked (1.19+).
+//   `gps advert` still works on 1.19 but the docs prefer `get/set advert.loc`.
 //
 // The DMC firmware block (description ends in "(DMC)" or "(DMC observer)") is
 // from Dutch-MeshCore/MeshCore at 0a96eae3; see the comment above that block.
@@ -173,6 +176,21 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'System',
     syntax: 'set guest.password <password>',
     description: 'Set guest password',
+  },
+  {
+    category: 'System',
+    syntax: 'get ro.password',
+    description: 'View read-only login password (1.19+)',
+  },
+  {
+    category: 'System',
+    syntax: 'set ro.password <password>',
+    description: 'Set read-only login password; must differ from admin and guest (1.19+)',
+  },
+  {
+    category: 'System',
+    syntax: 'set ro.password',
+    description: 'Clear the read-only password, no read-only logins (1.19+)',
   },
   { category: 'System', syntax: 'get owner.info', description: 'View owner information' },
   { category: 'System', syntax: 'set owner.info <text>', description: 'Set owner information' },
@@ -365,8 +383,83 @@ export const CLI_COMMANDS: CliCommand[] = [
   { category: 'GPS', syntax: 'gps sync', description: 'Synchronize clock using GPS time' },
   { category: 'GPS', syntax: 'gps diag', description: 'GPS diagnostics (1.18+)' },
   { category: 'GPS', syntax: 'gps setloc', description: 'Set location from GPS coordinates' },
-  { category: 'GPS', syntax: 'gps advert', description: 'View GPS advert policy' },
-  { category: 'GPS', syntax: 'gps advert <policy>', description: 'Set GPS advert policy' },
+  {
+    category: 'GPS',
+    syntax: 'gps advert',
+    description: 'View GPS advert policy (old form of get advert.loc)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps advert <policy>',
+    description: 'Set GPS advert policy (old form of set advert.loc)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'get advert.loc',
+    description: 'Location in adverts: none, share or prefs (1.19+)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'set advert.loc <none|share|prefs>',
+    description: 'Set the location sent in adverts (1.19+)',
+  },
+  { category: 'GPS', syntax: 'gps fix', description: 'Last GPS fix and its age (1.19+)' },
+  {
+    category: 'GPS',
+    syntax: 'gps once [-s]',
+    description: 'Acquire one fix now; -s also syncs the clock (1.19+)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps period',
+    description: 'Periodic acquisition interval, 0 = continuous (1.19+)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps period <value>',
+    description: 'Set the acquisition interval, e.g. 600, 10m, 1h (1.19+)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps firstfix',
+    description: 'First fix timeout after boot, 0 = no limit (1.19+)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps firstfix <value>',
+    description: 'Set the first fix timeout, at most a day (1.19+)',
+  },
+  { category: 'GPS', syntax: 'gps fix_stats', description: 'GPS fix statistics (1.19+)' },
+  {
+    category: 'GPS',
+    syntax: 'gps guard',
+    description: 'GPS position and time guard status (1.19+, GPS_GUARD builds)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps guard <on|off>',
+    description: 'Turn the GPS guard on or off (1.19+, GPS_GUARD builds)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps guard accept',
+    description: 'Accept the GPS time during a clock alert (1.19+, GPS_GUARD builds)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps fence',
+    description: 'Guard fence radius in metres, 0 = off (1.19+, GPS_GUARD builds)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps fence <metres>',
+    description: 'Set the guard fence radius (1.19+, GPS_GUARD builds)',
+  },
+  {
+    category: 'GPS',
+    syntax: 'gps ref',
+    description: 'Guard reference position (1.19+, GPS_GUARD builds)',
+  },
 
   { category: 'Sensors', syntax: 'sensor list [start]', description: 'Display available sensors' },
   { category: 'Sensors', syntax: 'sensor get <key>', description: 'View sensor value' },
@@ -1226,6 +1319,9 @@ export const CLI_COMMANDS: CliCommand[] = [
 // also reachable from another companion that has Remote CLI permission.
 // wifi.* only exist on WiFi-capable builds; boards may add their own commands
 // (MainBoard::handleCommand), such as radio.fem.rxgain.
+// Marked (1.19+): from companion-v1.19.0 MyMesh::handleCommand and
+// docs/companion_cli.md. ui.* only exist on builds with a display, buzzer on
+// builds with PIN_BUZZER, gps on builds with a GPS.
 export const COMPANION_CLI_COMMANDS: CliCommand[] = [
   { category: 'Operational', syntax: 'reboot', description: 'Restart the radio' },
   { category: 'Operational', syntax: 'poweroff', description: 'Turn off the radio' },
@@ -1235,11 +1331,74 @@ export const COMPANION_CLI_COMMANDS: CliCommand[] = [
   { category: 'Identity', syntax: 'get name', description: 'Node name' },
   { category: 'Identity', syntax: 'set name <name>', description: 'Set the node name' },
   { category: 'Identity', syntax: 'set pin <pin>', description: 'Set the BLE pairing PIN' },
+  { category: 'Identity', syntax: 'get ble.name', description: 'Bluetooth name (1.19+)' },
+  {
+    category: 'Identity',
+    syntax: 'set ble.name <name>',
+    description: 'Set a custom Bluetooth name, reboot to apply (1.19+)',
+  },
+  {
+    category: 'Identity',
+    syntax: 'set ble.name',
+    description: 'Reset the Bluetooth name to the default (1.19+)',
+  },
   { category: 'Time', syntax: 'get tz.offset', description: 'Time zone offset in hours' },
   {
     category: 'Time',
     syntax: 'set tz.offset <hours>',
-    description: 'Set the time zone offset (-12 to +14)',
+    description: 'Set the time zone offset (-12 to +14; quarter hours from 1.19)',
+  },
+  {
+    category: 'Power',
+    syntax: 'get adc.multiplier',
+    description: 'Battery ADC multiplier (1.19+)',
+  },
+  {
+    category: 'Power',
+    syntax: 'set adc.multiplier <0-10>',
+    description: 'Set the battery ADC multiplier, 0 = board default (1.19+)',
+  },
+  { category: 'Buzzer', syntax: 'get buzzer', description: 'Buzzer on or off (1.19+)' },
+  {
+    category: 'Buzzer',
+    syntax: 'set buzzer <on|off>',
+    description: 'Turn the buzzer on or off (1.19+)',
+  },
+  { category: 'GPS', syntax: 'gps', description: 'View GPS state (1.19+)' },
+  { category: 'GPS', syntax: 'gps <on|off>', description: 'Enable or disable GPS (1.19+)' },
+  { category: 'GPS', syntax: 'gps fix', description: 'Last GPS fix and its age (1.19+)' },
+  { category: 'GPS', syntax: 'gps once [-s]', description: 'Acquire one fix now (1.19+)' },
+  {
+    category: 'GPS',
+    syntax: 'gps period <value>',
+    description: 'Set the acquisition interval (1.19+)',
+  },
+  { category: 'GPS', syntax: 'gps sync', description: 'Synchronize clock using GPS time (1.19+)' },
+  {
+    category: 'Display',
+    syntax: 'get ui.show_clock',
+    description: 'Clock on the home screen (1.19+)',
+  },
+  { category: 'Display', syntax: 'set ui.show_clock <0|1>', description: 'Show the clock (1.19+)' },
+  {
+    category: 'Display',
+    syntax: 'set ui.auto_off_delay <secs>',
+    description: 'Screen auto-off delay (1.19+)',
+  },
+  {
+    category: 'Display',
+    syntax: 'set ui.backlight_delay <secs>',
+    description: 'Backlight delay; -1 always on, below -1 disabled (1.19+)',
+  },
+  {
+    category: 'Display',
+    syntax: 'set ui.auto_off_keep_msgs <0|1>',
+    description: 'Keep the screen on while messages are unread (1.19+)',
+  },
+  {
+    category: 'Display',
+    syntax: 'set ui.gps_action <toggle|once>',
+    description: 'What Enter on the GPS screen does (1.19+)',
   },
   { category: 'Radio', syntax: 'get radio', description: 'freq,bw,sf,cr' },
   {

@@ -204,6 +204,7 @@ VAR_KEYS: tuple[tuple[str, str], ...] = (
     ("flood.advert.interval", "number"),
     ("advert.interval", "number"),
     ("guest.password", "text"),
+    ("ro.password", "text"),
     ("lat", "number"),
     ("lon", "number"),
     ("int.thresh", "number"),
@@ -224,11 +225,12 @@ VAR_MIN_VERSION: dict[str, tuple[int, int, int]] = {
     "owner.info": (1, 12, 0),
     "path.hash.mode": (1, 14, 0),
     "loop.detect": (1, 14, 0),
+    "ro.password": (1, 19, 0),
 }
 _DELAY_KEYS = ("rxdelay", "txdelay", "direct.txdelay")
 _POSITION_KEYS = ("lat", "lon")
 PRIVATE_KEY = "prv.key"
-_SECRET_VARS = ("guest.password", PRIVATE_KEY)
+_SECRET_VARS = ("guest.password", "ro.password", PRIVATE_KEY)
 _REBOOT_VARS = ("radio", PRIVATE_KEY)
 
 

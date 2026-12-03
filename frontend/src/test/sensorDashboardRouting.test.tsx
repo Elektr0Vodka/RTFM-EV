@@ -74,6 +74,7 @@ vi.mock('../api', () => ({
       thresholds: [],
       threshold_bytes: 0,
       max_threshold_bytes: 14,
+      movement_supported: false,
       supported_types: {},
       granted_until: null,
       scope_name: null,

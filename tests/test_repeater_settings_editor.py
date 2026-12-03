@@ -132,6 +132,7 @@ class TestAllowList:
             "lon",
             "owner.info",
             "guest.password",
+            "ro.password",
             "radio",
             "tx",
             "dutycycle",

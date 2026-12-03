@@ -431,7 +431,11 @@ def plan_webconfig(
     for key in want["vars"]:
         path = ("vars", key)
         if key not in _LAN_VARS:
-            planner.skip(path, "not_over_webconfig", secret=key in ("prv.key", "guest.password"))
+            planner.skip(
+                path,
+                "not_over_webconfig",
+                secret=key in ("prv.key", "guest.password", "ro.password"),
+            )
     for key in _LAN_VARS:
         if key not in want["vars"]:
             continue

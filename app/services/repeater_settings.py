@@ -27,6 +27,9 @@ Firmware facts relied on here (CommonCLI.cpp, same commit):
 - ``name`` rejects ``[ ] \\ : , ? *`` and is stored in ``char[32]``;
   ``guest.password`` in ``char[16]``; ``owner.info`` in ``char[120]`` with ``|``
   translated to newline (and back on ``get``).
+- ``ro.password`` (firmware 1.19, ``char[16]``) gives a read-only login on
+  repeaters and sensors. The firmware refuses a value equal to the admin or
+  guest password with ``Error, must differ ...``, which classifies as rejected.
 
 Observer-only keys (``observer=True``) are not in the stock CLI. They come from
 the observer firmware's ``src/helpers/CommonCLI_Observer.cpp``
@@ -259,6 +262,9 @@ SETTINGS: dict[str, SettingSpec] = {
     "lon": SettingSpec("lon", _decimal_in("-180", "180", max_decimals=6), _numeric(1e-6)),
     "owner.info": SettingSpec("owner.info", _text(max_bytes=119, newline_to_pipe=True), _exact),
     "guest.password": SettingSpec("guest.password", _text(max_bytes=15), _exact, secret=True),
+    # Firmware 1.19+: read-only login password. Older firmware answers the get
+    # with "??: ro.password", which reads back as unknown.
+    "ro.password": SettingSpec("ro.password", _text(max_bytes=15), _exact, secret=True),
     # Radio (applies after reboot; strong confirm)
     "radio": SettingSpec(
         "radio", _normalize_radio, _radio_matches, reboot_required=True, strong_confirm=True

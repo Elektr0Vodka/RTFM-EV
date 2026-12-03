@@ -125,6 +125,7 @@ class TestRedactCliCommand:
         [
             ("password hunter2", "password ***"),
             ("set guest.password letmein", "set guest.password ***"),
+            ("set ro.password readme", "set ro.password ***"),
             ("set prv.key " + "ab" * 64, "set prv.key ***"),
             ("  password hunter2", "  password ***"),
             ("1F|password hunter2", "1F|password ***"),
@@ -142,6 +143,8 @@ class TestRedactCliCommand:
             "password hunter2",
             "set guest.password x",
             "get guest.password",
+            "set ro.password x",
+            "get ro.password",
             "set prv.key abc",
             "get prv.key",
             "0A|get guest.password",

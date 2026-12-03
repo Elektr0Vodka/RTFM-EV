@@ -25,6 +25,7 @@ const state = (over: Partial<SensorPushState> = {}): SensorPushState => ({
   thresholds: [],
   threshold_bytes: 0,
   max_threshold_bytes: 14,
+  movement_supported: false,
   supported_types: { temperature: 4, voltage: 4 },
   granted_until: null,
   scope_name: null,
@@ -51,6 +52,27 @@ describe('SensorPushPane', () => {
     for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
     expect(screen.getByText('16 of 14 bytes')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save thresholds' })).toBeDisabled();
+  });
+
+  it('asks for a distance in metres for a movement channel (sensor 1.19)', async () => {
+    vi.mocked(api.getSensorPush).mockResolvedValue(
+      state({ movement_supported: true, supported_types: { temperature: 4, gps: 11 } })
+    );
+    render(<SensorPushPane publicKey={KEY} channels={[{ channel: 1, type_name: 'gps' }]} />);
+    await waitFor(() => expect(screen.getByText(/Movement: push when/)).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('checkbox'));
+    expect(screen.getByLabelText(/Min distance \(m\)/)).toBeInTheDocument();
+    expect(screen.getByText('11 of 14 bytes')).toBeInTheDocument();
+  });
+
+  it('shows the repeater wording on a repeater', async () => {
+    vi.mocked(api.getSensorPush).mockResolvedValue(state({ last_error: 'no_reply' }));
+    render(<SensorPushPane publicKey={KEY} channels={[]} nodeKind="repeater" />);
+    await waitFor(() =>
+      expect(screen.getByText(/Needs repeater firmware 1.19 or newer/)).toBeInTheDocument()
+    );
+    expect(screen.getByText(/Read the repeater's LPP telemetry first/)).toBeInTheDocument();
+    expect(screen.getByText(/firmware older than 1.19 does not answer/)).toBeInTheDocument();
   });
 
   it('marks types the sensor cannot push', async () => {

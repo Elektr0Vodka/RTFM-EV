@@ -6,6 +6,7 @@ import pytest
 from fastapi import HTTPException
 
 from app.models import (
+    CONTACT_TYPE_REPEATER,
     CONTACT_TYPE_SENSOR,
     Contact,
     SensorPushConfigRequest,
@@ -30,7 +31,34 @@ async def test_get_defaults_when_never_configured(test_db):
     assert state.thresholds == []
     assert state.max_threshold_bytes == 14
     assert state.supported_types["temperature"] == 4
-    assert "gps" not in state.supported_types
+    # Sensor 1.19 movement threshold: 11 bytes on the sensor.
+    assert state.supported_types["gps"] == 11
+    assert state.movement_supported is True
+
+
+@pytest.mark.asyncio
+async def test_repeater_allowed_without_movement(test_db):
+    # MeshCore 1.19 repeaters answer REQ_TYPE_SUBSCRIBE too (no GPS case).
+    repeater = Contact(public_key=KEY, type=CONTACT_TYPE_REPEATER)
+    with patch("app.routers.sensor_push._resolve_contact_or_404", AsyncMock(return_value=repeater)):
+        state = await get_sensor_push(KEY)
+        assert "gps" not in state.supported_types
+        assert state.movement_supported is False
+        with pytest.raises(HTTPException) as exc:
+            await put_sensor_push(
+                KEY,
+                SensorPushConfigRequest(
+                    thresholds=[SensorPushThreshold(channel=1, type_name="gps", min_delta=50)]
+                ),
+            )
+        assert exc.value.status_code == 422
+        saved = await put_sensor_push(
+            KEY,
+            SensorPushConfigRequest(
+                thresholds=[SensorPushThreshold(channel=1, type_name="voltage", min_delta=0.1)]
+            ),
+        )
+    assert [t.type_name for t in saved.thresholds] == ["voltage"]
 
 
 @pytest.mark.asyncio
@@ -92,7 +120,7 @@ async def test_unsubscribe_route(test_db):
 
 
 @pytest.mark.asyncio
-async def test_non_sensor_rejected(test_db):
+async def test_chat_contact_rejected(test_db):
     chat = Contact(public_key=KEY, type=1)
     with patch("app.routers.sensor_push._resolve_contact_or_404", AsyncMock(return_value=chat)):
         with pytest.raises(HTTPException) as exc:

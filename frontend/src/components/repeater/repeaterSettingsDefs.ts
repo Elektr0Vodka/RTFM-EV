@@ -100,6 +100,14 @@ export const SETTING_DEFS: SettingDef[] = [
     maxBytes: 15,
   },
   {
+    // Firmware 1.19+; older firmware answers the read with an error (shown empty).
+    key: 'ro.password',
+    group: 'identity',
+    labelKey: 'repeater_settings_ro_password',
+    kind: 'text',
+    maxBytes: 15,
+  },
+  {
     key: 'radio',
     group: 'radio',
     labelKey: 'repeater_settings_radio',
