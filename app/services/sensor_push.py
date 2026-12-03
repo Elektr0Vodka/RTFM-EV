@@ -1,4 +1,19 @@
-"""Sensor telemetry push (MeshCore 1.18, ``examples/simple_sensor/SensorMesh.cpp``).
+"""Telemetry push (MeshCore 1.18 sensors, 1.19 repeaters).
+
+Sensors have it since 1.18 (``examples/simple_sensor/SensorMesh.cpp``);
+repeaters since 1.19 (``examples/simple_repeater/MyMesh.cpp``, a copy of the
+sensor code without the GPS case). A repeater only takes a subscription from a
+read-only or admin login (``PERM_ACL_READ_ONLY`` or higher), caps the grant at
+3600 s (``TELEM_SUBSCRIBE_MAX_SECS``) and checks its readings every 60 s. A
+1.18 repeater does not answer the request.
+
+Sensor movement (1.19, ``SensorMesh::telemHasChanged``): a threshold of type
+``LPP_GPS`` (136) holds a distance, not a position: the first 4 bytes are an
+``LPP_DISTANCE`` value (metres x1000, unsigned, big endian). The firmware still
+steps over the entry with ``2 + getDataSize(LPP_GPS)`` = 11 bytes and copies
+9 bytes of position into ``prev_telem`` at the same offset, so the entry is sent
+padded to 11 bytes. The sensor refuses movement for a shared (read-only or
+guest) login, and a 1.18 sensor misreads the entry, so it is sensors only.
 
 Subscribe (REQ_TYPE_SUBSCRIBE 0x08): ``push_tag(4) timeout_secs u16 reserved u8
 min_deltas_len u8 min_deltas[]``. ``min_deltas`` is LPP: ``channel, type,
@@ -29,7 +44,7 @@ from meshcore import EventType
 from meshcore.lpp_json_encoder import my_lpp_types
 from meshcore.parsing import lpp_parse_readings
 
-from app.models import LppSensor
+from app.models import CONTACT_TYPE_SENSOR, LppSensor
 from app.perf.recorders import loops as perf_loops
 from app.repository import ContactRepository
 from app.repository.sensor_push import SensorPushRepository
@@ -75,6 +90,13 @@ _LPP_SCALAR: dict[int, tuple[int, int, bool]] = {
     142: (1, 1, False),  # switch
 }
 
+LPP_GPS = 136
+# 2 (channel, type) + 9 (LPPData::getDataSize(LPP_GPS)); the first 4 data bytes
+# are the distance in mm, the other 5 are padding.
+GPS_THRESHOLD_SIZE = 11
+GPS_MIN_METRES = 1
+GPS_MAX_METRES = 1_000_000
+
 
 def _now() -> int:
     return int(time.time())
@@ -84,24 +106,46 @@ class ThresholdError(ValueError):
     """A threshold list the sensor cannot take."""
 
 
-def threshold_type_codes() -> dict[str, int]:
+def supports_movement(contact_type: int) -> bool:
+    """Movement thresholds (LPP_GPS) exist on sensors only."""
+    return contact_type == CONTACT_TYPE_SENSOR
+
+
+def threshold_type_codes(contact_type: int = CONTACT_TYPE_SENSOR) -> dict[str, int]:
     """Supported threshold types, meshcore type name to LPP code."""
-    return {my_lpp_types[code][0]: code for code in _LPP_SCALAR if code in my_lpp_types}
+    codes = {my_lpp_types[code][0]: code for code in _LPP_SCALAR if code in my_lpp_types}
+    if supports_movement(contact_type) and LPP_GPS in my_lpp_types:
+        codes[my_lpp_types[LPP_GPS][0]] = LPP_GPS
+    return codes
 
 
-def threshold_size(type_name: str) -> int:
-    """Bytes one threshold of this type takes on the sensor (channel + type + value)."""
-    code = threshold_type_codes().get(type_name)
+def threshold_size(type_name: str, contact_type: int = CONTACT_TYPE_SENSOR) -> int:
+    """Bytes one threshold of this type takes on the node (channel + type + value)."""
+    code = threshold_type_codes(contact_type).get(type_name)
     if code is None:
         raise ThresholdError(f"Unsupported sensor type for push: {type_name}")
+    if code == LPP_GPS:
+        return GPS_THRESHOLD_SIZE
     return 2 + _LPP_SCALAR[code][0]
 
 
-def encode_thresholds(thresholds: list[dict]) -> bytes:
-    """Encode {channel, type_name, min_delta} entries as the sensor's min_deltas."""
+def _encode_movement(channel: int, metres: float) -> bytes:
+    if not GPS_MIN_METRES <= metres <= GPS_MAX_METRES:
+        raise ThresholdError(
+            f"Distance for channel {channel} must be {GPS_MIN_METRES} to {GPS_MAX_METRES} m"
+        )
+    raw = round(metres * 1000)
+    return bytes([channel, LPP_GPS]) + raw.to_bytes(4, "big") + bytes(5)
+
+
+def encode_thresholds(thresholds: list[dict], contact_type: int = CONTACT_TYPE_SENSOR) -> bytes:
+    """Encode {channel, type_name, min_delta} entries as the node's min_deltas.
+
+    For a movement entry (type ``gps``) ``min_delta`` is a distance in metres.
+    """
     if not thresholds:
         raise ThresholdError("Pick at least one channel")
-    codes = threshold_type_codes()
+    codes = threshold_type_codes(contact_type)
     out = bytearray()
     for entry in thresholds:
         code = codes.get(str(entry.get("type_name")))
@@ -110,6 +154,9 @@ def encode_thresholds(thresholds: list[dict]) -> bytes:
         channel = int(entry.get("channel", -1))
         if not 0 <= channel <= 255:
             raise ThresholdError(f"Bad channel: {channel}")
+        if code == LPP_GPS:
+            out += _encode_movement(channel, abs(float(entry.get("min_delta", 0))))
+            continue
         size, mult, signed = _LPP_SCALAR[code]
         raw = round(abs(float(entry.get("min_delta", 0))) * mult)
         if raw < 1:
@@ -123,7 +170,7 @@ def encode_thresholds(thresholds: list[dict]) -> bytes:
         out += bytes([channel, code]) + raw.to_bytes(size, "big")
     if len(out) > MAX_THRESHOLD_BYTES:
         raise ThresholdError(
-            f"Thresholds take {len(out)} bytes; the sensor keeps {MAX_THRESHOLD_BYTES}"
+            f"Thresholds take {len(out)} bytes; the node keeps {MAX_THRESHOLD_BYTES}"
         )
     return bytes(out)
 
@@ -177,12 +224,12 @@ async def _send_and_wait(mc, frame: bytes) -> dict | None:
 
 
 async def subscribe(public_key: str) -> dict:
-    """(Re)subscribe to a sensor's pushes with the stored thresholds. Transmits."""
+    """(Re)subscribe to a node's pushes with the stored thresholds. Transmits."""
     row = await SensorPushRepository.get(public_key)
     contact = await ContactRepository.get_by_key(public_key)
     if row is None or contact is None:
-        raise ThresholdError("Sensor push is not configured")
-    thresholds = encode_thresholds(row["thresholds"])
+        raise ThresholdError("Telemetry push is not configured")
+    thresholds = encode_thresholds(row["thresholds"], contact.type)
     push_tag = os.urandom(4)
     while push_tag == b"\x00\x00\x00\x00":
         push_tag = os.urandom(4)

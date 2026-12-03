@@ -11,6 +11,9 @@ const RANGES: ReadonlyArray<readonly [number, number, string]> = [
   [0x0120, 0x0120, 'MCO Advanced'],
   [0x0130, 0x013f, 'StreamSensor'],
   [0x0140, 0x0140, 'Nelos'],
+  [0x0150, 0x0150, 'Road Events'],
+  [0x0160, 0x0160, 'Knit'],
+  [0x0170, 0x0170, 'MeshTrax'],
   [0x0200, 0x0200, 'MeshCoreNG'],
   [0x4447, 0x4447, 'Trail Mate'], // "GD": Trail Mate sends no data_type header
   [0xae1c, 0xae1c, 'MeshCore Open'],

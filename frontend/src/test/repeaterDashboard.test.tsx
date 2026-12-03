@@ -62,6 +62,20 @@ vi.mock('../api', () => ({
     repeaterConfigHistory: vi.fn().mockResolvedValue([]),
     repeaterNeighborHistory: vi.fn().mockResolvedValue({ neighbors: [] }),
     setContactRoutingOverride: vi.fn().mockResolvedValue({ status: 'ok' }),
+    // SensorPushPane (repeater telemetry push, firmware 1.19+) loads its state on mount.
+    getSensorPush: vi.fn().mockResolvedValue({
+      public_key: 'aa'.repeat(32),
+      enabled: false,
+      thresholds: [],
+      threshold_bytes: 0,
+      max_threshold_bytes: 14,
+      movement_supported: false,
+      supported_types: { voltage: 4 },
+      granted_until: null,
+      scope_name: null,
+      last_push_at: null,
+      last_error: null,
+    }),
   },
 }));
 
@@ -190,6 +204,9 @@ describe('RepeaterDashboard', () => {
     expect(screen.getByText('Radio Settings')).toBeInTheDocument();
     expect(screen.getByText('Advert Intervals')).toBeInTheDocument(); // sub-section inside Radio Settings
     expect(screen.getByText('LPP Sensors')).toBeInTheDocument();
+    // Repeater telemetry push (firmware 1.19+).
+    expect(screen.getByText('Live telemetry push')).toBeInTheDocument();
+    expect(screen.getByText(/Needs repeater firmware 1.19 or newer/)).toBeInTheDocument();
     expect(screen.getByText('Owner Info')).toBeInTheDocument();
     expect(screen.getByText('Actions')).toBeInTheDocument();
     expect(screen.getByText('Console')).toBeInTheDocument();

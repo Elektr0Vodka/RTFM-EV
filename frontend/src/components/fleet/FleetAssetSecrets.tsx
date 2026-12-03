@@ -19,6 +19,7 @@ const KINDS: FleetSecretKind[] = [
   'private_key',
   'admin_password',
   'guest_password',
+  'ro_password',
   'wifi',
   'other',
 ];

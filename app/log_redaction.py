@@ -9,6 +9,7 @@ Secret-bearing commands, per the repeater/room ``CommonCLI`` and OpenHop:
 - ``password <pw>`` sets the admin password; the reply echoes it back
   (``password now: <pw>``).
 - ``set guest.password <pw>`` / ``get guest.password``.
+- Firmware 1.19+: ``set ro.password <pw>`` / ``get ro.password``.
 - ``set prv.key <hex>`` / ``get prv.key``.
 - Companion firmware 1.18+: ``set pin <n>`` (the reply echoes the PIN),
   ``set wifi.pwd <pw>`` and ``get wifi.pwd`` (the reply is the password).
@@ -25,13 +26,13 @@ _REDACTED = "***"
 # and including the separator before the secret value.
 _SECRET_ARG_RE = re.compile(
     r"^((?:[0-9A-Fa-f]{2}\|)?\s*"
-    r"(?:password|set\s+guest\.password|set\s+prv\.key|set\s+wifi\.pwd|set\s+pin"
+    r"(?:password|set\s+guest\.password|set\s+ro\.password|set\s+prv\.key|set\s+wifi\.pwd|set\s+pin"
     r"|wifi\s+set\s+pwd)\s+)\S.*$",
     re.DOTALL,
 )
 _SECRET_COMMAND_RE = re.compile(
     r"^(?:[0-9A-Fa-f]{2}\|)?\s*"
-    r"(?:password\s|(?:get|set)\s+(?:guest\.password|prv\.key|wifi\.pwd)\b|set\s+pin\b"
+    r"(?:password\s|(?:get|set)\s+(?:guest\.password|ro\.password|prv\.key|wifi\.pwd)\b|set\s+pin\b"
     r"|wifi\s+set\s+pwd\b)"
 )
 

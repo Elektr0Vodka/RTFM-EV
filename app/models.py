@@ -1525,11 +1525,17 @@ class SensorMmaResponse(BaseModel):
 
 
 class SensorPushThreshold(BaseModel):
-    """One watched sensor channel for MeshCore 1.18 telemetry push."""
+    """One watched channel for MeshCore telemetry push (sensors 1.18+, repeaters 1.19+)."""
 
     channel: int = Field(ge=0, le=255)
     type_name: str = Field(description="meshcore LPP type name, e.g. 'temperature'")
-    min_delta: float = Field(gt=0, description="Push when the value moves more than this")
+    min_delta: float = Field(
+        gt=0,
+        description=(
+            "Push when the value moves more than this; for type 'gps' (sensor 1.19+) "
+            "a distance in metres"
+        ),
+    )
 
 
 class SensorPushConfigRequest(BaseModel):
@@ -1542,6 +1548,9 @@ class SensorPushStateResponse(BaseModel):
     thresholds: list[SensorPushThreshold] = Field(default_factory=list)
     threshold_bytes: int = 0
     max_threshold_bytes: int = 14
+    movement_supported: bool = Field(
+        default=False, description="Movement (gps distance) thresholds: sensors only"
+    )
     supported_types: dict[str, int] = Field(
         default_factory=dict, description="Type name to bytes one threshold of that type takes"
     )

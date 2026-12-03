@@ -2575,7 +2575,7 @@ export interface FleetVaultSession {
 }
 
 export type FleetSecretKind =
-  'private_key' | 'admin_password' | 'guest_password' | 'wifi' | 'other';
+  'private_key' | 'admin_password' | 'guest_password' | 'ro_password' | 'wifi' | 'other';
 
 /** A stored secret without its value. */
 export interface FleetSecret {
@@ -4392,6 +4392,8 @@ export interface SensorPushState {
   thresholds: SensorPushThreshold[];
   threshold_bytes: number;
   max_threshold_bytes: number;
+  /** Movement (type `gps`, min_delta in metres) thresholds: sensors only (firmware 1.19+). */
+  movement_supported: boolean;
   /** Type name to bytes one threshold of that type takes on the sensor. */
   supported_types: Record<string, number>;
   granted_until: number | null;

@@ -11,6 +11,37 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-03 (MeshCore 1.19 parity, feat/meshcore-1-19-parity)
+
+Checked against the MeshCore 1.19.0 source (`companion-v1.18.0...companion-v1.19.0`).
+The companion link to the app did not change. No migration. Not tried on a 1.19
+radio, repeater or sensor.
+
+### Repeaters
+- Live telemetry push on the repeater dashboard (under LPP Sensors): the same pane as
+  sensors, for repeaters on firmware 1.19+. Needs a read-only or admin login; the
+  repeater grants at most an hour, so the backend renews about hourly (each renewal
+  transmits). A 1.18 repeater does not answer; the pane says so and retries every
+  15 minutes while push is on (`app/routers/sensor_push.py`,
+  `app/services/sensor_push.py`, `SensorPushPane`).
+- Settings editor: read-only login password `ro.password` (firmware 1.19+; older
+  firmware shows it empty). The repeater refuses a value equal to the admin or guest
+  password. Clearing it is console only (`set ro.password`).
+- `ro.password` is masked in the logs like the other passwords, read by the fleet
+  device CLI on 1.19+, and stored in the fleet vault as its own kind.
+
+### Sensors
+- Movement push (firmware 1.19+): tick the `gps` channel and enter a distance in
+  metres; the sensor pushes when it moves further. Takes 11 of the 14 bytes. Needs an
+  admin login (the sensor refuses it for read-only and guest logins).
+
+### Console and chat
+- Command suggestions: `ro.password`, `get/set advert.loc`, the reworked `gps`
+  commands (`fix`, `once`, `period`, `firstfix`, `fix_stats`, `guard`, `fence`, `ref`)
+  and the companion's `ble.name`, `adc.multiplier`, `buzzer`, `gps` and `ui.*`.
+- Channel data from Road Events (0x0150), Knit (0x0160) and MeshTrax (0x0170) is
+  named in the chat placeholder.
+
 ## Update 2026-12-01 (dependency updates, chore/dependency-upgrades-2026-12-01)
 
 Every dependency moved to its newest release that the rest of the toolchain

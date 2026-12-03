@@ -16,18 +16,26 @@ function channelKey(c: Channel): string {
   return `${c.channel}:${c.type_name}`;
 }
 
+/** meshcore's LPP type name for a position; as a threshold it means "moved more than N m". */
+const MOVEMENT_TYPE = 'gps';
+
 /**
- * MeshCore 1.18 sensor telemetry push: pick watched channels and a minimum
- * change for each, then subscribe. Subscribing and the backend's renewals
- * transmit; nothing goes out until the switch is turned on.
+ * MeshCore telemetry push (sensors 1.18+, repeaters 1.19+): pick watched
+ * channels and a minimum change for each, then subscribe. Sensors on 1.19 can
+ * also push on movement (a `gps` channel with a distance in metres).
+ * Subscribing and the backend's renewals transmit; nothing goes out until the
+ * switch is turned on.
  */
 export function SensorPushPane({
   publicKey,
   channels,
+  nodeKind = 'sensor',
 }: {
   publicKey: string;
   channels: Channel[];
+  nodeKind?: 'sensor' | 'repeater';
 }) {
+  const isRepeater = nodeKind === 'repeater';
   const t = useT();
   const [pushState, setPushState] = useState<SensorPushState | null>(null);
   // Ticked channels, keyed "channel:type", holding the typed minimum change.
@@ -126,10 +134,13 @@ export function SensorPushPane({
 
   const errorText =
     pushState?.last_error === 'refused'
-      ? t('sensor_push_error_refused')
+      ? t(isRepeater ? 'sensor_push_error_refused_repeater' : 'sensor_push_error_refused')
       : pushState?.last_error === 'no_reply'
-        ? t('sensor_push_error_no_reply')
+        ? t(isRepeater ? 'sensor_push_error_no_reply_repeater' : 'sensor_push_error_no_reply')
         : pushState?.last_error;
+  const hasMovementChannel = uniqueChannels.some(
+    (c) => c.type_name === MOVEMENT_TYPE && c.type_name in supported
+  );
 
   return (
     <div className="border border-border rounded-lg overflow-hidden">
@@ -152,9 +163,16 @@ export function SensorPushPane({
         </button>
       </div>
       <div className="space-y-2 p-3 text-sm">
-        <p className="text-xs text-muted-foreground">{t('sensor_push_hint')}</p>
+        <p className="text-xs text-muted-foreground">
+          {t(isRepeater ? 'sensor_push_hint_repeater' : 'sensor_push_hint')}
+        </p>
+        {hasMovementChannel && (
+          <p className="text-xs text-muted-foreground">{t('sensor_push_movement_note')}</p>
+        )}
         {uniqueChannels.length === 0 ? (
-          <p className="text-muted-foreground">{t('sensor_push_no_channels')}</p>
+          <p className="text-muted-foreground">
+            {t(isRepeater ? 'sensor_push_no_channels_repeater' : 'sensor_push_no_channels')}
+          </p>
         ) : (
           <ul className="space-y-1">
             {uniqueChannels.map((c) => {
@@ -162,6 +180,10 @@ export function SensorPushPane({
               const label = `${formatLppLabel(c.type_name)} Ch${c.channel}`;
               const isSupported = c.type_name in supported;
               const ticked = key in picked;
+              const valueLabel =
+                c.type_name === MOVEMENT_TYPE
+                  ? t('sensor_push_min_distance')
+                  : t('sensor_push_min_change');
               return (
                 <li key={key} className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-2">
@@ -186,8 +208,8 @@ export function SensorPushPane({
                       min={0}
                       value={picked[key]}
                       onChange={(e) => setPicked((prev) => ({ ...prev, [key]: e.target.value }))}
-                      aria-label={`${t('sensor_push_min_change')} ${label}`}
-                      placeholder={t('sensor_push_min_change')}
+                      aria-label={`${valueLabel} ${label}`}
+                      placeholder={valueLabel}
                       className="w-24 rounded border border-input bg-background px-2 py-0.5 text-sm"
                     />
                   )}

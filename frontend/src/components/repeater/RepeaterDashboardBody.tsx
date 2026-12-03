@@ -15,6 +15,7 @@ import { NodeInfoPane } from './RepeaterNodeInfoPane';
 import { RadioSettingsPane } from './RepeaterRadioSettingsPane';
 import { SettingsEditorPane } from './RepeaterSettingsEditorPane';
 import { LppTelemetryPane } from './RepeaterLppTelemetryPane';
+import { SensorPushPane } from './SensorPushPane';
 import { OwnerInfoPane } from './RepeaterOwnerInfoPane';
 import { RegionsPane } from './RepeaterRegionsPane';
 import { ActionsPane } from './RepeaterActionsPane';
@@ -203,6 +204,14 @@ export function RepeaterDashboardBody({
             state={paneStates.lppTelemetry}
             onRefresh={() => refreshPane('lppTelemetry')}
             disabled={anyLoading}
+          />
+          <SensorPushPane
+            publicKey={conversation.id}
+            nodeKind="repeater"
+            channels={(paneData.lppTelemetry?.sensors ?? []).map((s) => ({
+              channel: s.channel,
+              type_name: s.type_name,
+            }))}
           />
         </div>
         <div className="flex min-h-0 flex-col gap-4">
