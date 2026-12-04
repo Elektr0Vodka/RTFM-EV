@@ -792,6 +792,12 @@ export interface CatalogChannel {
   hashtag: boolean;
 }
 
+export interface CatalogListResponse {
+  channels: CatalogChannel[];
+  skipped: number;
+  source_url: string;
+}
+
 export interface CatalogChannelsResponse {
   country: string;
   channels: CatalogChannel[];

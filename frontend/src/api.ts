@@ -44,6 +44,7 @@ import type {
   BulkCreateHashtagChannelsResult,
   CatalogChannelsResponse,
   CatalogCountriesResponse,
+  CatalogListResponse,
   ChannelImportResult,
   ChannelSet,
   ChannelSetApplyResult,
@@ -1335,6 +1336,7 @@ export const api = {
   // Channel Registry
   syncRegistry: () => fetchJson<{ channels: { name: string; key: string }[] }>('/registry/sync'),
   getCatalogCountries: () => fetchJson<CatalogCountriesResponse>('/catalog/channels/countries'),
+  getCatalogMccl: () => fetchJson<CatalogListResponse>('/catalog/mccl'),
   getCatalogChannels: (country: string) =>
     fetchJson<CatalogChannelsResponse>(`/catalog/channels?country=${encodeURIComponent(country)}`),
 

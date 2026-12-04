@@ -13,6 +13,11 @@ import { cn } from '@/lib/utils';
 export const CATALOG_REPO_URL = 'https://github.com/marcelverdult/meshcore-channels';
 const CATALOG_REPO_NAME = 'meshcore-channels';
 const CATALOG_LICENSE = 'CC0-1.0';
+export const MCCL_REPO_URL = 'https://github.com/Elektr0Vodka/MCCL';
+const MCCL_REPO_NAME = 'MCCL';
+
+/** countries: meshcore-channels, picked per country. mccl: the MCCL masterlist. */
+export type CatalogSource = 'countries' | 'mccl';
 
 /** Rows shown at once; "Show more" adds another page (nl has ~2400 entries). */
 const PAGE_SIZE = 100;
@@ -54,6 +59,7 @@ export function CatalogChannelsDialog({
 }) {
   const t = useT();
   const { locale } = useLocale();
+  const [source, setSource] = useState<CatalogSource>('countries');
   const [countries, setCountries] = useState<CatalogCountry[] | null>(null);
   const [country, setCountry] = useState('');
   const [entries, setEntries] = useState<CatalogChannel[] | null>(null);
@@ -93,12 +99,15 @@ export function CatalogChannelsDialog({
     setSelected(new Set());
     setQuery('');
     setLimit(PAGE_SIZE);
-    if (!country) return;
+    if (source === 'countries' && !country) return;
     let cancelled = false;
     setLoading(true);
     setError('');
-    api
-      .getCatalogChannels(country)
+    const load =
+      source === 'mccl'
+        ? api.getCatalogMccl().then((res) => ({ ...res, generated_at: null }))
+        : api.getCatalogChannels(country);
+    load
       .then((res) => {
         if (cancelled) return;
         setEntries(res.channels);
@@ -113,7 +122,7 @@ export function CatalogChannelsDialog({
     return () => {
       cancelled = true;
     };
-  }, [country, t]);
+  }, [source, country, t]);
 
   const sortedCountries = useMemo(
     () =>
@@ -169,7 +178,7 @@ export function CatalogChannelsDialog({
     if (picks.length === 0) return;
     setBusy(true);
     try {
-      onAddToRegistry(picks, country);
+      onAddToRegistry(picks, source === 'mccl' ? '' : country);
       if (withChannels && onAddToChannels) await onAddToChannels(picks);
       onClose();
     } catch (err) {
@@ -189,14 +198,14 @@ export function CatalogChannelsDialog({
         <p className="text-xs text-muted-foreground">
           {t('catalog_explainer')}{' '}
           <a
-            href={CATALOG_REPO_URL}
+            href={source === 'mccl' ? MCCL_REPO_URL : CATALOG_REPO_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="underline hover:text-foreground"
           >
-            {CATALOG_REPO_NAME}
-          </a>{' '}
-          {`(${CATALOG_LICENSE})`}
+            {source === 'mccl' ? MCCL_REPO_NAME : CATALOG_REPO_NAME}
+          </a>
+          {source === 'mccl' ? '' : ` (${CATALOG_LICENSE})`}
           {meta?.generated_at
             ? ` · ${t('catalog_updated', { date: meta.generated_at.slice(0, 10) })}`
             : ''}
@@ -204,19 +213,30 @@ export function CatalogChannelsDialog({
 
         <div className="flex flex-wrap items-center gap-2">
           <select
-            aria-label={t('catalog_country_label')}
+            aria-label={t('catalog_source_label')}
             className="h-8 rounded-md border border-input bg-background px-2 text-sm"
-            value={country}
-            onChange={(e) => setCountry(e.target.value)}
-            disabled={!countries}
+            value={source}
+            onChange={(e) => setSource(e.target.value as CatalogSource)}
           >
-            <option value="">{t('catalog_choose_country')}</option>
-            {sortedCountries.map((c) => (
-              <option key={c.code} value={c.code}>
-                {t('catalog_country_option', { name: c.label, count: c.count })}
-              </option>
-            ))}
+            <option value="countries">{t('catalog_source_countries')}</option>
+            <option value="mccl">{t('catalog_source_mccl')}</option>
           </select>
+          {source === 'countries' && (
+            <select
+              aria-label={t('catalog_country_label')}
+              className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              disabled={!countries}
+            >
+              <option value="">{t('catalog_choose_country')}</option>
+              {sortedCountries.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {t('catalog_country_option', { name: c.label, count: c.count })}
+                </option>
+              ))}
+            </select>
+          )}
           <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
@@ -245,7 +265,7 @@ export function CatalogChannelsDialog({
               <Loader2 className="h-4 w-4 animate-spin" />
               {t('catalog_loading')}
             </div>
-          ) : !country ? (
+          ) : source === 'countries' && !country ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               {t('catalog_pick_country_hint')}
             </p>
@@ -306,11 +326,12 @@ export function CatalogChannelsDialog({
                               </span>
                             )}
                           </span>
-                          {e.description.toLowerCase() !== e.name.replace(/^#/, '') && (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              {e.description}
-                            </span>
-                          )}
+                          {e.description &&
+                            e.description.toLowerCase() !== e.name.replace(/^#/, '') && (
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {e.description}
+                              </span>
+                            )}
                         </span>
                       </label>
                     </li>

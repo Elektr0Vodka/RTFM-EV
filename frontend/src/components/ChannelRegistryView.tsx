@@ -1062,7 +1062,7 @@ export default function ChannelRegistryView({
     // English country name, matching what the Dutch geo auto-fill writes.
     const { result, added } = addFromCatalog(
       picks,
-      countryDisplayName(countryCode, 'en'),
+      countryCode ? countryDisplayName(countryCode, 'en') : '',
       registry
     );
     if (added > 0) persist(result);

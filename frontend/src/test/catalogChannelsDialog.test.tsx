@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   api: {
     getCatalogCountries: vi.fn(),
     getCatalogChannels: vi.fn(),
+    getCatalogMccl: vi.fn(),
     createChannel: vi.fn(),
   },
 }));
@@ -164,6 +165,43 @@ describe('CatalogChannelsDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show more (150 left)' }));
     expect(screen.getByText('#ch100')).toBeInTheDocument();
     expect(screen.queryByText('#ch200')).toBeNull();
+  });
+
+  it('loads the MCCL masterlist without a country', async () => {
+    mocks.api.getCatalogMccl.mockResolvedValue({
+      channels: [
+        { name: '#utrecht', description: '', key: KEY_AMS, hashtag: true },
+        { name: 'public', description: '', key: KEY_PUBLIC, hashtag: false },
+      ],
+      skipped: 1,
+      source_url: 'https://example.test/channel-rainbow.json',
+    });
+    const onAdd = vi.fn();
+    render(
+      <CatalogChannelsDialog
+        onClose={vi.fn()}
+        registryNames={new Set()}
+        channelKeys={new Set()}
+        onAddToRegistry={onAdd}
+      />
+    );
+    await screen.findByRole('combobox', { name: /country/i });
+    fireEvent.change(screen.getByRole('combobox', { name: /source/i }), {
+      target: { value: 'mccl' },
+    });
+    expect(await screen.findByText('#utrecht')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: /country/i })).toBeNull();
+    expect(screen.getByRole('link', { name: 'MCCL' })).toHaveAttribute(
+      'href',
+      'https://github.com/Elektr0Vodka/MCCL'
+    );
+    expect(screen.getByText(/1 catalog entry was left out/)).toBeInTheDocument();
+    const row = screen.getByText('#utrecht').closest('label') as HTMLElement;
+    fireEvent.click(row.querySelector('input') as HTMLInputElement);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to registry (1)' }));
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ name: '#utrecht' })], '')
+    );
   });
 
   it('shows the backend error', async () => {

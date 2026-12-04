@@ -171,6 +171,9 @@ machine this was authored on and may differ elsewhere.
   "Known channels (MCCL)" list, `frontend/public/wordlists/known-channels.txt`, is
   a snapshot of `list_nl/channel-rainbow.json`. Rebuild it with
   `python scripts/build_mccl_wordlist.py <channel-rainbow.json> frontend/public/wordlists/known-channels.txt`.
+  The same file, fetched live, is the **MCCL masterlist** source of Channel
+  Registry > **From catalog** (`GET /api/catalog/mccl` in `app/routers/catalog.py`,
+  URL overridable with `MESHCORE_CATALOG_MCCL_URL`).
 - meshcore-channels (community channel catalog, CC0-1.0):
   https://github.com/marcelverdult/meshcore-channels. Channel Registry >
   **From catalog** reads `channels-by-country.json` from its `main` branch

@@ -190,3 +190,86 @@ class TestCatalogChannels:
         assert resp.status_code == 200
         assert seen == ["https://example.test/fork/channels-by-country.json"]
         assert resp.json()["source_url"] == seen[0]
+
+
+AMS_HEX = sha256(b"#amsterdam").digest()[:16].hex()
+
+MCCL = {
+    "#amsterdam": AMS_HEX,
+    "public": PUBLIC_HEX.lower(),
+    "#testicleEV": "00" * 16,
+    "#bad-key": "zz" * 16,
+    "#short": "abcd",
+    "#" + "x" * 40: sha256(("#" + "x" * 40).encode()).digest()[:16].hex(),
+    "#AMSTERDAM": sha256(b"#AMSTERDAM").digest()[:16].hex(),
+}
+
+
+class TestCatalogMccl:
+    async def test_valid_entries_and_skips(self, client):
+        p, _ = _mock_client(_json_handler(MCCL))
+        with p:
+            resp = await client.get("/api/catalog/mccl")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["source_url"] == catalog.DEFAULT_MCCL_URL
+        by_name = {c["name"]: c for c in data["channels"]}
+        assert set(by_name) == {"#amsterdam", "public"}
+        assert by_name["#amsterdam"] == {
+            "name": "#amsterdam",
+            "description": "",
+            "key": AMS_HEX.upper(),
+            "hashtag": True,
+        }
+        assert by_name["public"]["hashtag"] is False
+        assert by_name["public"]["key"] == PUBLIC_HEX
+        # key mismatch, bad hex, short key, name over 32 bytes, case duplicate
+        assert data["skipped"] == 5
+
+    @pytest.mark.parametrize("payload", [b"not json", json.dumps(["#a"]).encode()])
+    async def test_malformed_is_502(self, client, payload):
+        p, _ = _mock_client(_json_handler(payload))
+        with p:
+            resp = await client.get("/api/catalog/mccl")
+        assert resp.status_code == 502
+
+    async def test_too_many_is_502(self, client, monkeypatch):
+        monkeypatch.setattr(catalog, "MAX_MCCL_CHANNELS", 1)
+        p, _ = _mock_client(_json_handler(MCCL))
+        with p:
+            resp = await client.get("/api/catalog/mccl")
+        assert resp.status_code == 502
+
+    async def test_upstream_error_is_502(self, client):
+        p, _ = _mock_client(_json_handler(b"gone", status=500))
+        with p:
+            resp = await client.get("/api/catalog/mccl")
+        assert resp.status_code == 502
+
+    async def test_cached_and_separate_from_country_catalog(self, client):
+        def handler(request):
+            payload = MCCL if "MCCL" in str(request.url) else VALID
+            return httpx.Response(200, content=json.dumps(payload).encode())
+
+        p, calls = _mock_client(handler)
+        with p:
+            assert (await client.get("/api/catalog/mccl")).status_code == 200
+            assert (await client.get("/api/catalog/channels/countries")).status_code == 200
+            assert (await client.get("/api/catalog/mccl")).status_code == 200
+        assert calls["n"] == 2
+
+    async def test_url_override(self, client, monkeypatch):
+        monkeypatch.setattr(
+            catalog.server_settings, "catalog_mccl_url", "https://example.test/mine.json"
+        )
+        seen: list[str] = []
+
+        def handler(request):
+            seen.append(str(request.url))
+            return httpx.Response(200, content=json.dumps(MCCL).encode())
+
+        p, _ = _mock_client(handler)
+        with p:
+            resp = await client.get("/api/catalog/mccl")
+        assert resp.status_code == 200
+        assert seen == ["https://example.test/mine.json"]

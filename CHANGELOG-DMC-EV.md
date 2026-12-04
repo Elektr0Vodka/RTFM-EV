@@ -28,6 +28,11 @@ Branch `feat/catalog-presets`. No migration. Nothing goes over the air.
   into hex, cap the size at 8 MiB and cache it for an hour. The base URL can be
   changed with `MESHCORE_CATALOG_CHANNELS_BASE_URL` (`CatalogChannelsDialog`,
   `addFromCatalog`).
+- The same dialog can use the **MCCL masterlist**
+  ([MCCL](https://github.com/Elektr0Vodka/MCCL) `list_nl/channel-rainbow.json`)
+  as its source: `GET /api/catalog/mccl`, same fetch, cap and one-hour cache.
+  A `#` name whose key is not the one derived from the name is left out and
+  counted. The URL can be changed with `MESHCORE_CATALOG_MCCL_URL`.
 
 ## Update 2026-12-04 (chat markup and quote replies)
 
