@@ -11,7 +11,7 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
-## Update 2026-12-04 (observer poll readings, feat/observer-poll-telemetry-ingest)
+## Update 2026-12-04 (observer poll readings, #411)
 
 Receive side of the observer polling draft standard (CoreScope#2502), written from
 `POLLING_PROTOCOL.md` sections 6.1, 6.3 and 6.4 on Dutch-MeshCore/MeshCore
