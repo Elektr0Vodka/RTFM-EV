@@ -1,0 +1,45 @@
+{
+  "source": "Encoded with HDDen/meshcore-open docs/mcoimg-js/mcoimg-v3-codec.global.js at 1f32893cff2b34bd792ab242a11fd03a00647364 (compressionLevel normal, encodeBytes) by RTFM-EV for picture sending; app payload is 0x13 | body.",
+  "cases": [
+    {
+      "name": "pattern16_master8",
+      "width": 16,
+      "height": 16,
+      "profile": "master8",
+      "appPayloadBase64": "E0wSPAv5BwBJIknbZoiijYmSSdo2mhSKUURBWUHJSNK2kWTbjmyK7VTzRVXZbBtJvq9tj6JUSJI2p0x8XXk=",
+      "bodyLength": 61
+    },
+    {
+      "name": "pattern20_master8",
+      "width": 20,
+      "height": 20,
+      "profile": "master8",
+      "appPayloadBase64": "E8gCTA35B8CTRJK2jSQdIgNRwxEgqMLBvBJ0Go2SJBK1bQRZt4NEMtOZDgJFZZhHAKLOFkvZNnJEX9scBSrk1HoeaEGiOGWIYEFqy7aRZNUa9v8PmAgs9YBBELkMQQVd8hnJtrXt/gcAB2Ah+6ghANR8lPCLrOdYBA==",
+      "bodyLength": 120
+    },
+    {
+      "name": "pattern21_master8",
+      "width": 21,
+      "height": 21,
+      "profile": "master8",
+      "appPayloadBase64": "ExQCUA35B8DSRJK2jSQzKiBxCFRHwCrkAKiEaiJJLGnbJLJtPRE1oKrICboA8T4MsBQQJiBJ20aGbWvfHwMCYrNjAGAkeAoBRHCzaYTbtpb96xhyEDCSXkIA8iEFGQOxQJBt63j7HwAZA81E+Dc4RogopI8xAhBUTdva9HkPR5II",
+      "bodyLength": 128
+    },
+    {
+      "name": "pattern22_master8",
+      "width": 22,
+      "height": 22,
+      "profile": "master8",
+      "appPayloadBase64": "E44CVA35BwGURAK2jSTbkWRAEEgYRAS0LjfJCHDwSCVOJGnbyLJt7REAEkNhgIFMFpUHGIiQWCRp20KybW37HYIA/LyuEKIfGgokSBLIjiXb1bafH5gTBmsbv7sDxUNd7UiMFDzRMqYOSbatbT8/ADwDgKLvczyQqCtvZ0AmElRqu3O0rW3/PwAkiRQ=",
+      "bodyLength": 139
+    },
+    {
+      "name": "pattern23_master8",
+      "width": 23,
+      "height": 23,
+      "profile": "master8",
+      "appPayloadBase64": "E3wSWA35BwCSBL3GjCTbDvAZoJe0DaQA6bE0UAOkJGJJE0nbNpI8WtszCDFYlNYBwijpCIeRRZKwj2Tbwrb/DxQ6YKPEA020cLxKWLNtJNm2tuP/IAaJMITFxzCRELCWHiIYwnwfkm1bx15/AEgyTDIEP/4zTBAEssVERkC87aPqbPu/URxxJI0C6qE9EmQgAGVHXA==",
+      "bodyLength": 147
+    }
+  ]
+}

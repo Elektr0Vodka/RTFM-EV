@@ -716,6 +716,21 @@ describe('SettingsModal', () => {
     });
   });
 
+  it('saves "skip if no location" per type', async () => {
+    const onSaveAppSettings = vi.fn(async (_update: unknown) => {});
+    renderModal({
+      externalSidebarNav: true,
+      desktopSection: 'radio-app',
+      onSaveAppSettings,
+    });
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /Skip clients without location/i }));
+
+    await waitFor(() => {
+      expect(onSaveAppSettings).toHaveBeenCalledWith({ discovery_require_location_types: [1] });
+    });
+  });
+
   it('does not call onClose after save/reboot flows in page mode', async () => {
     const onClose = vi.fn();
     const onSave = vi.fn(async () => {});

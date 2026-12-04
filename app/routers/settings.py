@@ -584,6 +584,13 @@ class AppSettingsUpdate(BaseModel):
             "advertisements should not create new contacts"
         ),
     )
+    discovery_require_location_types: list[int] | None = Field(
+        default=None,
+        description=(
+            "Contact type codes (1=Client, 2=Repeater, 3=Room, 4=Sensor) whose new nodes "
+            "are only added when their advert carries a location (0,0 counts as none)"
+        ),
+    )
     auto_resend_channel: bool | None = Field(
         default=None,
         description="Auto-resend channel messages once if no echo heard within 6 seconds",
@@ -1009,6 +1016,11 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         # Only allow valid contact type codes (1-4)
         valid = [t for t in update.discovery_blocked_types if t in (1, 2, 3, 4)]
         kwargs["discovery_blocked_types"] = sorted(set(valid))
+
+    # Skip new nodes without a location, per type
+    if update.discovery_require_location_types is not None:
+        valid = [t for t in update.discovery_require_location_types if t in (1, 2, 3, 4)]
+        kwargs["discovery_require_location_types"] = sorted(set(valid))
 
     # Auto-resend channel
     if update.auto_resend_channel is not None:

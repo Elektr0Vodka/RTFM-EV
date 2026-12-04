@@ -11,6 +11,42 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-04 (full node delete, skip nodes without location, send MCO pictures)
+
+Branch `claude/node-cleanup-mco-picture-send-fbac59`. Migration `_175`. Picture
+sending was only checked with the radio mocked; nothing was transmitted.
+
+### Contacts
+- Deleting a contact (single, from the chat header, contact info or repeater
+  dashboard, and the bulk delete in Settings) now asks what to remove: **Remove
+  contact only** (as before, the default) or **Remove everything about this
+  node**, with an optional **Also delete its messages**. Everything removes its
+  adverts, locations, telemetry, SNMP history, config history, path outcomes,
+  links on either side, resolved names and radio sightings, so the node counts as
+  new when it is heard again. Bot lists, sensor push and fleet entries are kept.
+  Its messages are its DMs and its channel posts (by sender key), with their
+  bookmarks and linked raw packets (`ContactRepository.purge`,
+  `DELETE /api/contacts/{key}?scope=all&messages=true`, bulk `scope`/`messages`;
+  `DeleteContactDialog`, `DeleteScopeOptions`).
+
+### Settings
+- **Skip New Nodes Without a Location** per type (Client, Repeater, Room, Sensor),
+  next to Block Discovery. A new node of a checked type is only added when its
+  advert carries a location (0,0 counts as none). Existing contacts keep updating;
+  manual adds and radio contact sync are not filtered
+  (`discovery_require_location_types`, migration `_175`,
+  `app/services/discovery_filter.py`).
+
+### Chat
+- Send MCOimg v3 pictures to channels (as an MCO Advanced datagram) and to client
+  DMs (as `im3:` text) from a new Picture button next to the message box. The
+  picture is encoded in the browser by the upstream MIT encoder from
+  HDDen/meshcore-open (vendored unchanged in `frontend/src/vendor/mcoimg/`, loaded
+  only when the dialog opens), sized to fit the byte budget, previewed, and
+  checked by our own decoder before it is sent (`POST /api/messages/picture`,
+  `app/services/mcoimg_send.py`). Whether the MCO app sends DM pictures exactly
+  this way is not verified.
+
 ## Update 2026-12-04 (observer poll readings, #411)
 
 Receive side of the observer polling draft standard (CoreScope#2502), written from

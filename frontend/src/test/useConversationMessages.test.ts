@@ -9,6 +9,7 @@ import {
   mergePendingAck,
   reconcileConversationMessages,
   conversationMessageCache,
+  ConversationMessageCache,
 } from '../hooks/useConversationMessages';
 import { getMessageContentKey } from '../utils/messageIdentity';
 import type { Message } from '../types';
@@ -413,5 +414,18 @@ describe('failed direct messages', () => {
     const fetched = [createMessage({ id: 1, outgoing: true, type: 'PRIV', failed_at: 1700000100 })];
 
     expect(reconcileConversationMessages(current, fetched)).toEqual(fetched);
+  });
+});
+
+describe('ConversationMessageCache.removeFromSender', () => {
+  it('drops cached messages from one sender and keeps the rest', () => {
+    const cache = new ConversationMessageCache();
+    const spam = createMessage({ id: 1, sender_key: 'aa'.repeat(32), text: 'spam' });
+    const fine = createMessage({ id: 2, sender_key: 'bb'.repeat(32), text: 'fine' });
+    cache.set('channel1', { messages: [spam, fine], hasOlderMessages: false });
+
+    cache.removeFromSender('aa'.repeat(32));
+
+    expect(cache.get('channel1')?.messages.map((m) => m.id)).toEqual([2]);
   });
 });

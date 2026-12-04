@@ -4,7 +4,13 @@ import { takePrefetchOrFetch } from '../prefetch';
 import { toast } from '../components/ui/sonner';
 import { getContactDisplayName } from '../utils/pubkey';
 import { findPublicChannel, PUBLIC_CHANNEL_KEY, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
-import type { BulkCreateHashtagChannelsResult, Channel, Contact, Conversation } from '../types';
+import type {
+  BulkCreateHashtagChannelsResult,
+  Channel,
+  Contact,
+  ContactDeleteOptions,
+  Conversation,
+} from '../types';
 
 interface UseContactsAndChannelsArgs {
   setActiveConversation: (conv: Conversation | null) => void;
@@ -178,11 +184,11 @@ export function useContactsAndChannels({
   );
 
   const handleDeleteContact = useCallback(
-    async (publicKey: string) => {
-      if (!confirm('Delete this contact? Message history will be preserved.')) return;
+    // The caller asks the user first (DeleteContactDialog) and passes the choice.
+    async (publicKey: string, opts?: ContactDeleteOptions) => {
       try {
         pendingDeleteFallbackRef.current = true;
-        const deleteResult = await api.deleteContact(publicKey);
+        const deleteResult = await api.deleteContact(publicKey, opts);
         removeConversationMessages(publicKey);
         setContacts((prev) => prev.filter((c) => c.public_key !== publicKey));
         const refreshedChannels = await api.getChannels();

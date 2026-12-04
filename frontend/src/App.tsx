@@ -37,6 +37,7 @@ import {
 } from './popout/popoutMode';
 import { createMainPresenceTracker, type MainPresenceTracker } from './popout/mainPresence';
 import { ChannelImportExportModal } from './components/ChannelImportExportModal';
+import { DeleteContactDialog } from './components/DeleteContactDialog';
 import type { MessageInputHandle } from './components/MessageInput';
 import { DistanceUnitProvider } from './contexts/DistanceUnitContext';
 import { PathHopWidthProvider } from './contexts/PathHopWidthContext';
@@ -144,6 +145,8 @@ export function App() {
   const [showBulkAddChannelTab, setShowBulkAddChannelTab] = useState(false);
   const [bulkAddResult, setBulkAddResult] = useState<BulkCreateHashtagChannelsResult | null>(null);
   const [repeaterAutoLoginKey, setRepeaterAutoLoginKey] = useState<string | null>(null);
+  // Contact waiting for the user's answer in DeleteContactDialog.
+  const [pendingDeleteContactKey, setPendingDeleteContactKey] = useState<string | null>(null);
   const [visibilityVersion, setVisibilityVersion] = useState(0);
   const [soundMuteVersion, setSoundMuteVersion] = useState(0);
   const [showChannelImportExport, setShowChannelImportExport] = useState(false);
@@ -578,6 +581,7 @@ export function App() {
     receiveMessageFailed,
     receiveMessageSpam,
     removeMessage,
+    removeMessagesFromSender,
     reconcileOnReconnect,
     renameConversationMessages,
     removeConversationMessages,
@@ -752,6 +756,7 @@ export function App() {
     receiveMessageSpam,
     reloadForNameFilter: handleVisibilityPolicyChanged,
     removeMessage,
+    removeMessagesFromSender,
     notifyIncomingMessage: gatedNotifyIncomingMessage,
     notifyNewNode: gatedNotifyNewNode,
     onChannelMention: handleChannelMention,
@@ -999,7 +1004,7 @@ export function App() {
     onPathDiscovery: handlePathDiscovery,
     onToggleFavorite: handleToggleFavorite,
     onToggleMute: handleToggleMute,
-    onDeleteContact: handleDeleteContact,
+    onDeleteContact: async (publicKey: string) => setPendingDeleteContactKey(publicKey),
     onDeleteChannel: handleDeleteChannel,
     onAddRegistryChannels: (channelNames: string[]) => handleBulkAddChannels(channelNames, false),
     onSetChannelFloodScopeOverride: handleSetChannelFloodScopeOverride,
@@ -1406,6 +1411,25 @@ export function App() {
                 api.getChannels().then(setChannels).catch(console.error);
               }}
             />
+            {pendingDeleteContactKey && (
+              <DeleteContactDialog
+                open
+                contactName={(() => {
+                  const target = contacts.find((c) => c.public_key === pendingDeleteContactKey);
+                  return getContactDisplayName(
+                    target?.name ?? null,
+                    pendingDeleteContactKey,
+                    target?.last_advert ?? null
+                  );
+                })()}
+                onCancel={() => setPendingDeleteContactKey(null)}
+                onConfirm={(opts) => {
+                  const key = pendingDeleteContactKey;
+                  setPendingDeleteContactKey(null);
+                  void handleDeleteContact(key, opts);
+                }}
+              />
+            )}
           </LocationPreviewProvider>
         </PathHopWidthProvider>
       </RichPayloadProvider>

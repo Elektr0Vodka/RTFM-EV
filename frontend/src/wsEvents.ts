@@ -38,6 +38,8 @@ export interface MessageDeletedPayload {
 
 export interface ContactDeletedPayload {
   public_key: string;
+  /** True when its DMs and channel posts were deleted too. */
+  messages_deleted?: boolean;
 }
 
 export interface ContactResolvedPayload {

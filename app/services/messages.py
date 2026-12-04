@@ -522,6 +522,21 @@ async def create_message_from_decrypted(
 _PICTURE_VERSIONS = {mcoimg_v3.SUBTYPE_VERSION: 3, mcoimg_v4.SUBTYPE_VERSION: 4}
 
 
+def format_picture_placeholder(sender_label: str | None, app_payload: bytes) -> str | None:
+    """Stored text for an MCOimg picture row, or None when it is not a picture.
+
+    A digest of the whole app payload: its first body byte is a per-send nonce,
+    so a resend is a new row while repeats of one send collapse onto one row.
+    Used for received pictures and for our own sent ones (``mcoimg_send``), so
+    the echo of a sent picture reconciles onto the stored outgoing row.
+    """
+    if not app_payload or app_payload[0] not in _PICTURE_VERSIONS:
+        return None
+    version = _PICTURE_VERSIONS[app_payload[0]]
+    body = f"[image] MCOimg v{version} sha={hashlib.sha256(app_payload).hexdigest()[:8]}"
+    return f"{sender_label}: {body}" if sender_label else body
+
+
 def format_group_data_placeholder(
     decrypted: "DecryptedGroupData",
     sender_label: str | None,
@@ -541,10 +556,10 @@ def format_group_data_placeholder(
     while repeats of one send collapse onto one row. Any other MCO Advanced
     datagram names its ``subtypeVersion``.
     """
-    if app_payload is not None and app_payload[0] in _PICTURE_VERSIONS:
-        version = _PICTURE_VERSIONS[app_payload[0]]
-        body = f"[image] MCOimg v{version} sha={hashlib.sha256(app_payload).hexdigest()[:8]}"
-        return f"{sender_label}: {body}" if sender_label else body
+    if app_payload is not None:
+        picture = format_picture_placeholder(sender_label, app_payload)
+        if picture is not None:
+            return picture
     chunk = decrypted.image_chunk
     if chunk is not None:
         body = f"[image] id={chunk.img_id:02x} chunks={chunk.total}"

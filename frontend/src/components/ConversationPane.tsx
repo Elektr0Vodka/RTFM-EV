@@ -36,6 +36,7 @@ import {
   isPrefixOnlyContact,
   isUnknownFullKeyContact,
 } from '../utils/pubkey';
+import { api } from '../api';
 import { useT } from '../i18n';
 import { isMeshcomodCommandContact, isRiskyMeshcomodCommand } from '../utils/meshcomodContact';
 import { useIsMobile } from '../map/controls/breakpoints';
@@ -1062,6 +1063,22 @@ export function ConversationPane({
           disabled={!health?.radio_connected}
           conversationType={activeConversation.type}
           senderName={config?.name}
+          onSendPicture={
+            activeConversation.type === 'channel'
+              ? (bodyB64) =>
+                  api
+                    .sendPicture({ target: 'channel', key: activeConversation.id, bodyB64 })
+                    .then(() => undefined)
+              : activeConversation.type === 'contact' &&
+                  activeContact?.type === CONTACT_TYPE_CLIENT &&
+                  !isMeshcomodChat &&
+                  !isPrefixOnlyActiveContact
+                ? (bodyB64) =>
+                    api
+                      .sendPicture({ target: 'dm', key: activeConversation.id, bodyB64 })
+                      .then(() => undefined)
+                : undefined
+          }
           placeholder={
             !health?.radio_connected
               ? t('chat_radio_not_connected_placeholder')

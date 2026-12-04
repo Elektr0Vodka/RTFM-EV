@@ -36,7 +36,7 @@ export interface UseWebSocketOptions {
   onMessage?: (message: Message) => void;
   onContact?: (contact: Contact) => void;
   onContactResolved?: (previousPublicKey: string, contact: Contact) => void;
-  onContactDeleted?: (publicKey: string) => void;
+  onContactDeleted?: (publicKey: string, messagesDeleted?: boolean) => void;
   onChannel?: (channel: Channel) => void;
   onChannelDeleted?: (key: string) => void;
   onRawPacket?: (packet: RawPacket) => void;
@@ -158,9 +158,11 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
           case 'channel':
             handlers.onChannel?.(msg.data as Channel);
             break;
-          case 'contact_deleted':
-            handlers.onContactDeleted?.((msg.data as { public_key: string }).public_key);
+          case 'contact_deleted': {
+            const deleted = msg.data as { public_key: string; messages_deleted?: boolean };
+            handlers.onContactDeleted?.(deleted.public_key, deleted.messages_deleted === true);
             break;
+          }
           case 'channel_deleted':
             handlers.onChannelDeleted?.((msg.data as { key: string }).key);
             break;

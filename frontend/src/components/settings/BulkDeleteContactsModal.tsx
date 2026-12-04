@@ -6,8 +6,9 @@ import { Button } from '../ui/button';
 import { DateTimeField } from '../DateTimeField';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOptions';
 import { useT, type TFn } from '../../i18n';
-import type { Contact } from '../../types';
+import type { Contact, ContactDeleteOptions } from '../../types';
 
 function contactTypeLabel(t: TFn, type: number): string {
   switch (type) {
@@ -94,6 +95,7 @@ export function BulkDeleteContactsModal({
   const [sortField, setSortField] = useState<SortField>('first_seen');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [deleting, setDeleting] = useState(false);
+  const [deleteOptions, setDeleteOptions] = useState<ContactDeleteOptions>(DEFAULT_DELETE_OPTIONS);
   const lastClickedKeyRef = useRef<string | null>(null);
 
   const handleSort = useCallback(
@@ -111,6 +113,7 @@ export function BulkDeleteContactsModal({
   const resetAndClose = useCallback(() => {
     setStep('select');
     setSelectedKeys(new Set());
+    setDeleteOptions(DEFAULT_DELETE_OPTIONS);
     setStartDate('');
     setEndDate('');
     setLastHeardAfter('');
@@ -229,7 +232,7 @@ export function BulkDeleteContactsModal({
     setDeleting(true);
     try {
       const keysToDelete = [...selectedKeys];
-      const result = await api.bulkDeleteContacts(keysToDelete);
+      const result = await api.bulkDeleteContacts(keysToDelete, deleteOptions);
       const deletedLabel = t('bulkdelete_toast_deleted', { count: result.deleted });
       if (result.radio_failed > 0) {
         toast.warning(deletedLabel, {
@@ -512,6 +515,12 @@ export function BulkDeleteContactsModal({
                 </tbody>
               </table>
             </div>
+
+            <DeleteScopeOptions
+              value={deleteOptions}
+              onChange={setDeleteOptions}
+              disabled={deleting}
+            />
 
             <div className="flex flex-col gap-3 pt-2">
               <Button

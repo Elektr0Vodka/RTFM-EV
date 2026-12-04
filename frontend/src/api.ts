@@ -56,6 +56,7 @@ import type {
   BulkDeleteContactsResult,
   Contact,
   ContactAnalytics,
+  ContactDeleteOptions,
   ContactDeleteResult,
   ContactAdvertPathSummary,
   LatestTelemetry,
@@ -776,15 +777,20 @@ export const api = {
       signal,
     });
   },
-  deleteContact: (publicKey: string) =>
-    fetchJson<ContactDeleteResult>(`/contacts/${publicKey}`, {
+  deleteContact: (publicKey: string, opts?: Partial<ContactDeleteOptions>) => {
+    const params = new URLSearchParams();
+    if (opts?.scope) params.set('scope', opts.scope);
+    if (opts?.messages) params.set('messages', 'true');
+    const query = params.toString();
+    return fetchJson<ContactDeleteResult>(`/contacts/${publicKey}${query ? `?${query}` : ''}`, {
       method: 'DELETE',
-    }),
-  bulkDeleteContacts: (publicKeys: string[]) =>
+    });
+  },
+  bulkDeleteContacts: (publicKeys: string[], opts?: Partial<ContactDeleteOptions>) =>
     fetchJson<BulkDeleteContactsResult>('/contacts/bulk-delete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ public_keys: publicKeys }),
+      body: JSON.stringify({ public_keys: publicKeys, ...opts }),
     }),
   createContact: (publicKey: string, name?: string, tryHistorical?: boolean, type?: number) =>
     fetchJson<Contact>('/contacts', {
@@ -1033,6 +1039,12 @@ export const api = {
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages/mentions${query ? `?${query}` : ''}`, { signal });
   },
+  /** Send an MCOimg v3 picture (bare v3 body, base64) to a channel or a DM. Transmits on air. */
+  sendPicture: (params: { target: 'channel' | 'dm'; key: string; bodyB64: string }) =>
+    fetchJson<Message>('/messages/picture', {
+      method: 'POST',
+      body: JSON.stringify({ target: params.target, key: params.key, body_b64: params.bodyB64 }),
+    }),
   /** Flood a binary datagram (GRP_DATA) to a channel. Transmits on air. */
   sendChannelData: (channelKey: string, dataType: number, payloadHex: string) =>
     fetchJson<{ status: string; bytes: number }>('/messages/channel-data', {

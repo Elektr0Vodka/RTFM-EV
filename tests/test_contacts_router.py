@@ -415,6 +415,137 @@ class TestDeleteContactCascade:
         assert unreads["counts"].get(f"contact-{KEY_A.lower()}", 0) == 1
 
 
+class TestDeleteContactScope:
+    """DELETE /api/contacts/{key}?scope=contact|all&messages=... (full node delete)."""
+
+    @staticmethod
+    async def _seed_history(key: str) -> None:
+        from app.repository import contacts as contacts_repo
+
+        async with contacts_repo.db.tx() as conn:
+            await conn.execute(
+                "INSERT INTO advert_events (public_key, first_seen, min_path_len)"
+                " VALUES (?, 1000, 0)",
+                (key,),
+            )
+
+    @staticmethod
+    async def _advert_events(key: str) -> int:
+        from app.repository import contacts as contacts_repo
+
+        async with contacts_repo.db.readonly() as conn:
+            async with conn.execute(
+                "SELECT COUNT(*) FROM advert_events WHERE public_key = ?", (key,)
+            ) as cur:
+                row = await cur.fetchone()
+        return row[0]
+
+    async def _delete(self, client, url: str):
+        with patch("app.routers.contacts.radio_manager") as mock_rm:
+            mock_rm.is_connected = False
+            mock_rm.meshcore = None
+            mock_rm.radio_operation = _noop_radio_operation()
+            return await client.delete(url)
+
+    @pytest.mark.asyncio
+    async def test_delete_default_scope_unchanged(self, test_db, client):
+        await _insert_contact(KEY_A)
+        await self._seed_history(KEY_A)
+
+        response = await self._delete(client, f"/api/contacts/{KEY_A}")
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["scope"] == "contact"
+        assert body["messages_deleted"] is False
+        assert await self._advert_events(KEY_A) == 1
+
+    @pytest.mark.asyncio
+    async def test_delete_scope_all_purges_history(self, test_db, client):
+        await _insert_contact(KEY_A)
+        await self._seed_history(KEY_A)
+        await MessageRepository.create(
+            msg_type="PRIV", conversation_key=KEY_A, text="hi", received_at=1000
+        )
+
+        response = await self._delete(client, f"/api/contacts/{KEY_A}?scope=all")
+
+        assert response.status_code == 200
+        assert response.json()["scope"] == "all"
+        assert await ContactRepository.get_by_key(KEY_A) is None
+        assert await self._advert_events(KEY_A) == 0
+        msgs = await MessageRepository.get_all(msg_type="PRIV", conversation_key=KEY_A)
+        assert len(msgs) == 1
+
+    @pytest.mark.asyncio
+    async def test_delete_scope_all_with_messages(self, test_db, client):
+        await _insert_contact(KEY_A)
+        await MessageRepository.create(
+            msg_type="PRIV", conversation_key=KEY_A, text="hi", received_at=1000
+        )
+
+        with patch("app.websocket.broadcast_event") as mock_broadcast:
+            response = await self._delete(client, f"/api/contacts/{KEY_A}?scope=all&messages=true")
+
+        assert response.status_code == 200
+        assert response.json()["messages_deleted"] is True
+        msgs = await MessageRepository.get_all(msg_type="PRIV", conversation_key=KEY_A)
+        assert msgs == []
+        mock_broadcast.assert_any_call(
+            "contact_deleted", {"public_key": KEY_A, "messages_deleted": True}
+        )
+
+    @pytest.mark.asyncio
+    async def test_delete_messages_without_scope_all_is_422(self, test_db, client):
+        await _insert_contact(KEY_A)
+
+        response = await self._delete(client, f"/api/contacts/{KEY_A}?messages=true")
+
+        assert response.status_code == 422
+        assert await ContactRepository.get_by_key(KEY_A) is not None
+
+    @pytest.mark.asyncio
+    async def test_bulk_delete_scope_all_skips_unknown_key(self, test_db, client):
+        await _insert_contact(KEY_A)
+        await _insert_contact(KEY_B)
+        await self._seed_history(KEY_A)
+        await self._seed_history(KEY_B)
+        await MessageRepository.create(
+            msg_type="PRIV", conversation_key=KEY_A, text="hi", received_at=1000
+        )
+
+        with patch("app.routers.contacts.radio_manager") as mock_rm:
+            mock_rm.is_connected = False
+            mock_rm.radio_operation = _noop_radio_operation()
+            response = await client.post(
+                "/api/contacts/bulk-delete",
+                json={
+                    "public_keys": [KEY_A, KEY_C, KEY_B],
+                    "scope": "all",
+                    "messages": True,
+                },
+            )
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["deleted"] == 2
+        assert body["scope"] == "all"
+        assert body["messages_deleted"] is True
+        assert await self._advert_events(KEY_A) == 0
+        assert await self._advert_events(KEY_B) == 0
+        assert await MessageRepository.get_all(msg_type="PRIV", conversation_key=KEY_A) == []
+
+    @pytest.mark.asyncio
+    async def test_bulk_delete_messages_without_scope_all_is_422(self, test_db, client):
+        await _insert_contact(KEY_A)
+        response = await client.post(
+            "/api/contacts/bulk-delete",
+            json={"public_keys": [KEY_A], "messages": True},
+        )
+        assert response.status_code == 422
+        assert await ContactRepository.get_by_key(KEY_A) is not None
+
+
 class TestMarkRead:
     """Test POST /api/contacts/{public_key}/mark-read."""
 
@@ -593,6 +724,8 @@ class TestDeleteContact:
             "database_deleted": True,
             "radio_deleted": True,
             "radio_error": None,
+            "scope": "contact",
+            "messages_deleted": False,
         }
 
     @pytest.mark.asyncio
@@ -615,6 +748,8 @@ class TestDeleteContact:
             "database_deleted": True,
             "radio_deleted": False,
             "radio_error": "Radio rejected removal: contact locked",
+            "scope": "contact",
+            "messages_deleted": False,
         }
         assert await ContactRepository.get_by_key(KEY_A) is None
 
@@ -673,6 +808,8 @@ class TestBulkDeleteContacts:
             "radio_failures": [
                 {"public_key": KEY_B, "error": "Radio rejected removal: contact locked"}
             ],
+            "scope": "contact",
+            "messages_deleted": False,
         }
         assert await ContactRepository.get_by_key(KEY_A) is None
         assert await ContactRepository.get_by_key(KEY_B) is None

@@ -38,7 +38,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 - Direct messages with no acknowledgement after all retries show **Failed**, with a **Retry** action.
 - Mark a conversation unread from any message (stored server-side) and delete a message from your local history (nothing is sent over RF).
 - SMAZ-compressed messages from other clients are shown decoded (optional compression icon in Settings > Local Configuration); meshcore-open image chunks show as an "Image (not supported)" placeholder.
-- MCO Advanced: pictures (MCOimg v3 and v4) and compressed text (MCOtxt, MCMP v2 and v3), sent as channel datagrams or as text, are shown in the chat. Receive only; RTFM-EV cannot send them.
+- MCO Advanced: pictures (MCOimg v3 and v4) and compressed text (MCOtxt, MCMP v2 and v3), sent as channel datagrams or as text, are shown in the chat. You can send MCOimg v3 pictures to channels and to client DMs with the Picture button: the picture is made small enough for one packet (about 160 bytes) and previewed before sending.
 - Share and import contacts as `meshcore://` links; inline `<pubkey:type:Name>` contact tags render as chips with **Add contact**.
 - Join meshcore-open communities by code or QR code, and share them again as JSON or QR.
 - Mention ticker, a mention and DM sound, browser and Web Push notifications, and optional notifications for newly heard nodes.
@@ -52,6 +52,8 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 
 - Monitor more contacts and channels than the radio can hold: packets are stored and decrypted on the server, including older packets once you add a key.
 - Per-contact radio residency (Auto, Pin, App only), notes, owner, manual location, battery chemistry and telemetry sharing permissions.
+- Delete a contact only, or everything about the node (its history, and optionally its messages) so it counts as new when heard again; useful against fake nodes.
+- Block discovery of new node types, or skip new nodes of a type whose advert has no location.
 - [Companion command line](#meshcore-118-companion-command-line) (firmware 1.18+): commands for another companion from its contact info or the DM header, and a per-contact Remote CLI permission that lets a contact run commands on your radio. Commands other companions send to your radio show in the DM as a marked line, never as chat.
 - Contact pages with position history, advert paths, previous names, nearest repeaters and scored message routes.
 - Sidebar with favorites split by node type, your own contact groups, and an **Owned** section for nodes your radio owns.
