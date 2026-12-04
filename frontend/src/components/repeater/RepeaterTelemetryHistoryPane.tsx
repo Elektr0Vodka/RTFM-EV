@@ -110,11 +110,50 @@ function formatUptime(seconds: number): string {
   return `${(seconds / 86400).toFixed(1)}d`;
 }
 
-/** Collect all numeric values for the given keys across a set of chart points. */
-/** Where a stored telemetry row came from: read over SNMP, or an RF request. */
-export function telemetryPointSource(data: Record<string, unknown>): 'snmp' | 'rf' {
-  return data.source === 'snmp' ? 'snmp' : 'rf';
+/**
+ * Where a stored telemetry row came from: read over SNMP, a signed reading
+ * another observer polled and published over MQTT, or an RF request.
+ */
+export function telemetryPointSource(
+  data: Record<string, unknown>
+): 'snmp' | 'observer_poll' | 'rf' {
+  if (data.source === 'snmp') return 'snmp';
+  if (data.source === 'observer_poll') return 'observer_poll';
+  return 'rf';
 }
+
+/** Provenance of an observer poll row (backend: app/services/observer_poll_ingest.py). */
+export interface ObserverPollPointInfo {
+  name: string;
+  originId: string;
+  access: string | null;
+  keyStatus: 'verified' | 'unverified' | 'none';
+  snr: number | null;
+  rssi: number | null;
+}
+
+export function observerPollInfo(data: Record<string, unknown>): ObserverPollPointInfo | null {
+  if (telemetryPointSource(data) !== 'observer_poll') return null;
+  const o = data.observer;
+  if (!o || typeof o !== 'object') return null;
+  const obs = o as Record<string, unknown>;
+  const originId = typeof obs.origin_id === 'string' ? obs.origin_id : '';
+  const name = typeof obs.name === 'string' && obs.name ? obs.name : originId.slice(0, 12);
+  const keyStatus =
+    obs.poll_key_status === 'verified' || obs.poll_key_status === 'unverified'
+      ? obs.poll_key_status
+      : 'none';
+  return {
+    name,
+    originId,
+    access: typeof obs.access === 'string' ? obs.access : null,
+    keyStatus,
+    snr: typeof obs.snr === 'number' ? obs.snr : null,
+    rssi: typeof obs.rssi === 'number' ? obs.rssi : null,
+  };
+}
+
+/** Collect all numeric values for the given keys across a set of chart points. */
 
 function collectValues(data: Array<Record<string, number | undefined>>, keys: string[]): number[] {
   const out: number[] = [];
@@ -427,6 +466,16 @@ export function TelemetryHistoryPane({
     [isBuiltin, activeMetric, lppMetrics, t]
   );
 
+  // Observer poll provenance per row, for the tooltip (chart points hold numbers only).
+  const observerByTimestamp = useMemo(() => {
+    const map = new Map<number, ObserverPollPointInfo>();
+    for (const e of entries) {
+      const info = observerPollInfo(e.data as Record<string, unknown>);
+      if (info) map.set(e.timestamp, info);
+    }
+    return map;
+  }, [entries]);
+
   const chartData = useMemo(() => {
     // Sort chronologically so per-sample deltas compare against the true
     // predecessor (entries are not guaranteed ordered by the API).
@@ -630,6 +679,7 @@ export function TelemetryHistoryPane({
     const rows = (payload as any[]).filter((p) => p.value != null);
     if (rows.length === 0) return null;
     const fromSnmp = payload[0]?.payload?.from_snmp === 1;
+    const observer = observerByTimestamp.get(Number(label));
     return (
       <div style={{ ...TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
         <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
@@ -638,6 +688,33 @@ export function TelemetryHistoryPane({
         {fromSnmp && (
           <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
             {t('repeater_telemetry_source_snmp')}
+          </div>
+        )}
+        {observer && (
+          <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+            <div>{t('repeater_telemetry_source_observer_poll', { name: observer.name })}</div>
+            <div>
+              {observer.keyStatus === 'verified'
+                ? t('repeater_telemetry_observer_key_verified')
+                : observer.keyStatus === 'unverified'
+                  ? t('repeater_telemetry_observer_key_unverified')
+                  : t('repeater_telemetry_observer_key_none')}
+              {observer.access === 'guest'
+                ? ` · ${t('repeater_telemetry_observer_access_guest')}`
+                : observer.access === 'read_only'
+                  ? ` · ${t('repeater_telemetry_observer_access_read_only')}`
+                  : observer.access === 'read_write'
+                    ? ` · ${t('repeater_telemetry_observer_access_read_write')}`
+                    : ''}
+            </div>
+            {(observer.snr !== null || observer.rssi !== null) && (
+              <div>
+                {t('repeater_telemetry_observer_signal', {
+                  snr: observer.snr ?? '-',
+                  rssi: observer.rssi ?? '-',
+                })}
+              </div>
+            )}
           </div>
         )}
         {rows.map((p) => {

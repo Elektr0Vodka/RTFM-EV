@@ -22,6 +22,7 @@ _VALID_TYPES = {
     "apprise",
     "sqs",
     "map_upload",
+    "observer_poll",
 }
 
 _IATA_RE = re.compile(r"^[A-Z]{3}$")
@@ -102,6 +103,8 @@ def _validate_and_normalize_config(config_type: str, config: dict) -> dict:
         _validate_map_upload_config(normalized)
     elif config_type == "mqtt_ha":
         _validate_mqtt_ha_config(normalized)
+    elif config_type == "observer_poll":
+        _validate_observer_poll_config(normalized)
 
     return normalized
 
@@ -346,6 +349,56 @@ def _validate_mqtt_ha_config(config: dict) -> None:
             raise HTTPException(status_code=400, detail=f"{field} must be a list of public keys")
 
 
+_OBSERVER_KEY_RE = re.compile(r"^[0-9a-f]{64}$")
+_TOPIC_PREFIX_RE = re.compile(r"^[^#+]+$")
+
+
+def _validate_observer_poll_config(config: dict) -> None:
+    """Validate and normalize the observer poll subscriber config blob."""
+    broker_host = str(config.get("broker_host", "")).strip()
+    if not broker_host:
+        raise HTTPException(status_code=400, detail="broker_host is required for observer_poll")
+    config["broker_host"] = broker_host
+    port = config.get("broker_port", 1883)
+    if not isinstance(port, int) or isinstance(port, bool) or port < 1 or port > 65535:
+        raise HTTPException(status_code=400, detail="broker_port must be between 1 and 65535")
+    config["broker_port"] = port
+    config["username"] = str(config.get("username") or "")
+    config["password"] = str(config.get("password") or "")
+    config["use_tls"] = bool(config.get("use_tls", False))
+    config["tls_insecure"] = bool(config.get("tls_insecure", False))
+    transport = str(config.get("transport") or "tcp").strip().lower()
+    if transport not in _ALLOWED_COMMUNITY_MQTT_TRANSPORTS:
+        raise HTTPException(status_code=400, detail="transport must be 'tcp' or 'websockets'")
+    config["transport"] = transport
+    config["websocket_path"] = str(config.get("websocket_path") or "").strip()
+    prefix = str(config.get("topic_prefix") or "meshcore").strip().strip("/") or "meshcore"
+    if not _TOPIC_PREFIX_RE.match(prefix):
+        raise HTTPException(status_code=400, detail="topic_prefix may not contain + or #")
+    config["topic_prefix"] = prefix
+    iata = str(config.get("iata") or "").strip().upper()
+    if iata and not _IATA_RE.match(iata):
+        raise HTTPException(
+            status_code=400, detail="iata must be 3 letters, or blank for every region"
+        )
+    config["iata"] = iata
+    observers = config.get("observers") or []
+    if not isinstance(observers, list):
+        raise HTTPException(status_code=400, detail="observers must be a list of node keys")
+    keys: list[str] = []
+    for value in observers:
+        key = str(value).strip().lower()
+        if not key:
+            continue
+        if not _OBSERVER_KEY_RE.match(key):
+            raise HTTPException(
+                status_code=400, detail="each observer must be a 64 hex digit public key"
+            )
+        if key not in keys:
+            keys.append(key)
+    config["observers"] = keys
+
+
 def _data_placeholders_scope(scope: dict) -> str:
     """Validate the opt-in for GRP_DATA placeholder rows; missing means 'none'."""
     value = scope.get("data_placeholders", "none")
@@ -368,6 +421,9 @@ def _enforce_scope(config_type: str, scope: dict) -> dict:
         return {"messages": "none", "raw_packets": "all"}
     if config_type == "map_upload":
         return {"messages": "none", "raw_packets": "all"}
+    if config_type == "observer_poll":
+        # Receive only: it is handed no messages or packets.
+        return {"messages": "none", "raw_packets": "none"}
     if config_type in ("webhook", "apprise", "mqtt_ha"):
         messages = scope.get("messages", "all")
         if messages not in ("all", "none") and not isinstance(messages, dict):
@@ -404,6 +460,14 @@ def _enforce_scope(config_type: str, scope: dict) -> dict:
 async def list_fanout_configs() -> list[dict]:
     """List all fanout configs."""
     return await FanoutConfigRepository.get_all()
+
+
+@router.get("/observer-poll/observers")
+async def list_observer_poll_observers() -> list[dict]:
+    """Observers whose signed poll readings or polling-key binding were accepted."""
+    from app.repository.observer_poll import ObserverPollRepository
+
+    return await ObserverPollRepository.list_observers()
 
 
 @router.post("")

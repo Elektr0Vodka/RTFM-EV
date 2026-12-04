@@ -14,6 +14,7 @@ vi.mock('../api', () => ({
     getContacts: vi.fn(),
     getSettings: vi.fn(),
     getRadioConfig: vi.fn(),
+    getObserverPollObservers: vi.fn(),
   },
 }));
 
@@ -216,8 +217,8 @@ describe('SettingsFanoutSection', () => {
       .filter((button) => button.hasAttribute('aria-pressed'));
     // The per-broker community presets were collapsed into a single Community
     // MQTT type with an in-editor preset picker, and the Python Bot type was
-    // removed, leaving 7 integration types.
-    expect(optionButtons).toHaveLength(7);
+    // removed; the receive-only Observer poll readings type makes 8.
+    expect(optionButtons).toHaveLength(8);
     expect(within(dialog).getByRole('button', { name: 'Close' })).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: 'Create' })).toBeInTheDocument();
     for (const name of [
@@ -228,6 +229,7 @@ describe('SettingsFanoutSection', () => {
       'Apprise',
       'Amazon SQS',
       'Map Upload',
+      'Observer poll readings',
     ]) {
       expect(
         within(dialog).getByRole('button', { name: startsWithAccessibleName(name) })
@@ -1368,6 +1370,70 @@ describe('SettingsFanoutSection', () => {
           }),
           scope: { messages: 'none', raw_packets: 'all' },
           enabled: false,
+        })
+      )
+    );
+  });
+
+  it('observer poll config normalizes region and allowlist, and lists observers', async () => {
+    const key = 'ab'.repeat(32);
+    mockedApi.getObserverPollObservers.mockResolvedValue([
+      {
+        origin_id: key,
+        name: 'Bench',
+        poll_key: 'cd'.repeat(32),
+        binding_timestamp: '2025-11-28T14:26:40.000000+00:00',
+        binding_received_at: 1764340000,
+        readings_accepted: 3,
+        last_reading_at: 1764340000,
+        target_count: 2,
+      },
+    ]);
+    mockedApi.createFanoutConfig.mockResolvedValue({
+      id: 'obs-1',
+      type: 'observer_poll',
+      name: 'Observer poll readings #1',
+      enabled: true,
+      config: {},
+      scope: { messages: 'none', raw_packets: 'none' },
+      sort_order: 0,
+      created_at: 2000,
+    });
+
+    renderSection();
+    await openCreateIntegrationDialog();
+    selectCreateIntegration('Observer poll readings');
+    confirmCreateIntegration();
+    await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
+
+    expect(await screen.findByText('Bench')).toBeInTheDocument();
+    expect(screen.getByText('Polling key verified')).toBeInTheDocument();
+    expect(screen.getByText(/^3 readings stored, 2 repeaters/)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Broker Host'), {
+      target: { value: 'broker.local' },
+    });
+    fireEvent.change(screen.getByLabelText('Region (IATA)'), { target: { value: 'ams' } });
+    fireEvent.change(screen.getByLabelText('Only these observers (optional)'), {
+      target: { value: `${key.toUpperCase()}\n\n${key}` },
+    });
+    expect(
+      screen.getByText('meshcore/AMS/+/telemetry, meshcore/AMS/+/pollkey')
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+
+    await waitFor(() =>
+      expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
+        expect.objectContaining({
+          type: 'observer_poll',
+          config: expect.objectContaining({
+            broker_host: 'broker.local',
+            iata: 'AMS',
+            observers: [key],
+            topic_prefix: 'meshcore',
+          }),
+          scope: { messages: 'none', raw_packets: 'none' },
         })
       )
     );

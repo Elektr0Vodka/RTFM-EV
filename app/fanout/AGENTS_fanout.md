@@ -183,6 +183,20 @@ Geofence notes:
 - Requires the radio to have `ENABLE_PRIVATE_KEY_EXPORT=1` firmware to sign uploads.
 - Scope is always `{"messages": "none", "raw_packets": "all"}` - only raw RF packets are processed.
 
+### observer_poll (observer_poll.py)
+Receive-only MQTT subscriber for signed observer poll readings (DMC / agessaman poll
+firmware, draft standard CoreScope#2502). It publishes nothing and has its own small
+connection loop (it does not use `BaseMqttPublisher`). Config blob:
+- `broker_host`, `broker_port`, `username`, `password`, `use_tls`, `tls_insecure`
+- `transport` (`tcp` | `websockets`), `websocket_path`
+- `topic_prefix` (default `meshcore`), `iata` (blank = `+`)
+- `observers` - optional allowlist of observer node keys (lowercase hex); empty = any observer whose signature verifies
+
+Subscribes to `<prefix>/<iata>/+/telemetry` and `<prefix>/<iata>/+/pollkey` (QoS 1) and
+passes every payload to `app/services/observer_poll_ingest.ingest_message`; the wire
+format and signature checks are in `app/services/observer_poll_format.py`. Outcomes are
+counted per module (`counters`). Scope is always `{"messages": "none", "raw_packets": "none"}`.
+
 ## Adding a New Integration Type
 
 ### Step-by-step checklist
