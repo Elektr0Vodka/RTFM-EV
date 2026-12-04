@@ -11,6 +11,38 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-04 (observer poll readings, #411)
+
+Receive side of the observer polling draft standard (CoreScope#2502), written from
+`POLLING_PROTOCOL.md` sections 6.1, 6.3 and 6.4 on Dutch-MeshCore/MeshCore
+`dmc-observer-poll-dev` (`23e685f1`). Migration `_174`. Not tried against a live
+observer or broker; tested with the firmware's own signed test vectors.
+
+### Integrations
+- New integration type **Observer poll readings** (`observer_poll`, off until you add
+  one): subscribes to `<prefix>/<IATA or +>/+/telemetry` and `.../pollkey` on a broker
+  you choose and adds the signed repeater readings that DMC / agessaman observer poll
+  firmware publishes to the repeater telemetry history. Receive only: nothing is sent
+  on RF or published to the broker (`app/fanout/observer_poll.py`).
+- Receiver rules from the standard: strict JSON (no duplicate keys, NaN or Infinity),
+  exact field shapes and precision, the node-key Ed25519 signature over
+  `corescope-reading/v2`, `sampled_at` no older than an hour and not more than 300 s
+  ahead, and a replay drop per observer and repeater. Readings signed with the early
+  `corescope-reading/v1` format are refused. The wire format lives in one module,
+  `app/services/observer_poll_format.py`, so a change to the draft touches one file.
+- The retained polling-key binding is checked with both signatures and stored per
+  observer; each stored reading records whether its polling key was backed by a
+  verified binding at the time. Optional allowlist of observer keys; with none set,
+  any observer whose signature verifies is accepted.
+- Only readings of repeaters and room servers that are already contacts are stored.
+  Claims (`.../polling`) and the HTTP coordination extension are not used.
+
+### Repeaters
+- Telemetry history rows from observer polls carry `source: "observer_poll"` and the
+  observer's key, name, SNR / RSSI to the repeater, login access and key status; the
+  telemetry chart tooltip shows them. The integration editor lists the observers seen,
+  with their reading counts and binding state (`GET /api/fanout/observer-poll/observers`).
+
 ## Update 2026-12-03 (MeshCore 1.19 parity, feat/meshcore-1-19-parity)
 
 Checked against the MeshCore 1.19.0 source (`companion-v1.18.0...companion-v1.19.0`).

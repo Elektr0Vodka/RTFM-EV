@@ -17,7 +17,13 @@ import { cn } from '@/lib/utils';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
 import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFormat';
-import type { Channel, Contact, FanoutConfig, HealthStatus } from '../../types';
+import type {
+  Channel,
+  Contact,
+  FanoutConfig,
+  HealthStatus,
+  ObserverPollObserver,
+} from '../../types';
 import {
   COMMUNITY_MQTT_PRESETS,
   REGION_ORDER,
@@ -36,6 +42,7 @@ function getTypeLabels(t: TFn): Record<string, string> {
     apprise: t('settings_fanout_type_apprise'),
     sqs: t('settings_fanout_type_amazon_sqs'),
     map_upload: t('settings_fanout_type_map_upload'),
+    observer_poll: t('settings_fanout_type_observer_poll'),
   };
 }
 
@@ -82,7 +89,14 @@ function createCommunityConfigDefaults(
 }
 
 type DraftType =
-  'mqtt_private' | 'mqtt_ha' | 'mqtt_community' | 'webhook' | 'apprise' | 'sqs' | 'map_upload';
+  | 'mqtt_private'
+  | 'mqtt_ha'
+  | 'mqtt_community'
+  | 'webhook'
+  | 'apprise'
+  | 'sqs'
+  | 'map_upload'
+  | 'observer_poll';
 
 type CreateIntegrationDefinition = {
   value: DraftType;
@@ -233,6 +247,31 @@ function getCreateIntegrationDefinitions(t: TFn): readonly CreateIntegrationDefi
         scope: { messages: 'none', raw_packets: 'all' },
       },
     },
+    {
+      value: 'observer_poll',
+      savedType: 'observer_poll',
+      label: t('settings_fanout_type_observer_poll'),
+      section: t('settings_fanout_type_community_sharing'),
+      description: t('settings_fanout_desc_observer_poll'),
+      defaultName: 'Observer poll readings',
+      nameMode: 'counted',
+      defaults: {
+        config: {
+          broker_host: '',
+          broker_port: 1883,
+          transport: 'tcp',
+          websocket_path: '',
+          username: '',
+          password: '',
+          use_tls: false,
+          tls_insecure: false,
+          topic_prefix: 'meshcore',
+          iata: '',
+          observers: [],
+        },
+        scope: { messages: 'none', raw_packets: 'none' },
+      },
+    },
   ];
 }
 
@@ -329,6 +368,21 @@ function normalizeIntegrationConfigForSave(
     normalized.listen_broker_errors = normalized.listen_broker_errors === true;
   }
 
+  if (configType === 'observer_poll') {
+    const port = normalized.broker_port;
+    if (port === '' || port === undefined || port === null) {
+      normalized.broker_port = 1883;
+    } else if (typeof port === 'string') {
+      const parsed = Number.parseInt(port, 10);
+      normalized.broker_port = Number.isNaN(parsed) ? 1883 : parsed;
+    }
+    normalized.topic_prefix = String(normalized.topic_prefix ?? '').trim() || 'meshcore';
+    normalized.iata = String(normalized.iata ?? '')
+      .trim()
+      .toUpperCase();
+    normalized.observers = parseObserverKeys(normalized.observers);
+  }
+
   if (configType === 'map_upload') {
     const radius = normalized.geofence_radius_km;
     if (radius === '' || radius === undefined || radius === null) {
@@ -340,6 +394,12 @@ function normalizeIntegrationConfigForSave(
   }
 
   return normalized;
+}
+
+/** Observer allowlist from the editor: a list, or text with one key per line / comma. */
+function parseObserverKeys(value: unknown): string[] {
+  const parts = Array.isArray(value) ? value.map(String) : String(value ?? '').split(/[\s,]+/);
+  return [...new Set(parts.map((p) => p.trim().toLowerCase()).filter(Boolean))];
 }
 
 function isDraftType(
@@ -1905,6 +1965,231 @@ function MqttCommunityConfigEditor({
   );
 }
 
+function ObserverPollConfigEditor({
+  config,
+  onChange,
+}: {
+  config: Record<string, unknown>;
+  onChange: (config: Record<string, unknown>) => void;
+}) {
+  const t = useT();
+  const [observers, setObservers] = useState<ObserverPollObserver[] | null>(null);
+  const observersText = Array.isArray(config.observers)
+    ? (config.observers as string[]).join('\n')
+    : String(config.observers ?? '');
+
+  useEffect(() => {
+    let cancelled = false;
+    api
+      .getObserverPollObservers()
+      .then((rows) => {
+        if (!cancelled) setObservers(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setObservers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <div className="space-y-3">
+      <p className="text-[0.8125rem] text-muted-foreground">
+        {t('settings_fanout_observer_poll_desc')}
+      </p>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-host">{t('settings_fanout_broker_host_label')}</Label>
+          <Input
+            id="fanout-obs-host"
+            type="text"
+            placeholder={t('settings_fanout_broker_host_placeholder')}
+            value={(config.broker_host as string) || ''}
+            onChange={(e) => onChange({ ...config, broker_host: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-port">{t('settings_fanout_broker_port_label')}</Label>
+          <Input
+            id="fanout-obs-port"
+            type="number"
+            min="1"
+            max="65535"
+            value={getNumberInputValue(config.broker_port, 1883)}
+            onChange={(e) =>
+              onChange({ ...config, broker_port: parseIntegerInputValue(e.target.value) })
+            }
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-transport">{t('settings_fanout_transport_label')}</Label>
+          <select
+            id="fanout-obs-transport"
+            value={(config.transport as string) || 'tcp'}
+            onChange={(e) => onChange({ ...config, transport: e.target.value })}
+            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+          >
+            <option value="tcp">{t('settings_fanout_transport_tcp')}</option>
+            <option value="websockets">{t('settings_fanout_transport_websockets')}</option>
+          </select>
+        </div>
+        {config.transport === 'websockets' && (
+          <div className="space-y-2">
+            <Label htmlFor="fanout-obs-ws-path">{t('settings_fanout_websocket_path_label')}</Label>
+            <Input
+              id="fanout-obs-ws-path"
+              type="text"
+              placeholder="/"
+              value={(config.websocket_path as string | undefined) ?? ''}
+              onChange={(e) => onChange({ ...config, websocket_path: e.target.value })}
+            />
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-user">{t('settings_fanout_username_label')}</Label>
+          <Input
+            id="fanout-obs-user"
+            type="text"
+            placeholder={t('settings_fanout_optional_placeholder')}
+            value={(config.username as string) || ''}
+            onChange={(e) => onChange({ ...config, username: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-pass">{t('settings_fanout_password_label')}</Label>
+          <Input
+            id="fanout-obs-pass"
+            type="password"
+            placeholder={t('settings_fanout_optional_placeholder')}
+            value={(config.password as string) || ''}
+            onChange={(e) => onChange({ ...config, password: e.target.value })}
+          />
+        </div>
+      </div>
+
+      <label className="flex items-center gap-3 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={!!config.use_tls}
+          onChange={(e) => onChange({ ...config, use_tls: e.target.checked })}
+          className="h-4 w-4 rounded border-border"
+        />
+        <span className="text-sm">{t('settings_fanout_use_tls_label')}</span>
+      </label>
+
+      {!!config.use_tls && (
+        <label className="flex items-center gap-3 cursor-pointer ml-7">
+          <input
+            type="checkbox"
+            checked={!!config.tls_insecure}
+            onChange={(e) => onChange({ ...config, tls_insecure: e.target.checked })}
+            className="h-4 w-4 rounded border-border"
+          />
+          <span className="text-sm">{t('settings_fanout_skip_cert_verification_label')}</span>
+        </label>
+      )}
+
+      <Separator />
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-prefix">{t('settings_fanout_topic_prefix_label')}</Label>
+          <Input
+            id="fanout-obs-prefix"
+            type="text"
+            placeholder="meshcore"
+            value={(config.topic_prefix as string | undefined) ?? ''}
+            onChange={(e) => onChange({ ...config, topic_prefix: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="fanout-obs-iata">{t('settings_fanout_observer_poll_iata_label')}</Label>
+          <Input
+            id="fanout-obs-iata"
+            type="text"
+            maxLength={3}
+            placeholder={t('settings_fanout_observer_poll_iata_placeholder')}
+            value={(config.iata as string | undefined) ?? ''}
+            onChange={(e) => onChange({ ...config, iata: e.target.value.toUpperCase() })}
+          />
+        </div>
+      </div>
+      <p className="text-xs text-muted-foreground break-all">
+        {t('settings_fanout_topics_label')} <code>{formatObserverPollTopics(config)}</code>
+      </p>
+
+      <div className="space-y-2">
+        <Label htmlFor="fanout-obs-allow">
+          {t('settings_fanout_observer_poll_allowlist_label')}
+        </Label>
+        <textarea
+          id="fanout-obs-allow"
+          rows={3}
+          spellCheck={false}
+          value={observersText}
+          onChange={(e) => onChange({ ...config, observers: e.target.value })}
+          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+        />
+        <p className="text-xs text-muted-foreground">
+          {t('settings_fanout_observer_poll_allowlist_hint')}
+        </p>
+      </div>
+
+      <Separator />
+
+      <div className="space-y-2">
+        <div className="text-sm font-medium">{t('settings_fanout_observer_poll_seen_title')}</div>
+        {observers === null ? null : observers.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            {t('settings_fanout_observer_poll_seen_empty')}
+          </p>
+        ) : (
+          <ul className="space-y-1 text-xs">
+            {observers.map((o) => (
+              <li key={o.origin_id} className="rounded border border-input px-2 py-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-medium">{o.name || o.origin_id.slice(0, 12)}</span>
+                  <code className="text-muted-foreground">{o.origin_id.slice(0, 12)}</code>
+                  <span className={o.poll_key ? 'text-status-connected' : 'text-muted-foreground'}>
+                    {o.poll_key
+                      ? t('settings_fanout_observer_poll_binding_verified')
+                      : t('settings_fanout_observer_poll_binding_missing')}
+                  </span>
+                </div>
+                <div className="text-muted-foreground">
+                  {t('settings_fanout_observer_poll_seen_counts', {
+                    readings: o.readings_accepted,
+                    targets: o.target_count,
+                  })}
+                  {o.last_reading_at !== null &&
+                    ` · ${new Date(o.last_reading_at * 1000).toLocaleString()}`}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function formatObserverPollTopics(config: Record<string, unknown>) {
+  const prefix = String(config.topic_prefix ?? '').trim() || 'meshcore';
+  const iata =
+    String(config.iata ?? '')
+      .trim()
+      .toUpperCase() || '+';
+  return `${prefix}/${iata}/+/telemetry, ${prefix}/${iata}/+/pollkey`;
+}
+
 function MapUploadConfigEditor({
   config,
   onChange,
@@ -3428,6 +3713,10 @@ export function SettingsFanoutSection({
           <MapUploadConfigEditor config={editConfig} onChange={setEditConfig} />
         )}
 
+        {detailType === 'observer_poll' && (
+          <ObserverPollConfigEditor config={editConfig} onChange={setEditConfig} />
+        )}
+
         <Separator />
 
         <div className="flex gap-2">
@@ -3661,6 +3950,24 @@ export function SettingsFanoutSection({
                             {t('settings_fanout_topics_label')}{' '}
                             <code>
                               {formatPrivateTopicSummary(cfg.config as Record<string, unknown>)}
+                            </code>
+                          </div>
+                        </div>
+                      )}
+
+                      {cfg.type === 'observer_poll' && (
+                        <div className="space-y-1 border-t border-input px-3 py-2 text-xs text-muted-foreground">
+                          <div>
+                            {t('settings_fanout_broker_label')}{' '}
+                            {formatBrokerSummary(cfg.config as Record<string, unknown>, {
+                              host: '',
+                              port: 1883,
+                            })}
+                          </div>
+                          <div className="break-all">
+                            {t('settings_fanout_topics_label')}{' '}
+                            <code>
+                              {formatObserverPollTopics(cfg.config as Record<string, unknown>)}
                             </code>
                           </div>
                         </div>

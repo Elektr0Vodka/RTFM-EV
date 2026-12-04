@@ -36,6 +36,7 @@ def _register_module_types() -> None:
     from app.fanout.mqtt_community import MqttCommunityModule
     from app.fanout.mqtt_ha import MqttHaModule
     from app.fanout.mqtt_private import MqttPrivateModule
+    from app.fanout.observer_poll import ObserverPollModule
     from app.fanout.sqs import SqsModule
     from app.fanout.webhook import WebhookModule
 
@@ -46,6 +47,7 @@ def _register_module_types() -> None:
     _MODULE_TYPES["apprise"] = AppriseModule
     _MODULE_TYPES["sqs"] = SqsModule
     _MODULE_TYPES["map_upload"] = MapUploadModule
+    _MODULE_TYPES["observer_poll"] = ObserverPollModule
 
 
 def _matches_filter(filter_value: Any, key: str) -> bool:

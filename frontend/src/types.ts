@@ -424,6 +424,18 @@ export interface FanoutConfig {
   created_at: number;
 }
 
+/** An observer whose signed poll readings or polling-key binding were accepted. */
+export interface ObserverPollObserver {
+  origin_id: string;
+  name: string;
+  poll_key: string | null;
+  binding_timestamp: string | null;
+  binding_received_at: number | null;
+  readings_accepted: number;
+  last_reading_at: number | null;
+  target_count: number;
+}
+
 export interface MaintenanceResult {
   packets_deleted: number;
   vacuumed: boolean;

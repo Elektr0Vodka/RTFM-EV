@@ -511,6 +511,47 @@ What differs from a firmware node:
 
 SNMPv2c is not encrypted and the community is the only check. Anyone who can reach the port and knows the community can read these values, so set your own community and do not expose the port to the internet.
 
+## Observer poll readings
+
+Observer repeaters running the DMC / agessaman poll firmware (testing channel only)
+log in to nearby repeaters as a guest, read their battery, temperature and status,
+and publish each reading over MQTT, signed with the observer's own key. RTFM-EV can
+read those messages and add them to the repeater telemetry history, so a repeater's
+charts fill in even when your own radio never polls it. It never transmits for this.
+
+Add it under **Settings > Integrations > Add Integration > Observer poll readings**:
+
+| Field | Meaning |
+|-------|---------|
+| Broker host, port, transport, user, password, TLS | The broker the observers publish to (often your own broker in the firmware's Local mode) |
+| Topic prefix | Default `meshcore` |
+| Region (IATA) | Three letters, or blank for every region |
+| Only these observers | Optional observer public keys, one per line. Blank accepts any observer whose signature verifies |
+
+Topics: `<prefix>/<IATA or +>/+/telemetry` (readings) and `<prefix>/<IATA or +>/+/pollkey`
+(the retained polling-key binding).
+
+A reading is stored only when all of these hold:
+
+- the JSON is strict (no duplicate keys, `NaN` or `Infinity`) and every signed field has
+  its exact shape, with temperature and SNR at one decimal at most;
+- the Ed25519 signature by the observer's key over `corescope-reading/v2|...` verifies
+  (readings from the two days of builds that signed `corescope-reading/v1` are refused);
+- `sampled_at` is at most an hour old and at most 300 s ahead of this host's clock;
+- it is newer than the last stored reading from that observer for that repeater;
+- the repeater is a repeater or room server in your contacts.
+
+Each stored point is marked as an observer poll in the telemetry chart tooltip, with
+the observer's name, its SNR / RSSI to the repeater, the login access the repeater
+granted, and whether the polling key in the reading matched a binding that verified
+with both the observer key and the polling key. The integration editor lists every
+observer seen, its reading count and its binding state.
+
+What a valid signature proves: the observer holding that key published these values.
+It does not prove the repeater measured them. The standard is a draft
+([CoreScope#2502](https://github.com/Kpa-clawbot/CoreScope/issues/2502)); RTFM-EV
+reads only its core (readings and bindings), not claims or the HTTP extension.
+
 ## Companion bridge (MeshCore apps)
 
 With `MESHCORE_COMPANION_BRIDGE_ENABLED=true` RTFM-EV acts as a WiFi companion radio for the MeshCore app (or any other client of the companion protocol). The app connects to RTFM-EV over TCP instead of to the radio, so the radio keeps a single owner and you can chat from your phone while RTFM-EV stays connected.

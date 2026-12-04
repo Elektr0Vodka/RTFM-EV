@@ -14,6 +14,7 @@ import type {
   LinkPacketRow,
   LinkSummary,
   LinkTimeseries,
+  ObserverPollObserver,
   TrafficLinkEdge,
   AppSettings,
   BackupFilesResponse,
@@ -1746,6 +1747,8 @@ export const api = {
     fetchJson<{ deleted: boolean }>(`/fanout/${id}`, {
       method: 'DELETE',
     }),
+  getObserverPollObservers: () =>
+    fetchJson<ObserverPollObserver[]>('/fanout/observer-poll/observers'),
 
   // Statistics
   getStatistics: () => fetchJson<StatisticsResponse>('/statistics'),
