@@ -11,6 +11,20 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-04 (Wireshark export)
+
+Branch `feat/pcapng-export`, plan [40] phase 1. Frontend only, no migration. The
+file layout is checked by unit tests; opening it in Wireshark with the dissector is
+not verified.
+
+### Packet history
+- **Export pcapng** next to **Export CSV** saves the selected packets as a pcapng
+  file for Wireshark with the community MeshCore dissector
+  (aaronb/wireshark-meshcore): one frame per stored packet, link type 147
+  (DLT_USER0, provisional upstream), a 6-byte radio header with the SNR (0 when
+  unknown), times in whole seconds in storage order. Our own encoder, written from
+  the published format (`frontend/src/utils/packetPcapng.ts`).
+
 ## Update 2026-12-04 (full node delete, skip nodes without location, send MCO pictures)
 
 Branch `claude/node-cleanup-mco-picture-send-fbac59`. Migration `_175`. Picture
