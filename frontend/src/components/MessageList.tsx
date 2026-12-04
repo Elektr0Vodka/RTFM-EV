@@ -102,6 +102,18 @@ import {
 import { handleKeyboardActivate } from '../utils/a11y';
 import { classifyHashtag, buildNameSet, type HashtagState } from '../lib/hashtagChannelState';
 import { tokenizeMessageText, type ChatToken, type TokenizeOptions } from '../utils/chatEntities';
+import {
+  findQuotedMessage,
+  hasMarkup,
+  messageEntities,
+  parseChatMarkup,
+  parseQuoteReply,
+  plainMessageText,
+  type MarkupNode,
+  type MarkupSpanStyle,
+  type QuoteCandidate,
+} from '../utils/chatMarkup';
+import { useChatMarkup } from '../utils/chatMarkupPreference';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/lib/utils';
@@ -632,8 +644,8 @@ function renderMcoImg(image: MessageImage, t: TFn): ReactNode {
   );
   if (!image.reply_to) return picture;
   return (
-    <span className="flex flex-col items-start gap-1">
-      <span className="text-xs text-muted-foreground">@{image.reply_to}</span>
+    <span className="flex flex-col items-start">
+      <ReplyQuote name={image.reply_to} />
       {picture}
     </span>
   );
@@ -961,6 +973,141 @@ function renderTokens(
   return tokens.map((tok, i) => renderToken(tok, i, radioName, ctx, deps));
 }
 
+// Message text line by line, entities only: what the chat showed before chat
+// markup, and still shows with "Render chat formatting" off.
+function renderPlainLines(
+  text: string,
+  radioName: string | undefined,
+  ctx: HashtagRenderCtx,
+  entityOpts: TokenizeOptions,
+  deps: TokenDeps
+): ReactNode {
+  return text.split('\n').map((line, i, arr) => (
+    <span key={i}>
+      {renderTokens(line, radioName, ctx, entityOpts, deps)}
+      {i < arr.length - 1 && <br />}
+    </span>
+  ));
+}
+
+const MARKUP_SPAN_CLASS: Record<Exclude<MarkupSpanStyle, 'colour'>, string> = {
+  bold: 'font-bold',
+  italic: 'italic',
+  underline: 'underline underline-offset-2',
+  strike: 'line-through',
+};
+
+// Message text with chat markup: entities stay entities (the parser never
+// splits them), markers are dropped, spans become styled elements. Falls back
+// to the plain line rendering when the text carries no markup.
+function renderMarkupText(
+  text: string,
+  radioName: string | undefined,
+  ctx: HashtagRenderCtx,
+  entityOpts: TokenizeOptions,
+  deps: TokenDeps
+): ReactNode {
+  const { tokens, ranges } = messageEntities(text, entityOpts);
+  const nodes = parseChatMarkup(text, ranges);
+  if (!hasMarkup(nodes)) return renderPlainLines(text, radioName, ctx, entityOpts, deps);
+  let key = 0;
+  const walk = (list: ReadonlyArray<MarkupNode>): ReactNode[] =>
+    list.flatMap((node): ReactNode[] => {
+      switch (node.type) {
+        case 'text':
+          return node.value
+            .split('\n')
+            .flatMap((part, i) => (i === 0 ? [part] : [<br key={`br-${key++}`} />, part]))
+            .filter((part) => part !== '');
+        case 'atom':
+          return [renderToken(tokens[node.index], key++, radioName, ctx, deps)];
+        case 'mono':
+          return [
+            <code
+              key={`mono-${key++}`}
+              className="rounded bg-muted px-1 font-mono text-[0.9em] whitespace-pre-wrap"
+            >
+              {node.value}
+            </code>,
+          ];
+        case 'span':
+          return node.style === 'colour'
+            ? [
+                <span
+                  key={`span-${key++}`}
+                  className="chat-markup-colour"
+                  data-colour={node.colour}
+                >
+                  {walk(node.children)}
+                </span>,
+              ]
+            : [
+                <span key={`span-${key++}`} className={MARKUP_SPAN_CLASS[node.style]}>
+                  {walk(node.children)}
+                </span>,
+              ];
+      }
+    });
+  return <span data-testid="chat-markup">{walk(nodes)}</span>;
+}
+
+// Quote above a reply: a quote reply's quoted message (or its fragment when the
+// message is not loaded here) and an MCOimg picture's reply_to name. A found
+// message is a button that jumps to it.
+function ReplyQuote({
+  name,
+  text,
+  found,
+  onJump,
+}: {
+  name: string;
+  text?: string;
+  found?: boolean;
+  onJump?: () => void;
+}) {
+  const t = useT();
+  const content = (
+    <>
+      <span className="block text-xs font-medium text-muted-foreground">@{name}</span>
+      {text !== undefined && (
+        <span className="block line-clamp-2 text-xs text-foreground/80 wrap-break-word">
+          {text}
+        </span>
+      )}
+      {text !== undefined && !found && (
+        <span className="block text-[0.6875rem] italic text-muted-foreground">
+          {t('chat_quote_not_found')}
+        </span>
+      )}
+    </>
+  );
+  const className =
+    'mb-1 block max-w-full rounded-r border-l-2 border-primary/60 bg-muted/40 px-2 py-0.5 text-left';
+  if (found && onJump) {
+    return (
+      <span
+        className={cn(className, 'cursor-pointer hover:bg-muted/70')}
+        role="button"
+        tabIndex={0}
+        onKeyDown={handleKeyboardActivate}
+        onClick={(e) => {
+          e.stopPropagation();
+          onJump();
+        }}
+        title={t('chat_quote_jump')}
+        data-testid="reply-quote"
+      >
+        {content}
+      </span>
+    );
+  }
+  return (
+    <span className={className} data-testid="reply-quote">
+      {content}
+    </span>
+  );
+}
+
 // First http(s) URL in a message, for the (optional) link-preview card. URLs are
 // detected regardless of the clickable-links setting.
 function firstUrlIn(text: string): string | null {
@@ -1162,6 +1309,7 @@ export function MessageList({
   const ANALYZE_PACKET_NOTICE = t('chat_analyze_packet_notice');
   const { renderRichPayloads } = useRichPayloads();
   const showSmazIndicator = useSmazIndicator();
+  const renderChatMarkup = useChatMarkup();
   const layout = useMessageLayout();
   // Phone in portrait: actions go under the message, only Reply stays beside it (#390).
   const narrowTouch = useIsNarrowTouch();
@@ -1525,6 +1673,25 @@ export function MessageList({
     () => ({ parsePubkeys, parseCoordinates, linkifyUrls }),
     [parsePubkeys, parseCoordinates, linkifyUrls]
   );
+  // Loaded messages as quote-reply candidates: who sent each (as a quote's
+  // @[Name] names them) and its body. Only built while chat markup renders.
+  const quoteCandidates = useMemo<QuoteCandidate[]>(() => {
+    if (!renderChatMarkup) return [];
+    return sortedMessages.map((m) => {
+      const parsed =
+        m.type === 'CHAN' ? parseSenderFromText(m.text) : { sender: null, content: m.text };
+      const contact =
+        m.type === 'PRIV' ? contacts.find((c) => c.public_key === m.conversation_key) : null;
+      const sender = m.outgoing
+        ? (radioName ?? null)
+        : m.type === 'CHAN'
+          ? m.sender_name || parsed.sender
+          : contact?.type === CONTACT_TYPE_ROOM
+            ? m.sender_name || null
+            : (contact?.name ?? null);
+      return { id: m.id, sender, text: parsed.content, time: m.received_at };
+    });
+  }, [renderChatMarkup, sortedMessages, contacts, radioName]);
   // Where to look for a reaction target this client never received: the
   // channel page on the first analyzer site with a usable channel template.
   const reactionAnalyzerLookup = useMemo<ReactionAnalyzerLookup | undefined>(() => {
@@ -2608,14 +2775,33 @@ export function MessageList({
               ) : (
                 label
               );
+            const quote = !richPayload && renderChatMarkup ? parseQuoteReply(content) : null;
+            const quoted = quote
+              ? findQuotedMessage(quote, { id: msg.id, time: msg.received_at }, quoteCandidates)
+              : null;
             const body = (
               <>
                 {richPayload ||
-                  content.split('\n').map((line, i, arr) => (
-                    <span key={i}>
-                      {renderTokens(line, radioName, hashtagCtx, entityOpts, tokenDeps)}
-                      {i < arr.length - 1 && <br />}
-                    </span>
+                  (renderChatMarkup ? (
+                    <>
+                      {quote && (
+                        <ReplyQuote
+                          name={quote.name}
+                          text={plainMessageText(quoted ? quoted.text : quote.fragment)}
+                          found={quoted !== null}
+                          onJump={quoted ? () => jumpToMessage(quoted.id) : undefined}
+                        />
+                      )}
+                      {renderMarkupText(
+                        quote ? quote.body : content,
+                        radioName,
+                        hashtagCtx,
+                        entityOpts,
+                        tokenDeps
+                      )}
+                    </>
+                  ) : (
+                    renderPlainLines(content, radioName, hashtagCtx, entityOpts, tokenDeps)
                   ))}
               </>
             );

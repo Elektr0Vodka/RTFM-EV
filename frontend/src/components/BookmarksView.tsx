@@ -3,6 +3,8 @@ import { BookmarkMinus, Download, NotebookPen, RefreshCw } from 'lucide-react';
 
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
+import { plainMessageText } from '../utils/chatMarkup';
+import { useChatMarkup } from '../utils/chatMarkupPreference';
 import type { BookmarkEntry, Channel, Contact, Message, MessageImage } from '../types';
 import { subscribeBookmarkEvents } from '../utils/bookmarkEvents';
 import { saveMessageBookmarkNote, toggleMessageBookmark } from '../utils/bookmarkActions';
@@ -35,6 +37,7 @@ export function BookmarksView({
   embedded = false,
 }: BookmarksViewProps) {
   const t = useT();
+  const renderChatMarkup = useChatMarkup();
   const [entries, setEntries] = useState<BookmarkEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
@@ -200,10 +203,11 @@ export function BookmarksView({
           const message = entry.message;
           const name = conversationName(entry);
           const prefix = message.sender_name ? `${message.sender_name}: ` : null;
-          const body =
+          const rawBody =
             prefix && message.text.startsWith(prefix)
               ? message.text.slice(prefix.length)
               : message.text;
+          const body = renderChatMarkup ? plainMessageText(rawBody) : rawBody;
           const sender = message.outgoing ? t('bookmarks_sender_you') : message.sender_name;
           return (
             <div

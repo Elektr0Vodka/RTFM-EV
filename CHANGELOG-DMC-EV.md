@@ -11,6 +11,31 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-04 (chat markup and quote replies)
+
+Branch `feat/chat-markup` (plan 42, phase 1). No migration. Display only: nothing
+changes in what is sent.
+
+### Chat
+- Chat markup from other apps (MeshCore Open) is rendered in channel, DM and room
+  messages and in the chat popup: `**bold**`, `__italic__`, `_underline_`,
+  `~~strike~~`, triple-backtick mono and colour tags `[r]..[/r]` (keys
+  `lb bk gr r g b y o p w`). Colours map to theme tokens and follow the colourblind
+  mode; black and white become the text colour or a chip. A span only opens when
+  its closer follows; `snake_case`, dunder names in code and ASCII art stay as
+  typed; URLs, mentions and coordinates are never split
+  (`frontend/src/utils/chatMarkup.ts`, written fresh from the format rules).
+- Quote replies (`@[Name] >fragment` on the first line) show the quoted message
+  above the reply: the newest loaded message from that sender, before the reply,
+  that starts with the fragment, with jump-to. Unmatched shows the fragment and
+  "Quoted message not found here". MCOimg `reply_to` uses the same quote style.
+- Search results, bookmarks, browser notifications and web push show the text
+  without markers (`plainMessageText`, `app/chat_markup.py`).
+
+### Settings
+- **Render chat formatting** in Settings > Local Configuration (per browser, on by
+  default). Off shows messages exactly as received, markers and quote line included.
+
 ## Update 2026-12-04 (Wireshark export)
 
 Branch `feat/pcapng-export`, plan [40] phase 1. Frontend only, no migration. The

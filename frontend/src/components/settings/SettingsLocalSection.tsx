@@ -55,6 +55,7 @@ import { setSavedShowPathHopWidth } from '../../utils/pathHopWidthPreference';
 import { useLocationPreview } from '../../contexts/LocationPreviewContext';
 import { setSavedLocationMapPreview } from '../../utils/locationPreviewPreference';
 import { setSavedSmazIndicator, useSmazIndicator } from '../../utils/smazIndicatorPreference';
+import { setSavedChatMarkup, useChatMarkup } from '../../utils/chatMarkupPreference';
 import {
   DEFAULT_FONT_SCALE,
   FONT_SCALE_SLIDER_STEP,
@@ -294,6 +295,7 @@ export function SettingsLocalSection({
   const { renderRichPayloads, setRenderRichPayloads } = useRichPayloads();
   const { showPathHopWidth, setShowPathHopWidth } = usePathHopWidth();
   const showSmazIndicator = useSmazIndicator();
+  const renderChatMarkup = useChatMarkup();
   const { showLocationPreview, setShowLocationPreview } = useLocationPreview();
   const [reopenLastConversation, setReopenLastConversation] = useState(
     getReopenLastConversationEnabled
@@ -724,6 +726,21 @@ export function SettingsLocalSection({
             </div>
           </div>
           {/* eslint-enable i18next/no-literal-string */}
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="chat-markup"
+              checked={renderChatMarkup}
+              onCheckedChange={(checked) => setSavedChatMarkup(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="chat-markup">{t('settings_chat_markup_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_chat_markup_desc')}
+              </p>
+            </div>
+          </div>
 
           <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
             <Checkbox

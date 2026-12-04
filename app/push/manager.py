@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 from pywebpush import WebPushException
 
+from app.chat_markup import plain_chat_text
 from app.decoder import TXT_TYPE_CLI_COMMAND
 from app.meshcomod_contact import is_meshcomod_command_contact
 from app.path_utils import message_hidden_by_hop_width
@@ -47,10 +48,16 @@ def _build_payload(data: dict) -> str:
 
     if msg_type == "PRIV":
         title = f"Message from {sender_name}" if sender_name else "New direct message"
-        body = text
+        body = plain_chat_text(text)
     else:
         title = channel_name if channel_name else "Channel message"
-        body = text
+        # Stored as "Sender: body"; keep the sender, drop chat markup from the body.
+        prefix = channel_sender(text)
+        body = (
+            f"{prefix}: {plain_chat_text(text[len(prefix) + 2 :])}"
+            if prefix
+            else plain_chat_text(text)
+        )
 
     conversation_key = data.get("conversation_key", "")
     state_key = _state_key_for_message(data)

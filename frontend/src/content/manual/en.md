@@ -171,6 +171,7 @@ The icon next to the Channels heading opens **Channel Import / Export**. Export 
 - Messages the radio would likely truncate, or that may not survive several repeaters, are flagged under the input.
 - Messages show their hop count, and with **Show Path Hop Width** on, the width of each hop identifier. Click a message's path to see its route and any echoes that were heard.
 - SMAZ-compressed messages from other clients are shown decoded. Images sent by meshcore-open appear as an "Image (not supported)" placeholder.
+- **Chat formatting** from other apps such as MeshCore Open is shown styled: `**bold**`, `__italic__`, `_underline_`, `~~strike~~`, text between three backticks in mono, and colour tags like `[r]red[/r]` (keys lb, bk, gr, r, g, b, y, o, p, w; the colours follow your theme and the colourblind mode). Words like `snake_case` stay as typed. A quote reply (`@[Name] >start of their message` on the first line) shows the quoted message above the reply: click it to jump there. When that message is not loaded, the quoted start is shown with a note. Search, bookmarks, notifications and push show the text without markers. Turn off **Render chat formatting** in Settings > Local Configuration to see messages exactly as received. RTFM-EV adds no formatting or quotes to what you send.
 - Scope badges show whether a channel message was heard Direct (0 hops), Unscoped (plain flood) or region scoped.
 
 ### Message actions

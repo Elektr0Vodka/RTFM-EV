@@ -134,7 +134,18 @@ interface RawMatch {
 // start) and accepted greedily so a higher-priority entity wins an overlap
 // (e.g. a URL that contains a coordinate). Mentions, hashtags and contact
 // shares are always parsed; url/pubkey/coordinate parsing follows the toggles.
-export function tokenizeMessageText(text: string, opts: TokenizeOptions): ChatToken[] {
+// The positioned form also returns each token's [start, end) in the text, so
+// chat markup can treat entities as ranges it never splits.
+export interface PositionedChatToken {
+  token: ChatToken;
+  start: number;
+  end: number;
+}
+
+export function tokenizeMessageTextWithRanges(
+  text: string,
+  opts: TokenizeOptions
+): PositionedChatToken[] {
   const raw: RawMatch[] = [];
 
   // Contact shares are an explicit protocol form (not a heuristic), so they are
@@ -214,18 +225,30 @@ export function tokenizeMessageText(text: string, opts: TokenizeOptions): ChatTo
 
   raw.sort((a, b) => a.start - b.start || a.priority - b.priority);
 
-  const tokens: ChatToken[] = [];
+  const tokens: PositionedChatToken[] = [];
   let cursor = 0;
   for (const match of raw) {
     if (match.start < cursor) continue; // overlaps an already-accepted match
     if (match.start > cursor) {
-      tokens.push({ kind: 'text', value: text.slice(cursor, match.start) });
+      tokens.push({
+        token: { kind: 'text', value: text.slice(cursor, match.start) },
+        start: cursor,
+        end: match.start,
+      });
     }
-    tokens.push(match.make());
+    tokens.push({ token: match.make(), start: match.start, end: match.end });
     cursor = match.end;
   }
   if (cursor < text.length) {
-    tokens.push({ kind: 'text', value: text.slice(cursor) });
+    tokens.push({
+      token: { kind: 'text', value: text.slice(cursor) },
+      start: cursor,
+      end: text.length,
+    });
   }
   return tokens;
+}
+
+export function tokenizeMessageText(text: string, opts: TokenizeOptions): ChatToken[] {
+  return tokenizeMessageTextWithRanges(text, opts).map((t) => t.token);
 }
