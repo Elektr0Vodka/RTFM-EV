@@ -6,6 +6,8 @@ import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
+import { plainMessageText } from '../utils/chatMarkup';
+import { useChatMarkup } from '../utils/chatMarkupPreference';
 
 const SEARCH_PAGE_SIZE = 50;
 const DEBOUNCE_MS = 300;
@@ -91,6 +93,8 @@ export function SearchView({
   prefillRequest = null,
 }: SearchViewProps) {
   const t = useT();
+  const renderChatMarkup = useChatMarkup();
+  const showText = (text: string) => (renderChatMarkup ? plainMessageText(text) : text);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -332,9 +336,11 @@ export function SearchView({
                   <span className="text-muted-foreground">{t('common_you')}: </span>
                 )}
                 {highlightMatch(
-                  result.sender_name && result.text.startsWith(`${result.sender_name}: `)
-                    ? result.text.slice(result.sender_name.length + 2)
-                    : result.text,
+                  showText(
+                    result.sender_name && result.text.startsWith(`${result.sender_name}: `)
+                      ? result.text.slice(result.sender_name.length + 2)
+                      : result.text
+                  ),
                   highlightQuery
                 )}
               </div>

@@ -803,3 +803,102 @@
     overflow-x: auto !important;
   }
 }
+
+/* Chat markup colour tags ([r]..[/r] etc., MeshCore Open markup). Each key maps
+   to a theme token, pulled toward the text colour (more on light surfaces) so it
+   stays readable on every theme, CRT included: at least 4.5:1 against the message
+   bubble in all 19 themes (measured 2026-12-04). The status tokens follow the
+   colourblind mode, so these do too. Black and white become the theme's text
+   colour, or a small chip in the text colour where plain black/white text would
+   vanish. */
+:root {
+  --chat-markup-r: color-mix(in oklab, hsl(var(--destructive)) 70%, hsl(var(--foreground)));
+  --chat-markup-g: color-mix(in oklab, hsl(var(--success)) 80%, hsl(var(--foreground)));
+  --chat-markup-b: color-mix(in oklab, hsl(var(--info)) 80%, hsl(var(--foreground)));
+  --chat-markup-y: color-mix(in oklab, hsl(var(--warning)) 70%, hsl(var(--foreground)));
+  --chat-markup-o: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--warning)), hsl(var(--destructive))) 75%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-p: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--info)), hsl(var(--destructive))) 75%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-lb: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--info)) 60%, hsl(var(--success))) 75%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-gr: color-mix(in oklab, hsl(var(--muted-foreground)) 70%, hsl(var(--foreground)));
+}
+
+:root[data-tone='light'] {
+  --chat-markup-r: color-mix(in oklab, hsl(var(--destructive)) 55%, hsl(var(--foreground)));
+  --chat-markup-g: color-mix(in oklab, hsl(var(--success)) 55%, hsl(var(--foreground)));
+  --chat-markup-b: color-mix(in oklab, hsl(var(--info)) 45%, hsl(var(--foreground)));
+  --chat-markup-y: color-mix(in oklab, hsl(var(--warning)) 45%, hsl(var(--foreground)));
+  --chat-markup-o: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--warning)), hsl(var(--destructive))) 50%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-p: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--info)), hsl(var(--destructive))) 55%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-lb: color-mix(
+    in oklab,
+    color-mix(in oklab, hsl(var(--info)) 60%, hsl(var(--success))) 50%,
+    hsl(var(--foreground))
+  );
+  --chat-markup-gr: color-mix(in oklab, hsl(var(--muted-foreground)) 55%, hsl(var(--foreground)));
+}
+
+.chat-markup-colour {
+  color: var(--chat-markup-colour);
+}
+
+.chat-markup-colour[data-colour='r'] {
+  --chat-markup-colour: var(--chat-markup-r);
+}
+.chat-markup-colour[data-colour='g'] {
+  --chat-markup-colour: var(--chat-markup-g);
+}
+.chat-markup-colour[data-colour='b'] {
+  --chat-markup-colour: var(--chat-markup-b);
+}
+.chat-markup-colour[data-colour='y'] {
+  --chat-markup-colour: var(--chat-markup-y);
+}
+.chat-markup-colour[data-colour='o'] {
+  --chat-markup-colour: var(--chat-markup-o);
+}
+.chat-markup-colour[data-colour='p'] {
+  --chat-markup-colour: var(--chat-markup-p);
+}
+.chat-markup-colour[data-colour='lb'] {
+  --chat-markup-colour: var(--chat-markup-lb);
+}
+.chat-markup-colour[data-colour='gr'] {
+  --chat-markup-colour: var(--chat-markup-gr);
+}
+
+/* Dark surfaces (the default): white is the text colour, black is a chip. */
+.chat-markup-colour[data-colour='w'],
+:root[data-tone='light'] .chat-markup-colour[data-colour='bk'] {
+  --chat-markup-colour: hsl(var(--foreground));
+}
+.chat-markup-colour[data-colour='bk'],
+:root[data-tone='light'] .chat-markup-colour[data-colour='w'] {
+  --chat-markup-colour: hsl(var(--card));
+  background-color: hsl(var(--foreground));
+  border-radius: 0.2em;
+  padding: 0 0.15em;
+}
+:root[data-tone='light'] .chat-markup-colour[data-colour='bk'] {
+  background-color: transparent;
+  padding: 0;
+}

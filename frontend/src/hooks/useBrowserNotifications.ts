@@ -4,6 +4,18 @@ import type { Message } from '../types';
 import { getStateKey } from '../utils/conversationState';
 import { radioKey, radioTag } from '../gateway/context';
 import { showPageNotification } from '../utils/pageNotification';
+import { plainMessageText } from '../utils/chatMarkup';
+import { getSavedChatMarkup } from '../utils/chatMarkupPreference';
+import { parseSenderFromText } from '../utils/messageParser';
+
+// Message text for a notification: chat markup markers removed (unless the
+// user turned chat formatting off), the "Sender: " prefix of a channel message kept.
+function notificationBody(message: Message): string {
+  if (!getSavedChatMarkup()) return message.text;
+  if (message.type !== 'CHAN') return plainMessageText(message.text);
+  const { sender, content } = parseSenderFromText(message.text);
+  return sender ? `${sender}: ${plainMessageText(content)}` : plainMessageText(message.text);
+}
 
 const STORAGE_KEY = 'meshcore_browser_notifications_enabled_by_conversation';
 const NOTIFICATION_ICON_PATH = './favicon-256x256.png';
@@ -241,7 +253,7 @@ export function useBrowserNotifications() {
       showPageNotification(
         buildNotificationTitle(message),
         {
-          body: message.text,
+          body: notificationBody(message),
           icon: NOTIFICATION_ICON_PATH,
           tag: radioTag(`meshcore-message-${message.id}`),
         },

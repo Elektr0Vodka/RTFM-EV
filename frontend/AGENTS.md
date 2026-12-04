@@ -98,6 +98,7 @@ frontend/src/
 │   ├── conversationState.ts    # State keys, in-memory + localStorage helpers
 │   ├── messageParser.ts        # Sender/hashtag/mention parsing helpers used by the tokenizer
 │   ├── chatEntities.ts         # tokenizeMessageText: text → ordered mention/url/hashtag/pubkey/coordinate tokens (pubkey/coord/url gated by app_settings.chat_*); coordinates include MGRS (mgrsText.ts)
+│   ├── chatMarkup.ts           # Chat markup parser (MeshCore Open **bold** __italic__ _underline_ ~~strike~~ ```mono``` [r]colour[/r]) over the text with entity ranges kept whole; strip for plain-text places (search, bookmarks, notifications; backend twin app/chat_markup.py for web push); quote replies `@[Name] >fragment` + findQuotedMessage; gated by chatMarkupPreference.ts (localStorage, on by default)
 │   ├── mgrsText.ts             # findMgrsReferences: upper-case MGRS in text → lat/lon (mgrs npm); mirrors app/location_payloads.py
 │   ├── coordinateFormat.ts     # Coordinate display format (decimal/dms/mgrs, localStorage + useCoordinateFormat) + formatCoordinates
 │   ├── deviceConfigHistory.ts  # Plan 14 repeater pane snapshots: group by kind + diff vs previous (buildConfigHistory)
