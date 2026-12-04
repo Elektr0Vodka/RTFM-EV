@@ -369,6 +369,13 @@ machine this was authored on and may differ elsewhere.
   (`docs/mcoimg-js/tests/v3-js-decoder-fixtures.json`) are vendored unchanged as
   `tests/fixtures/mcoimg_v3_decoder_fixtures.json`. When upstream bumps the format,
   re-fetch these at the new commit and rerun `tests/test_mcoimg_v3.py`.
+- MCOimg v3 picture sending: the browser encoder is vendored unchanged from
+  HDDen/meshcore-open `docs/mcoimg-js/` at `1f32893cff2b34bd792ab242a11fd03a00647364`
+  (`mcoimg-v3-codec.global.js`, `mcoimg-v3-worker.global.js`, MIT LICENSE) in
+  `frontend/src/vendor/mcoimg/` (README there lists the SHA256 values, matching
+  upstream `SHA256SUMS`). The frontend palettes (`frontend/src/utils/mcoimgPalettes.ts`)
+  are generated from `app/mcoimg_palettes.py`. `tests/fixtures/mcoimg_v3_send_bodies.json`
+  was encoded with that commit and decodes pixel-exact with `app/mcoimg_v3.py`.
 - MCO Advanced text and vector pictures: HDDen/meshcore-open at
   `c38c1650fe8394835e333b5b4a1ac84ead2d5e5a` (MIT, copyright zjs81).
   `docs/CHANNEL_APP_DATA.md` (datagram envelope, `app/message_codec.py`),

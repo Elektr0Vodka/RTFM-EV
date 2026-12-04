@@ -102,6 +102,7 @@ export function SettingsRadioAppSection({
   const t = useT();
   const { distanceUnit } = useDistanceUnit();
   const [discoveryBlockedTypes, setDiscoveryBlockedTypes] = useState<number[]>([]);
+  const [requireLocationTypes, setRequireLocationTypes] = useState<number[]>([]);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteChannelsOpen, setBulkDeleteChannelsOpen] = useState(false);
   const [partialSyncOpen, setPartialSyncOpen] = useState(false);
@@ -126,6 +127,7 @@ export function SettingsRadioAppSection({
 
   useEffect(() => {
     setDiscoveryBlockedTypes(appSettings.discovery_blocked_types ?? []);
+    setRequireLocationTypes(appSettings.discovery_require_location_types ?? []);
     setIntervalDraft(appSettings.telemetry_interval_hours);
     setMinuteDraft(appSettings.telemetry_schedule_minute ?? -1);
   }, [appSettings]);
@@ -614,6 +616,47 @@ export function SettingsRadioAppSection({
               })}
             </p>
           )}
+        </div>
+
+        <div className="space-y-3">
+          <h4 className="text-sm font-semibold">
+            {t('settings_radioapp_require_location_heading')}
+          </h4>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_radioapp_require_location_desc')}
+          </p>
+          <div className="space-y-1.5">
+            {(
+              [
+                [1, t('settings_radioapp_require_location_clients')],
+                [2, t('settings_radioapp_require_location_repeaters')],
+                [3, t('settings_radioapp_require_location_room_servers')],
+                [4, t('settings_radioapp_require_location_sensors')],
+              ] as const
+            ).map(([typeCode, label]) => {
+              const checked = requireLocationTypes.includes(typeCode);
+              return (
+                <label key={typeCode} className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => {
+                      const prev = requireLocationTypes;
+                      const next = checked
+                        ? prev.filter((code) => code !== typeCode)
+                        : [...prev, typeCode];
+                      setRequireLocationTypes(next);
+                      void persistAppSettings({ discovery_require_location_types: next }, () =>
+                        setRequireLocationTypes(prev)
+                      );
+                    }}
+                    className="rounded border-input"
+                  />
+                  {label}
+                </label>
+              );
+            })}
+          </div>
         </div>
 
         <div className="space-y-3">

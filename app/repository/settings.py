@@ -77,7 +77,7 @@ class AppSettingsRepository:
                    name_filter_patterns, hide_name_filtered, malformed_clock_ahead_minutes,
                    ollama_enabled, ollama_base_url, ollama_model,
                    spam_guard_enabled, hide_spam, hide_duplicates, hide_bots,
-                   discovery_blocked_types,
+                   discovery_blocked_types, discovery_require_location_types,
                    tracked_telemetry_repeaters, tracked_telemetry_contacts,
                    clock_sync_repeaters,
                    auto_resend_channel,
@@ -361,6 +361,18 @@ class AppSettingsRepository:
                 discovery_blocked_types = json.loads(row["discovery_blocked_types"])
             except (json.JSONDecodeError, TypeError):
                 discovery_blocked_types = []
+
+        # Parse discovery_require_location_types JSON (migration _175)
+        discovery_require_location_types: list[int] = []
+        try:
+            raw_require_location = row["discovery_require_location_types"]
+        except (KeyError, IndexError):
+            raw_require_location = None
+        if raw_require_location:
+            try:
+                discovery_require_location_types = json.loads(raw_require_location)
+            except (json.JSONDecodeError, TypeError):
+                discovery_require_location_types = []
 
         # Parse tracked_telemetry_repeaters JSON
         tracked_telemetry_repeaters: list[str] = []
@@ -662,6 +674,7 @@ class AppSettingsRepository:
             hide_duplicates=hide_duplicates,
             hide_bots=hide_bots,
             discovery_blocked_types=discovery_blocked_types,
+            discovery_require_location_types=discovery_require_location_types,
             tracked_telemetry_repeaters=tracked_telemetry_repeaters,
             tracked_telemetry_contacts=tracked_telemetry_contacts,
             clock_sync_repeaters=clock_sync_repeaters,
@@ -761,6 +774,7 @@ class AppSettingsRepository:
         hide_duplicates: bool | None = None,
         hide_bots: bool | None = None,
         discovery_blocked_types: list[int] | None = None,
+        discovery_require_location_types: list[int] | None = None,
         tracked_telemetry_repeaters: list[str] | None = None,
         tracked_telemetry_contacts: list[str] | None = None,
         clock_sync_repeaters: list[str] | None = None,
@@ -1005,6 +1019,10 @@ class AppSettingsRepository:
             updates.append("discovery_blocked_types = ?")
             params.append(json.dumps(discovery_blocked_types))
 
+        if discovery_require_location_types is not None:
+            updates.append("discovery_require_location_types = ?")
+            params.append(json.dumps(discovery_require_location_types))
+
         if tracked_telemetry_repeaters is not None:
             updates.append("tracked_telemetry_repeaters = ?")
             params.append(json.dumps(tracked_telemetry_repeaters))
@@ -1208,6 +1226,7 @@ class AppSettingsRepository:
         hide_duplicates: bool | None = None,
         hide_bots: bool | None = None,
         discovery_blocked_types: list[int] | None = None,
+        discovery_require_location_types: list[int] | None = None,
         tracked_telemetry_repeaters: list[str] | None = None,
         tracked_telemetry_contacts: list[str] | None = None,
         clock_sync_repeaters: list[str] | None = None,
@@ -1305,6 +1324,7 @@ class AppSettingsRepository:
                 hide_duplicates=hide_duplicates,
                 hide_bots=hide_bots,
                 discovery_blocked_types=discovery_blocked_types,
+                discovery_require_location_types=discovery_require_location_types,
                 tracked_telemetry_repeaters=tracked_telemetry_repeaters,
                 tracked_telemetry_contacts=tracked_telemetry_contacts,
                 clock_sync_repeaters=clock_sync_repeaters,

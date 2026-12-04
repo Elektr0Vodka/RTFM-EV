@@ -14,6 +14,7 @@ from app.models import (
     SendChannelDataRequest,
     SendChannelMessageRequest,
     SendDirectMessageRequest,
+    SendPictureRequest,
     SharedLocationsResponse,
     TeamBeaconsResponse,
 )
@@ -519,6 +520,25 @@ async def send_channel_data(request: SendChannelDataRequest) -> dict:
         temp_radio_slot=TEMP_RADIO_SLOT,
     )
     return {"status": "ok", "bytes": len(payload)}
+
+
+@router.post("/picture", response_model=Message)
+async def send_picture(request: SendPictureRequest) -> Message:
+    """Send an MCOimg v3 picture to a channel or a DM (transmits on air).
+
+    The body is checked with our own decoder and against the target's byte
+    budget before anything is sent; see ``app/services/mcoimg_send.py``.
+    """
+    from app.services import mcoimg_send
+
+    return await mcoimg_send.send_picture(
+        target=request.target,
+        key=request.key,
+        body_b64=request.body_b64,
+        radio_manager=radio_manager,
+        track_pending_ack_fn=track_pending_ack,
+        temp_radio_slot=TEMP_RADIO_SLOT,
+    )
 
 
 RESEND_WINDOW_SECONDS = 30

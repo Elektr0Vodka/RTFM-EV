@@ -3,6 +3,7 @@ import logging
 import random
 import time
 from contextlib import suppress
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from meshcore import EventType
@@ -737,8 +738,37 @@ async def mark_contact_unread(public_key: str, body: MarkUnreadRequest) -> dict:
     }
 
 
+DeleteScope = Literal["contact", "all"]
+
+
 class BulkDeleteRequest(BaseModel):
     public_keys: list[str] = Field(description="Public keys to delete")
+    scope: DeleteScope = Field(
+        default="contact",
+        description="'contact' removes the contact row only; 'all' also removes its history",
+    )
+    messages: bool = Field(
+        default=False, description="Also delete its DMs and channel posts (needs scope 'all')"
+    )
+
+
+def _check_delete_options(scope: DeleteScope, messages: bool) -> None:
+    if messages and scope != "all":
+        raise HTTPException(status_code=422, detail="messages=true needs scope=all")
+
+
+async def _delete_contact_rows(public_key: str, scope: DeleteScope, messages: bool) -> None:
+    """Remove a contact from the database and tell the clients."""
+    from app.websocket import broadcast_event
+
+    if scope == "all":
+        await ContactRepository.purge(public_key, include_messages=messages)
+    else:
+        await ContactRepository.delete(public_key)
+    payload: dict = {"public_key": public_key}
+    if messages:
+        payload["messages_deleted"] = True
+    broadcast_event("contact_deleted", payload)
 
 
 def _radio_contact_removal_error(result) -> str | None:
@@ -758,8 +788,7 @@ _RADIO_REMOVAL_FAILED = "Radio removal failed"
 @router.post("/bulk-delete")
 async def bulk_delete_contacts(request: BulkDeleteRequest) -> dict:
     """Delete multiple contacts from the database (and radio if present)."""
-    from app.websocket import broadcast_event
-
+    _check_delete_options(request.scope, request.messages)
     normalized_keys = list(dict.fromkeys(key.lower() for key in request.public_keys))
 
     # Resolve all contacts first
@@ -812,8 +841,7 @@ async def bulk_delete_contacts(request: BulkDeleteRequest) -> dict:
     # Delete from database and broadcast events
     deleted = 0
     for contact in contacts_to_delete:
-        await ContactRepository.delete(contact.public_key)
-        broadcast_event("contact_deleted", {"public_key": contact.public_key})
+        await _delete_contact_rows(contact.public_key, request.scope, request.messages)
         deleted += 1
 
     logger.info("Bulk deleted %d/%d unique contacts", deleted, len(normalized_keys))
@@ -822,6 +850,8 @@ async def bulk_delete_contacts(request: BulkDeleteRequest) -> dict:
         "radio_deleted": radio_deleted,
         "radio_failed": len(radio_failures),
         "radio_failures": radio_failures,
+        "scope": request.scope,
+        "messages_deleted": request.messages,
     }
 
 
@@ -852,8 +882,20 @@ async def get_bulk_contact_uris(request: ContactUriBatchRequest) -> ContactUriBa
 
 
 @router.delete("/{public_key}")
-async def delete_contact(public_key: str) -> dict:
+async def delete_contact(
+    public_key: str,
+    # Annotated defaults (not ``= Query(...)``): the companion bridge calls this
+    # function directly and must get the plain defaults.
+    scope: Annotated[
+        DeleteScope,
+        Query(description="'contact' removes the contact row only; 'all' also removes its history"),
+    ] = "contact",
+    messages: Annotated[
+        bool, Query(description="Also delete its DMs and channel posts (needs scope 'all')")
+    ] = False,
+) -> dict:
     """Delete a contact from the database (and radio if present)."""
+    _check_delete_options(scope, messages)
     contact = await _resolve_contact_or_404(public_key)
 
     # None = the radio was not asked (disconnected, or the contact is not on it).
@@ -879,18 +921,16 @@ async def delete_contact(public_key: str) -> dict:
                     )
 
     # Delete from database
-    await ContactRepository.delete(contact.public_key)
-    logger.info("Deleted contact %s", contact.public_key[:12])
-
-    from app.websocket import broadcast_event
-
-    broadcast_event("contact_deleted", {"public_key": contact.public_key})
+    await _delete_contact_rows(contact.public_key, scope, messages)
+    logger.info("Deleted contact %s (scope=%s)", contact.public_key[:12], scope)
 
     return {
         "status": "partial" if radio_error else "ok",
         "database_deleted": True,
         "radio_deleted": radio_deleted,
         "radio_error": radio_error,
+        "scope": scope,
+        "messages_deleted": messages,
     }
 
 

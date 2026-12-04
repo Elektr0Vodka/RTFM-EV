@@ -10,9 +10,10 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
-import { Smile } from 'lucide-react';
+import { ImagePlus, Smile } from 'lucide-react';
 import { Button } from './ui/button';
 import { EmojiPicker } from './EmojiPicker';
+import { PictureSendDialog } from './PictureSendDialog';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
 import {
@@ -55,6 +56,8 @@ interface MessageInputProps {
   conversationType?: 'contact' | 'channel' | 'raw';
   /** Sender name (radio name) for channel message limit calculation */
   senderName?: string;
+  /** Send an MCOimg v3 picture (base64 body). Shows the Picture button when set. */
+  onSendPicture?: (bodyB64: string) => Promise<void>;
 }
 
 type LimitState = 'normal' | 'warning' | 'danger' | 'error';
@@ -67,13 +70,14 @@ export interface MessageInputHandle {
 }
 
 export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(function MessageInput(
-  { onSend, confirmSend, disabled, placeholder, conversationType, senderName },
+  { onSend, confirmSend, disabled, placeholder, conversationType, senderName, onSendPicture },
   ref
 ) {
   const t = useT();
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
+  const [pictureOpen, setPictureOpen] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Set when a send starts; the cursor goes back to the box once it ends.
   const refocusAfterSendRef = useRef(false);
@@ -351,6 +355,20 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             </div>
           )}
         </div>
+        {onSendPicture && (
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="shrink-0"
+            disabled={disabled || sending}
+            onClick={() => setPictureOpen(true)}
+            aria-label={t('picture_send_button')}
+            title={t('picture_send_button')}
+          >
+            <ImagePlus className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        )}
         <Button type="submit" disabled={disabled || sending || !canSubmit} className="shrink-0">
           {sending ? t('common_sending') : t('common_send')}
         </Button>
@@ -403,6 +421,15 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             </div>
           )}
         </>
+      )}
+      {onSendPicture && pictureOpen && (
+        <PictureSendDialog
+          open
+          target={conversationType === 'channel' ? 'channel' : 'dm'}
+          senderName={senderName}
+          onClose={() => setPictureOpen(false)}
+          onSend={onSendPicture}
+        />
       )}
     </form>
   );

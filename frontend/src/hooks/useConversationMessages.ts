@@ -168,6 +168,16 @@ export class ConversationMessageCache {
     }
   }
 
+  /** Drop every cached message sent by this public key (its posts in channels). */
+  removeFromSender(senderKey: string): void {
+    const key = senderKey.toLowerCase();
+    for (const entry of this.cache.values()) {
+      if (!entry.messages.some((m) => m.sender_key?.toLowerCase() === key)) continue;
+      entry.messages = entry.messages.filter((m) => m.sender_key?.toLowerCase() !== key);
+      entry.contentKeys = new Set(entry.messages.map((m) => getMessageContentKey(m)));
+    }
+  }
+
   remove(id: string): void {
     this.cache.delete(id);
   }
@@ -386,6 +396,7 @@ interface UseConversationMessagesResult {
   receiveMessageFailed: (messageId: number, failedAt: number) => void;
   receiveMessageSpam: (messageIds: number[], spam: boolean, duplicate?: boolean) => void;
   removeMessage: (messageId: number) => void;
+  removeMessagesFromSender: (senderKey: string) => void;
   reconcileOnReconnect: () => void;
   renameConversationMessages: (oldId: string, newId: string) => void;
   removeConversationMessages: (conversationId: string) => void;
@@ -1076,6 +1087,22 @@ export function useConversationMessages(
     [messagesRef, setMessages]
   );
 
+  const removeMessagesFromSender = useCallback(
+    (senderKey: string) => {
+      const key = senderKey.toLowerCase();
+      const removed = messagesRef.current.filter((m) => m.sender_key?.toLowerCase() === key);
+      if (removed.length > 0) {
+        for (const message of removed) {
+          seenMessageContent.current.delete(getMessageContentKey(message));
+          pendingAcksRef.current.delete(message.id);
+        }
+        setMessages((prev) => prev.filter((m) => m.sender_key?.toLowerCase() !== key));
+      }
+      conversationMessageCache.removeFromSender(key);
+    },
+    [messagesRef, setMessages]
+  );
+
   const observeMessage = useCallback(
     (msg: Message): { added: boolean; activeConversation: boolean } => {
       const msgWithPendingAck = applyPendingAck(msg);
@@ -1134,6 +1161,7 @@ export function useConversationMessages(
     receiveMessageFailed,
     receiveMessageSpam,
     removeMessage,
+    removeMessagesFromSender,
     reconcileOnReconnect,
     renameConversationMessages,
     removeConversationMessages,

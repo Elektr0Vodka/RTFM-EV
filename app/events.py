@@ -41,6 +41,8 @@ WsEventType = Literal[
 
 class ContactDeletedPayload(TypedDict):
     public_key: str
+    # True when its DMs and channel posts were deleted too (full node delete).
+    messages_deleted: NotRequired[bool]
 
 
 class ContactResolvedPayload(TypedDict):

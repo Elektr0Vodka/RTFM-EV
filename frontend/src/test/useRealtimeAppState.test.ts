@@ -100,6 +100,7 @@ function createRealtimeArgs(overrides: Partial<Parameters<typeof useRealtimeAppS
       removeConversationMessages: vi.fn(),
       receiveMessageAck: vi.fn(),
       removeMessage: vi.fn(),
+      removeMessagesFromSender: vi.fn(),
       notifyIncomingMessage: vi.fn(),
       ...overrides,
     },
@@ -284,6 +285,29 @@ describe('useRealtimeAppState', () => {
     expect(args.removeConversationMessages).toHaveBeenCalledWith(incomingDm.conversation_key);
     expect(args.setActiveConversation).toHaveBeenCalledWith(null);
     expect(pendingDeleteFallbackRef.current).toBe(true);
+  });
+
+  it('a contact deleted with its messages also drops its channel posts', () => {
+    const { args } = createRealtimeArgs();
+    const { result } = renderHook(() => useRealtimeAppState(args));
+
+    act(() => {
+      result.current.onContactDeleted?.(incomingDm.conversation_key, true);
+    });
+
+    expect(args.removeConversationMessages).toHaveBeenCalledWith(incomingDm.conversation_key);
+    expect(args.removeMessagesFromSender).toHaveBeenCalledWith(incomingDm.conversation_key);
+  });
+
+  it('a plain contact delete keeps its channel posts', () => {
+    const { args } = createRealtimeArgs();
+    const { result } = renderHook(() => useRealtimeAppState(args));
+
+    act(() => {
+      result.current.onContactDeleted?.(incomingDm.conversation_key);
+    });
+
+    expect(args.removeMessagesFromSender).not.toHaveBeenCalled();
   });
 
   it('a deleted message is removed locally and unread totals are re-fetched', () => {

@@ -1427,6 +1427,17 @@ class SendChannelDataRequest(BaseModel):
     payload_hex: str = Field(description="Payload as hex, at most 165 bytes")
 
 
+class SendPictureRequest(BaseModel):
+    """Send an MCOimg v3 picture to a channel or a contact."""
+
+    target: Literal["channel", "dm"] = Field(description="'channel' or 'dm'")
+    key: str = Field(description="Channel key (32-char hex) or contact public key (64-char hex)")
+    body_b64: str = Field(
+        description="Base64 of the bare v3 body (packetNonce | image), without the 0x13 byte",
+        max_length=1024,
+    )
+
+
 class RepeaterLoginRequest(BaseModel):
     """Request to log in to a repeater."""
 
@@ -2927,6 +2938,14 @@ class AppSettings(BaseModel):
         description=(
             "Contact type codes (1=Client, 2=Repeater, 3=Room, 4=Sensor) whose "
             "advertisements should not create new contacts; existing contacts are still updated"
+        ),
+    )
+    discovery_require_location_types: list[int] = Field(
+        default_factory=list,
+        description=(
+            "Contact type codes (1=Client, 2=Repeater, 3=Room, 4=Sensor) whose new nodes "
+            "are only added when their advert carries a location (0,0 counts as none); "
+            "existing contacts are still updated"
         ),
     )
     tracked_telemetry_repeaters: list[str] = Field(

@@ -215,15 +215,39 @@ describe('useContactsAndChannels', () => {
   });
 
   describe('contact deletion', () => {
+    it('passes the chosen delete options to the API without a browser confirm', async () => {
+      const { api } = await import('../api');
+      const confirmSpy = vi.spyOn(window, 'confirm');
+      vi.mocked(api.deleteContact).mockResolvedValueOnce({
+        status: 'ok',
+        database_deleted: true,
+        radio_deleted: null,
+        radio_error: null,
+        scope: 'all',
+        messages_deleted: true,
+      });
+      vi.mocked(api.getChannels).mockResolvedValueOnce([]);
+
+      const { result } = renderUseContactsAndChannels();
+      const key = makeContact('1').public_key;
+      await act(async () => {
+        await result.current.handleDeleteContact(key, { scope: 'all', messages: true });
+      });
+
+      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(api.deleteContact).toHaveBeenCalledWith(key, { scope: 'all', messages: true });
+    });
+
     it('warns when the database delete succeeds but radio removal fails', async () => {
       const { api } = await import('../api');
       const { toast } = await import('../components/ui/sonner');
-      vi.spyOn(window, 'confirm').mockReturnValue(true);
       vi.mocked(api.deleteContact).mockResolvedValueOnce({
         status: 'partial',
         database_deleted: true,
         radio_deleted: false,
         radio_error: 'Radio rejected removal: contact locked',
+        scope: 'contact',
+        messages_deleted: false,
       });
       vi.mocked(api.getChannels).mockResolvedValueOnce([]);
 

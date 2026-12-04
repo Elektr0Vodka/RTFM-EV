@@ -1007,6 +1007,17 @@ export interface ContactDeleteResult {
   /** null when the radio was not asked (disconnected, or the contact is not on it). */
   radio_deleted: boolean | null;
   radio_error: string | null;
+  scope: ContactDeleteScope;
+  messages_deleted: boolean;
+}
+
+/** 'contact' removes the contact row only; 'all' also removes everything observed about the node. */
+export type ContactDeleteScope = 'contact' | 'all';
+
+export interface ContactDeleteOptions {
+  scope: ContactDeleteScope;
+  /** Also delete its DMs and channel posts (only with scope 'all'). */
+  messages: boolean;
 }
 
 export interface BulkDeleteContactsResult {
@@ -1014,6 +1025,8 @@ export interface BulkDeleteContactsResult {
   radio_deleted: number;
   radio_failed: number;
   radio_failures: Array<{ public_key: string; error: string }>;
+  scope: ContactDeleteScope;
+  messages_deleted: boolean;
 }
 
 /** POST /channels/{key}/summarize-unread */
@@ -1633,6 +1646,8 @@ export interface AppSettings {
   /** Home zoom level for map_home_mode='home' (null = unset). */
   map_home_zoom: number | null;
   discovery_blocked_types: number[];
+  /** Contact types whose new nodes are only added when their advert has a location (0,0 = none). */
+  discovery_require_location_types?: number[];
   tracked_telemetry_repeaters: string[];
   /** Tracked repeaters whose clock may be set during a telemetry cycle. */
   clock_sync_repeaters?: string[];
@@ -2046,6 +2061,7 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   discovery_blocked_types?: number[];
+  discovery_require_location_types?: number[];
   telemetry_interval_hours?: number;
   telemetry_routed_hourly?: boolean;
   telemetry_schedule_minute?: number;

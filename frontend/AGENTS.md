@@ -145,7 +145,9 @@ frontend/src/
 │   ├── Sidebar.tsx             # Conversation list; Customize panel (section/tool/favorites-group reorder+hide) + Contact Groups (create/rename/delete); each contact_group renders as its own reorderable/hideable/collapsible section with a per-group A-Z/recent sort toggle (`sort_order`, persisted in the group) (see sidebarLayout.ts); `owned` section (plan 17 phase 3): contacts whose `owner_key` equals the radio's public key (`ownPublicKey` prop, from App `config`), bucketed by type, rendered only when non-empty
 │   ├── ChatHeader.tsx          # Conversation header (trace, favorite, delete)
 │   ├── MessageList.tsx        # Message rows; #hashtag refs styled by state (followed/known/unknown) with an inline "+" to capture unknowns into the registry (auto-capture via app_settings.auto_add_mentioned_channels); hover React/Reply/Mark-unread/Delete (MessageRowActions) and reaction-target links (ReactionTargetLink); inline `<pubkey:type:Name>` contact shares (utils/chatEntities `findContactShares`, always tokenized, priority over the bare-pubkey scanner) render as ContactShareToken: known contact opens info, unknown shows name/type/short key + "Add contact" via `onAddSharedContact` (App: `handleCreateContact(name, key, false, type)`); rows with txt_type === TXT_TYPE_GROUP_DATA (GRP_DATA channel datagrams, marker text `[image] id=.. chunks=..` / `[data] type=.. len=..`) render an "Image (not supported)" / "Data (not supported)" placeholder instead of the text (a known data type names its project, "MCO Advanced data (not supported)", from `utils/groupDataTypes.ts`); a message with `mcoimg` (MCOimg picture rendered by the backend, from a GRP_DATA `0x0120` datagram or `im3:`/`im4:` text) shows that picture instead (`renderMcoImg` + `utils/messageImage.messageImageSrc`: PNG for v3, pixelated; SVG for v4, only ever through an `<img>`; whole-number upscale to about 160 px, size and byte count in the tooltip); a channel row without a sender shows "Unknown", never `conversation_key` (the channel secret), or "Image (could not decode)" when `mcoimg.ok` is false; view filters "Hide by hop size" (controlled by `hiddenHopWidths` from app_settings, saved via `onHiddenHopWidthsChange`) and "Hide unscoped" (localStorage) hide incoming rows except the jump target, and the unread divider moves to the first visible unread message (none when all unread rows are hidden)
-│   ├── MessageInput.tsx
+│   ├── MessageInput.tsx       # Composer; with `onSendPicture` (set by ConversationPane for channels and client DMs) a Picture button opens PictureSendDialog
+│   ├── PictureSendDialog.tsx  # Pick an image, encode MCOimg v3 within the byte budget (utils/mcoimgEncode: lazy-loads the vendored upstream encoder from src/vendor/mcoimg via `?url&no-inline` into a classic Web Worker; own RGBA->palette mapping; binary search on size with Normal, High once at the end), preview, POST /messages/picture
+│   ├── DeleteContactDialog.tsx # Asks "contact only" vs "everything about this node" (+ "also its messages"); App renders it while `pendingDeleteContactKey` is set, then calls handleDeleteContact(key, opts). DeleteScopeOptions is shared with BulkDeleteContactsModal's confirm step
 │   ├── NewMessageModal.tsx     # Contact / Contact link (meshcore:// import) / channel tabs
 │   ├── ContactLinkShare.tsx    # On-demand meshcore:// link with copy (contact info + Settings > Radio)
 │   ├── ChannelImportExportModal.tsx # Channel text-file export/import + Communities tab
@@ -221,7 +223,7 @@ frontend/src/
 │   │   ├── SettingsDatabaseSection.tsx   # Database: DB size, storage cleanup, auto-decrypt
 │   │   ├── SettingsAboutSection.tsx     # Version, author, license, links
 │   │   ├── ThemeSelector.tsx           # Color theme picker
-│   │   └── BulkDeleteContactsModal.tsx # Bulk contact deletion dialog
+│   │   └── BulkDeleteContactsModal.tsx # Bulk contact deletion dialog; the confirm step has the same delete scope options as DeleteContactDialog
 │   ├── repeater/
 │   │   ├── repeaterPaneShared.tsx        # Shared: RepeaterPane, KvRow, format helpers
 │   │   ├── RepeaterTelemetryPane.tsx    # Battery, airtime, packet counts
@@ -693,6 +695,7 @@ its `1m/5m/10m`/`session` windows stay in-memory (`isRawFeedLiveWindow`).
 - `flood_scope`
 - `known_regions`
 - `blocked_keys`, `blocked_names`, `discovery_blocked_types`
+- `discovery_require_location_types` (optional in the type; Settings > Radio & App "Skip New Nodes Without a Location")
 - `tracked_telemetry_repeaters`, `tracked_telemetry_contacts`
 - `auto_resend_channel`
 - `send_gap_seconds` (Settings > Radio, "Spacing between sends"; 0-30, committed on blur or Enter)

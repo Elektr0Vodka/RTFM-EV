@@ -8,7 +8,9 @@ MCOimg v3 is a lossless palette image format from HDDen/meshcore-open
 This is a Python port of the decoder half of ``docs/mcoimg-js/
 mcoimg-v3-codec.global.js`` and follows ``docs/mcoimg_v3_reference.md`` at
 commit b04a027397aba45823e8e21725c419a905280f11. The encoder is not ported:
-sending is out of scope. Palette tables live in ``app/mcoimg_palettes.py``.
+pictures are encoded in the browser by the vendored upstream encoder
+(``frontend/src/vendor/mcoimg/``) and checked here before sending
+(``app/services/mcoimg_send.py``). Palette tables live in ``app/mcoimg_palettes.py``.
 
 Upstream licence (the ported code and palette data):
 

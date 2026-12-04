@@ -62,6 +62,7 @@ from app.services.contact_reconciliation import (
     record_contact_location,
     record_contact_name_and_reconcile,
 )
+from app.services.discovery_filter import should_skip_new_contact
 from app.services.dm_ack_apply import apply_dm_ack_code
 from app.services.link_edges import record_packet_edges
 from app.services.messages import (
@@ -928,15 +929,19 @@ async def _process_advertisement(
         advert.device_role if advert.device_role > 0 else (existing.type if existing else 0)
     )
 
-    # Check discovery_blocked_types: skip new contacts whose type is blocked.
-    # Existing contacts are always updated (location, name, last_seen, etc.).
+    # Skip new contacts whose type is blocked (discovery_blocked_types) or that
+    # carry no location while their type requires one
+    # (discovery_require_location_types). Existing contacts are always updated
+    # (location, name, last_seen, etc.).
     if existing is None and contact_type > 0:
         settings = await AppSettingsRepository.get()
-        if contact_type in settings.discovery_blocked_types:
+        skip_reason = should_skip_new_contact(contact_type, advert.lat, advert.lon, settings)
+        if skip_reason:
             logger.debug(
-                "Skipping new contact %s: type %d is in discovery_blocked_types",
+                "Skipping new contact %s (type %d): %s",
                 advert.public_key[:12],
                 contact_type,
+                skip_reason,
             )
             return
 

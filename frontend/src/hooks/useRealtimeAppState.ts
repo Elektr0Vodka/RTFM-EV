@@ -90,6 +90,8 @@ interface UseRealtimeAppStateArgs {
   reloadForNameFilter?: () => void;
   /** A message row was removed on the server (e.g. a failed DM replaced by a retry). */
   removeMessage?: (messageId: number) => void;
+  /** Drop a sender's messages everywhere (its node was deleted with its messages). */
+  removeMessagesFromSender?: (senderKey: string) => void;
   notifyIncomingMessage?: (msg: Message) => void;
   /** Fired for a WS `new_node` event (a first-ever-seen contact, or a batched
    *  summary on a busy mesh) so the caller can decide whether to show a
@@ -163,6 +165,7 @@ export function useRealtimeAppState({
   receiveMessageSpam,
   reloadForNameFilter,
   removeMessage,
+  removeMessagesFromSender,
   notifyIncomingMessage,
   notifyNewNode,
   onChannelMention,
@@ -386,9 +389,10 @@ export function useRealtimeAppState({
       onChannel: (channel: Channel) => {
         mergeChannelIntoList(channel);
       },
-      onContactDeleted: (publicKey: string) => {
+      onContactDeleted: (publicKey: string, messagesDeleted?: boolean) => {
         setContacts((prev) => prev.filter((c) => c.public_key !== publicKey));
         removeConversationMessages(publicKey);
+        if (messagesDeleted) removeMessagesFromSender?.(publicKey);
         removeConversationState(getStateKey('contact', publicKey));
         const active = activeConversationRef.current;
         if (active?.type === 'contact' && active.id === publicKey) {
@@ -484,6 +488,7 @@ export function useRealtimeAppState({
       receiveMessageSpam,
       reloadForNameFilter,
       removeMessage,
+      removeMessagesFromSender,
       observeMessage,
       refreshUnreads,
       reconcileOnReconnect,

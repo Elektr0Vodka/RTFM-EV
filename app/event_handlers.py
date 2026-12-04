@@ -259,20 +259,26 @@ async def on_new_contact(event: "Event") -> None:
 
     contact_upsert = ContactUpsert.from_radio_dict(public_key.lower(), payload, on_radio=False)
 
-    # Block new contacts whose type is in discovery_blocked_types, matching
-    # the same guard in _process_advertisement.  Existing contacts (already
-    # in the DB) are always updated.
+    # Skip new contacts whose type is blocked or that have no location while
+    # their type requires one, matching the same guard in
+    # _process_advertisement. Existing contacts (already in the DB) are always
+    # updated. The radio reports 0,0 when it has no location, which counts as none.
     existing = await ContactRepository.get_by_key(public_key.lower())
     contact_type = contact_upsert.type or 0
     if existing is None and contact_type > 0:
         from app.repository import AppSettingsRepository
+        from app.services.discovery_filter import should_skip_new_contact
 
         settings = await AppSettingsRepository.get()
-        if contact_type in settings.discovery_blocked_types:
+        skip_reason = should_skip_new_contact(
+            contact_type, contact_upsert.lat, contact_upsert.lon, settings
+        )
+        if skip_reason:
             logger.debug(
-                "Skipping new contact %s: type %d is in discovery_blocked_types",
+                "Skipping new contact %s (type %d): %s",
                 public_key[:12],
                 contact_type,
+                skip_reason,
             )
             return
 

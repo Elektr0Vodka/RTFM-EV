@@ -30,6 +30,29 @@ class AmbiguousPublicKeyPrefixError(ValueError):
         super().__init__(f"Ambiguous public key prefix '{self.prefix}'")
 
 
+# (table, column) pairs holding observed per-node data, cleared by
+# ContactRepository.purge. Rows where the node is either side of a link go.
+_NODE_HISTORY_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("contact_name_history", "public_key"),
+    ("contact_advert_paths", "public_key"),
+    ("advert_events", "public_key"),
+    ("contact_location_history", "public_key"),
+    ("contact_telemetry_history", "public_key"),
+    ("repeater_telemetry_history", "public_key"),
+    ("device_config_history", "public_key"),
+    ("contact_path_outcomes", "public_key"),
+    ("analyzer_resolved_names", "pubkey"),
+    ("partial_node_resolutions", "resolved_pubkey"),
+    ("snmp_history", "public_key"),
+    ("link_signal", "observer_pubkey"),
+    ("link_signal", "subject_pubkey"),
+    ("link_edge_events", "a_pubkey"),
+    ("link_edge_events", "b_pubkey"),
+    ("contact_radio_sightings", "public_key"),
+    ("contact_radio_profiles", "public_key"),
+)
+
+
 class ContactRepository:
     @staticmethod
     def _coerce_contact_upsert(
@@ -796,6 +819,49 @@ class ContactRepository:
             await conn.execute(
                 "DELETE FROM contact_radio_profiles WHERE public_key = ?", (normalized,)
             )
+
+    @staticmethod
+    async def purge(public_key: str, *, include_messages: bool) -> dict[str, int]:
+        """Remove a node and everything observed about it, in one transaction.
+
+        Goes further than :meth:`delete`: per-node history (adverts, locations,
+        telemetry, links on either side, path outcomes, resolved names) goes too,
+        so the next advert from this key is treated as a new node. User-made
+        configuration (bot lists, sensor push subscriptions, fleet, wardrive)
+        is kept. Prefix-keyed tables are not touched: a prefix is shared by many
+        nodes. With ``include_messages`` its DMs and its channel posts (by
+        ``sender_key``) go as well, with their linked raw packets so historical
+        decryption cannot bring them back. Returns rows removed per table.
+        """
+        normalized = public_key.lower()
+        removed: dict[str, int] = {}
+        async with db.tx() as conn:
+            async with conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ) as cursor:
+                tables = {row[0] for row in await cursor.fetchall()}
+            for table, column in _NODE_HISTORY_COLUMNS:
+                if table not in tables:
+                    continue
+                async with conn.execute(
+                    f"DELETE FROM {table} WHERE {column} = ?", (normalized,)
+                ) as cursor:
+                    removed[table] = removed.get(table, 0) + cursor.rowcount
+            if include_messages:
+                where = "(type = 'PRIV' AND conversation_key = ?) OR sender_key = ?"
+                params = (normalized, normalized)
+                async with conn.execute(
+                    f"DELETE FROM raw_packets WHERE message_id IN (SELECT id FROM messages WHERE {where})",
+                    params,
+                ) as cursor:
+                    removed["raw_packets"] = cursor.rowcount
+                async with conn.execute(f"DELETE FROM messages WHERE {where}", params) as cursor:
+                    removed["messages"] = cursor.rowcount
+            async with conn.execute(
+                "DELETE FROM contacts WHERE public_key = ?", (normalized,)
+            ) as cursor:
+                removed["contacts"] = cursor.rowcount
+        return removed
 
     @staticmethod
     async def update_last_contacted(public_key: str, timestamp: int | None = None) -> None:
