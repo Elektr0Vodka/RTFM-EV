@@ -771,6 +771,36 @@ export interface BulkCreateHashtagChannelsResult {
   message: string;
 }
 
+/** Community channel catalog (GET /api/catalog/channels*). */
+export interface CatalogCountry {
+  code: string;
+  count: number;
+}
+
+export interface CatalogCountriesResponse {
+  countries: CatalogCountry[];
+  generated_at: string | null;
+  license: string | null;
+  source_url: string;
+}
+
+export interface CatalogChannel {
+  name: string;
+  description: string;
+  /** 32 uppercase hex chars: derived from the name for hashtag channels. */
+  key: string;
+  hashtag: boolean;
+}
+
+export interface CatalogChannelsResponse {
+  country: string;
+  channels: CatalogChannel[];
+  skipped: number;
+  generated_at: string | null;
+  license: string | null;
+  source_url: string;
+}
+
 export interface ChannelImportResult {
   imported_channels: Channel[];
   duplicate_count: number;

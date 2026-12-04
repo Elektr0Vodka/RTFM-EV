@@ -171,6 +171,15 @@ machine this was authored on and may differ elsewhere.
   "Known channels (MCCL)" list, `frontend/public/wordlists/known-channels.txt`, is
   a snapshot of `list_nl/channel-rainbow.json`. Rebuild it with
   `python scripts/build_mccl_wordlist.py <channel-rainbow.json> frontend/public/wordlists/known-channels.txt`.
+- meshcore-channels (community channel catalog, CC0-1.0):
+  https://github.com/marcelverdult/meshcore-channels. Channel Registry >
+  **From catalog** reads `channels-by-country.json` from its `main` branch
+  (`app/routers/catalog.py`, base URL overridable with
+  `MESHCORE_CATALOG_CHANNELS_BASE_URL`). The validation patterns follow its
+  `schema/channel.schema.json` (read 2026-12-04): names
+  `^#?[a-z0-9]{1,29}(-[a-z0-9]{1,29})*$`, description 1-200 chars, key
+  base64 of 16 bytes, only on non-hashtag channels. When the schema changes,
+  the patterns there change with it.
 - EU MeshCore Analyzer (map / mobile layout reference): https://github.com/EU-Meshcore-Analyzer/EU-Meshcore-Analyzer
   (local `G:\Github\repositories\Elektr0Vodka\EU-Meshcore-Analyzer`).
   Its public API is also a runtime data source: `https://meshcore-analyzer.eu/api/nodes`

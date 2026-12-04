@@ -71,6 +71,7 @@ from app.routers import (
     backup,
     bookmarks,
     bot_lists,
+    catalog,
     channel_sets,
     channels,
     communities,
@@ -459,6 +460,7 @@ app.include_router(read_state.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
 app.include_router(retention.router, prefix="/api")
 app.include_router(registry.router, prefix="/api")
+app.include_router(catalog.router, prefix="/api")
 app.include_router(regions.router, prefix="/api")
 app.include_router(external_map.router, prefix="/api")
 app.include_router(antenna_register.router, prefix="/api")

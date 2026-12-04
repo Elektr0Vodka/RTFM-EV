@@ -11,6 +11,24 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-04 (channel catalog presets)
+
+Branch `feat/catalog-presets`. No migration. Nothing goes over the air.
+
+### Channel Registry
+- **From catalog**: pick channels per country from the community catalog
+  [meshcore-channels](https://github.com/marcelverdult/meshcore-channels)
+  (CC0-1.0), search on name and description, and add the ticked ones to the
+  registry, optionally also to the app's channels through the existing
+  bulk-hashtag and create-channel paths. Entries already in the registry or
+  channel list are marked; the list pages 100 at a time.
+  `GET /api/catalog/channels/countries` and `GET /api/catalog/channels?country=`
+  (`app/routers/catalog.py`) fetch `channels-by-country.json`, validate it
+  against the catalog's schema patterns, derive hashtag keys, turn base64 keys
+  into hex, cap the size at 8 MiB and cache it for an hour. The base URL can be
+  changed with `MESHCORE_CATALOG_CHANNELS_BASE_URL` (`CatalogChannelsDialog`,
+  `addFromCatalog`).
+
 ## Update 2026-12-04 (chat markup and quote replies)
 
 Branch `feat/chat-markup` (plan 42, phase 1). No migration. Display only: nothing
