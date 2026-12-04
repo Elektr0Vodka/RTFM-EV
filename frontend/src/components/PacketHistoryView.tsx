@@ -17,6 +17,7 @@ import {
   packetCsvFilename,
   type PacketCsvColumnKey,
 } from '../utils/packetCsv';
+import { buildPacketPcapng } from '../utils/packetPcapng';
 import type { AppSettingsUpdate, Channel, Contact, RawPacket } from '../types';
 import { useT } from '../i18n';
 
@@ -56,7 +57,7 @@ export function PacketHistoryView({
   // Manual refresh: bumping this re-anchors presets to "now" and re-queries,
   // mirroring the Mesh Health refresh model (no live streaming, no pause).
   const [refreshKey, setRefreshKey] = useState(0);
-  // Observation keys of packets checked for CSV export.
+  // Observation keys of packets checked for CSV and pcapng export.
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
 
   // Persisted time-range selection (window id + custom range), per page.
@@ -141,6 +142,18 @@ export function PacketHistoryView({
     URL.revokeObjectURL(url);
   }, [selectedPackets, channels, contacts, t]);
 
+  const exportPcapng = useCallback(() => {
+    if (selectedPackets.length === 0) return;
+    const bytes = buildPacketPcapng(selectedPackets);
+    const blob = new Blob([bytes], { type: 'application/vnd.tcpdump.pcap' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = packetCsvFilename(new Date(), 'pcapng');
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [selectedPackets]);
+
   const renderBody = () => {
     if (!enabled) {
       return (
@@ -202,6 +215,17 @@ export function PacketHistoryView({
             >
               <Download className="h-3.5 w-3.5" />
               {t('packet_export_csv')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={exportPcapng}
+              disabled={selectedCount === 0}
+              title={t('packet_export_pcapng_title')}
+            >
+              <Download className="h-3.5 w-3.5" />
+              {t('packet_export_pcapng')}
             </Button>
           </div>
         </div>

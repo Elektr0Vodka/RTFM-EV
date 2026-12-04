@@ -44,12 +44,12 @@ export function toLocalIsoString(date: Date): string {
   );
 }
 
-/** `packet-history_YYYYMMDD_HHMMSS.csv`. */
-export function packetCsvFilename(at: Date): string {
+/** `packet-history_YYYYMMDD_HHMMSS.csv` (or another extension, e.g. `pcapng`). */
+export function packetCsvFilename(at: Date, extension = 'csv'): string {
   const stamp =
     `${at.getFullYear()}${pad2(at.getMonth() + 1)}${pad2(at.getDate())}` +
     `_${pad2(at.getHours())}${pad2(at.getMinutes())}${pad2(at.getSeconds())}`;
-  return `packet-history_${stamp}.csv`;
+  return `packet-history_${stamp}.${extension}`;
 }
 
 /**

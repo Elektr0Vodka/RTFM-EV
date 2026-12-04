@@ -3450,6 +3450,8 @@
   "packet_deselect_all": "Selectie wissen",
   "packet_selected_count": "{count} geselecteerd",
   "packet_export_csv": "CSV exporteren",
+  "packet_export_pcapng": "pcapng exporteren",
+  "packet_export_pcapng_title": "Sla de geselecteerde pakketten op als pcapng-bestand voor Wireshark met de MeshCore-dissector",
   "packet_select_row_aria": "Pakket selecteren voor export",
   "packet_csv_timestamp_iso": "Tijdstip (ISO)",
   "packet_csv_timestamp_unix": "Tijdstip (Unix)",
