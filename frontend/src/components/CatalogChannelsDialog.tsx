@@ -31,7 +31,8 @@ export function countryDisplayName(code: string, locale: string): string {
   }
 }
 
-function defaultCountry(countries: CatalogCountry[]): string {
+/** The browser's own region when the list has it, else '' (the user picks one). */
+export function defaultCountry(countries: { code: string }[]): string {
   try {
     const region = new Intl.Locale(navigator.language).maximize().region?.toLowerCase();
     if (region && countries.some((c) => c.code === region)) return region;

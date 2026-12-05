@@ -100,7 +100,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 ### Radio management
 
 - Serial, TCP or BLE, with serial auto-detection when no transport is set.
-- Radio parameters, path hash mode (1, 2 or 3 bytes per hop when the firmware supports it), location, adverts, default flood scope and known regions.
+- Radio parameters, path hash mode (1, 2 or 3 bytes per hop when the firmware supports it), location, adverts, default flood scope and known regions (with a pick list from the community region catalog).
 - GPS toggle on any radio that reports it, including stock companion firmware.
 - [Command line for your own radio](#meshcore-118-companion-command-line) in Settings > Radio and on My Node (companion firmware 1.18+): CAD, interference threshold, TX delays, time zone offset, WiFi and more.
 - [meshcomod (DMC-EV)](#meshcomod-dmc-ev-firmware) CAD, GPS and Full capture controls, and [OpenHop](#openhop-nodes) management panes.

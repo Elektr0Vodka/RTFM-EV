@@ -807,6 +807,37 @@ export interface CatalogChannelsResponse {
   source_url: string;
 }
 
+/** Community region catalog (GET /api/catalog/regions*). */
+export interface CatalogRegion {
+  /** The region name for known_regions, e.g. nl-nh-ams. */
+  code: string;
+  /** Display label only, e.g. Noord-Holland or ams. */
+  name: string;
+  regions: CatalogRegion[];
+}
+
+export interface CatalogRegionCountry {
+  code: string;
+  name: string;
+  /** Region codes in the tree, the country's own code included. */
+  count: number;
+}
+
+export interface CatalogRegionCountriesResponse {
+  countries: CatalogRegionCountry[];
+  generated_at: string | null;
+  source_url: string;
+}
+
+export interface CatalogRegionsResponse {
+  country: string;
+  tree: CatalogRegion;
+  count: number;
+  skipped: number;
+  generated_at: string | null;
+  source_url: string;
+}
+
 export interface ChannelImportResult {
   imported_channels: Channel[];
   duplicate_count: number;

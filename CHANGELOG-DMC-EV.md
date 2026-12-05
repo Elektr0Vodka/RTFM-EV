@@ -11,6 +11,28 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-05 (region catalog presets)
+
+Branch `feat/catalog-regions` (plan 41, regions half). No migration. Nothing goes
+over the air: it only changes `known_regions`.
+
+### Settings > Radio
+- **From community catalog** under Known Regions: pick a country from the
+  community region catalog
+  [meshcore-regions](https://github.com/marcelverdult/meshcore-regions)
+  (CC0-1.0), search on code or name, tick codes in the tree and add them to
+  `known_regions` through the existing settings path, then backfill stored
+  messages, as **Load Dutch scopes** does. The full `code` (`nl-nh-ams`) is
+  stored, not the leaf `name`. Codes already listed are marked; nothing is
+  removed. `GET /api/catalog/regions/countries` and
+  `GET /api/catalog/regions?country=` (`app/routers/catalog.py`) read the tree
+  of `index.json` with the channel catalog's fetch, 8 MiB cap and one-hour
+  cache, and validate it: lowercase codes with segments of at most 29 chars,
+  names 1-200 chars, at most 12 levels and 50,000 nodes. A bad node is left
+  out with its children and counted. The base URL can be changed with
+  `MESHCORE_CATALOG_REGIONS_BASE_URL` (`CatalogRegionsDialog`).
+- Catalog fetches now answer 502 instead of 500 for absurdly nested JSON.
+
 ## Update 2026-12-05 (skip new nodes without a location: radio contact sync)
 
 Branch `fix/skip-no-location-radio-sync`. No migration. Nothing goes over the air.

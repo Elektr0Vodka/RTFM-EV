@@ -183,6 +183,16 @@ machine this was authored on and may differ elsewhere.
   `^#?[a-z0-9]{1,29}(-[a-z0-9]{1,29})*$`, description 1-200 chars, key
   base64 of 16 bytes, only on non-hashtag channels. When the schema changes,
   the patterns there change with it.
+- meshcore-regions (community region catalog, CC0-1.0):
+  https://github.com/marcelverdult/meshcore-regions. Settings > Radio > Known
+  Regions > **From community catalog** reads the `tree` of `index.json` from its
+  `main` branch (`GET /api/catalog/regions*` in `app/routers/catalog.py`, base URL
+  overridable with `MESHCORE_CATALOG_REGIONS_BASE_URL`). Codes follow its
+  `schema/region.schema.json` (read 2026-12-05): `^[a-z0-9]{1,29}(-[a-z0-9]{1,29})*$`,
+  name 1-200 chars. The node's `code` (for example `nl-nh-ams`) is what goes into
+  `known_regions`, not the leaf `name`; meshwiki.nl "Lijst van regio's" lists the
+  same full codes for repeater configuration. The catalog is synced nightly from
+  map.kiekr.app and lists codes that are not used on air.
 - EU MeshCore Analyzer (map / mobile layout reference): https://github.com/EU-Meshcore-Analyzer/EU-Meshcore-Analyzer
   (local `G:\Github\repositories\Elektr0Vodka\EU-Meshcore-Analyzer`).
   Its public API is also a runtime data source: `https://meshcore-analyzer.eu/api/nodes`

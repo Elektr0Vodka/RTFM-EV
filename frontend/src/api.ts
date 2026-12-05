@@ -45,6 +45,8 @@ import type {
   CatalogChannelsResponse,
   CatalogCountriesResponse,
   CatalogListResponse,
+  CatalogRegionCountriesResponse,
+  CatalogRegionsResponse,
   ChannelImportResult,
   ChannelSet,
   ChannelSetApplyResult,
@@ -1339,6 +1341,10 @@ export const api = {
   getCatalogMccl: () => fetchJson<CatalogListResponse>('/catalog/mccl'),
   getCatalogChannels: (country: string) =>
     fetchJson<CatalogChannelsResponse>(`/catalog/channels?country=${encodeURIComponent(country)}`),
+  getCatalogRegionCountries: () =>
+    fetchJson<CatalogRegionCountriesResponse>('/catalog/regions/countries'),
+  getCatalogRegions: (country: string) =>
+    fetchJson<CatalogRegionsResponse>(`/catalog/regions?country=${encodeURIComponent(country)}`),
 
   // Region sync (analyzer regions endpoint -> known_regions)
   syncRegions: () => fetchJson<{ regions: string[] }>('/regions/sync'),
