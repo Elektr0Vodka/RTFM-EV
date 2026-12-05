@@ -2858,7 +2858,7 @@
   "settings_radioapp_type_sensors": "sensors",
   "settings_radioapp_new_types_blocked": "New {types} heard via advertisement will not be added to your contact list.",
   "settings_radioapp_require_location_heading": "Skip New Nodes Without a Location",
-  "settings_radioapp_require_location_desc": "Checked types are only added when their advert carries a location (0,0 counts as none). Existing contacts are still updated, and a skipped node is added once it adverts with a location. Manual adds and radio contact sync are not affected.",
+  "settings_radioapp_require_location_desc": "Checked types are only added when their advert carries a location (0,0 counts as none). Existing contacts are still updated, and a skipped node is added once it adverts with a location. This also applies to nodes the radio added to its own contact list. Manual adds and radio favourites are not affected.",
   "settings_radioapp_require_location_clients": "Skip clients without location",
   "settings_radioapp_require_location_repeaters": "Skip repeaters without location",
   "settings_radioapp_require_location_room_servers": "Skip room servers without location",

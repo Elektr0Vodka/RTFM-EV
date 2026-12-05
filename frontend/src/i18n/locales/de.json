@@ -2860,7 +2860,7 @@
   "settings_radioapp_type_sensors": "Sensoren",
   "settings_radioapp_new_types_blocked": "Neue {types}, die über eine Werbenachricht gehört werden, werden nicht zu deiner Kontaktliste hinzugefügt.",
   "settings_radioapp_require_location_heading": "Neue Knoten ohne Standort überspringen",
-  "settings_radioapp_require_location_desc": "Markierte Typen werden nur hinzugefügt, wenn ihr Advert einen Standort enthält (0,0 zählt als keiner). Bestehende Kontakte werden weiterhin aktualisiert, und ein übersprungener Knoten wird hinzugefügt, sobald er mit Standort advertet. Manuelles Hinzufügen und Kontakt-Sync vom Funkgerät sind nicht betroffen.",
+  "settings_radioapp_require_location_desc": "Markierte Typen werden nur hinzugefügt, wenn ihr Advert einen Standort enthält (0,0 zählt als keiner). Bestehende Kontakte werden weiterhin aktualisiert, und ein übersprungener Knoten wird hinzugefügt, sobald er mit Standort advertet. Das gilt auch für Knoten, die das Funkgerät selbst in seine Kontaktliste aufgenommen hat. Manuelles Hinzufügen und Favoriten auf dem Funkgerät sind nicht betroffen.",
   "settings_radioapp_require_location_clients": "Clients ohne Standort überspringen",
   "settings_radioapp_require_location_repeaters": "Repeater ohne Standort überspringen",
   "settings_radioapp_require_location_room_servers": "Room-Server ohne Standort überspringen",

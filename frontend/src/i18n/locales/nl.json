@@ -2860,7 +2860,7 @@
   "settings_radioapp_type_sensors": "sensoren",
   "settings_radioapp_new_types_blocked": "Nieuwe {types} die via een advertentie worden gehoord, worden niet aan je contactenlijst toegevoegd.",
   "settings_radioapp_require_location_heading": "Nieuwe nodes zonder locatie overslaan",
-  "settings_radioapp_require_location_desc": "Aangevinkte types worden alleen toegevoegd als hun advert een locatie bevat (0,0 telt als geen). Bestaande contacten worden nog steeds bijgewerkt, en een overgeslagen node wordt toegevoegd zodra hij een advert met locatie stuurt. Handmatig toevoegen en contactsync van de radio worden niet beïnvloed.",
+  "settings_radioapp_require_location_desc": "Aangevinkte types worden alleen toegevoegd als hun advert een locatie bevat (0,0 telt als geen). Bestaande contacten worden nog steeds bijgewerkt, en een overgeslagen node wordt toegevoegd zodra hij een advert met locatie stuurt. Dit geldt ook voor nodes die de radio zelf aan zijn contactlijst heeft toegevoegd. Handmatig toevoegen en favorieten op de radio worden niet beïnvloed.",
   "settings_radioapp_require_location_clients": "Clients zonder locatie overslaan",
   "settings_radioapp_require_location_repeaters": "Repeaters zonder locatie overslaan",
   "settings_radioapp_require_location_room_servers": "Roomservers zonder locatie overslaan",

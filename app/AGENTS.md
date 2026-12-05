@@ -1161,7 +1161,7 @@ Repository writes should prefer typed models such as `ContactUpsert` over ad hoc
 - `region_sync_url` (URL of an analyzer regions endpoint whose `{code, name}` array `GET /regions/sync` normalises into region names for merging into `known_regions`)
 - `wordlist_sync_url` (URL of a JSON string-array of candidate channel names that `GET /registry/wordlist-sync` proxies for the browser channel finder's wordlist)
 - `blocked_keys`, `blocked_names`, `discovery_blocked_types`
-- `discovery_require_location_types` (migration `_175`): contact types whose new nodes are only stored when the advert has a location (`lat`/`lon` set and not both 0.0). Checked with `discovery_blocked_types` by `services/discovery_filter.should_skip_new_contact` in `_process_advertisement` and `on_new_contact` (radio NEW_CONTACT, `adv_lat/adv_lon`), only for nodes not yet stored; the raw packet is still stored
+- `discovery_require_location_types` (migration `_175`): contact types whose new nodes are only stored when the advert has a location (`lat`/`lon` set and not both 0.0). Checked with `discovery_blocked_types` by `services/discovery_filter.should_skip_new_contact` in `_process_advertisement`, `on_new_contact` (radio NEW_CONTACT, `adv_lat/adv_lon`) and `radio_sync.sync_contacts_from_radio` (the radio's own contact table, pulled on connect and when it fills; radio favourites, flags bit 0, are exempt and skipped nodes stay in the returned snapshot so the reconcile can drop them from the radio), only for nodes not yet stored; the raw packet is still stored
 - `hide_bots` (hide senders on an enabled bot list; see "Bot lists")
 - `tracked_telemetry_repeaters`, `tracked_telemetry_contacts`
 - `auto_resend_channel`
