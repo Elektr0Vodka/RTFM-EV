@@ -24,6 +24,8 @@ These are intended for diagnosing or working around radios that behave oddly, or
 | `MESHCORE_TAK_STREAM_HOST` | 0.0.0.0 | Address the TAK Stream listens on |
 | `MESHCORE_TAK_STREAM_PORT` | 8088 | TCP port of the TAK Stream |
 | `MESHCORE_METRICS_ENABLED` | false | Serve `GET /api/metrics` in the Prometheus text format: the radio and its queue, stored counts, the newest telemetry of every tracked node (with LPP sensors) and MQTT counters. See "Metrics endpoint" below. |
+| `MESHCORE_CATALOG_CHANNELS_BASE_URL` | (built in) | Base URL of the community channel catalog behind Channel Registry > **From catalog**; `channels-by-country.json` is read from it. Default: `https://raw.githubusercontent.com/marcelverdult/meshcore-channels/main`. Set it to use a fork. |
+| `MESHCORE_CATALOG_MCCL_URL` | (built in) | URL of the MCCL masterlist JSON (`{"#name": "<hex key>"}`) behind the **MCCL masterlist** source of Channel Registry > **From catalog**. Default: `https://raw.githubusercontent.com/Elektr0Vodka/MCCL/main/list_nl/channel-rainbow.json`. |
 | `MESHCORE_FLEET_VAULT_ENABLED` | false | Switch on the fleet key vault: private keys and passwords of fleet assets, stored encrypted under a passphrase you set. See "Fleet key vault" below before you enable it. |
 
 By default the app relies on radio events plus MeshCore auto-fetch for incoming messages, and also runs a low-frequency hourly audit poll. That audit checks both:

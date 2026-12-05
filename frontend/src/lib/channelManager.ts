@@ -256,6 +256,56 @@ export function addMissingFromSync(
   return { result: Array.from(byName.values()), added };
 }
 
+/** A channel picked from the community catalog (see CatalogChannelsDialog). */
+export interface CatalogPick {
+  name: string; // "#amsterdam" for hashtag channels, bare name for keyed ones
+  description: string;
+  hashtag: boolean;
+}
+
+/**
+ * Registry name for a catalog channel: same rule as registryNameForRadioChannel,
+ * so a keyed catalog channel matches its radio-seeded entry.
+ */
+export function registryNameForCatalogChannel(pick: Pick<CatalogPick, 'name' | 'hashtag'>) {
+  return registryNameForRadioChannel({ name: pick.name, is_hashtag: pick.hashtag });
+}
+
+/**
+ * Add catalog channels that are not in the registry yet. Never overwrites an
+ * existing entry. The description goes into notes unless it only repeats the
+ * name. Returns { result, added }; caller must persist with saveRegistry.
+ */
+export function addFromCatalog(
+  picks: CatalogPick[],
+  country: string,
+  existing: RegistryChannel[]
+): { result: RegistryChannel[]; added: number } {
+  const byName = new Map(existing.map((e) => [e.channel.toLowerCase(), e]));
+  let added = 0;
+  const now = new Date().toISOString();
+
+  for (const pick of picks) {
+    const name = registryNameForCatalogChannel(pick);
+    const key = name.toLowerCase();
+    if (byName.has(key)) continue;
+    const bare = name.replace(/^#/, '').toLowerCase();
+    const description = pick.description.trim();
+    byName.set(key, {
+      ...emptyEntry(name, 'imported', now),
+      country,
+      notes: description.toLowerCase() === bare ? '' : description,
+      firstSeen: null,
+      lastHeard: null,
+      added: now.slice(0, 10),
+      packets: 0,
+    });
+    added++;
+  }
+
+  return { result: Array.from(byName.values()), added };
+}
+
 /**
  * Record a channel referenced in a chat message, if not already present.
  * Unlike recordFinderDiscovery this sets NO firstSeen/lastHeard and leaves

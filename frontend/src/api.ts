@@ -42,6 +42,9 @@ import type {
   PartialResolutionApplyItem,
   PartialNodeResolution,
   BulkCreateHashtagChannelsResult,
+  CatalogChannelsResponse,
+  CatalogCountriesResponse,
+  CatalogListResponse,
   ChannelImportResult,
   ChannelSet,
   ChannelSetApplyResult,
@@ -1332,6 +1335,10 @@ export const api = {
 
   // Channel Registry
   syncRegistry: () => fetchJson<{ channels: { name: string; key: string }[] }>('/registry/sync'),
+  getCatalogCountries: () => fetchJson<CatalogCountriesResponse>('/catalog/channels/countries'),
+  getCatalogMccl: () => fetchJson<CatalogListResponse>('/catalog/mccl'),
+  getCatalogChannels: (country: string) =>
+    fetchJson<CatalogChannelsResponse>(`/catalog/channels?country=${encodeURIComponent(country)}`),
 
   // Region sync (analyzer regions endpoint -> known_regions)
   syncRegions: () => fetchJson<{ regions: string[] }>('/regions/sync'),

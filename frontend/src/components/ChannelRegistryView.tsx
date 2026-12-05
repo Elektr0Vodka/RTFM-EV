@@ -5,6 +5,7 @@ import {
   ChevronsUpDown,
   Download,
   Edit2,
+  Globe,
   Hash,
   ListPlus,
   Loader2,
@@ -19,6 +20,7 @@ import {
 
 import {
   addableRegistryChannelNames,
+  addFromCatalog,
   addManualChannel,
   addMissingFromSync,
   applyChannelStats,
@@ -37,7 +39,8 @@ import { api } from '../api';
 import { buildAutoFillFromGeo, isVeiligheidsregio, matchDutchChannel } from '../lib/dutchGeo';
 import { useT, type TFn } from '../i18n';
 import { formatDateTime } from '../utils/dateTimeFormat';
-import type { Channel } from '../types';
+import type { CatalogChannel, Channel } from '../types';
+import { CatalogChannelsDialog, countryDisplayName } from './CatalogChannelsDialog';
 import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
@@ -717,6 +720,7 @@ export default function ChannelRegistryView({
   const [addConfirmNames, setAddConfirmNames] = useState<string[] | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [syncLoading, setSyncLoading] = useState(false);
+  const [showCatalog, setShowCatalog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   function showToast(msg: string, variant: 'ok' | 'err' | 'info' = 'info') {
@@ -1044,6 +1048,45 @@ export default function ChannelRegistryView({
     }
   }
 
+  // ── Community catalog ──────────────────────────────────────────────────────
+  const registryNameSet = useMemo(
+    () => new Set(registry.map((e) => e.channel.toLowerCase())),
+    [registry]
+  );
+  const channelKeySet = useMemo(
+    () => new Set((channels ?? []).map((c) => c.key.toUpperCase())),
+    [channels]
+  );
+
+  function handleCatalogAddToRegistry(picks: CatalogChannel[], countryCode: string) {
+    // English country name, matching what the Dutch geo auto-fill writes.
+    const { result, added } = addFromCatalog(
+      picks,
+      countryCode ? countryDisplayName(countryCode, 'en') : '',
+      registry
+    );
+    if (added > 0) persist(result);
+    showToast(
+      added > 0
+        ? t('catalog_added_result', { count: added })
+        : t('channel_registry_already_up_to_date'),
+      added > 0 ? 'ok' : 'info'
+    );
+  }
+
+  // Existing paths only: bulk-hashtag for hashtag channels, POST /channels with
+  // the catalog key for keyed ones. Both store the channel in the app; nothing
+  // is sent to the radio here.
+  async function handleCatalogAddToChannels(picks: CatalogChannel[]) {
+    const missing = picks.filter((p) => !channelKeySet.has(p.key));
+    const hashtagNames = missing.filter((p) => p.hashtag).map((p) => p.name);
+    const keyed = missing.filter((p) => !p.hashtag);
+    for (const p of keyed) {
+      await api.createChannel(p.name, p.key);
+    }
+    if (hashtagNames.length > 0 && onAddToChannels) await onAddToChannels(hashtagNames);
+  }
+
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <div className="flex flex-col h-full channel-registry">
@@ -1081,6 +1124,16 @@ export default function ChannelRegistryView({
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
             )}
             {t('channel_registry_sync')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-7 text-xs px-2"
+            onClick={() => setShowCatalog(true)}
+            title={t('catalog_open_title')}
+          >
+            <Globe className="h-3.5 w-3.5 mr-1" />
+            {t('catalog_open_button')}
           </Button>
           <Button
             variant="outline"
@@ -1168,6 +1221,16 @@ export default function ChannelRegistryView({
       <p className="px-4 pt-2.5 text-[0.8125rem] text-muted-foreground shrink-0">
         {t('channel_registry_explainer')}
       </p>
+
+      {showCatalog && (
+        <CatalogChannelsDialog
+          onClose={() => setShowCatalog(false)}
+          registryNames={registryNameSet}
+          channelKeys={channelKeySet}
+          onAddToRegistry={handleCatalogAddToRegistry}
+          onAddToChannels={onAddToChannels ? handleCatalogAddToChannels : undefined}
+        />
+      )}
 
       {/* ── Hidden file input ─────────────────────────────────────────────────── */}
       <input
