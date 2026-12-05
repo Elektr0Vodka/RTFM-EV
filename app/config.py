@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     catalog_channels_base_url: str = ""
     # MCCL masterlist JSON ({"#name": "<hex key>"}). Empty = the built-in default.
     catalog_mccl_url: str = ""
+    # Community region catalog (Settings > Radio > Known Regions). Empty = the
+    # built-in default in app/routers/catalog.py.
+    catalog_regions_base_url: str = ""
 
     @model_validator(mode="after")
     def validate_transport_exclusivity(self) -> "Settings":

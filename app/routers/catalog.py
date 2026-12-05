@@ -18,6 +18,20 @@ key, returned here as hex.
 The MCCL masterlist (github.com/Elektr0Vodka/MCCL, ``list_nl/channel-rainbow.json``)
 is a second source: a flat ``{"#name": "<hex key>"}`` object without countries
 or descriptions.
+
+Regions (Settings > Radio > Known Regions > From community catalog) come from
+the CC0 catalog at github.com/marcelverdult/meshcore-regions, ``index.json``::
+
+    {"generated_at": "...",
+     "tree": [{"code": "nl", "name": "Netherlands",
+               "regions": [{"code": "nl-nh", "name": "Noord-Holland",
+                            "regions": [{"code": "nl-nh-ams", "name": "ams"}]}]}],
+     "flat": [{"path": "nl-nh-ams", "name": "ams"}]}
+
+Only ``tree`` is read. The ``code`` is what goes into ``known_regions``: it is
+the name repeaters are configured with (meshwiki.nl lists ``nl``, ``nl-nh``,
+``nl-ams``, ``nl-nh-ams``), and ``name`` is a display label only. A code can
+sit under more than one parent (``be-lgg`` today); it is kept in each place.
 """
 
 import asyncio
@@ -44,6 +58,9 @@ DEFAULT_MCCL_URL = (
     "https://raw.githubusercontent.com/Elektr0Vodka/MCCL/main/list_nl/channel-rainbow.json"
 )
 
+DEFAULT_REGIONS_BASE_URL = "https://raw.githubusercontent.com/marcelverdult/meshcore-regions/main"
+REGIONS_FILE = "index.json"
+
 # Guards: the whole file is about 350 KB today (2026-12), 2390 entries for nl.
 MAX_CATALOG_BYTES = 8 * 1024 * 1024
 MAX_COUNTRIES = 500
@@ -51,6 +68,11 @@ MAX_CHANNELS_PER_COUNTRY = 20_000
 # MCCL had 4483 entries on 2026-12-04.
 MAX_MCCL_CHANNELS = 50_000
 CACHE_TTL_SECONDS = 3600.0
+# Region tree: index.json was 520 KB with 252 roots, 2861 nodes and depth 6 on
+# 2026-12-04. Deeper or bigger trees are refused as a whole.
+MAX_REGION_ROOTS = 1000
+MAX_REGION_NODES = 50_000
+MAX_REGION_DEPTH = 12
 
 # Patterns from the catalog's own schema (schema/channel.schema.json).
 _COUNTRY_RE = re.compile(r"^[a-z0-9]{1,29}$")
@@ -58,6 +80,9 @@ _CHANNEL_RE = re.compile(r"^#?[a-z0-9]{1,29}(-[a-z0-9]{1,29})*$")
 _KEY_RE = re.compile(r"^[A-Za-z0-9+/]{22}==$")
 _MAX_DESCRIPTION = 200
 _HEX_KEY_RE = re.compile(r"^[0-9A-Fa-f]{32}$")
+# Region codes (schema/region.schema.json): lowercase, segments <= 29 chars.
+_REGION_CODE_RE = re.compile(r"^[a-z0-9]{1,29}(-[a-z0-9]{1,29})*$")
+_MAX_REGION_NAME = 200
 # The radio's channel name field holds 32 UTF-8 bytes.
 _MAX_NAME_BYTES = 32
 
@@ -96,6 +121,41 @@ class CatalogListResponse(BaseModel):
     source_url: str
 
 
+class CatalogRegion(BaseModel):
+    code: str
+    name: str
+    regions: list["CatalogRegion"] = []
+
+
+class CatalogRegionCountry(BaseModel):
+    code: str
+    name: str
+    count: int  # region codes in the tree, the country's own code included
+
+
+class CatalogRegionCountriesResponse(BaseModel):
+    countries: list[CatalogRegionCountry]
+    generated_at: str | None
+    source_url: str
+
+
+class CatalogRegionsResponse(BaseModel):
+    country: str
+    tree: CatalogRegion
+    count: int
+    skipped: int
+    generated_at: str | None
+    source_url: str
+
+
+class _ParsedRegions(BaseModel):
+    generated_at: str | None
+    source_url: str
+    trees: dict[str, CatalogRegion]
+    counts: dict[str, int]
+    skipped: dict[str, int]
+
+
 class _ParsedList(BaseModel):
     channels: list[CatalogChannel]
     skipped: int
@@ -126,6 +186,11 @@ def channels_source_url() -> str:
 
 def mccl_source_url() -> str:
     return server_settings.catalog_mccl_url.strip() or DEFAULT_MCCL_URL
+
+
+def regions_source_url() -> str:
+    base = server_settings.catalog_regions_base_url.strip() or DEFAULT_REGIONS_BASE_URL
+    return f"{base.rstrip('/')}/{REGIONS_FILE}"
 
 
 def _derived_key(name: str) -> str:
@@ -254,6 +319,90 @@ def _parse_mccl(payload: object, source_url: str) -> _ParsedList:
     return _ParsedList(channels=channels, skipped=skipped, source_url=source_url)
 
 
+def _parse_region_node(
+    raw: object, depth: int, seen_nodes: list[int]
+) -> tuple[CatalogRegion | None, int, int]:
+    """One region node with its children: (node or None, codes kept, nodes skipped).
+
+    A node that fails validation is left out together with its children, and
+    counts as one skipped node. Too many nodes or too deep a tree raises 502.
+    """
+    seen_nodes[0] += 1
+    if seen_nodes[0] > MAX_REGION_NODES:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Region catalog has too many regions (> {MAX_REGION_NODES})",
+        )
+    if depth > MAX_REGION_DEPTH:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Region catalog is nested deeper than {MAX_REGION_DEPTH} levels",
+        )
+    if not isinstance(raw, dict):
+        return None, 0, 1
+    code = raw.get("code")
+    name = raw.get("name")
+    children = raw.get("regions")
+    if children is None:
+        children = []
+    if (
+        not isinstance(code, str)
+        or not _REGION_CODE_RE.match(code)
+        or not isinstance(name, str)
+        or not name.strip()
+        or len(name) > _MAX_REGION_NAME
+        or not isinstance(children, list)
+    ):
+        return None, 0, 1
+    kept = 1
+    skipped = 0
+    parsed: list[CatalogRegion] = []
+    for child in children:
+        node, child_kept, child_skipped = _parse_region_node(child, depth + 1, seen_nodes)
+        kept += child_kept
+        skipped += child_skipped
+        if node is not None:
+            parsed.append(node)
+    return CatalogRegion(code=code, name=name.strip(), regions=parsed), kept, skipped
+
+
+def _parse_regions(payload: object, source_url: str) -> _ParsedRegions:
+    if not isinstance(payload, dict) or not isinstance(payload.get("tree"), list):
+        raise HTTPException(
+            status_code=502,
+            detail="Region catalog returned unexpected format (expected an object with 'tree')",
+        )
+    raw_tree: list = payload["tree"]
+    if len(raw_tree) > MAX_REGION_ROOTS:
+        raise HTTPException(
+            status_code=502,
+            detail=f"Region catalog has too many countries ({len(raw_tree)} > {MAX_REGION_ROOTS})",
+        )
+    seen_nodes = [0]
+    trees: dict[str, CatalogRegion] = {}
+    counts: dict[str, int] = {}
+    skipped: dict[str, int] = {}
+    dropped_roots = 0
+    for raw in raw_tree:
+        node, kept, bad = _parse_region_node(raw, 1, seen_nodes)
+        if node is None or node.code in trees:
+            dropped_roots += 1
+            continue
+        trees[node.code] = node
+        counts[node.code] = kept
+        skipped[node.code] = bad
+    if dropped_roots:
+        logger.warning("Region catalog: %d malformed countries left out", dropped_roots)
+    generated_at = payload.get("generated_at")
+    return _ParsedRegions(
+        generated_at=generated_at if isinstance(generated_at, str) else None,
+        source_url=source_url,
+        trees=trees,
+        counts=counts,
+        skipped=skipped,
+    )
+
+
 async def _fetch_json(url: str) -> object:
     try:
         async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
@@ -277,7 +426,8 @@ async def _fetch_json(url: str) -> object:
 
     try:
         payload = json.loads(bytes(body))
-    except ValueError as exc:
+    # RecursionError: absurdly nested JSON, which json.loads refuses that way.
+    except (ValueError, RecursionError) as exc:
         raise HTTPException(
             status_code=502,
             detail="Catalog returned unexpected format (not JSON)",
@@ -319,6 +469,27 @@ async def _get_mccl() -> _ParsedList:
         parsed = _parse_mccl(await _fetch_json(url), url)
         logger.info(
             "MCCL: %d channels (%d skipped) from %s", len(parsed.channels), parsed.skipped, url
+        )
+        _cache[url] = (time.monotonic(), parsed)
+        return parsed
+
+
+async def _get_regions() -> _ParsedRegions:
+    url = regions_source_url()
+    async with _cache_lock:
+        cached = _cache.get(url)
+        if (
+            cached is not None
+            and isinstance(cached[1], _ParsedRegions)
+            and time.monotonic() - cached[0] < CACHE_TTL_SECONDS
+        ):
+            return cached[1]
+        parsed = _parse_regions(await _fetch_json(url), url)
+        logger.info(
+            "Region catalog: %d regions in %d countries from %s",
+            sum(parsed.counts.values()),
+            len(parsed.trees),
+            url,
         )
         _cache[url] = (time.monotonic(), parsed)
         return parsed
@@ -381,4 +552,51 @@ async def catalog_mccl() -> CatalogListResponse:
     parsed = await _get_mccl()
     return CatalogListResponse(
         channels=parsed.channels, skipped=parsed.skipped, source_url=parsed.source_url
+    )
+
+
+@router.get("/regions/countries", response_model=CatalogRegionCountriesResponse)
+async def catalog_region_countries() -> CatalogRegionCountriesResponse:
+    """Countries in the community region catalog, with their region counts.
+
+    ``count`` includes the country's own code. Returns 502 if the catalog
+    cannot be reached or has an unexpected shape.
+    """
+    catalog = await _get_regions()
+    return CatalogRegionCountriesResponse(
+        countries=[
+            CatalogRegionCountry(code=code, name=tree.name, count=catalog.counts[code])
+            for code, tree in sorted(catalog.trees.items())
+        ],
+        generated_at=catalog.generated_at,
+        source_url=catalog.source_url,
+    )
+
+
+@router.get("/regions", response_model=CatalogRegionsResponse)
+async def catalog_regions(
+    country: str = Query(description="Lowercase country code, e.g. nl"),
+) -> CatalogRegionsResponse:
+    """The region tree of one country from the community region catalog.
+
+    Each node's ``code`` is the region name to merge into ``known_regions``;
+    ``name`` is a display label. Nodes that fail validation are left out with
+    their children and counted in ``skipped``. Returns 400 for a malformed
+    country code, 404 for a country the catalog does not list, 502 when the
+    catalog fails.
+    """
+    code = country.strip().lower()
+    if not _REGION_CODE_RE.match(code):
+        raise HTTPException(status_code=400, detail="Invalid country code")
+    catalog = await _get_regions()
+    tree = catalog.trees.get(code)
+    if tree is None:
+        raise HTTPException(status_code=404, detail=f"Country {code} is not in the catalog")
+    return CatalogRegionsResponse(
+        country=code,
+        tree=tree,
+        count=catalog.counts[code],
+        skipped=catalog.skipped.get(code, 0),
+        generated_at=catalog.generated_at,
+        source_url=catalog.source_url,
     )

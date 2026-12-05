@@ -28,6 +28,7 @@ import { formatDateTime } from '../../utils/dateTimeFormat';
 import { RADIO_PRESETS } from '../../utils/radioPresets';
 import { stripRegionScopePrefix } from '../../utils/regionScope';
 import { RadioDefaultScope } from './RadioDefaultScope';
+import { CatalogRegionsDialog } from '../CatalogRegionsDialog';
 import { formatContactShare } from '../../utils/chatEntities';
 import { allDutchScopes } from '../../lib/dutchGeo';
 import type {
@@ -640,6 +641,28 @@ export function SettingsRadioSection({
   };
 
   const [dutchSeeding, setDutchSeeding] = useState(false);
+  const [catalogRegionsOpen, setCatalogRegionsOpen] = useState(false);
+
+  // Community region catalog picker: same path as the Dutch seed below. Merge
+  // the ticked codes into known_regions (existing names stay), persist, then
+  // backfill stored messages. Throws so the dialog can show the error.
+  const handleAddCatalogRegions = async (codes: string[]) => {
+    const existing = knownRegions
+      .split(/[\n,]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const seen = new Set(existing.map((s) => s.toLowerCase()));
+    const additions = codes.filter((c) => !seen.has(c.toLowerCase()));
+    if (additions.length === 0) {
+      toast.info(t('settings_radio_toast_regions_already_listed'));
+      return;
+    }
+    const merged = [...existing, ...additions];
+    setKnownRegions(merged.join('\n'));
+    await onSaveAppSettings({ known_regions: merged });
+    const result = await api.backfillRegions();
+    toast.success(t('catalog_regions_added', { count: additions.length, named: result.named }));
+  };
 
   // One-click offline seed: merge the bundled Dutch flood-scope names into
   // known_regions, persist immediately (so ingest resolves new packets), then
@@ -1669,6 +1692,37 @@ export function SettingsRadioSection({
             <code className="text-xs">{'{code, name}'}</code>{' '}
             {t('settings_radio_region_sync_desc_suffix')}
           </p>
+        </div>
+
+        <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              {t('catalog_regions_label')}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setCatalogRegionsOpen(true)}
+            >
+              {t('catalog_regions_open_button')}
+            </Button>
+          </div>
+          <p className="text-[0.8125rem] text-muted-foreground">{t('catalog_regions_desc')}</p>
+          {catalogRegionsOpen && (
+            <CatalogRegionsDialog
+              onClose={() => setCatalogRegionsOpen(false)}
+              knownRegions={
+                new Set(
+                  knownRegions
+                    .split(/[\n,]/)
+                    .map((s) => s.trim().toLowerCase())
+                    .filter(Boolean)
+                )
+              }
+              onAdd={handleAddCatalogRegions}
+            />
+          )}
         </div>
 
         <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
