@@ -1083,6 +1083,26 @@ class BookmarkEntry(BaseModel):
     )
 
 
+class MessageTranslateRequest(BaseModel):
+    """Translate a stored message into one of the UI languages."""
+
+    target: Literal["en", "nl", "de"] = Field(description="UI language to translate into")
+
+
+class MessageTranslation(BaseModel):
+    """A machine translation of one message, from the Translate cache or just made."""
+
+    message_id: int
+    target: str = Field(description="Language code the text was translated into")
+    model: str = Field(description="Ollama model that made the translation")
+    text: str = Field(description="The translation; empty when same_language is true")
+    same_language: bool = Field(
+        default=False, description="The model found the message already in the target language"
+    )
+    created_at: int = Field(description="Unix time the translation was made")
+    cached: bool = Field(default=False, description="Served from the cache, not asked again")
+
+
 class MessagesAroundResponse(BaseModel):
     messages: list[Message]
     has_older: bool

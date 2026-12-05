@@ -10,11 +10,10 @@ from app.models import Message
 from app.repository import AppSettingsRepository, ChannelRepository, MessageRepository
 from app.routers.channels import summarize_channel_unread
 from app.routers.settings import AppSettingsUpdate, update_settings
+from app.services.ollama_client import OllamaConfigError, normalize_ollama_base_url
 from app.services.ollama_summary import (
     MAX_MESSAGES_FOR_SUMMARY,
-    OllamaConfigError,
     format_messages_for_prompt,
-    normalize_ollama_base_url,
     summary_cache,
 )
 
@@ -433,7 +432,7 @@ async def test_summarize_shares_one_request_between_simultaneous_callers(test_db
 
 @pytest.mark.asyncio
 async def test_summarize_channel_messages_posts_a_chat_request_and_returns_the_reply():
-    from app.services import ollama_summary
+    from app.services import ollama_client, ollama_summary
 
     seen = {}
 
@@ -459,7 +458,7 @@ async def test_summarize_channel_messages_posts_a_chat_request_and_returns_the_r
             seen["payload"] = json
             return _Response()
 
-    with patch.object(ollama_summary.httpx, "AsyncClient", _Client):
+    with patch.object(ollama_client.httpx, "AsyncClient", _Client):
         summary = await ollama_summary.summarize_channel_messages(
             base_url="http://ollama.lan:11434/",
             model="phi3:mini",
@@ -476,7 +475,7 @@ async def test_summarize_channel_messages_posts_a_chat_request_and_returns_the_r
 
 @pytest.mark.asyncio
 async def test_summarize_channel_messages_rejects_an_empty_reply():
-    from app.services import ollama_summary
+    from app.services import ollama_client, ollama_summary
 
     class _Response:
         def raise_for_status(self):
@@ -499,7 +498,7 @@ async def test_summarize_channel_messages_rejects_an_empty_reply():
             return _Response()
 
     with (
-        patch.object(ollama_summary.httpx, "AsyncClient", _Client),
+        patch.object(ollama_client.httpx, "AsyncClient", _Client),
         pytest.raises(RuntimeError),
     ):
         await ollama_summary.summarize_channel_messages(

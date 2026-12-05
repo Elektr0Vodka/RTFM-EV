@@ -32,7 +32,7 @@ from app.repository import (
 )
 from app.services.malformed_clock import rescan_clock_ahead
 from app.services.name_filter import rescan_messages
-from app.services.ollama_summary import OllamaConfigError, normalize_ollama_base_url
+from app.services.ollama_client import OllamaConfigError, normalize_ollama_base_url
 from app.telemetry_interval import (
     DEFAULT_TELEMETRY_INTERVAL_HOURS,
     TELEMETRY_INTERVAL_OPTIONS_HOURS,

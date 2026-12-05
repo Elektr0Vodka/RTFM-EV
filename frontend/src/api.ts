@@ -127,6 +127,7 @@ import type {
   GpsConfigUpdate,
   Message,
   BookmarkEntry,
+  MessageTranslation,
   OpenHopStatus,
   HostRepeaterSettings,
   HostRepeaterState,
@@ -1110,6 +1111,12 @@ export const api = {
     fetchJson<BookmarkEntry>(`/messages/${messageId}/bookmark`, {
       method: 'PUT',
       body: JSON.stringify({ note }),
+    }),
+  /** Translate a stored message with the Ollama server set for summaries. Local only, no RF. */
+  translateMessage: (messageId: number, target: string) =>
+    fetchJson<MessageTranslation>(`/messages/${messageId}/translate`, {
+      method: 'POST',
+      body: JSON.stringify({ target }),
     }),
   removeBookmark: (messageId: number) =>
     fetchJson<{ status: string; removed: boolean }>(`/messages/${messageId}/bookmark`, {

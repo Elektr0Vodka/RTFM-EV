@@ -86,6 +86,7 @@ import { useMessageRouteBuild, type MessageShareTarget } from '../share/cards/us
 import { MessageListSkeleton } from './ui/skeleton';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { MessageRowActions } from './MessageRowActions';
+import { MessageTranslationBlock, useMessageTranslations } from './MessageTranslation';
 import { BookmarksView } from './BookmarksView';
 import { saveMessageBookmarkNote, toggleMessageBookmark } from '../utils/bookmarkActions';
 import { ReactionTargetLink, type ReactionAnalyzerLookup } from './ReactionTargetLink';
@@ -117,7 +118,7 @@ import { useChatMarkup } from '../utils/chatMarkupPreference';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { cn } from '@/lib/utils';
-import { useT, type TFn } from '../i18n';
+import { useLocale, useT, type TFn } from '../i18n';
 import { sfBucket } from '../utils/radioSf';
 import { MessageSfPill } from './RadioSfPill';
 import { useSmazIndicator } from '../utils/smazIndicatorPreference';
@@ -224,6 +225,11 @@ interface MessageListProps {
   onLoadNewer?: () => void;
   onJumpToBottom?: () => void;
   preSorted?: boolean;
+  /**
+   * Offer Translate on messages (Ollama on with a model set). The text is
+   * translated into the UI language on the Ollama server, one message per click.
+   */
+  translateEnabled?: boolean;
 }
 
 /** An outgoing DM that ran out of retries without an ACK can be retried by hand. */
@@ -1315,8 +1321,11 @@ export function MessageList({
   onLoadNewer,
   onJumpToBottom,
   preSorted = false,
+  translateEnabled = false,
 }: MessageListProps) {
   const t = useT();
+  const { locale } = useLocale();
+  const translations = useMessageTranslations(locale);
   const CORRUPT_SENDER_LABEL = t('chat_corrupt_sender_label');
   const ANALYZE_PACKET_NOTICE = t('chat_analyze_packet_notice');
   const { renderRichPayloads } = useRichPayloads();
@@ -2903,10 +2912,22 @@ export function MessageList({
                   ))}
               </>
             );
-            const preview = previewUrl && (
-              <Suspense fallback={null}>
-                <UrlPreviewCard url={previewUrl} />
-              </Suspense>
+            const translationState = translations.states[msg.id];
+            const preview = (
+              <>
+                {translationState && (
+                  <MessageTranslationBlock
+                    state={translationState}
+                    onRetry={() => translations.translate(msg.id)}
+                    onHide={() => translations.hide(msg.id)}
+                  />
+                )}
+                {previewUrl && (
+                  <Suspense fallback={null}>
+                    <UrlPreviewCard url={previewUrl} />
+                  </Suspense>
+                )}
+              </>
             );
             const rowActionProps: ComponentProps<typeof MessageRowActions> = {
               onReact:
@@ -2953,6 +2974,12 @@ export function MessageList({
                   ? () => void markNotABot(msg)
                   : undefined,
               onShare: openShare,
+              translationShown: !!translationState,
+              onTranslate:
+                translateEnabled && !richPayload && !isReactionPayload(content) && content.trim()
+                  ? () =>
+                      translationState ? translations.hide(msg.id) : translations.translate(msg.id)
+                  : undefined,
               onDelete: onDeleteMessage ? () => onDeleteMessage(msg) : undefined,
             };
             const rowActions = <MessageRowActions {...rowActionProps} />;

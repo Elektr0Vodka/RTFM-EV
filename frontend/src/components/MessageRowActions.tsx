@@ -3,6 +3,7 @@ import {
   Bookmark,
   BookmarkMinus,
   Bot,
+  Languages,
   Mail,
   NotebookPen,
   Reply,
@@ -26,7 +27,7 @@ export const BOOKMARK_NOTE_MAX_LENGTH = 500;
 
 /**
  * Hover actions for a chat message: react, reply, retry a failed DM, mark unread,
- * bookmark (with a note), tell Spam Guard it is (not) spam, or delete.
+ * bookmark (with a note), tell Spam Guard it is (not) spam, translate, or delete.
  */
 export function MessageRowActions({
   onReact,
@@ -42,6 +43,8 @@ export function MessageRowActions({
   onAddToBotList,
   onNotABot,
   onShare,
+  onTranslate,
+  translationShown = false,
   onDelete,
   touch = false,
   alignEnd = false,
@@ -69,6 +72,10 @@ export function MessageRowActions({
   onNotABot?: () => void;
   /** Share an image of how the message travelled (only for messages with paths). */
   onShare?: () => void;
+  /** Translate: show the message's machine translation, or hide it again. Local only. */
+  onTranslate?: () => void;
+  /** Whether the translation is shown; picks the translate button's label. */
+  translationShown?: boolean;
   onDelete?: () => void;
   /**
    * Phone in portrait (see useIsNarrowTouch): always shown, bigger tap
@@ -96,6 +103,7 @@ export function MessageRowActions({
     !onAddToBotList &&
     !onNotABot &&
     !onShare &&
+    !onTranslate &&
     !onDelete
   )
     return null;
@@ -251,6 +259,18 @@ export function MessageRowActions({
           onClick={onShare}
         >
           <Share2 className={iconClass} aria-hidden="true" />
+        </button>
+      )}
+      {onTranslate && (
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={t(translationShown ? 'chat_translate_hide_action' : 'chat_translate_action')}
+          title={t(translationShown ? 'chat_translate_hide_action' : 'chat_translate_action')}
+          aria-pressed={translationShown}
+          onClick={onTranslate}
+        >
+          <Languages className={iconClass} aria-hidden="true" />
         </button>
       )}
       {onDelete && (

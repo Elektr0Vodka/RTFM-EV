@@ -93,6 +93,7 @@ from app.routers import (
     host_repeater,
     lan_discovery,
     links,
+    message_translations,
     messages,
     metrics,
     openhop,
@@ -470,6 +471,7 @@ app.include_router(openhop.router, prefix="/api")
 app.include_router(spam.router, prefix="/api")
 app.include_router(bot_lists.router, prefix="/api")
 app.include_router(bookmarks.router, prefix="/api")
+app.include_router(message_translations.router, prefix="/api")
 app.include_router(filter_stats.router, prefix="/api")
 app.include_router(filter_profiles.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")

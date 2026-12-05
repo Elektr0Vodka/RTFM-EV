@@ -126,6 +126,8 @@ interface ConversationPaneProps {
   unreadMarkerMessageId?: number | null;
   /** Read boundary to summarize unreads from, or null when no summary applies. */
   unreadSummaryAfter?: number | null;
+  /** Offer Translate on messages (Ollama on with a model set). */
+  translateEnabled?: boolean;
   onNavigateToUnread?: (messageId: number) => void;
   onJumpToMessage?: (messageId: number) => void;
   onReactToMessage?: (messageId: number, emoji: string) => void;
@@ -301,6 +303,7 @@ export function ConversationPane({
   hasOlderMessages,
   unreadMarkerMessageId,
   unreadSummaryAfter = null,
+  translateEnabled = false,
   onNavigateToUnread,
   onJumpToMessage,
   onReactToMessage,
@@ -1052,6 +1055,7 @@ export function ConversationPane({
           loadingNewer={loadingNewer}
           onLoadNewer={onLoadNewer}
           onJumpToBottom={onJumpToBottom}
+          translateEnabled={translateEnabled}
         />
       )}
       {showRoomChat && !(activeConversation.type === 'contact' && isPrefixOnlyActiveContact) ? (
