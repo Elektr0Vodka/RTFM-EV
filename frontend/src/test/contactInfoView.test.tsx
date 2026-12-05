@@ -19,6 +19,11 @@ vi.mock('../api', () => ({
     contactTelemetryHistory,
     updateContactAnnotations,
     contactLocationHistory: vi.fn().mockResolvedValue([]),
+    getNodeLoops: vi.fn().mockResolvedValue({
+      kinds: { loop: 0, probable: 0, possible: 0 },
+      last_seen: null,
+      packets: [],
+    }),
     getTeamBeacons: vi
       .fn()
       .mockResolvedValue({ beacons: [], waypoints: [], scanned: 0, truncated: false }),

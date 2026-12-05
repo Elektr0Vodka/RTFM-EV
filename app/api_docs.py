@@ -66,6 +66,10 @@ API_TAGS_METADATA: list[dict[str, Any]] = [
         "description": "Raw packet inspection, historical decryption, undecrypted counts, and maintenance.",
     },
     {
+        "name": "analysis",
+        "description": "Read-only analyses over stored packets, such as the Loop finder.",
+    },
+    {
         "name": "read-state",
         "description": "Server-side unread counters, mention flags, and mark-all-read operations.",
     },

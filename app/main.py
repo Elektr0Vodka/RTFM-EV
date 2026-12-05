@@ -66,6 +66,7 @@ from app.radio_sync import (
     stop_telemetry_collect,
 )
 from app.routers import (
+    analysis,
     antenna_register,
     antenna_test,
     backup,
@@ -456,6 +457,7 @@ app.include_router(channel_sets.router, prefix="/api")
 app.include_router(communities.router, prefix="/api")
 app.include_router(messages.router, prefix="/api")
 app.include_router(packets.router, prefix="/api")
+app.include_router(analysis.router, prefix="/api")
 app.include_router(links.router, prefix="/api")
 app.include_router(read_state.router, prefix="/api")
 app.include_router(settings.router, prefix="/api")
