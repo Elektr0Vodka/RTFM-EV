@@ -9,10 +9,9 @@ export const DEM_SOURCE_ID = 'wd-dem';
 /** The hillshade reads its own copy of the DEM (MapLibre wants a separate
  * source for terrain and hillshade). */
 export const DEM_SHADE_SOURCE_ID = 'wd-dem-shade';
-export const DEM_TILES = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
-export const DEM_ENCODING = 'terrarium';
+// The tile source itself is shared with the Line of sight tool.
+export { DEM_TILES, DEM_ENCODING, DEM_ATTRIBUTION } from '../../map/engine/demTiles';
 export const DEM_MAX_ZOOM = 10;
-export const DEM_ATTRIBUTION = 'DEM: Mapzen / AWS Open Data';
 
 export const EXAGGERATION_STEPS = [1, 2, 4, 7, 10];
 export const DEFAULT_EXAGGERATION = 7;

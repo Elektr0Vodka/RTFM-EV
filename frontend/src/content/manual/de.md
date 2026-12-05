@@ -305,6 +305,14 @@ Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse
 
 **Einstellungen > Karte** legt fest, wo die Karte öffnet: alle Knoten im Bild, ein fester Heimatstandort mit Zoomstufe oder deine letzte Position. Klicke auf einen Knoten für Details, Telemetrie, einen Link zur Unterhaltung, **Besitzer anschreiben**, **Triangulieren** und **Details**.
 
+### Sichtlinie
+
+**Sichtlinie** (die Bergtaste in den Kartensteuerelementen) zeigt, ob sich zwei Punkte über das Gelände sehen können. Klicke auf die Karte oder einen Knoten für Punkt **A**, dann für Punkt **B**. Ziehe eine Nadel, um sie zu verschieben; ein dritter Klick beginnt neu. **Sichtlinie von hier** in einem Knoten-Pop-up beginnt mit diesem Knoten als A. Dieselbe Ansicht öffnet sich aus den Kontaktinfos (**Sichtlinie zu mir**, von der Position deines Funkgeräts zum Kontakt) und aus der Route in der Pfadansicht einer Nachricht (**Sichtlinie** bei einem Hop, vom Knoten davor).
+
+Stelle an beiden Enden die Antennenhöhe über dem Boden ein (standardmäßig 2 m) und die Frequenz (standardmäßig die deines Funkgeräts). Das Diagramm zeigt den Boden mit der Erdkrümmung (k = 4/3), die gerade Linie zwischen den Antennen, die erste Fresnelzone und ihre 60-%-Linie. Das Urteil ist **Frei**, wenn auf dem ganzen Pfad mindestens 60 % der ersten Fresnelzone frei sind, **Fresnelzone behindert**, wenn die Linie selbst frei ist, aber weniger als 60 % der Zone, und **Blockiert**, wenn der Boden über die Linie ragt. Es nennt den schlechtesten Punkt mit seiner Entfernung von A und wie weit der Boden über oder unter der Linie liegt, und zeigt die Entfernung und die Freiraumdämpfung.
+
+Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen mit etwa 24 m pro Pixel in den Niederlanden (gröber bei langen Pfaden), ohne Gebäude oder Bäume, ein freies Ergebnis verspricht also keine funktionierende Verbindung. Knotenpositionen sind wie angekündigt. Die Höhenkacheln kommen aus dem Internet (AWS-Open-Data-Geländekacheln, dieselbe Quelle wie die 3D-Ansicht von Wardrive), dieser Server sieht also, welches Gebiet du prüfst. Über das Funkgerät wird nichts gesendet.
+
 <!-- id: tools -->
 
 ## Werkzeuge

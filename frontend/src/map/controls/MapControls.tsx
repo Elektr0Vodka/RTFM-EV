@@ -19,6 +19,7 @@ import {
   Download,
   X,
   ChevronDown,
+  Mountain,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { BUDDY_ANCHORS } from '../../buddy/buddyAnchors';
@@ -56,6 +57,7 @@ export interface FabConfig {
   telemetry?: boolean;
   fullscreen?: boolean;
   gpxExport?: boolean;
+  lineOfSight?: boolean;
 }
 
 export interface BasemapOption {
@@ -113,6 +115,9 @@ export interface MapControlsProps {
   onToggleFullscreen?: () => void;
   /** Export the currently-filtered nodes as a GPX file. Omitted hides the FAB. */
   onExportGpx?: () => void;
+  /** Line of sight tool on/off. */
+  lineOfSightOn?: boolean;
+  onToggleLineOfSight?: (on: boolean) => void;
   /** Where the compact bottom sheet portals to (the fullscreen element, if any). */
   portalContainer?: HTMLElement | null;
   telemetryOn?: boolean;
@@ -305,6 +310,8 @@ export function MapControls(props: MapControlsProps) {
     fullscreen = false,
     onToggleFullscreen,
     onExportGpx,
+    lineOfSightOn = false,
+    onToggleLineOfSight,
     portalContainer,
     telemetryOn = false,
     onToggleTelemetry,
@@ -796,6 +803,15 @@ export function MapControls(props: MapControlsProps) {
       icon: fullscreen ? <Minimize size={20} aria-hidden /> : <Maximize size={20} aria-hidden />,
       active: fullscreen,
       onClick: onToggleFullscreen,
+    });
+  }
+  if (fabs.lineOfSight && onToggleLineOfSight) {
+    toggles.push({
+      id: 'line-of-sight',
+      label: t('los_title'),
+      icon: <Mountain size={20} aria-hidden />,
+      active: lineOfSightOn,
+      onClick: () => onToggleLineOfSight(!lineOfSightOn),
     });
   }
   if (fabs.gpxExport && onExportGpx) {

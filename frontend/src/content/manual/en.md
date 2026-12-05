@@ -305,6 +305,14 @@ Turn on **Visualize packets** to watch packets travel across the map as animated
 
 **Settings > Map** sets where the map opens: fit all nodes, a fixed home location and zoom, or your last position. Click a node for details, telemetry, a link to open the conversation, **Message owner**, **Triangulate** and **Details**.
 
+### Line of sight
+
+**Line of sight** (the mountain button in the map controls) shows whether two points can see each other over the terrain. Click the map or a node for point **A**, then for point **B**. Drag a pin to move it; a third click starts over. **Line of sight from here** in a node popup starts with that node as A. The same view opens from a contact's info (**Line of sight to me**, from your radio's position to the contact) and from the route in a message's path view (**Line of sight** on a hop, from the node before it).
+
+Set the antenna height above ground at each end (2 m by default) and the frequency (your radio's by default). The chart shows the ground with the earth bulge added (k = 4/3), the straight line between the antennas, the first Fresnel zone and its 60 % line. The verdict is **Clear** when at least 60 % of the first Fresnel zone is free along the whole path, **Fresnel zone obstructed** when the line itself is free but less than 60 % of the zone is, and **Blocked** when the ground rises above the line. It names the worst point with its distance from A and how far the ground is above or below the line, and shows the distance and the free-space path loss.
+
+Limits: the elevation is bare ground from a digital elevation model, read at about 24 m per pixel in the Netherlands (coarser for long paths), without buildings or trees, so a clear result is no promise of a working link. Node positions are as advertised. The elevation tiles come from the internet (AWS Open Data terrain tiles, the same source as the Wardrive 3D view), so that host sees the area you check. Nothing is sent over the radio.
+
 <!-- id: tools -->
 
 ## Tools

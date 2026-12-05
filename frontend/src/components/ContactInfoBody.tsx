@@ -1,5 +1,14 @@
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
-import { Activity, Ban, ChevronDown, ChevronRight, ExternalLink, Search, Star } from 'lucide-react';
+import {
+  Activity,
+  Ban,
+  ChevronDown,
+  ChevronRight,
+  ExternalLink,
+  Mountain,
+  Search,
+  Star,
+} from 'lucide-react';
 import {
   AreaChart,
   Area,
@@ -58,6 +67,7 @@ import { toast } from './ui/sonner';
 import { useDistanceUnit } from '../contexts/DistanceUnitContext';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { createContactGroup, toggleGroupMember } from '../utils/sidebarLayout';
+import { LineOfSightDialog } from '../los/LineOfSightDialog';
 import { teamBeaconDetails, teamBeaconStatus } from '../utils/teamPayloadText';
 import { TEAM_VESSEL_ICONS, TEAM_VESSEL_TYPES } from '../utils/teamPayloads';
 import type { SearchNavigateTarget } from './SearchView';
@@ -219,6 +229,7 @@ export function ContactInfoBody({
   // full pubkey matched from the external map). It enriches the display without
   // ever having been written into the contact itself.
   const [softResolution, setSoftResolution] = useState<PartialNodeResolution | null>(null);
+  const [losOpen, setLosOpen] = useState(false);
   const contactKey = contact.public_key;
   const contactIsPrefixOnly = isPrefixOnlyContact(contactKey);
   useEffect(() => {
@@ -424,6 +435,33 @@ export function ContactInfoBody({
           >
             {formatCoordinates(effectiveLocation.lat, effectiveLocation.lon, coordinateFormat)}
           </span>
+          {config && distFromUs !== null && (
+            <>
+              <button
+                type="button"
+                className="mt-2 text-sm flex items-center gap-2 hover:text-primary transition-colors"
+                onClick={() => setLosOpen(true)}
+                title={t('los_to_me_title')}
+              >
+                <Mountain className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                <span>{t('los_to_me')}</span>
+              </button>
+              <LineOfSightDialog
+                open={losOpen}
+                onClose={() => setLosOpen(false)}
+                a={{ lat: config.lat, lon: config.lon, label: config.name }}
+                b={{
+                  ...effectiveLocation,
+                  label: getContactDisplayName(
+                    contact.name,
+                    contact.public_key,
+                    contact.last_advert
+                  ),
+                }}
+                radioFreqMhz={config.radio?.freq ?? null}
+              />
+            </>
+          )}
         </div>
       )}
 
