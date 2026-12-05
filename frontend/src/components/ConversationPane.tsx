@@ -769,6 +769,7 @@ export function ConversationPane({
         <MeshHealthView
           config={config}
           contacts={contacts}
+          channels={channels}
           onNavigateToMap={(focusKey?: string) =>
             onSelectConversation({
               type: 'map',

@@ -9,11 +9,12 @@
  *  - MeshPowerOutagePanel: which nodes stay online in a power outage. Also gets
  *    a floating go-to-top button over the scroll area, since its table is long.
  *  - MeshFilterStatsPanel: spam, malformed, duplicate and bot statistics.
+ *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ChevronsUp, RefreshCw, Share2 } from 'lucide-react';
-import type { Contact, RadioConfig } from '../types';
+import type { Channel, Contact, RadioConfig } from '../types';
 import { useT } from '../i18n';
 import { type TimeWindow } from './meshHealthShared';
 import { TimeRangeSelector } from './TimeRangeSelector';
@@ -27,6 +28,7 @@ import { MeshRelayReceptionPanel } from './MeshRelayReceptionPanel';
 import { MeshPowerOutagePanel } from './MeshPowerOutagePanel';
 import { MeshFilterStatsPanel } from './MeshFilterStatsPanel';
 import { MeshFuotaPanel } from './MeshFuotaPanel';
+import { MeshLoopsPanel } from './MeshLoopsPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
 
@@ -37,7 +39,8 @@ type MeshHealthTab =
   | 'prefix-collisions'
   | 'power-outage'
   | 'spam-bots'
-  | 'fuota';
+  | 'fuota'
+  | 'loops';
 
 // Mesh Health keeps 30m as a shorter extra and adopts the shared base set. The
 // panels fetch now-relative ranges from selectedWindow.hours, so a From/To
@@ -64,7 +67,8 @@ function loadStoredTab(): MeshHealthTab {
       v === 'prefix-collisions' ||
       v === 'power-outage' ||
       v === 'spam-bots' ||
-      v === 'fuota'
+      v === 'fuota' ||
+      v === 'loops'
     )
       return v;
     return 'adverts';
@@ -88,6 +92,8 @@ interface Props {
   config: RadioConfig | null;
   /** All known contacts (the Power Outage tab classifies them by name). */
   contacts?: Contact[];
+  /** Channels, so the Loops tab's packet inspector can decrypt channel messages. */
+  channels?: Channel[];
   onNavigateToMap?: (focusKey?: string) => void;
   /** Opens a node's detail page (contact conversation) by public key. */
   onOpenNode?: (publicKey: string, name: string | null) => void;
@@ -101,6 +107,7 @@ interface Props {
 export function MeshHealthView({
   config,
   contacts = [],
+  channels = [],
   onNavigateToMap,
   onOpenNode,
   focusKey,
@@ -157,6 +164,7 @@ export function MeshHealthView({
     { key: 'power-outage', label: t('mesh_health_tab_power_outage') },
     { key: 'spam-bots', label: t('mesh_health_tab_spam_bots') },
     { key: 'fuota', label: t('mesh_health_tab_fuota') },
+    { key: 'loops', label: t('mesh_health_tab_loops') },
   ];
 
   // Share card 4 (mesh summary): on the tabs that have a time window. The
@@ -312,6 +320,15 @@ export function MeshHealthView({
                 onLoadingChange={handleLoadingChange}
                 contacts={contacts}
                 onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'loops' && (
+              <MeshLoopsPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+                channels={channels}
               />
             )}
           </div>

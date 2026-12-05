@@ -11,6 +11,32 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-05 (Loop finder)
+
+Branch `feat/loop-finder` (plan 37, phase 1: the Loop finder only; the scope
+audit is not built). No migration. Nothing goes over the air: it reads stored
+packet copies only.
+
+### Mesh Health
+- **Loops** tab: packets whose stored path passes the same relay id more than
+  once, from the copies in `packet_receptions` (kept 2 days by default; the
+  retention is unchanged). Each repeated id is **Loop** (2+ byte id, exactly one
+  known node has it), **Probable** (several known nodes, one left after dropping
+  located candidates farther than the longest radio hop from all known
+  neighbours in the path) or **Possible** (1-byte id, no known node, or several
+  candidates). The packet table marks the repeated ids in the path, filters by
+  kind and opens the stored packet; a per-node table counts each packet once per
+  node. Settings kept in the browser: smallest hop id (default 2 bytes) and
+  longest radio hop (default 80 km). Rules in `app/services/loop_finder.py`;
+  `GET /api/analysis/loops` (paged, kind filter, totals over the whole window,
+  scan cached for a minute) in `app/routers/analysis.py` (`MeshLoopsPanel`).
+
+### Contact info
+- **Loops (48 h)** section: looped packets that point at the node (resolved to
+  its key, or a Possible id that is a prefix of it), from
+  `GET /api/analysis/loops/node/{public_key}`. Always shown for repeaters, for
+  other contacts only when a loop points at them (`ContactLoopsSection`).
+
 ## Update 2026-12-05 (line of sight)
 
 Branch `feat/line-of-sight` (plan 36). No migration. Nothing goes over the air:

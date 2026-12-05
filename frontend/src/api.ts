@@ -2,6 +2,7 @@ import type {
   RelayDetailResponse,
   RelayReceptionResponse,
 } from './components/MeshRelayReceptionPanel';
+import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -1145,6 +1146,46 @@ export const api = {
     const qs = new URLSearchParams({ start_ts: String(startTs), end_ts: String(endTs) });
     for (const hex of relayHexes) qs.append('relay', hex);
     return fetchJson<RelayDetailResponse>(`/packets/relay-reception/relay?${qs}`, { signal });
+  },
+  /** Loop finder (plan 37): stored paths that pass the same relay twice. */
+  getLoops: (
+    params: {
+      startTs: number;
+      endTs: number;
+      minHash: number;
+      maxHopKm: number;
+      kind?: LoopKind;
+      limit?: number;
+      offset?: number;
+    },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      start_ts: String(params.startTs),
+      end_ts: String(params.endTs),
+      min_hash: String(params.minHash),
+      max_hop_km: String(params.maxHopKm),
+    });
+    if (params.kind) qs.set('kind', params.kind);
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params.offset !== undefined) qs.set('offset', String(params.offset));
+    return fetchJson<LoopFinderResponse>(`/analysis/loops?${qs}`, { signal });
+  },
+  /** Looped packets that point at one node (contact page); default window 48 h. */
+  getNodeLoops: (
+    publicKey: string,
+    params: { minHash: number; maxHopKm: number; limit?: number },
+    signal?: AbortSignal
+  ) => {
+    const qs = new URLSearchParams({
+      min_hash: String(params.minHash),
+      max_hop_km: String(params.maxHopKm),
+    });
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    return fetchJson<NodeLoopsResponse>(
+      `/analysis/loops/node/${encodeURIComponent(publicKey)}?${qs}`,
+      { signal }
+    );
   },
   getSharedLocations: (
     params: { since?: number; until?: number; latestPerSender?: boolean },

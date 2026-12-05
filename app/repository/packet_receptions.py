@@ -351,6 +351,43 @@ class PacketReceptionRepository:
         return [(_row_to_model(row), bool(row["is_first"]), int(row["n_relays"])) for row in rows]
 
     @staticmethod
+    async def multi_hop_paths(
+        start_ts: int, end_ts: int, min_hash: int
+    ) -> list[PacketReceptionRow]:
+        """Copies in ``[start_ts, end_ts]`` with 2+ hops and a hash size of ``min_hash`` or more.
+
+        Only these can show a repeated relay (Loop finder). Newest first. The
+        signal and last-hop columns are not read (left None).
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT id, raw_packet_id, payload_hash, observed_at, payload_type, route_type, "
+                "hop_count, hash_size, path_hex FROM packet_receptions "
+                "WHERE observed_at >= ? AND observed_at <= ? "
+                "AND hop_count >= 2 AND hash_size >= ? AND path_hex IS NOT NULL "
+                "ORDER BY observed_at DESC, id DESC",
+                (start_ts, end_ts, min_hash),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [
+            PacketReceptionRow(
+                id=row["id"],
+                raw_packet_id=row["raw_packet_id"],
+                payload_hash=bytes(row["payload_hash"]),
+                observed_at=row["observed_at"],
+                snr=None,
+                rssi=None,
+                payload_type=row["payload_type"],
+                route_type=row["route_type"],
+                hop_count=row["hop_count"],
+                hash_size=row["hash_size"],
+                last_hop_hex=None,
+                path_hex=row["path_hex"],
+            )
+            for row in rows
+        ]
+
+    @staticmethod
     async def message_previews(raw_packet_ids: list[int]) -> dict[int, tuple[int, str]]:
         """``raw_packet_id -> (message_id, text)`` for the copies that decrypted to a message."""
         if not raw_packet_ids:
