@@ -171,6 +171,9 @@ import type { ExtraFab, MapLinkMode } from '../map/controls/MapControls';
 import { buildNodesGpx, gpxExportFilename } from '../utils/gpxExport';
 import { contactTypeLabel } from './ContactInfoBody';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
+import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
+import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
+import { useLineOfSightMap } from '../los/useLineOfSightMap';
 import type { Tone } from '../utils/accessibility';
 
 interface MapViewProps {
@@ -732,6 +735,33 @@ export function MapView({
   const linkStateRef = useRef(createPacketNetworkState(config?.name || 'Me'));
   const linkProcessedRef = useRef(new Set<string>());
   const popupRef = useRef<MlPopup | null>(null);
+  // Line of sight tool (los/): two points from map or node clicks, local only.
+  const [losOn, setLosOn] = useState(false);
+  const [losPoints, setLosPoints] = useState<{ a: LosEndpoint | null; b: LosEndpoint | null }>({
+    a: null,
+    b: null,
+  });
+  const [losWorst, setLosWorst] = useState<LosWorstPoint | null>(null);
+  const losOnRef = useRef(false);
+  losOnRef.current = losOn;
+  const pickLosPoint = useCallback(
+    (p: LosEndpoint) => setLosPoints((cur) => nextLosPoints(cur, p)),
+    []
+  );
+  const { attach: attachLos, reattach: reattachLos } = useLineOfSightMap({
+    enabled: losOn,
+    a: losPoints.a,
+    b: losPoints.b,
+    worst: losWorst,
+    onPick: pickLosPoint,
+    onMove: (which, p) => setLosPoints((cur) => ({ ...cur, [which]: { ...p } })),
+  });
+  const setLineOfSight = useCallback((on: boolean) => {
+    setLosOn(on);
+    setLosPoints({ a: null, b: null });
+    setLosWorst(null);
+    if (on) popupRef.current?.remove();
+  }, []);
   const externalRef = useRef<ReturnType<typeof createExternalNodesLayer> | null>(null);
   const externalPopupRef = useRef<MlPopup | null>(null);
   // Latest visible external nodes, so a basemap restyle can re-feed the layer.
@@ -1494,6 +1524,17 @@ export function MapView({
         popupRef.current?.remove();
         startScreensaverAt(mode, [loc.lon, loc.lat]);
       };
+      // Popup "Line of sight from here": the tool starts with this node as A.
+      const startLosFromNode = () => {
+        const loc = getEffectiveLocation(contact);
+        if (!loc) return;
+        popupRef.current?.remove();
+        setLineOfSight(true);
+        setLosPoints({
+          a: { ...loc, label: contact.name || contact.public_key.slice(0, 12) },
+          b: null,
+        });
+      };
       flushSync(() =>
         root.render(
           <NodeMapPopup
@@ -1515,6 +1556,7 @@ export function MapView({
             onOpenOwner={owner && onSelectContact ? () => onSelectContact(owner) : undefined}
             onOrbit={() => startFromNode('orbit')}
             onFlyover={() => startFromNode('flyover')}
+            onLineOfSight={startLosFromNode}
             loadAdvertRate={(signal) =>
               api
                 .getContactAnalytics({ publicKey: contact.public_key }, signal)
@@ -1525,7 +1567,7 @@ export function MapView({
       );
       return host;
     },
-    [onSelectContact, onOpenContactInfo, contactByKey, startScreensaverAt, t]
+    [onSelectContact, onOpenContactInfo, contactByKey, startScreensaverAt, setLineOfSight, t]
   );
 
   const openContactPopup = useCallback(
@@ -1550,6 +1592,20 @@ export function MapView({
     },
     [contactByKey, buildContactPopup]
   );
+
+  // A node click: a Line of sight point while that tool is on, else the popup.
+  const nodeClickRef = useRef<(id: string) => void>(() => {});
+  nodeClickRef.current = (id: string) => {
+    if (!losOnRef.current) {
+      openContactPopup(id);
+      return;
+    }
+    const contact = contactByKey.get(id);
+    const loc = contact ? getEffectiveLocation(contact) : null;
+    if (contact && loc) {
+      pickLosPoint({ ...loc, label: contact.name || contact.public_key.slice(0, 12) });
+    }
+  };
 
   const openExternalPopup = useCallback(
     (props: ExternalNodeProps) => {
@@ -1827,7 +1883,7 @@ export function MapView({
       // Antenna register masts go under everything, including the external nodes.
       attachAntennaRegister(map);
       const nodes = createNodesLayer(map, {
-        onClick: openContactPopup,
+        onClick: (id) => nodeClickRef.current(id),
         roleColors: roleColorsRef.current,
         recencyColors: mapColorsRef.current.recency,
       });
@@ -1867,6 +1923,8 @@ export function MapView({
       // Guessed locations sit above real nodes too, and above shared-location
       // pins, so a guess marker is never obscured by a real one.
       attachGuessedLocations(map);
+      // Line of sight path and worst point (its pins are DOM markers, always on top).
+      attachLos(map);
       // Report the viewport so the external overlay can fetch just what's shown.
       onViewBounds(map.getBounds());
       map.on('moveend', () => {
@@ -1955,6 +2013,7 @@ export function MapView({
     reattachTrackers();
     reattachGuessedLocations();
     reattachRelaySignal();
+    reattachLos();
   }, [
     mappableContacts,
     nowSec,
@@ -1968,6 +2027,7 @@ export function MapView({
     reattachGuessedLocations,
     reattachRelaySignal,
     reattachAntennaRegister,
+    reattachLos,
   ]);
 
   // Keep node data in sync.
@@ -2899,6 +2959,7 @@ export function MapView({
           telemetry: true,
           fullscreen: true,
           gpxExport: true,
+          lineOfSight: true,
         }}
         onReady={handleReady}
         onBasemapReapply={handleBasemapReapply}
@@ -2958,6 +3019,8 @@ export function MapView({
         sidebarOpen={sidebarOpen}
         onSearch={handleSearch}
         onExportGpx={handleExportGpx}
+        lineOfSightOn={losOn}
+        onToggleLineOfSight={setLineOfSight}
         extraFabs={extraFabs}
         legendContent={
           <MapLegend
@@ -3011,6 +3074,19 @@ export function MapView({
               }}
             />
           </div>
+        )}
+        {losOn && (
+          <LineOfSightMapPanel
+            a={losPoints.a}
+            b={losPoints.b}
+            radioFreqMhz={config?.radio?.freq ?? null}
+            onWorstPoint={setLosWorst}
+            onClear={() => {
+              setLosPoints({ a: null, b: null });
+              setLosWorst(null);
+            }}
+            onClose={() => setLineOfSight(false)}
+          />
         )}
         {screensaver.active && (
           // Catches the waking click/wheel so it does not also act on the map.

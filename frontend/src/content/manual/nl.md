@@ -305,6 +305,14 @@ Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen 
 
 **Instellingen > Kaart** bepaalt waar de kaart opent: alle nodes in beeld, een vaste thuislocatie met zoomniveau, of je laatste positie. Klik op een node voor details, telemetrie, een link om het gesprek te openen, **Eigenaar berichten**, **Trianguleren** en **Details**.
 
+### Zichtlijn
+
+**Zichtlijn** (de bergknop in de kaartknoppen) laat zien of twee punten elkaar over het terrein kunnen zien. Klik op de kaart of een node voor punt **A**, daarna voor punt **B**. Sleep een speld om hem te verplaatsen; een derde klik begint opnieuw. **Zichtlijn vanaf hier** in een node-pop-up begint met die node als A. Dezelfde weergave opent vanuit de contactinfo (**Zichtlijn naar mij**, van de positie van je radio naar het contact) en vanuit de route in het padoverzicht van een bericht (**Zichtlijn** bij een hop, vanaf de node ervoor).
+
+Stel aan beide kanten de antennehoogte boven de grond in (standaard 2 m) en de frequentie (standaard die van je radio). De grafiek toont de grond met de aardkromming erbij (k = 4/3), de rechte lijn tussen de antennes, de eerste Fresnelzone en de 60 %-lijn ervan. Het oordeel is **Vrij** als over het hele pad minstens 60 % van de eerste Fresnelzone vrij is, **Fresnelzone gehinderd** als de lijn zelf vrij is maar minder dan 60 % van de zone, en **Geblokkeerd** als de grond boven de lijn uitkomt. Het noemt het slechtste punt met de afstand vanaf A en hoe ver de grond boven of onder de lijn ligt, en toont de afstand en het vrije-ruimteverlies.
+
+Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op ongeveer 24 m per pixel in Nederland (grover bij lange paden), zonder gebouwen of bomen, dus een vrij resultaat is geen belofte van een werkende verbinding. Nodeposities zijn zoals geadverteerd. De hoogtetegels komen van internet (AWS Open Data-terreintegels, dezelfde bron als de 3D-weergave van Wardrive), dus die server ziet welk gebied je bekijkt. Er wordt niets via de radio verzonden.
+
 <!-- id: tools -->
 
 ## Hulpmiddelen

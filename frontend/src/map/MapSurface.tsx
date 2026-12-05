@@ -91,6 +91,8 @@ export interface MapSurfaceProps {
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
   onExportGpx?: () => void;
+  lineOfSightOn?: boolean;
+  onToggleLineOfSight?: (on: boolean) => void;
 }
 
 /** Synchronous initial style for map creation. A vector-recolor basemap cannot
@@ -327,6 +329,8 @@ export function MapSurface(props: MapSurfaceProps) {
         fullscreen={fullscreenEl != null}
         onToggleFullscreen={fullscreenSupported ? toggleFullscreen : undefined}
         onExportGpx={props.onExportGpx}
+        lineOfSightOn={props.lineOfSightOn}
+        onToggleLineOfSight={props.onToggleLineOfSight}
         portalContainer={fullscreenEl}
         telemetryOn={props.telemetryOn}
         onToggleTelemetry={props.onToggleTelemetry}

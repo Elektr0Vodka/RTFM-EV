@@ -11,6 +11,33 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-05 (line of sight)
+
+Branch `feat/line-of-sight` (plan 36). No migration. Nothing goes over the air:
+the only requests are the elevation tiles the browser fetches.
+
+### Map
+- **Line of sight** (mountain button in the map controls): click the map or a
+  node for point A, then B; drag a pin to move it, a third click starts over.
+  A node popup has **Line of sight from here**. The panel has an antenna
+  height per end (2 m default), the frequency (the connected radio's by
+  default), an elevation profile with the straight line, the first Fresnel
+  zone, its 60 % line and the earth bulge (k = 4/3), a verdict (**Clear**,
+  **Fresnel zone obstructed**, **Blocked**) with the worst point, distance and
+  free-space path loss. The path and the worst point are drawn on the map
+  (`los/`, `useLineOfSightMap`).
+- Elevation comes from the key-free AWS Open Data terrarium tiles that the
+  Wardrive 3D view already uses, now shared from `map/engine/demTiles.ts`.
+  Tiles are read at z12 (about 24 m per pixel at 52 degrees north), one zoom
+  lower at a time while a path needs more than 24 tiles, with one sample per
+  pixel (128 to 1024 samples). Bare ground only: no buildings or trees.
+
+### Contacts and paths
+- Contact info: **Line of sight to me** under Location, from the radio's own
+  position to the contact.
+- Path view of a message: **Line of sight** on each hop whose node and the
+  node before it are known and located.
+
 ## Update 2026-12-05 (Translate)
 
 Branch `feat/message-translate` (plan 43). Migration `_177`. Nothing goes over

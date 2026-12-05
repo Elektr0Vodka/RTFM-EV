@@ -476,6 +476,12 @@ The "Contact link" tab only renders when `onImportContactUri` is passed (App wir
 - **`packetNetworkGraph` is the single path authority** for the live map: the timeline resolves every packet's route through `buildCanonicalPathForPacket`/`ingestPacketIntoPacketNetwork`, then maps node ids to coordinates via the contact-index resolver (`resolveLinkCoord`). There is no second ad-hoc path resolver. As a solo observer, the segment touching our `self` node is drawn witnessed (solid); inferred upstream hops are faint; an unresolved hop is bridged, never placed at `[0,0]`.
 - The `PlaybackBar` (`map/controls/PlaybackBar.tsx`) is a VCR (play/pause/speed/seek/Live/look-back); deeper look-back backfills via `GET /packets/recent?before_ts=`. The render loop mirrors the clock snapshot to React throttled (~150ms) so the 60fps clock does not re-render the tree.
 
+### Line of sight (`los/`)
+
+- `los/geometry.ts`: pure maths (great circle, first Fresnel radius, earth bulge with k = 4/3, FSPL, `analyzeProfile` with the verdict clear / fresnel / blocked from the worst clearance-to-Fresnel ratio, 60 % rule). The profile uses the flat-earth frame: bulge added to the ground, straight line between the antenna tips; only points between the ends count.
+- `los/elevation.ts`: terrarium tiles (`map/engine/demTiles.ts`, shared with Wardrive's 3D view) fetched by the browser at z12, one zoom lower while a path needs more than 24 tiles (down to z8); one sample per DEM pixel, 128-1024; bilinear reads across tile edges; decoded through `createImageBitmap` without colour conversion and a canvas; tiles cached in memory per page. `fetchElevationProfile` takes an injectable tile loader for tests.
+- `LineOfSightPanel` (inputs, verdict, Recharts profile) is shared by the map tool (`LineOfSightMapPanel` + `useLineOfSightMap`: draggable A/B pins as DOM markers, path + worst point as the `rt-los` GeoJSON layers, re-added on basemap switch) and `LineOfSightDialog` (contact info "Line of sight to me", PathModal per hop). While the tool is on, MapView routes node clicks to point picking (`nodeClickRef`) and the hook turns other map clicks into points.
+
 ### Virtualization (`MessageList`)
 
 The message list is windowed with `@tanstack/react-virtual`; only the visible rows are mounted, so render cost no longer scales with conversation length. Three details are load-bearing and easy to break:

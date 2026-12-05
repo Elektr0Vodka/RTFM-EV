@@ -128,6 +128,8 @@ export interface NodeMapPopupProps {
   onOrbit?: () => void;
   /** Start the map screensaver flyover from this node; omitted hides the button. */
   onFlyover?: () => void;
+  /** Start the Line of sight tool with this node as point A; omitted hides the button. */
+  onLineOfSight?: () => void;
   /** Advert copies heard per hour (contact analytics); omitted = row hidden. */
   loadAdvertRate?: (signal: AbortSignal) => Promise<number | null>;
 }
@@ -190,6 +192,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
     onOpenOwner,
     onOrbit,
     onFlyover,
+    onLineOfSight,
     loadAdvertRate,
   } = props;
   const [advertRate, setAdvertRate] = useState<number | null>(null);
@@ -492,6 +495,9 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
         )}
         {onFlyover && (
           <ActionButton onClick={onFlyover}>{t('map_screensaver_mode_flyover')}</ActionButton>
+        )}
+        {onLineOfSight && (
+          <ActionButton onClick={onLineOfSight}>{t('los_popup_from_here')}</ActionButton>
         )}
         {triangulateUrl && (
           <a

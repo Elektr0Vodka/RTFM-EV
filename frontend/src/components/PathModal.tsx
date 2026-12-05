@@ -32,6 +32,8 @@ import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateForma
 import { useSoftResolutions, type SoftResolutionMap } from '../hooks/useSoftResolutions';
 import { toast } from './ui/sonner';
 import { copyText } from '../utils/clipboard';
+import { LineOfSightDialog } from '../los/LineOfSightDialog';
+import type { LosEndpoint } from '../los/LineOfSightPanel';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -82,6 +84,8 @@ export function PathModal({
   const { distanceUnit } = useDistanceUnit();
   const [mapModalIndex, setMapModalIndex] = useState<number | 'all' | null>(null);
   const softLinks = useSoftResolutions(open);
+  // Line of sight for one hop (from the previous node to this one).
+  const [losSegment, setLosSegment] = useState<{ a: LosEndpoint; b: LosEndpoint } | null>(null);
   const hasResendActions = isOutgoingChan && messageId !== undefined && onResend;
   const hasPaths = paths.length > 0;
   const showAnalyzePacket = hasPaths && packetId != null && onAnalyzePacket;
@@ -258,6 +262,7 @@ export function PathModal({
                   senderInfo={senderInfo}
                   distanceUnit={distanceUnit}
                   softLinks={softLinks}
+                  onLineOfSight={(a, b) => setLosSegment({ a, b })}
                   t={t}
                 />
               </div>
@@ -354,6 +359,15 @@ export function PathModal({
             {t('common_close')}
           </Button>
         </div>
+        {losSegment && (
+          <LineOfSightDialog
+            open
+            onClose={() => setLosSegment(null)}
+            a={losSegment.a}
+            b={losSegment.b}
+            radioFreqMhz={config?.radio?.freq ?? null}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -468,7 +482,15 @@ interface PathVisualizationProps {
   senderInfo: SenderInfo;
   distanceUnit: DistanceUnit;
   softLinks: SoftResolutionMap;
+  /** Opens Line of sight for one hop; omitted hides the hop buttons. */
+  onLineOfSight?: (a: LosEndpoint, b: LosEndpoint) => void;
   t: TFn;
+}
+
+/** A Line of sight button on a path node: from the previous node to this one. */
+interface HopLineOfSight {
+  onOpen: () => void;
+  title: string;
 }
 
 function PathVisualization({
@@ -476,8 +498,37 @@ function PathVisualization({
   senderInfo,
   distanceUnit,
   softLinks,
+  onLineOfSight,
   t,
 }: PathVisualizationProps) {
+  // Where a path node is, when it is one known node with a location: -1 is the
+  // sender, 0..n-1 the hops, n the receiver.
+  const endpointOf = (i: number): LosEndpoint | null => {
+    if (i < 0) {
+      const { lat, lon, name } = resolved.sender;
+      return isValidLocation(lat, lon) ? { lat: lat!, lon: lon!, label: name } : null;
+    }
+    if (i >= resolved.hops.length) {
+      const { lat, lon, name } = resolved.receiver;
+      return isValidLocation(lat, lon) ? { lat: lat!, lon: lon!, label: name } : null;
+    }
+    const hop = resolved.hops[i];
+    if (hop.matches.length !== 1) return null;
+    const c = hop.matches[0];
+    return isValidLocation(c.lat, c.lon)
+      ? { lat: c.lat!, lon: c.lon!, label: c.name || c.public_key.slice(0, 12) }
+      : null;
+  };
+  const lineOfSightTo = (i: number): HopLineOfSight | undefined => {
+    const a = endpointOf(i - 1);
+    const b = endpointOf(i);
+    if (!onLineOfSight || !a || !b) return undefined;
+    return {
+      onOpen: () => onLineOfSight(a, b),
+      title: t('los_hop_title', { from: a.label ?? '', to: b.label ?? '' }),
+    };
+  };
+
   // Track previous location for each hop to calculate distances
   // Returns null if previous hop was ambiguous or has invalid location
   const getPrevLocation = (hopIndex: number): { lat: number | null; lon: number | null } | null => {
@@ -529,6 +580,7 @@ function PathVisualization({
           prevLocation={getPrevLocation(index)}
           distanceUnit={distanceUnit}
           softLink={softLinks.get(hop.prefix.toLowerCase())}
+          lineOfSight={lineOfSightTo(index)}
           t={t}
         />
       ))}
@@ -544,6 +596,7 @@ function PathVisualization({
         lat={resolved.receiver.lat}
         lon={resolved.receiver.lon}
         publicKey={resolved.receiver.publicKey ?? undefined}
+        lineOfSight={lineOfSightTo(resolved.hops.length)}
         t={t}
       />
 
@@ -576,6 +629,7 @@ interface PathNodeProps {
   lon?: number | null;
   /** Public key for map focus link (required if lat/lon provided) */
   publicKey?: string;
+  lineOfSight?: HopLineOfSight;
   t: TFn;
 }
 
@@ -590,6 +644,7 @@ function PathNode({
   lat,
   lon,
   publicKey,
+  lineOfSight,
   t,
 }: PathNodeProps) {
   const hasLocation = isValidLocation(lat ?? null, lon ?? null) && publicKey;
@@ -617,6 +672,7 @@ function PathNode({
             </span>
           )}
           {hasLocation && <CoordinateLink lat={lat!} lon={lon!} publicKey={publicKey!} t={t} />}
+          {lineOfSight && <LineOfSightLink {...lineOfSight} t={t} />}
         </div>
       </div>
     </div>
@@ -630,12 +686,21 @@ interface HopNodeProps {
   distanceUnit: DistanceUnit;
   /** Soft link the user applied to this hop prefix (plan 16); shown for unknown/ambiguous hops. */
   softLink?: PartialNodeResolution;
+  lineOfSight?: HopLineOfSight;
   t: TFn;
 }
 
 const AMBIGUOUS_MATCH_PREVIEW_LIMIT = 3;
 
-function HopNode({ hop, hopNumber, prevLocation, distanceUnit, softLink, t }: HopNodeProps) {
+function HopNode({
+  hop,
+  hopNumber,
+  prevLocation,
+  distanceUnit,
+  softLink,
+  lineOfSight,
+  t,
+}: HopNodeProps) {
   const isAmbiguous = hop.matches.length > 1;
   const isUnknown = hop.matches.length === 0;
   const [expanded, setExpanded] = useState(false);
@@ -742,6 +807,7 @@ function HopNode({ hop, hopNumber, prevLocation, distanceUnit, softLink, t }: Ho
                 t={t}
               />
             )}
+            {lineOfSight && <LineOfSightLink {...lineOfSight} t={t} />}
           </div>
         )}
         {hop.ignored && hop.ignored.length > 0 && (
@@ -755,6 +821,23 @@ function HopNode({ hop, hopNumber, prevLocation, distanceUnit, softLink, t }: Ho
         )}
       </div>
     </div>
+  );
+}
+
+/** Opens Line of sight from the previous path node to this one. */
+function LineOfSightLink({ onOpen, title, t }: HopLineOfSight & { t: TFn }) {
+  return (
+    <button
+      type="button"
+      className="ml-1 text-xs text-primary hover:underline cursor-pointer"
+      title={title}
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen();
+      }}
+    >
+      {t('los_hop_button')}
+    </button>
   );
 }
 
