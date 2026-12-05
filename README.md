@@ -38,7 +38,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 - Direct messages with no acknowledgement after all retries show **Failed**, with a **Retry** action.
 - Mark a conversation unread from any message (stored server-side) and delete a message from your local history (nothing is sent over RF).
 - SMAZ-compressed messages from other clients are shown decoded (optional compression icon in Settings > Local Configuration); meshcore-open image chunks show as an "Image (not supported)" placeholder.
-- Chat formatting from MeshCore Open (bold, italic, underline, strike, mono, colour tags) and its quote replies are rendered, with a jump to the quoted message; turn it off under Settings > Local Configuration.
+- Chat formatting from MeshCore Open (bold, italic, underline, strike, mono, colour tags) and its quote replies are rendered, with a jump to the quoted message; an MCO Advanced (MCMP) reply is tied to the exact message it answers. Turn it off under Settings > Local Configuration. Your own replies quote the start of the message you answer (`@[Name] >first 10 characters...`), with a setting to send only the mention.
 - MCO Advanced: pictures (MCOimg v3 and v4) and compressed text (MCOtxt, MCMP v2 and v3), sent as channel datagrams or as text, are shown in the chat. You can send MCOimg v3 pictures to channels and to client DMs with the Picture button: the picture is made small enough for one packet (about 160 bytes) and previewed before sending.
 - Share and import contacts as `meshcore://` links; inline `<pubkey:type:Name>` contact tags render as chips with **Add contact**.
 - Join meshcore-open communities by code or QR code, and share them again as JSON or QR.

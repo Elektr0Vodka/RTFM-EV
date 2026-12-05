@@ -55,7 +55,12 @@ import { setSavedShowPathHopWidth } from '../../utils/pathHopWidthPreference';
 import { useLocationPreview } from '../../contexts/LocationPreviewContext';
 import { setSavedLocationMapPreview } from '../../utils/locationPreviewPreference';
 import { setSavedSmazIndicator, useSmazIndicator } from '../../utils/smazIndicatorPreference';
-import { setSavedChatMarkup, useChatMarkup } from '../../utils/chatMarkupPreference';
+import {
+  setSavedChatMarkup,
+  setSavedReplyQuote,
+  useChatMarkup,
+  useReplyQuote,
+} from '../../utils/chatMarkupPreference';
 import {
   DEFAULT_FONT_SCALE,
   FONT_SCALE_SLIDER_STEP,
@@ -296,6 +301,7 @@ export function SettingsLocalSection({
   const { showPathHopWidth, setShowPathHopWidth } = usePathHopWidth();
   const showSmazIndicator = useSmazIndicator();
   const renderChatMarkup = useChatMarkup();
+  const replyQuote = useReplyQuote();
   const { showLocationPreview, setShowLocationPreview } = useLocationPreview();
   const [reopenLastConversation, setReopenLastConversation] = useState(
     getReopenLastConversationEnabled
@@ -738,6 +744,21 @@ export function SettingsLocalSection({
               <Label htmlFor="chat-markup">{t('settings_chat_markup_label')}</Label>
               <p className="text-[0.8125rem] text-muted-foreground">
                 {t('settings_chat_markup_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="reply-quote"
+              checked={replyQuote}
+              onCheckedChange={(checked) => setSavedReplyQuote(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="reply-quote">{t('settings_reply_quote_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_reply_quote_desc')}
               </p>
             </div>
           </div>

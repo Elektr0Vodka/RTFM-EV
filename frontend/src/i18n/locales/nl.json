@@ -2000,6 +2000,8 @@
   "settings_chat_markup_desc": "Toon tekstopmaak die andere apps sturen (zoals MeshCore Open): **vet**, __cursief__, _onderstreept_, ~~doorgehaald~~, ```mono``` en kleurtags zoals [r]rood[/r], en citaat-antwoorden als citaat boven het antwoord. Zet uit om berichten precies te zien zoals ze binnenkwamen, met de tekens erbij. Standaard aan.",
   "chat_quote_not_found": "Geciteerd bericht hier niet gevonden",
   "chat_quote_jump": "Ga naar het geciteerde bericht",
+  "settings_reply_quote_label": "Citeer het bericht bij beantwoorden",
+  "settings_reply_quote_desc": "De antwoordknop zet @[Naam] >eerste 10 tekens... voor je antwoord, zodat MeshCore Open en RTFM-EV tonen op welk bericht je reageert. Het citaat gaat mee met je antwoord en telt mee in de byteteller. Zet uit om alleen @[Naam] te sturen. Standaard aan.",
   "settings_path_hop_width_label": "Padhopbreedte tonen",
   "settings_path_hop_width_desc_1": "Voeg de per-hop identifierbreedte toe aan het hop-aantal-label op ontvangen berichten - bijv.",
   "settings_path_hop_width_desc_2": "voor een pad van 2 hops met 2-byte hops. Directe (0-hop) berichten tonen geen breedte. Standaard uit.",

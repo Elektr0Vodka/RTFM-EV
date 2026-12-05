@@ -40,8 +40,30 @@ def _decode_mco_text(text: str) -> McoTextMessage | None:
     return None
 
 
-async def decode_message_body(text: str) -> tuple[str, bool]:
-    """``(text, was_smaz)`` with any compression undone; other text is unchanged.
+@dataclass(frozen=True)
+class DecodedBody:
+    """A message body with any compression undone.
+
+    ``reply_author`` / ``reply_timestamp``: the MCMP v3 (or MCOtxt) reply anchor,
+    the replied message's author and ``sender_timestamp``; both None when the
+    body carries none.
+    """
+
+    text: str
+    smaz: bool = False
+    reply_author: str | None = None
+    reply_timestamp: int | None = None
+
+
+def _reply_anchor(message: McoTextMessage) -> tuple[str | None, int | None]:
+    author = (message.reply_author or "").strip()
+    if not author or message.reply_timestamp is None:
+        return None, None
+    return author, message.reply_timestamp
+
+
+async def decode_message(text: str) -> DecodedBody:
+    """The body with any compression undone; other text is unchanged.
 
     MCMP runs in a worker thread: its model is large and a crafted body can take
     a noticeable fraction of a second to reject.
@@ -49,9 +71,17 @@ async def decode_message_body(text: str) -> tuple[str, bool]:
     if text.lstrip().startswith(("mct:", "mcmp2:", "mcmp3:")):
         message = await asyncio.to_thread(_decode_mco_text, text)
         if message is not None and message.text:
-            return _with_reply(message), False
-        return text, False
-    return smaz.decode_message_body(text)
+            author, reply_timestamp = _reply_anchor(message)
+            return DecodedBody(_with_reply(message), False, author, reply_timestamp)
+        return DecodedBody(text)
+    decoded, was_smaz = smaz.decode_message_body(text)
+    return DecodedBody(decoded, was_smaz)
+
+
+async def decode_message_body(text: str) -> tuple[str, bool]:
+    """``(text, was_smaz)`` with any compression undone; other text is unchanged."""
+    decoded = await decode_message(text)
+    return decoded.text, decoded.smaz
 
 
 async def decode_message_text(text: str) -> str:
@@ -67,6 +97,8 @@ class McoDatagram:
     app_payload: bytes | None = None  # subtypeVersion | body, kept with the row
     text: str | None = None  # set when the datagram is a readable text message
     timestamp: int | None = None
+    reply_author: str | None = None  # reply anchor, see DecodedBody
+    reply_timestamp: int | None = None
 
 
 def _parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
@@ -96,12 +128,15 @@ def _parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
         name = message.sender_name or name  # MCOtxt carries the name inside
     else:
         name = name or message.sender_name
+    reply_author, reply_timestamp = _reply_anchor(message)
     return McoDatagram(
         name,
         envelope.subtype_version,
         envelope.app_payload,
         text=_with_reply(message),
         timestamp=message.timestamp,
+        reply_author=reply_author,
+        reply_timestamp=reply_timestamp,
     )
 
 

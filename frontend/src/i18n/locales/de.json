@@ -2000,6 +2000,8 @@
   "settings_chat_markup_desc": "Zeigt Textformatierung, die andere Apps senden (etwa MeshCore Open): **fett**, __kursiv__, _unterstrichen_, ~~durchgestrichen~~, ```mono``` und Farbtags wie [r]rot[/r], dazu Zitat-Antworten als Zitat über der Antwort. Ausschalten, um Nachrichten genau wie empfangen zu sehen, mit allen Zeichen. Standardmäßig aktiviert.",
   "chat_quote_not_found": "Zitierte Nachricht hier nicht gefunden",
   "chat_quote_jump": "Zur zitierten Nachricht springen",
+  "settings_reply_quote_label": "Beim Antworten die Nachricht zitieren",
+  "settings_reply_quote_desc": "Die Antworttaste setzt @[Name] >erste 10 Zeichen... vor deine Antwort, damit MeshCore Open und RTFM-EV zeigen, auf welche Nachricht du antwortest. Das Zitat wird mit deiner Antwort gesendet und zählt im Bytezähler mit. Ausschalten, um nur @[Name] zu senden. Standardmäßig aktiviert.",
   "settings_path_hop_width_label": "Pfad-Hop-Breite anzeigen",
   "settings_path_hop_width_desc_1": "Fügt die Kennungsbreite pro Hop dem Hop-Anzahl-Badge bei empfangenen Nachrichten hinzu - z. B.",
   "settings_path_hop_width_desc_2": "für einen 2-Hop-Pfad mit 2-Byte-Hops. Direkte (0-Hop-)Nachrichten zeigen keine Breite. Standardmäßig deaktiviert.",

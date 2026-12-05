@@ -1998,6 +1998,8 @@
   "settings_chat_markup_desc": "Show text formatting other apps send (such as MeshCore Open): **bold**, __italic__, _underline_, ~~strike~~, ```mono``` and colour tags like [r]red[/r], plus quote replies as a quote above the reply. Turn off to see messages exactly as received, markers included. On by default.",
   "chat_quote_not_found": "Quoted message not found here",
   "chat_quote_jump": "Go to the quoted message",
+  "settings_reply_quote_label": "Quote the message when replying",
+  "settings_reply_quote_desc": "The reply button puts @[Name] >first 10 characters... in front of your reply, so MeshCore Open and RTFM-EV show which message you answered. The quote is sent with your reply and counts in the byte counter. Turn off to send only @[Name]. On by default.",
   "settings_path_hop_width_label": "Show Path Hop Width",
   "settings_path_hop_width_desc_1": "Append the per-hop identifier width to the hop-count badge on received messages - e.g.",
   "settings_path_hop_width_desc_2": "for a 2-hop path with 2-byte hops. Direct (0-hop) messages show no width. Off by default.",

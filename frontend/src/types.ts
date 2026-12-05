@@ -1001,6 +1001,10 @@ export interface Message {
   bookmarked?: boolean;
   /** Optional note on the bookmark. */
   bookmark_note?: string | null;
+  /** Message this one replies to (MCMP v3 reply anchor, resolved at ingest). */
+  reply_to_id?: number | null;
+  /** Stored text of the reply_to_id message (channel rows keep "Sender: "); null once it is gone. */
+  reply_to_text?: string | null;
   /** Unix time an outgoing DM was marked failed (retries ran out, no ACK). Null when not failed. */
   failed_at?: number | null;
   /**

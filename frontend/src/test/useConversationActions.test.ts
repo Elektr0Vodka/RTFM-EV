@@ -2,6 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useConversationActions } from '../hooks/useConversationActions';
+import { REPLY_QUOTE_KEY } from '../utils/chatMarkupPreference';
 import type { Channel, Contact, Conversation, Message, PathDiscoveryResponse } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -431,7 +432,84 @@ describe('useConversationActions reactions and replies', () => {
       result.current.handleReplyToMessage({ ...sentMessage, text: 'Bob: hello mesh' });
     });
 
-    expect(appendText).toHaveBeenCalledWith('@[Bob]\n>hello mesh\n');
+    expect(appendText).toHaveBeenCalledWith('@[Bob] >hello mesh\n');
+  });
+
+  it('cuts a long quote to 10 characters with "..."', () => {
+    const appendText = vi.fn();
+    const args = createArgs({ messageInputRef: { current: { appendText, focus: vi.fn() } } });
+    const { result } = renderHook(() => useConversationActions(args));
+
+    act(() => {
+      result.current.handleReplyToMessage({ ...sentMessage, text: 'Bob: Ik ben er om 8 uur' });
+    });
+
+    expect(appendText).toHaveBeenCalledWith('@[Bob] >Ik ben er...\n');
+  });
+
+  it('sends only the mention when reply quoting is off', () => {
+    localStorage.setItem(REPLY_QUOTE_KEY, 'false');
+    try {
+      const appendText = vi.fn();
+      const args = createArgs({ messageInputRef: { current: { appendText, focus: vi.fn() } } });
+      const { result } = renderHook(() => useConversationActions(args));
+
+      act(() => {
+        result.current.handleReplyToMessage({ ...sentMessage, text: 'Bob: hello mesh' });
+      });
+
+      expect(appendText).toHaveBeenCalledWith('@[Bob] ');
+    } finally {
+      localStorage.removeItem(REPLY_QUOTE_KEY);
+    }
+  });
+
+  it('quotes in a DM and mentions the contact', () => {
+    const appendText = vi.fn();
+    const dm: Conversation = { type: 'contact', id: 'ab'.repeat(32), name: 'Carol' };
+    const args = createArgs({
+      activeConversation: dm,
+      activeConversationRef: { current: dm },
+      messageInputRef: { current: { appendText, focus: vi.fn() } },
+    });
+    const { result } = renderHook(() => useConversationActions(args));
+
+    act(() => {
+      result.current.handleReplyToMessage({
+        ...sentMessage,
+        type: 'PRIV',
+        conversation_key: dm.id,
+        text: 'see you: at 8',
+        outgoing: false,
+        sender_name: 'Carol',
+      });
+    });
+
+    expect(appendText).toHaveBeenCalledWith('@[Carol] >see you: a...\n');
+  });
+
+  it('mentions the author of a room post, not the room', () => {
+    const appendText = vi.fn();
+    const room: Conversation = { type: 'contact', id: 'cd'.repeat(32), name: 'Room Server' };
+    const args = createArgs({
+      activeConversation: room,
+      activeConversationRef: { current: room },
+      messageInputRef: { current: { appendText, focus: vi.fn() } },
+    });
+    const { result } = renderHook(() => useConversationActions(args));
+
+    act(() => {
+      result.current.handleReplyToMessage({
+        ...sentMessage,
+        type: 'PRIV',
+        conversation_key: room.id,
+        text: 'meeting moved',
+        outgoing: false,
+        sender_name: 'Dave',
+      });
+    });
+
+    expect(appendText).toHaveBeenCalledWith('@[Dave] >meeting mo...\n');
   });
 
   it('marks a channel message unread from here', async () => {

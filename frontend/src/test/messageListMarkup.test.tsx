@@ -188,3 +188,89 @@ describe('MessageList quote replies', () => {
     expect(rowOf(container, 7).textContent).toContain('>Hello');
   });
 });
+
+describe('MessageList exact reply anchor (reply_to_id)', () => {
+  it('quotes the anchored message, even when a newer one matches the fragment', () => {
+    const { container } = render(
+      <MessageList
+        messages={[
+          createMessage({ id: 1, text: 'Alice: Hello there friend', received_at: 1700000001 }),
+          createMessage({ id: 2, text: 'Alice: Hello there again', received_at: 1700000002 }),
+          createMessage({
+            id: 3,
+            text: 'Bob: @[Alice] >Hello there...\nHi back',
+            received_at: 1700000003,
+            reply_to_id: 1,
+            reply_to_text: 'Alice: Hello there friend',
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+    const quote = rowOf(container, 3).querySelector('[data-testid="reply-quote"]') as HTMLElement;
+    expect(quote.textContent).toContain('Hello there friend');
+    expect(quote.getAttribute('role')).toBe('button');
+  });
+
+  it('draws an MCMP reply from the server text when the message is not loaded', () => {
+    const { container } = render(
+      <MessageList
+        messages={[
+          createMessage({
+            id: 8,
+            text: 'Bob: @[Alice] **sure**',
+            reply_to_id: 4,
+            reply_to_text: 'Alice: Coffee at __ten__?',
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+    const row = rowOf(container, 8);
+    const quote = row.querySelector('[data-testid="reply-quote"]') as HTMLElement;
+    expect(quote.textContent).toContain('@Alice');
+    expect(quote.textContent).toContain('Coffee at ten?');
+    expect(quote.getAttribute('role')).toBe('button');
+    expect(quote.textContent).not.toContain('not found');
+    // The @[Alice] lead moved into the quote; the reply text renders below it.
+    expect(row.querySelector('.font-bold')?.textContent).toBe('sure');
+    expect(row.textContent).not.toContain('@[Alice]');
+  });
+
+  it('shows "not found" when the anchored message is gone', () => {
+    render(
+      <MessageList
+        messages={[
+          createMessage({ id: 9, text: 'Bob: @[Alice] ok', reply_to_id: 4, reply_to_text: null }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+    const quote = screen.getByTestId('reply-quote');
+    expect(quote.textContent).toContain('@Alice');
+    expect(quote.textContent).toContain('Quoted message not found here');
+    expect(quote.getAttribute('role')).toBeNull();
+  });
+
+  it('renders an older "@[Name]\n>fragment.." reply as a quote', () => {
+    const { container } = render(
+      <MessageList
+        messages={[
+          createMessage({ id: 1, text: 'Alice: instellingen - standaard' }),
+          createMessage({
+            id: 2,
+            text: 'Bob: @[Alice]\n>instelling..\nja',
+            received_at: 1700000002,
+          }),
+        ]}
+        contacts={[]}
+        loading={false}
+      />
+    );
+    const quote = rowOf(container, 2).querySelector('[data-testid="reply-quote"]')!;
+    expect(quote.textContent).toContain('instellingen - standaard');
+  });
+});

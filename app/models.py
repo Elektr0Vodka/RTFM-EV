@@ -1032,6 +1032,23 @@ class Message(BaseModel):
     bookmark_note: str | None = Field(
         default=None, description="Optional note on the bookmark; None when unset"
     )
+    reply_to_id: int | None = Field(
+        default=None,
+        description=(
+            "Id of the message this one replies to, resolved at ingest from an MCMP v3 "
+            "reply anchor (author + timestamp, migration _176). None when the message is "
+            "not such a reply or no single stored message matched. May point at a message "
+            "that retention or a delete has since removed: see reply_to_text."
+        ),
+    )
+    reply_to_text: str | None = Field(
+        default=None,
+        description=(
+            "Stored text of the message reply_to_id points at (channel rows keep their "
+            "'Sender: ' prefix), read with the reply. None when reply_to_id is None or "
+            "the replied message no longer exists."
+        ),
+    )
 
     @model_validator(mode="after")
     def _attach_mcoimg(self) -> Message:
