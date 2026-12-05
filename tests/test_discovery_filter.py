@@ -149,6 +149,100 @@ class TestNewContactEvent:
         assert await ContactRepository.get_by_key("ee" * 32) is not None
 
 
+def _radio_snapshot_mc(*radio_contacts: dict) -> MagicMock:
+    from unittest.mock import AsyncMock
+
+    from meshcore import EventType
+
+    result = MagicMock()
+    result.type = EventType.CONTACTS
+    result.payload = {c["public_key"]: c for c in radio_contacts}
+    mc = MagicMock()
+    mc.commands.get_contacts = AsyncMock(return_value=result)
+    mc.commands.change_contact_flags = AsyncMock()
+    return mc
+
+
+def _radio_contact(public_key: str, lat: float, lon: float, flags: int = 0) -> dict:
+    return {
+        "public_key": public_key,
+        "type": 1,
+        "flags": flags,
+        "out_path": "",
+        "out_path_len": -1,
+        "out_path_hash_mode": -1,
+        "adv_name": "Node",
+        "last_advert": 0,
+        "adv_lat": lat,
+        "adv_lon": lon,
+    }
+
+
+class TestRadioContactSnapshot:
+    """The radio's own contact table (auto-added nodes) is pulled on connect and
+    whenever it fills up. New nodes from it must pass the same filter."""
+
+    @pytest.mark.asyncio
+    async def test_new_contact_without_location_is_skipped(self, test_db):
+        from app.radio_sync import sync_contacts_from_radio
+
+        await AppSettingsRepository.update(discovery_require_location_types=[1])
+        mc = _radio_snapshot_mc(_radio_contact("a1" * 32, 0.0, 0.0))
+
+        result = await sync_contacts_from_radio(mc)
+
+        assert await ContactRepository.get_by_key("a1" * 32) is None
+        # Still reported as on the radio, so the reconcile can remove it there.
+        assert "a1" * 32 in result["radio_contacts"]
+
+    @pytest.mark.asyncio
+    async def test_new_contact_with_location_is_added(self, test_db):
+        from app.radio_sync import sync_contacts_from_radio
+
+        await AppSettingsRepository.update(discovery_require_location_types=[1])
+        mc = _radio_snapshot_mc(_radio_contact("a2" * 32, 52.1, 5.1))
+
+        await sync_contacts_from_radio(mc)
+
+        assert await ContactRepository.get_by_key("a2" * 32) is not None
+
+    @pytest.mark.asyncio
+    async def test_blocked_type_is_skipped(self, test_db):
+        from app.radio_sync import sync_contacts_from_radio
+
+        await AppSettingsRepository.update(discovery_blocked_types=[1])
+        mc = _radio_snapshot_mc(_radio_contact("a3" * 32, 52.1, 5.1))
+
+        await sync_contacts_from_radio(mc)
+
+        assert await ContactRepository.get_by_key("a3" * 32) is None
+
+    @pytest.mark.asyncio
+    async def test_existing_contact_without_location_still_updates(self, test_db):
+        from app.radio_sync import sync_contacts_from_radio
+
+        await ContactRepository.upsert({"public_key": "a4" * 32, "name": "Old", "type": 1})
+        await AppSettingsRepository.update(discovery_require_location_types=[1])
+        mc = _radio_snapshot_mc(_radio_contact("a4" * 32, 0.0, 0.0))
+
+        await sync_contacts_from_radio(mc)
+
+        contact = await ContactRepository.get_by_key("a4" * 32)
+        assert contact is not None
+        assert contact.name == "Node"
+
+    @pytest.mark.asyncio
+    async def test_radio_favourite_is_kept(self, test_db):
+        from app.radio_sync import sync_contacts_from_radio
+
+        await AppSettingsRepository.update(discovery_require_location_types=[1])
+        mc = _radio_snapshot_mc(_radio_contact("a5" * 32, 0.0, 0.0, flags=0x01))
+
+        await sync_contacts_from_radio(mc)
+
+        assert await ContactRepository.get_by_key("a5" * 32) is not None
+
+
 class TestSettingsRouter:
     @pytest.mark.asyncio
     async def test_patch_keeps_valid_unique_types(self, test_db, client):

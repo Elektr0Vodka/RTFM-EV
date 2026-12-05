@@ -1,8 +1,9 @@
 """Decide whether a newly heard node should be skipped (not stored as a contact).
 
-Used by both ingest paths that create contacts from the air: adverts
-(``packet_processor._process_advertisement``) and the radio's NEW_CONTACT push
-(``event_handlers.on_new_contact``). Only applies to nodes not yet stored;
+Used by every ingest path that creates contacts from the air: adverts
+(``packet_processor._process_advertisement``), the radio's NEW_CONTACT push
+(``event_handlers.on_new_contact``) and the radio's own contact table
+(``radio_sync.sync_contacts_from_radio``). Only applies to nodes not yet stored;
 existing contacts always keep updating.
 """
 

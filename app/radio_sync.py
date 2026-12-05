@@ -52,6 +52,7 @@ from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     reconcile_contact_messages,
 )
+from app.services.discovery_filter import should_skip_new_contact
 from app.services.messages import create_fallback_channel_message
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.room_status import room_status_fields
@@ -1242,10 +1243,27 @@ async def sync_contacts_from_radio(mc: MeshCore) -> dict:
         contacts = _normalize_radio_contacts_payload(result.payload)
         logger.debug("Found %d contacts on radio", len(contacts))
 
+        app_settings = await AppSettingsRepository.get()
         for public_key, contact_data in contacts.items():
-            await ContactRepository.upsert(
-                ContactUpsert.from_radio_dict(public_key, contact_data, on_radio=False)
-            )
+            contact_upsert = ContactUpsert.from_radio_dict(public_key, contact_data, on_radio=False)
+            # The radio auto-adds every node it hears, so its table is a second
+            # way in for new nodes. Apply the same new-node filter as adverts and
+            # NEW_CONTACT. Radio favourites are a deliberate choice and are kept.
+            # Skipped nodes stay in the returned snapshot, so the background
+            # reconcile removes them from the radio.
+            if not contact_data.get("flags", 0) & 0x01 and contact_upsert.type:
+                skip_reason = should_skip_new_contact(
+                    contact_upsert.type, contact_upsert.lat, contact_upsert.lon, app_settings
+                )
+                if skip_reason and await ContactRepository.get_by_key(public_key) is None:
+                    logger.debug(
+                        "Skipping new radio contact %s (type %d): %s",
+                        public_key[:12],
+                        contact_upsert.type,
+                        skip_reason,
+                    )
+                    continue
+            await ContactRepository.upsert(contact_upsert)
             asyncio.create_task(
                 _reconcile_contact_messages_background(
                     public_key,

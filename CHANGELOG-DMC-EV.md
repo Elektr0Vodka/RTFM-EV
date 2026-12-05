@@ -11,6 +11,20 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-05 (skip new nodes without a location: radio contact sync)
+
+Branch `fix/skip-no-location-radio-sync`. No migration. Nothing goes over the air.
+
+### Settings
+- **Skip New Nodes Without a Location** and **Block Discovery** now also apply
+  to the radio's own contact list. The radio adds every node it hears to that
+  list, and the app copies it into the database on connect and whenever the
+  radio fills up, so nodes without a location still came in that way. New nodes
+  from it now go through the same filter; existing contacts and radio
+  favourites are not affected, and a skipped node stays out of the database so
+  the normal contact reconcile can drop it from the radio
+  (`radio_sync.sync_contacts_from_radio`, `discovery_filter.should_skip_new_contact`).
+
 ## Update 2026-12-04 (channel catalog presets)
 
 Branch `feat/catalog-presets`. No migration. Nothing goes over the air.
