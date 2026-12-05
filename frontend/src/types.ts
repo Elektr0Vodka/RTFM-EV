@@ -4367,6 +4367,22 @@ export interface BookmarkEntry {
   conversation_name: string | null;
 }
 
+/** A machine translation of one message (Translate, through the Ollama server). */
+export interface MessageTranslation {
+  message_id: number;
+  /** UI language the text was translated into. */
+  target: string;
+  /** Ollama model that made it. */
+  model: string;
+  /** The translation; empty when same_language is true. */
+  text: string;
+  /** The model found the message already in the target language. */
+  same_language: boolean;
+  created_at: number;
+  /** Served from the server's cache. */
+  cached: boolean;
+}
+
 /** WS `message_bookmark`: a bookmark was added, changed or removed. */
 export interface MessageBookmarkPayload {
   message_id: number;

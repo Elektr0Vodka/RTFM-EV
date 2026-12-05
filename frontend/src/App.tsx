@@ -979,6 +979,7 @@ export function App() {
       appSettings?.ollama_enabled
         ? channelUnreadMarker.summarizeAfter
         : null,
+    translateEnabled: !!appSettings?.ollama_enabled && !!appSettings.ollama_model.trim(),
     unreadMarkerMessageId:
       activeConversation?.type === 'channel' &&
       channelUnreadMarker?.channelId === activeConversation.id

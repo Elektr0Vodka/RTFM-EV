@@ -38,6 +38,6 @@ class TestMigration176:
             await conn.execute("CREATE TABLE messages (id INTEGER PRIMARY KEY)")
             await conn.commit()
             await run_migrations(conn)
-            assert await get_version(conn) == LATEST_SCHEMA_VERSION == 176
+            assert await get_version(conn) == LATEST_SCHEMA_VERSION
         finally:
             await conn.close()

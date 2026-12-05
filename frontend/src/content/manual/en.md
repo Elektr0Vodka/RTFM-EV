@@ -183,6 +183,16 @@ Hover a message for **React**, **Reply**, **Mark unread from here** (stored on t
 - **Share how this message travelled** (on messages with a path, and as **Share** in the path view) makes an image of the routes the message took to your radio: a map with the sender, the hops and your radio, the message text and up to four figures (routes, hops, straight-line distance, best SNR at your radio). An animation (GIF) that draws the routes hop by hop follows. **Share** opens your device's share sheet, **Copy image** copies the picture; both need HTTPS or localhost. **Download image** and **Download animation** always work. **Hide my position** draws the routes as a diagram instead of on a map, without node names or real directions, and is remembered in this browser; the title, text and figures (including the straight-line distance) stay on the card. Nothing is sent over the radio.
 - The same kind of image is behind **Share** on a trace result (each hop with the SNR heard there, the route out and back), on the **Directly heard radar** in My Node (the nodes your radio hears directly), in the Mesh Health header on tabs with a time window (the nodes heard and the packets per hour), in the filter sections of an SNMP node page, in the companion receive filter history, as **Share as image** on the Spam & bots tab (with **Show top sources**, off by default) and next to the host repeater lifetime totals (an image only). **Hide my position** is offered on the message, trace and radar images.
 
+### Translate
+
+**Translate** (the language icon in a message's actions) has a model on your own Ollama server translate the message into the language the app is set to. It is there only while the Ollama server and model under **Settings > Radio-App Management** are set and switched on (the same ones that write unread summaries), and not on pictures or reactions.
+
+- One message per click, only when you ask. The translation shows under the original with **Machine translation by** and the model name; it can be wrong, so check what matters. **Hide translation** (the same icon, or the cross) folds it away.
+- When the model finds the message already in your language it says **Already in your language**.
+- Each answer is kept on the server per message, language and model, so translating it again is instant. A different model gives a new translation. Deleting the message, or data retention, removes it too.
+- The text of the message you translate is sent to the Ollama server you set (on your own network by default). Nothing goes over the radio, and nothing you send is translated.
+- **Could not reach the Ollama server** means the server or model did not answer; check the address and model in Settings and use **Try again**.
+
 ### Mentions
 
 When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show Mention Ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.

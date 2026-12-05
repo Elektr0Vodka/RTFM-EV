@@ -11,6 +11,31 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-05 (Translate)
+
+Branch `feat/message-translate` (plan 43). Migration `_177`. Nothing goes over
+the air.
+
+### Chat
+- **Translate** row action on a message: the Ollama server and model set for
+  unread summaries translate the message into the UI language (English, Dutch
+  or German), on demand, one message per click. The result shows under the
+  original as plain text with "Machine translation by <model>", or "Already in
+  your language" when the model says so. Offered only while Ollama is on with a
+  model set, and not on pictures or reactions. `POST
+  /api/messages/{id}/translate {target}` (`app/routers/message_translations.py`,
+  `app/services/message_translate.py`): 409 when not configured, 404 for an
+  unknown message or a blocked sender, 422 with no text, 502 when the server
+  fails (details only in the log). Answers are cached per (message, language,
+  model) in the new `message_translations` table (migration `_177`), removed
+  with the message by FK cascade, so retention cleanup and Delete take them
+  along.
+- The Ollama call moved into a shared client (`app/services/ollama_client.py`);
+  unread summaries behave as before.
+
+### Settings
+- The Ollama settings text says that Translate uses the same server and model.
+
 ## Update 2026-12-05 (region catalog presets)
 
 Branch `feat/catalog-regions` (plan 41, regions half). No migration. Nothing goes
