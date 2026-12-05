@@ -12,7 +12,8 @@ that can only show plain text, such as web push notifications, use
 - ``_`` and ``__`` never open or close inside a word, a dotted name or before
   ``(`` (``snake_case``, ``obj.__init__()``, ``__init__.py`` stay as typed).
 - Nothing is parsed inside mono; URLs and ``@[mentions]`` are never split.
-- A quote reply ``@[Name] >fragment\\n<reply>`` is reduced to its reply text.
+- A quote reply ``@[Name] >fragment\\n<reply>`` (or the older
+  ``@[Name]\\n>fragment..\\n<reply>``) is reduced to its reply text.
 """
 
 import re
@@ -22,7 +23,7 @@ _URL = re.compile(
     r"([-a-zA-Z0-9()@:%_+.~#?&//=]*)"
 )
 _MENTION = re.compile(r"@\[[^\]]+\]")
-_QUOTE_REPLY = re.compile(r"^@\[([^\]\n]+)\] ?>([^\n]*)\n([\s\S]*)$")
+_QUOTE_REPLY = re.compile(r"^@\[([^\]\n]+)\][ \n]?>([^\n]*)\n([\s\S]*)$")
 _COLOUR_OPEN = re.compile(r"\[(lb|bk|gr|r|g|b|y|o|p|w)\]")
 _COLOUR_CLOSE = re.compile(r"\[/(lb|bk|gr|r|g|b|y|o|p|w)\]")
 _DELIMITERS = ("**", "~~", "__", "_")

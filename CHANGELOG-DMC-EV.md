@@ -70,6 +70,43 @@ Branch `feat/catalog-presets`. No migration. Nothing goes over the air.
   A `#` name whose key is not the one derived from the name is left out and
   counted. The URL can be changed with `MESHCORE_CATALOG_MCCL_URL`.
 
+## Update 2026-12-05 (exact replies)
+
+Branch `feat/exact-replies` (plan 42, phases 2 and 3). Migration **_176**
+(`messages.reply_to_id`, nullable). Phase 3 changes the text of replies you send
+(no extra packets).
+
+### Chat
+- **Exact reply anchor**: an incoming MCMP v3 reply carries the replied
+  message's author and timestamp. Ingest now keeps both (`DecodedBody`,
+  `McoDatagram.reply_author/reply_timestamp` in `app/message_codec.py`) and
+  resolves them to the one channel message with that `sender_name` and
+  `sender_timestamp` (`MessageRepository.find_reply_target`), stored as
+  `messages.reply_to_id`. No match, or more than one, stores nothing. Covers
+  `mcmp3:` text bodies, MCO Advanced datagrams and the companion fallback path;
+  DMs are not resolved.
+- Message payloads (API and WebSocket) carry `reply_to_id` and `reply_to_text`
+  (the replied message's stored text, read with the reply). The quote block
+  prefers the anchor over the fragment match, also when the replied message is
+  not loaded, and shows "not found" when retention or a delete removed it.
+- The quote block also reads the reply form RTFM-EV sent before this change
+  (`@[Name]` newline `>first 10 chars..`), so earlier replies show as quotes.
+  Fragment matching skips a leading mention or quote line in the quoted message
+  and also matches a fragment cut through a markup pair.
+
+### Composer
+- Reply now sends the MeshCore Open exact-quote form `@[Name] >fragment...`
+  newline, in channels, DMs and rooms (was `@[Name]` newline `>fragment..`). The
+  fragment is the first 10 characters (code points, so a UTF-8 character is
+  never split) of the replied text without its leading mention or quote line,
+  trailing spaces and `. + , -` trimmed, `...` when cut. It sits in the
+  composer, so the byte counter includes it (`frontend/src/utils/replyText.ts`).
+- A room reply mentions the post's author instead of the room.
+
+### Settings
+- **Quote the message when replying** in Settings > Local Configuration (per
+  browser, on by default). Off sends only `@[Name] `.
+
 ## Update 2026-12-04 (chat markup and quote replies)
 
 Branch `feat/chat-markup` (plan 42, phase 1). No migration. Display only: nothing

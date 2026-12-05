@@ -6,6 +6,8 @@ import {
   parseChatMarkup,
   parseQuoteReply,
   plainMessageText,
+  quoteSourceText,
+  resolveReplyQuote,
   stripChatMarkup,
   type MarkupNode,
 } from '../utils/chatMarkup';
@@ -207,5 +209,93 @@ describe('findQuotedMessage', () => {
         { id: 2, sender: 'alice', text: 'Hello there', time: 60 },
       ])
     ).toBeNull();
+  });
+});
+
+describe('older RTFM-EV quote form', () => {
+  it('parses "@[Name]\\n>fragment..\\n" and matches past its ".."', () => {
+    const quote = parseQuoteReply('@[Alice]\n>instelling..\nja');
+    expect(quote).toEqual({ name: 'Alice', fragment: 'instelling..', body: 'ja' });
+    const found = findQuotedMessage(quote!, { id: 9, time: 100 }, [
+      { id: 1, sender: 'Alice', text: 'instellingen - standaard', time: 50 },
+    ]);
+    expect(found?.id).toBe(1);
+    expect(plainMessageText('@[Alice]\n>instelling..\nja')).toBe('ja');
+  });
+});
+
+describe('quoteSourceText', () => {
+  it('drops leading mentions and quote lines and collapses whitespace', () => {
+    expect(quoteSourceText('@[Bob] >hey\n  @[Carol]  Hello\n\nthere  ')).toBe('Hello there');
+    expect(quoteSourceText('@bob hi all')).toBe('hi all');
+    expect(quoteSourceText('**bold** stays')).toBe('**bold** stays');
+  });
+});
+
+describe('findQuotedMessage with a fragment cut through markup', () => {
+  it('matches the message as sent when the cut split a marker pair', () => {
+    const quote = parseQuoteReply('@[Alice] >**bold te...\nok')!;
+    const found = findQuotedMessage(quote, { id: 9, time: 100 }, [
+      { id: 1, sender: 'Alice', text: '**bold text** here', time: 50 },
+    ]);
+    expect(found?.id).toBe(1);
+  });
+
+  it('skips a mention the quoted message starts with', () => {
+    const quote = parseQuoteReply('@[Alice] >goede avon...\nok')!;
+    const found = findQuotedMessage(quote, { id: 9, time: 100 }, [
+      { id: 1, sender: 'Alice', text: '@[512 A] goede avond', time: 50 },
+    ]);
+    expect(found?.id).toBe(1);
+  });
+});
+
+describe('resolveReplyQuote', () => {
+  const reply = { id: 10, time: 100 };
+  const candidates = [
+    { id: 1, sender: 'Bob', text: 'first thing', time: 40 },
+    { id: 2, sender: 'Bob', text: 'first thing again', time: 60 },
+  ];
+
+  it('prefers the exact anchor over the fragment match', () => {
+    const got = resolveReplyQuote('@[Bob] >first thing...\nyes', reply, candidates, {
+      id: 1,
+      text: 'first thing',
+      sender: 'Bob',
+    });
+    expect(got).toMatchObject({ name: 'Bob', text: 'first thing', found: true, jumpId: 1 });
+    expect(got?.body).toBe('yes');
+    // Without the anchor the newest match wins instead.
+    const fuzzy = resolveReplyQuote('@[Bob] >first thing...\nyes', reply, candidates, null);
+    expect(fuzzy?.jumpId).toBe(2);
+  });
+
+  it('takes an MCMP reply (mention, no quote line) from the anchor text when not loaded', () => {
+    const got = resolveReplyQuote('@[Carol] hoi', reply, candidates, {
+      id: 77,
+      text: 'older message',
+      sender: 'Carol',
+    });
+    expect(got).toEqual({
+      name: 'Carol',
+      text: 'older message',
+      found: true,
+      jumpId: 77,
+      body: 'hoi',
+    });
+  });
+
+  it('shows a dangling anchor as not found', () => {
+    const got = resolveReplyQuote('@[Carol] hoi', reply, candidates, {
+      id: 77,
+      text: null,
+      sender: null,
+    });
+    expect(got).toEqual({ name: 'Carol', text: '', found: false, jumpId: null, body: 'hoi' });
+  });
+
+  it('is null for a message that is no reply', () => {
+    expect(resolveReplyQuote('just text', reply, candidates, null)).toBeNull();
+    expect(resolveReplyQuote('@[Bob] hi', reply, candidates, null)).toBeNull();
   });
 });

@@ -316,8 +316,11 @@ export function plainMessageText(text: string): string {
 }
 
 // --- Exact-quote replies: "@[Name] >fragment\n<reply text>" ---
+//
+// Also read: the form RTFM-EV sent before plan 42 phase 3,
+// "@[Name]\n>fragment..\n<reply text>" (newline after the mention, "..").
 
-const QUOTE_REPLY = /^@\[([^\]\n]+)\] ?>([^\n]*)\n([\s\S]*)$/;
+const QUOTE_REPLY = /^@\[([^\]\n]+)\][ \n]?>([^\n]*)\n([\s\S]*)$/;
 
 export interface QuoteReply {
   /** Name of the person quoted (from the @[Name] mention). */
@@ -338,10 +341,10 @@ export function parseQuoteReply(text: string): QuoteReply | null {
   return { name: match[1], fragment, body };
 }
 
-/** The fragment without its trailing ellipsis, whitespace collapsed. */
+/** The fragment without its trailing ellipsis ("...", "..", "…"), whitespace collapsed. */
 export function normalizeQuoteText(text: string): string {
   return text
-    .replace(/(\.\.\.|…)\s*$/, '')
+    .replace(/(\.{2,}|…)\s*$/, '')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -356,11 +359,33 @@ export interface QuoteCandidate {
   time: number;
 }
 
+// Reply scaffolding a quoted message may start with: an "@[Name]" or "@name"
+// mention, or a quote line of its own. A quote is about what the author wrote,
+// so both the fragment we send and the match on receipt skip it.
+const SCAFFOLD_MENTION = /^(?:@\[[^\]]+\]|@\S+\s)\s*/;
+const SCAFFOLD_QUOTE_LINE = /^>[^\n]*\n\s*/;
+
+/**
+ * The text a quote fragment is cut from: leading mentions and quote lines
+ * removed, whitespace collapsed. Markup markers stay (a fragment quotes the
+ * message as sent).
+ */
+export function quoteSourceText(text: string): string {
+  let rest = text.trimStart();
+  for (;;) {
+    const next = rest.replace(SCAFFOLD_MENTION, '').replace(SCAFFOLD_QUOTE_LINE, '');
+    if (next === rest) break;
+    rest = next;
+  }
+  return rest.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Find the message a quote reply quotes: the newest message from `name`, sent
- * before the reply, whose text starts with the fragment. Markup markers are
- * ignored on both sides, and a quoted message that is itself a quote reply is
- * compared by its own reply text. Returns null when nothing matches.
+ * before the reply, whose text starts with the fragment. The comparison skips
+ * leading mentions and quote lines and ignores case; it is tried with markup
+ * markers removed on both sides and as sent (a fragment cut through a marker
+ * pair only matches as sent). Returns null when nothing matches.
  */
 export function findQuotedMessage<T extends QuoteCandidate>(
   quote: QuoteReply,
@@ -368,14 +393,16 @@ export function findQuotedMessage<T extends QuoteCandidate>(
   candidates: ReadonlyArray<T>
 ): T | null {
   const want = normalizeQuoteText(stripChatMarkup(quote.fragment)).toLowerCase();
-  if (!want) return null;
+  const wantRaw = normalizeQuoteText(quote.fragment).toLowerCase();
+  if (!want && !wantRaw) return null;
   let best: T | null = null;
   for (const candidate of candidates) {
     if (candidate.id === reply.id || candidate.sender !== quote.name) continue;
     if (candidate.time > reply.time) continue;
-    const own = parseQuoteReply(candidate.text);
-    const plain = normalizeQuoteText(stripChatMarkup(own ? own.body : candidate.text));
-    if (!plain.toLowerCase().startsWith(want)) continue;
+    const source = quoteSourceText(candidate.text);
+    const plain = normalizeQuoteText(stripChatMarkup(source)).toLowerCase();
+    const raw = normalizeQuoteText(source).toLowerCase();
+    if (!(want && plain.startsWith(want)) && !(wantRaw && raw.startsWith(wantRaw))) continue;
     if (
       !best ||
       candidate.time > best.time ||
@@ -385,4 +412,65 @@ export function findQuotedMessage<T extends QuoteCandidate>(
     }
   }
   return best;
+}
+
+// --- Exact reply anchor (plan 42 phase 2): messages.reply_to_id ---
+
+const LEAD_MENTION = /^@\[([^\]\n]+)\] ?/;
+
+export interface ReplyAnchor {
+  /** reply_to_id: the replied message, resolved at ingest. */
+  id: number;
+  /** Its body (no "Sender: " prefix) as the server read it; null when it no longer exists. */
+  text: string | null;
+  /** Its sender as the server read it, for a reply that names nobody. */
+  sender: string | null;
+}
+
+export interface ResolvedReplyQuote {
+  /** Who is quoted. */
+  name: string;
+  /** What the quote block shows: the quoted message, or the fragment when not found. */
+  text: string;
+  found: boolean;
+  /** The message a click jumps to; null when it is not known to exist. */
+  jumpId: number | null;
+  /** The reply text, shown below the quote. */
+  body: string;
+}
+
+/**
+ * The quote to draw above a reply. An exact anchor (`reply_to_id`) wins over
+ * the fragment match: the quoted message comes from the loaded messages, or
+ * else from the text the server sent with the anchor. A dangling anchor (the
+ * message was deleted or aged out) shows as not found. Without an anchor this
+ * is the fragment match. Null when the message is not a reply.
+ */
+export function resolveReplyQuote<T extends QuoteCandidate>(
+  content: string,
+  reply: { id: number; time: number },
+  candidates: ReadonlyArray<T>,
+  anchor: ReplyAnchor | null
+): ResolvedReplyQuote | null {
+  const quote = parseQuoteReply(content);
+  if (anchor) {
+    const loaded = candidates.find((c) => c.id === anchor.id) ?? null;
+    const lead = quote ? null : LEAD_MENTION.exec(content);
+    const name = quote?.name ?? lead?.[1] ?? loaded?.sender ?? anchor.sender;
+    const body = quote ? quote.body : lead ? content.slice(lead[0].length) : content;
+    const quoted = loaded ? loaded.text : anchor.text;
+    if (name && body.trim()) {
+      if (quoted !== null) return { name, text: quoted, found: true, jumpId: anchor.id, body };
+      return { name, text: quote?.fragment ?? '', found: false, jumpId: null, body };
+    }
+  }
+  if (!quote) return null;
+  const quoted = findQuotedMessage(quote, reply, candidates);
+  return {
+    name: quote.name,
+    text: quoted ? quoted.text : quote.fragment,
+    found: quoted !== null,
+    jumpId: quoted ? quoted.id : null,
+    body: quote.body,
+  };
 }

@@ -39,6 +39,8 @@ def test_strip_chat_markup(text: str, expected: str) -> None:
 def test_plain_chat_text_reduces_quote_reply() -> None:
     assert plain_chat_text("@[Alice] >Hello...\n**thanks**") == "thanks"
     assert plain_chat_text("@[Alice] hello") == "@[Alice] hello"
+    # The form RTFM-EV sent before plan 42 phase 3: newline after the mention.
+    assert plain_chat_text("@[Alice]\n>instelling..\nja") == "ja"
 
 
 def test_push_body_strips_markup_and_keeps_channel_sender() -> None:

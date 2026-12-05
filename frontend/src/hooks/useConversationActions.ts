@@ -13,6 +13,7 @@ import { mergeContactIntoList } from '../utils/contactMerge';
 import { buildMarkerPayload } from '../utils/meshcoreOpenPayloads';
 import { parseSenderFromText } from '../utils/messageParser';
 import { buildReplyText } from '../utils/replyText';
+import { getSavedReplyQuote } from '../utils/chatMarkupPreference';
 
 interface UseConversationActionsArgs {
   activeConversation: Conversation | null;
@@ -235,13 +236,17 @@ export function useConversationActions({
 
   const handleReplyToMessage = useCallback(
     (message: Message) => {
-      // Channels mention the original sender; DMs mention the contact, as other clients do.
+      // Channels mention the original sender; DMs mention the contact, as other
+      // clients do. A room post names its author in sender_name (a plain DM names
+      // the contact there too), so a room reply mentions the author, not the room.
       const parsed = parseSenderFromText(message.text);
       const isChannel = message.type === 'CHAN';
-      const mentionName = isChannel ? parsed.sender : activeConversationRef.current?.name;
+      const mentionName = isChannel
+        ? parsed.sender
+        : (!message.outgoing && message.sender_name) || activeConversationRef.current?.name;
       if (!mentionName) return;
       const body = isChannel ? parsed.content : message.text;
-      messageInputRef.current?.appendText(buildReplyText(mentionName, body));
+      messageInputRef.current?.appendText(buildReplyText(mentionName, body, getSavedReplyQuote()));
     },
     [activeConversationRef, messageInputRef]
   );

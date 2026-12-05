@@ -12,7 +12,7 @@ from app.malformed import (
     is_malformed_channel_message,
     malformed_reason,
 )
-from app.message_codec import decode_message_body, parse_mco_datagram
+from app.message_codec import decode_message, parse_mco_datagram
 from app.models import Message, MessagePath, RadioStamp
 from app.name_filter import name_matches, shown_sender
 from app.repository import (
@@ -98,6 +98,8 @@ def build_message_model(
     radio_stamp: RadioStamp | None = None,
     smaz: bool = False,
     app_payload: bytes | None = None,
+    reply_to_id: int | None = None,
+    reply_to_text: str | None = None,
 ) -> Message:
     """Build a Message model with the canonical backend payload shape.
 
@@ -135,6 +137,8 @@ def build_message_model(
         radio_stamp=radio_stamp,
         smaz=smaz,
         app_payload=app_payload,
+        reply_to_id=reply_to_id,
+        reply_to_text=reply_to_text,
     )
 
 
@@ -361,6 +365,21 @@ async def _is_listed_bot(sender: str | None, sender_key: str | None) -> bool:
         return False
 
 
+async def resolve_reply_anchor(
+    conversation_key: str, author: str | None, reply_timestamp: int | None
+) -> tuple[int, str] | None:
+    """``(id, text)`` of the channel message an MCMP v3 reply anchor names, or None.
+
+    The anchor is the replied message's author and ``sender_timestamp``; it
+    resolves only when exactly one stored message in the channel matches both.
+    """
+    if not author or reply_timestamp is None:
+        return None
+    return await MessageRepository.find_reply_target(
+        "CHAN", conversation_key, author, reply_timestamp
+    )
+
+
 async def create_message_from_decrypted(
     *,
     packet_id: int,
@@ -380,8 +399,15 @@ async def create_message_from_decrypted(
     transport_code: int | None = None,
     region: str | None = None,
     packet_len: int | None = None,
+    reply_author: str | None = None,
+    reply_timestamp: int | None = None,
 ) -> int | None:
-    """Store and broadcast a decrypted channel message."""
+    """Store and broadcast a decrypted channel message.
+
+    ``reply_author`` / ``reply_timestamp``: an MCMP v3 reply anchor the caller
+    already decoded (MCO Advanced datagrams); a ``mcmp3:`` text body carries its
+    own, read here. Either resolves to ``reply_to_id``.
+    """
     received = received_at or int(time.time())
     if (envelope := envelope_body(message_text)) is not None:
         from app.services.trackers import DatagramContext, handle_tracker_text
@@ -405,9 +431,15 @@ async def create_message_from_decrypted(
     # Spam Guard reads the text as it was sent: that is what a forwarding
     # rule on the host repeater or an OpenHop node matches on.
     wire_text = message_text
-    message_text, was_smaz = await decode_message_body(message_text)
+    decoded = await decode_message(message_text)
+    message_text, was_smaz = decoded.text, decoded.smaz
     text = f"{sender}: {message_text}" if sender else message_text
     channel_key_normalized = channel_key.upper()
+    reply_target = await resolve_reply_anchor(
+        channel_key_normalized,
+        decoded.reply_author or reply_author,
+        decoded.reply_timestamp if decoded.reply_author else reply_timestamp,
+    )
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, timestamp, received, ahead)
     reason = malformed_reason(message_text, timestamp, received, ahead) if malformed else None
@@ -438,6 +470,7 @@ async def create_message_from_decrypted(
         name_filtered=name_filtered,
         smaz=was_smaz,
         bot=await _is_listed_bot(sender, resolved_sender_key),
+        reply_to_id=reply_target[0] if reply_target else None,
     )
 
     if msg_id is None:
@@ -509,6 +542,8 @@ async def create_message_from_decrypted(
             smaz=was_smaz,
             spam=bool(verdict and verdict.spam),
             duplicate=bool(verdict and verdict.duplicate),
+            reply_to_id=reply_target[0] if reply_target else None,
+            reply_to_text=reply_target[1] if reply_target else None,
         ),
         broadcast_fn=broadcast_fn,
         realtime=realtime,
@@ -590,6 +625,8 @@ async def _create_mco_text_message(
     packet_hash: str | None,
     transport_code: int | None,
     region: str | None,
+    reply_author: str | None = None,
+    reply_timestamp: int | None = None,
 ) -> int | None:
     """Store the text of an MCOtxt or MCMP datagram as a normal channel message."""
     if packet_id is None:
@@ -604,6 +641,8 @@ async def _create_mco_text_message(
             sender_name=sender,
             channel_name=channel_name,
             broadcast_fn=broadcast_fn,
+            reply_author=reply_author,
+            reply_timestamp=reply_timestamp,
         )
         return message.id if message is not None else None
     if timestamp is None:
@@ -640,6 +679,8 @@ async def _create_mco_text_message(
         packet_hash=packet_hash,
         transport_code=transport_code,
         region=region,
+        reply_author=reply_author,
+        reply_timestamp=reply_timestamp,
     )
 
 
@@ -708,6 +749,8 @@ async def create_group_data_message(
                 packet_hash=packet_hash,
                 transport_code=transport_code,
                 region=region,
+                reply_author=mco.reply_author,
+                reply_timestamp=mco.reply_timestamp,
             )
             return msg_id, mco.text, mco.sender_name
         app_payload = mco.app_payload
@@ -893,8 +936,13 @@ async def create_fallback_channel_message(
     channel_name: str | None,
     broadcast_fn: BroadcastFn,
     message_repository=MessageRepository,
+    reply_author: str | None = None,
+    reply_timestamp: int | None = None,
 ) -> Message | None:
-    """Store and broadcast a CHANNEL_MSG_RECV fallback channel message."""
+    """Store and broadcast a CHANNEL_MSG_RECV fallback channel message.
+
+    Reply anchors resolve to ``reply_to_id`` as in ``create_message_from_decrypted``.
+    """
     conversation_key_normalized = conversation_key.upper()
     if (envelope := envelope_body(message_text)) is not None:
         from app.services.trackers import DatagramContext, handle_tracker_text
@@ -915,8 +963,14 @@ async def create_fallback_channel_message(
         if await handle_tracker_text(envelope, ctx):
             return None
     wire_text = message_text  # what Spam Guard reads, as in create_message_from_decrypted
-    message_text, was_smaz = await decode_message_body(message_text)
+    decoded = await decode_message(message_text)
+    message_text, was_smaz = decoded.text, decoded.smaz
     text = f"{sender_name}: {message_text}" if sender_name else message_text
+    reply_target = await resolve_reply_anchor(
+        conversation_key_normalized,
+        decoded.reply_author or reply_author,
+        decoded.reply_timestamp if decoded.reply_author else reply_timestamp,
+    )
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, sender_timestamp, received_at, ahead)
     reason = (
@@ -946,6 +1000,7 @@ async def create_fallback_channel_message(
         name_filtered=name_filtered,
         smaz=was_smaz,
         bot=await _is_listed_bot(sender_name, resolved_sender_key),
+        reply_to_id=reply_target[0] if reply_target else None,
     )
     if msg_id is None:
         await handle_duplicate_message(
@@ -995,6 +1050,8 @@ async def create_fallback_channel_message(
         smaz=was_smaz,
         spam=verdict.spam,
         duplicate=verdict.duplicate,
+        reply_to_id=reply_target[0] if reply_target else None,
+        reply_to_text=reply_target[1] if reply_target else None,
     )
     broadcast_message(message=message, broadcast_fn=broadcast_fn)
     return message

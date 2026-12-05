@@ -90,6 +90,7 @@ class MessageRepository:
         radio_stamp: RadioStamp | None = None,
         smaz: bool = False,
         app_payload: bytes | None = None,
+        reply_to_id: int | None = None,
     ) -> int | None:
         """Create a message, returning the ID or None if duplicate.
 
@@ -134,8 +135,8 @@ class MessageRepository:
                                                 malformed_reason, name_filtered, bot,
                                                 cli_permitted,
                                                 radio_freq, radio_bw, radio_sf, radio_cr, smaz,
-                                                app_payload)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                                app_payload, reply_to_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     msg_type,
@@ -163,6 +164,7 @@ class MessageRepository:
                     radio_stamp.cr if radio_stamp else None,
                     1 if smaz else 0,
                     app_payload,
+                    reply_to_id,
                 ),
             ) as cursor:
                 rowcount = cursor.rowcount
@@ -715,6 +717,8 @@ class MessageRepository:
         app_payload = None
         bookmarked = False
         bookmark_note = None
+        reply_to_id = None
+        reply_to_text = None
         if hasattr(row, "keys"):
             row_keys = row.keys()
             if "packet_id" in row_keys:
@@ -745,6 +749,10 @@ class MessageRepository:
                 bookmarked = bool(row["bookmarked"])
             if "bookmark_note" in row_keys:
                 bookmark_note = row["bookmark_note"]
+            if "reply_to_id" in row_keys:
+                reply_to_id = row["reply_to_id"]
+            if "reply_to_text" in row_keys:
+                reply_to_text = row["reply_to_text"]
             if "radio_sf" in row_keys and row["radio_sf"] is not None:
                 radio_stamp = RadioStamp(
                     freq=row["radio_freq"],
@@ -782,6 +790,8 @@ class MessageRepository:
             app_payload=app_payload,
             bookmarked=bookmarked,
             bookmark_note=bookmark_note,
+            reply_to_id=reply_to_id,
+            reply_to_text=reply_to_text,
         )
 
     @staticmethod
@@ -792,7 +802,9 @@ class MessageRepository:
             f"EXISTS(SELECT 1 FROM message_bookmarks WHERE message_id = {message_alias}.id) "
             "AS bookmarked, "
             f"(SELECT note FROM message_bookmarks WHERE message_id = {message_alias}.id) "
-            "AS bookmark_note"
+            "AS bookmark_note, "
+            f"(SELECT r.text FROM messages r WHERE r.id = {message_alias}.reply_to_id) "
+            "AS reply_to_text"
         )
 
     @staticmethod
@@ -1191,6 +1203,26 @@ class MessageRepository:
         return RadioStamp(
             freq=row["radio_freq"], bw=row["radio_bw"], sf=row["radio_sf"], cr=row["radio_cr"]
         )
+
+    @staticmethod
+    async def find_reply_target(
+        msg_type: str, conversation_key: str, author: str, sender_timestamp: int
+    ) -> tuple[int, str] | None:
+        """``(id, text)`` of the message an MCMP v3 reply anchor names, or None.
+
+        Matches on conversation, the name shown as the sender (``sender_name``,
+        which our own channel sends also carry) and ``sender_timestamp``. None
+        when nothing matches or when more than one message does: an anchor that
+        is not exact is not stored.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT id, text FROM messages WHERE type = ? AND conversation_key = ? "
+                "AND sender_timestamp = ? AND sender_name = ? LIMIT 2",
+                (msg_type, conversation_key, sender_timestamp, author),
+            ) as cursor:
+                rows = list(await cursor.fetchall())
+        return (rows[0]["id"], rows[0]["text"]) if len(rows) == 1 else None
 
     @staticmethod
     async def get_by_id(message_id: int) -> "Message | None":

@@ -286,6 +286,6 @@ class TestMigration175:
             await conn.execute("CREATE TABLE app_settings (id INTEGER PRIMARY KEY)")
             await conn.commit()
             await run_migrations(conn)
-            assert await get_version(conn) == LATEST_SCHEMA_VERSION == 175
+            assert await get_version(conn) == LATEST_SCHEMA_VERSION
         finally:
             await conn.close()

@@ -103,15 +103,15 @@ import { handleKeyboardActivate } from '../utils/a11y';
 import { classifyHashtag, buildNameSet, type HashtagState } from '../lib/hashtagChannelState';
 import { tokenizeMessageText, type ChatToken, type TokenizeOptions } from '../utils/chatEntities';
 import {
-  findQuotedMessage,
   hasMarkup,
   messageEntities,
   parseChatMarkup,
-  parseQuoteReply,
   plainMessageText,
+  resolveReplyQuote,
   type MarkupNode,
   type MarkupSpanStyle,
   type QuoteCandidate,
+  type ReplyAnchor,
 } from '../utils/chatMarkup';
 import { useChatMarkup } from '../utils/chatMarkupPreference';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
@@ -1051,9 +1051,21 @@ function renderMarkupText(
   return <span data-testid="chat-markup">{walk(nodes)}</span>;
 }
 
+// The exact reply anchor of a message (reply_to_id), with the quoted text the
+// server read alongside it (channel rows lose their "Sender: " prefix).
+function replyAnchorOf(msg: Message): ReplyAnchor | null {
+  if (msg.reply_to_id == null) return null;
+  if (msg.reply_to_text == null) return { id: msg.reply_to_id, text: null, sender: null };
+  const parsed =
+    msg.type === 'CHAN'
+      ? parseSenderFromText(msg.reply_to_text)
+      : { sender: null, content: msg.reply_to_text };
+  return { id: msg.reply_to_id, text: parsed.content, sender: parsed.sender };
+}
+
 // Quote above a reply: a quote reply's quoted message (or its fragment when the
-// message is not loaded here) and an MCOimg picture's reply_to name. A found
-// message is a button that jumps to it.
+// message is not found) and an MCOimg picture's reply_to name. A found message
+// is a button that jumps to it.
 function ReplyQuote({
   name,
   text,
@@ -1069,12 +1081,12 @@ function ReplyQuote({
   const content = (
     <>
       <span className="block text-xs font-medium text-muted-foreground">@{name}</span>
-      {text !== undefined && (
+      {text && (
         <span className="block line-clamp-2 text-xs text-foreground/80 wrap-break-word">
           {text}
         </span>
       )}
-      {text !== undefined && !found && (
+      {found === false && (
         <span className="block text-[0.6875rem] italic text-muted-foreground">
           {t('chat_quote_not_found')}
         </span>
@@ -2775,10 +2787,15 @@ export function MessageList({
               ) : (
                 label
               );
-            const quote = !richPayload && renderChatMarkup ? parseQuoteReply(content) : null;
-            const quoted = quote
-              ? findQuotedMessage(quote, { id: msg.id, time: msg.received_at }, quoteCandidates)
-              : null;
+            const quote =
+              !richPayload && renderChatMarkup
+                ? resolveReplyQuote(
+                    content,
+                    { id: msg.id, time: msg.received_at },
+                    quoteCandidates,
+                    replyAnchorOf(msg)
+                  )
+                : null;
             const body = (
               <>
                 {richPayload ||
@@ -2787,9 +2804,13 @@ export function MessageList({
                       {quote && (
                         <ReplyQuote
                           name={quote.name}
-                          text={plainMessageText(quoted ? quoted.text : quote.fragment)}
-                          found={quoted !== null}
-                          onJump={quoted ? () => jumpToMessage(quoted.id) : undefined}
+                          text={plainMessageText(quote.text)}
+                          found={quote.found}
+                          onJump={
+                            quote.jumpId !== null
+                              ? () => jumpToMessage(quote.jumpId as number)
+                              : undefined
+                          }
                         />
                       )}
                       {renderMarkupText(

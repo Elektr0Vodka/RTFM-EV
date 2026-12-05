@@ -398,6 +398,8 @@ class TestContactMessageCLIFiltering:
             "mcoimg",
             "bookmarked",
             "bookmark_note",
+            "reply_to_id",
+            "reply_to_text",
         }
 
         with patch("app.event_handlers.broadcast_event") as mock_broadcast:
