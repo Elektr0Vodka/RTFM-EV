@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type ComponentProps,
+  type ReactNode,
 } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import { TempRadioBanner } from './TempRadioBanner';
@@ -103,6 +104,8 @@ interface AppShellProps {
   mentionTickerEvents?: MentionEvent[];
   onNavigateMentionToMessage?: (channelKey: string, messageId: number) => void;
   onDismissMention?: (key: number) => void;
+  /** Distress alerts banner, shown above the mention ticker. */
+  distressBanner?: ReactNode;
   onRepeaterAutoLogin: (publicKey: string, displayName: string) => void;
   /** Open the chat-only popup window (status bar button). */
   onOpenChatWindow?: () => void;
@@ -139,6 +142,7 @@ export function AppShell({
   mentionTickerEvents = [],
   onNavigateMentionToMessage,
   onDismissMention,
+  distressBanner,
   onRepeaterAutoLogin,
   onOpenChatWindow,
 }: AppShellProps) {
@@ -479,6 +483,7 @@ export function AppShell({
 
         <main id="main-content" className="flex-1 flex flex-col bg-background min-w-0">
           {atlasShell && statusBar}
+          {distressBanner}
           <MentionTicker
             enabled={showMentionTicker}
             mentions={mentionTickerEvents}

@@ -26,6 +26,7 @@ import {
 import { toast } from './components/ui/sonner';
 import { useOtherRadioAlerts } from './gateway/useOtherRadioAlerts';
 import { AppShell } from './components/AppShell';
+import { DistressBanner } from './components/DistressBanner';
 import { ChatPopoutShell } from './popout/ChatPopoutShell';
 import {
   getPopoutMode,
@@ -1400,6 +1401,31 @@ export function App() {
                   });
                 }}
                 onDismissMention={handleDismissMention}
+                distressBanner={
+                  <DistressBanner
+                    onOpenMessage={(event) => {
+                      if (event.message_id === null) return;
+                      // Same as the buddy's jump to a message: leave Settings first.
+                      if (showSettings) handleCloseSettingsView();
+                      const ch =
+                        event.msg_type === 'CHAN'
+                          ? channelsRef.current.find((c) => c.key === event.conversation_key)
+                          : undefined;
+                      handleNavigateToMessage({
+                        id: event.message_id,
+                        type: event.msg_type,
+                        conversation_key: event.conversation_key,
+                        conversation_name: ch
+                          ? `#${ch.name}`
+                          : (event.conversation_name ?? event.conversation_key.slice(0, 12)),
+                      });
+                    }}
+                    onShowOnMap={(lat, lon, label) => {
+                      if (showSettings) handleCloseSettingsView();
+                      handleCoordinateClick(lat, lon, label);
+                    }}
+                  />
+                }
                 onRepeaterAutoLogin={handleRepeaterAutoLogin}
               />
             )}

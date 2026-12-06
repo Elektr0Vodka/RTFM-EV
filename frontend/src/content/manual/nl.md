@@ -197,6 +197,18 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden**, **Markeren als ongele
 
 Als iemand je naam noemt in een kanaal dat je niet open hebt, verschijnt dat in de vermeldingsticker (zet die aan met **Vermeldingsticker Tonen** in Instellingen > Radio). Klik op een vermelding om naar het bericht te springen. Hashtagkanalen die in berichten genoemd worden, kunnen automatisch aan het kanaalregister worden toegevoegd met **Vermelde kanalen automatisch aan register toevoegen**.
 
+### Noodmeldingen
+
+RTFM-EV geeft een alarm als een ontvangen bericht een noodoproep is. Het luistert alleen: het verstuurt nooit een SOS, bevestigt er geen via de radio en stuurt er geen door.
+
+- **MECP**-berichten (`MECP/<ernst>/<codes> [tekst]`, zoals mesh-client en andere MECP-apps ze sturen): **MAYDAY** (0) en **URGENT** (1) geven een alarm. **VEILIGHEID** (2), **ROUTINE** (3) en oefeningen (code `D01` of `D02`) krijgen alleen een markering in de chat. Een bericht van meer dan 200 bytes of in een andere vorm is geen MECP.
+- **FieldMesh** `!SOS`-berichten geven alleen een alarm in een kanaal waarvan de naam "sos" bevat; in andere kanalen blijven het gewone berichten.
+- Een **trefwoord** aan het begin van een bericht (zoals MCLite, standaard `SOS`, hoofdletters maken niet uit) staat uit tot je het aanzet, omdat het ook op gewone chat past.
+
+Een alarm toont een rode balk boven de chat met de afzender, het kanaal, de codes zoals verstuurd en de tekst, met **Bericht openen**, **Op kaart tonen** (als het bericht een positie heeft), **Bevestigen** en **Alles bevestigen**. Het bericht krijgt een rode markering in de chat. De browser speelt een sirene af, Web Push stuurt een melding die in beeld blijft en het bureaubladmaatje zegt het. Een alarm klinkt en pusht ook bij gedempte gesprekken, gesprekken zonder push en in stille uren, en Spam Guard en de verbergfilters houden het niet tegen. Je eigen blokkeerlijst wel: een geblokkeerde afzender geeft geen melding. Meer dan drie alarmen van een afzender in 10 minuten, of meer dan vijf van wie dan ook in een minuut, blijven in de balk staan zonder sirene of push, omdat namen te vervalsen zijn. Bevestigen is lokaal en er wordt niets verstuurd.
+
+Zet de vormen, het trefwoord en Web Push voor alarmen aan of uit onder **Instellingen > Lokale configuratie > Noodmeldingen** (die gelden voor elke browser), samen met de sirene van deze browser, het volume en **Sirene testen**.
+
 ### Locaties en contacten delen
 
 - De locatieknop (speldpictogram) in de chatkop voegt je radiolocatie in, de locatie van deze node, of een plek die je op een kaart kiest.
@@ -552,7 +564,7 @@ RTFM-EV kan elk ontvangen pakket beoordelen zoals een repeater dat zou doen. **S
 
 ### Lokale configuratie
 
-Instellingen voor deze browser of dit apparaat: taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Afstandseenheden**, **Coördinaatformaat**, **Datum- en tijdnotatie**, relatieve lettergrootte, **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema), UI-aanpassingen (zoals laatste gesprek opnieuw openen, batterijweergave en **Vervangen tijdens het typen**), het geluid bij vermeldingen en DM's, meldingen voor nieuwe nodes, **Chatverwerking** en **Web Push-meldingen**. **Doorsturen naar aanmelden** is voor een installatie achter een reverse proxy die het aanmelden regelt: als de sessie is verlopen gaat de app naar het adres dat je invult, of wordt de pagina opnieuw geladen als het veld leeg is.
+Instellingen voor deze browser of dit apparaat: taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Afstandseenheden**, **Coördinaatformaat**, **Datum- en tijdnotatie**, relatieve lettergrootte, **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema), UI-aanpassingen (zoals laatste gesprek opnieuw openen, batterijweergave en **Vervangen tijdens het typen**), het geluid bij vermeldingen en DM's, **Noodmeldingen**, meldingen voor nieuwe nodes, **Chatverwerking** en **Web Push-meldingen**. **Doorsturen naar aanmelden** is voor een installatie achter een reverse proxy die het aanmelden regelt: als de sessie is verlopen gaat de app naar het adres dat je invult, of wordt de pagina opnieuw geladen als het veld leeg is.
 
 ### Botlijsten
 

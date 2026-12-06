@@ -197,6 +197,18 @@ Fahre mit der Maus über eine Nachricht für **Reagieren**, **Antworten**, **Ab 
 
 Erwähnt jemand deinen Namen in einem Kanal, den du gerade nicht offen hast, erscheint das im Erwähnungsticker (einschalten mit **Erwähnungsticker anzeigen** in Einstellungen > Radio). Klicke auf einen Eintrag, um zur Nachricht zu springen. In Nachrichten genannte Hashtag-Kanäle können mit **Erwaehnte Kanaele automatisch zum Register hinzufuegen** automatisch ins Kanalregister übernommen werden.
 
+### Notrufe
+
+RTFM-EV löst einen Alarm aus, wenn eine empfangene Nachricht ein Notruf ist. Es hört nur zu: Es sendet nie ein SOS, bestätigt keines über Funk und leitet keines weiter.
+
+- **MECP**-Nachrichten (`MECP/<Schwere>/<Codes> [Text]`, wie mesh-client und andere MECP-Apps sie senden): **MAYDAY** (0) und **DRINGEND** (1) lösen einen Alarm aus. **SICHERHEIT** (2), **ROUTINE** (3) und Übungen (Code `D01` oder `D02`) bekommen nur eine Markierung im Chat. Eine Nachricht über 200 Bytes oder in anderer Form ist kein MECP.
+- **FieldMesh** `!SOS`-Nachrichten lösen nur in einem Kanal einen Alarm aus, dessen Name "sos" enthält; in anderen Kanälen bleiben sie normale Nachrichten.
+- Ein **Stichwort** am Anfang einer Nachricht (wie bei MCLite, Standard `SOS`, Groß- und Kleinschreibung egal) ist aus, bis du es einschaltest, weil es auch auf normalen Chat passt.
+
+Ein Alarm zeigt einen roten Balken über dem Chat mit Absender, Kanal, den Codes wie gesendet und dem Text, mit **Nachricht öffnen**, **Auf Karte zeigen** (wenn die Nachricht eine Position hat), **Bestätigen** und **Alle bestätigen**. Die Nachricht bekommt eine rote Markierung im Chat. Der Browser spielt eine Sirene, Web Push sendet eine Benachrichtigung, die auf dem Bildschirm bleibt, und der Desktop-Assistent sagt es an. Ein Alarm ertönt und wird gepusht, auch bei stummgeschalteten Unterhaltungen, bei Unterhaltungen ohne Push und in Ruhezeiten, und Spam Guard und die Ausblendfilter halten ihn nicht auf. Deine eigene Sperrliste schon: Ein gesperrter Absender löst keine Meldung aus. Mehr als drei Alarme eines Absenders in 10 Minuten oder mehr als fünf von irgendwem in einer Minute bleiben ohne Sirene und Push im Balken stehen, weil Namen gefälscht werden können. Bestätigen ist lokal, es wird nichts gesendet.
+
+Die Formate, das Stichwort und Web Push für Alarme schaltest du unter **Einstellungen > Lokale Konfiguration > Notrufe** (gilt für jeden Browser), zusammen mit der Sirene dieses Browsers, ihrer Lautstärke und **Sirene testen**.
+
 ### Standorte und Kontakte teilen
 
 - Die Standort-Schaltfläche (Stecknadelsymbol) in der Chat-Kopfzeile fügt den Standort deines Funkgeräts, den Standort dieses Knotens oder einen auf einer Karte gewählten Punkt ein.
@@ -552,7 +564,7 @@ RTFM-EV kann jedes empfangene Paket so beurteilen, wie ein Repeater es tun würd
 
 ### Lokale Konfiguration
 
-Einstellungen für diesen Browser oder dieses Gerät: Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Entfernungseinheiten**, **Koordinatenformat**, **Datums- und Zeitformat**, relative Schriftgröße, **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme), UI-Anpassungen (etwa letzte Unterhaltung erneut öffnen, Akkuanzeige und **Beim Tippen ersetzen**), der Ton bei Erwähnungen und DMs, Benachrichtigungen für neue Knoten, **Chat-Erkennung** und **Web-Push-Benachrichtigungen**. **Weiterleitung zur Anmeldung** ist für eine Instanz hinter einem Reverse Proxy, der die Anmeldung übernimmt: Ist die Sitzung abgelaufen, wechselt die App zu der eingetragenen Adresse oder lädt die Seite neu, wenn das Feld leer ist.
+Einstellungen für diesen Browser oder dieses Gerät: Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Entfernungseinheiten**, **Koordinatenformat**, **Datums- und Zeitformat**, relative Schriftgröße, **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme), UI-Anpassungen (etwa letzte Unterhaltung erneut öffnen, Akkuanzeige und **Beim Tippen ersetzen**), der Ton bei Erwähnungen und DMs, **Notrufe**, Benachrichtigungen für neue Knoten, **Chat-Erkennung** und **Web-Push-Benachrichtigungen**. **Weiterleitung zur Anmeldung** ist für eine Instanz hinter einem Reverse Proxy, der die Anmeldung übernimmt: Ist die Sitzung abgelaufen, wechselt die App zu der eingetragenen Adresse oder lädt die Seite neu, wenn das Feld leer ist.
 
 ### Botlisten
 

@@ -1103,6 +1103,48 @@ class MessageTranslation(BaseModel):
     cached: bool = Field(default=False, description="Served from the cache, not asked again")
 
 
+class DistressEvent(BaseModel):
+    """A received message recognised as a distress call (migration _178)."""
+
+    id: int
+    message_id: int | None = Field(
+        default=None, description="Stored message; None once retention removed it"
+    )
+    msg_type: Literal["PRIV", "CHAN"]
+    conversation_key: str
+    conversation_name: str | None = None
+    sender_key: str | None = None
+    sender_name: str | None = None
+    kind: Literal["mecp", "fieldmesh", "keyword"]
+    severity: int | None = Field(
+        default=None, description="MECP severity: 0 MAYDAY, 1 URGENT, 2 SAFETY, 3 ROUTINE"
+    )
+    codes: list[str] = Field(default_factory=list, description="MECP codes, as sent")
+    drill: bool = False
+    alarm: bool = Field(description="Raises an alarm (sound, push, banner)")
+    throttled: bool = Field(
+        default=False, description="Stored without sound or push: too many alerts at once"
+    )
+    lat: float | None = None
+    lon: float | None = None
+    battery: int | None = None
+    text: str = Field(description="Message body without the channel 'Sender: ' prefix")
+    received_at: int
+    acknowledged_at: int | None = None
+
+
+class DistressSettingsModel(BaseModel):
+    """Which distress detectors run, the keyword and the push switch."""
+
+    mecp: bool = Field(default=True, description="MECP: alarm on MAYDAY and URGENT, not drills")
+    fieldmesh: bool = Field(
+        default=True, description="FieldMesh '!SOS' in a channel whose name contains 'sos'"
+    )
+    keyword: bool = Field(default=False, description="MCLite-style keyword at the start")
+    keyword_text: str = Field(default="SOS", max_length=32)
+    push: bool = Field(default=True, description="Send a Web Push for each alarm")
+
+
 class MessagesAroundResponse(BaseModel):
     messages: list[Message]
     has_older: bool

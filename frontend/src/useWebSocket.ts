@@ -6,6 +6,8 @@ import { emitBookmarkEvent } from './utils/bookmarkEvents';
 import { emitSpamGuardEvent } from './utils/spamGuardEvents';
 import { emitTrackerEvent } from './utils/trackerEvents';
 import { recordDamagedFrame } from './stores/damagedFrameStore';
+import { markDistressAcknowledged, recordDistressEvent } from './stores/distressStore';
+import { emitBuddyEvent } from './buddy/buddyEvents';
 import { setBotListsState } from './utils/botLists';
 import {
   addContactSighting,
@@ -200,6 +202,24 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
             break;
           case 'message_bookmark':
             emitBookmarkEvent(msg.data);
+            break;
+          case 'distress':
+            recordDistressEvent(msg.data);
+            if (msg.data.notify) {
+              emitBuddyEvent({
+                kind: 'distress',
+                eventId: msg.data.id,
+                messageId: msg.data.message_id,
+                msgType: msg.data.msg_type,
+                conversationKey: msg.data.conversation_key,
+                senderName: msg.data.sender_name,
+                severity: msg.data.severity,
+                distressKind: msg.data.kind,
+              });
+            }
+            break;
+          case 'distress_ack':
+            markDistressAcknowledged(msg.data.ids);
             break;
           case 'new_node':
             handlers.onNewNode?.(msg.data as NewNodePayload);

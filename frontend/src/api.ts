@@ -129,6 +129,8 @@ import type {
   Message,
   BookmarkEntry,
   MessageTranslation,
+  DistressEvent,
+  DistressSettings,
   OpenHopStatus,
   HostRepeaterSettings,
   HostRepeaterState,
@@ -1114,6 +1116,19 @@ export const api = {
       body: JSON.stringify({ note }),
     }),
   /** Translate a stored message with the Ollama server set for summaries. Local only, no RF. */
+  // Distress alerts (receive only; acknowledging is local)
+  getDistressEvents: (openOnly = false, limit = 200) =>
+    fetchJson<DistressEvent[]>(`/distress?open=${openOnly ? 'true' : 'false'}&limit=${limit}`),
+  acknowledgeDistress: (id: number) =>
+    fetchJson<{ acknowledged: number[] }>(`/distress/${id}/ack`, { method: 'POST' }),
+  acknowledgeAllDistress: () =>
+    fetchJson<{ acknowledged: number[] }>('/distress/ack', { method: 'POST' }),
+  getDistressSettings: () => fetchJson<DistressSettings>('/distress/settings'),
+  updateDistressSettings: (settings: DistressSettings) =>
+    fetchJson<DistressSettings>('/distress/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
   translateMessage: (messageId: number, target: string) =>
     fetchJson<MessageTranslation>(`/messages/${messageId}/translate`, {
       method: 'POST',

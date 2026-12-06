@@ -6,6 +6,7 @@ import type {
   BotListsState,
   Channel,
   Contact,
+  DistressEventPayload,
   HealthStatus,
   HostRepeaterEventPayload,
   Message,
@@ -91,6 +92,8 @@ export type KnownWsEvent =
   | { type: 'spam_guard'; data: SpamGuardSummary }
   | { type: 'message_spam'; data: MessageSpamPayload }
   | { type: 'message_bookmark'; data: MessageBookmarkPayload }
+  | { type: 'distress'; data: DistressEventPayload }
+  | { type: 'distress_ack'; data: { ids: number[] } }
   | { type: 'name_filter_applied'; data: { changed: number } }
   | { type: 'malformed_applied'; data: { changed: number } }
   | { type: 'bot_lists'; data: BotListsState }
@@ -147,6 +150,8 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'spam_guard':
     case 'message_spam':
     case 'message_bookmark':
+    case 'distress':
+    case 'distress_ack':
     case 'name_filter_applied':
     case 'malformed_applied':
     case 'bot_lists':

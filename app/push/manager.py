@@ -171,6 +171,39 @@ class PushManager:
             except Exception:
                 logger.debug("Push dispatch: failed to check channel mute state", exc_info=True)
 
+        await self._send_all(_build_payload(data))
+
+    async def dispatch_alert(
+        self,
+        *,
+        kind: str,
+        title: str,
+        body: str,
+        url_hash: str = "",
+        tag: str | None = None,
+        require_interaction: bool = False,
+    ) -> None:
+        """Send a non-message alert (``kind``: e.g. "distress") to all devices.
+
+        No ``push_conversations`` gate, no channel mute and no hide filters: the
+        caller decides whether the alert is due (its own switch, block list,
+        throttle). ``tag`` groups notifications in the tray (same tag replaces);
+        ``require_interaction`` asks the browser to keep it on screen.
+        """
+        payload = json.dumps(
+            {
+                "title": title,
+                "body": body,
+                "tag": tag or f"meshcore-alert-{kind}",
+                "url_hash": url_hash,
+                "kind": kind,
+                "require_interaction": require_interaction,
+            }
+        )
+        await self._send_all(payload)
+
+    async def _send_all(self, payload: str) -> None:
+        """Send one payload to every subscription and record the outcomes."""
         try:
             subs = await PushSubscriptionRepository.get_all()
         except Exception:
@@ -180,7 +213,6 @@ class PushManager:
         if not subs:
             return
 
-        payload = _build_payload(data)
         vapid_key = get_vapid_private_key()
         if not vapid_key:
             logger.debug("Push dispatch: no VAPID key configured, skipping")

@@ -131,6 +131,7 @@ async def test_db():
         contact_telemetry,
         contacts,
         device_config_history,
+        distress,
         external_map,
         filter_profiles,
         filter_stats,
@@ -186,6 +187,7 @@ async def test_db():
         messages,
         bookmarks,
         message_translations,
+        distress,
         raw_packets,
         settings,
         fanout_repo,
@@ -235,6 +237,10 @@ async def test_db():
     from app.services.bot_lists import bot_lists as bot_list_service
 
     bot_list_service.reset()
+    # Distress alerts cache their switches and keep a throttle window.
+    from app.services.distress import distress_service
+
+    distress_service.reset()
     # ... and it hands names to Spam Guard, whose runtime outlives a test.
     from app.services.spam_guard import spam_guard as spam_guard_runtime
 

@@ -1,6 +1,7 @@
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { TFn } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
+import { distressHeadline } from '../utils/distressLabels';
 import { getContactDisplayName } from '../utils/pubkey';
 import { BUDDY_ANCHORS, conversationAnchor } from './buddyAnchors';
 import type { BuddyEvent } from './buddyEvents';
@@ -21,6 +22,7 @@ export type BuddyTarget =
 export type BuddyPage = Conversation['type'] | 'settings';
 
 export type BuddyLineKind =
+  | 'distress'
   | 'dm'
   | 'mention'
   | 'send-failed'
@@ -57,6 +59,8 @@ export interface BuddyLine {
  * kind needs a row here, a builder below and something that triggers it.
  */
 const LINE_KINDS: Record<BuddyLineKind, { group: BuddyGroup | null; mood: BuddyMood | null }> = {
+  // No group: a distress call is said even when Messages is off or in quiet hours.
+  distress: { group: null, mood: 'alert' },
   dm: { group: 'messages', mood: 'attention' },
   mention: { group: 'messages', mood: 'attention' },
   'send-failed': { group: 'messages', mood: 'alert' },
@@ -175,6 +179,35 @@ export function describeBuddyEvent(
         }),
         { kind: 'mention', channelKey: event.channelKey, messageId: event.messageId },
         conversationAnchor('channel', event.channelKey)
+      );
+    }
+    case 'distress': {
+      const name = event.senderName || '?';
+      const what = distressHeadline(t, { kind: event.distressKind, severity: event.severity });
+      if (event.msgType === 'CHAN') {
+        const channel = channels.find((c) => c.key === event.conversationKey);
+        const where = channel?.name ?? event.conversationKey.slice(0, 8);
+        return line(
+          'distress',
+          t('buddy_distress_channel', { what, name, channel: where }),
+          event.messageId !== null
+            ? { kind: 'mention', channelKey: event.conversationKey, messageId: event.messageId }
+            : {
+                kind: 'conversation',
+                conversation: { type: 'channel', id: event.conversationKey, name: where },
+              },
+          conversationAnchor('channel', event.conversationKey)
+        );
+      }
+      const contact = contactName(contacts, event.conversationKey, event.senderName);
+      return line(
+        'distress',
+        t('buddy_distress_dm', { what, name: event.senderName || contact }),
+        {
+          kind: 'conversation',
+          conversation: { type: 'contact', id: event.conversationKey, name: contact },
+        },
+        conversationAnchor('contact', event.conversationKey)
       );
     }
   }

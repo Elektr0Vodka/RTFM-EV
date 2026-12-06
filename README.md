@@ -43,6 +43,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 - Share and import contacts as `meshcore://` links; inline `<pubkey:type:Name>` contact tags render as chips with **Add contact**.
 - Join meshcore-open communities by code or QR code, and share them again as JSON or QR.
 - Mention ticker, a mention and DM sound, browser and Web Push notifications, and optional notifications for newly heard nodes.
+- **Distress alerts**: received MECP MAYDAY/URGENT messages, FieldMesh `!SOS` in a channel named with "sos", and optionally a keyword such as `SOS` at the start of a message raise an alarm: a red banner with acknowledge, a siren, Web Push and a desktop buddy line, also for muted chats and in quiet hours (your own block list still applies). Receive only; nothing is sent.
 - Optional chat parsing: clickable links with previews, public key detection, and GPS or MGRS coordinates as map cards.
 - Full-text message search with `user:`, `channel:` and `region:` filters.
 - Message bookmarks with an optional note: a bookmark icon in chat, **Bookmarked only** in a chat's filter menu, and Tools > **Bookmarks** listing all of them (click to jump, export as Markdown or CSV). Bookmarked messages are kept by data retention; nothing is sent over RF.

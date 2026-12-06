@@ -20,6 +20,18 @@ export type BuddyEvent =
       channelKey: string;
       messageId: number;
       senderName: string | null;
+    }
+  /** A received distress call that raises an alarm (Distress alerts). Said even in quiet hours. */
+  | {
+      kind: 'distress';
+      eventId: number;
+      messageId: number | null;
+      msgType: 'PRIV' | 'CHAN';
+      conversationKey: string;
+      senderName: string | null;
+      /** MECP severity (0 MAYDAY, 1 URGENT); null for FieldMesh and keyword alerts. */
+      severity: number | null;
+      distressKind: 'mecp' | 'fieldmesh' | 'keyword';
     };
 
 const EVENT_NAME = 'rtfm:buddy';

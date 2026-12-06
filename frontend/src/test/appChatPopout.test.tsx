@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     getUndecryptedPacketCount: vi.fn(),
     getRecentPackets: vi.fn().mockResolvedValue([]),
     getChannels: vi.fn(),
+    getDistressEvents: vi.fn(async () => []),
     getContacts: vi.fn(),
   },
   useWebSocket: vi.fn(),

@@ -122,6 +122,7 @@ import { useLocale, useT, type TFn } from '../i18n';
 import { sfBucket } from '../utils/radioSf';
 import { MessageSfPill } from './RadioSfPill';
 import { useSmazIndicator } from '../utils/smazIndicatorPreference';
+import { DistressBadge } from './DistressBadge';
 import { useIsNarrowTouch } from '../map/controls/breakpoints';
 
 // Narrow touch screens (#390): time and badges kept together as one unit; the
@@ -2733,6 +2734,7 @@ export function MessageList({
                 {!msg.outgoing && (
                   <ScopeBadge transportCode={msg.transport_code} region={msg.region} />
                 )}
+                {!msg.outgoing && <DistressBadge messageId={msg.id} />}
                 <MessageSfPill stamp={msg.radio_stamp} />
                 {showSmazIndicator && msg.smaz && (
                   <span
