@@ -4516,3 +4516,46 @@ export interface SensorPushState {
   last_push_at: number | null;
   last_error: string | null;
 }
+
+/** A received message recognised as a distress call (Distress alerts). */
+export interface DistressEvent {
+  id: number;
+  /** Stored message; null once message retention removed it. */
+  message_id: number | null;
+  msg_type: 'PRIV' | 'CHAN';
+  conversation_key: string;
+  conversation_name: string | null;
+  sender_key: string | null;
+  sender_name: string | null;
+  kind: 'mecp' | 'fieldmesh' | 'keyword';
+  /** MECP severity: 0 MAYDAY, 1 URGENT, 2 SAFETY, 3 ROUTINE. */
+  severity: number | null;
+  /** MECP codes as sent (raw, e.g. "M01"). */
+  codes: string[];
+  drill: boolean;
+  /** Raises an alarm: sound, push, banner. */
+  alarm: boolean;
+  /** Stored without sound or push: too many alerts at once. */
+  throttled: boolean;
+  lat: number | null;
+  lon: number | null;
+  battery: number | null;
+  /** Message body without the channel "Sender: " prefix. */
+  text: string;
+  received_at: number;
+  acknowledged_at: number | null;
+}
+
+/** WS `distress` payload: the stored alert plus whether it should sound now. */
+export interface DistressEventPayload extends DistressEvent {
+  notify: boolean;
+}
+
+/** Which distress detectors run on the server, the keyword and the push switch. */
+export interface DistressSettings {
+  mecp: boolean;
+  fieldmesh: boolean;
+  keyword: boolean;
+  keyword_text: string;
+  push: boolean;
+}

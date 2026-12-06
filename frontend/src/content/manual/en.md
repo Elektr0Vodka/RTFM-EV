@@ -197,6 +197,18 @@ Hover a message for **React**, **Reply**, **Mark unread from here** (stored on t
 
 When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show Mention Ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.
 
+### Distress alerts
+
+RTFM-EV raises an alarm when a received message is an emergency call. It only listens: it never sends an SOS, acknowledges one on air or passes one on.
+
+- **MECP** messages (`MECP/<severity>/<codes> [text]`, as sent by mesh-client and other MECP apps): **MAYDAY** (0) and **URGENT** (1) raise an alarm. **SAFETY** (2), **ROUTINE** (3) and drills (code `D01` or `D02`) only get a marker in chat. A message over 200 bytes or in another form is not MECP.
+- **FieldMesh** `!SOS` messages raise an alarm only in a channel whose name contains "sos"; in other channels they stay normal messages.
+- A **keyword** at the start of a message (MCLite style, default `SOS`, any case) is off until you turn it on, because it also matches normal chat.
+
+An alarm shows a red banner above the chat with the sender, the channel, the codes as sent and the text, with **Open message**, **Show on map** (when the message has a position), **Acknowledge** and **Acknowledge all**. The message gets a red marker in chat. The browser plays a siren, Web Push sends a notification that stays on screen, and the desktop buddy says it. An alarm plays and pushes even for muted conversations, for conversations without push and in quiet hours, and Spam Guard and the hide filters do not stop it. Your own block list does: a blocked sender raises no alert. More than three alarms from one sender in 10 minutes, or more than five from anyone in a minute, are kept in the banner without siren or push, because names can be faked. Acknowledging is local and nothing is sent.
+
+Switch the formats, the keyword and Web Push for alarms under **Settings > Local Configuration > Distress alerts** (these apply to every browser), together with this browser's siren, its volume and **Test siren**.
+
 ### Sharing location and contacts
 
 - The location button (pin icon) in the chat header inserts your radio location, the location of this node, or a spot you pick on a map.
@@ -552,7 +564,7 @@ RTFM-EV can judge every received packet the way a repeater would. **Shadow mode*
 
 ### Local Configuration
 
-Settings for this browser or device: language, color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), branding (app name and icon, shared by all devices), a local label banner, **Distance Units**, **Coordinate format**, **Date & Time Format**, relative font size, **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme), UI tweaks (such as reopen last conversation, battery display and **Replace as you Type**), the mention and DM sound, new node notifications, **Chat parsing** and **Web Push Notifications**. **Sign-in Redirect** is for an instance behind a reverse proxy that handles sign-in: when the session has run out, the app goes to the address you enter, or reloads the page when the field is empty.
+Settings for this browser or device: language, color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), branding (app name and icon, shared by all devices), a local label banner, **Distance Units**, **Coordinate format**, **Date & Time Format**, relative font size, **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme), UI tweaks (such as reopen last conversation, battery display and **Replace as you Type**), the mention and DM sound, **Distress alerts**, new node notifications, **Chat parsing** and **Web Push Notifications**. **Sign-in Redirect** is for an instance behind a reverse proxy that handles sign-in: when the session has run out, the app goes to the address you enter, or reloads the page when the field is empty.
 
 ### Bot lists
 

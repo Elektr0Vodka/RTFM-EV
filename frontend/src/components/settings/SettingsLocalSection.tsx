@@ -22,6 +22,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Separator } from '../ui/separator';
 import { AccessibilitySettings } from './AccessibilitySettings';
+import { DistressAlertSettings } from './DistressAlertSettings';
 import { cn } from '../../lib/utils';
 import { ContactAvatar } from '../ContactAvatar';
 import {
@@ -908,6 +909,8 @@ export function SettingsLocalSection({
               </div>
             </div>
           </div>
+
+          <DistressAlertSettings />
 
           <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
             {t('settings_new_node_notifications_group_title')}

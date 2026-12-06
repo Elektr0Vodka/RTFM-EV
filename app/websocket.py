@@ -136,6 +136,11 @@ def broadcast_event(event_type: str, data: dict, *, realtime: bool = True) -> No
             from app.push.manager import push_manager
 
             asyncio.create_task(push_manager.dispatch_message(data))
+
+            if not data.get("outgoing"):
+                from app.services.distress import distress_service
+
+                asyncio.create_task(distress_service.on_message(data))
         elif event_type == "raw_packet":
             asyncio.create_task(fanout_manager.broadcast_raw(data))
         elif event_type == "contact":

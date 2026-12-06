@@ -11,6 +11,40 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (Distress alerts)
+
+Branch `feat/distress-alerts` (plan 34). Migration `_178` (`distress_events`
+table, `app_settings.distress_alerts`). Receive only: nothing is sent,
+acknowledged on air or rebroadcast.
+
+### Messaging
+- **Distress alerts**: received channel messages, DMs and room posts are checked
+  for three emergency formats. MECP (`MECP/<severity>/<codes> [text]`, max 200
+  bytes) raises an alarm for MAYDAY (0) and URGENT (1); SAFETY, ROUTINE and
+  drills (`D01`, `D02`) are only marked. FieldMesh `!SOS` raises an alarm only in
+  a channel whose name contains "sos". An MCLite-style keyword at the start of a
+  message (default `SOS`) is off by default. Rules in `app/distress.py`, storage
+  and notification in `app/services/distress.py`, `GET /api/distress`,
+  `POST /api/distress/{id}/ack`, `POST /api/distress/ack`,
+  `GET|PUT /api/distress/settings`.
+- An alarm shows a red banner above the chat (Open message, Show on map,
+  Acknowledge, Acknowledge all), a red marker on the message, a siren made in the
+  browser, a Web Push notification that stays on screen and a desktop buddy
+  line. It bypasses the push conversation list, channel mute, per-chat sound
+  mute, buddy quiet hours and group switches, Spam Guard and the hide filters
+  (hop size, radio SF, malformed, name pattern, spam, duplicates, bot lists). The
+  user's own block list still applies. A throttle (3 per sender per 10 minutes,
+  5 overall per minute) stores further alerts without siren or push.
+
+### Settings
+- **Local Configuration > Distress alerts**: switches for MECP, FieldMesh and the
+  keyword (with the keyword itself) and Web Push for alarms (server-wide), plus
+  this browser's siren on/off, volume and **Test siren** (plays the sound only).
+
+### Web Push
+- `PushManager.dispatch_alert` sends non-message alerts (no conversation gate);
+  the service worker keeps alerts with `require_interaction` on screen.
+
 ## Update 2026-12-05 (Loop finder)
 
 Branch `feat/loop-finder` (plan 37, phase 1: the Loop finder only; the scope
