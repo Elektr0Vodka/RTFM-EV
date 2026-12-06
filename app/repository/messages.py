@@ -91,6 +91,8 @@ class MessageRepository:
         smaz: bool = False,
         app_payload: bytes | None = None,
         reply_to_id: int | None = None,
+        signature_status: str | None = None,
+        signer_key: str | None = None,
     ) -> int | None:
         """Create a message, returning the ID or None if duplicate.
 
@@ -98,6 +100,9 @@ class MessageRepository:
         (migration _172).
 
         ``radio_stamp`` defaults to the radio's current settings (migration _160).
+
+        ``signature_status`` / ``signer_key``: the MCMP v3 signature check
+        (migration _179, ``app/signed_posts.py``).
 
         Uses INSERT OR IGNORE to handle the message dedup indexes:
         - channel messages dedupe by content/timestamp for echo reconciliation
@@ -135,8 +140,10 @@ class MessageRepository:
                                                 malformed_reason, name_filtered, bot,
                                                 cli_permitted,
                                                 radio_freq, radio_bw, radio_sf, radio_cr, smaz,
-                                                app_payload, reply_to_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                                app_payload, reply_to_id, signature_status,
+                                                signer_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                        ?, ?)
                 """,
                 (
                     msg_type,
@@ -165,6 +172,8 @@ class MessageRepository:
                     1 if smaz else 0,
                     app_payload,
                     reply_to_id,
+                    signature_status,
+                    signer_key,
                 ),
             ) as cursor:
                 rowcount = cursor.rowcount
@@ -719,6 +728,8 @@ class MessageRepository:
         bookmark_note = None
         reply_to_id = None
         reply_to_text = None
+        signature_status = None
+        signer_key = None
         if hasattr(row, "keys"):
             row_keys = row.keys()
             if "packet_id" in row_keys:
@@ -753,6 +764,10 @@ class MessageRepository:
                 reply_to_id = row["reply_to_id"]
             if "reply_to_text" in row_keys:
                 reply_to_text = row["reply_to_text"]
+            if "signature_status" in row_keys:
+                signature_status = row["signature_status"]
+            if "signer_key" in row_keys:
+                signer_key = row["signer_key"]
             if "radio_sf" in row_keys and row["radio_sf"] is not None:
                 radio_stamp = RadioStamp(
                     freq=row["radio_freq"],
@@ -792,6 +807,8 @@ class MessageRepository:
             bookmark_note=bookmark_note,
             reply_to_id=reply_to_id,
             reply_to_text=reply_to_text,
+            signature_status=signature_status,
+            signer_key=signer_key,
         )
 
     @staticmethod

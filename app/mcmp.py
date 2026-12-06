@@ -9,7 +9,8 @@ of HDDen/meshcore-open at commit c38c1650 (MIT License, Copyright (c) 2025
 zjs81, full text in ``app/mcoimg_v3.py``). The language model is part of the format; it is loaded on first use.
 The CDF arithmetic follows the reference step by step on IEEE-754 doubles: any
 reordering can move an interval by one and garble the rest of the message.
-Ed25519 signatures are parsed but not verified.
+An MCMP v3 Ed25519 signature is kept with the decoded message and verified in
+``app/signed_posts.py``.
 """
 
 from __future__ import annotations
@@ -406,15 +407,21 @@ def decode_body(body: bytes) -> McoTextMessage:
         raise McmpError("unknown container flags")
     timestamp = reader.u32()
     sender = reader.utf8() if flags & _FLAG_SENDER else None
-    if flags & _FLAG_SIGNED:
-        reader.take(_SIGNATURE_LEN)
+    signature = reader.take(_SIGNATURE_LEN) if flags & _FLAG_SIGNED else None
     reply_author = reply_timestamp = None
     if flags & _FLAG_REPLY:
         reply_author = reader.utf8()
         reply_timestamp = reader.u32()
     text = decompress(reader.take(reader.remaining))
     return McoTextMessage(
-        text, timestamp, sender, reply_author, reply_timestamp, bool(flags & _FLAG_SIGNED)
+        text,
+        timestamp,
+        sender,
+        reply_author,
+        reply_timestamp,
+        signature is not None,
+        flags=flags,
+        signature=signature,
     )
 
 
