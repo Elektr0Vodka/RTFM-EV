@@ -64,6 +64,7 @@ import {
   Route,
   Shrink,
 } from 'lucide-react';
+import { SignatureBadge } from './SignatureBadge';
 import { useRichPayloads } from '../contexts/RichPayloadContext';
 import { useMessageLayout } from '../contexts/MessageLayoutContext';
 import { useLocationPreview } from '../contexts/LocationPreviewContext';
@@ -2735,6 +2736,9 @@ export function MessageList({
                   <ScopeBadge transportCode={msg.transport_code} region={msg.region} />
                 )}
                 {!msg.outgoing && <DistressBadge messageId={msg.id} />}
+                {!msg.outgoing && (
+                  <SignatureBadge status={msg.signature_status} signerKey={msg.signer_key} />
+                )}
                 <MessageSfPill stamp={msg.radio_stamp} />
                 {showSmazIndicator && msg.smaz && (
                   <span

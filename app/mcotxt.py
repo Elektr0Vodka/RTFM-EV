@@ -239,6 +239,10 @@ class McoTextMessage:
     reply_author: str | None = None
     reply_timestamp: int | None = None
     signed: bool = False
+    # MCMP v3 only (None for MCOtxt and MCMP v2): the exact container flags byte
+    # and the 64-byte Ed25519 signature, kept so app/signed_posts.py can verify.
+    flags: int | None = None
+    signature: bytes | None = None
 
 
 class ByteReader:

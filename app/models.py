@@ -1049,6 +1049,24 @@ class Message(BaseModel):
             "the replied message no longer exists."
         ),
     )
+    signature_status: Literal["unsigned", "valid", "invalid", "unverifiable"] | None = Field(
+        default=None,
+        description=(
+            "MCMP v3 signature check of an incoming channel message, made at ingest "
+            "(migration _179): 'unsigned' (no signature), 'valid' (the key of a known "
+            "contact with exactly this sender name verified it), 'invalid' (no such key "
+            "verified it, or the signed name differs from the shown one), 'unverifiable' "
+            "(signed, but no known contact with this name has a full key). None for every "
+            "other message. A signature proves a key, not a name."
+        ),
+    )
+    signer_key: str | None = Field(
+        default=None,
+        description=(
+            "Full public key (lowercase hex) that verified the signature; set only when "
+            "signature_status is 'valid'."
+        ),
+    )
 
     @model_validator(mode="after")
     def _attach_mcoimg(self) -> Message:

@@ -320,6 +320,24 @@ class ContactRepository:
         return [ContactRepository._row_to_contact(row) for row in rows]
 
     @staticmethod
+    async def get_by_trimmed_name(name: str) -> list[Contact]:
+        """Contacts whose name, trimmed, equals ``name`` trimmed (case-sensitive)."""
+        target = name.strip()
+        if not target:
+            return []
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT * FROM contacts WHERE TRIM(name, ' ' || char(9, 10, 13)) = ?",
+                (target,),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [
+            contact
+            for contact in (ContactRepository._row_to_contact(row) for row in rows)
+            if (contact.name or "").strip() == target
+        ]
+
+    @staticmethod
     async def resolve_prefixes(prefixes: list[str]) -> dict[str, Contact]:
         """Resolve multiple key prefixes to contacts in a single query.
 

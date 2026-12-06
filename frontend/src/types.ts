@@ -1005,6 +1005,14 @@ export interface Message {
   reply_to_id?: number | null;
   /** Stored text of the reply_to_id message (channel rows keep "Sender: "); null once it is gone. */
   reply_to_text?: string | null;
+  /**
+   * MCMP v3 signature check of an incoming channel message, made at ingest
+   * (migration _179). Null for every other message. A signature proves a key,
+   * not a name.
+   */
+  signature_status?: 'unsigned' | 'valid' | 'invalid' | 'unverifiable' | null;
+  /** Full public key that verified the signature; only with 'valid'. */
+  signer_key?: string | null;
   /** Unix time an outgoing DM was marked failed (retries ran out, no ACK). Null when not failed. */
   failed_at?: number | null;
   /**

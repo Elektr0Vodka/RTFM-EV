@@ -122,7 +122,7 @@ class TestMcmp:
     @pytest.mark.parametrize("text,body,token", MCMP_V3)
     def test_v3_vectors(self, text, body, token):
         raw = bytes.fromhex(body)
-        assert mcmp.decode_body(raw) == mcotxt.McoTextMessage(text, 0x01020304)
+        assert mcmp.decode_body(raw) == mcotxt.McoTextMessage(text, 0x01020304, flags=0)
         assert mcmp.decode_text(token).text == text
         assert mcmp.compress(text) == raw[5:]
 
@@ -141,7 +141,9 @@ class TestMcmp:
     def test_container_fields(self):
         body = _mcmp_body("hoi", sender="Zoë", signature=b"s" * 64, reply=("Bob", 7))
         got = mcmp.decode_body(body)
-        assert got == mcotxt.McoTextMessage("hoi", NOW, "Zoë", "Bob", 7, True)
+        assert got == mcotxt.McoTextMessage(
+            "hoi", NOW, "Zoë", "Bob", 7, True, flags=0x07, signature=b"s" * 64
+        )
 
     def test_rejected(self):
         for body in (b"", b"\x08" + bytes(4), b"\x00\x01", b"\x02" + bytes(20)):

@@ -410,6 +410,14 @@ machine this was authored on and may differ elsewhere.
   data: `tests/fixtures/mcotxt_js_reference_v1.json` and
   `tests/fixtures/mcmp_v2_samples.json`. No captured MCO Advanced v4 or MCMP
   traffic was available.
+- MCMP v3 signature verification (`app/signed_posts.py`, Verified senders):
+  HDDen/meshcore-open at `612357dcb0a488b8d350bae79b43c83d91934832` (MIT,
+  copyright zjs81), `docs/MCMP_V3_PROTOCOL.md` "Signatures and verification" and
+  `lib/helpers/mcmp_signature_verifier.dart`. Tests (`tests/test_signed_posts.py`)
+  follow the three channel cases of `test/helpers/mcmp_signature_verifier_test.dart`;
+  upstream signs with a random key per run and publishes no fixed signature bytes,
+  so the tests sign the same inputs with a fixed seed. No captured signed traffic
+  was available.
 - TAK Stream CoT events (`app/tak_stream/events.py`) follow the public Cursor-on-Target
   event schema (`event` / `point` / `detail` with `contact`, `__group`, `track`,
   `remarks`); the type codes per node role are RTFM-EV's choice.

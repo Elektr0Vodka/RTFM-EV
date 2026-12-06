@@ -46,13 +46,19 @@ class DecodedBody:
 
     ``reply_author`` / ``reply_timestamp``: the MCMP v3 (or MCOtxt) reply anchor,
     the replied message's author and ``sender_timestamp``; both None when the
-    body carries none.
+    body carries none. ``mcmp_v3``: the decoded MCMP v3 message, kept for
+    signature verification (``app/signed_posts.py``); None for other bodies.
     """
 
     text: str
     smaz: bool = False
     reply_author: str | None = None
     reply_timestamp: int | None = None
+    mcmp_v3: McoTextMessage | None = None
+
+
+def _mcmp_v3(message: McoTextMessage) -> McoTextMessage | None:
+    return message if message.flags is not None else None
 
 
 def _reply_anchor(message: McoTextMessage) -> tuple[str | None, int | None]:
@@ -72,7 +78,9 @@ async def decode_message(text: str) -> DecodedBody:
         message = await asyncio.to_thread(_decode_mco_text, text)
         if message is not None and message.text:
             author, reply_timestamp = _reply_anchor(message)
-            return DecodedBody(_with_reply(message), False, author, reply_timestamp)
+            return DecodedBody(
+                _with_reply(message), False, author, reply_timestamp, _mcmp_v3(message)
+            )
         return DecodedBody(text)
     decoded, was_smaz = smaz.decode_message_body(text)
     return DecodedBody(decoded, was_smaz)
@@ -99,6 +107,7 @@ class McoDatagram:
     timestamp: int | None = None
     reply_author: str | None = None  # reply anchor, see DecodedBody
     reply_timestamp: int | None = None
+    mcmp_v3: McoTextMessage | None = None  # see DecodedBody
 
 
 def _parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
@@ -137,6 +146,7 @@ def _parse_mco_datagram(data_type: int, data: bytes) -> McoDatagram | None:
         timestamp=message.timestamp,
         reply_author=reply_author,
         reply_timestamp=reply_timestamp,
+        mcmp_v3=_mcmp_v3(message),
     )
 
 

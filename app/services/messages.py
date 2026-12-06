@@ -12,6 +12,7 @@ from app.malformed import (
     is_malformed_channel_message,
     malformed_reason,
 )
+from app.mcotxt import McoTextMessage
 from app.message_codec import decode_message, parse_mco_datagram
 from app.models import Message, MessagePath, RadioStamp
 from app.name_filter import name_matches, shown_sender
@@ -22,6 +23,7 @@ from app.repository import (
     RawPacketRepository,
 )
 from app.services import send_pacer
+from app.signed_posts import SignatureStatus, Verification, verify_channel
 
 if TYPE_CHECKING:
     from app.decoder import DecryptedDirectMessage, DecryptedGroupData
@@ -100,6 +102,8 @@ def build_message_model(
     app_payload: bytes | None = None,
     reply_to_id: int | None = None,
     reply_to_text: str | None = None,
+    signature_status: SignatureStatus | None = None,
+    signer_key: str | None = None,
 ) -> Message:
     """Build a Message model with the canonical backend payload shape.
 
@@ -139,6 +143,8 @@ def build_message_model(
         app_payload=app_payload,
         reply_to_id=reply_to_id,
         reply_to_text=reply_to_text,
+        signature_status=signature_status,
+        signer_key=signer_key,
     )
 
 
@@ -380,6 +386,26 @@ async def resolve_reply_anchor(
     )
 
 
+async def verify_channel_signature(
+    mcmp_v3: McoTextMessage | None, sender: str | None, channel_key: str
+) -> Verification | None:
+    """MCMP v3 signature check of a channel message (``app/signed_posts.py``).
+
+    None when the body is not MCMP v3. Candidate keys: known contacts whose
+    trimmed name equals the trimmed sender name.
+    """
+    if mcmp_v3 is None or mcmp_v3.flags is None:
+        return None
+    if mcmp_v3.signature is None:
+        return Verification("unsigned")
+    try:
+        psk = bytes.fromhex(channel_key)
+    except ValueError:
+        return Verification("unverifiable")
+    candidates = await ContactRepository.get_by_trimmed_name(sender) if sender else []
+    return verify_channel(mcmp_v3, sender, psk, [(c.name, c.public_key) for c in candidates])
+
+
 async def create_message_from_decrypted(
     *,
     packet_id: int,
@@ -401,12 +427,15 @@ async def create_message_from_decrypted(
     packet_len: int | None = None,
     reply_author: str | None = None,
     reply_timestamp: int | None = None,
+    mcmp_v3: McoTextMessage | None = None,
 ) -> int | None:
     """Store and broadcast a decrypted channel message.
 
     ``reply_author`` / ``reply_timestamp``: an MCMP v3 reply anchor the caller
     already decoded (MCO Advanced datagrams); a ``mcmp3:`` text body carries its
-    own, read here. Either resolves to ``reply_to_id``.
+    own, read here. Either resolves to ``reply_to_id``. ``mcmp_v3``: the decoded
+    MCMP v3 datagram body, for the signature check (a ``mcmp3:`` text carries its
+    own).
     """
     received = received_at or int(time.time())
     if (envelope := envelope_body(message_text)) is not None:
@@ -440,6 +469,9 @@ async def create_message_from_decrypted(
         decoded.reply_author or reply_author,
         decoded.reply_timestamp if decoded.reply_author else reply_timestamp,
     )
+    verification = await verify_channel_signature(
+        decoded.mcmp_v3 or mcmp_v3, sender, channel_key_normalized
+    )
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, timestamp, received, ahead)
     reason = malformed_reason(message_text, timestamp, received, ahead) if malformed else None
@@ -471,6 +503,8 @@ async def create_message_from_decrypted(
         smaz=was_smaz,
         bot=await _is_listed_bot(sender, resolved_sender_key),
         reply_to_id=reply_target[0] if reply_target else None,
+        signature_status=verification.status if verification else None,
+        signer_key=verification.signer_key if verification else None,
     )
 
     if msg_id is None:
@@ -544,6 +578,8 @@ async def create_message_from_decrypted(
             duplicate=bool(verdict and verdict.duplicate),
             reply_to_id=reply_target[0] if reply_target else None,
             reply_to_text=reply_target[1] if reply_target else None,
+            signature_status=verification.status if verification else None,
+            signer_key=verification.signer_key if verification else None,
         ),
         broadcast_fn=broadcast_fn,
         realtime=realtime,
@@ -627,6 +663,7 @@ async def _create_mco_text_message(
     region: str | None,
     reply_author: str | None = None,
     reply_timestamp: int | None = None,
+    mcmp_v3: McoTextMessage | None = None,
 ) -> int | None:
     """Store the text of an MCOtxt or MCMP datagram as a normal channel message."""
     if packet_id is None:
@@ -643,6 +680,7 @@ async def _create_mco_text_message(
             broadcast_fn=broadcast_fn,
             reply_author=reply_author,
             reply_timestamp=reply_timestamp,
+            mcmp_v3=mcmp_v3,
         )
         return message.id if message is not None else None
     if timestamp is None:
@@ -681,6 +719,7 @@ async def _create_mco_text_message(
         region=region,
         reply_author=reply_author,
         reply_timestamp=reply_timestamp,
+        mcmp_v3=mcmp_v3,
     )
 
 
@@ -751,6 +790,7 @@ async def create_group_data_message(
                 region=region,
                 reply_author=mco.reply_author,
                 reply_timestamp=mco.reply_timestamp,
+                mcmp_v3=mco.mcmp_v3,
             )
             return msg_id, mco.text, mco.sender_name
         app_payload = mco.app_payload
@@ -938,10 +978,12 @@ async def create_fallback_channel_message(
     message_repository=MessageRepository,
     reply_author: str | None = None,
     reply_timestamp: int | None = None,
+    mcmp_v3: McoTextMessage | None = None,
 ) -> Message | None:
     """Store and broadcast a CHANNEL_MSG_RECV fallback channel message.
 
-    Reply anchors resolve to ``reply_to_id`` as in ``create_message_from_decrypted``.
+    Reply anchors and the MCMP v3 signature check work as in
+    ``create_message_from_decrypted``.
     """
     conversation_key_normalized = conversation_key.upper()
     if (envelope := envelope_body(message_text)) is not None:
@@ -970,6 +1012,9 @@ async def create_fallback_channel_message(
         conversation_key_normalized,
         decoded.reply_author or reply_author,
         decoded.reply_timestamp if decoded.reply_author else reply_timestamp,
+    )
+    verification = await verify_channel_signature(
+        decoded.mcmp_v3 or mcmp_v3, sender_name, conversation_key_normalized
     )
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, sender_timestamp, received_at, ahead)
@@ -1001,6 +1046,8 @@ async def create_fallback_channel_message(
         smaz=was_smaz,
         bot=await _is_listed_bot(sender_name, resolved_sender_key),
         reply_to_id=reply_target[0] if reply_target else None,
+        signature_status=verification.status if verification else None,
+        signer_key=verification.signer_key if verification else None,
     )
     if msg_id is None:
         await handle_duplicate_message(
@@ -1052,6 +1099,8 @@ async def create_fallback_channel_message(
         duplicate=verdict.duplicate,
         reply_to_id=reply_target[0] if reply_target else None,
         reply_to_text=reply_target[1] if reply_target else None,
+        signature_status=verification.status if verification else None,
+        signer_key=verification.signer_key if verification else None,
     )
     broadcast_message(message=message, broadcast_fn=broadcast_fn)
     return message

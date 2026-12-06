@@ -11,6 +11,31 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (Verified senders)
+
+Branch `feat/verified-senders` (plan 38, phase 1 only: MCMP v3 signature
+verification). Migration `_179`. Receive only: nothing is signed or sent.
+
+### Chat
+- **Verified senders**: an MCO Advanced (MCMP v3) channel message that carries
+  an Ed25519 signature gets a small shield icon. The signature is checked at
+  ingest against the full keys of known contacts whose name (trimmed,
+  case-sensitive) equals the sender name, with the channel bound in
+  (`HMAC-SHA256(channel key, "MCOAPP:MCMP:BIND:v3")`). Green shield: a key
+  verified it (the tooltip shows the key fingerprint, and says a signature
+  proves a key, not a name). Muted shield with a question mark: no known
+  contact of that name has a full key, or no such key verified it (shown
+  softly: a renamed node or a changed message can cause it). Unsigned and
+  non-MCMP messages show nothing. Text (`mcmp3:`) and datagram
+  (`data_type 0x0120`) forms both count. Verification in `app/signed_posts.py`;
+  `app/mcmp.py` now keeps the signature and flags byte. Stored as
+  `messages.signature_status` (`unsigned` / `valid` / `invalid` /
+  `unverifiable`) and `messages.signer_key` (migration `_179`, no backfill),
+  returned in the message API and WS `message` payload (`SignatureBadge`).
+  The status is set once at ingest: a contact advert heard later does not
+  re-check older messages. Room posts and DMs are not checked. Not checked
+  against captured on-air signed traffic.
+
 ## Update 2026-12-06 (Distress alerts)
 
 Branch `feat/distress-alerts` (plan 34). Migration `_178` (`distress_events`
