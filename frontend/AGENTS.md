@@ -169,6 +169,7 @@ frontend/src/
 │   ├── MeshTrendsHistoricalPanel.tsx # Historical tab: server-backed stats (GET /api/statistics)
 │   ├── MeshRelayReceptionPanel.tsx # Mesh Health "Relay reception" tab: paged packets x relays pivot (rows per page in localStorage) + uncapped relay summary with expandable rows, live refresh (plan 21 S1)
 │   ├── MeshLoopsPanel.tsx      # Mesh Health "Loops" tab (Loop finder, plan 37): GET /analysis/loops, kind filter, path with repeated ids marked, per-node counts; min hash + longest hop in localStorage `rtfm-loop-finder-settings`; exports the shared chip/path bits
+│   ├── MeshScopeAuditPanel.tsx # Mesh Health "Scope audit" tab (plan 37): GET /analysis/scope-audit, declared vs heard region chips per repeater, statuses, unknown-scope share; exports the shared chips
 │   ├── MeshFilterStatsPanel.tsx # Mesh Health "Spam & bots" tab: one report from GET /filter-stats feeds tiles, trend chart, filters section and exports; Scramble rewrites the report once before render
 │   ├── MeshFilterStatsTables.tsx # Offender tables of that tab (senders, channels, source repeaters): sort, paging with the shared Mesh Health page size, CSV
 │   ├── MeshRelayDetail.tsx     # Expanded relay row: totals, activity + signal charts, packet types, hop counts, recent copies
@@ -200,6 +201,7 @@ frontend/src/
 │   ├── ContactPathDiscoveryModal.tsx # Forward/return path discovery dialog
 │   ├── ContactRouteSuggestions.tsx   # Suggested DM routes for companions + on-request analyzer check
 │   ├── ContactLoopsSection.tsx # Contact info "Loops (48 h)": GET /analysis/loops/node/{key}; always for repeaters, else only when a loop points at the node
+│   ├── ContactScopeAuditSection.tsx # Contact info "Scope audit (48 h)" on repeaters: GET /analysis/scope-audit/node/{key}; "No list" when nothing is stored
 │   ├── ContactRoutingOverrideModal.tsx # Manual direct-route override editor
 │   ├── RepeaterDashboard.tsx   # Layout shell - delegates to repeater/ panes
 │   ├── RepeaterLogin.tsx       # Repeater login form (password + guest)

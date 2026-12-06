@@ -29,6 +29,17 @@ class PacketReceptionRow:
     path_hex: str | None
 
 
+@dataclass(frozen=True)
+class ScopeCopyRow:
+    """One transport-flood copy for the Scope audit (plan 37), with its stored packet."""
+
+    raw_packet_id: int | None
+    payload_hash: bytes
+    observed_at: int
+    last_hop_hex: str
+    data: bytes | None
+
+
 _COLUMNS = (
     "id, raw_packet_id, payload_hash, observed_at, snr, rssi, payload_type, "
     "route_type, hop_count, hash_size, last_hop_hex, path_hex"
@@ -383,6 +394,39 @@ class PacketReceptionRepository:
                 hash_size=row["hash_size"],
                 last_hop_hex=None,
                 path_hex=row["path_hex"],
+            )
+            for row in rows
+        ]
+
+    @staticmethod
+    async def transport_flood_last_hops(
+        start_ts: int, end_ts: int, min_hash: int
+    ) -> list[ScopeCopyRow]:
+        """Transport-flood copies in ``[start_ts, end_ts]`` heard from a relay (Scope audit).
+
+        Only copies whose last hop is ``min_hash`` bytes or more. ``data`` is the
+        stored packet (for its transport code and payload), None when
+        ``raw_packets`` no longer holds it. Newest first.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT r.raw_packet_id, r.payload_hash, r.observed_at, r.last_hop_hex, "
+                "p.data AS data FROM packet_receptions r "
+                "LEFT JOIN raw_packets p ON p.id = r.raw_packet_id "
+                "WHERE r.observed_at >= ? AND r.observed_at <= ? "
+                "AND r.route_type = 'TransportFlood' AND r.hash_size >= ? "
+                "AND r.last_hop_hex IS NOT NULL "
+                "ORDER BY r.observed_at DESC, r.id DESC",
+                (start_ts, end_ts, min_hash),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [
+            ScopeCopyRow(
+                raw_packet_id=row["raw_packet_id"],
+                payload_hash=bytes(row["payload_hash"]),
+                observed_at=row["observed_at"],
+                last_hop_hex=row["last_hop_hex"],
+                data=bytes(row["data"]) if row["data"] is not None else None,
             )
             for row in rows
         ]

@@ -60,6 +60,7 @@ import { ContactRemoteCliControl } from './ContactRemoteCliControl';
 import { ContactLinkShare } from './ContactLinkShare';
 import { ContactRouteSuggestionsSection } from './ContactRouteSuggestions';
 import { ContactLoopsSection } from './ContactLoopsSection';
+import { ContactScopeAuditSection } from './ContactScopeAuditSection';
 import { ContactSnmpSection } from './snmp/ContactSnmpSection';
 import { ContactFleetSection } from './fleet/ContactFleetSection';
 import { formatContactShare } from '../utils/chatEntities';
@@ -741,6 +742,12 @@ export function ContactInfoBody({
         !isLocalCommandContact && (
           <ContactLoopsSection publicKey={contact.public_key} alwaysShow={isRepeater} />
         )}
+
+      {show('network') &&
+        isRepeater &&
+        contact.public_key.length === 64 &&
+        !isPrefixOnlyResolvedContact &&
+        !isLocalCommandContact && <ContactScopeAuditSection publicKey={contact.public_key} />}
 
       {show('network') && isRepeater && isValidLocation(contact.lat, contact.lon) && (
         <NearbyRepeatersSection

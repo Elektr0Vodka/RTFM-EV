@@ -460,6 +460,8 @@ This table is a representative subset, not the full route list (for example the 
 | GET | `/api/packets/prefix-collisions` | Public-key prefix collisions among full-key contacts at 1/2/3-byte widths (Mesh Health "Prefix Collisions" tab) |
 | GET | `/api/analysis/loops` | Loop finder (Mesh Health "Loops" tab): stored paths that pass the same relay id twice, as Loop / Probable / Possible, paged packets + per-node counts |
 | GET | `/api/analysis/loops/node/{public_key}` | Loop finder counts and recent looped packets for one node (contact page) |
+| GET | `/api/analysis/scope-audit` | Scope audit (Mesh Health "Scope audit" tab): each repeater's stored declared regions versus regions of transport-flood copies heard from it (last hop, 2+ byte id, one known node), with flags; relays heard without a list as `unknown` |
+| GET | `/api/analysis/scope-audit/node/{public_key}` | Scope audit of one repeater (contact page); `unknown` when no region answer is stored |
 | GET | `/api/packets/{packet_id}` | Fetch one stored raw packet by row ID for on-demand inspection |
 | POST | `/api/packets/who-heard` | Hash a raw packet (`{data, lookup}`); with `lookup` true also ask the external analyzer which observers heard it |
 | POST | `/api/packets/region-backfill` | Re-resolve region scope for stored channel messages with retained raw packets |

@@ -11,6 +11,40 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (Scope audit)
+
+Branch `feat/scope-audit` (plan 37, second half: the scope audit, with phase 2
+storage). Migration **_180** (`repeater_declared_regions`). Nothing goes over
+the air: no new region request exists, automatic or otherwise.
+
+### Mesh Health
+- **Scope audit** tab: per repeater, the regions it declares next to the
+  regions of the transport-flood copies we heard it forward. A copy counts for
+  its last hop when that id is 2 bytes or longer and exactly one known node has
+  it; its region is named by recomputing the transport code for each name in
+  Known Regions. Flags: a declared (flood-allowed) region never heard, a heard
+  region not in its flood-allowed list (blocked ones marked), and the share of
+  its copies whose region is not in Known Regions. Declared names missing from
+  Known Regions are shown as not checkable instead of "never heard". Statuses:
+  Mismatch, Matches, Not heard (list but no copies), No list. Relays heard
+  without a stored list are hidden behind a checkbox. Rules in
+  `app/services/scope_audit.py`; `GET /api/analysis/scope-audit` (window
+  defaults to 48 h, observed side cached for a minute) in
+  `app/routers/analysis.py` (`MeshScopeAuditPanel`).
+
+### Contact info
+- **Scope audit (48 h)** section on repeaters, from
+  `GET /api/analysis/scope-audit/node/{public_key}`; "No list" when no region
+  answer is stored (`ContactScopeAuditSection`).
+
+### Storage
+- `repeater_declared_regions` keeps each repeater's last region answer that the
+  user fetched: the dashboard **Regions** pane (CLI dump or guest anon list), a
+  bare `region` command in the repeater Console (only a reply holding the `*`
+  root counts), and **Discover Regions**. The host repeater neighbour poll and
+  the telemetry collector are not hooked (scheduled requests). Migration _180
+  seeds the table from the newest `regions` snapshot in `device_config_history`.
+
 ## Update 2026-12-06 (Verified senders)
 
 Branch `feat/verified-senders` (plan 38, phase 1 only: MCMP v3 signature

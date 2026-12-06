@@ -2,6 +2,7 @@ import asyncio
 import logging
 import re
 import time
+from typing import Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
@@ -44,6 +45,7 @@ from app.models import (
     TelemetryHistoryEntry,
 )
 from app.repository import ContactRepository, RepeaterTelemetryRepository
+from app.repository.declared_regions import DeclaredRegion, RepeaterDeclaredRegionsRepository
 from app.repository.device_config_history import (
     DeviceConfigHistoryRepository,
     DeviceConfigKind,
@@ -904,7 +906,54 @@ async def repeater_regions(public_key: str) -> RepeaterRegionsResponse:
 
     if response.regions:
         await _record_config_snapshot(contact, "regions", response, exclude={"raw"})
+        await store_declared_regions(
+            contact.public_key,
+            response.source or "cli",
+            response.regions,
+            truncated=response.truncated,
+        )
     return response
+
+
+async def store_declared_regions(
+    public_key: str,
+    source: Literal["cli", "anon"],
+    regions: list[RepeaterRegionEntry],
+    *,
+    truncated: bool = False,
+) -> None:
+    """Keep a region answer the user asked for, for the Scope audit (plan 37, mig _180).
+
+    Called only where an answer already arrived; it never asks a repeater for
+    anything. Never raises.
+    """
+    await RepeaterDeclaredRegionsRepository.upsert(
+        public_key,
+        source,
+        [
+            DeclaredRegion(
+                name=r.name, depth=r.depth, flood_allowed=r.flood_allowed, is_home=r.is_home
+            )
+            for r in regions
+        ],
+        truncated,
+        int(time.time()),
+    )
+
+
+def _region_dump_from_cli_reply(command: str, reply: str) -> tuple[list[RepeaterRegionEntry], bool]:
+    """The parsed dump when a console command was a bare ``region``, else no entries.
+
+    Only a reply that holds the wildcard root ``*`` counts: the firmware's dump
+    always starts with it, so a timeout note or an error line is not taken
+    for a region list.
+    """
+    if command.strip() != "region":
+        return [], False
+    entries, truncated = _parse_region_dump(reply or "")
+    if not any(entry.name == "*" for entry in entries):
+        return [], False
+    return entries, truncated
 
 
 @router.post("/{public_key}/command", response_model=CommandResponse)
@@ -924,8 +973,13 @@ async def send_repeater_command(public_key: str, request: CommandRequest) -> Com
                 "firmware 1.18 or newer on your radio"
             ),
         )
-    return await send_contact_cli_command(
+    response = await send_contact_cli_command(
         contact,
         request.command,
         operation_name="send_repeater_command",
     )
+    if contact.type == CONTACT_TYPE_REPEATER:
+        entries, truncated = _region_dump_from_cli_reply(request.command, response.response)
+        if entries:
+            await store_declared_regions(contact.public_key, "cli", entries, truncated=truncated)
+    return response
