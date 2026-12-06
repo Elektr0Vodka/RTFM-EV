@@ -37,6 +37,7 @@ from app.models import (
     RadioTraceNode,
     RadioTraceRequest,
     RadioTraceResponse,
+    RepeaterRegionEntry,
     TempRadioStartRequest,
     TempRadioState,
 )
@@ -45,7 +46,7 @@ from app.radio_sync import sync_radio_time
 from app.repository import AppSettingsRepository, ContactRepository
 from app.repository.radio_scan_lists import RadioScanListsRepository
 from app.repository.rx_bad_frames import RxBadFrameRepository
-from app.routers.repeaters import request_anon_region_names
+from app.routers.repeaters import request_anon_region_names, store_declared_regions
 from app.routers.server_control import _monotonic
 from app.services.companion_cli import (
     CompanionCliError,
@@ -1136,6 +1137,7 @@ async def discover_regions(
         )
 
     results: list[RadioRegionDiscoveryRepeater] = []
+    answers: list[tuple[Contact, list[str]]] = []
     # One radio_operation for the whole sweep: keeps polling paused once and
     # runs the per-repeater anon requests serially behind the single radio lock.
     async with radio_manager.radio_operation(
@@ -1143,6 +1145,8 @@ async def discover_regions(
     ) as mc:
         for contact in targets:
             names = await request_anon_region_names(mc, contact)
+            if names:
+                answers.append((contact, names))
             results.append(
                 RadioRegionDiscoveryRepeater(
                     public_key=contact.public_key,
@@ -1151,6 +1155,18 @@ async def discover_regions(
                     regions=_dedupe_region_names(names or []),
                 )
             )
+
+    # Keep each answer for the Scope audit (plan 37). The flat anon list holds
+    # only flood-allowed names, the wildcard included.
+    for contact, names in answers:
+        await store_declared_regions(
+            contact.public_key,
+            "anon",
+            [
+                RepeaterRegionEntry(name=name, depth=0, flood_allowed=True, is_home=False)
+                for name in names
+            ],
+        )
 
     union = _dedupe_region_names([name for result in results for name in result.regions])
     return RadioRegionDiscoveryResponse(

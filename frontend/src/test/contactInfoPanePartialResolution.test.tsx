@@ -27,6 +27,10 @@ vi.mock('../api', () => ({
       last_seen: null,
       packets: [],
     }),
+    getNodeScopeAudit: vi.fn().mockResolvedValue({
+      known_regions: 0,
+      audit: { status: 'unknown', declared: [], observed: [], copies: 0 },
+    }),
     getTeamBeacons: vi
       .fn()
       .mockResolvedValue({ beacons: [], waypoints: [], scanned: 0, truncated: false }),

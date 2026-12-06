@@ -10,6 +10,7 @@
  *    a floating go-to-top button over the scroll area, since its table is long.
  *  - MeshFilterStatsPanel: spam, malformed, duplicate and bot statistics.
  *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
+ *  - MeshScopeAuditPanel: Scope audit, declared regions per repeater versus regions heard.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -29,6 +30,7 @@ import { MeshPowerOutagePanel } from './MeshPowerOutagePanel';
 import { MeshFilterStatsPanel } from './MeshFilterStatsPanel';
 import { MeshFuotaPanel } from './MeshFuotaPanel';
 import { MeshLoopsPanel } from './MeshLoopsPanel';
+import { MeshScopeAuditPanel } from './MeshScopeAuditPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
 
@@ -40,7 +42,8 @@ type MeshHealthTab =
   | 'power-outage'
   | 'spam-bots'
   | 'fuota'
-  | 'loops';
+  | 'loops'
+  | 'scope-audit';
 
 // Mesh Health keeps 30m as a shorter extra and adopts the shared base set. The
 // panels fetch now-relative ranges from selectedWindow.hours, so a From/To
@@ -68,7 +71,8 @@ function loadStoredTab(): MeshHealthTab {
       v === 'power-outage' ||
       v === 'spam-bots' ||
       v === 'fuota' ||
-      v === 'loops'
+      v === 'loops' ||
+      v === 'scope-audit'
     )
       return v;
     return 'adverts';
@@ -165,6 +169,7 @@ export function MeshHealthView({
     { key: 'spam-bots', label: t('mesh_health_tab_spam_bots') },
     { key: 'fuota', label: t('mesh_health_tab_fuota') },
     { key: 'loops', label: t('mesh_health_tab_loops') },
+    { key: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
   ];
 
   // Share card 4 (mesh summary): on the tabs that have a time window. The
@@ -329,6 +334,14 @@ export function MeshHealthView({
                 onLoadingChange={handleLoadingChange}
                 onOpenNode={onOpenNode}
                 channels={channels}
+              />
+            )}
+            {activeTab === 'scope-audit' && (
+              <MeshScopeAuditPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
               />
             )}
           </div>

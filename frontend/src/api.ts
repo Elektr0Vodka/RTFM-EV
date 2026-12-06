@@ -3,6 +3,7 @@ import type {
   RelayReceptionResponse,
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
+import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -1202,6 +1203,19 @@ export const api = {
       { signal }
     );
   },
+  /** Scope audit (plan 37): declared regions per repeater versus regions heard. Sends nothing. */
+  getScopeAudit: (params: { startTs?: number; endTs?: number }, signal?: AbortSignal) => {
+    const qs = new URLSearchParams();
+    if (params.startTs !== undefined) qs.set('start_ts', String(params.startTs));
+    if (params.endTs !== undefined) qs.set('end_ts', String(params.endTs));
+    return fetchJson<ScopeAuditResponse>(`/analysis/scope-audit?${qs}`, { signal });
+  },
+  /** Scope audit of one repeater (contact page); default window 48 h. */
+  getNodeScopeAudit: (publicKey: string, signal?: AbortSignal) =>
+    fetchJson<NodeScopeAuditResponse>(
+      `/analysis/scope-audit/node/${encodeURIComponent(publicKey)}`,
+      { signal }
+    ),
   getSharedLocations: (
     params: { since?: number; until?: number; latestPerSender?: boolean },
     signal?: AbortSignal
