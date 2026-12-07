@@ -438,6 +438,19 @@ describe('spam-guard (Tools > Spam Guard) route', () => {
   });
 });
 
+describe('soundscape (Tools > Soundscape) route', () => {
+  it('parses #soundscape', () => {
+    window.location.hash = '#soundscape';
+    expect(parseHashConversation()).toEqual({ type: 'soundscape', name: 'soundscape' });
+  });
+
+  it('builds #soundscape from a soundscape conversation', () => {
+    expect(getConversationHash({ type: 'soundscape', id: 'soundscape', name: 'Soundscape' })).toBe(
+      '#soundscape'
+    );
+  });
+});
+
 describe('snmp (Tools > SNMP) route', () => {
   let originalHash: string;
 

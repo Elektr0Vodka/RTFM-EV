@@ -75,6 +75,8 @@ function resolveConversationFromHash(
       return { type: 'spam-guard', id: 'spam-guard', name: 'Spam Guard' };
     case 'performance':
       return { type: 'performance', id: 'performance', name: 'Performance' };
+    case 'soundscape':
+      return { type: 'soundscape', id: 'soundscape', name: 'Soundscape' };
     case 'analyze':
       return { type: 'analyze', id: 'analyze', name: 'Analyze Packet' };
     case 'packet-history':
@@ -228,6 +230,11 @@ export function useConversationRouter({
     }
     if (hashConv?.type === 'performance') {
       setActiveConversationState({ type: 'performance', id: 'performance', name: 'Performance' });
+      hasSetDefaultConversation.current = true;
+      return;
+    }
+    if (hashConv?.type === 'soundscape') {
+      setActiveConversationState({ type: 'soundscape', id: 'soundscape', name: 'Soundscape' });
       hasSetDefaultConversation.current = true;
       return;
     }

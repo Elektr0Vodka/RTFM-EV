@@ -77,6 +77,9 @@ const WardrivePage = lazy(() =>
 const PerformanceView = lazy(() =>
   import('./PerformanceView').then((m) => ({ default: m.PerformanceView }))
 );
+const SoundscapeView = lazy(() =>
+  import('./SoundscapeView').then((m) => ({ default: m.SoundscapeView }))
+);
 const MeshDiscoveryView = lazy(() =>
   import('./MeshDiscoveryView').then((m) => ({ default: m.MeshDiscoveryView }))
 );
@@ -531,6 +534,14 @@ export function ConversationPane({
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_mesh_trends')} />}>
         <MeshTrendsView contacts={contacts} />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'soundscape') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_soundscape')} />}>
+        <SoundscapeView />
       </Suspense>
     );
   }

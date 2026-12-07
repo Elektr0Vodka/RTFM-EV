@@ -55,6 +55,7 @@ export type SidebarToolKey =
   | 'spam-guard'
   | 'wardrive'
   | 'performance'
+  | 'soundscape'
   | 'raw'
   | 'packet-history'
   | 'analyze'
@@ -81,6 +82,7 @@ export const ALL_TOOL_KEYS: SidebarToolKey[] = [
   'spam-guard',
   'wardrive',
   'performance',
+  'soundscape',
   'raw',
   'packet-history',
   'analyze',

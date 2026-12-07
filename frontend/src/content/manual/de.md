@@ -392,6 +392,18 @@ Was RTFM-EV selbst tut. **Übersicht** zeigt den Gesamtzustand (mit dem Grund, w
 
 Die Seite aktualisiert sich alle 5 Sekunden. Live, 15m und 1h kommen aus dem Speicher in 10-Sekunden-Schritten; für längere Zeiträume wird 30 Tage lang eine Zeile pro Minute gespeichert. CPU ist der Anteil eines Kerns. Speicher, Threads, offene Dateien und das Container-Limit werden unter Linux gelesen und zeigen auf anderen Systemen "–". Das Messen kostet sehr wenig, und über Funk wird nichts gesendet.
 
+### Soundscape
+
+Musik aus den Paketen, die dein Funkgerät hört. Starte sie mit der Klangtaste in der Kopfleiste (das Wellensymbol) oder auf der Seite **Soundscape** unter Tools; sie spielt weiter, während du zwischen Seiten wechselst, bis du sie stoppst. Dein Browser lässt eine Seite erst nach einem Klick Töne abspielen, darum startet sie nie von selbst.
+
+Jeder Pakettyp ist eine Stimme mit einer eigenen Schleife: Adverts, Kanalnachrichten, Direktnachrichten, Acks, Pfade und Traces, Anfragen und Antworten und alles andere. Eine Schleife spielt bei ihrem Durchlauf nur, wenn dieser Pakettyp seit dem letzten Durchlauf gehört wurde, mit mehr Tönen, wenn mehr ankam. Ein klareres Signal spielt einen höheren Ton, und ein Paket mit mehr Hops hallt länger nach. Jedes Paket klingt außerdem sofort als sehr leiser hoher Ton. Ist der Absender ein Kontakt mit bekannter Position, steht der Klang links oder rechts dort, wo dieser Kontakt ist.
+
+- **Stimmung:** neun Stile, von einer ruhigen Ambient-Fläche (Eno) über Klavier und einen Beat-Sequencer bis zu fünf Stimmungen mit Band. Jede folgt den Akkorden, der Tonart und dem Tempo eines Referenzstücks, nie seiner Melodie.
+- **Musikbett:** die gehaltenen Streicher, der Puls und die Band der Stimmung. Schalte es aus, um nur die Pakete zu hören.
+- **Lautstärke:** der Pegel der ganzen Soundscape.
+
+Die Seite zeigt ein Lichtfeld: Jeder Klang ist ein Licht in der Farbe seines Pakettyps, dazu eine Zählung pro Stimme. **Vollbild** legt das Feld für eine Wandanzeige auf den ganzen Bildschirm; die Bedienung blendet nach einigen Sekunden ohne Bewegung aus. Alles entsteht im Browser, und über Funk wird nichts gesendet.
+
 ### Spam Guard
 
 Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Lokale Konfiguration > Spamschutz** ein; die Seite erscheint dann unter Tools.

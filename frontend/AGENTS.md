@@ -51,6 +51,11 @@ frontend/src/
 │   └── utils.ts            # cn() - clsx + tailwind-merge helper
 ├── networkGraph/
 │   └── packetNetworkGraph.ts # Packet→network graph construction shared by visualizer surfaces
+├── soundscape/             # Generative music from heard packets, see "Soundscape"
+│   ├── rules.ts            # Pure: voices per payload type, moods, notes, settings, placement, beat patterns
+│   ├── engine.ts           # Web Audio graph + instruments (lazy-loaded; AudioContext factory injectable)
+│   ├── feed.ts             # New rawPacketStore stats observations -> sound events (no backlog replay)
+│   └── controller.ts       # The one soundscape of the app: state store, engine load, contact positions
 ├── popout/                 # Chat-only popup window (`?popout=chat|single`), see "Chat popup"
 │   ├── popoutMode.ts       # Mode from the URL, popup/main URLs, window.open helpers, chat-vs-tool check
 │   ├── ChatPopoutShell.tsx # Popup shell: toolbar, conversation list, ConversationPane, recent senders
@@ -168,6 +173,8 @@ frontend/src/
 │   ├── PacketWhoHeard.tsx       # Inspector section: packet hash + analyzer packet links (local), and the analyzer's observers of the packet on request (`POST /packets/who-heard`)
 │   ├── MeshTrendsView.tsx      # Tools view: Live / Historical tabs (consolidated stats)
 │   ├── PerformanceView.tsx     # Tools view "Performance" (#performance): backend self-monitoring, panels in performance/
+│   ├── SoundscapeView.tsx      # Tools view "Soundscape" (#soundscape): light field canvas + controls, see "Soundscape"
+│   ├── SoundscapeMenu.tsx      # Header sound button + menu; also exports the mood picker, volume and bed toggle the page reuses
 │   ├── KnowledgeBaseView.tsx   # Tools view "Knowledge base" (#knowledge-base): Handy Info links with `kb` set, grouped by category; add = flagged custom link, remove = unflag (handy_info overlay)
 │   ├── ManualView.tsx          # Tools view "User Guide" (#manual): renders content/manual/{en,nl,de}.md for the active locale (EN fallback) with a section TOC; TOC scrolls in-pane and never changes the hash
 │   ├── PacketFeedStatsPanel.tsx # Live tab: session packet-stat breakdowns (reads rawPacketStore)
@@ -540,6 +547,14 @@ jsdom has no layout engine, so none of this is observable from the vitest suite 
 - DMC filter sync: `HostRepeaterFilterExtras` (inside the DMC filter block) edits `filter_dryrun`, `filter_advert_hours`, `filter_age_minutes`, `filter_paths` (Block button, hex 1-4 bytes), sender / text rules (`RuleList`: pattern, seconds, share %) and the `filter_watch` list, with per-prefix / per-rule counters from `stats.filter`. A **Neighbour poll** block edits `neighbor_poll_enabled` (transmits; label says so) and `neighbor_poll_interval_hours`. `HostRepeaterStatsPane` adds `FilterDetail` (totals, saved airtime, malformed reasons, top sources, advert cache) and `NeighbourDetail` (poll summary + neighbours table); `dryrun:<reason>` stats keys render as "Dry-run: <reason label>".
 - Fanout (`SettingsFanoutSection` `CommunityTopicControls`): `publish_filter` + `filter_interval_ms` (seconds in the UI, 60-600) and `publish_own_neighbors`, all default off.
 - Community MQTT also has `CommunityPacketTypeFilter` (16 payload type checkboxes under "Publish packets", names are protocol identifiers in `PAYLOAD_TYPE_NAMES`, none ticked = all), the offline queue toggle + "Most packets kept" (`offline_queue`, `offline_queue_max`, 1-5000, defaults on / 500, constants mirror `app/fanout/mqtt_community.py`) and `listen_broker_errors` (default off). Mesh Trends' MQTT broker table shows "N waiting, M dropped" under the status when `queued` or `queue_dropped` is above 0.
+
+### Soundscape
+
+- Generative music from the packets the radio hears. `soundscape/rules.ts` maps raw-feed payload type names to seven voices (`advert`, `channel`, `direct`, `ack`, `route` = Path/Trace, `request` = Request/Response/AnonRequest, `other`), each with a loop length that never lines up with the others; a voice's light uses `typeColor` of its first type. Nine moods (chords, key, tempo of a named reference piece; never its melody). SNR sets a phrase's note (`snrShare`), hops lengthen its echo.
+- `soundscape/feed.ts` reads `getRawPacketStatsSession().observations` (payload type, SNR, `pathTokenCount`, `sourceKey` are already decoded there), so packets are not decoded twice. It takes its place at the newest observation and never replays the backlog.
+- `soundscape/controller.ts` is a module-level store (`useSoundscape`, `useSyncExternalStore`): it outlives page changes, lazy-loads `engine.ts` (the header button preloads it on hover/focus so the click can create the AudioContext), and opens the feed only while playing. Mood, volume and bed persist in localStorage `rtfm-soundscape`; whether it plays is never stored (autoplay policy). App passes contacts in with `setSoundscapeContacts`; a packet whose `sourceKey` is a contact with a position (`getEffectiveLocation`) is placed there in stereo and on the light field, others at random.
+- UI: `SoundscapeMenu` sits in `StatusBar` outside `showControls`, so the Atlas strip has it too. `SoundscapeView` (conversation type `soundscape`, hash `#soundscape`, sidebar tool key `soundscape`) draws the light field on a canvas, shows counts per voice, and goes full screen with a bar that fades after 4 s idle. Strings are `soundscape_*`; mood names are proper names and stay untranslated.
+- Tests: `soundscapeRules.test.ts`, `soundscape.test.tsx` (engine against a Proxy fake AudioContext for every mood, feed, menu and page). How it sounds cannot be tested headless.
 
 ### Performance page
 

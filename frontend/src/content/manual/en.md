@@ -392,6 +392,18 @@ What RTFM-EV itself is doing. **Overview** shows the overall state (with the rea
 
 The page refreshes every 5 seconds. Live, 15m and 1h come from memory at 10-second detail; one row per minute is stored for 30 days for the longer ranges. CPU is the share of one core. Memory, threads, open files and the container limit are read from Linux and show "–" on other systems. Measuring costs very little and nothing is sent over the radio.
 
+### Soundscape
+
+Music made from the packets your radio hears. Start it with the sound button in the header (the wave icon) or on the **Soundscape** page under Tools; it keeps playing while you move between pages, until you stop it. Your browser only lets a page make sound after a click, so it never starts by itself.
+
+Every packet type is a voice with a loop of its own: adverts, channel messages, direct messages, acks, paths and traces, requests and responses, and everything else. A loop speaks on its turn only when its packet type was heard since its last turn, with more notes when more came in. A clearer signal plays a higher note and a packet that took more hops echoes longer. Every packet is also a very soft high note at once. When the sender is a contact with a known position, the sound stands left or right where that contact is.
+
+- **Mood:** nine styles, from a quiet ambient pad (Eno) to piano, a beat sequencer and five moods with a band. Each follows the chords, key and tempo of a reference piece, never its melody.
+- **Music bed:** the held strings, pulse and band of the mood. Switch it off to hear only the packets.
+- **Volume:** the level of the whole soundscape.
+
+The page shows a light field: every sound is a light in the colour of its packet type, and a count per voice. **Full screen** puts the field on the whole screen for a wall display; its controls fade after a few seconds without a move. Everything is made in the browser and nothing is sent over the radio.
+
 ### Spam Guard
 
 Spam Guard stops channel spam at your repeater. It looks at behaviour, never at people or opinions: the same text sent under several made-up names, floods of copies, and repeaters that spam enters the mesh through. Switch it on in **Settings > Local Configuration > Spam protection**; the page then appears under Tools.

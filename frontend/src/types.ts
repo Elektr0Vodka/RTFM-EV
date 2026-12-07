@@ -1345,6 +1345,7 @@ type ConversationType =
   | 'spam-guard'
   | 'wardrive'
   | 'performance'
+  | 'soundscape'
   | 'analyze'
   | 'packet-history'
   | 'manual'

@@ -392,6 +392,18 @@ Wat RTFM-EV zelf doet. **Overzicht** toont de algemene status (met de reden als 
 
 De pagina ververst elke 5 seconden. Live, 15m en 1h komen uit het geheugen, per 10 seconden; voor langere vensters wordt 30 dagen lang één regel per minuut bewaard. CPU is het aandeel van één core. Geheugen, threads, open bestanden en de containerlimiet komen uit Linux en tonen "–" op andere systemen. Meten kost heel weinig en er wordt niets via de radio verstuurd.
 
+### Soundscape
+
+Muziek gemaakt van de pakketten die je radio hoort. Start het met de geluidsknop in de kopbalk (het golficoon) of op de pagina **Soundscape** onder Tools; het blijft spelen terwijl je tussen pagina's wisselt, tot je het stopt. Je browser laat een pagina pas geluid maken na een klik, dus het start nooit vanzelf.
+
+Elk pakkettype is een stem met een eigen lus: adverts, kanaalberichten, directe berichten, acks, paden en traces, verzoeken en antwoorden, en al het andere. Een lus speelt op zijn beurt alleen als dat pakkettype sinds de vorige beurt is gehoord, met meer noten als er meer binnenkwamen. Een helderder signaal speelt een hogere noot en een pakket met meer hops galmt langer na. Elk pakket klinkt daarnaast meteen als een heel zachte hoge noot. Is de afzender een contact met een bekende positie, dan staat het geluid links of rechts waar dat contact is.
+
+- **Sfeer:** negen stijlen, van een stille ambient laag (Eno) tot piano, een beat-sequencer en vijf sferen met een band. Elke sfeer volgt de akkoorden, toonsoort en het tempo van een referentiestuk, nooit de melodie.
+- **Muziekbed:** de aangehouden strijkers, puls en band van de sfeer. Zet het uit om alleen de pakketten te horen.
+- **Volume:** het niveau van de hele soundscape.
+
+De pagina toont een lichtveld: elk geluid is een licht in de kleur van zijn pakkettype, met een teller per stem. **Volledig scherm** zet het veld op het hele scherm voor een wandscherm; de bediening vervaagt na een paar seconden zonder beweging. Alles wordt in de browser gemaakt en er wordt niets via de radio verzonden.
+
 ### Spam Guard
 
 Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Lokale configuratie > Spambescherming**; de pagina verschijnt dan onder Tools.
