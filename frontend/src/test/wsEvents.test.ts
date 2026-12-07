@@ -89,6 +89,14 @@ describe('wsEvents', () => {
     });
   });
 
+  it('parses read_state events', () => {
+    const data = { type: 'all', key: null, last_read_at: 1700000300, has_unread: false };
+    expect(parseWsEvent(JSON.stringify({ type: 'read_state', data }))).toEqual({
+      type: 'read_state',
+      data,
+    });
+  });
+
   it('parses new_node events (single node)', () => {
     const event = parseWsEvent(
       JSON.stringify({
