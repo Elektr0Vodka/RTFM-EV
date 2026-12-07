@@ -19,4 +19,10 @@ for the line of sight elevation source).
   tiles (terrarium or Mapbox Terrain-RGB). Points without AHN data (abroad,
   water) use the worldwide terrain; the notes say how many. The browser
   fetches the data, so the chosen host sees the area you check.
+- **Very short paths show "Too short to check".** Below four elevation
+  pixels of the source in use (about 93 m with the worldwide terrain) or ten
+  radio wavelengths (about 3.4 m at 869 MHz), the window and the share image
+  give no verdict, worst point or Fresnel percentage. Short distances on the
+  chart axis and in the notes now have decimals, so the axis no longer reads
+  "0m, 1m, 1m, 2m, 2m" and the sample spacing no longer reads "0 m".
 - The error line no longer names AWS as the only source.

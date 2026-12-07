@@ -4075,6 +4075,8 @@
   "los_verdict_clear": "Vrij",
   "los_verdict_fresnel": "Fresnelzone gehinderd",
   "los_verdict_blocked": "Geblokkeerd",
+  "los_too_short": "Te kort om te controleren",
+  "los_too_short_detail": "De punten liggen {distance} uit elkaar. Deze controle heeft hier minstens {min} nodig: vier hoogtepixels van {pixel} uit {source}, en tien golflengtes van het radiosignaal.",
   "los_worst_above_line": "Slechtste punt op {distance} van A: de grond ligt {height} boven de rechte lijn.",
   "los_worst_below_line": "Slechtste punt op {distance} van A: {height} vrij, {percent} % van de eerste Fresnelzone.",
   "los_distance": "Afstand",

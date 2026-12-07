@@ -4075,6 +4075,8 @@
   "los_verdict_clear": "Frei",
   "los_verdict_fresnel": "Fresnelzone behindert",
   "los_verdict_blocked": "Blockiert",
+  "los_too_short": "Zu kurz zum Prüfen",
+  "los_too_short_detail": "Die Enden liegen {distance} auseinander. Diese Prüfung braucht hier mindestens {min}: vier Höhenpixel von {pixel} aus {source} und zehn Wellenlängen des Funksignals.",
   "los_worst_above_line": "Schlechtester Punkt bei {distance} von A: der Boden liegt {height} über der geraden Linie.",
   "los_worst_below_line": "Schlechtester Punkt bei {distance} von A: {height} frei, {percent} % der ersten Fresnelzone.",
   "los_distance": "Entfernung",

@@ -19,7 +19,6 @@ import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import { useLocale, useT } from '../i18n';
 import { useDistanceUnit } from '../contexts/DistanceUnitContext';
-import { formatDistance } from '../utils/pathUtils';
 import { formatNumber } from '../utils/localeFormat';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { DEM_ATTRIBUTION } from '../map/engine/demTiles';
@@ -35,11 +34,13 @@ import {
   FALLBACK_FREQ_MHZ,
   FRESNEL_CLEAR_FRACTION,
   analyzeProfile,
+  minCheckDistanceM,
   type LatLon,
   type LosVerdict,
   type ProfileAnalysis,
 } from './geometry';
 import { BAG3D_MAX_FEATURES } from './bag3d';
+import { formatLosDistance, shortDigits } from './format';
 import { useElevationProfile } from './useElevationProfile';
 
 export interface LosEndpoint extends LatLon {
@@ -105,6 +106,9 @@ const VERDICT_FILL: Record<LosVerdict, string> = {
   blocked: 'hsl(var(--destructive))',
 };
 
+const TOO_SHORT_CLASS = 'border-border bg-muted/40 text-foreground';
+const TOO_SHORT_FILL = 'hsl(var(--muted-foreground))';
+
 // Dash patterns of the chart lines; the legend and the share card use the same.
 const DASH = { bulge: '2 3', fresnel: '1 3', fresnel60: '5 3' } as const;
 const dashArray = (d: string) => d.split(' ').map(Number);
@@ -152,8 +156,18 @@ export function LineOfSightPanel({
     });
   }, [state, hA, hB, fMhz]);
 
+  // Below the shortest path this source and frequency can say anything about,
+  // there is no verdict, no worst point and no Fresnel percentage.
+  const minCheckM =
+    state.status === 'ready' && fMhz !== null
+      ? minCheckDistanceM(state.profile.metresPerPixel, fMhz)
+      : 0;
+  const tooShort =
+    state.status === 'ready' && analysis !== null && state.profile.distanceM < minCheckM;
+  const shownWorst = tooShort ? null : (analysis?.worst ?? null);
+
   const worstLatLon =
-    analysis?.worst && state.status === 'ready' ? state.profile.points[analysis.worst.index] : null;
+    shownWorst && state.status === 'ready' ? state.profile.points[shownWorst.index] : null;
   const worstKey = worstLatLon
     ? `${worstLatLon.lat},${worstLatLon.lon},${analysis?.verdict}`
     : 'none';
@@ -172,7 +186,7 @@ export function LineOfSightPanel({
     t('los_value_m', {
       value: formatNumber(locale, v, { maximumFractionDigits: digits, minimumFractionDigits: 0 }),
     });
-  const dist = (metres: number) => formatDistance(metres / 1000, distanceUnit);
+  const dist = (metres: number) => formatLosDistance(metres, distanceUnit, locale);
 
   const endLabel = (p: LosEndpoint) =>
     p.label
@@ -207,33 +221,46 @@ export function LineOfSightPanel({
     return [Math.floor(lo - pad), Math.ceil(hi + pad)];
   }, [chartData]);
 
-  const verdictLabel = analysis
-    ? t(
-        analysis.verdict === 'clear'
-          ? 'los_verdict_clear'
-          : analysis.verdict === 'fresnel'
-            ? 'los_verdict_fresnel'
-            : 'los_verdict_blocked'
-      )
-    : '';
-  const worstText = analysis?.worst
-    ? t(analysis.worst.clearanceM < 0 ? 'los_worst_above_line' : 'los_worst_below_line', {
-        distance: dist(analysis.worst.d),
-        height: m(Math.abs(analysis.worst.clearanceM), 1),
-        percent: formatNumber(locale, Math.round(analysis.worst.ratio * 100)),
-      })
-    : null;
+  const verdictLabel = !analysis
+    ? ''
+    : tooShort
+      ? t('los_too_short')
+      : t(
+          analysis.verdict === 'clear'
+            ? 'los_verdict_clear'
+            : analysis.verdict === 'fresnel'
+              ? 'los_verdict_fresnel'
+              : 'los_verdict_blocked'
+        );
+  const pixelM = state.status === 'ready' ? state.profile.metresPerPixel : 0;
+  const worstText =
+    tooShort && state.status === 'ready'
+      ? t('los_too_short_detail', {
+          distance: dist(state.profile.distanceM),
+          min: dist(minCheckM),
+          pixel: m(pixelM, shortDigits(pixelM)),
+          source: state.profile.source?.name ?? DEM_ATTRIBUTION,
+        })
+      : shownWorst
+        ? t(shownWorst.clearanceM < 0 ? 'los_worst_above_line' : 'los_worst_below_line', {
+            distance: dist(shownWorst.d),
+            height: m(Math.abs(shownWorst.clearanceM), 1),
+            percent: formatNumber(locale, Math.round(shownWorst.ratio * 100)),
+          })
+        : null;
   const fsplText = analysis
     ? t('los_value_db', {
         value: formatNumber(locale, analysis.fsplDb, { maximumFractionDigits: 1 }),
       })
     : '';
+  const spacingM =
+    state.status === 'ready' ? state.profile.distanceM / (state.profile.points.length - 1) : 0;
   const assumptionsText =
     state.status === 'ready'
       ? t('los_assumptions', {
           k: '4/3',
           percent: formatNumber(locale, FRESNEL_CLEAR_FRACTION * 100),
-          spacing: m(state.profile.distanceM / (state.profile.points.length - 1)),
+          spacing: m(spacingM, shortDigits(spacingM)),
         })
       : '';
   // What the heights include follows the source the profile came from.
@@ -299,7 +326,7 @@ export function LineOfSightPanel({
         verdict: {
           label: verdictLabel,
           detail: worstText,
-          color: color(VERDICT_FILL[analysis.verdict]),
+          color: color(tooShort ? TOO_SHORT_FILL : VERDICT_FILL[analysis.verdict]),
         },
         figures: [
           { value: dist(state.profile.distanceM), label: t('los_distance') },
@@ -418,7 +445,10 @@ export function LineOfSightPanel({
       {state.status === 'ready' && analysis && (
         <>
           <div
-            className={'rounded-md border px-3 py-2 ' + VERDICT_CLASS[analysis.verdict]}
+            className={
+              'rounded-md border px-3 py-2 ' +
+              (tooShort ? TOO_SHORT_CLASS : VERDICT_CLASS[analysis.verdict])
+            }
             data-testid="los-verdict"
           >
             <div className="font-semibold">{verdictLabel}</div>
@@ -538,10 +568,10 @@ export function LineOfSightPanel({
                   dot={false}
                   isAnimationActive={false}
                 />
-                {analysis.worst && (
+                {shownWorst && (
                   <ReferenceDot
-                    x={analysis.worst.d}
-                    y={analysis.points[analysis.worst.index].ground}
+                    x={shownWorst.d}
+                    y={analysis.points[shownWorst.index].ground}
                     r={5}
                     fill={VERDICT_FILL[analysis.verdict]}
                     stroke="hsl(var(--background))"

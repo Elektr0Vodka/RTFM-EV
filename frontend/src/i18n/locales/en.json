@@ -4073,6 +4073,8 @@
   "los_verdict_clear": "Clear",
   "los_verdict_fresnel": "Fresnel zone obstructed",
   "los_verdict_blocked": "Blocked",
+  "los_too_short": "Too short to check",
+  "los_too_short_detail": "The ends are {distance} apart. This check needs at least {min} here: four elevation pixels of {pixel} from {source}, and ten radio wavelengths.",
   "los_worst_above_line": "Worst point at {distance} from A: the ground is {height} above the straight line.",
   "los_worst_below_line": "Worst point at {distance} from A: {height} of clearance, {percent} % of the first Fresnel zone.",
   "los_distance": "Distance",
