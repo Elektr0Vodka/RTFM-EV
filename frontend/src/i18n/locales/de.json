@@ -32,6 +32,7 @@
   "a11y_notification_settings": "Benachrichtigungseinstellungen",
   "a11y_notifications_enabled": "Benachrichtigungen aktiviert",
   "a11y_open_menu": "Menü öffnen",
+  "a11y_close_menu": "Menü schließen",
   "a11y_path_discovery": "Pfaderkennung",
   "a11y_path_discovery_unavailable": "Pfaderkennung nicht verfügbar, bis der vollständige Kontaktschlüssel bekannt ist",
   "a11y_reveal_channel_key": "Kanalschlüssel anzeigen",

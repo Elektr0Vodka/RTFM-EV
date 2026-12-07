@@ -642,6 +642,7 @@ export function App() {
     markConversationsRead,
     markConversationUnreadFromMessage,
     refreshUnreads,
+    applyRemoteReadState,
   } = useUnreadCounts(channels, contacts, activeConversation);
   useFaviconBadge(unreadCounts, mentions, channels, appSettings?.brand_icon || undefined);
   useUnreadTitle(unreadCounts, contacts, channels, appSettings?.brand_name || undefined);
@@ -756,6 +757,7 @@ export function App() {
     recordMessageEvent,
     renameConversationState,
     removeConversationState,
+    applyRemoteReadState,
     checkMention,
     pendingDeleteFallbackRef,
     setActiveConversation,

@@ -322,6 +322,25 @@ describe('useRealtimeAppState', () => {
     expect(args.refreshUnreads).toHaveBeenCalledTimes(1);
   });
 
+  it('a read_state event is handed to the unread state without a refetch', () => {
+    const applyRemoteReadState = vi.fn();
+    const { args } = createRealtimeArgs({ applyRemoteReadState });
+    const { result } = renderHook(() => useRealtimeAppState(args));
+    const payload = {
+      type: 'contact' as const,
+      key: incomingDm.conversation_key,
+      last_read_at: 1700000400,
+      has_unread: false,
+    };
+
+    act(() => {
+      result.current.onReadState?.(payload);
+    });
+
+    expect(applyRemoteReadState).toHaveBeenCalledWith(payload);
+    expect(args.refreshUnreads).not.toHaveBeenCalled();
+  });
+
   it('resolves a prefix-only contact into a full key and updates active conversation state', () => {
     const previousPublicKey = 'abc123def456';
     const resolvedContact: Contact = {

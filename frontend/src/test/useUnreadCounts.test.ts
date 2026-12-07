@@ -950,4 +950,169 @@ describe('useUnreadCounts', () => {
       });
     });
   });
+
+  describe('applyRemoteReadState (read in another browser, upstream #368)', () => {
+    const OTHER_KEY = 'FFEEDDCCBBAA99887766554433221100';
+
+    async function renderWithUnreads(activeConversation: Conversation | null = null) {
+      const mocks = await getMockedApi();
+      mocks.getUnreads.mockResolvedValue({
+        counts: { [`channel-${CHANNEL_KEY}`]: 4, [`contact-${CONTACT_KEY}`]: 2 },
+        mentions: { [`channel-${CHANNEL_KEY}`]: true },
+        last_message_times: {},
+        first_unread_ids: { [`channel-${CHANNEL_KEY}`]: 10, [`contact-${CONTACT_KEY}`]: 20 },
+        last_read_ats: { [`channel-${CHANNEL_KEY}`]: 100, [`contact-${CONTACT_KEY}`]: 200 },
+      });
+      const hook = renderWith({
+        channels: [makeChannel(CHANNEL_KEY, 'Busy'), makeChannel(OTHER_KEY, 'Other')],
+        contacts: [makeContact(CONTACT_KEY)],
+        activeConversation,
+      });
+      await act(async () => {
+        await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalled());
+      });
+      expect(hook.result.current.firstUnreadIds[`contact-${CONTACT_KEY}`]).toBe(20);
+      mocks.getUnreads.mockClear();
+      mocks.markChannelRead.mockClear();
+      mocks.markContactRead.mockClear();
+      return { ...hook, mocks };
+    }
+
+    it('clears the badge, mention and divider boundary without a refetch or a post', async () => {
+      const { result, mocks } = await renderWithUnreads();
+
+      act(() => {
+        result.current.applyRemoteReadState({
+          type: 'channel',
+          key: CHANNEL_KEY,
+          last_read_at: 500,
+          has_unread: false,
+        });
+      });
+
+      const key = `channel-${CHANNEL_KEY}`;
+      expect(result.current.unreadCounts[key]).toBeUndefined();
+      expect(result.current.mentions[key]).toBeUndefined();
+      expect(result.current.firstUnreadIds[key]).toBeUndefined();
+      expect(result.current.unreadLastReadAts[key]).toBe(500);
+      // The other conversation keeps its badge.
+      expect(result.current.unreadCounts[`contact-${CONTACT_KEY}`]).toBe(2);
+      expect(mocks.getUnreads).not.toHaveBeenCalled();
+      expect(mocks.markChannelRead).not.toHaveBeenCalled();
+      expect(mocks.markContactRead).not.toHaveBeenCalled();
+    });
+
+    it('is idempotent when the same event arrives twice (own request echoed back)', async () => {
+      const { result } = await renderWithUnreads();
+      const event = {
+        type: 'contact' as const,
+        key: CONTACT_KEY,
+        last_read_at: 600,
+        has_unread: false,
+      };
+
+      act(() => result.current.applyRemoteReadState(event));
+      const countsAfterFirst = result.current.unreadCounts;
+      const readAtsAfterFirst = result.current.unreadLastReadAts;
+      act(() => result.current.applyRemoteReadState(event));
+
+      expect(result.current.unreadCounts).toBe(countsAfterFirst);
+      expect(result.current.unreadLastReadAts).toBe(readAtsAfterFirst);
+      expect(result.current.unreadCounts[`contact-${CONTACT_KEY}`]).toBeUndefined();
+    });
+
+    it('leaves the open conversation alone so its unread divider stays put', async () => {
+      const active: Conversation = { type: 'channel', id: CHANNEL_KEY, name: 'Busy' };
+      const { result, mocks } = await renderWithUnreads(active);
+      const key = `channel-${CHANNEL_KEY}`;
+      expect(result.current.firstUnreadIds[key]).toBe(10);
+
+      act(() => {
+        result.current.applyRemoteReadState({
+          type: 'channel',
+          key: CHANNEL_KEY,
+          last_read_at: 900,
+          has_unread: false,
+        });
+      });
+      expect(result.current.firstUnreadIds[key]).toBe(10);
+      expect(result.current.unreadLastReadAts[key]).toBe(100);
+
+      vi.useFakeTimers();
+      try {
+        act(() => {
+          result.current.applyRemoteReadState({
+            type: 'channel',
+            key: CHANNEL_KEY,
+            last_read_at: 50,
+            has_unread: true,
+          });
+        });
+        await act(async () => {
+          vi.advanceTimersByTime(1000);
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+      expect(mocks.getUnreads).not.toHaveBeenCalled();
+    });
+
+    it('fetches /unreads once for a burst of events that leave unread messages', async () => {
+      const { result, mocks } = await renderWithUnreads();
+      mocks.getUnreads.mockResolvedValue({
+        counts: { [`channel-${CHANNEL_KEY}`]: 1 },
+        mentions: {},
+        last_message_times: {},
+        first_unread_ids: { [`channel-${CHANNEL_KEY}`]: 13 },
+        last_read_ats: { [`channel-${CHANNEL_KEY}`]: 300 },
+      });
+
+      vi.useFakeTimers();
+      try {
+        act(() => {
+          for (let i = 0; i < 5; i++) {
+            result.current.applyRemoteReadState({
+              type: 'channel',
+              key: CHANNEL_KEY,
+              last_read_at: 300,
+              has_unread: true,
+            });
+          }
+        });
+        expect(mocks.getUnreads).not.toHaveBeenCalled();
+        await act(async () => {
+          vi.advanceTimersByTime(600);
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+      await act(async () => {
+        await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalled());
+      });
+      expect(result.current.unreadCounts[`channel-${CHANNEL_KEY}`]).toBe(1);
+      expect(mocks.getUnreads).toHaveBeenCalledTimes(1);
+      expect(result.current.firstUnreadIds[`channel-${CHANNEL_KEY}`]).toBe(13);
+      expect(mocks.markChannelRead).not.toHaveBeenCalled();
+    });
+
+    it('mark all read elsewhere clears every badge but the open conversation divider', async () => {
+      const active: Conversation = { type: 'contact', id: CONTACT_KEY, name: 'Alice' };
+      const { result, mocks } = await renderWithUnreads(active);
+
+      act(() => {
+        result.current.applyRemoteReadState({
+          type: 'all',
+          key: null,
+          last_read_at: 999,
+          has_unread: false,
+        });
+      });
+
+      expect(result.current.unreadCounts).toEqual({});
+      expect(result.current.mentions).toEqual({});
+      expect(result.current.firstUnreadIds).toEqual({ [`contact-${CONTACT_KEY}`]: 20 });
+      expect(result.current.unreadLastReadAts).toEqual({ [`contact-${CONTACT_KEY}`]: 200 });
+      expect(mocks.markAllRead).not.toHaveBeenCalled();
+    });
+  });
 });

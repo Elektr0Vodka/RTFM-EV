@@ -186,6 +186,18 @@ describe('useWebSocket dispatch', () => {
     expect(onNewNode).not.toHaveBeenCalled();
   });
 
+  it('routes read_state to onReadState with the payload as sent', () => {
+    const onReadState = vi.fn();
+    const onMessageDeleted = vi.fn();
+    renderHook(() => useWebSocket({ onReadState, onMessageDeleted }));
+
+    const payload = { type: 'channel', key: 'AB', last_read_at: 1700000200, has_unread: false };
+    fireMessage({ type: 'read_state', data: payload });
+
+    expect(onReadState).toHaveBeenCalledWith(payload);
+    expect(onMessageDeleted).not.toHaveBeenCalled();
+  });
+
   it('routes new_node event to onNewNode', () => {
     const onNewNode = vi.fn();
     renderHook(() => useWebSocket({ onNewNode }));
