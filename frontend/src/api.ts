@@ -128,6 +128,7 @@ import type {
   GpsConfig,
   GpsConfigUpdate,
   Message,
+  MeshDeckState,
   BookmarkEntry,
   MessageTranslation,
   DistressEvent,
@@ -1050,6 +1051,11 @@ export const api = {
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages/mentions${query ? `?${query}` : ''}`, { signal });
   },
+  /** The stored MeshDeck column set (local only). */
+  getMeshDeck: (signal?: AbortSignal) => fetchJson<MeshDeckState>('/meshdeck', { signal }),
+  /** Replace the stored MeshDeck column set, in display order (local only). */
+  saveMeshDeck: (state: MeshDeckState) =>
+    fetchJson<MeshDeckState>('/meshdeck', { method: 'PUT', body: JSON.stringify(state) }),
   /** Send an MCOimg v3 picture (bare v3 body, base64) to a channel or a DM. Transmits on air. */
   sendPicture: (params: { target: 'channel' | 'dm'; key: string; bodyB64: string }) =>
     fetchJson<Message>('/messages/picture', {

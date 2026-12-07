@@ -451,6 +451,7 @@ This table is a representative subset, not the full route list (for example the 
 | POST | `/api/channels/{key}/mark-read` | Mark channel as read |
 | GET | `/api/messages` | List with filters (`q`, `after`/`after_id` for forward pagination) |
 | GET | `/api/messages/around/{id}` | Get messages around a specific message (for jump-to-message) |
+| GET/PUT | `/api/meshdeck` | MeshDeck column set (`{columns: [...]}`, `app_settings.meshdeck_columns`); local only |
 | POST | `/api/messages/{id}/translate` | Translate: one message into a UI language through the configured Ollama server (off unless enabled), cached per message, language and model |
 | POST | `/api/messages/direct` | Send direct message |
 | POST | `/api/messages/channel` | Send channel message |

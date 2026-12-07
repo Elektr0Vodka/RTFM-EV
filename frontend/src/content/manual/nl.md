@@ -200,6 +200,20 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden**, **Markeren als ongele
 
 Als iemand je naam noemt in een kanaal dat je niet open hebt, verschijnt dat in de vermeldingsticker (zet die aan met **Vermeldingsticker Tonen** in Instellingen > Radio). Klik op een vermelding om naar het bericht te springen. Hashtagkanalen die in berichten genoemd worden, kunnen automatisch aan het kanaalregister worden toegevoegd met **Vermelde kanalen automatisch aan register toevoegen**.
 
+### MeshDeck
+
+Tools > **MeshDeck** toont kolommen naast elkaar die elk één ding volgen dat je kiest: een kanaal, een DM of room, of een woord of zin. Gebruik **Kolom toevoegen** en kies de soort. Een trefwoordkolom zoekt in elk gesprek (**De hele mesh**) of in één kanaal dat je kiest, zonder op hoofdletters te letten; net als Berichten zoeken vindt hij ook de naam van een afzender in een kanaal.
+
+- Nieuwe berichten verschijnen bovenaan elke kolom zodra ze binnenkomen. Als je in een kolom naar beneden bent gescrold, wachten ze achter een **N nieuw**-knop; klik erop om terug naar boven te gaan.
+- Elke kaart toont de afzender, het bericht met links en badges (noodmelding, handtekening), en het aantal hops, hoe vaak het gehoord is en de tijd. In een trefwoordkolom over de hele mesh noemt de kaart ook het gesprek. Klik op een kaart om het bericht in de chat te openen.
+- De filterknop van een kolom toont alleen afzenders waarvan de naam een tekst bevat, en verbergt spam, duplicaten, misvormde berichten, treffers op naampatroon, bots of kanaalberichten zonder regio. Een nieuwe kolom begint met de verbergfilters die je in de chat gebruikt.
+- Verplaats een kolom door de kop te slepen, of met **Naar links** en **Naar rechts** in het **...**-menu, waar ook **Kolom verwijderen** staat. **Kolommen sorteren** (de pijlen naast **Kolom toevoegen**) zet ze op volgorde op naam, op soort of op nieuwste bericht.
+- Hetzelfde **...**-menu bepaalt de volgorde van de kaarten: **Nieuwste eerst**, **Oudste eerst** (nieuwe berichten komen onderaan binnen), **Vaakst gehoord eerst** of **Minste hops eerst** (nieuwe berichten komen meteen op hun plek).
+- De kolommen worden op de server bewaard, dus ze zijn in elke browser en op elk apparaat hetzelfde.
+- Op een telefoon toont MeshDeck één kolom tegelijk; kies hem bovenaan in de keuzelijst.
+
+MeshDeck leest alleen: er is geen berichtvak en er wordt niets via de radio verzonden.
+
 ### Noodmeldingen
 
 RTFM-EV geeft een alarm als een ontvangen bericht een noodoproep is. Het luistert alleen: het verstuurt nooit een SOS, bevestigt er geen via de radio en stuurt er geen door.

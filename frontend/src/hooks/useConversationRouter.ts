@@ -67,6 +67,8 @@ function resolveConversationFromHash(
       return { type: 'mentions', id: 'mentions', name: 'Mentions' };
     case 'bookmarks':
       return { type: 'bookmarks', id: 'bookmarks', name: 'Bookmarks' };
+    case 'meshdeck':
+      return { type: 'meshdeck', id: 'meshdeck', name: 'MeshDeck' };
     case 'fleet':
       return { type: 'fleet', id: hashConv.name, name: 'Fleet' };
     case 'spam-guard':
@@ -260,6 +262,11 @@ export function useConversationRouter({
     }
     if (hashConv?.type === 'bookmarks') {
       setActiveConversationState({ type: 'bookmarks', id: 'bookmarks', name: 'Bookmarks' });
+      hasSetDefaultConversation.current = true;
+      return;
+    }
+    if (hashConv?.type === 'meshdeck') {
+      setActiveConversationState({ type: 'meshdeck', id: 'meshdeck', name: 'MeshDeck' });
       hasSetDefaultConversation.current = true;
       return;
     }

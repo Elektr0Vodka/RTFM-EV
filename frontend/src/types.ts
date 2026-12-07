@@ -1332,6 +1332,7 @@ type ConversationType =
   | 'search'
   | 'mentions'
   | 'bookmarks'
+  | 'meshdeck'
   | 'trace'
   | 'channel-registry'
   | 'node'
@@ -4412,6 +4413,38 @@ export interface MessageTranslation {
 }
 
 /** WS `message_bookmark`: a bookmark was added, changed or removed. */
+/** Message kinds a MeshDeck column can hide (the chat's hide filters that fit a column). */
+export type MeshDeckHide =
+  'spam' | 'duplicates' | 'malformed' | 'name_filtered' | 'bots' | 'unscoped';
+
+export interface MeshDeckFilter {
+  /** Show only senders whose name contains this (case-insensitive); empty = everyone. */
+  sender: string;
+  hide: MeshDeckHide[];
+}
+
+/**
+ * One MeshDeck column (`GET/PUT /api/meshdeck`). `channel`: `key` is a channel
+ * key. `contact`: `key` is a public key (DM or room). `keyword`: `keyword` is
+ * followed; `key` narrows it to one channel, null = every conversation.
+ */
+export interface MeshDeckColumn {
+  id: string;
+  kind: 'channel' | 'contact' | 'keyword';
+  key: string | null;
+  keyword: string | null;
+  filter: MeshDeckFilter;
+  /** Card order; the server fills in 'newest' for a column stored without one. */
+  sort: MeshDeckSort;
+}
+
+/** MeshDeck card order: by time either way, most heard first, or fewest hops first. */
+export type MeshDeckSort = 'newest' | 'oldest' | 'heard' | 'hops';
+
+export interface MeshDeckState {
+  columns: MeshDeckColumn[];
+}
+
 export interface MessageBookmarkPayload {
   message_id: number;
   type: string;

@@ -32,6 +32,7 @@ import {
   Cpu,
   Search as SearchIcon,
   AtSign,
+  Columns3,
   Bookmark,
   Settings2,
   SquarePen,
@@ -603,6 +604,7 @@ export function Sidebar({
       | 'lan-scan'
       | 'mentions'
       | 'bookmarks'
+      | 'meshdeck'
       | 'fleet'
       | 'spam-guard'
       | 'wardrive'
@@ -1686,6 +1688,20 @@ export function Sidebar({
             }),
           iconOnly,
         });
+      case 'meshdeck':
+        return renderSidebarActionRow({
+          key: 'tool-meshdeck',
+          active: isActive('meshdeck', 'meshdeck'),
+          icon: <Columns3 className="h-4 w-4" />,
+          label: t('nav_meshdeck'),
+          onClick: () =>
+            handleSelectConversation({
+              type: 'meshdeck',
+              id: 'meshdeck',
+              name: t('nav_meshdeck'),
+            }),
+          iconOnly,
+        });
       case 'channel-registry':
         return renderSidebarActionRow({
           key: 'tool-channel-registry',
@@ -2177,6 +2193,7 @@ export function Sidebar({
     search: t('nav_message_search'),
     mentions: t('nav_mentions'),
     bookmarks: t('nav_bookmarks'),
+    meshdeck: t('nav_meshdeck'),
     'channel-registry': 'Channel Registry',
     cracker: t('nav_show_channel_finder'),
     'knowledge-base': t('nav_knowledge_base'),

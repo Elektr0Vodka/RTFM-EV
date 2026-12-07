@@ -19,6 +19,7 @@ import {
 } from '../stores/rawPacketStore';
 import { emitStatusDotPulse } from '../utils/statusDotPulse';
 import { emitBuddyEvent } from '../buddy/buddyEvents';
+import { emitLiveMessageEvent } from '../utils/messageEvents';
 import { conversationMessageCache } from './useConversationMessages';
 import { isMessageHiddenByHopWidth } from '../utils/pathUtils';
 import { isBotMessage, loadBotLists } from '../utils/botLists';
@@ -270,6 +271,8 @@ export function useRealtimeAppState({
         if (isMessageBlocked(msg, blockedKeysRef.current, blockedNamesRef.current)) {
           return;
         }
+        // MeshDeck columns follow every conversation, not only the open one.
+        emitLiveMessageEvent({ kind: 'message', message: msg });
 
         const isMutedChannel =
           msg.type === 'CHAN' &&
@@ -424,6 +427,7 @@ export function useRealtimeAppState({
         packetId?: number | null
       ) => {
         receiveMessageAck(messageId, ackCount, paths, packetId);
+        emitLiveMessageEvent({ kind: 'acked', messageId, ackCount, paths });
       },
       onMessageFailed: (messageId: number, failedAt: number) => {
         const cached = conversationMessageCache.find(messageId);
@@ -440,6 +444,7 @@ export function useRealtimeAppState({
       },
       onMessageSpam: (messageIds: number[], spam: boolean, ...rest: [duplicate?: boolean]) => {
         receiveMessageSpam?.(messageIds, spam, ...rest);
+        emitLiveMessageEvent({ kind: 'spam', messageIds, spam, duplicate: rest[0] });
         // With "Hide spam" on, earlier copies that were counted as unread
         // just left (or rejoined) the count: take the server's totals.
         if (hideSpamRef?.current) void refreshUnreads();
@@ -452,6 +457,7 @@ export function useRealtimeAppState({
       },
       onMessageDeleted: (messageId: number) => {
         removeMessage?.(messageId);
+        emitLiveMessageEvent({ kind: 'deleted', messageId });
         // Deleting an unread message changes its conversation's count (and
         // possibly the first-unread boundary); re-fetch the server-computed
         // totals rather than reproduce that logic here.
