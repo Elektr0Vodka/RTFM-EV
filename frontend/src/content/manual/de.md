@@ -91,7 +91,7 @@ Zwei kürzere Touren zeigen, was die Firmware deines Funkgeräts mitbringt. Ihre
 
 Von links nach rechts zeigt die obere Leiste den App-Namen, den Verbindungsstatus als Punkt, ein Abzeichen **Wiederholt**, solange der Host-Repeater scharf ist, und den Akku des Funkgeräts, wenn du ihn in **Einstellungen > Lokale Konfiguration** einschaltest. Auf breiten Bildschirmen siehst du außerdem ein kleines Diagramm der aktuellen Paketrate, den Verbindungsstatus als Text sowie den Funkgerätenamen mit dem kurzen öffentlichen Schlüssel (klicke auf den Schlüssel, um den vollständigen Schlüssel zu kopieren). Ist das Funkgerät getrennt oder pausiert, erscheint eine Schaltfläche **Erneut verbinden** oder **Verbinden**. Danach folgen die Schaltfläche **Chatfenster** (öffnet das reine Chatfenster, siehe unten), die Schaltfläche **Einstellungen** (ein Punkt darauf bedeutet, dass eine neuere Version verfügbar ist), das Sprachmenü und die Design-Schaltfläche. Die Design-Schaltfläche öffnet ein Fenster mit einklappbaren Abschnitten für das Farbthema, die CRT-Bildschirmeffekte, **Barrierefreiheit** (Farbenblind-Modus und Leseschrift) und den Desktop-Assistenten; die Abschnitte, die du aufklappst, bleiben beim nächsten Mal offen.
 
-Auf schmalen Bildschirmen öffnet eine Menü-Schaltfläche ganz links die Seitenleiste.
+Auf schmalen Bildschirmen öffnet eine Menü-Schaltfläche ganz links die Seitenleiste. In einer Unterhaltung öffnet die Schaltfläche **Chat wechseln** (zwei Pfeile, links vom Namen) eine kurze Liste deiner Favoriten und letzten Unterhaltungen; ein Punkt darauf bedeutet, dass eine andere Unterhaltung ungelesene Nachrichten hat. Tippe eine an, um sie zu öffnen, oder **Alle Chats** für die vollständige Seitenleiste.
 
 ### Seitenleiste
 
@@ -104,7 +104,9 @@ Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenf
 - **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver.
 - Die **Kontaktgruppen**, die du selbst anlegst.
 
-Jeder Abschnitt lässt sich ein- und ausklappen. Sortierschaltflächen in den Überschriften wechseln zwischen letzter Aktivität und alphabetischer Reihenfolge. Zahlen ungelesener Nachrichten und Erwähnungen stehen an den Zeilen, und **Alle als gelesen markieren** setzt alle zurück. Das Suchfeld filtert Kanäle und Kontakte nach Namen. Die Seitenleiste lässt sich zu einer schmalen Symbolleiste einklappen.
+Jeder Abschnitt lässt sich ein- und ausklappen. Sortierschaltflächen in den Überschriften wechseln zwischen letzter Aktivität und alphabetischer Reihenfolge. Zahlen ungelesener Nachrichten und Erwähnungen stehen an den Zeilen, und **Alle als gelesen markieren** setzt alle zurück. Das Suchfeld filtert Kanäle und Kontakte nach Namen.
+
+Die Schaltfläche oben links in der Seitenleiste (oder die Taste `[`, wenn du nicht in einem Feld tippst) klappt sie zu einer schmalen Leiste ein und wieder aus. Die schmale Leiste behält die Werkzeugsymbole und darunter deine Favoriten und dann deine letzten Unterhaltungen als kleine Avatare mit der Zahl ungelesener Nachrichten (rot bei einer Direktnachricht oder Erwähnung). Zeige auf einen Avatar oder gehe mit Tab dorthin, um den Namen zu sehen; ein Klick öffnet die Unterhaltung. Die Leiste folgt deinen Seitenleisten-Einstellungen: ausgeblendete Abschnitte und Favoritengruppen bleiben ausgeblendet, und blockierte Kontakte und stummgeschaltete Kanäle fehlen in der Liste der letzten Unterhaltungen. Bei Tablet-Breite (768 bis 1099 Pixel) beginnt die Seitenleiste als schmale Leiste; sobald du sie selbst ein- oder ausklappst, bleibt diese Wahl auf jeder Breite bestehen, bis **Auf Standard zurücksetzen**.
 
 **Kanal/Kontakt hinzufügen** oben öffnet das Fenster Neue Unterhaltung.
 
@@ -119,7 +121,7 @@ Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen
 
 ### Befehlspalette
 
-Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen.
+Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen. Drücke `[`, um die Seitenleiste ein- oder auszuklappen (auf deutschen Tastaturen AltGr+8).
 
 ### Erklärungen auf Touchscreens
 

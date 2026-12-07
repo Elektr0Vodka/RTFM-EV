@@ -256,10 +256,20 @@ export function clearLegacyLocalOrders(): void {
 }
 
 export function loadRailCollapsed(): boolean {
+  return loadRailPreference() === true;
+}
+/**
+ * The user's explicit rail choice: true (rail), false (expanded) or null when
+ * they never chose, in which case the width decides (tablets start as rail).
+ */
+export function loadRailPreference(): boolean | null {
   try {
-    return localStorage.getItem(RAIL_KEY) === 'true';
+    const raw = localStorage.getItem(RAIL_KEY);
+    if (raw === 'true') return true;
+    if (raw === 'false') return false;
+    return null;
   } catch {
-    return false;
+    return null;
   }
 }
 export function saveRailCollapsed(collapsed: boolean): void {

@@ -8078,5 +8078,15 @@
   "mesh_ptypes_unknown": "Unknown",
   "mesh_ptypes_none_shown": "Every series is switched off. Click one in the legend to show it.",
   "mesh_ptypes_show_all": "Show all",
-  "mesh_ptypes_tooltip_total": "Total {count}"
+  "mesh_ptypes_tooltip_total": "Total {count}",
+  "nav_collapse_sidebar_shortcut": "Collapse sidebar ([)",
+  "nav_expand_sidebar_shortcut": "Expand sidebar ([)",
+  "nav_rail_chats": "Chats",
+  "nav_rail_recent": "Recent",
+  "nav_quick_item_unread": "{name}, {unread}",
+  "nav_quick_item_mention": "{name}, {unread}, mentions you",
+  "nav_switch_chat": "Switch chat",
+  "nav_switch_chat_description": "Favorites and recent conversations",
+  "nav_all_chats": "All chats",
+  "nav_quick_empty": "No recent conversations yet"
 }

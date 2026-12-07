@@ -8,6 +8,12 @@ export const COMPACT_MAP_QUERY = '(max-width: 1024px), (pointer: coarse)';
 // A touch screen narrower than Tailwind's `sm`: in practice a phone in portrait.
 // Landscape phones are wider and keep the desktop arrangement.
 export const NARROW_TOUCH_QUERY = '(hover: none) and (max-width: 639px)';
+// Below Tailwind's `md` the sidebar is the slide-in drawer, not a fixed column.
+export const SIDEBAR_DRAWER_QUERY = '(max-width: 767.98px)';
+// Up to here the fixed sidebar starts as the icon rail unless the user chose
+// otherwise: portrait and landscape tablets (768-1099 px). 1100 px is the width
+// where the conversation header already gets its third column (ChatHeader).
+export const SIDEBAR_AUTO_RAIL_QUERY = '(max-width: 1099.98px)';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => {
@@ -46,4 +52,9 @@ export function useIsNarrowTouch(): boolean {
 
 export function useIsCompactMap(): boolean {
   return useMediaQuery(COMPACT_MAP_QUERY);
+}
+
+/** The fixed sidebar defaults to the icon rail at this width (tablets). */
+export function useIsSidebarAutoRail(): boolean {
+  return useMediaQuery(SIDEBAR_AUTO_RAIL_QUERY);
 }

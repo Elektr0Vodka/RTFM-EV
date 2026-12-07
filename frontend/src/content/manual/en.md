@@ -91,7 +91,7 @@ Two shorter tours show what your radio's firmware adds. Their buttons appear in 
 
 From left to right the top bar shows the app name, the connection status dot, a **Repeating** badge while the host repeater is armed, and the radio battery when you enable it in **Settings > Local Configuration**. On wide screens it also shows a live packet rate graph, the connection status text, and the radio name with its short public key (click the key to copy the full key). When the radio is disconnected or paused, a **Reconnect** or **Connect** button appears. Then come the **Chat window** button (opens the chat-only window, see below), the **Settings** button (a dot on it means a newer build is available), the language menu and the theme button. The theme button opens a dialog with collapsible sections for the color theme, CRT screen effects, **Accessibility** (colourblind mode and reading font) and the desktop buddy; the sections you open stay open the next time.
 
-On narrow screens a menu button at the far left opens the sidebar.
+On narrow screens a menu button at the far left opens the sidebar. In a conversation the **Switch chat** button (two arrows, left of the name) opens a short list of your favorites and recent conversations; a dot on it means another conversation has unread messages. Tap one to open it, or **All chats** for the full sidebar.
 
 ### Sidebar
 
@@ -104,7 +104,9 @@ The sidebar is the main navigation. Its sections, in default order:
 - **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers.
 - Any **Contact Groups** you create.
 
-Each section collapses and expands. Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. The search box filters channels and contacts by name. The sidebar can collapse to a narrow icon rail.
+Each section collapses and expands. Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. The search box filters channels and contacts by name.
+
+The button at the top left of the sidebar (or the `[` key, when you are not typing in a field) collapses it to a narrow rail and back. The rail keeps the tool icons and, below them, your favorites and then your most recent conversations as small avatars with their unread counts (red for a direct message or a mention). Point at an avatar, or move to it with Tab, to see the name; click it to open the conversation. The rail follows your sidebar settings: hidden sections and favorite groups stay hidden, and blocked contacts and muted channels are left out of the recent list. On tablet widths (768 to 1099 pixels) the sidebar starts as the rail; once you expand or collapse it yourself, that choice is kept on every width until **Reset to defaults**.
 
 **Add Channel/Contact** at the top opens the New Conversation dialog.
 
@@ -119,7 +121,7 @@ The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
 ### Command palette
 
-Press Ctrl+K (Cmd+K on macOS) to open the command palette and jump to conversations, settings and tools by typing.
+Press Ctrl+K (Cmd+K on macOS) to open the command palette and jump to conversations, settings and tools by typing. Press `[` to collapse or expand the sidebar.
 
 ### Explanations on touch screens
 

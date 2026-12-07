@@ -91,7 +91,7 @@ Twee kortere rondleidingen laten zien wat de firmware van je radio toevoegt. Hun
 
 Van links naar rechts toont de bovenbalk de appnaam, het statuslampje van de verbinding, een badge **Herhaalt** zolang de host-repeater gewapend is, en de batterij van de radio als je die inschakelt in **Instellingen > Lokale configuratie**. Op brede schermen zie je ook een grafiekje met het live pakkettempo, de verbindingsstatus in tekst, en de radionaam met de korte publieke sleutel (klik op de sleutel om de volledige sleutel te kopiëren). Als de radio niet verbonden of gepauzeerd is, verschijnt een knop **Opnieuw verbinden** of **Verbinden**. Daarna volgen de knop **Chatvenster** (opent het venster met alleen chat, zie hieronder), de knop **Instellingen** (een stip erop betekent dat er een nieuwere versie is), het taalmenu en de themaknop. De themaknop opent een venster met inklapbare onderdelen voor het kleurthema, de CRT-schermeffecten, **Toegankelijkheid** (kleurenblindmodus en leeslettertype) en het bureaubladmaatje; de onderdelen die je openklapt blijven de volgende keer open.
 
-Op smalle schermen opent een menuknop helemaal links de zijbalk.
+Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek opent de knop **Wissel van chat** (twee pijlen, links van de naam) een korte lijst met je favorieten en recente gesprekken; een stip erop betekent dat een ander gesprek ongelezen berichten heeft. Tik er een aan om het te openen, of **Alle chats** voor de volledige zijbalk.
 
 ### Zijbalk
 
@@ -104,7 +104,9 @@ De zijbalk is de hoofdnavigatie. De secties, in de standaardvolgorde:
 - **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers.
 - De **Contactgroepen** die je zelf aanmaakt.
 
-Elke sectie kun je in- en uitklappen. Sorteerknoppen in de koppen wisselen tussen recente activiteit en alfabetische volgorde. Aantallen ongelezen berichten en vermeldingen staan bij de rijen, en **Alles als gelezen markeren** wist ze allemaal. Het zoekvak filtert kanalen en contacten op naam. De zijbalk kan inklappen tot een smalle balk met pictogrammen.
+Elke sectie kun je in- en uitklappen. Sorteerknoppen in de koppen wisselen tussen recente activiteit en alfabetische volgorde. Aantallen ongelezen berichten en vermeldingen staan bij de rijen, en **Alles als gelezen markeren** wist ze allemaal. Het zoekvak filtert kanalen en contacten op naam.
+
+De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt) klapt hem in tot een smalle balk en weer uit. De smalle balk houdt de pictogrammen van de hulpmiddelen en daaronder je favorieten en dan je meest recente gesprekken, als kleine avatars met hun aantal ongelezen berichten (rood bij een direct bericht of een vermelding). Wijs een avatar aan, of ga er met Tab naartoe, om de naam te zien; klik erop om het gesprek te openen. De balk volgt je zijbalkinstellingen: verborgen secties en favorietengroepen blijven verborgen, en geblokkeerde contacten en gedempte kanalen staan niet in de lijst met recente gesprekken. Op tabletbreedte (768 tot 1099 pixels) begint de zijbalk als smalle balk; zodra je hem zelf in- of uitklapt, blijft die keuze op elke breedte staan tot **Standaardwaarden herstellen**.
 
 **Kanaal/Contact toevoegen** bovenaan opent het venster Nieuw gesprek.
 
@@ -119,7 +121,7 @@ Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
 ### Opdrachtenpalet
 
-Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen.
+Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen. Druk op `[` om de zijbalk in of uit te klappen.
 
 ### Uitleg op aanraakschermen
 

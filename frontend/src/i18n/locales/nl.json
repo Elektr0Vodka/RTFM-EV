@@ -8080,5 +8080,15 @@
   "mesh_ptypes_unknown": "Onbekend",
   "mesh_ptypes_none_shown": "Alle reeksen staan uit. Klik er een aan in de legenda om die te tonen.",
   "mesh_ptypes_show_all": "Alles tonen",
-  "mesh_ptypes_tooltip_total": "Totaal {count}"
+  "mesh_ptypes_tooltip_total": "Totaal {count}",
+  "nav_collapse_sidebar_shortcut": "Zijbalk inklappen ([)",
+  "nav_expand_sidebar_shortcut": "Zijbalk uitklappen ([)",
+  "nav_rail_chats": "Chats",
+  "nav_rail_recent": "Recent",
+  "nav_quick_item_unread": "{name}, {unread}",
+  "nav_quick_item_mention": "{name}, {unread}, noemt jou",
+  "nav_switch_chat": "Wissel van chat",
+  "nav_switch_chat_description": "Favorieten en recente gesprekken",
+  "nav_all_chats": "Alle chats",
+  "nav_quick_empty": "Nog geen recente gesprekken"
 }
