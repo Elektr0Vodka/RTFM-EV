@@ -20,6 +20,7 @@ import { useT } from '../i18n';
 import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import { HeaderLanguageMenu } from './HeaderLanguageMenu';
 import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
+import { SoundscapeMenu } from './SoundscapeMenu';
 import { LivePacketSparkline } from './LivePacketSparkline';
 import { useUpdateStatus } from '../hooks/useUpdateStatus';
 import { useHostRepeaterArmed } from '../hooks/useHostRepeaterArmed';
@@ -365,6 +366,8 @@ export function StatusBar({
       )}
       {/* Multi-radio mode only; outside showControls so the Atlas strip has it too. */}
       <HeaderRadioMenu />
+      {/* Outside showControls too, so the Atlas strip has the soundscape as well. */}
+      <SoundscapeMenu />
       {showControls && (
         <>
           {onOpenChatWindow && (

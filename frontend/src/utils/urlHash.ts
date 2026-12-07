@@ -27,6 +27,7 @@ interface ParsedHashConversation {
     | 'spam-guard'
     | 'wardrive'
     | 'performance'
+    | 'soundscape'
     | 'analyze'
     | 'packet-history'
     | 'manual'
@@ -111,6 +112,10 @@ export function parseHashConversation(): ParsedHashConversation | null {
 
   if (hash === 'performance') {
     return { type: 'performance', name: 'performance' };
+  }
+
+  if (hash === 'soundscape') {
+    return { type: 'soundscape', name: 'soundscape' };
   }
 
   if (hash === 'lan-scan') {
@@ -380,6 +385,7 @@ export function getConversationHash(conv: Conversation | null): string {
   if (conv.type === 'mesh-discovery') return '#mesh-discovery';
   if (conv.type === 'spam-guard') return '#spam-guard';
   if (conv.type === 'performance') return '#performance';
+  if (conv.type === 'soundscape') return '#soundscape';
   if (conv.type === 'lan-scan') return '#lan-scan';
   if (conv.type === 'wardrive') {
     if (conv.id === 'reports') return '#wardrive/reports';

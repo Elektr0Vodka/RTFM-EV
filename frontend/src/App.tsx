@@ -70,6 +70,7 @@ import { resolveDateTimeFormat, setActiveDateTimeFormat } from './utils/dateTime
 import { DEFAULT_BATTERY_CHEMISTRY, setActiveBatteryChemistry } from './utils/batteryDisplay';
 import { loadBotLists, subscribeBotLists } from './utils/botLists';
 import { loadTempRadio, setCurrentRadioStamp, setTempRadioSupported } from './utils/tempRadio';
+import { setSoundscapeContacts } from './soundscape/controller';
 
 interface ChannelUnreadMarker {
   channelId: string;
@@ -522,6 +523,8 @@ export function App() {
   // dashboards, ...) opens in the main app instead of rendering here.
   const contactsRef = useRef(contacts);
   contactsRef.current = contacts;
+  // The soundscape places a packet where its sender is, when the sender's position is known.
+  useEffect(() => setSoundscapeContacts(contacts), [contacts]);
   const redirectToMainApp = useCallback(
     (conv: Conversation) => {
       if (popoutMode === null || isPopoutView(conv, contactsRef.current)) return false;

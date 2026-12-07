@@ -30,6 +30,7 @@ import {
   ScanSearch,
   ShieldCheck,
   Cpu,
+  AudioLines,
   Search as SearchIcon,
   AtSign,
   Columns3,
@@ -635,6 +636,7 @@ export function Sidebar({
       | 'spam-guard'
       | 'wardrive'
       | 'performance'
+      | 'soundscape'
       | 'analyze'
       | 'packet-history'
       | 'manual'
@@ -1596,6 +1598,20 @@ export function Sidebar({
             }),
           iconOnly,
         });
+      case 'soundscape':
+        return renderSidebarActionRow({
+          key: 'tool-soundscape',
+          active: isActive('soundscape', 'soundscape'),
+          icon: <AudioLines className="h-4 w-4" />,
+          label: t('nav_soundscape'),
+          onClick: () =>
+            handleSelectConversation({
+              type: 'soundscape',
+              id: 'soundscape',
+              name: t('nav_soundscape'),
+            }),
+          iconOnly,
+        });
       case 'raw':
         return renderSidebarActionRow({
           key: 'tool-raw',
@@ -2264,6 +2280,7 @@ export function Sidebar({
     'spam-guard': t('nav_spam_guard'),
     wardrive: t('nav_wardrive'),
     performance: t('nav_performance'),
+    soundscape: t('nav_soundscape'),
     raw: t('nav_packet_feed'),
     'packet-history': t('nav_packet_history'),
     analyze: t('nav_analyze_packet'),
