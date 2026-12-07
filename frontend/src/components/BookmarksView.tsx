@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { BookmarkMinus, Download, NotebookPen, RefreshCw } from 'lucide-react';
 
 import { api, isAbortError } from '../api';
@@ -46,7 +46,9 @@ export function BookmarksView({
   const [noteDraft, setNoteDraft] = useState('');
   const abortRef = useRef<AbortController | null>(null);
   const entriesRef = useRef<BookmarkEntry[]>([]);
-  useEffect(() => {
+  // Layout effect: the ref must match the rows on screen before a bookmark
+  // event can arrive, or a note change reloads the list instead of updating.
+  useLayoutEffect(() => {
     entriesRef.current = entries;
   }, [entries]);
 
