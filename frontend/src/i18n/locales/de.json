@@ -7999,5 +7999,15 @@
   "mesh_ptypes_unknown": "Unbekannt",
   "mesh_ptypes_none_shown": "Alle Reihen sind ausgeblendet. Klicke eine in der Legende an, um sie anzuzeigen.",
   "mesh_ptypes_show_all": "Alle anzeigen",
-  "mesh_ptypes_tooltip_total": "Gesamt {count}"
+  "mesh_ptypes_tooltip_total": "Gesamt {count}",
+  "nav_collapse_sidebar_shortcut": "Seitenleiste einklappen ([)",
+  "nav_expand_sidebar_shortcut": "Seitenleiste ausklappen ([)",
+  "nav_rail_chats": "Chats",
+  "nav_rail_recent": "Zuletzt",
+  "nav_quick_item_unread": "{name}, {unread}",
+  "nav_quick_item_mention": "{name}, {unread}, erwähnt dich",
+  "nav_switch_chat": "Chat wechseln",
+  "nav_switch_chat_description": "Favoriten und letzte Unterhaltungen",
+  "nav_all_chats": "Alle Chats",
+  "nav_quick_empty": "Noch keine letzten Unterhaltungen"
 }

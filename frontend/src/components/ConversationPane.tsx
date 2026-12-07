@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type Ref } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode, type Ref } from 'react';
 
 import { ChatHeader } from './ChatHeader';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
@@ -111,6 +111,8 @@ const ContactInfoView = lazy(() =>
 interface ConversationPaneProps {
   activeConversation: Conversation | null;
   sidebarOpen?: boolean;
+  /** Rendered at the start of the chat header (the phone "Switch chat" button). */
+  chatHeaderLeading?: ReactNode;
   contacts: Contact[];
   channels: Channel[];
   config: RadioConfig | null;
@@ -289,6 +291,7 @@ function ContactResolutionBanner({ variant }: { variant: 'unknown-full-key' | 'p
 export function ConversationPane({
   activeConversation,
   sidebarOpen,
+  chatHeaderLeading,
   contacts,
   channels,
   config,
@@ -892,6 +895,7 @@ export function ConversationPane({
     <>
       <ChatHeader
         conversation={activeConversation}
+        leading={chatHeaderLeading}
         radioConnected={health?.radio_connected ?? false}
         contacts={contacts}
         channels={channels}

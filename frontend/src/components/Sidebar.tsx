@@ -96,7 +96,7 @@ import {
   resolveFavoritesOrder,
   resolveFavoriteSortOrders,
   resolveHidden,
-  loadRailCollapsed,
+  loadRailPreference,
   saveRailCollapsed,
   resetSidebarLayout,
   ALL_TOOL_KEYS,
@@ -118,6 +118,10 @@ import {
 } from '../utils/sidebarLayout';
 import type { FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
 import { DragList } from './sidebar/DragList';
+import { RailConversations } from './sidebar/RailConversations';
+import { buildQuickConversations } from '../utils/quickConversations';
+import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarShortcut';
+import { SIDEBAR_DRAWER_QUERY, useIsSidebarAutoRail } from '../map/controls/breakpoints';
 import { useT, type TFn } from '../i18n';
 import { useSeenItems } from '../hooks/useSeenItems';
 import { ContactAvatar } from './ContactAvatar';
@@ -203,6 +207,10 @@ type CollapseState = {
 };
 
 const SIDEBAR_COLLAPSE_STATE_KEY = 'remoteterm-sidebar-collapse-state';
+
+// Rail chats: at most this many favourites and recent conversations.
+const RAIL_MAX_FAVORITES = 12;
+const RAIL_MAX_RECENT = 8;
 
 // Scroll distance (px) past the top before the back-to-top button appears.
 const BACK_TO_TOP_THRESHOLD = 300;
@@ -415,7 +423,11 @@ export function Sidebar({
     resolveFavoriteSortOrders(sidebarFavoriteSortOrders)
   );
   const [hidden, setHidden] = useState<SidebarHidden>(() => resolveHidden(sidebarHidden));
-  const [railCollapsed, setRailCollapsed] = useState<boolean>(loadRailCollapsed);
+  // Rail: the user's explicit choice (persisted) wins; without one, tablet
+  // widths start as the rail and wider screens expanded.
+  const [railPreference, setRailPreference] = useState<boolean | null>(loadRailPreference);
+  const autoRail = useIsSidebarAutoRail();
+  const railCollapsed = railPreference ?? autoRail;
   // Per-group collapse state (client-local, like every other section).
   const [groupCollapsed, setGroupCollapsed] = useState<Record<string, boolean>>(loadGroupCollapsed);
   // Inline rename/create UI state for the Customize panel's "Contact groups" list.
@@ -471,13 +483,26 @@ export function Sidebar({
     listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const toggleRail = () => {
-    setRailCollapsed((prev) => {
-      const next = !prev;
-      saveRailCollapsed(next);
-      return next;
-    });
-  };
+  const toggleRail = useCallback(() => {
+    const next = !railCollapsed;
+    setRailPreference(next);
+    saveRailCollapsed(next);
+  }, [railCollapsed]);
+
+  // `[` toggles the rail (see sidebarShortcut). Only the fixed sidebar listens:
+  // the phone drawer instance is forceExpanded, and the fixed one is hidden
+  // below the drawer breakpoint.
+  useEffect(() => {
+    if (forceExpanded) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!isSidebarToggleShortcut(event)) return;
+      if (window.matchMedia?.(SIDEBAR_DRAWER_QUERY).matches) return;
+      event.preventDefault();
+      toggleRail();
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [forceExpanded, toggleRail]);
 
   const handleReorderSections = (next: SidebarSectionKey[]) => {
     setSectionOrder(next);
@@ -556,7 +581,8 @@ export function Sidebar({
       sidebar_favorite_sort_orders: clearedSortOrders,
       sidebar_hidden: clearedHidden,
     });
-    setRailCollapsed(false);
+    // Back to no explicit choice: the width decides again.
+    setRailPreference(null);
   };
 
   // Track which sidebar items have been seen so newly discovered ones can be
@@ -1768,6 +1794,60 @@ export function Sidebar({
   const toolRows = !query ? visibleToolOrder.map((k) => buildToolRow(k, false)) : [];
   const toolIconRows = visibleToolOrder.map((k) => buildToolRow(k, true));
 
+  // Rail chats: favourites, then recent conversations, capped so the rail
+  // never holds more than a short list (it also scrolls on its own).
+  const railLists = useMemo(
+    () =>
+      isRail
+        ? buildQuickConversations({
+            contacts,
+            channels,
+            lastMessageTimes,
+            unreadCounts,
+            mentions,
+            blockedKeys,
+            blockedNames,
+            sidebarHidden: hidden,
+            sidebarFavoritesOrder: favoritesOrder,
+            sidebarFavoriteSortOrders: favoriteSortOrders,
+            maxFavorites: RAIL_MAX_FAVORITES,
+            maxRecent: RAIL_MAX_RECENT,
+          })
+        : null,
+    [
+      isRail,
+      contacts,
+      channels,
+      lastMessageTimes,
+      unreadCounts,
+      mentions,
+      blockedKeys,
+      blockedNames,
+      hidden,
+      favoritesOrder,
+      favoriteSortOrders,
+    ]
+  );
+
+  // Collapse/expand control, at the top of the sidebar in both states.
+  const railToggle = !forceExpanded ? (
+    <button
+      type="button"
+      className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={toggleRail}
+      aria-label={isRail ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
+      aria-keyshortcuts={SIDEBAR_TOGGLE_KEY}
+      title={isRail ? t('nav_expand_sidebar_shortcut') : t('nav_collapse_sidebar_shortcut')}
+      data-testid="sidebar-rail-toggle"
+    >
+      {isRail ? (
+        <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+      )}
+    </button>
+  ) : null;
+
   const renderSectionHeader = (
     title: string,
     collapsed: boolean,
@@ -2200,11 +2280,25 @@ export function Sidebar({
     >
       {shellHead?.(isRail)}
       {isRail ? (
-        <div
-          className="flex-1 min-h-0 overflow-y-auto flex flex-col items-stretch py-2"
-          data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
-        >
-          {toolIconRows}
+        <div className="flex-1 min-h-0 flex flex-col">
+          <div className="shrink-0 border-b border-border py-2 flex justify-center">
+            {railToggle}
+          </div>
+          {/* Tools and chats share the height: each scrolls on its own and
+              neither shrinks below a few rows. */}
+          <div
+            className="flex-[0_1_auto] min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1"
+            data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
+          >
+            {toolIconRows}
+          </div>
+          {railLists && (
+            <RailConversations
+              lists={railLists}
+              activeConversation={activeConversation}
+              onSelect={handleSelectConversation}
+            />
+          )}
         </div>
       ) : (
         <>
@@ -2213,16 +2307,17 @@ export function Sidebar({
             className="px-3 py-2 border-b border-border flex items-center gap-2"
             data-buddy-anchor={BUDDY_ANCHORS.sidebarHead}
           >
+            {railToggle}
             <Button
               variant="outline"
               size="sm"
               onClick={onNewMessage}
               title={t('a11y_add_channel_or_contact')}
               aria-label={t('a11y_add_channel_or_contact')}
-              className="h-8 flex-1 justify-start gap-2 border-primary/20 bg-primary/5 px-3 text-[0.8125rem] text-primary hover:bg-primary/10 hover:text-primary"
+              className="h-8 min-w-0 flex-1 justify-start gap-2 border-primary/20 bg-primary/5 px-3 text-[0.8125rem] text-primary hover:bg-primary/10 hover:text-primary"
             >
-              <SquarePen className="h-4 w-4" />
-              <span>{t('nav_add_channel_contact')}</span>
+              <SquarePen className="h-4 w-4 shrink-0" />
+              <span className="truncate">{t('nav_add_channel_contact')}</span>
             </Button>
             <button
               type="button"
@@ -2465,23 +2560,6 @@ export function Sidebar({
       )}
 
       {shellFoot?.(isRail)}
-      {!forceExpanded && (
-        <div className="border-t border-border p-1 flex justify-center">
-          <button
-            type="button"
-            className="p-1.5 rounded text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={toggleRail}
-            aria-label={isRail ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
-            title={isRail ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
-          >
-            {isRail ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-      )}
     </nav>
   );
 }
