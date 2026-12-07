@@ -1,0 +1,58 @@
+import type { SpamGuardController } from '../../hooks/useSpamGuard';
+import type { SpamGuardState } from '../../types';
+import { TAB_TUNABLES } from './spamGuardTunables';
+import { SpamHeldSection } from './SpamHeldSection';
+import { SpamManualHopBlock, SpamManualTextBlock } from './SpamManualBlocks';
+import { SpamTunableList } from './SpamTunableList';
+import type { SpamSettingsForm } from './useSpamSettingsForm';
+
+interface TabProps {
+  state: SpamGuardState;
+  guard: SpamGuardController;
+  form: SpamSettingsForm;
+}
+
+/** Blocking by source repeater: its settings and timings, held messages, a hand-made block. */
+export function SpamRepeaterTab({ state, guard, form }: TabProps) {
+  return (
+    <div className="space-y-5">
+      <SpamTunableList
+        specs={TAB_TUNABLES.repeater}
+        tab="repeater"
+        form={form}
+        backend={state.backend}
+      />
+      <SpamHeldSection state={state} guard={guard} />
+      <SpamManualHopBlock state={state} guard={guard} />
+    </div>
+  );
+}
+
+/** Blocking by message text: its settings and timings, then a hand-made block. */
+export function SpamTextTab({ state, guard, form }: TabProps) {
+  return (
+    <div className="space-y-5">
+      <SpamTunableList specs={TAB_TUNABLES.text} tab="text" form={form} backend={state.backend} />
+      <SpamManualTextBlock state={state} guard={guard} />
+    </div>
+  );
+}
+
+/** Duplicate suppression and the repeat guard. */
+export function SpamDuplicatesTab({ state, form }: Omit<TabProps, 'guard'>) {
+  return (
+    <SpamTunableList
+      specs={TAB_TUNABLES.duplicates}
+      tab="duplicates"
+      form={form}
+      backend={state.backend}
+    />
+  );
+}
+
+/** How a made-up sender name is recognised. */
+export function SpamNamesTab({ state, form }: Omit<TabProps, 'guard'>) {
+  return (
+    <SpamTunableList specs={TAB_TUNABLES.names} tab="names" form={form} backend={state.backend} />
+  );
+}

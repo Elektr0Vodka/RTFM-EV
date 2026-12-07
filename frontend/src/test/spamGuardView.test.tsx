@@ -437,12 +437,13 @@ describe('SpamGuardView overview', () => {
     );
     expect(screen.getByText('Working')).toBeInTheDocument();
     expect(screen.getByText('Forwarding backend: host repeater (off)')).toBeInTheDocument();
-    expect(screen.getByText('Known people: 1')).toBeInTheDocument();
+    // Once in the health summary, once next to Lockdown, which lets them through.
+    expect(screen.getAllByText('Known people: 1')).toHaveLength(2);
     // Stop rate, once for 24 hours and once for 7 days.
     expect(screen.getAllByText('75%')).toHaveLength(2);
     expect(screen.getByRole('img', { name: 'Spam per hour, last 24 hours' })).toBeInTheDocument();
-    // The Protection tab carries the number of active blocks.
-    expect(screen.getByRole('tab', { name: 'Protection (2)' })).toBeInTheDocument();
+    // The Active blocks tab carries the number of active blocks.
+    expect(screen.getByRole('tab', { name: 'Active blocks (2)' })).toBeInTheDocument();
   });
 
   it('saves the whole settings document with the current version when the mode changes', async () => {
@@ -553,10 +554,10 @@ describe('SpamGuardView overview', () => {
   });
 });
 
-describe('SpamGuardView protection', () => {
+describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
   it('words each block and its reason', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab(/^Active blocks/);
     const rows = screen.getAllByTestId('spam-block');
     expect(rows).toHaveLength(2);
     expect(
@@ -587,8 +588,8 @@ describe('SpamGuardView protection', () => {
         }),
       ],
     });
-    openTab(/Protection/);
-    expect(screen.getByText('Active blocks (2)')).toBeInTheDocument();
+    openTab(/^Active blocks/);
+    expect(screen.getByRole('heading', { name: 'Active blocks (2)' })).toBeInTheDocument();
     expect(screen.getAllByTestId('spam-block')).toHaveLength(2);
     fireEvent.click(screen.getByLabelText('Also show duplicate suppression (1)'));
     expect(screen.getAllByTestId('spam-block')).toHaveLength(3);
@@ -617,7 +618,7 @@ describe('SpamGuardView protection', () => {
         duplicate('text:all', { sender: null }),
       ],
     });
-    openTab(/Protection/);
+    openTab(/^Active blocks/);
     fireEvent.click(screen.getByLabelText('Also show duplicate suppression (2)'));
     expect(screen.getByText('Repeats by the same name are blocked | Public')).toBeInTheDocument();
     expect(screen.getByText('Repeats by anyone are blocked | Public')).toBeInTheDocument();
@@ -625,7 +626,7 @@ describe('SpamGuardView protection', () => {
 
   it('removes, extends and observes a block', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab(/^Active blocks/);
     const row = screen.getAllByTestId('spam-block')[0];
     fireEvent.click(within(row).getByRole('button', { name: 'Remove' }));
     await waitFor(() =>
@@ -651,7 +652,7 @@ describe('SpamGuardView protection', () => {
 
   it('offers the first-hop mode on the host repeater only', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab(/^Active blocks/);
     const row = screen.getAllByTestId('spam-block')[0];
     const select = within(row).getByRole('combobox');
     expect(within(select).getByText(/host repeater only/)).toBeInTheDocument();
@@ -667,7 +668,7 @@ describe('SpamGuardView protection', () => {
 
   it('starts and ends a lockdown', async () => {
     await renderView();
-    openTab(/Protection/);
+    // Lockdown sits on Overview, under Mode and Sensitivity.
     fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '120' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start lockdown' }));
     await waitFor(() =>
@@ -694,7 +695,7 @@ describe('SpamGuardView protection', () => {
         }),
       ],
     });
-    openTab(/Protection/);
+    // Lockdown sits on Overview, under Mode and Sensitivity.
     expect(screen.getByText(/Lockdown active/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'End lockdown' }));
     await waitFor(() =>
@@ -704,7 +705,7 @@ describe('SpamGuardView protection', () => {
 
   it('lets a held genuine sender through', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab('Blocking by source repeater');
     expect(screen.getByText('Possibly genuine, held')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Let through' }));
     await waitFor(() =>
@@ -718,7 +719,7 @@ describe('SpamGuardView protection', () => {
 
   it('empties the held list', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab('Blocking by source repeater');
     const section = screen.getByText('Possibly genuine, held').closest('section')!;
     fireEvent.click(within(section).getByRole('button', { name: 'Clear list' }));
     await waitFor(() =>
@@ -738,7 +739,7 @@ describe('SpamGuardView protection', () => {
         ],
       },
     });
-    openTab(/Protection/);
+    openTab('Blocking by source repeater');
     const scope = screen.getByLabelText('Channel for the repeater block');
     expect(
       within(scope)
@@ -759,12 +760,16 @@ describe('SpamGuardView protection', () => {
 
   it('blocks a repeater and a text by hand', async () => {
     await renderView();
-    openTab(/Protection/);
+    openTab('Blocking by source repeater');
     fireEvent.change(screen.getByLabelText('Repeater hash'), { target: { value: '5C' } });
     fireEvent.click(screen.getByRole('button', { name: 'Block repeater' }));
     await waitFor(() =>
       expect(mocks.spamGuardAction).toHaveBeenCalledWith('block_hop', { hop: '5C' }, undefined)
     );
+    // The text half of "block something yourself" is on the message text tab.
+    expect(screen.queryByRole('button', { name: 'Block text' })).toBeNull();
+    openTab('Blocking by message text');
+    expect(screen.queryByRole('button', { name: 'Block repeater' })).toBeNull();
     const blockText = screen.getByRole('button', { name: 'Block text' });
     fireEvent.change(screen.getByLabelText(/Text \(at least 12/), {
       target: { value: 'buy it now' },
@@ -807,7 +812,7 @@ describe('SpamGuardView protection', () => {
       ],
     });
     await renderView();
-    openTab(/Protection/);
+    openTab('Exceptions');
     const card = await screen.findByTestId('spam-known-people');
     await waitFor(() => expect(within(card).getAllByTestId('spam-known-person')).toHaveLength(2));
     expect(within(card).getByText(/Known, 5 genuine messages/)).toBeInTheDocument();
@@ -844,8 +849,14 @@ describe('SpamGuardView protection', () => {
 
   it('has no way to block a sender by name', async () => {
     await renderView();
-    openTab(/Protection/);
-    expect(screen.queryByRole('button', { name: /block sender/i })).toBeNull();
+    for (const tab of [
+      'Active blocks (2)',
+      'Blocking by source repeater',
+      'Blocking by message text',
+    ]) {
+      openTab(tab);
+      expect(screen.queryByRole('button', { name: /block sender/i })).toBeNull();
+    }
   });
 });
 
@@ -956,7 +967,7 @@ describe('SpamGuardView sources', () => {
 describe('SpamGuardView settings', () => {
   it('saves a changed tunable as an override and can reset it', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Blocking by message text');
     const save = screen.getByRole('button', { name: 'Save settings' });
     expect(save).toBeDisabled();
 
@@ -981,18 +992,36 @@ describe('SpamGuardView settings', () => {
 
   it('shows help and a watch-out note for every setting', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Duplicate suppression');
     const setting = screen.getByTestId('spam-setting-dedupe_enabled');
     expect(
       within(setting).getByText('Only let the first copy of a message through')
     ).toBeInTheDocument();
     expect(within(setting).getByText(/^Watch out: /)).toBeInTheDocument();
-    expect(screen.getAllByText(/^Watch out: /).length).toBeGreaterThanOrEqual(30);
+    // Every setting is on one of the tabs; shared ones are on more than one.
+    let notes = 0;
+    for (const tab of [
+      'Overview',
+      'Active blocks (2)',
+      'Exceptions',
+      'Blocking by source repeater',
+      'Blocking by message text',
+      'Duplicate suppression',
+      'Sender names',
+      'Settings',
+    ]) {
+      openTab(tab);
+      for (const row of screen.getAllByTestId(/^spam-setting-[a-z_]+$/)) {
+        expect(within(row).getByText(/^Watch out: /)).toBeInTheDocument();
+        notes += 1;
+      }
+    }
+    expect(notes).toBe(44);
   });
 
   it('protects another channel found by searching', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Channels');
     expect(protectedChannels().getByText('Public')).toBeInTheDocument();
     // Channels are only offered once the user searches.
     expect(screen.queryByRole('button', { name: 'Protect #other' })).toBeNull();
@@ -1016,7 +1045,7 @@ describe('SpamGuardView settings', () => {
 
   it('stops protecting a channel and says so when none is left', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Channels');
     fireEvent.click(screen.getByRole('button', { name: 'Stop protecting Public' }));
     expect(screen.queryByTestId('spam-protected-channels')).toBeNull();
     expect(
@@ -1033,7 +1062,7 @@ describe('SpamGuardView settings', () => {
       name: `#club-${i}`,
     })) as Channel[];
     await renderView(makeState(), [...CHANNELS, ...many]);
-    openTab('Settings');
+    openTab('Channels');
     fireEvent.change(screen.getByLabelText('Search your channels to protect one'), {
       target: { value: 'club' },
     });
@@ -1054,7 +1083,7 @@ describe('SpamGuardView settings', () => {
         ],
       },
     });
-    openTab('Settings');
+    openTab('Channels');
     expect(protectedChannels().getByText('Club (no longer in your channels)')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stop protecting Club' }));
     expect(protectedChannels().queryByText(/Club/)).toBeNull();
@@ -1077,8 +1106,11 @@ describe('SpamGuardView settings', () => {
   it('puts the settings back to defaults and drops unsaved edits', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
     await renderView();
-    openTab('Settings');
+    openTab('Channels');
     protectChannel('#other');
+    expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
+    // The edit is kept while another tab is open.
+    openTab('Settings');
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     const reset = screen.getByRole('button', { name: 'Settings back to defaults' });
     fireEvent.click(reset);
@@ -1091,13 +1123,14 @@ describe('SpamGuardView settings', () => {
     // The form shows what the server answered, not the edit that was pending.
     await waitFor(() => expect(screen.queryByText('Unsaved changes')).toBeNull());
     // The form follows the server in an effect, one render after the edits are dropped.
+    openTab('Channels');
     await waitFor(() => expect(protectedChannels().queryByText('#other')).toBeNull());
   });
 
   it('adds and removes exceptions at once', async () => {
     const state = makeState();
     await renderView({ ...state, settings: { ...state.settings, allow_senders: ['Sue'] } });
-    openTab('Settings');
+    openTab('Exceptions');
     fireEvent.click(screen.getByRole('button', { name: 'Remove Sue' }));
     await waitFor(() =>
       expect(mocks.spamGuardAction).toHaveBeenCalledWith(
@@ -1120,7 +1153,7 @@ describe('SpamGuardView settings', () => {
   it('switches the Trusted names list off and keeps the names', async () => {
     const state = makeState();
     await renderView({ ...state, settings: { ...state.settings, allow_senders: ['Sue'] } });
-    openTab('Settings');
+    openTab('Exceptions');
     expect(screen.queryByTestId('spam-senders-off')).toBeNull();
     fireEvent.click(screen.getByLabelText('Use the Trusted names list'));
     await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
@@ -1136,7 +1169,7 @@ describe('SpamGuardView settings', () => {
       ...state,
       settings: { ...state.settings, allow_senders: ['Sue'], trust_allow_senders: false },
     });
-    openTab('Settings');
+    openTab('Exceptions');
     expect(screen.getByLabelText('Use the Trusted names list')).not.toBeChecked();
     expect(screen.getByTestId('spam-senders-off')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Remove Sue' }));
@@ -1153,7 +1186,7 @@ describe('SpamGuardView settings', () => {
     mocks.getSpamGuardContacts.mockResolvedValue({ total: 2, names: ['Anna', 'Carl'] });
     const state = makeState();
     await renderView({ ...state, settings: { ...state.settings, deny_senders: ['Mallory'] } });
-    openTab('Settings');
+    openTab('Exceptions');
     fireEvent.click(screen.getByRole('button', { name: 'Remove Mallory' }));
     await waitFor(() =>
       expect(mocks.spamGuardAction).toHaveBeenCalledWith(
@@ -1212,10 +1245,80 @@ describe('SpamGuardView settings', () => {
   it('does not offer the first-hop match mode on an OpenHop radio', async () => {
     const state = makeState();
     await renderView({ ...state, backend: 'openhop', backend_state: 'idle' });
-    openTab('Settings');
+    openTab('Blocking by source repeater');
     const select = screen.getByLabelText('How to block a repeater');
     expect(within(select).queryByText(/host repeater only/)).toBeNull();
     expect(within(select).getByText(/recommended/)).toBeInTheDocument();
+  });
+});
+
+describe('SpamGuardView tabs per protection function', () => {
+  it('gives every protection function a tab of its own, right after Overview', async () => {
+    await renderView();
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+      'Overview',
+      'Active blocks (2)',
+      'Channels',
+      'Exceptions',
+      'Blocking by source repeater',
+      'Blocking by message text',
+      'Duplicate suppression',
+      'Sender names',
+      'Messages',
+      'Spam sources',
+      'Bot lists',
+      'Settings',
+    ]);
+  });
+
+  it('moves the timings to the tabs that use them and drops Timing and limits', async () => {
+    await renderView();
+    expect(screen.getByLabelText('Switch to Protect by itself after watching')).toBeInTheDocument();
+    openTab('Active blocks (2)');
+    expect(screen.getByLabelText('Most rules at once')).toBeInTheDocument();
+    openTab('Blocking by source repeater');
+    expect(screen.getByLabelText('Detection window')).toBeInTheDocument();
+    expect(screen.getByLabelText('Repeater blocks last for')).toBeInTheDocument();
+    openTab('Blocking by message text');
+    expect(screen.getByLabelText('Remember spam texts for')).toBeInTheDocument();
+    openTab('Settings');
+    expect(screen.queryByText('Timing and limits')).toBeNull();
+    expect(screen.queryByLabelText('Detection window')).toBeNull();
+    expect(screen.getByTestId('spam-setting-evidence_log')).toBeInTheDocument();
+  });
+
+  it('shows a shared setting on each tab that uses it, as one value', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    expect(screen.getByTestId('spam-setting-shared-long_window_seconds')).toHaveTextContent(
+      'Blocking by message text, Duplicate suppression'
+    );
+    fireEvent.change(screen.getByLabelText('Long window (slow spam)'), {
+      target: { value: '3600' },
+    });
+    openTab('Blocking by message text');
+    expect(screen.getByLabelText('Long window (slow spam)')).toHaveValue(3600);
+    fireEvent.change(screen.getByLabelText('How similar counts as the same'), {
+      target: { value: '80' },
+    });
+    openTab('Duplicate suppression');
+    expect(screen.getByLabelText('Long window (slow spam)')).toHaveValue(3600);
+    // One Save stores the edits made on every tab.
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
+    expect(mocks.saveSpamGuardSettings.mock.calls[0][1].overrides).toEqual({
+      long_window_seconds: 3600,
+      similarity: 80,
+    });
+  });
+
+  it('shows the Save bar on a tab without a form only while there are edits', async () => {
+    await renderView();
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
+    fireEvent.click(screen.getByLabelText('Switch to Protect by itself after watching'));
+    expect(screen.getByRole('button', { name: 'Save settings' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Discard changes' }));
+    expect(screen.queryByRole('button', { name: 'Save settings' })).toBeNull();
   });
 });
 
@@ -1296,7 +1399,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
       },
       WITH_CLUB
     );
-    openTab('Settings');
+    openTab('Channels');
     const share = screen.getByLabelText(/Also enforce on the OpenHop node/);
     expect(share).not.toBeChecked();
 
@@ -1329,7 +1432,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
       },
       WITH_CLUB
     );
-    openTab('Settings');
+    openTab('Channels');
     const boxes = screen.getAllByLabelText(/Detect spam here/);
     expect(boxes).toHaveLength(2);
     // Left out means on, as the server defaults it.
@@ -1362,7 +1465,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
       },
       WITH_CLUB
     );
-    openTab('Settings');
+    openTab('Channels');
     const boxes = screen.getAllByLabelText(/Block listed bots here/);
     expect(boxes).toHaveLength(2);
     // Left out means on, as the server defaults it.
@@ -1394,7 +1497,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
       },
       WITH_CLUB
     );
-    openTab('Settings');
+    openTab('Channels');
     const share = screen.getByLabelText(/Also enforce on the OpenHop node/);
     expect(share).toBeChecked();
     fireEvent.click(share);
@@ -1405,7 +1508,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
   it('offers it for a private channel that is being added, off by default', async () => {
     const confirm = vi.spyOn(window, 'confirm');
     await renderView(openHopState(), WITH_CLUB);
-    openTab('Settings');
+    openTab('Channels');
     expect(screen.queryByLabelText(/Also enforce on the OpenHop node/)).toBeNull();
     protectChannel('Club');
     expect(screen.getByLabelText(/Also enforce on the OpenHop node/)).not.toBeChecked();
@@ -1430,7 +1533,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
       },
       WITH_CLUB
     );
-    openTab('Settings');
+    openTab('Channels');
     expect(protectedChannels().getByText('Club')).toBeInTheDocument();
     expect(screen.queryByLabelText(/Also enforce on the OpenHop node/)).toBeNull();
   });
@@ -1492,10 +1595,12 @@ describe('SpamGuardView evidence log', () => {
   it('replays the stored log with the settings in the form and shows the outcome', async () => {
     const state = makeState();
     await renderView(state);
-    openTab('Settings');
+    // Changed on its own tab, tried from Settings: one form across the tabs.
+    openTab('Duplicate suppression');
     fireEvent.click(
       within(screen.getByTestId('spam-setting-dedupe_enabled')).getByRole('checkbox')
     );
+    openTab('Settings');
     fireEvent.click(screen.getByRole('button', { name: 'Replay with the settings in this form' }));
     await waitFor(() => expect(mocks.replaySpamGuard).toHaveBeenCalledTimes(1));
     const body = mocks.replaySpamGuard.mock.calls[0][0];
@@ -1625,7 +1730,7 @@ describe('SpamGuardView round 2', () => {
 
   it('saves whose repeats duplicate suppression blocks', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Duplicate suppression');
     const scope = within(screen.getByTestId('spam-setting-dedupe_scope')).getByRole('combobox');
     expect(scope).toHaveValue('others');
     fireEvent.change(scope, { target: { value: 'same' } });
@@ -1638,7 +1743,7 @@ describe('SpamGuardView round 2', () => {
 
   it('offers and saves the everyone-except-known duplicate scope', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Duplicate suppression');
     const scope = within(screen.getByTestId('spam-setting-dedupe_scope')).getByRole('combobox');
     expect(
       within(scope).getByRole('option', {
@@ -1655,7 +1760,7 @@ describe('SpamGuardView round 2', () => {
 
   it('offers the malformed signal as a setting', async () => {
     await renderView();
-    openTab('Settings');
+    openTab('Sender names');
     const setting = screen.getByTestId('spam-setting-malformed_signal');
     expect(within(setting).getByText('Treat malformed messages as spam')).toBeInTheDocument();
     expect(within(setting).getByRole('checkbox')).not.toBeChecked();

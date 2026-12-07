@@ -1,38 +1,67 @@
 import { useEffect, useState } from 'react';
 
-import { useSpamGuard } from '../hooks/useSpamGuard';
+import { type SpamGuardController, useSpamGuard } from '../hooks/useSpamGuard';
 import { useT } from '../i18n';
 import { cn } from '../lib/utils';
-import type { AppSettingsUpdate, Channel, Contact, HealthStatus } from '../types';
+import type { AppSettingsUpdate, Channel, Contact, HealthStatus, SpamGuardState } from '../types';
 import { SPAM_GUARD_TAB_EVENT, takeSpamGuardTab } from '../utils/spamGuardNavigation';
 import { OpenHopPolicyPane } from './settings/openhop/OpenHopPolicyPane';
 import { SettingsBotListsSection } from './settings/SettingsBotListsSection';
+import { SpamBlocksTab } from './spamGuard/SpamBlocksTab';
+import { SpamChannelsTab } from './spamGuard/SpamChannelsTab';
+import { SpamExceptionsTab } from './spamGuard/SpamExceptionsTab';
+import {
+  SpamDuplicatesTab,
+  SpamNamesTab,
+  SpamRepeaterTab,
+  SpamTextTab,
+} from './spamGuard/SpamFunctionTabs';
+import { FORM_TABS, SPAM_TAB_KEYS, SPAM_TABS, type SpamTab } from './spamGuard/spamGuardTabs';
 import { SpamMessagesTab } from './spamGuard/SpamMessagesTab';
 import { SpamOverviewTab } from './spamGuard/SpamOverviewTab';
-import { SpamProtectionTab } from './spamGuard/SpamProtectionTab';
 import { SpamSettingsTab } from './spamGuard/SpamSettingsTab';
 import { SpamSourcesTab } from './spamGuard/SpamSourcesTab';
+import { SpamSaveBar } from './spamGuard/SpamTunableList';
+import { useSpamSettingsForm } from './spamGuard/useSpamSettingsForm';
 
-const TABS = [
-  'overview',
-  'protection',
-  'messages',
-  'sources',
-  'bot-lists',
-  'settings',
-  'policy',
-] as const;
-type SpamTab = (typeof TABS)[number];
-
-const TAB_KEYS: Record<SpamTab, string> = {
-  overview: 'spam_tab_overview',
-  protection: 'spam_tab_protection',
-  messages: 'spam_tab_messages',
-  sources: 'spam_tab_sources',
-  'bot-lists': 'spam_tab_bot_lists',
-  settings: 'spam_tab_settings',
-  policy: 'spam_tab_policy',
-};
+/**
+ * The tabs that need Spam Guard's state. The settings form lives here, above
+ * the tabs, because its fields are spread over several of them: an edit
+ * survives a switch to another tab, and one Save stores them all.
+ */
+function SpamGuardPanels({
+  shown,
+  state,
+  guard,
+  contacts,
+  channels,
+}: {
+  shown: SpamTab;
+  state: SpamGuardState;
+  guard: SpamGuardController;
+  contacts: Contact[];
+  channels: Channel[];
+}) {
+  const form = useSpamSettingsForm(state, guard);
+  return (
+    <>
+      {shown === 'overview' && <SpamOverviewTab state={state} guard={guard} form={form} />}
+      {shown === 'blocks' && <SpamBlocksTab state={state} guard={guard} form={form} />}
+      {shown === 'channels' && <SpamChannelsTab state={state} form={form} channels={channels} />}
+      {shown === 'exceptions' && <SpamExceptionsTab state={state} guard={guard} form={form} />}
+      {shown === 'repeater' && <SpamRepeaterTab state={state} guard={guard} form={form} />}
+      {shown === 'text' && <SpamTextTab state={state} guard={guard} form={form} />}
+      {shown === 'duplicates' && <SpamDuplicatesTab state={state} form={form} />}
+      {shown === 'names' && <SpamNamesTab state={state} form={form} />}
+      {shown === 'messages' && <SpamMessagesTab state={state} guard={guard} />}
+      {shown === 'sources' && <SpamSourcesTab state={state} guard={guard} contacts={contacts} />}
+      {shown === 'settings' && <SpamSettingsTab state={state} guard={guard} form={form} />}
+      {(FORM_TABS.has(shown) || form.dirty) && shown !== 'bot-lists' && shown !== 'policy' && (
+        <SpamSaveBar form={form} />
+      )}
+    </>
+  );
+}
 
 /**
  * Tools page for Spam Guard: channel spam detection that, in Protect mode,
@@ -73,7 +102,7 @@ export function SpamGuardView({
   useEffect(() => {
     const openRequested = () => {
       const requested = takeSpamGuardTab();
-      if (requested && (TABS as readonly string[]).includes(requested)) {
+      if (requested && (SPAM_TABS as readonly string[]).includes(requested)) {
         setTab(requested as SpamTab);
       }
     };
@@ -84,7 +113,7 @@ export function SpamGuardView({
 
   const tabs = spamOff
     ? (['bot-lists'] as SpamTab[])
-    : TABS.filter((name) => name !== 'policy' || isOpenHop);
+    : SPAM_TABS.filter((name) => name !== 'policy' || isOpenHop);
   // The radio is no longer an OpenHop node: its tab is gone, fall back.
   // With Spam Guard off only Bot lists is left.
   const shown: SpamTab = spamOff ? 'bot-lists' : tab === 'policy' && !isOpenHop ? 'overview' : tab;
@@ -114,8 +143,8 @@ export function SpamGuardView({
                 : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
             )}
           >
-            {t(TAB_KEYS[name])}
-            {name === 'protection' && state && state.blocks > 0 ? ` (${state.blocks})` : ''}
+            {t(SPAM_TAB_KEYS[name])}
+            {name === 'blocks' && state && state.blocks > 0 ? ` (${state.blocks})` : ''}
           </button>
         ))}
       </div>
@@ -140,14 +169,14 @@ export function SpamGuardView({
               onSaveAppSettings={onSaveAppSettings}
             />
           )}
-          {state && shown === 'overview' && <SpamOverviewTab state={state} guard={guard} />}
-          {state && shown === 'protection' && <SpamProtectionTab state={state} guard={guard} />}
-          {state && shown === 'messages' && <SpamMessagesTab state={state} guard={guard} />}
-          {state && shown === 'sources' && (
-            <SpamSourcesTab state={state} guard={guard} contacts={contacts} />
-          )}
-          {state && shown === 'settings' && (
-            <SpamSettingsTab state={state} guard={guard} channels={channels} />
+          {state && (
+            <SpamGuardPanels
+              shown={shown}
+              state={state}
+              guard={guard}
+              contacts={contacts}
+              channels={channels}
+            />
           )}
           {shown === 'policy' && (
             <div className="space-y-4">
