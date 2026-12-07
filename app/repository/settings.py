@@ -117,7 +117,9 @@ class AppSettingsRepository:
                    device_history_retention_days,
                    relay_history_retention_days,
                    wardrive_retention_days,
-                   map_home_mode, map_home_lat, map_home_lon, map_home_zoom
+                   map_home_mode, map_home_lat, map_home_lon, map_home_zoom,
+                   los_elevation_source, los_custom_tiles_url,
+                   los_custom_tiles_encoding, los_custom_tiles_max_zoom
             FROM app_settings WHERE id = 1
             """
         ) as cursor:
@@ -284,6 +286,27 @@ class AppSettingsRepository:
         map_home_lat = _parse_optional_float("map_home_lat")
         map_home_lon = _parse_optional_float("map_home_lon")
         map_home_zoom = _parse_optional_float("map_home_zoom")
+
+        # Line of sight elevation source (migration _186). Tolerate missing
+        # columns; an unknown value falls back to the defaults.
+        def _col(column: str, default: Any) -> Any:
+            try:
+                value = row[column]
+            except (KeyError, IndexError):
+                return default
+            return default if value is None else value
+
+        los_elevation_source = _col("los_elevation_source", "global")
+        if los_elevation_source not in ("global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"):
+            los_elevation_source = "global"
+        los_custom_tiles_url = str(_col("los_custom_tiles_url", ""))
+        los_custom_tiles_encoding = _col("los_custom_tiles_encoding", "terrarium")
+        if los_custom_tiles_encoding not in ("terrarium", "mapbox"):
+            los_custom_tiles_encoding = "terrarium"
+        try:
+            los_custom_tiles_max_zoom = min(20, max(1, int(_col("los_custom_tiles_max_zoom", 14))))
+        except (TypeError, ValueError):
+            los_custom_tiles_max_zoom = 14
 
         # Parse hidden_hop_widths JSON (migration _121); keep only valid widths.
         hidden_hop_widths: list[int] = []
@@ -742,6 +765,10 @@ class AppSettingsRepository:
             map_home_lat=map_home_lat,
             map_home_lon=map_home_lon,
             map_home_zoom=map_home_zoom,
+            los_elevation_source=los_elevation_source,
+            los_custom_tiles_url=los_custom_tiles_url,
+            los_custom_tiles_encoding=los_custom_tiles_encoding,
+            los_custom_tiles_max_zoom=los_custom_tiles_max_zoom,
         )
 
     @staticmethod
@@ -842,6 +869,10 @@ class AppSettingsRepository:
         map_home_lat: float | None = None,
         map_home_lon: float | None = None,
         map_home_zoom: float | None = None,
+        los_elevation_source: str | None = None,
+        los_custom_tiles_url: str | None = None,
+        los_custom_tiles_encoding: str | None = None,
+        los_custom_tiles_max_zoom: int | None = None,
     ) -> None:
         """Apply field updates using an already-acquired connection.
 
@@ -967,6 +998,19 @@ class AppSettingsRepository:
         if map_home_zoom is not None:
             updates.append("map_home_zoom = ?")
             params.append(map_home_zoom)
+
+        if los_elevation_source is not None:
+            updates.append("los_elevation_source = ?")
+            params.append(los_elevation_source)
+        if los_custom_tiles_url is not None:
+            updates.append("los_custom_tiles_url = ?")
+            params.append(los_custom_tiles_url)
+        if los_custom_tiles_encoding is not None:
+            updates.append("los_custom_tiles_encoding = ?")
+            params.append(los_custom_tiles_encoding)
+        if los_custom_tiles_max_zoom is not None:
+            updates.append("los_custom_tiles_max_zoom = ?")
+            params.append(los_custom_tiles_max_zoom)
 
         if blocked_keys is not None:
             updates.append("blocked_keys = ?")
@@ -1304,6 +1348,10 @@ class AppSettingsRepository:
         map_home_lat: float | None = None,
         map_home_lon: float | None = None,
         map_home_zoom: float | None = None,
+        los_elevation_source: str | None = None,
+        los_custom_tiles_url: str | None = None,
+        los_custom_tiles_encoding: str | None = None,
+        los_custom_tiles_max_zoom: int | None = None,
     ) -> AppSettings:
         """Update app settings. Only provided fields are updated."""
         async with db.tx() as conn:
@@ -1403,6 +1451,10 @@ class AppSettingsRepository:
                 map_home_lat=map_home_lat,
                 map_home_lon=map_home_lon,
                 map_home_zoom=map_home_zoom,
+                los_elevation_source=los_elevation_source,
+                los_custom_tiles_url=los_custom_tiles_url,
+                los_custom_tiles_encoding=los_custom_tiles_encoding,
+                los_custom_tiles_max_zoom=los_custom_tiles_max_zoom,
             )
             return await AppSettingsRepository._get_in_conn(conn)
 

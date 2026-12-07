@@ -71,6 +71,25 @@ export function wavelengthM(freqMhz: number): number {
   return SPEED_OF_LIGHT_M_S / (freqMhz * 1e6);
 }
 
+/**
+ * Shortest path the check means anything for. Two limits, the larger wins:
+ * - MIN_PIXELS_ALONG_PATH elevation pixels of the source in use: each end is
+ *   read by interpolating the pixels around it, so a path shorter than this
+ *   has no ground of its own between the ends (worldwide terrain about 24 m a
+ *   pixel in the Netherlands, so about 96 m; AHN 0.5 m, so 2 m).
+ * - MIN_WAVELENGTHS wavelengths: the Fresnel zone and free-space path loss
+ *   formulas assume the far field, many wavelengths away (about 3.4 m at
+ *   869 MHz).
+ */
+export const MIN_PIXELS_ALONG_PATH = 4;
+export const MIN_WAVELENGTHS = 10;
+
+export function minCheckDistanceM(metresPerPixel: number, freqMhz: number): number {
+  const pixels = metresPerPixel > 0 ? MIN_PIXELS_ALONG_PATH * metresPerPixel : 0;
+  const waves = freqMhz > 0 ? MIN_WAVELENGTHS * wavelengthM(freqMhz) : 0;
+  return Math.max(pixels, waves);
+}
+
 /** Radius of the first Fresnel zone, in metres, at d1 from one end and d2 from the other. */
 export function fresnelRadiusM(d1M: number, d2M: number, freqMhz: number): number {
   const d = d1M + d2M;

@@ -90,8 +90,6 @@ describe('PathModal line of sight per hop', () => {
     await user.click(screen.getAllByRole('button', { name: 'Line of sight' })[1]);
     expect(await screen.findByText('From Alpha to Bravo')).toBeInTheDocument();
     expect(screen.getByLabelText('Antenna A (m)')).toHaveValue('2');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load the elevation tiles'
-    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the elevation data');
   });
 });
