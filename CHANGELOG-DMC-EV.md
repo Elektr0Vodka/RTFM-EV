@@ -11,6 +11,34 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (Packet types chart)
+
+Branch `feat/packet-types-chart`, asked for by a tester after a flood of
+transport-flood text messages with 2-byte path hashes. Migration `_181`.
+Nothing goes over the air: it counts stored packets only.
+
+### Mesh Health
+- **Packet types** tab: received packets over time, split by payload type,
+  route (flood, transport flood, direct, transport direct) or path hash size
+  (1, 2 or 3 bytes). The two dimensions not used for the split are filters, the
+  legend switches series off, and the chart draws lines or stacked areas. Tiles
+  show the packets shown, the busiest bucket, the largest share and the bucket
+  size. Same time window, bucket steps (about 60 per window) and "+" large
+  panel with share as the other Mesh Health charts (`MeshPacketTypesPanel`,
+  `frontend/src/utils/packetTypeTraffic.ts`).
+- `GET /api/packets/type-traffic?start_ts&end_ts` (31 days at most) reads the
+  new per-minute rollup `packet_type_minutes` (migration `_181`): one row per
+  minute, payload type, route and hash size. `RawPacketRepository.create` adds to
+  it in the transaction that stores a new packet, so a packet heard again
+  through another repeater counts once, as in `raw_packets`. The hash size comes
+  from the path byte in the stored bytes, so a packet heard with no hops yet
+  still shows the sender's hash size. The migration fills the table once from
+  the last 31 days of `raw_packets`; the retention pruner drops rows older than
+  31 days. Measured on a copy of the live database with 5.2 million synthetic
+  packets added: grouping `raw_packets` directly took 28 to 48 s for 24 hours
+  and 39 to 53 s for 7 days; the rollup answers in about 0.3 s and 1.3 to 1.8 s.
+  The one-time fill took 109 s for 5.1 million packets.
+
 ## Update 2026-12-06 (Scope audit)
 
 Branch `feat/scope-audit` (plan 37, second half: the scope audit, with phase 2

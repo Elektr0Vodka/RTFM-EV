@@ -9,6 +9,8 @@
  *  - MeshPowerOutagePanel: which nodes stay online in a power outage. Also gets
  *    a floating go-to-top button over the scroll area, since its table is long.
  *  - MeshFilterStatsPanel: spam, malformed, duplicate and bot statistics.
+ *  - MeshPacketTypesPanel: received packets over time by payload type, route
+ *    and path hash size.
  *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
  *  - MeshScopeAuditPanel: Scope audit, declared regions per repeater versus regions heard.
  */
@@ -28,6 +30,7 @@ import { MeshPrefixCollisionsPanel } from './MeshPrefixCollisionsPanel';
 import { MeshRelayReceptionPanel } from './MeshRelayReceptionPanel';
 import { MeshPowerOutagePanel } from './MeshPowerOutagePanel';
 import { MeshFilterStatsPanel } from './MeshFilterStatsPanel';
+import { MeshPacketTypesPanel } from './MeshPacketTypesPanel';
 import { MeshFuotaPanel } from './MeshFuotaPanel';
 import { MeshLoopsPanel } from './MeshLoopsPanel';
 import { MeshScopeAuditPanel } from './MeshScopeAuditPanel';
@@ -41,6 +44,7 @@ type MeshHealthTab =
   | 'prefix-collisions'
   | 'power-outage'
   | 'spam-bots'
+  | 'packet-types'
   | 'fuota'
   | 'loops'
   | 'scope-audit';
@@ -70,6 +74,7 @@ function loadStoredTab(): MeshHealthTab {
       v === 'prefix-collisions' ||
       v === 'power-outage' ||
       v === 'spam-bots' ||
+      v === 'packet-types' ||
       v === 'fuota' ||
       v === 'loops' ||
       v === 'scope-audit'
@@ -167,6 +172,7 @@ export function MeshHealthView({
     { key: 'prefix-collisions', label: t('mesh_health_tab_prefix_collisions') },
     { key: 'power-outage', label: t('mesh_health_tab_power_outage') },
     { key: 'spam-bots', label: t('mesh_health_tab_spam_bots') },
+    { key: 'packet-types', label: t('mesh_health_tab_packet_types') },
     { key: 'fuota', label: t('mesh_health_tab_fuota') },
     { key: 'loops', label: t('mesh_health_tab_loops') },
     { key: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
@@ -316,6 +322,13 @@ export function MeshHealthView({
                 onNavigateToMap={onNavigateToMap}
                 pageSize={pageSize}
                 onSaveAppSettings={onSaveAppSettings}
+              />
+            )}
+            {activeTab === 'packet-types' && (
+              <MeshPacketTypesPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
               />
             )}
             {activeTab === 'fuota' && (

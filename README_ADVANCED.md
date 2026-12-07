@@ -210,6 +210,9 @@ How it runs:
   interval of data beyond its limit.
 - Setting a message retention above 0, or lowering it, asks for confirmation and
   shows how many messages the next run will delete.
+- The Mesh Health **Packet types** counts (one row per minute and kind of packet)
+  are kept a fixed 31 days, the chart's longest window. They do not follow the
+  raw packet setting: pruning raw packets leaves the counts in place.
 - Bookmarked messages are never pruned by message retention; their raw packets
   are kept too. Deleting a message by hand removes its bookmark.
 - **Keep everything (analyzer)** sets every limit to 0. **Restore defaults** puts the

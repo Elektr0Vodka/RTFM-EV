@@ -102,6 +102,9 @@ async def test_zero_keeps_everything(test_db):
 
     result = await retention_pruner.prune_once(now)
 
+    # The Packet types rollup has a fixed 31 days, not a setting: the 40-day-old
+    # seeded raw packet put a row there that goes.
+    assert result.pop("packet_type_minutes") == 1
     assert sum(result.values()) == 0
     stats = await RetentionRepository.stats()
     for key in ("advert_events", "repeater_telemetry", "contact_telemetry", "link_signal"):

@@ -7,6 +7,7 @@ from app.database import db
 from app.decoder import PayloadType, extract_payload, get_packet_payload_type
 from app.models import RadioStamp
 from app.path_utils import packet_identity_digest
+from app.repository.packet_type_minutes import PacketTypeMinutesRepository
 
 logger = logging.getLogger(__name__)
 
@@ -96,6 +97,8 @@ class RawPacketRepository:
 
             if rowcount > 0:
                 assert lastrowid is not None
+                # The Packet types chart counts new packets per minute (migration _181).
+                await PacketTypeMinutesRepository.add_packet(conn, lastrowid)
                 return (lastrowid, True)
 
             # Duplicate payload - look up the existing row (same transaction).
