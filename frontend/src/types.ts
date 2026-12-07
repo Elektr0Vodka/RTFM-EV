@@ -4693,3 +4693,116 @@ export interface NodeWatchEventPayload {
   notify: boolean;
   event: NodeWatchEvent;
 }
+
+/** Route watch (plan 46): the judgement of a watched route over its window. */
+export type RouteWatchState = 'healthy' | 'unhealthy' | 'no_coverage';
+export type RouteWatchQuality = 'clear' | 'marginal' | 'failing' | 'unknown';
+
+/** A route to watch: two or more relays in order, and the knobs. */
+export interface RouteWatchInput {
+  /** Empty: the server builds it from the node names. */
+  name: string;
+  /** Full public keys or hex prefixes (whole bytes), in route order. */
+  nodes: string[];
+  /** Paths with narrower hop hashes (bytes) are ignored. */
+  match_width: number;
+  window_hours: number;
+  /** Packets needed in the window for healthy. */
+  threshold: number;
+  /** Packets needed for quality clear. */
+  clear_threshold: number;
+  /** Most hops from the first to the last route node. */
+  max_hop_span: number;
+  /** Longest path that counts; null = no cap. */
+  max_path_length: number | null;
+  /** The reverse order counts too. */
+  reversible: boolean;
+  enabled: boolean;
+}
+
+export interface RouteWatchNode {
+  hex: string;
+  name: string | null;
+  /** The one repeater or room server the hex matches, if unique. */
+  public_key: string | null;
+  candidates: number;
+  /** Seen as a hop in the window. */
+  heard: boolean;
+}
+
+/** One packet (all its copies) that followed the route. */
+export interface RouteWatchMatch {
+  payload_hash: string;
+  first_seen: number;
+  last_seen: number;
+  copies: number;
+  raw_packet_id: number | null;
+  payload_type: string | null;
+  hops: string[];
+  hash_size: number;
+  start: number;
+  end: number;
+  reversed: boolean;
+  best_snr: number | null;
+}
+
+export interface RouteWatchStatus {
+  state: RouteWatchState;
+  quality: RouteWatchQuality;
+  matched: number;
+  receptions_in_window: number;
+  /** The radio listened for the whole window (a bad state is only judged then). */
+  window_complete: boolean;
+  nodes: RouteWatchNode[];
+  recent: RouteWatchMatch[];
+}
+
+export interface RouteWatchEvent {
+  id: number;
+  route_id: number;
+  name: string | null;
+  state: RouteWatchState;
+  matched: number | null;
+  detail: Record<string, unknown>;
+  /** Push and Buddy went out (false: raised again too soon). */
+  notified: boolean;
+  fired_at: number;
+  cleared_at: number | null;
+  clear_matched: number | null;
+}
+
+export interface RouteWatchDay {
+  /** UTC day, YYYY-MM-DD. */
+  day: string;
+  matched: number;
+  state: RouteWatchState | null;
+  quality: RouteWatchQuality | null;
+}
+
+export interface RouteWatch extends RouteWatchInput {
+  id: number;
+  created_at: number;
+  /** Last judged state (alerts compare against it). */
+  judged_state: RouteWatchState | null;
+  judged_at: number | null;
+  /** null when the route is switched off. */
+  status: RouteWatchStatus | null;
+  open_event: RouteWatchEvent | null;
+  days: RouteWatchDay[];
+}
+
+export interface RouteWatchPreview {
+  status: RouteWatchStatus;
+  days: RouteWatchDay[];
+}
+
+export interface RouteWatchSettings {
+  push: boolean;
+}
+
+/** WS `route_watch`: an alert raised or cleared, and whether to tell the user. */
+export interface RouteWatchEventPayload {
+  phase: 'fired' | 'cleared';
+  notify: boolean;
+  event: RouteWatchEvent;
+}

@@ -1093,7 +1093,7 @@ describe('BuddySettings', () => {
     expect(tips).toBeChecked();
     expect(screen.getAllByRole('checkbox')).toHaveLength(8);
     expect(screen.getByRole('checkbox', { name: 'Integrations and SNMP' })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: 'Watched nodes' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Watched nodes and routes' })).toBeChecked();
 
     fireEvent.click(tips);
     expect(isBuddyGroupOn('tips')).toBe(false);

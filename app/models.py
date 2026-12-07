@@ -1337,6 +1337,127 @@ class NodeWatchSettingsModel(BaseModel):
     push: bool = Field(default=True, description="Send a Web Push for each alert and return")
 
 
+RouteWatchState = Literal["healthy", "unhealthy", "no_coverage"]
+RouteWatchQuality = Literal["clear", "marginal", "failing", "unknown"]
+
+
+class RouteWatchInput(BaseModel):
+    """A route to watch (plan 46): two or more relays in order, and the knobs."""
+
+    name: str = Field(default="", max_length=80, description="Empty: built from the node names")
+    nodes: list[str] = Field(
+        min_length=2,
+        max_length=16,
+        description="Full public keys or hex prefixes (whole bytes), in route order",
+    )
+    match_width: int = Field(
+        default=2, ge=1, le=3, description="Paths with narrower hop hashes (bytes) are ignored"
+    )
+    window_hours: int = Field(default=6, ge=1, le=24, description="Hours the judgement looks back")
+    threshold: int = Field(default=5, ge=1, le=10000, description="Packets needed for healthy")
+    clear_threshold: int = Field(
+        default=15, ge=1, le=100000, description="Packets needed for quality clear"
+    )
+    max_hop_span: int = Field(
+        default=8, ge=1, le=64, description="Most hops from the first to the last route node"
+    )
+    max_path_length: int | None = Field(
+        default=None, ge=1, le=64, description="Longest path that counts; None = no cap"
+    )
+    reversible: bool = Field(default=True, description="The reverse order counts too")
+    enabled: bool = True
+
+
+class RouteWatchNode(BaseModel):
+    """A route node with the contact it stands for, when that is known."""
+
+    hex: str
+    name: str | None = None
+    public_key: str | None = Field(
+        default=None, description="The one repeater or room server the hex matches, if unique"
+    )
+    candidates: int = Field(default=0, description="Known repeaters and room servers it matches")
+    heard: bool = Field(default=False, description="Seen as a hop in the window")
+
+
+class RouteWatchMatch(BaseModel):
+    """One packet (all its copies) that followed the route."""
+
+    payload_hash: str
+    first_seen: int
+    last_seen: int
+    copies: int
+    raw_packet_id: int | None = None
+    payload_type: str | None = None
+    hops: list[str]
+    hash_size: int
+    start: int = Field(description="Index of the first route node in hops")
+    end: int = Field(description="Index of the last route node in hops")
+    reversed: bool
+    best_snr: float | None = None
+
+
+class RouteWatchStatus(BaseModel):
+    """What the stored receptions say about a route now (read only)."""
+
+    state: RouteWatchState
+    quality: RouteWatchQuality
+    matched: int
+    receptions_in_window: int
+    window_complete: bool = Field(
+        description="The radio listened for the whole window (a bad state is only judged then)"
+    )
+    nodes: list[RouteWatchNode]
+    recent: list[RouteWatchMatch] = Field(default_factory=list)
+
+
+class RouteWatchEvent(BaseModel):
+    """An alert: the route turned unhealthy or lost coverage after being healthy."""
+
+    id: int
+    route_id: int
+    name: str | None = None
+    state: RouteWatchState
+    matched: int | None = None
+    detail: dict[str, Any] = Field(default_factory=dict)
+    notified: bool = Field(description="Push and Buddy went out (False: raised again too soon)")
+    fired_at: int
+    cleared_at: int | None = None
+    clear_matched: int | None = None
+
+
+class RouteWatchDay(BaseModel):
+    day: str = Field(description="UTC day, YYYY-MM-DD")
+    matched: int
+    state: RouteWatchState | None = None
+    quality: RouteWatchQuality | None = None
+
+
+class RouteWatch(RouteWatchInput):
+    """A watched route with its last judged state and what it measures now."""
+
+    id: int
+    created_at: int
+    judged_state: RouteWatchState | None = Field(
+        default=None, description="Last judged state (alerts compare against it)"
+    )
+    judged_at: int | None = None
+    status: RouteWatchStatus | None = Field(default=None, description="None when disabled")
+    open_event: RouteWatchEvent | None = None
+    days: list[RouteWatchDay] = Field(default_factory=list)
+
+
+class RouteWatchPreview(BaseModel):
+    status: RouteWatchStatus
+    days: list[RouteWatchDay] = Field(default_factory=list)
+
+
+class RouteWatchSettingsModel(BaseModel):
+    """Server-wide Route watch switches."""
+
+    push: bool = Field(default=True, description="Send a Web Push for each alert and recovery")
+
+
 class MessagesAroundResponse(BaseModel):
     messages: list[Message]
     has_older: bool
