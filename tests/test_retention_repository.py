@@ -211,3 +211,106 @@ async def test_stats_covers_every_class(test_db):
 @pytest.mark.asyncio
 async def test_incremental_vacuum_runs(test_db):
     await RetentionRepository.incremental_vacuum()
+
+
+async def _snmp_rows(conn_db, timestamps: list[int]) -> None:
+    async with conn_db.tx() as conn:
+        await conn.execute(
+            "INSERT INTO contacts (public_key, name, type) VALUES (?, 'A', ?)",
+            (KEY_A, CONTACT_TYPE_REPEATER),
+        )
+        for ts in timestamps:
+            await conn.execute(
+                "INSERT INTO snmp_history (public_key, timestamp, data) VALUES (?, ?, '{}')",
+                (KEY_A, ts),
+            )
+
+
+@pytest.mark.asyncio
+async def test_prune_older_than_finds_rows_on_reader_and_deletes_in_batches(tmp_path, monkeypatch):
+    """The scan for old rows runs on a reader, never under the write lock.
+
+    snmp_history has no timestamp index, so ``DELETE ... WHERE timestamp < ?``
+    scans the whole table; on the live database that held the write lock for
+    about 10 s after every restart. The writer only runs short rowid deletes.
+    """
+    from app.database import Database
+    from app.repository import retention
+
+    file_db = Database(str(tmp_path / "retention.db"))
+    await file_db.connect()
+    try:
+        monkeypatch.setattr(retention, "db", file_db)
+        monkeypatch.setattr(retention, "PRUNE_BATCH_ROWS", 2)
+        now = int(time.time())
+        await _snmp_rows(file_db, [now - 40 * DAY - i for i in range(5)] + [now])
+
+        writer_sql: list[str] = []
+        await file_db.conn.set_trace_callback(writer_sql.append)
+        deleted = await RetentionRepository.prune_older_than("snmp", now - 30 * DAY)
+        await file_db.conn.set_trace_callback(None)
+
+        assert deleted == 5
+        assert await _count(file_db, "snmp_history") == 1
+        deletes = [s for s in writer_sql if s.lstrip().upper().startswith("DELETE")]
+        assert len(deletes) == 3
+        assert all("rowid IN" in s for s in deletes)
+        assert not any(s.lstrip().upper().startswith("SELECT") for s in writer_sql)
+    finally:
+        await file_db.disconnect()
+
+
+@pytest.mark.asyncio
+async def test_prune_older_than_keeps_row_that_became_new_after_the_scan(test_db, monkeypatch):
+    """Each batch re-checks the age, so a row updated after the scan stays."""
+    from app.repository import retention
+
+    now = int(time.time())
+    await _snmp_rows(test_db, [now - 40 * DAY - i for i in range(3)])
+    original = retention._rowids_older_than
+
+    async def scan_then_refresh(table: str, column: str, cutoff_ts: int) -> list[int]:
+        rowids = await original(table, column, cutoff_ts)
+        async with test_db.tx() as conn:
+            await conn.execute(
+                "UPDATE snmp_history SET timestamp = ? WHERE rowid = ?", (now, rowids[0])
+            )
+        return rowids
+
+    monkeypatch.setattr(retention, "_rowids_older_than", scan_then_refresh)
+
+    assert await RetentionRepository.prune_older_than("snmp", now - 30 * DAY) == 2
+    assert await _count(test_db, "snmp_history") == 1
+
+
+@pytest.mark.asyncio
+async def test_incremental_vacuum_frees_every_page_in_steps(tmp_path, monkeypatch):
+    """Free pages go back in small write transactions until the free list is empty."""
+    from app.database import Database
+    from app.repository import retention
+
+    file_db = Database(str(tmp_path / "vacuum.db"))
+    await file_db.connect()
+    try:
+        monkeypatch.setattr(retention, "db", file_db)
+        monkeypatch.setattr(retention, "VACUUM_STEP_PAGES", 2)
+        async with file_db.tx() as conn:
+            await conn.execute("CREATE TABLE filler (id INTEGER PRIMARY KEY, data BLOB)")
+            for _ in range(20):
+                await conn.execute("INSERT INTO filler (data) VALUES (zeroblob(4000))")
+        async with file_db.tx() as conn:
+            await conn.execute("DELETE FROM filler")
+
+        writer_sql: list[str] = []
+        await file_db.conn.set_trace_callback(writer_sql.append)
+        await RetentionRepository.incremental_vacuum()
+        await file_db.conn.set_trace_callback(None)
+
+        steps = [s for s in writer_sql if "incremental_vacuum" in s]
+        assert len(steps) > 1
+        assert all("incremental_vacuum(2)" in s for s in steps)
+        async with file_db.readonly() as conn:
+            async with conn.execute("PRAGMA freelist_count") as cursor:
+                assert (await cursor.fetchone())[0] == 0
+    finally:
+        await file_db.disconnect()

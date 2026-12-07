@@ -47,6 +47,20 @@ _ADVERT_PATHS = ("contact_advert_paths", "first_seen")
 # Message retention keeps bookmarked messages (migration _173).
 _NOT_BOOKMARKED = "id NOT IN (SELECT message_id FROM message_bookmarks)"
 
+# Age pruning finds the old rows on a reader connection, then deletes them by
+# rowid in write transactions of at most this many rows. A table without an
+# index on its timestamp column (snmp_history) was scanned in full inside the
+# DELETE, holding the single write lock for about 10 s after a restart on live
+# and up to 114 s under disk load on a copy of it.
+PRUNE_BATCH_ROWS = 200
+
+# Pages returned to the OS per write transaction by ``incremental_vacuum``.
+VACUUM_STEP_PAGES = 64
+
+# WITHOUT ROWID tables: no rowid to batch on. Their primary key starts with the
+# timestamp column, so the plain DELETE is an index range delete.
+_WITHOUT_ROWID: frozenset[str] = frozenset({"packet_type_minutes"})
+
 
 def _table_for(key: str) -> tuple[str, str]:
     if key not in AGE_TABLES:
@@ -54,18 +68,51 @@ def _table_for(key: str) -> tuple[str, str]:
     return AGE_TABLES[key]
 
 
+async def _rowids_older_than(table: str, column: str, cutoff_ts: int) -> list[int]:
+    """Rowids of ``table`` rows with ``column < cutoff_ts``, read without the write lock.
+
+    Sorted here, not in SQL: ``ORDER BY rowid`` made SQLite skip the timestamp
+    index and walk the whole table (58 s on a million ``link_edge_events`` rows).
+    """
+    async with db.readonly() as conn:
+        async with conn.execute(
+            f"SELECT rowid FROM {table} WHERE {column} < ?", (cutoff_ts,)
+        ) as cursor:
+            return sorted(row[0] for row in await cursor.fetchall())
+
+
 class RetentionRepository:
     @staticmethod
     async def prune_older_than(key: str, cutoff_ts: int) -> int:
-        """Delete rows of ``key`` older than ``cutoff_ts``. Not for messages."""
+        """Delete rows of ``key`` older than ``cutoff_ts``. Not for messages.
+
+        The rows are found on a reader, then deleted in batches of
+        ``PRUNE_BATCH_ROWS``, one short write transaction each, so other writes
+        get the lock in between. Every batch re-checks the age, so a row made
+        newer after the scan is kept.
+        """
         if key == "messages":
             raise ValueError("Use prune_messages_older_than for messages")
         table, column = _table_for(key)
-        async with db.tx() as conn:
-            async with conn.execute(
-                f"DELETE FROM {table} WHERE {column} < ?", (cutoff_ts,)
-            ) as cursor:
-                return cursor.rowcount
+        if table in _WITHOUT_ROWID:
+            async with db.tx() as conn:
+                async with conn.execute(
+                    f"DELETE FROM {table} WHERE {column} < ?", (cutoff_ts,)
+                ) as cursor:
+                    return cursor.rowcount
+
+        rowids = await _rowids_older_than(table, column, cutoff_ts)
+        deleted = 0
+        for start in range(0, len(rowids), PRUNE_BATCH_ROWS):
+            batch = rowids[start : start + PRUNE_BATCH_ROWS]
+            marks = ",".join("?" * len(batch))
+            async with db.tx() as conn:
+                async with conn.execute(
+                    f"DELETE FROM {table} WHERE rowid IN ({marks}) AND {column} < ?",
+                    (*batch, cutoff_ts),
+                ) as cursor:
+                    deleted += cursor.rowcount
+        return deleted
 
     @staticmethod
     async def cap_rows_per_node(table: str, max_rows: int) -> int:
@@ -162,8 +209,23 @@ class RetentionRepository:
 
     @staticmethod
     async def incremental_vacuum() -> None:
-        """Return freed pages to the OS (the DB uses auto_vacuum=INCREMENTAL, _020)."""
-        async with db.tx() as conn:
-            # Each result row is one reclaimed page; step it to completion.
-            async with conn.execute("PRAGMA incremental_vacuum") as cursor:
-                await cursor.fetchall()
+        """Return freed pages to the OS (the DB uses auto_vacuum=INCREMENTAL, _020).
+
+        Works in steps of ``VACUUM_STEP_PAGES``, one write transaction each,
+        until the free list is empty or stops shrinking. In one step, freeing
+        the pages of an 842k-row prune held the write lock for 774 s.
+        """
+        previous: int | None = None
+        while True:
+            async with db.tx() as conn:
+                # Each result row is one reclaimed page; step it to completion.
+                async with conn.execute(
+                    f"PRAGMA incremental_vacuum({VACUUM_STEP_PAGES})"
+                ) as cursor:
+                    await cursor.fetchall()
+                async with conn.execute("PRAGMA freelist_count") as cursor:
+                    row = await cursor.fetchone()
+            free = int(row[0]) if row else 0
+            if free == 0 or (previous is not None and free >= previous):
+                return
+            previous = free
