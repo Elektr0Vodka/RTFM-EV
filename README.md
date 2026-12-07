@@ -39,6 +39,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 - Emoji picker with search, recent emoji, skin tones and per-emoji byte cost.
 - Direct messages with no acknowledgement after all retries show **Failed**, with a **Retry** action.
 - Mark a conversation unread from any message (stored server-side) and delete a message from your local history (nothing is sent over RF).
+- Read state is shared live: read a conversation on one device and its unread badge clears on every other open browser, without a reload.
 - SMAZ-compressed messages from other clients are shown decoded (optional compression icon in Settings > Local Configuration); chunked meshcore-open image transfers (`[image] id=... chunks=...`) show as an "Image (not supported)" placeholder.
 - Split messages: a long text a sender cut into numbered parts (`(1/3) ...`, `[1/3] ...` or `... (1/3)`) is shown as one message, with a badge to expand the original parts and a "2 of 3 received" note when a part is missing. Display only; switch it off under Settings > Local Configuration.
 - Chat formatting from MeshCore Open (bold, italic, underline, strike, mono, colour tags) and its quote replies are rendered, with a jump to the quoted message; an MCO Advanced (MCMP) reply is tied to the exact message it answers. Turn it off under Settings > Local Configuration. Your own replies quote the start of the message you answer (`@[Name] >first 10 characters...`), with a setting to send only the mention.

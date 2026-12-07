@@ -37,6 +37,8 @@ import { useT } from '../i18n';
 import { useThemeLayout } from '../hooks/useThemeLayout';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
 import { useIsMobile } from '../map/controls/breakpoints';
+import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
+import { PhoneDrawerHead } from './shell/PhoneDrawerHead';
 import { AtlasSidebarFoot, AtlasSidebarHead } from './shell/AtlasSidebar';
 import { AtlasTabBar, type AtlasTab } from './shell/AtlasTabBar';
 import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
@@ -172,6 +174,11 @@ export function AppShell({
     trackMouse: false,
     preventScrollOnSwipe: true,
   });
+
+  // A fast second tap on the menu button would land on whatever the drawer
+  // puts under the finger ("Add Channel/Contact"), so taps are ignored while
+  // the drawer slides in.
+  const drawerTapGuard = useOpenTapGuard(sidebarOpen);
 
   const closeSwipeHandlers = useSwipeable({
     onSwipedLeft: () => onSidebarOpenChange(false),
@@ -470,11 +477,18 @@ export function AppShell({
             onOpenAutoFocus={(event) => {
               event.preventDefault();
             }}
+            {...drawerTapGuard}
           >
             <SheetHeader className="sr-only">
               <SheetTitle>{t('a11y_navigation')}</SheetTitle>
               <SheetDescription>{t('a11y_sidebar_navigation')}</SheetDescription>
             </SheetHeader>
+            <PhoneDrawerHead
+              brandName={statusProps.brandName}
+              brandHidden={statusProps.brandHidden}
+              brandIcon={statusProps.brandIcon}
+              onClose={() => onSidebarOpenChange(false)}
+            />
             <div className="flex-1 overflow-hidden" {...closeSwipeHandlers}>
               {renderSidebar(true)}
             </div>

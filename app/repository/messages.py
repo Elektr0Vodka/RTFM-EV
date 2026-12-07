@@ -3,7 +3,7 @@ import re
 import time
 from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 from app.database import db
 from app.models import (
@@ -1475,6 +1475,43 @@ class MessageRepository:
                 (since, conversation_key, text, sender_timestamp),
             ) as cursor:
                 return await cursor.fetchone() is not None
+
+    @staticmethod
+    async def get_read_cursor_state(
+        conversation_type: Literal["channel", "contact"], key: str
+    ) -> tuple[int | None, bool]:
+        """A conversation's stored ``last_read_at`` and whether any incoming message is past it.
+
+        ``key`` must already be normalized (channel keys upper case, contact
+        keys lower case). The check ignores the hide filters and mute, so True
+        only means unread messages may be left; False means none are.
+        """
+        if conversation_type == "channel":
+            cursor_sql = "SELECT last_read_at, last_read_message_id FROM channels WHERE key = ?"
+            msg_type = "CHAN"
+        else:
+            cursor_sql = (
+                "SELECT last_read_at, last_read_message_id FROM contacts WHERE public_key = ?"
+            )
+            msg_type = "PRIV"
+        async with db.readonly() as conn:
+            async with conn.execute(cursor_sql, (key,)) as cursor:
+                row = await cursor.fetchone()
+            if row is None:
+                return None, False
+            read_at = row["last_read_at"] or 0
+            read_id = row["last_read_message_id"] or 0
+            async with conn.execute(
+                """
+                SELECT 1 FROM messages
+                WHERE type = ? AND conversation_key = ? AND outgoing = 0
+                  AND (received_at > ? OR (received_at = ? AND id > ?))
+                LIMIT 1
+                """,
+                (msg_type, key, read_at, read_at, read_id),
+            ) as cursor:
+                has_unread = await cursor.fetchone() is not None
+        return row["last_read_at"], has_unread
 
     @staticmethod
     async def get_unread_counts(

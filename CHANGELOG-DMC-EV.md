@@ -21,6 +21,29 @@ Branch `fix/mcoimg-nonce-test-flake`. Tests only, no app change.
   from the body's own, so two sends of one body could draw the same one and
   the second was stored as the first. The test now fixes the two draws.
 
+## Update 2026-12-07 (unread sync between browsers, phone menu double tap)
+
+Branch `fix/read-sync-mobile-tap`. Two bugs reported upstream and present in
+the fork; our own fixes. No migration. Nothing goes over the air.
+
+### Chats
+- **Unread badges sync between browsers** (upstream issue #368). Reading a
+  conversation on one device left the unread badge on every other open
+  browser until a reload. Mark read, mark unread and mark all read now
+  broadcast a `read_state` WebSocket event. Other browsers clear the badge,
+  mention and unread divider boundary right away; when unread messages may be
+  left (a partial read or mark unread) they fetch the counts once, with bursts
+  sharing one fetch. The conversation open in a browser is left as it is, so
+  its unread divider and "summarize after" point do not move while reading.
+
+### Phone layout
+- **A quick second tap on the menu button no longer opens Add Channel/Contact**
+  (upstream issue #366). The drawer used to open with that button exactly
+  where the menu button was. It now starts with a header row: the app logo and
+  name on the left (not a button) and a close button on the right, with Add
+  Channel/Contact below it. Taps on the drawer are also ignored for half a
+  second after it opens. Desktop and tablet are unchanged.
+
 ## Update 2026-12-07 (split message grouping)
 
 Branch `feat/split-message-grouping`, from upstream

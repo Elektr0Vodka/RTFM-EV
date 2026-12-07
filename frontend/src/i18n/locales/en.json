@@ -30,6 +30,7 @@
   "a11y_notification_settings": "Notification settings",
   "a11y_notifications_enabled": "Notifications enabled",
   "a11y_open_menu": "Open menu",
+  "a11y_close_menu": "Close menu",
   "a11y_path_discovery": "Path Discovery",
   "a11y_path_discovery_unavailable": "Path Discovery unavailable until the full contact key is known",
   "a11y_reveal_channel_key": "Reveal channel key",

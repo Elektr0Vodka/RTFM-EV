@@ -35,7 +35,7 @@ import type {
   RawPacket,
 } from '../types';
 import { TXT_TYPE_CLI_COMMAND } from '../types';
-import type { NewNodePayload } from '../wsEvents';
+import type { NewNodePayload, ReadStatePayload } from '../wsEvents';
 
 interface UseRealtimeAppStateArgs {
   prevHealthRef: MutableRefObject<HealthStatus | null>;
@@ -71,6 +71,8 @@ interface UseRealtimeAppStateArgs {
   }) => void;
   renameConversationState: (oldStateKey: string, newStateKey: string) => void;
   removeConversationState: (stateKey: string) => void;
+  /** A `read_state` event: read state changed, possibly in another browser. */
+  applyRemoteReadState?: (payload: ReadStatePayload) => void;
   checkMention: (text: string) => boolean;
   pendingDeleteFallbackRef: MutableRefObject<boolean>;
   setActiveConversation: (conv: Conversation | null) => void;
@@ -155,6 +157,7 @@ export function useRealtimeAppState({
   recordMessageEvent,
   renameConversationState,
   removeConversationState,
+  applyRemoteReadState,
   checkMention,
   pendingDeleteFallbackRef,
   setActiveConversation,
@@ -444,6 +447,9 @@ export function useRealtimeAppState({
       onNameFilterApplied: () => {
         reloadForNameFilter?.();
       },
+      onReadState: (payload: ReadStatePayload) => {
+        applyRemoteReadState?.(payload);
+      },
       onMessageDeleted: (messageId: number) => {
         removeMessage?.(messageId);
         // Deleting an unread message changes its conversation's count (and
@@ -476,6 +482,7 @@ export function useRealtimeAppState({
       fetchAllContacts,
       fetchConfig,
       removeConversationState,
+      applyRemoteReadState,
       renameConversationState,
       renameConversationMessages,
       maxRawPackets,
