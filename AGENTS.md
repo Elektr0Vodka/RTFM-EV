@@ -233,6 +233,7 @@ This message-layer echo/path handling is independent of raw-packet storage dedup
 │   │   ├── collect_licenses.sh # Gather third-party license attributions
 │   │   ├── publish.sh          # Version bump, changelog, docker build & push
 │   │   └── stage_pages_site.py # Stage the GitHub Pages docs site (used by .github/workflows/pages.yml)
+│   ├── fold_changelog.py   # Fold changelog.d/ fragments into CHANGELOG-DMC-EV.md (see changelog.d/README.md)
 │   ├── quality/
 │   │   ├── all_quality.sh      # Repo-standard autofix + validate gate
 │   │   ├── e2e.sh              # End-to-end test runner
