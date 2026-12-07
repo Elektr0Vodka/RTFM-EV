@@ -50,6 +50,8 @@ import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
+import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
+import { getStateKey } from '../utils/conversationState';
 
 const SettingsModal = lazy(() =>
   import('./SettingsModal').then((m) => ({ default: m.SettingsModal }))
@@ -163,6 +165,8 @@ export function AppShell({
   // theme with another layout unmounts whichever of the two opened it.
   const [themeSettingsOpen, setThemeSettingsOpen] = useState(false);
   const openThemeSettings = useCallback(() => setThemeSettingsOpen(true), []);
+  // Phone "Switch chat" sheet (button in the conversation header).
+  const [quickSwitchOpen, setQuickSwitchOpen] = useState(false);
   const swipeHandlers = useSwipeable({
     onSwipedRight: ({ initial }) => {
       if (initial[0] < 30 && !sidebarOpen && window.innerWidth < 768) {
@@ -352,6 +356,22 @@ export function AppShell({
             : activeType
               ? 'more'
               : null;
+  // Dot on the "Switch chat" button: another conversation has unread messages
+  // (muted channels do not count, as in the sidebar).
+  const activeStateKey =
+    activeType === 'channel' || activeType === 'contact'
+      ? getStateKey(activeType, activeId ?? '')
+      : null;
+  const mutedChannelKeys = new Set(
+    sidebarProps.channels.filter((c) => c.muted).map((c) => getStateKey('channel', c.key))
+  );
+  const otherUnread = Object.entries(sidebarProps.unreadCounts).some(
+    ([key, count]) => count > 0 && key !== activeStateKey && !mutedChannelKeys.has(key)
+  );
+  const quickSwitchButton = (
+    <QuickSwitchButton onClick={() => setQuickSwitchOpen(true)} otherUnread={otherUnread} />
+  );
+
   const handleTabSelect = (tab: AtlasTab) => {
     if (tab === 'chats' || tab === 'more') {
       setDrawerTab(tab);
@@ -522,7 +542,11 @@ export function AppShell({
             {/* Chat rows are cards under the Atlas layout, bubbles otherwise. */}
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
               <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
-                <ConversationPane {...conversationPaneProps} sidebarOpen={sidebarOpen} />
+                <ConversationPane
+                  {...conversationPaneProps}
+                  sidebarOpen={sidebarOpen}
+                  chatHeaderLeading={quickSwitchButton}
+                />
               </PageErrorBoundary>
             </MessageLayoutProvider>
           </div>
@@ -594,6 +618,26 @@ export function AppShell({
 
       {atlasPhone && <AtlasTabBar active={activeTab} onSelect={handleTabSelect} />}
 
+      <QuickSwitcherSheet
+        open={quickSwitchOpen}
+        onOpenChange={setQuickSwitchOpen}
+        contacts={sidebarProps.contacts}
+        channels={sidebarProps.channels}
+        lastMessageTimes={sidebarProps.lastMessageTimes}
+        unreadCounts={sidebarProps.unreadCounts}
+        mentions={sidebarProps.mentions}
+        blockedKeys={sidebarProps.blockedKeys}
+        blockedNames={sidebarProps.blockedNames}
+        sidebarHidden={sidebarProps.sidebarHidden}
+        sidebarFavoritesOrder={sidebarProps.sidebarFavoritesOrder}
+        sidebarFavoriteSortOrders={sidebarProps.sidebarFavoriteSortOrders}
+        activeConversation={conversationPaneProps.activeConversation}
+        onSelect={selectLeavingSettings}
+        onOpenAllChats={() => {
+          setDrawerTab('chats');
+          onSidebarOpenChange(true);
+        }}
+      />
       <NewMessageModal
         {...newMessageModalProps}
         open={showNewMessage}

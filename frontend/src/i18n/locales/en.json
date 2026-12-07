@@ -8137,5 +8137,15 @@
   "buddy_quiet_part_watch": {
     "one": "{count} watched-node alert",
     "other": "{count} watched-node alerts"
-  }
+  },
+  "nav_collapse_sidebar_shortcut": "Collapse sidebar ([)",
+  "nav_expand_sidebar_shortcut": "Expand sidebar ([)",
+  "nav_rail_chats": "Chats",
+  "nav_rail_recent": "Recent",
+  "nav_quick_item_unread": "{name}, {unread}",
+  "nav_quick_item_mention": "{name}, {unread}, mentions you",
+  "nav_switch_chat": "Switch chat",
+  "nav_switch_chat_description": "Favorites and recent conversations",
+  "nav_all_chats": "All chats",
+  "nav_quick_empty": "No recent conversations yet"
 }

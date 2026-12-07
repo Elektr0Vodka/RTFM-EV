@@ -8139,5 +8139,15 @@
   "buddy_quiet_part_watch": {
     "one": "{count} Meldung zu einem beobachteten Knoten",
     "other": "{count} Meldungen zu beobachteten Knoten"
-  }
+  },
+  "nav_collapse_sidebar_shortcut": "Seitenleiste einklappen ([)",
+  "nav_expand_sidebar_shortcut": "Seitenleiste ausklappen ([)",
+  "nav_rail_chats": "Chats",
+  "nav_rail_recent": "Zuletzt",
+  "nav_quick_item_unread": "{name}, {unread}",
+  "nav_quick_item_mention": "{name}, {unread}, erwähnt dich",
+  "nav_switch_chat": "Chat wechseln",
+  "nav_switch_chat_description": "Favoriten und letzte Unterhaltungen",
+  "nav_all_chats": "Alle Chats",
+  "nav_quick_empty": "Noch keine letzten Unterhaltungen"
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Antenna,
   Bell,
@@ -110,6 +110,8 @@ interface ChatHeaderProps {
   onToggleCliConsole?: () => void;
   /** Whether the companion is connected (temporary radio settings need it). */
   radioConnected?: boolean;
+  /** Control before the avatar and name (the phone "Switch chat" button). */
+  leading?: ReactNode;
 }
 
 export function ChatHeader({
@@ -150,6 +152,7 @@ export function ChatHeader({
   cliConsoleOpen,
   onToggleCliConsole,
   radioConnected = false,
+  leading,
 }: ChatHeaderProps) {
   const t = useT();
   const tempRadio = useTempRadioState();
@@ -391,6 +394,7 @@ export function ChatHeader({
       )}
     >
       <span className="flex min-w-0 items-start gap-2">
+        {leading}
         {conversation.type === 'contact' && onOpenContactInfo && (
           <button
             type="button"
