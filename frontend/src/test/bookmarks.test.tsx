@@ -249,4 +249,30 @@ describe('BookmarksView', () => {
     );
     await waitFor(() => expect(screen.queryByText('meet at the mast')).toBeNull());
   });
+
+  it('updates a note that arrives right after the list renders', async () => {
+    // A MutationObserver runs before React's passive effects, so this emits the
+    // event at the earliest moment the row is on screen (slow CI hit this).
+    mockGetBookmarks.mockResolvedValue([entry()]);
+    const emitted = new Promise<void>((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!document.body.textContent?.includes('meet at the mast')) return;
+        observer.disconnect();
+        emitBookmarkEvent({
+          message_id: 1,
+          type: 'CHAN',
+          conversation_key: 'ABC123',
+          bookmarked: true,
+          note: 'from elsewhere',
+        });
+        resolve();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    });
+    render(<BookmarksView contacts={[]} channels={[]} onSelect={vi.fn()} />);
+    await emitted;
+
+    expect(await screen.findByText('from elsewhere')).toBeInTheDocument();
+    expect(mockGetBookmarks).toHaveBeenCalledTimes(1);
+  });
 });
