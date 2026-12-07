@@ -13,6 +13,10 @@ import type {
 } from '../../types';
 import { Button } from '../ui/button';
 import { formatAirtime, formatDuration } from './spamGuardText';
+import { TAB_TUNABLES } from './spamGuardTunables';
+import { SpamLockdownSection } from './SpamLockdownSection';
+import { SpamTunableList } from './SpamTunableList';
+import type { SpamSettingsForm } from './useSpamSettingsForm';
 
 const SENSITIVITIES: SpamGuardSensitivity[] = ['relaxed', 'balanced', 'strict'];
 /** The channel the graphs show, remembered per browser. */
@@ -139,9 +143,11 @@ function Totals({ title, totals }: { title: string; totals: SpamTotals }) {
 export function SpamOverviewTab({
   state,
   guard,
+  form,
 }: {
   state: SpamGuardState;
   guard: SpamGuardController;
+  form: SpamSettingsForm;
 }) {
   const t = useT();
   const { settings, health, metrics } = state;
@@ -268,7 +274,15 @@ export function SpamOverviewTab({
             {t(`spam_sensitivity_${settings.sensitivity}_desc`)}
           </span>
         </div>
+        <SpamTunableList
+          specs={TAB_TUNABLES.overview}
+          tab="overview"
+          form={form}
+          backend={state.backend}
+        />
       </section>
+
+      <SpamLockdownSection state={state} guard={guard} />
 
       <section className="space-y-2 rounded-md border border-border/60 p-3" aria-live="polite">
         <div className="flex flex-wrap items-center gap-2">

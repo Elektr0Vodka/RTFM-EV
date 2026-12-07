@@ -14,104 +14,102 @@ export type TunableSpec =
   | { key: TunableKey; type: 'choice'; choices: string[] }
   | { key: TunableKey; type: 'patterns' };
 
-export interface TunableGroup {
-  /** i18n key of the group heading. */
-  titleKey: string;
-  items: TunableSpec[];
-}
+/** The Spam Guard tabs that hold settings from the shared form. */
+export type SettingsTabName =
+  'overview' | 'blocks' | 'exceptions' | 'repeater' | 'text' | 'duplicates' | 'names' | 'settings';
+
+const int = (
+  key: TunableKey,
+  min: number,
+  max: number,
+  unit?: 'seconds' | 'hours' | 'days' | 'percent'
+): TunableSpec => ({ key, type: 'int', min, max, unit });
 
 /**
- * Every tunable the Settings tab offers, grouped as in openhop-spamguard. The
- * bounds repeat the backend's (`app/spam/settings.py`), which validates again.
- * Labels live in the locale files as `spam_set_<key>_label`, `_help` and
- * `_risk` (the "watch out" note on a setting's side effects).
+ * Every tunable, by the tab that shows it. The bounds repeat the backend's
+ * (`app/spam/settings.py`), which validates again. Labels live in the locale
+ * files as `spam_set_<key>_label`, `_help` and `_risk` (the "watch out" note
+ * on a setting's side effects).
+ *
+ * A setting that several functions read (see SHARED_TUNABLES) is listed in
+ * each of their tabs; it stays one value, so changing it in one tab changes
+ * it in the others.
  */
-export const TUNABLE_GROUPS: TunableGroup[] = [
-  {
-    titleKey: 'spam_group_repeater',
-    items: [
-      { key: 'enable_hop_rules', type: 'bool' },
-      {
-        key: 'hop_match_mode',
-        type: 'choice',
-        choices: ['contains_known', 'exact_paths', 'contains', 'starts_at'],
-      },
-      { key: 'hop_random_senders', type: 'int', min: 1, max: 100 },
-      { key: 'hop_new_senders', type: 'int', min: 2, max: 200 },
-      { key: 'hop_campaign_senders', type: 'int', min: 2, max: 100 },
-      { key: 'hop_random_senders_long', type: 'int', min: 2, max: 500 },
-      { key: 'enable_rotation_guard', type: 'bool' },
-      { key: 'auto_lockdown', type: 'bool' },
-      { key: 'rotate_first_hops', type: 'int', min: 2, max: 50 },
-      { key: 'route_memory_days', type: 'int', min: 1, max: 60, unit: 'days' },
-      { key: 'max_paths_per_hop', type: 'int', min: 1, max: 500 },
-      { key: 'max_origins_per_route', type: 'int', min: 1, max: 500 },
-    ],
-  },
-  {
-    titleKey: 'spam_group_text',
-    items: [
-      { key: 'enable_text_rules', type: 'bool' },
-      { key: 'text_distinct_senders', type: 'int', min: 2, max: 50 },
-      { key: 'similarity', type: 'int', min: 30, max: 100, unit: 'percent' },
-      { key: 'min_rule_chars', type: 'int', min: 8, max: 80 },
-    ],
-  },
-  {
-    titleKey: 'spam_group_duplicates',
-    items: [
-      { key: 'dedupe_enabled', type: 'bool' },
-      {
-        key: 'dedupe_scope',
-        type: 'choice',
-        choices: ['others', 'same', 'everyone', 'except_known'],
-      },
-      { key: 'dedupe_seconds', type: 'int', min: 30, max: 86400, unit: 'seconds' },
-      { key: 'dedupe_min_chars', type: 'int', min: 5, max: 150 },
-      { key: 'text_rule_chars', type: 'int', min: 5, max: 150 },
-      { key: 'repeat_guard', type: 'bool' },
-      { key: 'repeat_max', type: 'int', min: 2, max: 20 },
-      { key: 'repeat_window_seconds', type: 'int', min: 60, max: 7200, unit: 'seconds' },
-      { key: 'repeat_block_seconds', type: 'int', min: 300, max: 86400, unit: 'seconds' },
-    ],
-  },
-  {
-    titleKey: 'spam_group_known',
-    items: [
-      { key: 'known_min_msgs', type: 'int', min: 1, max: 20 },
-      { key: 'known_days', type: 'int', min: 1, max: 365, unit: 'days' },
-      { key: 'hold_links', type: 'choice', choices: ['campaign', 'always', 'off'] },
-    ],
-  },
-  {
-    titleKey: 'spam_group_names',
-    items: [
-      { key: 'name_score_threshold', type: 'int', min: 1, max: 6 },
-      { key: 'random_name_patterns', type: 'patterns' },
-      { key: 'malformed_signal', type: 'bool' },
-      { key: 'detect_unreadable', type: 'bool' },
-    ],
-  },
-  {
-    titleKey: 'spam_group_timing',
-    items: [
-      { key: 'window_seconds', type: 'int', min: 60, max: 86400, unit: 'seconds' },
-      { key: 'long_window_seconds', type: 'int', min: 600, max: 86400, unit: 'seconds' },
-      { key: 'block_ttl_seconds', type: 'int', min: 300, max: 315360000, unit: 'seconds' },
-      { key: 'hop_block_ttl_seconds', type: 'int', min: 600, max: 315360000, unit: 'seconds' },
-      { key: 'spam_text_hours', type: 'int', min: 0, max: 168, unit: 'hours' },
-      { key: 'max_total_rules', type: 'int', min: 20, max: 500 },
-      { key: 'auto_protect', type: 'bool' },
-    ],
-  },
-  {
-    titleKey: 'spam_group_evidence',
-    items: [
-      { key: 'evidence_log', type: 'bool' },
-      { key: 'evidence_days', type: 'int', min: 1, max: 30, unit: 'days' },
-    ],
-  },
-];
+export const TAB_TUNABLES: Record<SettingsTabName, TunableSpec[]> = {
+  overview: [{ key: 'auto_protect', type: 'bool' }],
+  blocks: [int('max_total_rules', 20, 500)],
+  exceptions: [
+    int('known_min_msgs', 1, 20),
+    int('known_days', 1, 365, 'days'),
+    { key: 'hold_links', type: 'choice', choices: ['campaign', 'always', 'off'] },
+  ],
+  repeater: [
+    { key: 'enable_hop_rules', type: 'bool' },
+    {
+      key: 'hop_match_mode',
+      type: 'choice',
+      choices: ['contains_known', 'exact_paths', 'contains', 'starts_at'],
+    },
+    int('hop_random_senders', 1, 100),
+    int('hop_new_senders', 2, 200),
+    int('hop_campaign_senders', 2, 100),
+    int('hop_random_senders_long', 2, 500),
+    { key: 'enable_rotation_guard', type: 'bool' },
+    { key: 'auto_lockdown', type: 'bool' },
+    int('rotate_first_hops', 2, 50),
+    int('route_memory_days', 1, 60, 'days'),
+    int('max_paths_per_hop', 1, 500),
+    int('max_origins_per_route', 1, 500),
+    int('window_seconds', 60, 86400, 'seconds'),
+    int('long_window_seconds', 600, 86400, 'seconds'),
+    int('hop_block_ttl_seconds', 600, 315360000, 'seconds'),
+    int('block_ttl_seconds', 300, 315360000, 'seconds'),
+  ],
+  text: [
+    { key: 'enable_text_rules', type: 'bool' },
+    int('text_distinct_senders', 2, 50),
+    int('similarity', 30, 100, 'percent'),
+    int('min_rule_chars', 8, 80),
+    int('long_window_seconds', 600, 86400, 'seconds'),
+    int('spam_text_hours', 0, 168, 'hours'),
+    int('block_ttl_seconds', 300, 315360000, 'seconds'),
+  ],
+  duplicates: [
+    { key: 'dedupe_enabled', type: 'bool' },
+    {
+      key: 'dedupe_scope',
+      type: 'choice',
+      choices: ['others', 'same', 'everyone', 'except_known'],
+    },
+    int('dedupe_seconds', 30, 86400, 'seconds'),
+    int('dedupe_min_chars', 5, 150),
+    int('text_rule_chars', 5, 150),
+    { key: 'repeat_guard', type: 'bool' },
+    int('repeat_max', 2, 20),
+    int('repeat_window_seconds', 60, 7200, 'seconds'),
+    int('repeat_block_seconds', 300, 86400, 'seconds'),
+    int('long_window_seconds', 600, 86400, 'seconds'),
+  ],
+  names: [
+    int('name_score_threshold', 1, 6),
+    { key: 'random_name_patterns', type: 'patterns' },
+    { key: 'malformed_signal', type: 'bool' },
+    { key: 'detect_unreadable', type: 'bool' },
+  ],
+  settings: [{ key: 'evidence_log', type: 'bool' }, int('evidence_days', 1, 30, 'days')],
+};
+
+/**
+ * Settings that more than one function reads, and the tabs that show them.
+ * `long_window_seconds` is the look-back for text campaigns, the slow
+ * repeater count and the events duplicate suppression and the repeat guard
+ * look at; `block_ttl_seconds` is how long text campaign, route and hand-made
+ * blocks last (`app/spam/detector.py`).
+ */
+export const SHARED_TUNABLES: Partial<Record<TunableKey, SettingsTabName[]>> = {
+  long_window_seconds: ['repeater', 'text', 'duplicates'],
+  block_ttl_seconds: ['repeater', 'text'],
+};
 
 export const UNIT_KEYS: Record<'seconds' | 'hours' | 'days' | 'percent', string> = {
   seconds: 'spam_unit_seconds',
