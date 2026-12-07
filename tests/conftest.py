@@ -160,6 +160,7 @@ async def test_db():
         repeater_telemetry,
         request_traffic,
         retention,
+        route_watch,
         rx_bad_frames,
         sensor_push,
         settings,
@@ -196,6 +197,7 @@ async def test_db():
         message_translations,
         distress,
         node_watch,
+        route_watch,
         raw_packets,
         settings,
         fanout_repo,
@@ -253,6 +255,10 @@ async def test_db():
     from app.services.node_watch import node_watch_service
 
     node_watch_service.reset()
+    # Route watch too.
+    from app.services.route_watch import route_watch_service
+
+    route_watch_service.reset()
     # ... and it hands names to Spam Guard, whose runtime outlives a test.
     from app.services.spam_guard import spam_guard as spam_guard_runtime
 

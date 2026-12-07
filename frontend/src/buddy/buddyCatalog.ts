@@ -36,6 +36,8 @@ export type BuddyLineKind =
   | 'watch-back'
   | 'watch-battery'
   | 'watch-snr'
+  | 'route-down'
+  | 'route-back'
   | 'service-down'
   | 'snmp-failing'
   | 'update-app'
@@ -78,6 +80,8 @@ const LINE_KINDS: Record<BuddyLineKind, { group: BuddyGroup | null; mood: BuddyM
   'watch-back': { group: 'watch', mood: 'happy' },
   'watch-battery': { group: 'watch', mood: 'alert' },
   'watch-snr': { group: 'watch', mood: 'attention' },
+  'route-down': { group: 'watch', mood: 'alert' },
+  'route-back': { group: 'watch', mood: 'happy' },
   'service-down': { group: 'services', mood: 'alert' },
   'snmp-failing': { group: 'services', mood: 'alert' },
   'update-app': { group: 'updates', mood: 'info' },
@@ -193,6 +197,28 @@ export function describeBuddyEvent(
         }),
         { kind: 'mention', channelKey: event.channelKey, messageId: event.messageId },
         conversationAnchor('channel', event.channelKey)
+      );
+    }
+    case 'route-watch': {
+      const name = event.name || `#${event.routeId}`;
+      const target = {
+        kind: 'conversation',
+        conversation: { type: 'mesh-health', id: 'mesh-health', name: 'Mesh Health' },
+      } satisfies BuddyTarget;
+      if (event.phase === 'cleared') {
+        return line('route-back', t('buddy_route_watch_back', { name }), target);
+      }
+      if (event.state === 'no_coverage') {
+        return line(
+          'route-down',
+          t('buddy_route_watch_no_coverage', { name, nodes: event.missing || '?' }),
+          target
+        );
+      }
+      return line(
+        'route-down',
+        t('buddy_route_watch_unhealthy', { name, count: event.matched ?? 0 }),
+        target
       );
     }
     case 'node-watch': {

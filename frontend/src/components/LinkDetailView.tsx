@@ -21,6 +21,7 @@ import { TimeRangeSelector } from './TimeRangeSelector';
 import { ZoomableChart } from './charts/ZoomableChart';
 import { RawPacketDetailModal } from './RawPacketDetailModal';
 import { toast } from './ui/sonner';
+import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
 import type { ChartWindow } from '../lib/chartZoom';
 import type {
   Channel,
@@ -168,6 +169,30 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
     [t]
   );
 
+  // Route watch: watch this link (both relays, either order) as a route. Passive.
+  const watchAsRoute = useCallback(() => {
+    if (!summary) return;
+    api
+      .createRouteWatch({
+        nodes: [summary.a.pubkey, summary.b.pubkey],
+        // A short (unknown) endpoint id can only be matched at its own width.
+        match_width: Math.max(
+          1,
+          Math.min(2, Math.floor(Math.min(summary.a.pubkey.length, summary.b.pubkey.length) / 2))
+        ),
+      })
+      .then((created) => {
+        emitRouteWatchEvent(null);
+        toast.success(t('path_modal_watch_route_added', { name: created.name }));
+      })
+      .catch((err) =>
+        toast.error(
+          t('route_watch_failed', { error: err instanceof Error ? err.message : String(err) })
+        )
+      );
+  }, [summary, t]);
+  const canWatch = summary !== null && summary.a.kind !== 'self' && summary.b.kind !== 'self';
+
   // Stack traffic by payload type: one row per bucket, one key per type.
   const { trafficRows, types } = useMemo(() => {
     const byBucket = new Map<number, Record<string, number>>();
@@ -205,6 +230,16 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
         {summary
           ? t('link_detail_title', { a: nameOf(summary.a), b: nameOf(summary.b) })
           : t('common_loading_link_detail')}
+        {canWatch && (
+          <button
+            type="button"
+            className="ml-auto text-xs font-normal text-primary hover:underline"
+            title={t('link_detail_watch_route_title')}
+            onClick={watchAsRoute}
+          >
+            {t('path_modal_watch_route_button')}
+          </button>
+        )}
       </h2>
 
       <div className="space-y-4 p-4">

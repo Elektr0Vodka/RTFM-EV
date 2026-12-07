@@ -137,6 +137,11 @@ import type {
   NodeWatchEvent,
   NodeWatchRules,
   NodeWatchSettings,
+  RouteWatch,
+  RouteWatchEvent,
+  RouteWatchInput,
+  RouteWatchPreview,
+  RouteWatchSettings,
   OpenHopStatus,
   HostRepeaterSettings,
   HostRepeaterState,
@@ -1159,6 +1164,28 @@ export const api = {
   getNodeWatchSettings: () => fetchJson<NodeWatchSettings>('/node-watch/settings'),
   updateNodeWatchSettings: (settings: NodeWatchSettings) =>
     fetchJson<NodeWatchSettings>('/node-watch/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  // Route watch (passive: defining, previewing and checking a route never transmit)
+  getRouteWatches: (signal?: AbortSignal) => fetchJson<RouteWatch[]>('/route-watch', { signal }),
+  createRouteWatch: (route: Partial<RouteWatchInput> & { nodes: string[] }) =>
+    fetchJson<RouteWatch>('/route-watch', { method: 'POST', body: JSON.stringify(route) }),
+  updateRouteWatch: (id: number, route: RouteWatchInput) =>
+    fetchJson<RouteWatch>(`/route-watch/${id}`, { method: 'PUT', body: JSON.stringify(route) }),
+  deleteRouteWatch: (id: number) =>
+    fetchJson<{ deleted: boolean }>(`/route-watch/${id}`, { method: 'DELETE' }),
+  previewRouteWatch: (route: RouteWatchInput, signal?: AbortSignal) =>
+    fetchJson<RouteWatchPreview>('/route-watch/preview', {
+      method: 'POST',
+      body: JSON.stringify(route),
+      signal,
+    }),
+  getRouteWatchEvents: (limit = 10) =>
+    fetchJson<RouteWatchEvent[]>(`/route-watch/events?limit=${limit}`),
+  getRouteWatchSettings: () => fetchJson<RouteWatchSettings>('/route-watch/settings'),
+  updateRouteWatchSettings: (settings: RouteWatchSettings) =>
+    fetchJson<RouteWatchSettings>('/route-watch/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),

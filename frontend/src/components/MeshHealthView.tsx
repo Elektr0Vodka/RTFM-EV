@@ -34,6 +34,7 @@ import { MeshPacketTypesPanel } from './MeshPacketTypesPanel';
 import { MeshFuotaPanel } from './MeshFuotaPanel';
 import { MeshLoopsPanel } from './MeshLoopsPanel';
 import { MeshScopeAuditPanel } from './MeshScopeAuditPanel';
+import { RouteWatchPanel } from './routeWatch/RouteWatchPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
 
@@ -47,7 +48,8 @@ type MeshHealthTab =
   | 'packet-types'
   | 'fuota'
   | 'loops'
-  | 'scope-audit';
+  | 'scope-audit'
+  | 'route-watch';
 
 // Mesh Health keeps 30m as a shorter extra and adopts the shared base set. The
 // panels fetch now-relative ranges from selectedWindow.hours, so a From/To
@@ -77,7 +79,8 @@ function loadStoredTab(): MeshHealthTab {
       v === 'packet-types' ||
       v === 'fuota' ||
       v === 'loops' ||
-      v === 'scope-audit'
+      v === 'scope-audit' ||
+      v === 'route-watch'
     )
       return v;
     return 'adverts';
@@ -176,6 +179,7 @@ export function MeshHealthView({
     { key: 'fuota', label: t('mesh_health_tab_fuota') },
     { key: 'loops', label: t('mesh_health_tab_loops') },
     { key: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
+    { key: 'route-watch', label: t('mesh_health_tab_route_watch') },
   ];
 
   // Share card 4 (mesh summary): on the tabs that have a time window. The
@@ -186,7 +190,10 @@ export function MeshHealthView({
     config?.name ?? ''
   );
   const canShareSummary =
-    activeTab !== 'prefix-collisions' && activeTab !== 'power-outage' && activeTab !== 'spam-bots';
+    activeTab !== 'prefix-collisions' &&
+    activeTab !== 'power-outage' &&
+    activeTab !== 'spam-bots' &&
+    activeTab !== 'route-watch';
 
   return (
     <div className="flex h-full flex-col overflow-hidden mesh-health">
@@ -250,21 +257,24 @@ export function MeshHealthView({
         <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto">
           <div className="mx-auto max-w-4xl space-y-4 p-4">
             {/* Unified time-range selector (shared by the window-scoped tabs). The
-              prefix-collisions tab is point-in-time and power-outage has its
-              own heard-within selector, so it is hidden there. */}
-            {activeTab !== 'prefix-collisions' && activeTab !== 'power-outage' && (
-              <TimeRangeSelector
-                value={selectedWindowId}
-                onChange={setSelectedWindowId}
-                extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
-                showCustom={false}
-                customStart=""
-                customEnd=""
-                onCustomStartChange={() => {}}
-                onCustomEndChange={() => {}}
-                onApplyCustom={() => {}}
-              />
-            )}
+              prefix-collisions tab is point-in-time, power-outage has its
+              own heard-within selector and each watched route has its own
+              window, so it is hidden there. */}
+            {activeTab !== 'prefix-collisions' &&
+              activeTab !== 'power-outage' &&
+              activeTab !== 'route-watch' && (
+                <TimeRangeSelector
+                  value={selectedWindowId}
+                  onChange={setSelectedWindowId}
+                  extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
+                  showCustom={false}
+                  customStart=""
+                  customEnd=""
+                  onCustomStartChange={() => {}}
+                  onCustomEndChange={() => {}}
+                  onApplyCustom={() => {}}
+                />
+              )}
 
             {activeTab === 'adverts' && (
               <MeshAdvertsPanel
@@ -347,6 +357,15 @@ export function MeshHealthView({
                 onLoadingChange={handleLoadingChange}
                 onOpenNode={onOpenNode}
                 channels={channels}
+              />
+            )}
+            {activeTab === 'route-watch' && (
+              <RouteWatchPanel
+                contacts={contacts}
+                channels={channels}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
               />
             )}
             {activeTab === 'scope-audit' && (

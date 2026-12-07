@@ -14,6 +14,7 @@ import type {
   MessageBookmarkPayload,
   MessageSpamPayload,
   NodeWatchEventPayload,
+  RouteWatchEventPayload,
   RawPacket,
   SpamGuardSummary,
 } from './types';
@@ -110,6 +111,7 @@ export type KnownWsEvent =
   | { type: 'distress'; data: DistressEventPayload }
   | { type: 'distress_ack'; data: { ids: number[] } }
   | { type: 'node_watch'; data: NodeWatchEventPayload }
+  | { type: 'route_watch'; data: RouteWatchEventPayload }
   | { type: 'name_filter_applied'; data: { changed: number } }
   | { type: 'malformed_applied'; data: { changed: number } }
   | { type: 'bot_lists'; data: BotListsState }
@@ -170,6 +172,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'distress':
     case 'distress_ack':
     case 'node_watch':
+    case 'route_watch':
     case 'name_filter_applied':
     case 'malformed_applied':
     case 'bot_lists':

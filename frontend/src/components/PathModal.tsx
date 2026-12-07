@@ -34,6 +34,9 @@ import { toast } from './ui/sonner';
 import { copyText } from '../utils/clipboard';
 import { LineOfSightDialog } from '../los/LineOfSightDialog';
 import type { LosEndpoint } from '../los/LineOfSightPanel';
+import { api } from '../api';
+import { routeFromPath } from './routeWatch/routeWatchShared';
+import { emitRouteWatchEvent } from '../utils/routeWatchEvents';
 
 const PathRouteMap = lazy(() =>
   import('./PathRouteMap').then((m) => ({ default: m.PathRouteMap }))
@@ -98,6 +101,23 @@ export function PathModal({
       () => toast.success(t('path_modal_copy_reverse_copied', { route })),
       () => toast.error(t('path_modal_copy_reverse_failed'))
     );
+  };
+
+  // Route watch: watch the relays of a received path as a route (passive).
+  const watchRoute = (resolved: ResolvedPath) => {
+    const route = routeFromPath(resolved.hops);
+    if (!route) return;
+    api
+      .createRouteWatch(route)
+      .then((created) => {
+        emitRouteWatchEvent(null);
+        toast.success(t('path_modal_watch_route_added', { name: created.name }));
+      })
+      .catch((err) =>
+        toast.error(
+          t('route_watch_failed', { error: err instanceof Error ? err.message : String(err) })
+        )
+      );
   };
 
   // Resolve all paths
@@ -241,6 +261,16 @@ export function PathModal({
                     <div />
                   )}
                   <div className="flex items-center gap-3 shrink-0 ml-2">
+                    {pathData.resolved.hops.length >= 2 && (
+                      <button
+                        type="button"
+                        onClick={() => watchRoute(pathData.resolved)}
+                        title={t('path_modal_watch_route_title')}
+                        className="text-xs text-primary hover:underline cursor-pointer"
+                      >
+                        {t('path_modal_watch_route_button')}
+                      </button>
+                    )}
                     {showCopyReverse && (
                       <CopyReversePathButton
                         path={pathData.path}

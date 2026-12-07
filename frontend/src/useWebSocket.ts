@@ -4,6 +4,7 @@ import { parseWsEvent, type NewNodePayload, type ReadStatePayload } from './wsEv
 import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
 import { emitNodeWatchEvent } from './utils/nodeWatchEvents';
+import { emitRouteWatchEvent } from './utils/routeWatchEvents';
 import { emitSpamGuardEvent } from './utils/spamGuardEvents';
 import { emitTrackerEvent } from './utils/trackerEvents';
 import { recordDamagedFrame } from './stores/damagedFrameStore';
@@ -239,6 +240,24 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
                 value: msg.data.event.value,
                 detail: msg.data.event.detail,
                 clearValue: msg.data.event.clear_value,
+              });
+            }
+            break;
+          case 'route_watch':
+            emitRouteWatchEvent(msg.data);
+            if (msg.data.notify) {
+              emitBuddyEvent({
+                kind: 'route-watch',
+                phase: msg.data.phase,
+                state: msg.data.event.state,
+                routeId: msg.data.event.route_id,
+                name: msg.data.event.name,
+                matched: msg.data.event.matched,
+                clearMatched: msg.data.event.clear_matched,
+                missing:
+                  typeof msg.data.event.detail.missing === 'string'
+                    ? msg.data.event.detail.missing
+                    : '',
               });
             }
             break;

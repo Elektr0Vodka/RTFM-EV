@@ -45,6 +45,20 @@ export type BuddyEvent =
       detail: Record<string, number | null>;
       /** The back note: when the node was heard again (unix seconds). */
       clearValue: number | null;
+    }
+  /** Route watch: a watched route turned bad after being healthy, or is healthy again. */
+  | {
+      kind: 'route-watch';
+      phase: 'fired' | 'cleared';
+      state: 'healthy' | 'unhealthy' | 'no_coverage';
+      routeId: number;
+      name: string | null;
+      /** Matching packets in the window when it turned bad. */
+      matched: number | null;
+      /** Matching packets in the window when it was healthy again. */
+      clearMatched: number | null;
+      /** Route nodes not heard as a hop (no coverage), comma separated. */
+      missing: string;
     };
 
 const EVENT_NAME = 'rtfm:buddy';
