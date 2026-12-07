@@ -11,6 +11,22 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-07 (README review)
+
+Docs only. No code change, no migration.
+
+### README.md
+- Link to the documentation site
+  (https://elektr0vodka.github.io/RTFM-EV/) at the top, under the intro.
+- The two Docker notes (rootless Docker, root-owned `./data`) had ended up under
+  the Home Assistant add-on heading; they are back in the Docker notes.
+- Integrations list the companion bridge and the Prometheus metrics endpoint,
+  both already described in README_ADVANCED.
+- Channel Finder mentions synced wordlists from up to 10 URLs (#427).
+- The README_ADVANCED topic list in Documentation names every section it has now.
+- The "Image (not supported)" line says it covers chunked meshcore-open image
+  transfers, next to the MCOimg pictures that are shown.
+
 ## Update 2026-12-06 (wordlist sync from several URLs)
 
 Branch `feat/wordlist-multi-url` (plan 09, item 6b). Migration `_182`. Nothing
