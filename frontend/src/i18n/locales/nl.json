@@ -2193,7 +2193,10 @@
   "wardrive_popup_uploaded": "Geüpload",
   "wardrive_popup_route_flood": "flood",
   "wardrive_popup_route_direct": "direct",
-  "wardrive_popup_bytes": { "one": "{count} byte", "other": "{count} bytes" },
+  "wardrive_popup_bytes": {
+    "one": "{count} byte",
+    "other": "{count} bytes"
+  },
   "wardrive_map_aria": "Wardrive-kaart",
   "wardrive_map_all_users": "Alle gebruikers",
   "wardrive_map_all_groups": "Alle groepen",
@@ -5113,8 +5116,21 @@
   "settings_db_wordlist_heading": "Woordenlijst kanaalzoeker",
   "settings_db_wordlist_sync_button": "Nu synchroniseren",
   "settings_db_wordlist_syncing": "Bezig met synchroniseren...",
-  "settings_db_wordlist_url_label": "Woordenlijst-sync-URL",
-  "settings_db_wordlist_url_hint": "URL van een externe JSON-array met kandidaat-kanaalnamen. De server haalt deze op en de kanaalzoeker in de browser voegt de namen bij het volgende openen samen met zijn woordenlijst. Hiermee wordt een verzoek naar die bron gestuurd.",
+  "settings_db_wordlist_url_label": "Woordenlijst-sync-URL's",
+  "settings_db_wordlist_url_hint": "URL's van externe JSON-arrays met kandidaat-kanaalnamen, maximaal {max}. De server haalt elke URL op en voegt de namen samen (dubbele verwijderd, hoofdletters genegeerd); de kanaalzoeker in de browser voegt ze bij het volgende openen toe aan zijn woordenlijst. Een URL die mislukt, houdt de andere niet tegen. Hiermee wordt een verzoek naar elke bron gestuurd.",
+  "settings_db_wordlist_url_aria": "Woordenlijst-sync-URL {index}",
+  "settings_db_wordlist_add_button": "Toevoegen",
+  "settings_db_wordlist_remove_button": "Verwijderen",
+  "settings_db_wordlist_remove_aria": "Woordenlijst-sync-URL {url} verwijderen",
+  "settings_db_wordlist_source_ok": {
+    "one": "Laatste sync: {count} naam van deze URL",
+    "other": "Laatste sync: {count} namen van deze URL"
+  },
+  "settings_db_wordlist_source_failed": "Laatste sync mislukt: {error}",
+  "settings_db_wordlist_toast_partial": {
+    "one": "{count} woord gesynchroniseerd; {failed} van {total} URL's mislukt",
+    "other": "{count} woorden gesynchroniseerd; {failed} van {total} URL's mislukt"
+  },
   "settings_db_wordlist_cached_count": {
     "one": "{count} gesynchroniseerd woord in cache",
     "other": "{count} gesynchroniseerde woorden in cache"
@@ -7031,7 +7047,10 @@
   "wardrive_live_heading": "Nu onderweg",
   "wardrive_live_none": "Er is nu niemand onderweg.",
   "wardrive_live_seen": "positie {age} geleden",
-  "wardrive_live_receptions": { "one": "{count} ontvangst", "other": "{count} ontvangsten" },
+  "wardrive_live_receptions": {
+    "one": "{count} ontvangst",
+    "other": "{count} ontvangsten"
+  },
   "wardrive_live_show": "{name} op de kaart tonen",
   "wardrive_map_page_intro": "De dekkingskaart van alles wat de wardrive-rijders hebben opgeslagen: waar nodes gehoord zijn en hoe goed, de rijders die nu onderweg zijn, en de kaart zoals elke rijder hem zou zien.",
   "common_loading_wardrive": "Wardrive laden...",

@@ -121,3 +121,113 @@ class TestWordlistSync:
         with _patch_client(error=httpx.ConnectError("boom")):
             resp = await client.get("/api/registry/wordlist-sync")
         assert resp.status_code == 502
+
+
+def _patch_client_by_url(outcomes):
+    """Patch httpx.AsyncClient with a per-URL outcome (a response or an exception)."""
+
+    class _FakeClient:
+        def __init__(self, *a, **k):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *a):
+            return False
+
+        async def get(self, url):
+            outcome = outcomes[url]
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome
+
+    return patch("app.routers.registry.httpx.AsyncClient", _FakeClient)
+
+
+A_URL = "https://a.example/words.json"
+B_URL = "https://b.example/words.json"
+
+
+class TestWordlistSyncMultiUrl:
+    @pytest.mark.asyncio
+    async def test_merges_sources_in_order_with_case_insensitive_dedupe(self, test_db, client):
+        await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
+        outcomes = {
+            A_URL: _FakeResponse(payload=["Amsterdam", "rotterdam", " ", "utrecht"]),
+            B_URL: _FakeResponse(payload=["amsterdam", "ROTTERDAM", "saarland", 7]),
+        }
+        with _patch_client_by_url(outcomes):
+            resp = await client.get("/api/registry/wordlist-sync")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["words"] == ["Amsterdam", "rotterdam", "utrecht", "saarland"]
+        assert body["sources"] == [
+            {"url": A_URL, "ok": True, "count": 4, "error": None},
+            {"url": B_URL, "ok": True, "count": 3, "error": None},
+        ]
+
+    @pytest.mark.asyncio
+    async def test_one_failing_url_keeps_the_other_words(self, test_db, client):
+        await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
+        outcomes = {
+            A_URL: httpx.ConnectError("boom"),
+            B_URL: _FakeResponse(payload=["saarland", "wetter"]),
+        }
+        with _patch_client_by_url(outcomes):
+            resp = await client.get("/api/registry/wordlist-sync")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["words"] == ["saarland", "wetter"]
+        failed, ok = body["sources"]
+        assert failed["url"] == A_URL
+        assert failed["ok"] is False
+        assert "Could not reach sync URL" in failed["error"]
+        assert ok == {"url": B_URL, "ok": True, "count": 2, "error": None}
+
+    @pytest.mark.asyncio
+    async def test_entry_cap_applies_per_url(self, test_db, client):
+        from app.routers.registry import MAX_WORDLIST_ENTRIES
+
+        await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
+        outcomes = {
+            A_URL: _FakeResponse(payload=[f"w{i}" for i in range(MAX_WORDLIST_ENTRIES + 1)]),
+            B_URL: _FakeResponse(payload=["saarland"]),
+        }
+        with _patch_client_by_url(outcomes):
+            resp = await client.get("/api/registry/wordlist-sync")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["words"] == ["saarland"]
+        assert body["sources"][0]["ok"] is False
+        assert "too many entries" in body["sources"][0]["error"]
+
+    @pytest.mark.asyncio
+    async def test_502_names_every_url_when_all_fail(self, test_db, client):
+        await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
+        outcomes = {
+            A_URL: _FakeResponse(status_code=404),
+            B_URL: _FakeResponse(payload={"not": "a list"}),
+        }
+        with _patch_client_by_url(outcomes):
+            resp = await client.get("/api/registry/wordlist-sync")
+        assert resp.status_code == 502
+        detail = resp.json()["detail"]
+        assert "All 2 wordlist sync sources failed" in detail
+        assert f"{A_URL}: Sync source returned HTTP 404" in detail
+        assert f"{B_URL}: Sync source returned unexpected format" in detail
+
+    @pytest.mark.asyncio
+    async def test_unexpected_error_is_reported_for_that_url_only(self, test_db, client):
+        await AppSettingsRepository.update(wordlist_sync_urls=[A_URL, B_URL])
+        outcomes = {
+            A_URL: RuntimeError("surprise"),
+            B_URL: _FakeResponse(payload=["wetter"]),
+        }
+        with _patch_client_by_url(outcomes):
+            resp = await client.get("/api/registry/wordlist-sync")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["words"] == ["wetter"]
+        assert body["sources"][0]["ok"] is False
+        assert "surprise" in body["sources"][0]["error"]

@@ -87,7 +87,8 @@ class AppSettingsRepository:
                    chat_parse_pubkeys, chat_parse_coordinates,
                    chat_url_previews, chat_linkify_urls,
                    registry_sync_url, region_sync_url,
-                   wordlist_sync_url, analyzer_sites, handy_info, team_beacon,
+                   wordlist_sync_url, wordlist_sync_urls,
+                   analyzer_sites, handy_info, team_beacon,
                    external_map_enabled, external_map_sync_url,
                    external_map_sync_interval_hours, external_map_source,
                    backup_to_path_enabled, backup_destination_path,
@@ -477,11 +478,22 @@ class AppSettingsRepository:
         except (KeyError, TypeError):
             region_sync_url = ""
 
-        # Parse wordlist_sync_url (migration adds the column with default='')
+        # Parse wordlist_sync_urls (JSON list, migration _182). The legacy single
+        # wordlist_sync_url column is only a fallback for a list that cannot be
+        # read; the API's wordlist_sync_url mirrors the first list entry.
         try:
-            wordlist_sync_url = row["wordlist_sync_url"] or ""
+            legacy_wordlist_url = (row["wordlist_sync_url"] or "").strip()
         except (KeyError, TypeError):
-            wordlist_sync_url = ""
+            legacy_wordlist_url = ""
+        wordlist_sync_urls: list[str] = []
+        try:
+            raw_wordlist_urls = json.loads(row["wordlist_sync_urls"] or "[]")
+            if isinstance(raw_wordlist_urls, list):
+                wordlist_sync_urls = [
+                    url.strip() for url in raw_wordlist_urls if isinstance(url, str) and url.strip()
+                ]
+        except (json.JSONDecodeError, TypeError, KeyError, IndexError):
+            wordlist_sync_urls = [legacy_wordlist_url] if legacy_wordlist_url else []
 
         # Parse analyzer_sites JSON (migration adds the column with default='[]').
         # Malformed or non-conforming entries are dropped rather than failing the
@@ -691,7 +703,8 @@ class AppSettingsRepository:
             chat_linkify_urls=chat_linkify_urls,
             registry_sync_url=registry_sync_url,
             region_sync_url=region_sync_url,
-            wordlist_sync_url=wordlist_sync_url,
+            wordlist_sync_urls=wordlist_sync_urls,
+            wordlist_sync_url=wordlist_sync_urls[0] if wordlist_sync_urls else "",
             analyzer_sites=analyzer_sites,
             handy_info=handy_info,
             team_beacon=team_beacon,
@@ -792,6 +805,7 @@ class AppSettingsRepository:
         registry_sync_url: str | None = None,
         region_sync_url: str | None = None,
         wordlist_sync_url: str | None = None,
+        wordlist_sync_urls: list[str] | None = None,
         analyzer_sites: list[AnalyzerSite] | None = None,
         handy_info: HandyInfoSettings | None = None,
         team_beacon: TeamBeaconSettings | None = None,
@@ -1087,9 +1101,18 @@ class AppSettingsRepository:
             updates.append("region_sync_url = ?")
             params.append(region_sync_url)
 
-        if wordlist_sync_url is not None:
+        # wordlist_sync_url is the legacy single-URL form: it replaces the list
+        # with that one URL (or clears it) unless a list is given as well.
+        if wordlist_sync_urls is None and wordlist_sync_url is not None:
+            legacy_url = wordlist_sync_url.strip()
+            wordlist_sync_urls = [legacy_url] if legacy_url else []
+        if wordlist_sync_urls is not None:
+            updates.append("wordlist_sync_urls = ?")
+            params.append(json.dumps(wordlist_sync_urls))
+            # Keep the legacy column on the first entry so a rollback to a build
+            # before migration _182 still syncs from a configured URL.
             updates.append("wordlist_sync_url = ?")
-            params.append(wordlist_sync_url)
+            params.append(wordlist_sync_urls[0] if wordlist_sync_urls else "")
 
         if analyzer_sites is not None:
             updates.append("analyzer_sites = ?")
@@ -1244,6 +1267,7 @@ class AppSettingsRepository:
         registry_sync_url: str | None = None,
         region_sync_url: str | None = None,
         wordlist_sync_url: str | None = None,
+        wordlist_sync_urls: list[str] | None = None,
         analyzer_sites: list[AnalyzerSite] | None = None,
         handy_info: HandyInfoSettings | None = None,
         team_beacon: TeamBeaconSettings | None = None,
@@ -1342,6 +1366,7 @@ class AppSettingsRepository:
                 registry_sync_url=registry_sync_url,
                 region_sync_url=region_sync_url,
                 wordlist_sync_url=wordlist_sync_url,
+                wordlist_sync_urls=wordlist_sync_urls,
                 analyzer_sites=analyzer_sites,
                 handy_info=handy_info,
                 team_beacon=team_beacon,

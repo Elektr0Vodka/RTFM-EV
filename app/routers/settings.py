@@ -11,6 +11,7 @@ from app.malformed import MAX_CLOCK_AHEAD_MINUTES
 from app.models import (
     BATTERY_CHEMISTRIES,
     CONTACT_TYPE_REPEATER,
+    MAX_WORDLIST_SYNC_URLS,
     RETENTION_DEFAULTS,
     AnalyzerSite,
     AppSettings,
@@ -673,11 +674,18 @@ class AppSettingsUpdate(BaseModel):
             "{code, name} objects) to sync region names into known_regions"
         ),
     )
+    wordlist_sync_urls: list[str] | None = Field(
+        default=None,
+        description=(
+            "URLs of remote JSON arrays of candidate channel names to merge into "
+            f"the browser channel finder's wordlist (at most {MAX_WORDLIST_SYNC_URLS})"
+        ),
+    )
     wordlist_sync_url: str | None = Field(
         default=None,
         description=(
-            "URL of a remote JSON array of candidate channel names to merge "
-            "into the browser channel finder's wordlist"
+            "Deprecated single-URL form: replaces wordlist_sync_urls with this one "
+            "URL (empty clears it). Ignored when wordlist_sync_urls is also given."
         ),
     )
     analyzer_sites: list[AnalyzerSite] | None = Field(
@@ -1172,8 +1180,22 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     if update.region_sync_url is not None:
         kwargs["region_sync_url"] = update.region_sync_url
 
-    # Wordlist sync URL (channel finder candidate names)
-    if update.wordlist_sync_url is not None:
+    # Wordlist sync URLs (channel finder candidate names). Trim, drop blanks and
+    # exact duplicates, keep order, and cap the count. The legacy single-URL
+    # field still works when no list is sent (the repository maps it).
+    if update.wordlist_sync_urls is not None:
+        cleaned_wordlist_urls: list[str] = []
+        for raw_url in update.wordlist_sync_urls:
+            url = (raw_url or "").strip()
+            if url and url not in cleaned_wordlist_urls:
+                cleaned_wordlist_urls.append(url)
+        if len(cleaned_wordlist_urls) > MAX_WORDLIST_SYNC_URLS:
+            raise HTTPException(
+                status_code=400,
+                detail=f"At most {MAX_WORDLIST_SYNC_URLS} wordlist sync URLs are allowed",
+            )
+        kwargs["wordlist_sync_urls"] = cleaned_wordlist_urls
+    elif update.wordlist_sync_url is not None:
         kwargs["wordlist_sync_url"] = update.wordlist_sync_url
 
     # External-map overlay settings

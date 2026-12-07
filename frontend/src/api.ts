@@ -248,6 +248,7 @@ import type {
   UnreadCounts,
   UpdateStatus,
   WordlistMeta,
+  WordlistSyncResult,
   MentionSoundMeta,
 } from './types';
 import { reportHttpFailure } from './utils/authRedirect';
@@ -1433,7 +1434,7 @@ export const api = {
     }),
 
   // Wordlist sync (candidate channel names -> channel finder wordlist)
-  syncWordlist: () => fetchJson<{ words: string[] }>('/registry/wordlist-sync'),
+  syncWordlist: () => fetchJson<WordlistSyncResult>('/registry/wordlist-sync'),
 
   // External analyzer node overlay
   syncExternalMap: () =>

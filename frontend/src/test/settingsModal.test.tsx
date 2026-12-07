@@ -935,6 +935,75 @@ describe('SettingsModal', () => {
     await waitFor(() => expect(screen.getByText('3 synced words cached')).toBeInTheDocument());
   });
 
+  it('shows which wordlist URL failed while keeping the words of the other', async () => {
+    const goodUrl = 'https://good.test/words.json';
+    const badUrl = 'https://bad.test/words.json';
+    vi.spyOn(api, 'syncWordlist').mockResolvedValue({
+      words: ['saarland', 'wetter'],
+      sources: [
+        { url: badUrl, ok: false, count: 0, error: 'Could not reach sync URL: boom' },
+        { url: goodUrl, ok: true, count: 2, error: null },
+      ],
+    });
+    try {
+      localStorage.removeItem('meshcore-wordlist-sync-cache');
+    } catch {
+      // ignore
+    }
+    renderModal({
+      appSettings: { ...baseSettings, wordlist_sync_urls: [badUrl, goodUrl] },
+    });
+    openDatabaseSection();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }));
+
+    expect(
+      await screen.findByText('Last sync failed: Could not reach sync URL: boom')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Last sync: 2 names from this URL')).toBeInTheDocument();
+    expect(screen.getByText('2 synced words cached')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('meshcore-wordlist-sync-cache') ?? '[]')).toEqual([
+      'saarland',
+      'wetter',
+    ]);
+  });
+
+  it('adds and removes wordlist sync URLs as one list', async () => {
+    const firstUrl = 'https://a.test/words.json';
+    const onSaveAppSettings = vi.fn(async (_update: AppSettingsUpdate) => {});
+    renderModal({
+      appSettings: { ...baseSettings, wordlist_sync_urls: [firstUrl] },
+      onSaveAppSettings,
+    });
+    openDatabaseSection();
+
+    fireEvent.change(screen.getByLabelText('Wordlist sync URLs'), {
+      target: { value: ' https://b.test/words.json ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() =>
+      expect(onSaveAppSettings).toHaveBeenCalledWith({
+        wordlist_sync_urls: [firstUrl, 'https://b.test/words.json'],
+      })
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: `Remove wordlist sync URL ${firstUrl}` }));
+    await waitFor(() =>
+      expect(onSaveAppSettings).toHaveBeenLastCalledWith({
+        wordlist_sync_urls: ['https://b.test/words.json'],
+      })
+    );
+  });
+
+  it('stops adding wordlist sync URLs at the cap of 10', () => {
+    const urls = Array.from({ length: 10 }, (_, i) => `https://w${i}.test/words.json`);
+    renderModal({ appSettings: { ...baseSettings, wordlist_sync_urls: urls } });
+    openDatabaseSection();
+
+    expect(screen.getByLabelText('Wordlist sync URLs')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+  });
+
   it('disables the wordlist sync button when no URL is configured', () => {
     renderModal({ appSettings: { ...baseSettings, wordlist_sync_url: '' } });
     openDatabaseSection();

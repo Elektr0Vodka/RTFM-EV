@@ -2193,7 +2193,10 @@
   "wardrive_popup_uploaded": "Hochgeladen",
   "wardrive_popup_route_flood": "Flood",
   "wardrive_popup_route_direct": "direkt",
-  "wardrive_popup_bytes": { "one": "{count} Byte", "other": "{count} Bytes" },
+  "wardrive_popup_bytes": {
+    "one": "{count} Byte",
+    "other": "{count} Bytes"
+  },
   "wardrive_map_aria": "Wardrive-Karte",
   "wardrive_map_all_users": "Alle Benutzer",
   "wardrive_map_all_groups": "Alle Gruppen",
@@ -5113,8 +5116,21 @@
   "settings_db_wordlist_heading": "Kanalfinder-Wortliste",
   "settings_db_wordlist_sync_button": "Jetzt synchronisieren",
   "settings_db_wordlist_syncing": "Wird synchronisiert...",
-  "settings_db_wordlist_url_label": "Wortlisten-Sync-URL",
-  "settings_db_wordlist_url_hint": "URL eines externen JSON-Arrays mit Kandidaten-Kanalnamen. Der Server ruft es ab und der Kanalfinder im Browser fügt die Namen beim nächsten Öffnen in seine Wortliste ein. Dabei wird eine Anfrage an diese Quelle gesendet.",
+  "settings_db_wordlist_url_label": "Wortlisten-Sync-URLs",
+  "settings_db_wordlist_url_hint": "URLs externer JSON-Arrays mit Kandidaten-Kanalnamen, höchstens {max}. Der Server ruft jede URL ab und führt die Namen zusammen (Duplikate entfernt, Groß- und Kleinschreibung ignoriert); der Kanalfinder im Browser fügt sie beim nächsten Öffnen in seine Wortliste ein. Eine fehlgeschlagene URL hält die anderen nicht auf. Dabei wird an jede Quelle eine Anfrage gesendet.",
+  "settings_db_wordlist_url_aria": "Wortlisten-Sync-URL {index}",
+  "settings_db_wordlist_add_button": "Hinzufügen",
+  "settings_db_wordlist_remove_button": "Entfernen",
+  "settings_db_wordlist_remove_aria": "Wortlisten-Sync-URL {url} entfernen",
+  "settings_db_wordlist_source_ok": {
+    "one": "Letzte Synchronisation: {count} Name von dieser URL",
+    "other": "Letzte Synchronisation: {count} Namen von dieser URL"
+  },
+  "settings_db_wordlist_source_failed": "Letzte Synchronisation fehlgeschlagen: {error}",
+  "settings_db_wordlist_toast_partial": {
+    "one": "{count} Wort synchronisiert; {failed} von {total} URLs fehlgeschlagen",
+    "other": "{count} Wörter synchronisiert; {failed} von {total} URLs fehlgeschlagen"
+  },
   "settings_db_wordlist_cached_count": {
     "one": "{count} synchronisiertes Wort im Cache",
     "other": "{count} synchronisierte Wörter im Cache"
@@ -7031,7 +7047,10 @@
   "wardrive_live_heading": "Jetzt unterwegs",
   "wardrive_live_none": "Gerade ist niemand unterwegs.",
   "wardrive_live_seen": "Position vor {age}",
-  "wardrive_live_receptions": { "one": "{count} Empfang", "other": "{count} Empfänge" },
+  "wardrive_live_receptions": {
+    "one": "{count} Empfang",
+    "other": "{count} Empfänge"
+  },
   "wardrive_live_show": "{name} auf der Karte zeigen",
   "wardrive_map_page_intro": "Die Abdeckungskarte aller Daten der Wardrive-Fahrer: wo Nodes gehört wurden und wie gut, die Fahrer, die gerade unterwegs sind, und die Karte so, wie jeder Fahrer sie sehen würde.",
   "common_loading_wardrive": "Wardrive wird geladen...",

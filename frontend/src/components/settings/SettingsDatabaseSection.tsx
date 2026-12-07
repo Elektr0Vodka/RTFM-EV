@@ -11,7 +11,32 @@ import { useT } from '../../i18n';
 import { SettingsBackupRestore } from './SettingsBackupRestore';
 import { HaImportSection } from './HaImportSection';
 import { SettingsRetentionSection } from './SettingsRetentionSection';
-import type { AnalyzerSite, AppSettings, AppSettingsUpdate, HealthStatus } from '../../types';
+import type {
+  AnalyzerSite,
+  AppSettings,
+  AppSettingsUpdate,
+  HealthStatus,
+  WordlistSyncSource,
+} from '../../types';
+
+// Mirrors MAX_WORDLIST_SYNC_URLS in app/models.py (the backend rejects more).
+const MAX_WORDLIST_SYNC_URLS = 10;
+
+/** Saved wordlist sync URLs; falls back to the legacy single URL for an older backend. */
+function savedWordlistUrls(settings: AppSettings): string[] {
+  if (Array.isArray(settings.wordlist_sync_urls)) return settings.wordlist_sync_urls;
+  return settings.wordlist_sync_url ? [settings.wordlist_sync_url] : [];
+}
+
+/** Trim, drop blanks and exact duplicates, keep order (same cleaning as the backend). */
+function cleanWordlistUrls(urls: string[]): string[] {
+  const out: string[] = [];
+  for (const raw of urls) {
+    const url = raw.trim();
+    if (url && !out.includes(url)) out.push(url);
+  }
+  return out;
+}
 
 function isValidNodeTemplate(template: string): boolean {
   const t = template.trim();
@@ -53,7 +78,10 @@ export function SettingsDatabaseSection({
   // Remounts the restore panel after a Home Assistant import, so it shows the staged restore.
   const [haImportVersion, setHaImportVersion] = useState(0);
   const [syncUrl, setSyncUrl] = useState('');
-  const [wordlistSyncUrl, setWordlistSyncUrl] = useState('');
+  const [wordlistSyncUrls, setWordlistSyncUrls] = useState<string[]>([]);
+  const [newWordlistUrl, setNewWordlistUrl] = useState('');
+  // Per-URL outcome of the last sync in this session (keyed by URL when shown).
+  const [wordlistSources, setWordlistSources] = useState<WordlistSyncSource[] | null>(null);
   const [wordlistSyncing, setWordlistSyncing] = useState(false);
   const [syncedWordCount, setSyncedWordCount] = useState(0);
   const [analyzerSites, setAnalyzerSites] = useState<AnalyzerSite[]>([]);
@@ -74,7 +102,7 @@ export function SettingsDatabaseSection({
     setBackupToPath(appSettings.backup_to_path_enabled ?? false);
     setBackupPath(appSettings.backup_destination_path ?? '');
     setSyncUrl(appSettings.registry_sync_url ?? '');
-    setWordlistSyncUrl(appSettings.wordlist_sync_url ?? '');
+    setWordlistSyncUrls(savedWordlistUrls(appSettings));
     setSyncedWordCount(loadSyncedWordlist().length);
     setAnalyzerSites(appSettings.analyzer_sites ?? []);
     setEditingIndex(null);
@@ -240,20 +268,64 @@ export function SettingsDatabaseSection({
     setEditingIndex(null);
   };
 
+  const persistWordlistUrls = (next: string[]) => {
+    const prev = savedWordlistUrls(appSettings);
+    setWordlistSyncUrls(next);
+    if (next.length === prev.length && next.every((url, i) => url === prev[i])) return;
+    void persistAppSettings({ wordlist_sync_urls: next }, () => setWordlistSyncUrls(prev));
+  };
+
+  const handleWordlistUrlBlur = () => {
+    // An emptied row is removed; duplicates collapse onto the first entry.
+    persistWordlistUrls(cleanWordlistUrls(wordlistSyncUrls));
+  };
+
+  const handleAddWordlistUrl = () => {
+    const url = newWordlistUrl.trim();
+    if (!url) return;
+    const next = cleanWordlistUrls([...wordlistSyncUrls, url]);
+    if (next.length > MAX_WORDLIST_SYNC_URLS) return;
+    persistWordlistUrls(next);
+    setNewWordlistUrl('');
+  };
+
+  const handleRemoveWordlistUrl = (index: number) => {
+    persistWordlistUrls(cleanWordlistUrls(wordlistSyncUrls.filter((_, i) => i !== index)));
+  };
+
   const handleSyncWordlist = async () => {
-    if (!wordlistSyncUrl.trim()) {
+    if (cleanWordlistUrls(wordlistSyncUrls).length === 0) {
       toast.error(t('settings_db_wordlist_toast_no_url'));
       return;
     }
     setWordlistSyncing(true);
     try {
-      // Replace-not-append: store the exact synced set so a shrunk/renamed
-      // upstream list does not leave stale candidates behind.
-      const { words } = await api.syncWordlist();
+      // Let a pending URL save (blur fires before this click) land first, so
+      // the server syncs the list the user sees.
+      await saveChainRef.current;
+      // Replace-not-append: store the exact merged set so a shrunk/renamed
+      // upstream list does not leave stale candidates behind. The server merges
+      // the sources that answered; a failed one is reported per URL.
+      const { words, sources = [] } = await api.syncWordlist();
       saveSyncedWordlist(words);
       setSyncedWordCount(words.length);
-      toast.success(t('settings_db_wordlist_toast_synced', { count: words.length }));
+      setWordlistSources(sources);
+      const failed = sources.filter((source) => !source.ok).length;
+      if (failed > 0) {
+        toast.warning(
+          t('settings_db_wordlist_toast_partial', {
+            count: words.length,
+            failed,
+            total: sources.length,
+          })
+        );
+      } else {
+        toast.success(t('settings_db_wordlist_toast_synced', { count: words.length }));
+      }
     } catch (err) {
+      // Every source failed (the message names each URL) or none is set; the
+      // cached words stay as they were.
+      setWordlistSources(null);
       toast.error(err instanceof Error ? err.message : t('settings_db_wordlist_toast_failed'));
     } finally {
       setWordlistSyncing(false);
@@ -520,7 +592,7 @@ export function SettingsDatabaseSection({
             variant="outline"
             size="sm"
             onClick={handleSyncWordlist}
-            disabled={wordlistSyncing || !wordlistSyncUrl.trim()}
+            disabled={wordlistSyncing || cleanWordlistUrls(wordlistSyncUrls).length === 0}
           >
             {wordlistSyncing
               ? t('settings_db_wordlist_syncing')
@@ -528,26 +600,85 @@ export function SettingsDatabaseSection({
           </Button>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="wordlist-sync-url" className="text-sm font-medium">
+          <Label htmlFor="wordlist-sync-url-new" className="text-sm font-medium">
             {t('settings_db_wordlist_url_label')}
           </Label>
-          <Input
-            id="wordlist-sync-url"
-            type="url"
-            value={wordlistSyncUrl}
-            placeholder="https://example.com/wordlist.json"
-            onChange={(e) => setWordlistSyncUrl(e.target.value)}
-            onBlur={() => {
-              const trimmed = wordlistSyncUrl.trim();
-              setWordlistSyncUrl(trimmed);
-              void persistAppSettings({ wordlist_sync_url: trimmed }, () =>
-                setWordlistSyncUrl(appSettings.wordlist_sync_url ?? '')
-              );
-            }}
-            className="font-mono text-xs"
-          />
+          {wordlistSyncUrls.length > 0 && (
+            <ul className="space-y-2">
+              {wordlistSyncUrls.map((url, index) => {
+                const source = wordlistSources?.find((s) => s.url === url.trim());
+                return (
+                  <li key={index} className="space-y-1">
+                    <div className="flex gap-2">
+                      <Input
+                        type="url"
+                        value={url}
+                        aria-label={t('settings_db_wordlist_url_aria', { index: index + 1 })}
+                        onChange={(e) =>
+                          setWordlistSyncUrls((urls) =>
+                            urls.map((existing, i) => (i === index ? e.target.value : existing))
+                          )
+                        }
+                        onBlur={handleWordlistUrlBlur}
+                        className="font-mono text-xs"
+                      />
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0 border-destructive/50 text-destructive hover:bg-destructive/10"
+                        onClick={() => handleRemoveWordlistUrl(index)}
+                        aria-label={t('settings_db_wordlist_remove_aria', { url })}
+                      >
+                        {t('settings_db_wordlist_remove_button')}
+                      </Button>
+                    </div>
+                    {source &&
+                      (source.ok ? (
+                        <p className="text-xs text-muted-foreground">
+                          {t('settings_db_wordlist_source_ok', { count: source.count })}
+                        </p>
+                      ) : (
+                        <p className="text-xs text-destructive break-all" role="alert">
+                          {t('settings_db_wordlist_source_failed', {
+                            error: source.error ?? t('error_unknown'),
+                          })}
+                        </p>
+                      ))}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          <div className="flex gap-2">
+            <Input
+              id="wordlist-sync-url-new"
+              type="url"
+              value={newWordlistUrl}
+              placeholder="https://example.com/wordlist.json"
+              disabled={wordlistSyncUrls.length >= MAX_WORDLIST_SYNC_URLS}
+              onChange={(e) => setNewWordlistUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddWordlistUrl();
+                }
+              }}
+              className="font-mono text-xs"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              disabled={!newWordlistUrl.trim() || wordlistSyncUrls.length >= MAX_WORDLIST_SYNC_URLS}
+              onClick={handleAddWordlistUrl}
+            >
+              {t('settings_db_wordlist_add_button')}
+            </Button>
+          </div>
           <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_db_wordlist_url_hint')}
+            {t('settings_db_wordlist_url_hint', { max: MAX_WORDLIST_SYNC_URLS })}
           </p>
           <p className="text-[0.8125rem] text-muted-foreground">
             {t('settings_db_wordlist_cached_count', { count: syncedWordCount })}
