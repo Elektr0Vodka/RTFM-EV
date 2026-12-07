@@ -5,6 +5,8 @@ import {
   buildChannelLookupUrl,
   buildNodeLookupUrl,
   buildPacketLookupUrl,
+  matchNodeLookupUrl,
+  parseContactPaste,
 } from '../utils/analyzerLink';
 import type { AnalyzerSite } from '../types';
 
@@ -146,5 +148,147 @@ describe('buildChannelLookupUrl', () => {
 
   it('returns null when a required value is empty', () => {
     expect(buildChannelLookupUrl(nameSite, { name: '', key: 'DEAD' })).toBeNull();
+  });
+});
+
+describe('matchNodeLookupUrl', () => {
+  const KEY = '0123456789abcdef'.repeat(4);
+  const radar: AnalyzerSite = {
+    name: 'mc-radar',
+    node_url_template: 'https://mc-radar.woodwar.com/node/{pubkey}',
+  };
+  const fragment: AnalyzerSite = {
+    name: 'cornmeister',
+    node_url_template: 'https://cornmeister.nl/#node?id={pubkey}',
+  };
+
+  it('reads the key from a path-style node link', () => {
+    expect(matchNodeLookupUrl(radar, `https://mc-radar.woodwar.com/node/${KEY}`)).toBe(KEY);
+  });
+
+  it('reads the key from a fragment-style node link', () => {
+    expect(matchNodeLookupUrl(fragment, `https://cornmeister.nl/#node?id=${KEY}`)).toBe(KEY);
+  });
+
+  it('round-trips every link buildNodeLookupUrl makes', () => {
+    for (const site of [radar, fragment]) {
+      const url = buildNodeLookupUrl(site, KEY);
+      expect(url).not.toBeNull();
+      expect(matchNodeLookupUrl(site, url as string)).toBe(KEY);
+    }
+  });
+
+  it('lowercases an uppercase key and accepts http, a trailing slash or extra query', () => {
+    const upper = KEY.toUpperCase();
+    expect(matchNodeLookupUrl(radar, `http://MC-RADAR.woodwar.com/node/${upper}/`)).toBe(KEY);
+    expect(matchNodeLookupUrl(fragment, `https://cornmeister.nl/#node?id=${KEY}&tab=paths`)).toBe(
+      KEY
+    );
+  });
+
+  it('rejects another host, a short key or a key with extra hex digits', () => {
+    expect(matchNodeLookupUrl(radar, `https://evil.example/node/${KEY}`)).toBeNull();
+    expect(matchNodeLookupUrl(radar, `https://mc-radar.woodwar.com/node/${KEY.slice(0, 12)}`)).toBe(
+      null
+    );
+    expect(matchNodeLookupUrl(radar, `https://mc-radar.woodwar.com/node/${KEY}ab`)).toBeNull();
+    // A host that only starts like the configured one is not that host.
+    expect(
+      matchNodeLookupUrl(radar, `https://mc-radar.woodwar.com.evil.example/node/${KEY}`)
+    ).toBeNull();
+  });
+
+  it('treats template text as literal, not as a pattern', () => {
+    // '.' in the host must not match any character.
+    expect(matchNodeLookupUrl(radar, `https://mc-radarXwoodwar.com/node/${KEY}`)).toBeNull();
+  });
+
+  it('needs the same key in every placeholder of a template that repeats it', () => {
+    const twice: AnalyzerSite = {
+      name: 'twice',
+      node_url_template: 'https://a.example/n/{pubkey}?k={pubkey}',
+    };
+    expect(matchNodeLookupUrl(twice, `https://a.example/n/${KEY}?k=${KEY}`)).toBe(KEY);
+    expect(matchNodeLookupUrl(twice, `https://a.example/n/${KEY}?k=${'f'.repeat(64)}`)).toBeNull();
+  });
+
+  it('ignores an unusable template', () => {
+    expect(
+      matchNodeLookupUrl(
+        { name: 'x', node_url_template: 'javascript:{pubkey}' },
+        `javascript:${KEY}`
+      )
+    ).toBeNull();
+    expect(
+      matchNodeLookupUrl(
+        { name: 'x', node_url_template: 'https://a.example/n/' },
+        'https://a.example/n/'
+      )
+    ).toBeNull();
+  });
+});
+
+describe('parseContactPaste', () => {
+  const KEY = 'ab'.repeat(32);
+  const sites: AnalyzerSite[] = [
+    { name: 'mc-radar', node_url_template: 'https://mc-radar.woodwar.com/node/{pubkey}' },
+    { name: 'cornmeister', node_url_template: 'https://cornmeister.nl/#node?id={pubkey}' },
+  ];
+
+  it('accepts a bare 64-hex key, trimmed and lowercased', () => {
+    expect(parseContactPaste(`  ${KEY.toUpperCase()}\n`, sites)).toEqual({
+      ok: true,
+      publicKey: KEY,
+      name: null,
+      siteName: null,
+    });
+  });
+
+  it('accepts a node link of each configured site and names the site', () => {
+    expect(parseContactPaste(`https://mc-radar.woodwar.com/node/${KEY}`, sites)).toEqual({
+      ok: true,
+      publicKey: KEY,
+      name: null,
+      siteName: 'mc-radar',
+    });
+    expect(parseContactPaste(`https://cornmeister.nl/#node?id=${KEY}`, sites)).toMatchObject({
+      ok: true,
+      publicKey: KEY,
+      siteName: 'cornmeister',
+    });
+  });
+
+  it('takes the key and name from an add-contact link', () => {
+    expect(
+      parseContactPaste(`http://192.0.2.1:8000/#add-contact?pubkey=${KEY}&name=Hill%20Top`, sites)
+    ).toEqual({ ok: true, publicKey: KEY, name: 'Hill Top', siteName: null });
+  });
+
+  it('reports an empty paste as empty', () => {
+    expect(parseContactPaste('   ', sites)).toEqual({ ok: false, reason: 'empty' });
+  });
+
+  it('rejects a bad key', () => {
+    expect(parseContactPaste('abc123', sites)).toEqual({ ok: false, reason: 'invalid' });
+    expect(parseContactPaste('g'.repeat(64), sites)).toEqual({ ok: false, reason: 'invalid' });
+    expect(parseContactPaste(KEY.slice(0, 62), sites)).toEqual({ ok: false, reason: 'invalid' });
+  });
+
+  it('rejects an add-contact link without a valid key', () => {
+    expect(parseContactPaste('https://x.example/#add-contact?pubkey=abc', sites)).toEqual({
+      ok: false,
+      reason: 'invalid',
+    });
+  });
+
+  it('reports a link of an unknown site, even when it holds a key, without guessing', () => {
+    expect(parseContactPaste(`https://other-analyzer.example/node/${KEY}`, sites)).toEqual({
+      ok: false,
+      reason: 'unknown-link',
+    });
+    expect(parseContactPaste(`https://mc-radar.woodwar.com/node/${KEY}`, [])).toEqual({
+      ok: false,
+      reason: 'unknown-link',
+    });
   });
 });

@@ -16,6 +16,8 @@ import { Button } from './ui/button';
 import { toast } from './ui/sonner';
 import { useT, useLocale, type TFn } from '../i18n';
 import { formatNumber } from '../utils/localeFormat';
+import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLink';
+import type { AnalyzerSite } from '../types';
 
 type Tab = 'new-contact' | 'contact-link' | 'new-channel' | 'hashtag' | 'bulk-hashtag';
 
@@ -50,9 +52,13 @@ interface NewMessageModalProps {
         tab: 'new-contact';
         publicKey: string;
         name: string;
+        /** Set when the pre-fill came from an `#add-contact` link: shows a check-first note. */
+        fromLink?: boolean;
         nonce: number;
       }
     | null;
+  /** Analyzer sites whose node links the New contact paste field recognises. */
+  analyzerSites?: AnalyzerSite[];
   onClose: () => void;
   onCreateContact: (
     name: string,
@@ -129,6 +135,7 @@ export function NewMessageModal({
   onCreateHashtagChannel,
   onBulkAddHashtagChannels,
   onImportContactUri,
+  analyzerSites = [],
 }: NewMessageModalProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -137,6 +144,9 @@ export function NewMessageModal({
   const [contactType, setContactType] = useState(1);
   const [contactKey, setContactKey] = useState('');
   const [contactUri, setContactUri] = useState('');
+  const [contactPaste, setContactPaste] = useState('');
+  const [contactPasteResult, setContactPasteResult] = useState<ContactPasteResult | null>(null);
+  const [prefilledFromLink, setPrefilledFromLink] = useState(false);
   const [channelKey, setChannelKey] = useState('');
   const [bulkChannelText, setBulkChannelText] = useState('');
   const [tryHistorical, setTryHistorical] = useState(false);
@@ -151,6 +161,9 @@ export function NewMessageModal({
     setContactType(1);
     setContactKey('');
     setContactUri('');
+    setContactPaste('');
+    setContactPasteResult(null);
+    setPrefilledFromLink(false);
     setChannelKey('');
     setBulkChannelText('');
     setTryHistorical(tryHistoricalByDefault(nextTab));
@@ -171,6 +184,9 @@ export function NewMessageModal({
       setPermitExtended(false);
       setError('');
       setLoading(false);
+      setContactPaste('');
+      setContactPasteResult(null);
+      setPrefilledFromLink(prefillRequest.tab === 'new-contact' && !!prefillRequest.fromLink);
       if (prefillRequest.tab === 'hashtag') {
         setName(prefillRequest.hashtagName);
         setContactKey('');
@@ -178,7 +194,8 @@ export function NewMessageModal({
           hashtagInputRef.current?.focus();
         });
       } else {
-        // new-contact prefill (e.g. "add contact from analyzer")
+        // new-contact prefill ("add contact from analyzer" / #add-contact link).
+        // Only fills the form: the contact is added when the user clicks Create.
         setName(prefillRequest.name);
         setContactKey(prefillRequest.publicKey);
         setContactType(1);
@@ -204,6 +221,32 @@ export function NewMessageModal({
 
     setTab('new-contact');
   }, [open, prefillRequest, showBulkAddChannelTab]);
+
+  // Fill the form from a pasted analyzer node link, add-contact link or bare
+  // key. Only the form changes; nothing is added until the user clicks Create.
+  const handleContactPaste = (value: string) => {
+    setContactPaste(value);
+    const result = parseContactPaste(value, analyzerSites);
+    setContactPasteResult(result.ok || result.reason !== 'empty' ? result : null);
+    if (!result.ok) return;
+    setContactKey(result.publicKey);
+    if (result.name) setName(result.name);
+  };
+
+  const contactPasteMessage = (() => {
+    if (!contactPasteResult) return null;
+    if (contactPasteResult.ok) {
+      if (contactPasteResult.siteName) {
+        return t('chat_contact_paste_filled_site', { site: contactPasteResult.siteName });
+      }
+      return contactPasteResult.name
+        ? t('chat_contact_paste_filled_key_name')
+        : t('chat_contact_paste_filled_key');
+    }
+    return contactPasteResult.reason === 'unknown-link'
+      ? t('chat_contact_paste_unknown_link')
+      : t('chat_contact_paste_invalid');
+  })();
 
   const handleCreate = async () => {
     setError('');
@@ -338,6 +381,36 @@ export function NewMessageModal({
           </TabsList>
 
           <TabsContent value="new-contact" className="mt-4 space-y-4">
+            {prefilledFromLink && (
+              <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                {t('chat_contact_prefilled_from_link')}
+              </p>
+            )}
+            <div className="space-y-2">
+              <Label htmlFor="contact-paste">{t('chat_contact_paste_label')}</Label>
+              <Input
+                id="contact-paste"
+                value={contactPaste}
+                onChange={(e) => handleContactPaste(e.target.value)}
+                placeholder={t('chat_contact_paste_placeholder')}
+                spellCheck={false}
+                autoComplete="off"
+                aria-describedby="contact-paste-help"
+              />
+              {contactPasteMessage &&
+                (contactPasteResult?.ok ? (
+                  <p className="text-xs text-muted-foreground" role="status">
+                    {contactPasteMessage}
+                  </p>
+                ) : (
+                  <p className="text-xs text-destructive" role="alert">
+                    {contactPasteMessage}
+                  </p>
+                ))}
+              <p id="contact-paste-help" className="text-xs text-muted-foreground">
+                {t('chat_contact_paste_help')}
+              </p>
+            </div>
             <div className="space-y-2">
               <Label htmlFor="contact-name">{t('common_name')}</Label>
               <Input

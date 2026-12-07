@@ -240,6 +240,68 @@ export function parseHashSettingsSection(): SettingsSection | null {
   return SETTINGS_SECTIONS.includes(section) ? section : null;
 }
 
+/** A pre-fill for the New contact form, taken from an `#add-contact?...` link. */
+export interface AddContactHashRequest {
+  /** Full 64-hex public key, lowercased. */
+  publicKey: string;
+  /** Plain-text name, trimmed and capped; empty when the link has none. */
+  name: string;
+}
+
+/** MeshCore stores a node name in 32 bytes, so a longer link name is cut. */
+export const ADD_CONTACT_NAME_MAX = 32;
+
+const ADD_CONTACT_ROUTE = 'add-contact';
+const FULL_PUBKEY = /^[0-9a-f]{64}$/i;
+
+/**
+ * Read the query part of an add-contact link (`pubkey=<64 hex>&name=<text>`).
+ * Returns null unless `pubkey` is a full 64-hex key. The name is plain text:
+ * control characters are dropped and it is capped at ADD_CONTACT_NAME_MAX
+ * characters. It is never interpreted as markup.
+ */
+export function parseAddContactQuery(query: string): AddContactHashRequest | null {
+  let params: URLSearchParams;
+  try {
+    params = new URLSearchParams(query);
+  } catch {
+    return null;
+  }
+  const publicKey = (params.get('pubkey') ?? '').trim();
+  if (!FULL_PUBKEY.test(publicKey)) return null;
+  // eslint-disable-next-line no-control-regex
+  const rawName = (params.get('name') ?? '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  const name = Array.from(rawName).slice(0, ADD_CONTACT_NAME_MAX).join('').trim();
+  return { publicKey: publicKey.toLowerCase(), name };
+}
+
+/** True when a hash (default: the current one) is an `#add-contact` route, valid or not. */
+export function isAddContactHash(hash: string = window.location.hash): boolean {
+  const value = hash.startsWith('#') ? hash.slice(1) : hash;
+  return value === ADD_CONTACT_ROUTE || value.startsWith(`${ADD_CONTACT_ROUTE}?`);
+}
+
+/**
+ * Parse `#add-contact?pubkey=<64 hex>&name=<text>`. Returns null when the hash
+ * is not that route or the public key is not a full 64-hex key. The route only
+ * pre-fills the New contact form; it never creates a contact by itself.
+ */
+export function parseHashAddContact(): AddContactHashRequest | null {
+  const hash = window.location.hash;
+  if (!isAddContactHash(hash)) return null;
+  const queryIndex = hash.indexOf('?');
+  return queryIndex === -1 ? null : parseAddContactQuery(hash.slice(queryIndex + 1));
+}
+
+/**
+ * Remove an `#add-contact` hash from the address bar without a new history
+ * entry, so a reload does not open the form again.
+ */
+export function clearAddContactHash(): void {
+  if (!isAddContactHash()) return;
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+}
+
 export function getSettingsHash(section: SettingsSection): string {
   return `#settings/${encodeURIComponent(section)}`;
 }

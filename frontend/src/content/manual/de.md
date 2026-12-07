@@ -152,7 +152,8 @@ Skin und Ansicht werden pro Browser gespeichert. Solange ein Haupt-Tab offen ist
 
 Klicke auf **Kanal/Kontakt hinzufügen**. Das Fenster hat diese Reiter:
 
-- **Kontakt:** gib einen Namen, den öffentlichen Schlüssel aus 64 Hexadezimalzeichen und einen Typ ein.
+- **Kontakt:** gib einen Namen, den öffentlichen Schlüssel aus 64 Hexadezimalzeichen und einen Typ ein. Damit der Schlüssel für dich eingetragen wird, füge unter **Analyzer-Link oder öffentlichen Schlüssel einfügen** einen Node-Link einer deiner Analyzer-Seiten (Einstellungen > Datenbank > Externe Analyzer), einen reinen öffentlichen Schlüssel oder einen `#add-contact`-Link (siehe unten) ein. Ein unbekannter Link ergibt eine Meldung statt einer Vermutung. Das Einfügen füllt nur das Formular aus: Der Kontakt wird hinzugefügt, wenn du auf **Erstellen** klickst.
+- **Add-Contact-Link:** Wenn du `#add-contact?pubkey=<64 hex>&name=<Name>` auf deiner RTFM-EV-Adresse öffnest, öffnet sich dieser Reiter mit Schlüssel und Namen ausgefüllt. Der Link fügt den Kontakt nie selbst hinzu und wird aus der Adresszeile entfernt, damit ein Neuladen das Formular nicht erneut öffnet. Der Name ist reiner Text, höchstens 32 Zeichen. Die Typliste hat Client, Repeater und Room Server; einen Sensor kannst du so nicht hinzufügen.
 - **Kontaktlink:** füge einen `meshcore://`-Link aus einem anderen MeshCore-Client ein. Die Signatur des Adverts wird geprüft, bevor der Kontakt übernommen wird. Es wird nichts gesendet.
 - **Privater Kanal:** gib einen Namen und einen Schlüssel aus 32 Hexadezimalzeichen ein, oder erzeuge einen zufälligen Schlüssel.
 - **Hashtag-Kanal:** tritt einem öffentlichen Hashtag-Kanal bei. Der Schlüssel wird aus dem Kanalnamen abgeleitet, daher landet jeder, der denselben Namen eingibt, im selben Kanal.

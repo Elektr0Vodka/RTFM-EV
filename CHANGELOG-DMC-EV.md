@@ -11,6 +11,26 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (add contact from analyzer)
+
+Branch `feat/add-contact-from-analyzer` (plan 04, step 5). No migration and no
+new endpoint: adding still goes through `POST /api/contacts`, so the type stays
+Client, Repeater or Room Server (no Sensor). Nothing goes over the air.
+
+### Conversations
+- **Paste analyzer link or public key** on the New contact tab: a node link of
+  one of the analyzer sites in Settings > Database > External Analyzers
+  (reverse-matched against each site's node URL template), a bare 64-hex key or
+  an `#add-contact` link fills in the public key, and the name when the link
+  carries one. An unknown link or a bad key gives an inline message and fills
+  nothing (`parseContactPaste`, `matchNodeLookupUrl` in `utils/analyzerLink.ts`).
+- **`#add-contact?pubkey=<64 hex>&name=<text>`** link: opens the New contact
+  tab pre-filled, with a note to check the key and name first. It never adds
+  the contact by itself; that takes the **Create** click. The key must be 64
+  hex, the name is plain text capped at 32 characters, and the hash is cleared
+  at once so a reload does not reopen the form. An invalid link shows a toast
+  (`useAddContactHashRoute`, `parseHashAddContact` in `utils/urlHash.ts`).
+
 ## Update 2026-12-06 (Packet types chart)
 
 Branch `feat/packet-types-chart`, asked for by a tester after a flood of

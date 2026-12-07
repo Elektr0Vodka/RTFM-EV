@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef, type MutableRefObject } from 
 import {
   parseHashConversation,
   parseHashSettingsSection,
+  isAddContactHash,
   updateUrlHash,
   pushUrlHash,
   resolveChannelFromHashToken,
@@ -466,6 +467,9 @@ export function useConversationRouter({
     const handlePopstate = () => {
       // Settings hash transitions are handled by useAppShell
       if (parseHashSettingsSection() !== null) return;
+      // An #add-contact link only opens the New contact form (useAddContactHashRoute);
+      // it is not a conversation, so keep the current one.
+      if (isAddContactHash()) return;
 
       // Resolve the target from the hash. When the hash is empty or doesn't
       // resolve (e.g. back/forward to the bare URL), fall back to the Public

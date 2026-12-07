@@ -350,6 +350,83 @@ describe('NewMessageModal form reset', () => {
     });
   });
 
+  describe('new-contact paste field', () => {
+    const KEY = '12'.repeat(32);
+    const analyzerSites = [
+      { name: 'mc-radar', node_url_template: 'https://mc-radar.woodwar.com/node/{pubkey}' },
+    ];
+
+    function pasteField() {
+      return screen.getByLabelText('Paste analyzer link or public key');
+    }
+
+    it('fills the key from a node link of a configured analyzer site', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.type(screen.getByLabelText('Name'), 'Kept');
+      await user.click(pasteField());
+      await user.paste(`https://mc-radar.woodwar.com/node/${KEY}`);
+
+      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      // The link carries no name, so a typed name stays.
+      expect(screen.getByLabelText('Name')).toHaveValue('Kept');
+      expect(screen.getByRole('status')).toHaveTextContent('Public key filled in from mc-radar.');
+      expect(onCreateContact).not.toHaveBeenCalled();
+    });
+
+    it('fills the key from a bare public key', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.click(pasteField());
+      await user.paste(` ${KEY.toUpperCase()} `);
+
+      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      expect(screen.getByRole('status')).toHaveTextContent('Public key filled in.');
+    });
+
+    it('fills key and name from an add-contact link', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.click(pasteField());
+      await user.paste(`http://host.example:8000/#add-contact?pubkey=${KEY}&name=Hill%20Top`);
+
+      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      expect(screen.getByLabelText('Name')).toHaveValue('Hill Top');
+    });
+
+    it('shows an inline message for an unknown link and fills nothing', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.click(pasteField());
+      await user.paste(`https://other.example/node/${KEY}`);
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/not a node link of any site/);
+      expect(screen.getByLabelText('Public Key')).toHaveValue('');
+    });
+
+    it('shows an inline message for a bad key and fills nothing', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.click(pasteField());
+      await user.paste('abc123');
+
+      expect(screen.getByRole('alert')).toHaveTextContent(/not a 64-character hex public key/);
+      expect(screen.getByLabelText('Public Key')).toHaveValue('');
+    });
+
+    it('clears the paste field when switching tabs', async () => {
+      const user = userEvent.setup();
+      renderModal(true, { analyzerSites });
+      await user.click(pasteField());
+      await user.paste('abc123');
+      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Contact');
+
+      expect(pasteField()).toHaveValue('');
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+  });
+
   describe('contact link tab', () => {
     const LINK = 'meshcore://1100ae92564c5c9884854f04f469bbb2';
 
