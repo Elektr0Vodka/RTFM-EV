@@ -23,6 +23,7 @@ import { Label } from '../ui/label';
 import { Separator } from '../ui/separator';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
+import { NodeWatchSettings } from '../nodeWatch/NodeWatchSettings';
 import { cn } from '../../lib/utils';
 import { ContactAvatar } from '../ContactAvatar';
 import {
@@ -285,6 +286,7 @@ export function SettingsLocalSection({
   onSetNewNodeNotificationsEnabled,
   onSetNewNodeNotificationType,
   onOpenBotLists,
+  onOpenContactInfo,
 }: {
   onLocalLabelChange?: (label: LocalLabel) => void;
   contacts?: Contact[];
@@ -300,6 +302,8 @@ export function SettingsLocalSection({
   onSetNewNodeNotificationType?: (type: number, checked: boolean) => void;
   /** Opens the Bot lists tab of the Spam Guard page. */
   onOpenBotLists?: () => void;
+  /** Opens a node's contact page (Node watch list). */
+  onOpenContactInfo?: (publicKey: string, name: string) => void;
 }) {
   const t = useT();
   const { distanceUnit, setDistanceUnit } = useDistanceUnit();
@@ -953,6 +957,8 @@ export function SettingsLocalSection({
           </div>
 
           <DistressAlertSettings />
+
+          <NodeWatchSettings onOpenContactInfo={onOpenContactInfo} />
 
           <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
             {t('settings_new_node_notifications_group_title')}

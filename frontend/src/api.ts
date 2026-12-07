@@ -133,6 +133,10 @@ import type {
   MessageTranslation,
   DistressEvent,
   DistressSettings,
+  NodeWatch,
+  NodeWatchEvent,
+  NodeWatchRules,
+  NodeWatchSettings,
   OpenHopStatus,
   HostRepeaterSettings,
   HostRepeaterState,
@@ -1134,6 +1138,27 @@ export const api = {
   getDistressSettings: () => fetchJson<DistressSettings>('/distress/settings'),
   updateDistressSettings: (settings: DistressSettings) =>
     fetchJson<DistressSettings>('/distress/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  // Node watch (passive: watching and checking never transmit)
+  getNodeWatches: () => fetchJson<NodeWatch[]>('/node-watch'),
+  getNodeWatch: (publicKey: string, signal?: AbortSignal) =>
+    fetchJson<NodeWatch | null>(`/node-watch/${publicKey}`, { signal }),
+  putNodeWatch: (publicKey: string, rules?: NodeWatchRules) =>
+    fetchJson<NodeWatch>(`/node-watch/${publicKey}`, {
+      method: 'PUT',
+      ...(rules ? { body: JSON.stringify(rules) } : {}),
+    }),
+  deleteNodeWatch: (publicKey: string) =>
+    fetchJson<{ deleted: boolean }>(`/node-watch/${publicKey}`, { method: 'DELETE' }),
+  getNodeWatchEvents: (publicKey?: string, limit = 50) =>
+    fetchJson<NodeWatchEvent[]>(
+      `/node-watch/events?limit=${limit}${publicKey ? `&public_key=${publicKey}` : ''}`
+    ),
+  getNodeWatchSettings: () => fetchJson<NodeWatchSettings>('/node-watch/settings'),
+  updateNodeWatchSettings: (settings: NodeWatchSettings) =>
+    fetchJson<NodeWatchSettings>('/node-watch/settings', {
       method: 'PUT',
       body: JSON.stringify(settings),
     }),

@@ -3,6 +3,7 @@ import type { Channel, HealthStatus, Contact, Message, MessagePath, RawPacket } 
 import { parseWsEvent, type NewNodePayload, type ReadStatePayload } from './wsEvents';
 import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
+import { emitNodeWatchEvent } from './utils/nodeWatchEvents';
 import { emitSpamGuardEvent } from './utils/spamGuardEvents';
 import { emitTrackerEvent } from './utils/trackerEvents';
 import { recordDamagedFrame } from './stores/damagedFrameStore';
@@ -225,6 +226,21 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
             break;
           case 'distress_ack':
             markDistressAcknowledged(msg.data.ids);
+            break;
+          case 'node_watch':
+            emitNodeWatchEvent(msg.data);
+            if (msg.data.notify) {
+              emitBuddyEvent({
+                kind: 'node-watch',
+                phase: msg.data.phase,
+                watchKind: msg.data.event.kind,
+                publicKey: msg.data.event.public_key,
+                name: msg.data.event.name,
+                value: msg.data.event.value,
+                detail: msg.data.event.detail,
+                clearValue: msg.data.event.clear_value,
+              });
+            }
             break;
           case 'new_node':
             handlers.onNewNode?.(msg.data as NewNodePayload);

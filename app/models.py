@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -1251,6 +1251,90 @@ class DistressSettingsModel(BaseModel):
     keyword: bool = Field(default=False, description="MCLite-style keyword at the start")
     keyword_text: str = Field(default="SOS", max_length=32)
     push: bool = Field(default=True, description="Send a Web Push for each alarm")
+
+
+NodeWatchKind = Literal["silent", "battery", "snr"]
+
+
+class NodeWatchRules(BaseModel):
+    """Per-node Node watch rules (migration _184). Each rule has its own switch."""
+
+    silent: bool = Field(default=True, description="Alert when the node is not heard")
+    silent_hours: int | None = Field(
+        default=None,
+        ge=1,
+        le=8760,
+        description="Hours without hearing the node; None = 24 for repeaters and "
+        "room servers, 72 for other types",
+    )
+    battery: bool = Field(default=True, description="Alert on a low stored battery reading")
+    battery_pct: int | None = Field(
+        default=20, ge=1, le=99, description="At or under this percent; None = not used"
+    )
+    battery_volts: float | None = Field(
+        default=3.5, ge=0.5, le=60, description="At or under this voltage; None = not used"
+    )
+    snr: bool = Field(
+        default=True, description="Alert when the SNR we hear the node relay with drops"
+    )
+    snr_drop_db: float = Field(
+        default=6.0, ge=1, le=40, description="Drop of the 24 h median against the 7-day median"
+    )
+    snr_min_samples: int = Field(
+        default=20, ge=5, le=100000, description="Receptions both windows need"
+    )
+
+
+class NodeWatchEvent(BaseModel):
+    """A condition Node watch raised for a watched node."""
+
+    id: int
+    public_key: str
+    name: str | None = None
+    kind: NodeWatchKind
+    value: float | None = Field(
+        default=None, description="silent: hours since heard; battery: volts; snr: drop in dB"
+    )
+    detail: dict[str, Any] = Field(default_factory=dict, description="Measurements at the raise")
+    notified: bool = Field(description="Push and Buddy went out (False: raised again too soon)")
+    fired_at: int
+    cleared_at: int | None = None
+    clear_value: float | None = None
+
+
+class NodeWatchStatus(BaseModel):
+    """What Node watch measures for a node now (stored data only)."""
+
+    last_heard: int | None = None
+    battery_volts: float | None = None
+    battery_pct: int | None = None
+    battery_at: int | None = None
+    snr_recent: float | None = None
+    snr_baseline: float | None = None
+    snr_recent_samples: int = 0
+    snr_baseline_samples: int = 0
+    snr_available: bool = Field(
+        default=False, description="The node relays (repeater or room server) with a known prefix"
+    )
+
+
+class NodeWatch(BaseModel):
+    """A watched node with its rules, current measurements and open events."""
+
+    public_key: str
+    name: str | None = None
+    type: int = 0
+    rules: NodeWatchRules
+    silent_hours: int = Field(description="Effective silent threshold (rules or type default)")
+    created_at: int
+    status: NodeWatchStatus
+    open_events: list[NodeWatchEvent] = Field(default_factory=list)
+
+
+class NodeWatchSettingsModel(BaseModel):
+    """Server-wide Node watch switches."""
+
+    push: bool = Field(default=True, description="Send a Web Push for each alert and return")
 
 
 class MessagesAroundResponse(BaseModel):

@@ -243,6 +243,14 @@ export function AppShell({
     selectLeavingSettings({ type: 'spam-guard', id: 'spam-guard', name: 'Spam Guard' });
   }, [selectLeavingSettings]);
 
+  // Settings > Node watch links to a watched node's contact page.
+  const openContactInfo = useCallback(
+    (publicKey: string, name: string) => {
+      selectLeavingSettings({ type: 'contact-info', id: publicKey, name });
+    },
+    [selectLeavingSettings]
+  );
+
   const searchMounted = useRef(false);
   if (conversationPaneProps.activeConversation?.type === 'search') {
     searchMounted.current = true;
@@ -573,6 +581,7 @@ export function AppShell({
                       onClose={onCloseSettingsView}
                       onLocalLabelChange={onLocalLabelChange}
                       onOpenBotLists={openBotLists}
+                      onOpenContactInfo={openContactInfo}
                     />
                   </Suspense>
                 </PageErrorBoundary>

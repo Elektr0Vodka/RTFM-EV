@@ -39,6 +39,7 @@ vi.mock('../api', () => ({
     contactRouteSuggestions: vi.fn().mockResolvedValue({ suggestions: [] }),
     getSnmpConfig: vi.fn().mockResolvedValue(null),
     fleetAssetForKey: vi.fn().mockResolvedValue(null),
+    getNodeWatch: vi.fn().mockResolvedValue(null),
     listPartialResolutions: vi.fn().mockResolvedValue([]),
     resolveContactName: vi.fn().mockResolvedValue({
       status: 'resolved',
