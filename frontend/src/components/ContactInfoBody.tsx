@@ -63,6 +63,7 @@ import { ContactLoopsSection } from './ContactLoopsSection';
 import { ContactScopeAuditSection } from './ContactScopeAuditSection';
 import { ContactSnmpSection } from './snmp/ContactSnmpSection';
 import { ContactFleetSection } from './fleet/ContactFleetSection';
+import { ContactNodeWatchSection } from './nodeWatch/ContactNodeWatchSection';
 import { formatContactShare } from '../utils/chatEntities';
 import { LppSensorRow, formatDuration, formatLppLabel } from './repeater/repeaterPaneShared';
 import { toast } from './ui/sonner';
@@ -532,6 +533,10 @@ export function ContactInfoBody({
 
       {show('identity') && !isPrefixOnlyResolvedContact && (
         <ContactFleetSection publicKey={contact.public_key} onOpenFleetAsset={onOpenFleetAsset} />
+      )}
+
+      {show('identity') && !isPrefixOnlyResolvedContact && !isLocalCommandContact && (
+        <ContactNodeWatchSection publicKey={contact.public_key} />
       )}
 
       {show('identity') && !isPrefixOnlyResolvedContact && !isLocalCommandContact && (

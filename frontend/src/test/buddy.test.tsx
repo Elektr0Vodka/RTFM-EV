@@ -1091,8 +1091,9 @@ describe('BuddySettings', () => {
     render(<BuddySettings />);
     const tips = screen.getByRole('checkbox', { name: 'Page tips' });
     expect(tips).toBeChecked();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(7);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(8);
     expect(screen.getByRole('checkbox', { name: 'Integrations and SNMP' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Watched nodes' })).toBeChecked();
 
     fireEvent.click(tips);
     expect(isBuddyGroupOn('tips')).toBe(false);

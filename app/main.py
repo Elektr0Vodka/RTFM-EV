@@ -98,6 +98,7 @@ from app.routers import (
     message_translations,
     messages,
     metrics,
+    node_watch,
     openhop,
     packets,
     partial_resolution,
@@ -137,6 +138,7 @@ from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_
 from app.services.db_restore import apply_pending_restore
 from app.services.external_map import start_external_map_sync, stop_external_map_sync
 from app.services.link_edge_backfill import start_link_edge_backfill, stop_link_edge_backfill
+from app.services.node_watch import node_watch_service
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.radio_stats import start_radio_stats_sampling, stop_radio_stats_sampling
 from app.services.retention_pruner import start_retention_prune, stop_retention_prune
@@ -286,6 +288,9 @@ async def lifespan(app: FastAPI):
     start_snmp_poll_schedule()
     start_sensor_push_loop()
 
+    # Node watch: checks watched nodes from stored data (receive only, never sends).
+    node_watch_service.start()
+
     # RTFM-EV's own SNMP agent (off unless enabled in its settings).
     await start_snmp_agent()
 
@@ -351,6 +356,7 @@ async def lifespan(app: FastAPI):
     await stop_bot_list_refresh()
     await stop_snmp_poll_schedule()
     await stop_sensor_push_loop()
+    await node_watch_service.stop()
     await stop_snmp_agent()
     await stop_retention_prune()
     from app.services.host_repeater_tx import host_repeater_tx
@@ -476,6 +482,7 @@ app.include_router(bot_lists.router, prefix="/api")
 app.include_router(bookmarks.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")
+app.include_router(node_watch.router, prefix="/api")
 app.include_router(filter_stats.router, prefix="/api")
 app.include_router(filter_profiles.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")

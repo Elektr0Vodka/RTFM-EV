@@ -4587,3 +4587,75 @@ export interface DistressSettings {
   keyword_text: string;
   push: boolean;
 }
+
+/** A condition Node watch raises: not heard, low battery, weaker relay SNR. */
+export type NodeWatchKind = 'silent' | 'battery' | 'snr';
+
+/** Per-node Node watch rules. Each rule has its own switch. */
+export interface NodeWatchRules {
+  silent: boolean;
+  /** Hours without hearing the node; null = the type default (24 for repeaters and rooms, 72 else). */
+  silent_hours: number | null;
+  battery: boolean;
+  /** At or under this percent; null = not used. */
+  battery_pct: number | null;
+  /** At or under this voltage; null = not used. */
+  battery_volts: number | null;
+  snr: boolean;
+  /** Drop of the 24 h median against the 7-day median, in dB. */
+  snr_drop_db: number;
+  /** Receptions both windows need before the SNR rule judges. */
+  snr_min_samples: number;
+}
+
+export interface NodeWatchEvent {
+  id: number;
+  public_key: string;
+  name: string | null;
+  kind: NodeWatchKind;
+  /** silent: hours since heard; battery: volts; snr: drop in dB. */
+  value: number | null;
+  detail: Record<string, number | null>;
+  /** Push and Buddy went out (false: raised again too soon). */
+  notified: boolean;
+  fired_at: number;
+  cleared_at: number | null;
+  clear_value: number | null;
+}
+
+/** What Node watch measures for a node now (stored data only). */
+export interface NodeWatchStatus {
+  last_heard: number | null;
+  battery_volts: number | null;
+  battery_pct: number | null;
+  battery_at: number | null;
+  snr_recent: number | null;
+  snr_baseline: number | null;
+  snr_recent_samples: number;
+  snr_baseline_samples: number;
+  /** The node relays (repeater or room server) with a known prefix. */
+  snr_available: boolean;
+}
+
+export interface NodeWatch {
+  public_key: string;
+  name: string | null;
+  type: number;
+  rules: NodeWatchRules;
+  /** Effective silent threshold in hours. */
+  silent_hours: number;
+  created_at: number;
+  status: NodeWatchStatus;
+  open_events: NodeWatchEvent[];
+}
+
+export interface NodeWatchSettings {
+  push: boolean;
+}
+
+/** WS `node_watch`: a condition raised or cleared, and whether to tell the user. */
+export interface NodeWatchEventPayload {
+  phase: 'fired' | 'cleared';
+  notify: boolean;
+  event: NodeWatchEvent;
+}

@@ -32,6 +32,10 @@ export type BuddyLineKind =
   | 'radio-paused'
   | 'battery-own'
   | 'battery-node'
+  | 'watch-silent'
+  | 'watch-back'
+  | 'watch-battery'
+  | 'watch-snr'
   | 'service-down'
   | 'snmp-failing'
   | 'update-app'
@@ -70,6 +74,10 @@ const LINE_KINDS: Record<BuddyLineKind, { group: BuddyGroup | null; mood: BuddyM
   'radio-paused': { group: 'radio', mood: null },
   'battery-own': { group: 'batteries', mood: 'alert' },
   'battery-node': { group: 'batteries', mood: 'alert' },
+  'watch-silent': { group: 'watch', mood: 'alert' },
+  'watch-back': { group: 'watch', mood: 'happy' },
+  'watch-battery': { group: 'watch', mood: 'alert' },
+  'watch-snr': { group: 'watch', mood: 'attention' },
   'service-down': { group: 'services', mood: 'alert' },
   'snmp-failing': { group: 'services', mood: 'alert' },
   'update-app': { group: 'updates', mood: 'info' },
@@ -86,6 +94,12 @@ function line(
   count = 1
 ): BuddyLine {
   return { kind, ...LINE_KINDS[kind], anchor, text, target, count };
+}
+
+/** A number without trailing zeros (30, 30.2, 3.41), "?" when unknown. */
+export function formatWatchNumber(value: number | null, digits = 1): string {
+  if (value === null || !Number.isFinite(value)) return '?';
+  return String(Number(value.toFixed(digits)));
 }
 
 function contactName(contacts: Contact[], publicKey: string, fallback?: string | null): string {
@@ -179,6 +193,38 @@ export function describeBuddyEvent(
         }),
         { kind: 'mention', channelKey: event.channelKey, messageId: event.messageId },
         conversationAnchor('channel', event.channelKey)
+      );
+    }
+    case 'node-watch': {
+      const name = contactName(contacts, event.publicKey, event.name);
+      const target = contactInfoTarget(contacts, event.publicKey, event.name);
+      if (event.phase === 'cleared') {
+        return event.watchKind === 'silent'
+          ? line('watch-back', t('buddy_watch_back', { name }), target)
+          : null;
+      }
+      if (event.watchKind === 'silent') {
+        return line(
+          'watch-silent',
+          t('buddy_watch_silent', { name, hours: formatWatchNumber(event.value) }),
+          target
+        );
+      }
+      if (event.watchKind === 'battery') {
+        return line(
+          'watch-battery',
+          t('buddy_watch_battery', {
+            name,
+            volts: formatWatchNumber(event.detail.volts ?? null, 2),
+            pct: event.detail.pct ?? '?',
+          }),
+          target
+        );
+      }
+      return line(
+        'watch-snr',
+        t('buddy_watch_snr', { name, drop: formatWatchNumber(event.value) }),
+        target
       );
     }
     case 'distress': {
@@ -319,6 +365,7 @@ const QUIET_PART_KEYS: Partial<Record<BuddyGroup, string>> = {
   nodes: 'buddy_quiet_part_nodes',
   radio: 'buddy_quiet_part_radio',
   batteries: 'buddy_quiet_part_batteries',
+  watch: 'buddy_quiet_part_watch',
   services: 'buddy_quiet_part_services',
   updates: 'buddy_quiet_part_updates',
 };

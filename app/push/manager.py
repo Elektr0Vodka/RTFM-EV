@@ -182,6 +182,7 @@ class PushManager:
         url_hash: str = "",
         tag: str | None = None,
         require_interaction: bool = False,
+        i18n: dict | None = None,
     ) -> None:
         """Send a non-message alert (``kind``: e.g. "distress") to all devices.
 
@@ -189,17 +190,21 @@ class PushManager:
         caller decides whether the alert is due (its own switch, block list,
         throttle). ``tag`` groups notifications in the tray (same tag replaces);
         ``require_interaction`` asks the browser to keep it on screen.
+        ``i18n`` (optional): ``{"title": key, "body": key, "params": {...}}``
+        with UI locale keys; the service worker shows them in the language the
+        page last stored, and ``title``/``body`` (English) otherwise.
         """
-        payload = json.dumps(
-            {
-                "title": title,
-                "body": body,
-                "tag": tag or f"meshcore-alert-{kind}",
-                "url_hash": url_hash,
-                "kind": kind,
-                "require_interaction": require_interaction,
-            }
-        )
+        message: dict = {
+            "title": title,
+            "body": body,
+            "tag": tag or f"meshcore-alert-{kind}",
+            "url_hash": url_hash,
+            "kind": kind,
+            "require_interaction": require_interaction,
+        }
+        if i18n:
+            message["i18n"] = i18n
+        payload = json.dumps(message)
         await self._send_all(payload)
 
     async def _send_all(self, payload: str) -> None:

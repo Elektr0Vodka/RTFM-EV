@@ -69,6 +69,8 @@ interface SettingsModalBaseProps {
   onSetNewNodeNotificationType?: (type: number, checked: boolean) => void;
   /** Leaves Settings for the Bot lists tab of the Spam Guard page. */
   onOpenBotLists?: () => void;
+  /** Leaves Settings for a node's contact page (Node watch list). */
+  onOpenContactInfo?: (publicKey: string, name: string) => void;
 }
 
 export type SettingsModalProps = SettingsModalBaseProps &
@@ -115,6 +117,7 @@ export function SettingsModal(props: SettingsModalProps) {
     onSetNewNodeNotificationsEnabled,
     onSetNewNodeNotificationType,
     onOpenBotLists,
+    onOpenContactInfo,
   } = props;
   const externalSidebarNav = props.externalSidebarNav === true;
   const desktopSection = props.externalSidebarNav ? props.desktopSection : undefined;
@@ -297,6 +300,7 @@ export function SettingsModal(props: SettingsModalProps) {
               onSetNewNodeNotificationsEnabled={onSetNewNodeNotificationsEnabled}
               onSetNewNodeNotificationType={onSetNewNodeNotificationType}
               onOpenBotLists={onOpenBotLists}
+              onOpenContactInfo={onOpenContactInfo}
             />
           )}
         </section>

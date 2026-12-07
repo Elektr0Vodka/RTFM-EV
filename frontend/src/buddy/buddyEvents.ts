@@ -32,6 +32,19 @@ export type BuddyEvent =
       /** MECP severity (0 MAYDAY, 1 URGENT); null for FieldMesh and keyword alerts. */
       severity: number | null;
       distressKind: 'mecp' | 'fieldmesh' | 'keyword';
+    }
+  /** Node watch raised a condition for a watched node, or a silent one is back. */
+  | {
+      kind: 'node-watch';
+      phase: 'fired' | 'cleared';
+      watchKind: 'silent' | 'battery' | 'snr';
+      publicKey: string;
+      name: string | null;
+      /** silent: hours since heard; battery: volts; snr: drop in dB. */
+      value: number | null;
+      detail: Record<string, number | null>;
+      /** The back note: when the node was heard again (unix seconds). */
+      clearValue: number | null;
     };
 
 const EVENT_NAME = 'rtfm:buddy';

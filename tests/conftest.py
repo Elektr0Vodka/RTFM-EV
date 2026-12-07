@@ -146,6 +146,7 @@ async def test_db():
         mention_sound,
         message_translations,
         messages,
+        node_watch,
         noise_floor,
         observer_poll,
         packet_receptions,
@@ -192,6 +193,7 @@ async def test_db():
         bookmarks,
         message_translations,
         distress,
+        node_watch,
         raw_packets,
         settings,
         fanout_repo,
@@ -245,6 +247,10 @@ async def test_db():
     from app.services.distress import distress_service
 
     distress_service.reset()
+    # Node watch keeps since when the radio has been listening.
+    from app.services.node_watch import node_watch_service
+
+    node_watch_service.reset()
     # ... and it hands names to Spam Guard, whose runtime outlives a test.
     from app.services.spam_guard import spam_guard as spam_guard_runtime
 

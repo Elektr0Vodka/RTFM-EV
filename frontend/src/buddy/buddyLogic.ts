@@ -12,6 +12,7 @@ export const BUDDY_GROUPS = [
   'nodes',
   'radio',
   'batteries',
+  'watch',
   'services',
   'updates',
   'tips',

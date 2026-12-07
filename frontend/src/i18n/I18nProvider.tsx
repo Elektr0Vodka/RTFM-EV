@@ -11,6 +11,7 @@ import {
   type Locale,
 } from './i18n';
 import { I18nContext, type TFn } from './context';
+import { storePushStrings } from '../lib/pushI18n';
 
 const CATALOGS: Record<Locale, Catalog> = {
   en: en as Catalog,
@@ -33,6 +34,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    // Alert pushes (Node watch) are shown by the service worker in this language.
+    void storePushStrings(locale, CATALOGS[locale], CATALOGS.en);
   }, [locale]);
 
   const setLocale = useCallback((l: Locale) => {
