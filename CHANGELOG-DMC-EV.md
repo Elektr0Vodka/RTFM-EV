@@ -11,6 +11,37 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-07 (split message grouping)
+
+Branch `feat/split-message-grouping`, from upstream
+jkingsman/Remote-Terminal-for-MeshCore#361. Frontend only, no migration.
+Nothing goes over the air.
+
+### Chat
+- A long text that the sender split into numbered parts is shown as one
+  message: the parts joined in order, the part numbers removed. Recognised
+  markers, each sent by a real client: `(1/3) text` (meshmonitor),
+  `[1/3] text` (mesh-client) and `text (1/3)` (meshcore-bot).
+- Parts are grouped when they come from the same sender in the same
+  conversation, carry the same total and the same marker form, and arrive
+  within 10 minutes. Order of arrival does not matter. A lone part, or a
+  number elsewhere in the text, is left alone. A repeated copy of a part is
+  not joined twice; a part number that repeats with other text starts a new
+  series.
+- The badge next to the time reads "3 parts" or "2 of 3 received"; a missing
+  part shows as `…` in the joined text. Click the badge to list the original
+  parts, each with its own time, hops, path view and actions (reply, react,
+  bookmark, translate, delete).
+- Display only: stored messages, unread counts, search and notifications are
+  unchanged. Outgoing messages are never grouped.
+
+### Settings > Local Configuration
+- **Group split messages** (on by default) turns the grouping off for this
+  browser.
+- **Also group a bare "1/3" at the end** (off by default) adds the form from
+  the upstream issue. Off because messages on the live mesh end that way
+  without being split (battery alerts "alert 1/3", "alert 2/3").
+
 ## Update 2026-12-07 (README review)
 
 Docs only. No code change, no migration.
