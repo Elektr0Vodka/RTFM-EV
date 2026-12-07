@@ -32,7 +32,7 @@ export function LineOfSightDialog({ open, onClose, a, b, radioFreqMhz }: LineOfS
             })}
           </DialogDescription>
         </DialogHeader>
-        {open && <LineOfSightPanel a={a} b={b} radioFreqMhz={radioFreqMhz} />}
+        {open && <LineOfSightPanel a={a} b={b} radioFreqMhz={radioFreqMhz} shareable />}
       </DialogContent>
     </Dialog>
   );

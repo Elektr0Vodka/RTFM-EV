@@ -3330,6 +3330,35 @@ class AppSettings(BaseModel):
         le=22,
         description="Home zoom level for map_home_mode='home' (null = unset).",
     )
+    los_elevation_source: Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] = (
+        Field(
+            default="global",
+            description=(
+                "Where Line of sight reads the elevation profile: 'global' (AWS "
+                "terrarium tiles, worldwide), 'ahn_dtm' / 'ahn_dsm' (AHN bare ground "
+                "/ surface with buildings and trees, from PDOK, Netherlands only), "
+                "'ahn_dtm_3dbag' (AHN bare ground plus 3D BAG roof heights) or "
+                "'custom' (los_custom_tiles_url). The browser fetches the data."
+            ),
+        )
+    )
+    los_custom_tiles_url: str = Field(
+        default="",
+        description=(
+            "Own elevation tile URL for los_elevation_source='custom', with {z}, {x} "
+            "and {y} (256 px XYZ tiles). Empty = not set."
+        ),
+    )
+    los_custom_tiles_encoding: Literal["terrarium", "mapbox"] = Field(
+        default="terrarium",
+        description="How the custom tiles store height: 'terrarium' or 'mapbox' (Terrain-RGB).",
+    )
+    los_custom_tiles_max_zoom: int = Field(
+        default=14,
+        ge=1,
+        le=20,
+        description="Highest zoom the custom tiles have; Line of sight reads them at most there.",
+    )
     discovery_blocked_types: list[int] = Field(
         default_factory=list,
         description=(

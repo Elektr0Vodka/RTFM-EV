@@ -112,6 +112,11 @@ def _is_valid_http_url(value: str) -> bool:
     return value.startswith(("http://", "https://"))
 
 
+def _valid_tile_template(template: str) -> bool:
+    """An XYZ tile URL: http(s) with the ``{z}``, ``{x}`` and ``{y}`` placeholders."""
+    return _is_valid_http_url(template) and all(p in template for p in ("{z}", "{x}", "{y}"))
+
+
 def _is_valid_channel_template(template: str) -> bool:
     """A channel template must be http(s) and carry a {name} or {channel} placeholder.
 
@@ -494,6 +499,28 @@ class AppSettingsUpdate(BaseModel):
         ge=0,
         le=22,
         description="Home zoom level for map_home_mode='home'",
+    )
+    los_elevation_source: (
+        Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] | None
+    ) = Field(
+        default=None,
+        description="Line of sight elevation source (see AppSettings.los_elevation_source)",
+    )
+    los_custom_tiles_url: str | None = Field(
+        default=None,
+        description=(
+            "Own elevation tile URL (http or https, with {z}, {x} and {y}); empty clears it"
+        ),
+    )
+    los_custom_tiles_encoding: Literal["terrarium", "mapbox"] | None = Field(
+        default=None,
+        description="Height encoding of the custom tiles: 'terrarium' or 'mapbox'",
+    )
+    los_custom_tiles_max_zoom: int | None = Field(
+        default=None,
+        ge=1,
+        le=20,
+        description="Highest zoom the custom tiles have",
     )
     blocked_keys: list[str] | None = Field(
         default=None,
@@ -1157,6 +1184,23 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         kwargs["map_home_lon"] = update.map_home_lon
     if update.map_home_zoom is not None:
         kwargs["map_home_zoom"] = update.map_home_zoom
+
+    # Line of sight elevation source. The custom URL must be http(s) with the
+    # three tile placeholders, so the browser can build tile addresses from it.
+    if update.los_elevation_source is not None:
+        kwargs["los_elevation_source"] = update.los_elevation_source
+    if update.los_custom_tiles_url is not None:
+        url = update.los_custom_tiles_url.strip()
+        if url and not _valid_tile_template(url):
+            raise HTTPException(
+                status_code=400,
+                detail="Tile URL must start with http:// or https:// and contain {z}, {x} and {y}",
+            )
+        kwargs["los_custom_tiles_url"] = url
+    if update.los_custom_tiles_encoding is not None:
+        kwargs["los_custom_tiles_encoding"] = update.los_custom_tiles_encoding
+    if update.los_custom_tiles_max_zoom is not None:
+        kwargs["los_custom_tiles_max_zoom"] = update.los_custom_tiles_max_zoom
 
     # Auto-add mentioned channels to the registry
     if update.auto_add_mentioned_channels is not None:

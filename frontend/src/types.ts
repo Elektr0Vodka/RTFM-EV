@@ -5,6 +5,9 @@ interface RadioSettings {
   cr: number;
 }
 
+/** Line of sight elevation source (app setting `los_elevation_source`). */
+export type LosElevationSource = 'global' | 'ahn_dtm' | 'ahn_dsm' | 'ahn_dtm_3dbag' | 'custom';
+
 export interface RadioConfig {
   public_key: string;
   name: string;
@@ -1740,6 +1743,12 @@ export interface AppSettings {
   map_home_lon: number | null;
   /** Home zoom level for map_home_mode='home' (null = unset). */
   map_home_zoom: number | null;
+  /** Where Line of sight reads elevation (migration _186). Optional: older servers lack it. */
+  los_elevation_source?: LosElevationSource;
+  /** Own elevation tile URL with {z}, {x}, {y} for los_elevation_source 'custom'. */
+  los_custom_tiles_url?: string;
+  los_custom_tiles_encoding?: 'terrarium' | 'mapbox';
+  los_custom_tiles_max_zoom?: number;
   discovery_blocked_types: number[];
   /** Contact types whose new nodes are only added when their advert has a location (0,0 = none). */
   discovery_require_location_types?: number[];
@@ -2158,6 +2167,10 @@ export interface AppSettingsUpdate {
   map_home_lat?: number | null;
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
+  los_elevation_source?: LosElevationSource;
+  los_custom_tiles_url?: string;
+  los_custom_tiles_encoding?: 'terrarium' | 'mapbox';
+  los_custom_tiles_max_zoom?: number;
   discovery_blocked_types?: number[];
   discovery_require_location_types?: number[];
   telemetry_interval_hours?: number;
