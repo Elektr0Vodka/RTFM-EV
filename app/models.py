@@ -2725,6 +2725,11 @@ class TeamBeaconSettings(BaseModel):
     interval_seconds: int = Field(default=240, ge=60, le=3600)
 
 
+# Most wordlist sync URLs an operator may configure (AppSettings.wordlist_sync_urls).
+# Each URL keeps its own entry cap (MAX_WORDLIST_ENTRIES in app/routers/registry.py).
+MAX_WORDLIST_SYNC_URLS = 10
+
+
 class AppSettings(BaseModel):
     """Application settings stored in the database."""
 
@@ -3158,11 +3163,19 @@ class AppSettings(BaseModel):
             "{code, name} objects) to sync region names into known_regions"
         ),
     )
+    wordlist_sync_urls: list[str] = Field(
+        default_factory=list,
+        description=(
+            "URLs of remote JSON arrays of candidate channel names; their words "
+            "are merged (case-insensitive dedupe) into the browser channel "
+            "finder's wordlist"
+        ),
+    )
     wordlist_sync_url: str = Field(
         default="",
         description=(
-            "URL of a remote JSON array of candidate channel names to merge "
-            "into the browser channel finder's wordlist"
+            "Deprecated, read-only mirror of the first entry of wordlist_sync_urls "
+            "(empty when the list is empty). Kept for older clients."
         ),
     )
     analyzer_sites: list[AnalyzerSite] = Field(

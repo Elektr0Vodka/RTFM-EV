@@ -11,6 +11,35 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-06 (wordlist sync from several URLs)
+
+Branch `feat/wordlist-multi-url` (plan 09, item 6b). Migration `_182`. Nothing
+goes over the air.
+
+### Settings > Database
+- **Channel Finder Wordlist** takes a list of sync URLs (up to 10) instead of
+  one. Add and remove URLs in place; each row shows the outcome of the last
+  sync (names from that URL, or why it failed).
+- **Sync now** fetches every URL in parallel and merges their names in URL
+  order, dropping duplicates without regard to case. A URL that cannot be
+  reached, is not a JSON string array or has more than 100,000 entries fails on
+  its own; the names of the other URLs still arrive and a warning says how many
+  URLs failed. Only when every URL fails does the sync fail as a whole (the
+  message names each URL) and the cached words stay as they were.
+
+### Backend
+- `app_settings.wordlist_sync_urls` (JSON list, migration `_182`). The
+  migration copies an existing `wordlist_sync_url` into the list, so a
+  configured source is kept. The old column stays and follows the first list
+  entry, so a rollback to an older build still has a URL.
+- `PATCH /api/settings` takes `wordlist_sync_urls` (trimmed, blanks and exact
+  duplicates dropped, 400 above 10). The old `wordlist_sync_url` still works on
+  write (it replaces the list with that one URL, or clears it) and on read (the
+  first list entry).
+- `GET /api/registry/wordlist-sync` returns `sources` (url, ok, count, error per
+  URL) next to the merged `words`; 502 only when every URL failed. The 10 s
+  timeout and the 100,000-entry cap apply per URL.
+
 ## Update 2026-12-06 (add contact from analyzer)
 
 Branch `feat/add-contact-from-analyzer` (plan 04, step 5). No migration and no

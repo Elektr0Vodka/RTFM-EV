@@ -1536,6 +1536,20 @@ export interface TileDownloadStatus {
 }
 
 /** A user-configured external analyzer site for client-side node/packet lookups. */
+/** Outcome of one URL in GET /api/registry/wordlist-sync. */
+export interface WordlistSyncSource {
+  url: string;
+  ok: boolean;
+  /** Strings the source delivered (before the merge dedupe). */
+  count: number;
+  error: string | null;
+}
+
+export interface WordlistSyncResult {
+  words: string[];
+  sources?: WordlistSyncSource[];
+}
+
 export interface AnalyzerSite {
   name: string;
   /** URL template with a {pubkey} placeholder. */
@@ -1750,6 +1764,9 @@ export interface AppSettings {
   chat_linkify_urls: boolean;
   registry_sync_url: string;
   region_sync_url: string;
+  /** Wordlist sync sources whose words are merged (case-insensitive dedupe). */
+  wordlist_sync_urls?: string[];
+  /** Deprecated: read-only mirror of the first wordlist_sync_urls entry. */
   wordlist_sync_url: string;
   analyzer_sites: AnalyzerSite[];
   handy_info: HandyInfoSettings;
@@ -2156,6 +2173,9 @@ export interface AppSettingsUpdate {
   chat_linkify_urls?: boolean;
   registry_sync_url?: string;
   region_sync_url?: string;
+  /** Replaces the wordlist sync URL list (backend cap MAX_WORDLIST_SYNC_URLS). */
+  wordlist_sync_urls?: string[];
+  /** Deprecated single-URL form; prefer wordlist_sync_urls. */
   wordlist_sync_url?: string;
   analyzer_sites?: AnalyzerSite[];
   handy_info?: HandyInfoSettings;

@@ -2191,7 +2191,10 @@
   "wardrive_popup_uploaded": "Uploaded",
   "wardrive_popup_route_flood": "flood",
   "wardrive_popup_route_direct": "direct",
-  "wardrive_popup_bytes": { "one": "{count} byte", "other": "{count} bytes" },
+  "wardrive_popup_bytes": {
+    "one": "{count} byte",
+    "other": "{count} bytes"
+  },
   "wardrive_map_aria": "Wardrive map",
   "wardrive_map_all_users": "All users",
   "wardrive_map_all_groups": "All groups",
@@ -5111,8 +5114,21 @@
   "settings_db_wordlist_heading": "Channel Finder Wordlist",
   "settings_db_wordlist_sync_button": "Sync now",
   "settings_db_wordlist_syncing": "Syncing...",
-  "settings_db_wordlist_url_label": "Wordlist sync URL",
-  "settings_db_wordlist_url_hint": "URL of a remote JSON array of candidate channel names. The server fetches it and the browser channel finder merges the names into its wordlist on next open. This sends a request to that source.",
+  "settings_db_wordlist_url_label": "Wordlist sync URLs",
+  "settings_db_wordlist_url_hint": "URLs of remote JSON arrays of candidate channel names, up to {max}. The server fetches each one and merges their names (duplicates removed, ignoring case); the browser channel finder adds them to its wordlist on next open. A URL that fails does not stop the others. This sends a request to each source.",
+  "settings_db_wordlist_url_aria": "Wordlist sync URL {index}",
+  "settings_db_wordlist_add_button": "Add",
+  "settings_db_wordlist_remove_button": "Remove",
+  "settings_db_wordlist_remove_aria": "Remove wordlist sync URL {url}",
+  "settings_db_wordlist_source_ok": {
+    "one": "Last sync: {count} name from this URL",
+    "other": "Last sync: {count} names from this URL"
+  },
+  "settings_db_wordlist_source_failed": "Last sync failed: {error}",
+  "settings_db_wordlist_toast_partial": {
+    "one": "Synced {count} word; {failed} of {total} URLs failed",
+    "other": "Synced {count} words; {failed} of {total} URLs failed"
+  },
   "settings_db_wordlist_cached_count": {
     "one": "{count} synced word cached",
     "other": "{count} synced words cached"
@@ -7029,7 +7045,10 @@
   "wardrive_live_heading": "On the road now",
   "wardrive_live_none": "Nobody is on the road now.",
   "wardrive_live_seen": "position {age} ago",
-  "wardrive_live_receptions": { "one": "{count} reception", "other": "{count} receptions" },
+  "wardrive_live_receptions": {
+    "one": "{count} reception",
+    "other": "{count} receptions"
+  },
   "wardrive_live_show": "Show {name} on the map",
   "wardrive_map_page_intro": "The coverage map of everything the wardrive drivers stored: where nodes were heard and how well, the drivers on the road now, and the map as any driver would see it.",
   "common_loading_wardrive": "Loading wardrive...",

@@ -326,6 +326,71 @@ class TestUpdateSettings:
 
         fresh = await AppSettingsRepository.get()
         assert fresh.wordlist_sync_url == url
+        assert fresh.wordlist_sync_urls == [url]
+
+    @pytest.mark.asyncio
+    async def test_wordlist_sync_urls_cleaned_and_mirrored(self, test_db):
+        result = await update_settings(
+            AppSettingsUpdate(
+                wordlist_sync_urls=[
+                    " https://a.example/w.json ",
+                    "",
+                    "https://b.example/w.json",
+                    "https://a.example/w.json",
+                ]
+            )
+        )
+        assert result.wordlist_sync_urls == ["https://a.example/w.json", "https://b.example/w.json"]
+        # The deprecated single-URL field mirrors the first entry.
+        assert result.wordlist_sync_url == "https://a.example/w.json"
+
+        fresh = await AppSettingsRepository.get()
+        assert fresh.wordlist_sync_urls == ["https://a.example/w.json", "https://b.example/w.json"]
+
+        cleared = await update_settings(AppSettingsUpdate(wordlist_sync_urls=[]))
+        assert cleared.wordlist_sync_urls == []
+        assert cleared.wordlist_sync_url == ""
+
+    @pytest.mark.asyncio
+    async def test_wordlist_sync_urls_cap(self, test_db):
+        from app.models import MAX_WORDLIST_SYNC_URLS
+
+        at_cap = [f"https://w{i}.example/w.json" for i in range(MAX_WORDLIST_SYNC_URLS)]
+        result = await update_settings(AppSettingsUpdate(wordlist_sync_urls=at_cap))
+        assert result.wordlist_sync_urls == at_cap
+
+        with pytest.raises(HTTPException) as exc:
+            await update_settings(
+                AppSettingsUpdate(wordlist_sync_urls=[*at_cap, "https://one-more.example/w.json"])
+            )
+        assert exc.value.status_code == 400
+        assert (await AppSettingsRepository.get()).wordlist_sync_urls == at_cap
+
+    @pytest.mark.asyncio
+    async def test_legacy_wordlist_sync_url_replaces_list_and_clears(self, test_db):
+        await update_settings(
+            AppSettingsUpdate(
+                wordlist_sync_urls=["https://a.example/w.json", "https://b.example/w.json"]
+            )
+        )
+        result = await update_settings(
+            AppSettingsUpdate(wordlist_sync_url="https://c.example/w.json")
+        )
+        assert result.wordlist_sync_urls == ["https://c.example/w.json"]
+
+        result = await update_settings(AppSettingsUpdate(wordlist_sync_url=""))
+        assert result.wordlist_sync_urls == []
+        assert result.wordlist_sync_url == ""
+
+    @pytest.mark.asyncio
+    async def test_list_wins_over_legacy_field_in_one_update(self, test_db):
+        result = await update_settings(
+            AppSettingsUpdate(
+                wordlist_sync_url="https://legacy.example/w.json",
+                wordlist_sync_urls=["https://a.example/w.json"],
+            )
+        )
+        assert result.wordlist_sync_urls == ["https://a.example/w.json"]
 
     @pytest.mark.asyncio
     async def test_analyzer_sites_defaults_empty(self, test_db):
