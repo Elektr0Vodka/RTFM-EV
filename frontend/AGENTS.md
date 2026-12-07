@@ -171,6 +171,7 @@ frontend/src/
 │   ├── MeshLoopsPanel.tsx      # Mesh Health "Loops" tab (Loop finder, plan 37): GET /analysis/loops, kind filter, path with repeated ids marked, per-node counts; min hash + longest hop in localStorage `rtfm-loop-finder-settings`; exports the shared chip/path bits
 │   ├── MeshScopeAuditPanel.tsx # Mesh Health "Scope audit" tab (plan 37): GET /analysis/scope-audit, declared vs heard region chips per repeater, statuses, unknown-scope share; exports the shared chips
 │   ├── MeshFilterStatsPanel.tsx # Mesh Health "Spam & bots" tab: one report from GET /filter-stats feeds tiles, trend chart, filters section and exports; Scramble rewrites the report once before render
+│   ├── MeshPacketTypesPanel.tsx # Mesh Health "Packet types" tab: GET /packets/type-traffic cells (bucket x payload type x route x hash size) shaped by utils/packetTypeTraffic.ts; split by one dimension, the other two filter; lines or stacked; no refetch on view changes
 │   ├── MeshFilterStatsTables.tsx # Offender tables of that tab (senders, channels, source repeaters): sort, paging with the shared Mesh Health page size, CSV
 │   ├── MeshRelayDetail.tsx     # Expanded relay row: totals, activity + signal charts, packet types, hop counts, recent copies
 │   ├── AnalyzePacketView.tsx   # Tools view: standalone paste-a-hex packet inspector

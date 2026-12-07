@@ -47,6 +47,8 @@ async def _run_step(result: dict[str, int], key: str, step: Callable[[], Awaitab
 
 # Full capture damaged frames: a fixed week, they only help debug a link.
 RX_BAD_FRAME_RETENTION_DAYS = 7
+# Packet types rollup: the chart's longest window is 31 days.
+PACKET_TYPE_MINUTES_RETENTION_DAYS = 31
 
 
 async def prune_once(now: int | None = None) -> dict[str, int]:
@@ -90,6 +92,7 @@ async def prune_once(now: int | None = None) -> dict[str, int]:
             "tracker_positions": s.device_history_retention_days,
             "tracker_objects": s.device_history_retention_days,
             "rx_bad_frames": RX_BAD_FRAME_RETENTION_DAYS,
+            "packet_type_minutes": PACKET_TYPE_MINUTES_RETENTION_DAYS,
             "wardrive_obs": s.wardrive_retention_days,
             "wardrive_tracks": s.wardrive_retention_days,
         }

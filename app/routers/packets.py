@@ -42,6 +42,7 @@ from app.repository.advert_links import AdvertLinksRepository
 from app.repository.fuota_traffic import FuotaTrafficRepository, aggregate_fuota
 from app.repository.link_edges import LinkEdgesRepository
 from app.repository.packet_receptions import PacketReceptionRepository
+from app.repository.packet_type_minutes import PacketTypeMinutesRepository
 from app.repository.partial_resolution import PartialResolutionRepository
 from app.repository.request_traffic import aggregate_request_traffic
 from app.services.advert_links import LocatedNode, haversine_km, resolve_advert_edges
@@ -1887,6 +1888,49 @@ async def get_relay_reception_detail(
         recent=recent,
         raw_since=raw_since,
         history_from=sources.rollup_from if sources.uses_rollup else None,
+    )
+
+
+class PacketTypeTrafficCell(BaseModel):
+    bucket: int = Field(description="Bucket index from start_ts")
+    payload_type: str = Field(description="Stored payload type name; UNKNOWN when not parsed")
+    route_type: str = Field(description="Flood, Direct, TransportFlood, TransportDirect or Unknown")
+    hash_size: int = Field(description="Bytes per path hash from the path byte (1-3); 0 = unknown")
+    count: int
+
+
+class PacketTypeTrafficResponse(BaseModel):
+    start_ts: int
+    end_ts: int
+    bucket_seconds: int
+    bucket_count: int
+    total_packets: int
+    cells: list[PacketTypeTrafficCell]
+
+
+# Longest window the Packet types chart accepts (the selector offers 30 days).
+_PACKET_TYPE_TRAFFIC_MAX_DAYS = 31
+
+
+@router.get("/type-traffic", response_model=PacketTypeTrafficResponse)
+async def get_packet_type_traffic(start_ts: int, end_ts: int) -> PacketTypeTrafficResponse:
+    """Received packets over time by payload type, route and path hash size.
+
+    For the Mesh Health "Packet types" tab, read from the per-minute rollup
+    (migration _181), so the window starts at the minute holding start_ts.
+    Counts stored packets: one per payload, so a copy heard again through
+    another repeater counts once. Read-only.
+    """
+    if end_ts <= start_ts:
+        raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
+    if end_ts - start_ts > _PACKET_TYPE_TRAFFIC_MAX_DAYS * 86400:
+        raise HTTPException(
+            status_code=400,
+            detail=f"The window can be {_PACKET_TYPE_TRAFFIC_MAX_DAYS} days at most",
+        )
+    bucket_seconds = _relay_bucket_seconds(end_ts - start_ts, hourly=False)
+    return PacketTypeTrafficResponse(
+        **await PacketTypeMinutesRepository.window(start_ts, end_ts, bucket_seconds)
     )
 
 
