@@ -152,8 +152,12 @@ async def test_channel_send_floods_the_envelope_and_stores_the_picture(test_db):
 
 @pytest.mark.asyncio
 async def test_two_sends_of_the_same_picture_are_two_rows(test_db):
-    _, first = await _send_channel(SMALL_BODY)
-    _, second = await _send_channel(SMALL_BODY)
+    # Each send draws a random nonce that only has to differ from the body's
+    # own, so two sends of one body pick the same nonce about 1 time in 255
+    # and the second is then stored as the first. Fix the draws.
+    with patch.object(mcoimg_send.secrets, "randbelow", side_effect=[0, 1]):
+        _, first = await _send_channel(SMALL_BODY)
+        _, second = await _send_channel(SMALL_BODY)
     assert first.id != second.id
     assert first.app_payload != second.app_payload
 
