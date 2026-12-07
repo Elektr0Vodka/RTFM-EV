@@ -54,7 +54,10 @@ import {
 import { teamBeaconDetails, teamWaypointTypeName } from '../utils/teamPayloadText';
 import {
   Bookmark,
+  ChevronDown,
+  ChevronUp,
   FileQuestion,
+  Layers,
   ImageOff,
   ListFilter,
   MapPin,
@@ -123,6 +126,12 @@ import { useLocale, useT, type TFn } from '../i18n';
 import { sfBucket } from '../utils/radioSf';
 import { MessageSfPill } from './RadioSfPill';
 import { useSmazIndicator } from '../utils/smazIndicatorPreference';
+import {
+  groupSplitMessages,
+  useSplitGrouping,
+  useSplitGroupingBare,
+  type SplitGroup,
+} from '../utils/splitMessages';
 import { DistressBadge } from './DistressBadge';
 import { useIsNarrowTouch } from '../map/controls/breakpoints';
 
@@ -1662,6 +1671,37 @@ export function MessageList({
     return null;
   }, [rawUnreadMarkerMessageId, allSortedMessages, sortedMessages]);
 
+  // Split-message grouping (upstream #361): parts of one long message become
+  // one row, display only. `rowMessages` is what the virtual list shows; it is
+  // `sortedMessages` itself when nothing is grouped.
+  const splitGroupingEnabled = useSplitGrouping();
+  const splitGroupingBare = useSplitGroupingBare();
+  const splitGrouping = useMemo(
+    () =>
+      groupSplitMessages(sortedMessages, {
+        enabled: splitGroupingEnabled,
+        bareSuffix: splitGroupingBare,
+      }),
+    [sortedMessages, splitGroupingEnabled, splitGroupingBare]
+  );
+  const rowMessages = splitGrouping.rows;
+  // The row a message is shown in: its group's lead when it is a grouped part.
+  const rowIdFor = useCallback(
+    (messageId: number) => splitGrouping.leadOf.get(messageId) ?? messageId,
+    [splitGrouping]
+  );
+  const [expandedSplitGroups, setExpandedSplitGroups] = useState<ReadonlySet<number>>(
+    () => new Set()
+  );
+  const toggleSplitGroup = useCallback((leadId: number) => {
+    setExpandedSplitGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(leadId)) next.delete(leadId);
+      else next.add(leadId);
+      return next;
+    });
+  }, []);
+
   // Followed radio-channel names and the (parent-provided) registry name set,
   // used to classify #hashtag references in message text.
   const followedNames = useMemo(() => buildNameSet(channels.map((c) => c.name)), [channels]);
@@ -1756,7 +1796,7 @@ export function MessageList({
    * guess for rows that have not been on screen yet.
    */
   const virtualizer = useVirtualizer({
-    count: sortedMessages.length,
+    count: rowMessages.length,
     getScrollElement: () => listRef.current,
     estimateSize: () => estimatedRowHeight,
     // Rows do not start at the scroll container's origin: the container has p-4
@@ -1768,7 +1808,7 @@ export function MessageList({
     // String sentinel for the transient window past the end of a shrunken list:
     // a bare index would share the keyspace with message ids and poison the
     // measurement cache for whichever message happens to have that id.
-    getItemKey: (index) => sortedMessages[index]?.id ?? `__idx:${index}`,
+    getItemKey: (index) => rowMessages[index]?.id ?? `__idx:${index}`,
     overscan: 8,
     // A row that measures zero has not really been laid out yet (hidden pane, images
     // still loading). Keep the estimate instead, or the window balloons to compensate.
@@ -1832,7 +1872,7 @@ export function MessageList({
   // as rows are measured and then stops on its own.
   useEffect(() => {
     if (!pendingBottomScrollRef.current) return;
-    if (sortedMessages.length === 0) return;
+    if (rowMessages.length === 0) return;
 
     let frames = 0;
     let raf = 0;
@@ -1850,7 +1890,7 @@ export function MessageList({
         return;
       }
 
-      scrollToIndex(sortedMessages.length - 1, 'end');
+      scrollToIndex(rowMessages.length - 1, 'end');
       lastAppliedTop = list.scrollTop;
 
       const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight <= 1;
@@ -1862,7 +1902,7 @@ export function MessageList({
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [bottomScrollNonce, sortedMessages.length, scrollToIndex]);
+  }, [bottomScrollNonce, rowMessages.length, scrollToIndex]);
 
   // Any deliberate scroll gesture cancels the pending pin, so the retry loop can
   // never fight a user who has started reading back through history.
@@ -1910,28 +1950,30 @@ export function MessageList({
     }
 
     prevMessagesLengthRef.current = messages.length;
-  }, [messages, sortedMessages.length, scrollToIndex, requestBottomScroll, targetMessageId]);
+  }, [messages, rowMessages.length, scrollToIndex, requestBottomScroll, targetMessageId]);
 
   // Jump from a reaction to the message it reacts to. A target that is already
   // loaded is scrolled to here: routing it through targetMessageId would clear the
   // list for an around-load that the immediate "target reached" then cancels.
   const jumpToMessage = useCallback(
     (messageId: number) => {
-      const index = sortedMessages.findIndex((msg) => msg.id === messageId);
+      const rowId = rowIdFor(messageId);
+      const index = rowMessages.findIndex((msg) => msg.id === rowId);
       if (index !== -1) {
         scrollToIndex(index, 'center');
-        setHighlightedMessageId(messageId);
+        setHighlightedMessageId(rowId);
         return;
       }
       onJumpToMessage?.(messageId);
     },
-    [sortedMessages, scrollToIndex, onJumpToMessage]
+    [rowMessages, rowIdFor, scrollToIndex, onJumpToMessage]
   );
 
   // Scroll to target message and highlight it
   useLayoutEffect(() => {
     if (!targetMessageId || targetScrolledRef.current || messages.length === 0) return;
-    const targetIndex = sortedMessages.findIndex((msg) => msg.id === targetMessageId);
+    const targetRowId = rowIdFor(targetMessageId);
+    const targetIndex = rowMessages.findIndex((msg) => msg.id === targetRowId);
     if (targetIndex === -1) return;
 
     // Prevent the initial-load layout effect from overriding our scroll, and drop
@@ -1939,10 +1981,10 @@ export function MessageList({
     isInitialLoadRef.current = false;
     pendingBottomScrollRef.current = false;
     scrollToIndex(targetIndex, 'center');
-    setHighlightedMessageId(targetMessageId);
+    setHighlightedMessageId(targetRowId);
     targetScrolledRef.current = true;
     onTargetReached?.();
-  }, [messages, sortedMessages, targetMessageId, onTargetReached, scrollToIndex]);
+  }, [messages, rowMessages, rowIdFor, targetMessageId, onTargetReached, scrollToIndex]);
 
   // Reset target scroll tracking when targetMessageId changes
   useEffect(() => {
@@ -2026,8 +2068,9 @@ export function MessageList({
    */
   const unreadMarkerIndex = useMemo(() => {
     if (unreadMarkerMessageId == null) return -1;
-    return sortedMessages.findIndex((msg) => msg.id === unreadMarkerMessageId);
-  }, [sortedMessages, unreadMarkerMessageId]);
+    const rowId = rowIdFor(unreadMarkerMessageId);
+    return rowMessages.findIndex((msg) => msg.id === rowId);
+  }, [rowMessages, rowIdFor, unreadMarkerMessageId]);
 
   // Unread exists, but the message it starts at has not been loaded.
   const boundaryOutsideWindow = unreadMarkerMessageId != null && unreadMarkerIndex === -1;
@@ -2147,8 +2190,8 @@ export function MessageList({
       onJumpToBottom();
       return;
     }
-    scrollToIndex(sortedMessages.length - 1, 'end');
-  }, [hasNewerMessages, onJumpToBottom, scrollToIndex, sortedMessages.length]);
+    scrollToIndex(rowMessages.length - 1, 'end');
+  }, [hasNewerMessages, onJumpToBottom, scrollToIndex, rowMessages.length]);
 
   // Sender info for outgoing messages (used by path modal on own messages)
   const selfSenderInfo = useMemo<SenderInfo>(
@@ -2561,7 +2604,7 @@ export function MessageList({
         >
           {virtualRows.map((virtualRow) => {
             const index = virtualRow.index;
-            const msg = sortedMessages[index];
+            const msg = rowMessages[index];
             // The virtualizer can briefly hold indices from a longer previous list
             // (conversation switch, blocked-sender refilter). Rendering ahead of
             // that would dereference undefined and blank the whole chat pane.
@@ -2590,30 +2633,42 @@ export function MessageList({
             // Only parse "sender: text" prefix for channel messages - DMs never carry
             // an in-text sender prefix, so parsing them would incorrectly strip
             // user text that happens to contain a colon (e.g. "TEST1: TEST2").
-            const { sender, content } =
+            const { sender, content: ownContent } =
               msg.type === 'PRIV'
                 ? { sender: null, content: msg.text }
                 : parseSenderFromText(msg.text);
+            // A split message's lead row shows the parts' joined text.
+            const splitGroup = splitGrouping.groups.get(msg.id);
+            const splitExpanded = !!splitGroup && expandedSplitGroups.has(msg.id);
+            const content = splitGroup ? splitGroup.text : ownContent;
             // Computed once so the URL preview card below can be skipped when the
             // rich-payload renderer already turned this message into a GIF (a
             // Giphy URL form) or another card - it must not render twice.
-            const richPayload = msg.mcoimg
-              ? renderMcoImg(msg.mcoimg, t)
-              : msg.txt_type === TXT_TYPE_GROUP_DATA
-                ? renderGroupDataPlaceholder(content, t)
-                : (renderTeamPayload(
-                    content,
-                    msg.sender_name || sender,
-                    msg.type === 'CHAN' ? getContact(msg.sender_key)?.vessel_type : null,
-                    onCoordinateClick
-                  ) ??
-                  (renderRichPayloads
-                    ? renderMeshcoreOpenPayload(content, radioName, hashtagCtx, onCoordinateClick, {
-                        messageId: msg.id,
-                        onJumpToMessage: jumpToMessage,
-                        analyzerLookup: reactionAnalyzerLookup,
-                      })
-                    : null));
+            const richPayload = splitGroup
+              ? null
+              : msg.mcoimg
+                ? renderMcoImg(msg.mcoimg, t)
+                : msg.txt_type === TXT_TYPE_GROUP_DATA
+                  ? renderGroupDataPlaceholder(content, t)
+                  : (renderTeamPayload(
+                      content,
+                      msg.sender_name || sender,
+                      msg.type === 'CHAN' ? getContact(msg.sender_key)?.vessel_type : null,
+                      onCoordinateClick
+                    ) ??
+                    (renderRichPayloads
+                      ? renderMeshcoreOpenPayload(
+                          content,
+                          radioName,
+                          hashtagCtx,
+                          onCoordinateClick,
+                          {
+                            messageId: msg.id,
+                            onJumpToMessage: jumpToMessage,
+                            analyzerLookup: reactionAnalyzerLookup,
+                          }
+                        )
+                      : null));
             const previewUrl = showUrlPreviews && !richPayload ? firstUrlIn(content) : null;
             const directSenderName =
               msg.type === 'PRIV' && isRoomServer ? msg.sender_name || null : null;
@@ -2645,7 +2700,7 @@ export function MessageList({
               directSenderName || channelSenderName,
               isCorruptChannelMessage
             );
-            const prevMsg = sortedMessages[index - 1];
+            const prevMsg = rowMessages[index - 1];
             const prevParsedSender =
               prevMsg && prevMsg.type === 'CHAN' ? parseSenderFromText(prevMsg.text).sender : null;
             const prevSenderKey = prevMsg
@@ -2706,17 +2761,17 @@ export function MessageList({
                 packetId: msg.packet_id,
               });
             // Same messages the hop badge and the ack mark open the path view for.
-            const openShare =
-              msg.paths && msg.paths.length > 0 && (!msg.outgoing || msg.acked > 0)
+            const shareFor = (m: Message) =>
+              m.paths && m.paths.length > 0 && (!m.outgoing || m.acked > 0)
                 ? () =>
                     setShareTarget({
-                      message: msg,
-                      paths: msg.paths!,
-                      senderInfo: msg.outgoing
+                      message: m,
+                      paths: m.paths!,
+                      senderInfo: m.outgoing
                         ? selfSenderInfo
-                        : getSenderInfo(msg, contact, directSenderName || sender),
-                      conversationLabel: shareLabelFor(msg),
-                      isChannel: msg.type === 'CHAN',
+                        : getSenderInfo(m, contact, directSenderName || sender),
+                      conversationLabel: shareLabelFor(m),
+                      isChannel: m.type === 'CHAN',
                     })
                 : undefined;
             const openSenderInfo = () =>
@@ -2784,6 +2839,34 @@ export function MessageList({
                   >
                     {t('chat_bot_badge')}
                   </span>
+                )}
+                {splitGroup && (
+                  <button
+                    type="button"
+                    className={cn(
+                      'ml-1.5 inline-flex items-center gap-1 align-middle rounded px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      splitGroup.missing.length > 0
+                        ? 'bg-warning/15 text-warning'
+                        : 'bg-muted text-muted-foreground'
+                    )}
+                    aria-expanded={splitExpanded}
+                    title={t('chat_split_toggle_title')}
+                    data-testid="split-group-toggle"
+                    onClick={() => toggleSplitGroup(msg.id)}
+                  >
+                    <Layers className="h-3 w-3" aria-hidden="true" />
+                    {splitGroup.missing.length > 0
+                      ? t('chat_split_badge_partial', {
+                          received: splitGroup.received,
+                          total: splitGroup.total,
+                        })
+                      : t('chat_split_badge', { total: splitGroup.total })}
+                    {splitExpanded ? (
+                      <ChevronUp className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                    )}
+                  </button>
                 )}
               </>
             );
@@ -2918,7 +3001,154 @@ export function MessageList({
                   ))}
               </>
             );
-            const translationState = translations.states[msg.id];
+            // A group row shows its parts' translations in the parts list only.
+            const translationState = splitGroup ? undefined : translations.states[msg.id];
+            const renderSplitParts = (group: SplitGroup) => {
+              const items: ReactNode[] = [];
+              let next = 1;
+              const missingItem = (index: number) => (
+                <li
+                  key={`missing-${index}`}
+                  className="rounded-md border border-dashed border-border/60 px-2 py-1 text-[0.75rem] italic text-muted-foreground"
+                >
+                  {t('chat_split_part_missing', { index, total: group.total })}
+                </li>
+              );
+              for (const part of group.parts) {
+                for (; next < part.index; next++) items.push(missingItem(next));
+                next = Math.max(next, part.index + 1);
+                const m = part.message;
+                const partContent =
+                  m.type === 'PRIV' ? m.text : parseSenderFromText(m.text).content;
+                const partTranslation = translations.states[m.id];
+                items.push(
+                  <li
+                    key={m.id}
+                    data-message-id={m.id}
+                    data-testid="split-group-part"
+                    className="rounded-md border border-border/60 px-2 py-1"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-muted-foreground">
+                      <span className="font-semibold text-foreground">
+                        {t('chat_split_part_label', { index: part.index, total: group.total })}
+                      </span>
+                      <span>{formatTime(m.received_at)}</span>
+                      {m.paths && m.paths.length > 0 && (
+                        <HopCountBadge
+                          paths={m.paths}
+                          variant="inline"
+                          onClick={() =>
+                            setSelectedPath({
+                              paths: m.paths!,
+                              senderInfo: getSenderInfo(m, contact, directSenderName || sender),
+                              messageId: m.id,
+                              packetId: m.packet_id,
+                            })
+                          }
+                        />
+                      )}
+                      {isDirectMessage(m.paths) && <DirectBadge />}
+                      {m.bookmarked && (
+                        <Bookmark
+                          className="h-3 w-3 fill-current text-primary"
+                          aria-label={t('chat_bookmarked_title')}
+                        />
+                      )}
+                      {part.duplicate && (
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider">
+                          {t('chat_split_part_duplicate')}
+                        </span>
+                      )}
+                      <MessageRowActions
+                        {...actionPropsFor(m, partContent, true)}
+                        touch={narrowTouch}
+                        className={cn('ml-auto', !narrowTouch && 'opacity-100')}
+                      />
+                    </div>
+                    <div className="wrap-break-word whitespace-pre-wrap text-[0.8125rem]">
+                      {renderPlainLines(partContent, radioName, hashtagCtx, entityOpts, tokenDeps)}
+                    </div>
+                    {partTranslation && (
+                      <MessageTranslationBlock
+                        state={partTranslation}
+                        onRetry={() => translations.translate(m.id)}
+                        onHide={() => translations.hide(m.id)}
+                      />
+                    )}
+                  </li>
+                );
+              }
+              for (; next <= group.total; next++) items.push(missingItem(next));
+              return (
+                <ul
+                  className="mt-1.5 flex flex-col gap-1"
+                  aria-label={t('chat_split_parts_label')}
+                  data-testid="split-group-parts"
+                >
+                  {items}
+                </ul>
+              );
+            };
+            // The actions of one message: the row's own, or one part of a split group.
+            const actionPropsFor = (
+              m: Message,
+              mContent: string,
+              translatable: boolean
+            ): ComponentProps<typeof MessageRowActions> => ({
+              onReact:
+                m.sender_timestamp != null && !isReactionPayload(mContent) && onReactToMessage
+                  ? (emoji) => onReactToMessage(m.id, emoji)
+                  : undefined,
+              onReply:
+                m.sender_timestamp != null && !isReactionPayload(mContent) && onReplyToMessage
+                  ? () => onReplyToMessage(m)
+                  : undefined,
+              onRetry:
+                isRetryable(m) && onRetryDirectMessage
+                  ? () => onRetryDirectMessage(m.id)
+                  : undefined,
+              onMarkUnread:
+                m.sender_timestamp != null &&
+                !isReactionPayload(mContent) &&
+                !m.outgoing &&
+                onMarkUnreadFromMessage
+                  ? () => onMarkUnreadFromMessage(m)
+                  : undefined,
+              bookmarked: !!m.bookmarked,
+              bookmarkNote: m.bookmark_note ?? null,
+              onToggleBookmark: !isReactionPayload(mContent)
+                ? () =>
+                    void toggleMessageBookmark(m).catch((err: unknown) =>
+                      toast.error(err instanceof Error ? err.message : String(err))
+                    )
+                : undefined,
+              onSaveBookmarkNote: (note) =>
+                void saveMessageBookmarkNote(m, note).catch((err: unknown) =>
+                  toast.error(err instanceof Error ? err.message : String(err))
+                ),
+              onMarkSpam:
+                spamFeedbackFor(m) && !m.spam ? () => onSpamFeedback?.(m, true) : undefined,
+              onNotSpam:
+                spamFeedbackFor(m) && m.spam ? () => onSpamFeedback?.(m, false) : undefined,
+              onAddToBotList:
+                !m.outgoing && !!botSenderName(m) && !isBotMessage(m)
+                  ? () => setBotDialogFor(m)
+                  : undefined,
+              onNotABot:
+                !m.outgoing && isBotName(botSenderName(m)) ? () => void markNotABot(m) : undefined,
+              onShare: shareFor(m),
+              translationShown: !!translations.states[m.id],
+              onTranslate:
+                translateEnabled && translatable && !isReactionPayload(mContent) && mContent.trim()
+                  ? () =>
+                      translations.states[m.id]
+                        ? translations.hide(m.id)
+                        : translations.translate(m.id)
+                  : undefined,
+              onDelete: onDeleteMessage ? () => onDeleteMessage(m) : undefined,
+            });
+            // A split group's row offers no translation: it would cover the lead part only.
+            const rowActionProps = actionPropsFor(msg, content, !richPayload && !splitGroup);
             const preview = (
               <>
                 {translationState && (
@@ -2928,6 +3158,7 @@ export function MessageList({
                     onHide={() => translations.hide(msg.id)}
                   />
                 )}
+                {splitGroup && splitExpanded && renderSplitParts(splitGroup)}
                 {previewUrl && (
                   <Suspense fallback={null}>
                     <UrlPreviewCard url={previewUrl} />
@@ -2935,59 +3166,6 @@ export function MessageList({
                 )}
               </>
             );
-            const rowActionProps: ComponentProps<typeof MessageRowActions> = {
-              onReact:
-                msg.sender_timestamp != null && !isReactionPayload(content) && onReactToMessage
-                  ? (emoji) => onReactToMessage(msg.id, emoji)
-                  : undefined,
-              onReply:
-                msg.sender_timestamp != null && !isReactionPayload(content) && onReplyToMessage
-                  ? () => onReplyToMessage(msg)
-                  : undefined,
-              onRetry:
-                isRetryable(msg) && onRetryDirectMessage
-                  ? () => onRetryDirectMessage(msg.id)
-                  : undefined,
-              onMarkUnread:
-                msg.sender_timestamp != null &&
-                !isReactionPayload(content) &&
-                !msg.outgoing &&
-                onMarkUnreadFromMessage
-                  ? () => onMarkUnreadFromMessage(msg)
-                  : undefined,
-              bookmarked: !!msg.bookmarked,
-              bookmarkNote: msg.bookmark_note ?? null,
-              onToggleBookmark: !isReactionPayload(content)
-                ? () =>
-                    void toggleMessageBookmark(msg).catch((err: unknown) =>
-                      toast.error(err instanceof Error ? err.message : String(err))
-                    )
-                : undefined,
-              onSaveBookmarkNote: (note) =>
-                void saveMessageBookmarkNote(msg, note).catch((err: unknown) =>
-                  toast.error(err instanceof Error ? err.message : String(err))
-                ),
-              onMarkSpam:
-                spamFeedbackFor(msg) && !msg.spam ? () => onSpamFeedback?.(msg, true) : undefined,
-              onNotSpam:
-                spamFeedbackFor(msg) && msg.spam ? () => onSpamFeedback?.(msg, false) : undefined,
-              onAddToBotList:
-                !msg.outgoing && !!botSenderName(msg) && !isBotMessage(msg)
-                  ? () => setBotDialogFor(msg)
-                  : undefined,
-              onNotABot:
-                !msg.outgoing && isBotName(botSenderName(msg))
-                  ? () => void markNotABot(msg)
-                  : undefined,
-              onShare: openShare,
-              translationShown: !!translationState,
-              onTranslate:
-                translateEnabled && !richPayload && !isReactionPayload(content) && content.trim()
-                  ? () =>
-                      translationState ? translations.hide(msg.id) : translations.translate(msg.id)
-                  : undefined,
-              onDelete: onDeleteMessage ? () => onDeleteMessage(msg) : undefined,
-            };
             const rowActions = <MessageRowActions {...rowActionProps} />;
             // Narrow touch screens: Reply beside the message, the rest under it.
             const replyAction = <MessageRowActions touch onReply={rowActionProps.onReply} />;
