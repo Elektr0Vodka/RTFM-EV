@@ -42,7 +42,9 @@ REFRESH_EVENTS = frozenset(
         "contact_deleted",
     }
 )
-# Marking read has no event, so every radio is also asked on a timer.
+# A worker's ``read_state`` event is not listed: marking read goes through the
+# proxy, which refreshes after it (``changes_unreads``). Every radio is also
+# asked on a timer as a safety net.
 REFRESH_INTERVAL_SECONDS = 20.0
 TICK_SECONDS = 0.5
 _RECONNECT_SECONDS = 2.0

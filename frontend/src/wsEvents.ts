@@ -52,6 +52,19 @@ export interface ChannelDeletedPayload {
   key: string;
 }
 
+/** A conversation's read state changed on the server (another browser read it,
+ * or marked it unread). `type: 'all'` is "mark all read".
+ *
+ * `has_unread` false: nothing incoming is left past the read cursor, so the
+ * badge can be cleared as is. True: unread messages may be left, so the
+ * client asks /unreads for the real count. */
+export interface ReadStatePayload {
+  type: 'channel' | 'contact' | 'all';
+  key: string | null;
+  last_read_at: number | null;
+  has_unread: boolean;
+}
+
 export interface ToastPayload {
   message: string;
   details?: string;
@@ -87,6 +100,7 @@ export type KnownWsEvent =
   | { type: 'message_acked'; data: MessageAckedPayload }
   | { type: 'message_failed'; data: MessageFailedPayload }
   | { type: 'message_deleted'; data: MessageDeletedPayload }
+  | { type: 'read_state'; data: ReadStatePayload }
   | { type: 'new_node'; data: NewNodePayload }
   | { type: 'host_repeater'; data: HostRepeaterEventPayload }
   | { type: 'spam_guard'; data: SpamGuardSummary }
@@ -145,6 +159,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'message_acked':
     case 'message_failed':
     case 'message_deleted':
+    case 'read_state':
     case 'new_node':
     case 'host_repeater':
     case 'spam_guard':

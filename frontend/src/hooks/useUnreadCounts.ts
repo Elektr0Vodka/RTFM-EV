@@ -9,6 +9,7 @@ import {
 } from '../utils/conversationState';
 import type { Channel, Contact, Conversation, Message, UnreadCounts } from '../types';
 import { takePrefetchOrFetch } from '../prefetch';
+import type { ReadStatePayload } from '../wsEvents';
 
 type UnreadTrackedConversation = Conversation & { type: 'channel' | 'contact' };
 
@@ -24,6 +25,9 @@ const ACTIVE_READ_DEBOUNCE_MS = 250;
 // flight it is fetched again, up to this many attempts in total; the last
 // answer is applied regardless so a busy mesh cannot keep the badges empty.
 const UNREAD_FETCH_MAX_ATTEMPTS = 3;
+// Read events that leave unread messages behind ask /unreads for the real
+// count. Several in a row (two browsers on one busy channel) share one fetch.
+const REMOTE_READ_REFETCH_DEBOUNCE_MS = 500;
 
 function isUnreadTrackedConversation(
   conversation: Conversation | null
@@ -55,6 +59,8 @@ interface UseUnreadCountsResult {
     messageId: number;
   }) => Promise<void>;
   refreshUnreads: () => Promise<void>;
+  /** Apply a `read_state` WebSocket event (read state changed, maybe in another browser). */
+  applyRemoteReadState: (payload: ReadStatePayload) => void;
 }
 
 export function useUnreadCounts(
@@ -533,6 +539,70 @@ export function useUnreadCounts(
     [fetchUnreads]
   );
 
+  // A read state change reached us over the WebSocket. It may be our own
+  // request echoed back, so everything here is idempotent and only sets
+  // state, never posts: a browser answering with its own mark-read would set
+  // off the others. The conversation open here is left alone, so its unread
+  // divider and "summarize after" point do not move under the reader.
+  const remoteRefetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (remoteRefetchTimerRef.current !== null) clearTimeout(remoteRefetchTimerRef.current);
+    },
+    []
+  );
+
+  const applyRemoteReadState = useCallback(
+    (payload: ReadStatePayload) => {
+      const ac = activeConvRef.current;
+      const activeKey = isUnreadTrackedConversation(ac) ? getStateKey(ac.type, ac.id) : null;
+
+      if (payload.type === 'all') {
+        unreadMutationVersionRef.current += 1;
+        const keepActive = <T>(prev: Record<string, T>): Record<string, T> => {
+          const keys = Object.keys(prev);
+          if (keys.length === 0 || (keys.length === 1 && keys[0] === activeKey)) return prev;
+          return activeKey && activeKey in prev ? { [activeKey]: prev[activeKey] } : {};
+        };
+        setUnreadCounts((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+        setMentions((prev) => (Object.keys(prev).length === 0 ? prev : {}));
+        setFirstUnreadIds(keepActive);
+        setUnreadLastReadAts(keepActive);
+        return;
+      }
+
+      if (!payload.key) return;
+      const key = getStateKey(payload.type, payload.key);
+      if (key === activeKey) return;
+
+      unreadMutationVersionRef.current += 1;
+      if (payload.has_unread) {
+        if (remoteRefetchTimerRef.current !== null) clearTimeout(remoteRefetchTimerRef.current);
+        remoteRefetchTimerRef.current = setTimeout(() => {
+          remoteRefetchTimerRef.current = null;
+          loadUnreads().catch((err) => {
+            console.error('Failed to fetch unreads:', err);
+          });
+        }, REMOTE_READ_REFETCH_DEBOUNCE_MS);
+        return;
+      }
+
+      const drop = <T>(prev: Record<string, T>): Record<string, T> => {
+        if (!(key in prev)) return prev;
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      };
+      setUnreadCounts(drop);
+      setMentions(drop);
+      setFirstUnreadIds(drop);
+      setUnreadLastReadAts((prev) =>
+        prev[key] === payload.last_read_at ? prev : { ...prev, [key]: payload.last_read_at }
+      );
+    },
+    [loadUnreads]
+  );
+
   return {
     unreadCounts,
     mentions,
@@ -546,5 +616,6 @@ export function useUnreadCounts(
     markConversationsRead,
     markConversationUnreadFromMessage,
     refreshUnreads: fetchUnreads,
+    applyRemoteReadState,
   };
 }

@@ -90,6 +90,7 @@ from app.services.contact_reconciliation import (
 )
 from app.services.path_scoring import score_paths
 from app.services.radio_runtime import radio_runtime as radio_manager
+from app.services.read_state_events import broadcast_conversation_read_state
 from app.services.route_suggestions import HeardPath, suggest_routes
 from app.services.route_timeout import contact_timeout_seconds
 
@@ -703,6 +704,7 @@ async def mark_contact_read(public_key: str, message_id: int | None = None) -> d
             raise HTTPException(status_code=400, detail="Invalid message read boundary")
         raise HTTPException(status_code=500, detail="Failed to update read state")
 
+    await broadcast_conversation_read_state("contact", contact.public_key)
     return {"status": "ok", "public_key": contact.public_key}
 
 
@@ -729,6 +731,8 @@ async def mark_contact_unread(public_key: str, body: MarkUnreadRequest) -> dict:
     updated = await ContactRepository.update_last_read_at(contact.public_key, timestamp)
     if not updated:
         raise HTTPException(status_code=500, detail="Failed to update read state")
+
+    await broadcast_conversation_read_state("contact", contact.public_key)
 
     return {
         "status": "ok",
