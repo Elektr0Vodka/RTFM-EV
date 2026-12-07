@@ -95,6 +95,7 @@ from app.routers import (
     host_repeater,
     lan_discovery,
     links,
+    meshdeck,
     message_translations,
     messages,
     metrics,
@@ -480,6 +481,7 @@ app.include_router(openhop.router, prefix="/api")
 app.include_router(spam.router, prefix="/api")
 app.include_router(bot_lists.router, prefix="/api")
 app.include_router(bookmarks.router, prefix="/api")
+app.include_router(meshdeck.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")
 app.include_router(node_watch.router, prefix="/api")

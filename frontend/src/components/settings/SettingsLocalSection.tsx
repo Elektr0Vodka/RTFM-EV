@@ -58,6 +58,12 @@ import { useLocationPreview } from '../../contexts/LocationPreviewContext';
 import { setSavedLocationMapPreview } from '../../utils/locationPreviewPreference';
 import { setSavedSmazIndicator, useSmazIndicator } from '../../utils/smazIndicatorPreference';
 import {
+  setSavedSplitGrouping,
+  setSavedSplitGroupingBare,
+  useSplitGrouping,
+  useSplitGroupingBare,
+} from '../../utils/splitMessages';
+import {
   setSavedChatMarkup,
   setSavedReplyQuote,
   useChatMarkup,
@@ -305,6 +311,8 @@ export function SettingsLocalSection({
   const { renderRichPayloads, setRenderRichPayloads } = useRichPayloads();
   const { showPathHopWidth, setShowPathHopWidth } = usePathHopWidth();
   const showSmazIndicator = useSmazIndicator();
+  const splitGrouping = useSplitGrouping();
+  const splitGroupingBare = useSplitGroupingBare();
   const renderChatMarkup = useChatMarkup();
   const replyQuote = useReplyQuote();
   const { showLocationPreview, setShowLocationPreview } = useLocationPreview();
@@ -780,6 +788,40 @@ export function SettingsLocalSection({
               <p className="text-[0.8125rem] text-muted-foreground">
                 {t('settings_smaz_indicator_desc')}
               </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-md border border-border/60 p-3">
+            <div className="flex items-start gap-3">
+              <Checkbox
+                id="split-grouping"
+                checked={splitGrouping}
+                onCheckedChange={(checked) => setSavedSplitGrouping(checked === true)}
+                className="mt-0.5"
+              />
+              <div className="space-y-1">
+                <Label htmlFor="split-grouping">{t('settings_split_grouping_label')}</Label>
+                <p className="text-[0.8125rem] text-muted-foreground">
+                  {t('settings_split_grouping_desc')}
+                </p>
+              </div>
+            </div>
+            <div className="ml-7 flex items-start gap-3">
+              <Checkbox
+                id="split-grouping-bare"
+                checked={splitGroupingBare}
+                disabled={!splitGrouping}
+                onCheckedChange={(checked) => setSavedSplitGroupingBare(checked === true)}
+                className="mt-0.5"
+              />
+              <div className="space-y-1">
+                <Label htmlFor="split-grouping-bare">
+                  {t('settings_split_grouping_bare_label')}
+                </Label>
+                <p className="text-[0.8125rem] text-muted-foreground">
+                  {t('settings_split_grouping_bare_desc')}
+                </p>
+              </div>
             </div>
           </div>
 

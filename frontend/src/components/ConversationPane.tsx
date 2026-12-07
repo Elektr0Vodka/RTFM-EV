@@ -61,6 +61,9 @@ const MeshTrendsView = lazy(() =>
 const SpamGuardView = lazy(() =>
   import('./SpamGuardView').then((m) => ({ default: m.SpamGuardView }))
 );
+const MeshDeckView = lazy(() =>
+  import('./meshdeck/MeshDeckView').then((m) => ({ default: m.MeshDeckView }))
+);
 const MentionsView = lazy(() =>
   import('./MentionsView').then((m) => ({ default: m.MentionsView }))
 );
@@ -714,6 +717,29 @@ export function ConversationPane({
           contacts={contacts}
           channels={channels}
           radioName={config?.name ?? null}
+          onNavigateToMessage={(target) => onNavigateToMessage?.(target)}
+        />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'meshdeck') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
+        <MeshDeckView
+          channels={channels}
+          contacts={contacts}
+          radioName={config?.name ?? null}
+          parsePubkeys={parsePubkeys}
+          parseCoordinates={parseCoordinates}
+          linkifyUrls={linkifyUrls}
+          analyzerSites={analyzerSites}
+          spamGuardEnabled={spamGuardEnabled}
+          hideSpam={hideSpam}
+          hideDuplicates={hideDuplicates}
+          hideMalformed={hideMalformed}
+          hideNameFiltered={hideNameFiltered}
+          hideBots={hideBots}
           onNavigateToMessage={(target) => onNavigateToMessage?.(target)}
         />
       </Suspense>

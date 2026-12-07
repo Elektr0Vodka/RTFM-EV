@@ -1101,6 +1101,96 @@ class BookmarkEntry(BaseModel):
     )
 
 
+MESHDECK_MAX_COLUMNS = 24
+MESHDECK_KEYWORD_MAX_LENGTH = 100
+MESHDECK_SENDER_MAX_LENGTH = 64
+_HEX_CHARS = frozenset("0123456789abcdefABCDEF")
+
+
+def _is_hex(value: str, length: int) -> bool:
+    return len(value) == length and all(ch in _HEX_CHARS for ch in value)
+
+
+class MeshDeckFilter(BaseModel):
+    """Per-column view filter: a sender name match and the chat's hide filters to apply."""
+
+    sender: str = Field(
+        default="",
+        max_length=MESHDECK_SENDER_MAX_LENGTH,
+        description="Show only senders whose name contains this text (case-insensitive)",
+    )
+    hide: list[Literal["spam", "duplicates", "malformed", "name_filtered", "bots", "unscoped"]] = (
+        Field(default_factory=list, max_length=6, description="Message kinds this column hides")
+    )
+
+    @field_validator("sender")
+    @classmethod
+    def _strip_sender(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("hide")
+    @classmethod
+    def _dedupe_hide(cls, value: list[str]) -> list[str]:
+        return list(dict.fromkeys(value))
+
+
+class MeshDeckColumn(BaseModel):
+    """One MeshDeck column.
+
+    ``channel``: ``key`` is a channel key (32 hex). ``contact``: ``key`` is the
+    contact's public key (64 hex), a DM or a room. ``keyword``: ``keyword`` is
+    the text to follow; ``key`` is an optional channel key that narrows it to
+    one channel (none = every conversation). ``sort`` is the card order; a
+    column stored before it existed reads as ``newest``.
+    """
+
+    id: str = Field(min_length=1, max_length=40, pattern=r"^[A-Za-z0-9_-]+$")
+    kind: Literal["channel", "contact", "keyword"]
+    key: str | None = Field(default=None, max_length=64)
+    keyword: str | None = Field(default=None, max_length=MESHDECK_KEYWORD_MAX_LENGTH)
+    filter: MeshDeckFilter = Field(default_factory=MeshDeckFilter)
+    sort: Literal["newest", "oldest", "heard", "hops"] = Field(
+        default="newest",
+        description="Card order: newest or oldest first, most heard first, or fewest hops first",
+    )
+
+    @model_validator(mode="after")
+    def _check_target(self) -> MeshDeckColumn:
+        key = (self.key or "").strip() or None
+        if self.kind == "channel":
+            if key is None or not _is_hex(key, 32):
+                raise ValueError("a channel column needs a 32-hex channel key")
+            self.key = key.upper()
+            self.keyword = None
+        elif self.kind == "contact":
+            if key is None or not _is_hex(key, 64):
+                raise ValueError("a contact column needs a 64-hex public key")
+            self.key = key.lower()
+            self.keyword = None
+        else:
+            keyword = (self.keyword or "").strip()
+            if not keyword:
+                raise ValueError("a keyword column needs a keyword")
+            if key is not None and not _is_hex(key, 32):
+                raise ValueError("a keyword column's channel key must be 32 hex")
+            self.keyword = keyword
+            self.key = key.upper() if key else None
+        return self
+
+
+class MeshDeckState(BaseModel):
+    """The stored MeshDeck column set, left to right."""
+
+    columns: list[MeshDeckColumn] = Field(default_factory=list, max_length=MESHDECK_MAX_COLUMNS)
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> MeshDeckState:
+        ids = [column.id for column in self.columns]
+        if len(ids) != len(set(ids)):
+            raise ValueError("column ids must be unique")
+        return self
+
+
 class MessageTranslateRequest(BaseModel):
     """Translate a stored message into one of the UI languages."""
 

@@ -35,6 +35,7 @@ from app.services.ollama_summary import (
     summarize_channel_messages,
     summary_cache,
 )
+from app.services.read_state_events import broadcast_conversation_read_state
 from app.websocket import broadcast_event, broadcast_success
 
 logger = logging.getLogger(__name__)
@@ -448,6 +449,7 @@ async def mark_channel_read(key: str, message_id: int | None = None) -> dict:
             raise HTTPException(status_code=400, detail="Invalid message read boundary")
         raise HTTPException(status_code=500, detail="Failed to update read state")
 
+    await broadcast_conversation_read_state("channel", channel.key)
     return {"status": "ok", "key": channel.key}
 
 
@@ -476,6 +478,8 @@ async def mark_channel_unread(key: str, body: MarkUnreadRequest) -> dict:
     updated = await ChannelRepository.update_last_read_at(key, timestamp)
     if not updated:
         raise HTTPException(status_code=500, detail="Failed to update read state")
+
+    await broadcast_conversation_read_state("channel", channel.key)
 
     return {
         "status": "ok",

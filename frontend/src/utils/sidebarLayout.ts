@@ -64,6 +64,7 @@ export type SidebarToolKey =
   | 'search'
   | 'mentions'
   | 'bookmarks'
+  | 'meshdeck'
   | 'channel-registry'
   | 'cracker'
   | 'knowledge-base'
@@ -89,6 +90,7 @@ export const ALL_TOOL_KEYS: SidebarToolKey[] = [
   'search',
   'mentions',
   'bookmarks',
+  'meshdeck',
   'channel-registry',
   'cracker',
   'knowledge-base',
