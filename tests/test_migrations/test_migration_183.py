@@ -51,8 +51,8 @@ class TestMigration183:
             await set_version(conn, 182)
             await conn.commit()
             applied = await run_migrations(conn)
-            assert applied == 1
-            assert await get_version(conn) == LATEST_SCHEMA_VERSION == 183
+            assert applied == LATEST_SCHEMA_VERSION - 182
+            assert await get_version(conn) == LATEST_SCHEMA_VERSION
             assert "meshdeck_columns" in await _columns(conn)
         finally:
             await conn.close()
