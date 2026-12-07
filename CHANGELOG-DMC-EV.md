@@ -11,45 +11,6 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
-## Update 2026-12-07 (MeshDeck)
-
-Branch `feat/meshdeck`. Migration `_183`. Read-only: nothing goes over the air.
-
-### MeshDeck (Tools > MeshDeck, `#meshdeck`)
-- A page of columns side by side, each following one thing: a channel, a DM
-  or room, or a word or phrase across the whole mesh or in one channel
-  (case-insensitive, and like Message Search it also matches a channel
-  sender's name).
-- New messages arrive live over the existing WebSocket and are matched in the
-  browser. A column scrolled away from the top keeps them behind an "N new"
-  pill that jumps back up. **Load older** pages back through history.
-- Cards use the chat's own rendering (markup, links, reply quote, pictures and
-  other payloads) with the distress and signature badges, hop count, heard
-  count and time, and date separators between days. Clicking a card opens the
-  message in the chat.
-- Per column: a sender filter and the chat's hide filters (spam, duplicates,
-  malformed, name pattern, bots, unscoped channel messages); a new column
-  starts with the hide filters the chat uses. Reorder by dragging a column's
-  header or with Move left / Move right in its menu; remove from the same menu.
-- Sort per column, in its menu: newest first (default), oldest first (chat
-  order; new messages come in at the bottom and the "N new" pill jumps down),
-  most heard first, or fewest hops first (new messages take their place at
-  once, without date separators). **Sort columns** in the header puts the
-  columns in order by name, by type or by latest message, once; dragging and
-  the menu keep working afterwards.
-- On a phone the page shows one column at a time with a switcher.
-
-### Backend
-- `app_settings.meshdeck_columns` (JSON list, migration `_183`) and
-  `GET` / `PUT /api/meshdeck` for the column set (at most 24 columns, validated
-  per kind, with each column's `sort`: `newest`, `oldest`, `heard` or `hops`). The columns load history through the existing `GET /api/messages`
-  (`type` + `conversation_key`, or `q` for a keyword, 50 per page); a keyword
-  column runs that bounded query once when it opens, never per new message.
-
-### Docs
-- README feature list, User Guide (EN/NL/DE, Messaging > MeshDeck), AGENTS
-  files.
-
 ## Update 2026-12-07 (unread sync between browsers, phone menu double tap)
 
 Branch `fix/read-sync-mobile-tap`. Two bugs reported upstream and present in
