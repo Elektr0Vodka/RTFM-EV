@@ -15,6 +15,7 @@ interface ParsedHashConversation {
     | 'trace'
     | 'mentions'
     | 'bookmarks'
+    | 'meshdeck'
     | 'channel-registry'
     | 'node'
     | 'mesh-health'
@@ -136,6 +137,10 @@ export function parseHashConversation(): ParsedHashConversation | null {
 
   if (hash === 'bookmarks') {
     return { type: 'bookmarks', name: 'bookmarks' };
+  }
+
+  if (hash === 'meshdeck') {
+    return { type: 'meshdeck', name: 'meshdeck' };
   }
 
   // SNMP page of one node: #snmp/<public key>
@@ -383,6 +388,7 @@ export function getConversationHash(conv: Conversation | null): string {
   }
   if (conv.type === 'mentions') return '#mentions';
   if (conv.type === 'bookmarks') return '#bookmarks';
+  if (conv.type === 'meshdeck') return '#meshdeck';
   if (conv.type === 'snmp') {
     // id 'snmp' is the overview; any other id is the public key of one node.
     return conv.id === 'snmp' ? '#snmp' : `#snmp/${encodeURIComponent(conv.id)}`;

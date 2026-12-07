@@ -701,3 +701,26 @@ describe('add-contact route', () => {
     expect(window.location.hash).toBe('#raw');
   });
 });
+
+describe('meshdeck (Tools > MeshDeck) route', () => {
+  let originalHash: string;
+
+  beforeEach(() => {
+    originalHash = window.location.hash;
+  });
+
+  afterEach(() => {
+    window.location.hash = originalHash;
+  });
+
+  it('parses #meshdeck', () => {
+    window.location.hash = '#meshdeck';
+    expect(parseHashConversation()).toEqual({ type: 'meshdeck', name: 'meshdeck' });
+  });
+
+  it('builds #meshdeck', () => {
+    expect(getConversationHash({ type: 'meshdeck', id: 'meshdeck', name: 'MeshDeck' })).toBe(
+      '#meshdeck'
+    );
+  });
+});

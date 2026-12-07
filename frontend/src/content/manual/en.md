@@ -200,6 +200,20 @@ Hover a message for **React**, **Reply**, **Mark unread from here** (stored on t
 
 When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show Mention Ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.
 
+### MeshDeck
+
+Tools > **MeshDeck** shows columns side by side, each following one thing you pick: a channel, a DM or room, or a word or phrase. Use **Add a column** and choose the type. A keyword column searches every conversation (**The whole mesh**) or one channel you choose, without regard to case; like Message Search it also matches a channel sender's name.
+
+- New messages appear at the top of each column as they arrive. When you have scrolled down in a column, they wait behind an **N new** pill; click it to jump back to the top.
+- Each card shows the sender, the message with its links and badges (distress, signature), and the hop count, how many times it was heard and the time. In a keyword column across the whole mesh the card also names the conversation. Click a card to open the message in the chat.
+- The filter button of a column shows only senders whose name contains some text, and hides spam, duplicates, malformed messages, name pattern matches, bots or unscoped channel messages. A new column starts with the hide filters you use in the chat.
+- Move a column by dragging its header, or with **Move left** and **Move right** in its **...** menu, where **Remove column** is too. **Sort columns** (the arrows next to **Add a column**) puts them in order by name, by type or by latest message.
+- The same **...** menu sets the order of the cards: **Newest first**, **Oldest first** (new messages come in at the bottom), **Most heard first** or **Fewest hops first** (new messages take their place straight away).
+- The columns are stored on the server, so they are the same in every browser and on every device.
+- On a phone, MeshDeck shows one column at a time; pick it in the switcher at the top.
+
+MeshDeck only reads: it has no message box and sends nothing over the radio.
+
 ### Distress alerts
 
 RTFM-EV raises an alarm when a received message is an emergency call. It only listens: it never sends an SOS, acknowledges one on air or passes one on.
