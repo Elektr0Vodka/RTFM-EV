@@ -149,7 +149,7 @@ frontend/src/
 │   ├── MessageInput.tsx       # Composer; with `onSendPicture` (set by ConversationPane for channels and client DMs) a Picture button opens PictureSendDialog
 │   ├── PictureSendDialog.tsx  # Pick an image, encode MCOimg v3 within the byte budget (utils/mcoimgEncode: lazy-loads the vendored upstream encoder from src/vendor/mcoimg via `?url&no-inline` into a classic Web Worker; own RGBA->palette mapping; binary search on size with Normal, High once at the end), preview, POST /messages/picture
 │   ├── DeleteContactDialog.tsx # Asks "contact only" vs "everything about this node" (+ "also its messages"); App renders it while `pendingDeleteContactKey` is set, then calls handleDeleteContact(key, opts). DeleteScopeOptions is shared with BulkDeleteContactsModal's confirm step
-│   ├── NewMessageModal.tsx     # Contact / Contact link (meshcore:// import) / channel tabs
+│   ├── NewMessageModal.tsx     # Contact (with analyzer-link / key paste) / Contact link (meshcore:// import) / channel tabs
 │   ├── ContactLinkShare.tsx    # On-demand meshcore:// link with copy (contact info + Settings > Radio)
 │   ├── ChannelImportExportModal.tsx # Channel text-file export/import + Communities tab
 │   ├── CommunitiesPanel.tsx    # meshcore-open communities: join (paste JSON / camera / QR image), add hashtag, export JSON/QR
@@ -416,6 +416,8 @@ A buddy-led tour of the app. It never blocks the page (no backdrop, no focus tra
 
 `NewMessageModal` resets form state on close. The component instance persists across open/close cycles for smooth animations. "Try decrypting stored packets" is on by default on the channel tabs (private, hashtag, bulk; it is local work, nothing goes on air) and off on the contact tab; switching tab resets it to that tab's default.
 
+The Contact tab's **Paste analyzer link or public key** field (`parseContactPaste` in `utils/analyzerLink.ts`) fills the key from a bare 64-hex key, an `#add-contact` link (key and name), or a node link of a configured analyzer site: `matchNodeLookupUrl` reverse-matches the site's `node_url_template` (template text literal, scheme http or https, case-insensitive, optional trailing `/`, `?`, `#` or `&` part). A link that matches no site gives an inline message; no key is guessed out of it. The field only fills the form; `analyzerSites` comes from `AppSettings.analyzer_sites` via `newMessageModalProps`.
+
 The "Contact link" tab only renders when `onImportContactUri` is passed (App wires `handleImportContactUri` from `useContactsAndChannels`). It checks the `meshcore://` prefix locally, then `api.importContactUri` (`POST /contacts/import-uri`) does the real validation (hex, ADVERT, signature) and the radio import; the backend error is shown inline and the dialog stays open. On success the contact list is refetched and the imported contact's conversation opens. The historical-decrypt checkbox is hidden on this tab.
 
 ### Message behavior
@@ -630,6 +632,7 @@ Supported routes:
 - `#link/{pubkeyA}/{pubkeyB}` - link detail page (`LinkDetailView`); conversation type `link` with id `a~b`
 - `#manual` - User Guide (`ManualView`); conversation type `manual`
 - `#knowledge-base` - Knowledge base (`KnowledgeBaseView`); conversation type `knowledge-base`
+- `#add-contact?pubkey={64 hex}&name={text}` - not a conversation: `useAddContactHashRoute` (in `App.tsx`) opens `NewMessageModal` on the New contact tab pre-filled (`prefillRequest` `tab: 'new-contact'`, `fromLink: true`) and clears the hash with `replaceState`, so a reload does not reopen it. It only pre-fills; the contact is added on the user's **Create** click, never by the route. `parseHashAddContact` / `parseAddContactQuery` require a 64-hex key (lowercased) and keep `name` as plain text (control characters dropped, capped at `ADD_CONTACT_NAME_MAX` = 32 characters). An invalid link shows a toast and opens nothing. `useConversationRouter`'s popstate handler ignores this hash so the open conversation stays.
 - `#channel-registry` never carries an edit target: the channel header / info panel shortcut navigates with `Conversation.registryEditKey`, which `ChannelRegistryView` (`editChannelKey`) uses once to open that channel's edit modal (seeding the entry if missing)
 
 Where `{section}` is one of `radio`, `local`, `radio-app`, `database`, `fanout`, `openhop`, `handy-info`, or `about`.

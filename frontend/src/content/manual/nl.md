@@ -152,7 +152,8 @@ Skin en weergave worden per browser bewaard. Zolang er een hoofdtabblad open is,
 
 Klik op **Kanaal/Contact toevoegen**. Het venster heeft deze tabbladen:
 
-- **Contact:** vul een naam, de publieke sleutel van 64 hexadecimale tekens en een type in.
+- **Contact:** vul een naam, de publieke sleutel van 64 hexadecimale tekens en een type in. Om de sleutel voor je in te laten vullen, plak je in **Plak analyzer-link of publieke sleutel** een node-link van een van je analyzersites (Instellingen > Database > Externe analyzers), een losse publieke sleutel of een `#add-contact`-link (zie hieronder). Een onbekende link geeft een melding in plaats van een gok. Plakken vult alleen het formulier in: het contact wordt toegevoegd als je op **Aanmaken** klikt.
+- **Add-contact-link:** als je `#add-contact?pubkey=<64 hex>&name=<naam>` op je RTFM-EV-adres opent, opent dit tabblad met de sleutel en naam ingevuld. De link voegt het contact nooit zelf toe en verdwijnt uit de adresbalk, zodat herladen het formulier niet opnieuw opent. De naam is platte tekst, maximaal 32 tekens. De typelijst heeft Client, Repeater en Room Server; een sensor kun je zo niet toevoegen.
 - **Contactlink:** plak een `meshcore://`-link uit een andere MeshCore-client. De handtekening van de advert wordt gecontroleerd voordat het contact wordt geïmporteerd. Er wordt niets verzonden.
 - **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel.
 - **Hashtagkanaal:** word lid van een openbaar hashtagkanaal. De sleutel wordt afgeleid van de kanaalnaam, dus iedereen die dezelfde naam typt komt in hetzelfde kanaal.

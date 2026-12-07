@@ -14,6 +14,11 @@ import {
   getConversationHash,
   resolveChannelFromHashToken,
   resolveContactFromHashToken,
+  parseHashAddContact,
+  parseAddContactQuery,
+  isAddContactHash,
+  clearAddContactHash,
+  ADD_CONTACT_NAME_MAX,
 } from '../utils/urlHash';
 import type { Channel, Contact } from '../types';
 import { PUBLIC_CHANNEL_KEY } from '../utils/publicChannel';
@@ -632,5 +637,67 @@ describe('bookmarks (Tools > Bookmarks) route', () => {
     expect(getConversationHash({ type: 'bookmarks', id: 'bookmarks', name: 'Bookmarks' })).toBe(
       '#bookmarks'
     );
+  });
+});
+
+describe('add-contact route', () => {
+  const KEY = 'cd'.repeat(32);
+  let originalHash: string;
+
+  beforeEach(() => {
+    originalHash = window.location.hash;
+  });
+
+  afterEach(() => {
+    window.location.hash = originalHash;
+  });
+
+  it('parses a valid key and name', () => {
+    window.location.hash = `#add-contact?pubkey=${KEY.toUpperCase()}&name=Hill%20Top`;
+    expect(parseHashAddContact()).toEqual({ publicKey: KEY, name: 'Hill Top' });
+    // Not a conversation route.
+    expect(parseHashConversation()).toBeNull();
+  });
+
+  it('allows a missing name', () => {
+    window.location.hash = `#add-contact?pubkey=${KEY}`;
+    expect(parseHashAddContact()).toEqual({ publicKey: KEY, name: '' });
+  });
+
+  it('rejects a missing, short or non-hex key', () => {
+    for (const pubkey of ['', 'abc', KEY.slice(0, 62), 'z'.repeat(64), `${KEY}00`]) {
+      window.location.hash = `#add-contact?pubkey=${pubkey}&name=x`;
+      expect(parseHashAddContact()).toBeNull();
+    }
+    window.location.hash = '#add-contact';
+    expect(parseHashAddContact()).toBeNull();
+  });
+
+  it('keeps the name as plain text: markup stays literal, control characters go, length is capped', () => {
+    expect(parseAddContactQuery(`pubkey=${KEY}&name=${encodeURIComponent('<img src=x>')}`)).toEqual(
+      { publicKey: KEY, name: '<img src=x>' }
+    );
+    expect(parseAddContactQuery(`pubkey=${KEY}&name=a%0Ab%00c`)?.name).toBe('abc');
+    const long = 'n'.repeat(ADD_CONTACT_NAME_MAX + 20);
+    expect(parseAddContactQuery(`pubkey=${KEY}&name=${long}`)?.name).toHaveLength(
+      ADD_CONTACT_NAME_MAX
+    );
+  });
+
+  it('recognises only the add-contact route', () => {
+    expect(isAddContactHash('#add-contact?pubkey=1')).toBe(true);
+    expect(isAddContactHash('#add-contact')).toBe(true);
+    expect(isAddContactHash('#add-contacts')).toBe(false);
+    expect(isAddContactHash('#contact/abc')).toBe(false);
+  });
+
+  it('clears the add-contact hash and leaves other hashes alone', () => {
+    window.location.hash = `#add-contact?pubkey=${KEY}`;
+    clearAddContactHash();
+    expect(window.location.hash).toBe('');
+
+    window.location.hash = '#raw';
+    clearAddContactHash();
+    expect(window.location.hash).toBe('#raw');
   });
 });

@@ -65,6 +65,7 @@ import { loadRegistry, recordMention, saveRegistry } from './lib/channelManager'
 import { buildNameSet } from './lib/hashtagChannelState';
 import { useLocale, useT } from './i18n';
 import { getSettingsHash } from './utils/urlHash';
+import { useAddContactHashRoute } from './hooks/useAddContactHashRoute';
 import { resolveDateTimeFormat, setActiveDateTimeFormat } from './utils/dateTimeFormat';
 import { DEFAULT_BATTERY_CHEMISTRY, setActiveBatteryChemistry } from './utils/batteryDisplay';
 import { loadBotLists, subscribeBotLists } from './utils/botLists';
@@ -82,11 +83,19 @@ interface ChannelUnreadMarker {
   summarizeAfter: number;
 }
 
-interface NewMessagePrefillRequest {
-  tab: 'hashtag';
-  hashtagName: string;
-  nonce: number;
-}
+type NewMessagePrefillRequest =
+  | {
+      tab: 'hashtag';
+      hashtagName: string;
+      nonce: number;
+    }
+  | {
+      tab: 'new-contact';
+      publicKey: string;
+      name: string;
+      fromLink: boolean;
+      nonce: number;
+    };
 
 /**
  * Which message the unread divider should sit on.
@@ -884,6 +893,23 @@ export function App() {
     [channels, handleNavigateToChannel, openNewMessageModal]
   );
 
+  // #add-contact?pubkey=<64 hex>&name=<text>: open the New contact form,
+  // pre-filled. This never adds the contact; that takes the user's click.
+  useAddContactHashRoute(
+    (request) => {
+      setNewMessagePrefillRequest((previous) => ({
+        tab: 'new-contact',
+        publicKey: request.publicKey,
+        name: request.name,
+        fromLink: true,
+        nonce: (previous?.nonce ?? 0) + 1,
+      }));
+      setShowBulkAddChannelTab(false);
+      openNewMessageModal();
+    },
+    () => toast.error(t('toast_add_contact_link_invalid'))
+  );
+
   // Channel Registry names (lowercased, '#'-normalised) for classifying #hashtag
   // references in chat. Re-derived when a mention is captured (nonce bump).
   const [registryNonce, setRegistryNonce] = useState(0);
@@ -1214,6 +1240,7 @@ export function App() {
     undecryptedCount,
     showBulkAddChannelTab,
     prefillRequest: newMessagePrefillRequest,
+    analyzerSites: appSettings?.analyzer_sites ?? [],
     onCreateContact: handleCreateContact,
     onCreateChannel: handleCreateChannel,
     onCreateHashtagChannel: handleCreateHashtagChannel,

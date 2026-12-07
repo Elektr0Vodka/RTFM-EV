@@ -200,6 +200,10 @@ vi.mock('../utils/urlHash', () => ({
   pushSettingsHash: vi.fn(),
   getSettingsHash: (section: string) => `#settings/${section}`,
   getMapFocusHash: () => '#map',
+  isAddContactHash: () => false,
+  parseHashAddContact: () => null,
+  parseAddContactQuery: () => null,
+  clearAddContactHash: vi.fn(),
 }));
 
 import { App } from '../App';
