@@ -600,6 +600,14 @@ A local catalog of known channels. It is a reference list, not the channels the 
 - **Scan stored chat** reads the last 24 hours, 7 days, 30 days or all stored chat once and lists new words to pick from. Nothing is saved until you add words.
 - **#channel mentions** counts every `#name` mentioned in channel chat (on by default, also stored chat from before), shows which are channels you already have and which are not found yet, and the last message on hover. **Mentioned #channels** under **Wordlists** feeds these names to the finder.
 
+**Wordlists** lists every list the finder can use, with how many words it has: switch each on or off (or **All on** / **All off**), move it up or down (lists are tried top to bottom, and the first match wins), view its words, search and download them, or download all words in use. Your own lists (uploaded or from Learn from chat) can be edited: add words, remove the ones you tick, or delete the list.
+
+**Search methods** sets how each packet is searched, separately for **live** packets (arriving while the finder is open) and **stored** packets (from a historical scan): **Wordlists** on or off, word pairs, and **Name guess** (every name of the chosen minimum to maximum length; each extra character takes about 37 times longer). **Found message may be this many days older than the packet** (default 30) stops wrong keys that happen to decrypt to old-looking text. With name guess off, **Retry failed at n+1** skips those packets.
+
+**Historical scan** puts group messages already stored in the database that could not be decrypted into the queue, so channels used in the past can be found. Pick how far back to look, how many per channel hash (the first byte of a channel key; the newest are taken, busiest hashes first) and the most in all (default 3 and 500), then **Add to queue** and **Find Channels**. Live packets go first. A found channel decrypts its other stored messages when **Decrypt historical packets if key found** is on, and the queue skips stored packets decrypted that way. **Remove stored messages from the queue** takes the waiting ones out again. It only reads stored packets; nothing is sent on the radio.
+
+**Pop out** opens the finder in its own window, so it keeps searching when you switch pages, reload or close the main tab. The finder in the main tab then shows that the window is open and does not search itself; **Show window** brings it to the front. The window makes no sounds or notifications. Browsers slow down hidden windows, so keep the finder window visible (not minimised) for full speed.
+
 **Hide words the finder already has** also leaves out the English and Dutch lists, which live in the browser. The live learner cannot check those, so with **add straight to the wordlist** common words can end up in the list too.
 
 ### Knowledge base

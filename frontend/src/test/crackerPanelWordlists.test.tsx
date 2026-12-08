@@ -34,6 +34,8 @@ vi.mock('../api', () => ({
     listWordlists: vi.fn(),
     getWordlistWords: vi.fn(),
     getChannelMentionWords: vi.fn(),
+    addWordlistWords: vi.fn(),
+    removeWordlistWords: vi.fn(),
   },
 }));
 
@@ -147,6 +149,53 @@ describe('CrackerPanel wordlist selection', () => {
 
     await waitFor(() =>
       expect(lastWordlist()).toEqual(['apple', 'banana', 'amsterdam', 'meshcore-nl'])
+    );
+  });
+
+  it('tries lists in the chosen order and shows their word counts', async () => {
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+    await waitFor(() =>
+      expect(lastWordlist()).toEqual(['apple', 'banana', 'amsterdam', 'meshcore-nl'])
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wordlists' }));
+    expect(
+      await screen.findByRole('checkbox', { name: /Known channels \(MCCL\).*2 entries/ })
+    ).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Move Known channels (MCCL) up' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Known channels (MCCL) up' }));
+
+    await waitFor(() =>
+      expect(lastWordlist()).toEqual(['amsterdam', 'meshcore-nl', 'apple', 'banana'])
+    );
+    expect(JSON.parse(localStorage.getItem('meshcore-wordlist-layout') ?? '{}').order[0]).toBe(
+      'known'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'All off' }));
+    await waitFor(() => expect(lastWordlist()).toEqual([]));
+  });
+
+  it('views and edits a stored list', async () => {
+    mockedApi.listWordlists.mockResolvedValue({
+      wordlists: [{ id: 5, name: 'Mine', entry_count: 2, size_bytes: 10, created_at: 1 }],
+    });
+    mockedApi.getWordlistWords.mockResolvedValue({ words: ['alpha', 'beta'] });
+    mockedApi.addWordlistWords.mockResolvedValue({ changed: 1, entry_count: 3 });
+    localStorage.setItem(
+      'meshcore-wordlist-selection',
+      JSON.stringify({ english: false, dutch: false, knownChannels: false, customIds: [5] })
+    );
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+    await waitFor(() => expect(lastWordlist()).toEqual(['alpha', 'beta']));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wordlists' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'View Mine' }));
+    expect(await screen.findByText('2 words')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Words to add'), { target: { value: 'gamma, delta' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add words' }));
+    await waitFor(() =>
+      expect(mockedApi.addWordlistWords).toHaveBeenCalledWith(5, ['gamma', 'delta'])
     );
   });
 

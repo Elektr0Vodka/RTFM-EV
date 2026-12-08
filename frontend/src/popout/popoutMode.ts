@@ -99,3 +99,37 @@ export function openMainAppAt(hash: string): void {
 export function openInMainApp(conv: Conversation | null): void {
   openMainAppAt(getConversationHash(conv));
 }
+
+/** The Channel Finder in its own window: `?popout=finder` (not a chat popup). */
+export function isFinderPopout(search: string = window.location.search): boolean {
+  return new URLSearchParams(search).get('popout') === 'finder';
+}
+
+const FINDER_WINDOW_NAME = 'rtfm-ev-finder';
+
+export function buildFinderPopoutUrl(): string {
+  return `${appBaseUrl()}?popout=finder`;
+}
+
+/**
+ * Bring the finder window to the front, opening it when there is none. An open
+ * one is not reloaded (that would stop its search): `window.open` with an empty
+ * URL only finds it by name. Returns false when the browser blocked the window.
+ */
+export function openFinderPopout(): boolean {
+  if (getPopoutMode() === null && !isFinderPopout() && !window.name) {
+    window.name = radioTag(MAIN_WINDOW_NAME);
+  }
+  const name = radioTag(FINDER_WINDOW_NAME);
+  const opened = window.open('', name, 'popup=yes,width=1000,height=680');
+  if (!opened) return false;
+  let blank: boolean;
+  try {
+    blank = opened.location.href === 'about:blank';
+  } catch {
+    blank = false;
+  }
+  if (blank) opened.location.href = buildFinderPopoutUrl();
+  opened.focus();
+  return true;
+}

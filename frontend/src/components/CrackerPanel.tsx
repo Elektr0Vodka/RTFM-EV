@@ -18,7 +18,43 @@ import {
 import { loadRegistry, addableRegistryChannelNames } from '../lib/channelManager';
 import { loadSelection, saveSelection, type WordlistSelection } from '../lib/wordlistSelection';
 import { useT } from '../i18n';
+import {
+  announceFinderWindow,
+  watchFinderWindow,
+  type FinderWindowAnnouncer,
+  type FinderWindowState,
+  type FinderWindowWatcher,
+} from '../popout/finderPresence';
+import { openFinderPopout } from '../popout/popoutMode';
 import { ChatWordsDialog } from './ChatWordsDialog';
+import { FinderMethodsPanel } from './finder/FinderMethodsPanel';
+import { FinderListsPanel, type ListRow } from './finder/FinderListsPanel';
+import { WordlistWordsDialog, type WordlistView } from './finder/WordlistWordsDialog';
+import {
+  customIdOf,
+  downloadWordlist,
+  isSourceOn,
+  loadLayout,
+  moveSource,
+  orderSources,
+  saveLayout,
+  type SourceKey,
+  type WordlistLayout,
+} from '../lib/wordlistLayout';
+import {
+  crackOptionsFor,
+  loadMethods,
+  saveMethods,
+  searchesNothing,
+  type FinderMethods,
+} from '../lib/finderMethods';
+
+const HISTORICAL_RANGES: { value: string; hours: number | null; key: string }[] = [
+  { value: '24', hours: 24, key: 'cracker_historical_range_24h' },
+  { value: '168', hours: 168, key: 'cracker_historical_range_7d' },
+  { value: '720', hours: 720, key: 'cracker_historical_range_30d' },
+  { value: 'all', hours: null, key: 'cracker_historical_range_all' },
+];
 
 interface CrackedChannel {
   channelName: string;
@@ -40,6 +76,8 @@ export interface CrackerPanelProps {
   onChannelCreate: (name: string, key: string) => Promise<void>;
   onRunningChange?: (running: boolean) => void;
   visible?: boolean;
+  /** Rendered in the Channel Finder window (`?popout=finder`). */
+  inPopout?: boolean;
 }
 
 async function loadEnglishWordlist(): Promise<string[]> {
@@ -69,16 +107,16 @@ export function CrackerPanel({
   onChannelCreate,
   onRunningChange,
   visible = false,
+  inPopout = false,
 }: CrackerPanelProps) {
   const t = useT();
   const packets = useRawPackets();
   const [isRunning, setIsRunning] = useState(false);
-  const [maxLength, setMaxLength] = useState(6);
-  const [maxLengthInput, setMaxLengthInput] = useState('6');
+  const [methods, setMethods] = useState<FinderMethods>(() => loadMethods());
+  const [showMethods, setShowMethods] = useState(false);
   const [retryFailedAtNextLength, setRetryFailedAtNextLength] = useState(false);
   const [decryptHistorical, setDecryptHistorical] = useState(true);
   const [turboMode, setTurboMode] = useState(false);
-  const [twoWordMode, setTwoWordMode] = useState(false);
   const [progress, setProgress] = useState<ProgressReport | null>(null);
   const [queue, setQueue] = useState<Map<number, QueueItem>>(new Map());
   const [crackedChannels, setCrackedChannels] = useState<CrackedChannel[]>([]);
@@ -91,11 +129,40 @@ export function CrackerPanel({
   const [customLists, setCustomLists] = useState<WordlistMeta[]>([]);
   const [showWordlists, setShowWordlists] = useState(false);
   const [showChatWords, setShowChatWords] = useState(false);
+  const [showHistorical, setShowHistorical] = useState(false);
+  const [historicalRange, setHistoricalRange] = useState('720');
+  const [historicalLimit, setHistoricalLimit] = useState(500);
+  const [historicalPerHash, setHistoricalPerHash] = useState(3);
+  const [historicalLoading, setHistoricalLoading] = useState(false);
+  const [historicalSummary, setHistoricalSummary] = useState<{
+    total: number;
+    hashes: number;
+    added: number;
+  } | null>(null);
+  // Ids of stored packets the historical scan put in the queue.
+  const [historicalIds, setHistoricalIds] = useState<Set<number>>(() => new Set());
+  const historicalIdsRef = useRef<Set<number>>(new Set());
   // Bumped when words were added to a stored list, so the finder reloads it.
   const [wordlistVersion, setWordlistVersion] = useState(0);
   // Every word the finder holds now (lowercase), for Learn from chat's "hide known" filter.
   const [loadedWords, setLoadedWords] = useState<Set<string>>(() => new Set());
   const selectionRef = useRef<WordlistSelection>(selection);
+  const [layout, setLayout] = useState<WordlistLayout>(() => loadLayout());
+  const layoutRef = useRef<WordlistLayout>(layout);
+  const customListsRef = useRef<WordlistMeta[]>([]);
+  // Word counts per list, filled in as lists are loaded.
+  const [listCounts, setListCounts] = useState<Partial<Record<SourceKey, number>>>({});
+  const [mergedCount, setMergedCount] = useState<number | null>(null);
+  const mergedWordsRef = useRef<string[]>([]);
+  const rebuildGenerationRef = useRef(0);
+  // Main tab: whether a finder window is open (and searching). Finder window: its announcer.
+  const [finderWindow, setFinderWindow] = useState<FinderWindowState>({
+    open: false,
+    running: false,
+  });
+  const finderWatcherRef = useRef<FinderWindowWatcher | null>(null);
+  const finderAnnouncerRef = useRef<FinderWindowAnnouncer | null>(null);
+  const [wordsView, setWordsView] = useState<WordlistView | null>(null);
 
   const crackerRef = useRef<GroupTextCracker | null>(null);
   const noSleepRef = useRef<NoSleep | null>(null);
@@ -104,10 +171,9 @@ export function CrackerPanel({
   const isProcessingRef = useRef(false);
   const queueRef = useRef<Map<number, QueueItem>>(new Map());
   const retryFailedRef = useRef(false);
-  const maxLengthRef = useRef(6);
+  const methodsRef = useRef<FinderMethods>(methods);
   const decryptHistoricalRef = useRef(true);
   const turboModeRef = useRef(false);
-  const twoWordModeRef = useRef(false);
   const undecryptedIdsRef = useRef<Set<number>>(new Set());
   const seenPayloadsRef = useRef<Set<string>>(new Set());
   const existingChannelKeysRef = useRef<Set<string>>(new Set());
@@ -134,36 +200,81 @@ export function CrackerPanel({
     selectionRef.current = selection;
   }, [selection]);
 
-  // Build the merged wordlist from the current selection and push it into the
-  // cracker. setWordlist() replaces, so all enabled bases plus the synced and
-  // registry candidates go into a single merged call.
+  useEffect(() => {
+    layoutRef.current = layout;
+    saveLayout(layout);
+  }, [layout]);
+
+  useEffect(() => {
+    customListsRef.current = customLists;
+  }, [customLists]);
+
+  /** Every custom list id the order should hold: the stored lists and the selected ones. */
+  const allCustomIds = useCallback((sel: WordlistSelection): number[] => {
+    const ids = customListsRef.current.map((w) => w.id);
+    for (const id of sel.customIds) if (!ids.includes(id)) ids.push(id);
+    return ids;
+  }, []);
+
+  const loadSource = useCallback(async (key: SourceKey): Promise<string[]> => {
+    switch (key) {
+      case 'english':
+        return loadEnglishWordlist();
+      case 'dutch':
+        return loadDutchWordlist();
+      case 'known':
+        return loadKnownChannelsWordlist();
+      case 'mentioned':
+        return (await api.getChannelMentionWords()).words;
+      case 'synced':
+        return loadSyncedWordlist();
+      case 'registry':
+        return loadRegistryWordlist();
+      default: {
+        const id = customIdOf(key);
+        if (id === null) return [];
+        return (await api.getWordlistWords(id)).words;
+      }
+    }
+  }, []);
+
+  // Build the merged wordlist from the lists that are on, in the chosen order,
+  // and push it into the cracker. setWordlist() replaces, so everything goes
+  // into a single merged call. The dictionary pass tries words in this order.
   const rebuildWordlist = useCallback(async () => {
     if (!crackerRef.current) return;
+    // A newer rebuild may start while this one loads; only the newest may set the list.
+    const generation = ++rebuildGenerationRef.current;
     const sel = selectionRef.current;
-    const bases: string[][] = [];
+    const lay = layoutRef.current;
+    const keys = orderSources(lay.order, allCustomIds(sel)).filter((key) =>
+      isSourceOn(key, sel, lay)
+    );
+    const lists: string[][] = [];
+    const counts: Partial<Record<SourceKey, number>> = {};
     try {
-      if (sel.english) bases.push(await loadEnglishWordlist());
-      if (sel.dutch) bases.push(await loadDutchWordlist());
-      if (sel.knownChannels) bases.push(await loadKnownChannelsWordlist());
-      for (const id of sel.customIds) {
+      for (const key of keys) {
         try {
-          const { words } = await api.getWordlistWords(id);
-          bases.push(words);
+          const words = await loadSource(key);
+          lists.push(words);
+          counts[key] = words.length;
         } catch (err) {
-          console.error('Failed to load custom wordlist', id, err);
-          toast.error(t('cracker_wordlist_custom_load_failed'));
+          if (customIdOf(key) !== null) {
+            console.error('Failed to load custom wordlist', key, err);
+            toast.error(t('cracker_wordlist_custom_load_failed'));
+          } else if (key === 'mentioned') {
+            console.error('Failed to load mentioned channels', err);
+          } else {
+            throw err;
+          }
         }
       }
-      if (sel.mentionedChannels) {
-        try {
-          const { words } = await api.getChannelMentionWords();
-          bases.push(words);
-        } catch (err) {
-          console.error('Failed to load mentioned channels', err);
-        }
-      }
-      const merged = mergeWordlists(...bases, loadSyncedWordlist(), loadRegistryWordlist());
+      if (generation !== rebuildGenerationRef.current || !crackerRef.current) return;
+      const merged = mergeWordlists(...lists);
       crackerRef.current.setWordlist(merged);
+      mergedWordsRef.current = merged;
+      setMergedCount(merged.length);
+      setListCounts((prev) => ({ ...prev, ...counts }));
       setLoadedWords(new Set(merged.map((word) => word.toLowerCase())));
       setWordlistLoaded(true);
     } catch (err) {
@@ -172,14 +283,35 @@ export function CrackerPanel({
         description: t('cracker_channel_finder_unavailable_desc'),
       });
     }
-  }, [t]);
+  }, [t, allCustomIds, loadSource]);
 
   // Rebuild when the panel is visible or the selection changes, but never
   // mid-crack (the running cracker must not have its wordlist swapped).
   useEffect(() => {
     if (!visible || isRunning) return;
     void rebuildWordlist();
-  }, [visible, isRunning, selection, wordlistVersion, rebuildWordlist]);
+  }, [visible, isRunning, selection, layout, wordlistVersion, rebuildWordlist]);
+
+  // With the lists panel open, count the small lists that are off too (Dutch only once loaded).
+  useEffect(() => {
+    if (!showWordlists) return;
+    let cancelled = false;
+    const cheap: SourceKey[] = ['english', 'known', 'mentioned', 'synced', 'registry'];
+    void (async () => {
+      const counts: Partial<Record<SourceKey, number>> = {};
+      for (const key of cheap) {
+        try {
+          counts[key] = (await loadSource(key)).length;
+        } catch {
+          // Count stays unknown.
+        }
+      }
+      if (!cancelled) setListCounts((prev) => ({ ...prev, ...counts }));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [showWordlists, loadSource, wordlistVersion]);
 
   // Load custom-list metadata when visible; prune selected ids that no longer exist.
   useEffect(() => {
@@ -292,12 +424,9 @@ export function CrackerPanel({
   }, [retryFailedAtNextLength]);
 
   useEffect(() => {
-    maxLengthRef.current = maxLength;
-  }, [maxLength]);
-
-  useEffect(() => {
-    setMaxLengthInput(String(maxLength));
-  }, [maxLength]);
+    methodsRef.current = methods;
+    saveMethods(methods);
+  }, [methods]);
 
   useEffect(() => {
     decryptHistoricalRef.current = decryptHistorical;
@@ -306,10 +435,6 @@ export function CrackerPanel({
   useEffect(() => {
     turboModeRef.current = turboMode;
   }, [turboMode]);
-
-  useEffect(() => {
-    twoWordModeRef.current = twoWordMode;
-  }, [twoWordMode]);
 
   // Keep undecrypted IDs ref in sync - used to skip packets already decrypted by other means
   useEffect(() => {
@@ -321,10 +446,48 @@ export function CrackerPanel({
     onRunningChange?.(isRunning);
   }, [isRunning, onRunningChange]);
 
+  // Hand-over between the main tab and the finder window: the window says it is
+  // there (and searching); the main tab's finder then does not search itself.
+  useEffect(() => {
+    if (inPopout) {
+      const announcer = announceFinderWindow();
+      finderAnnouncerRef.current = announcer;
+      return () => {
+        finderAnnouncerRef.current = null;
+        announcer.close();
+      };
+    }
+    const watcher = watchFinderWindow(setFinderWindow);
+    finderWatcherRef.current = watcher;
+    return () => {
+      finderWatcherRef.current = null;
+      watcher.close();
+    };
+  }, [inPopout]);
+
+  useEffect(() => {
+    finderAnnouncerRef.current?.setRunning(isRunning);
+  }, [isRunning]);
+
+  // Ask again when the panel is shown: a window that crashed never said goodbye.
+  useEffect(() => {
+    if (visible) finderWatcherRef.current?.probe();
+  }, [visible]);
+
   // Stats (cracking count is implicit - if progress is shown, we're cracking one)
   const pendingCount = Array.from(queue.values()).filter((q) => q.status === 'pending').length;
   const crackedCount = Array.from(queue.values()).filter((q) => q.status === 'cracked').length;
   const failedCount = Array.from(queue.values()).filter((q) => q.status === 'failed').length;
+  let historicalPending = 0;
+  let historicalFound = 0;
+  let historicalFailed = 0;
+  for (const id of historicalIds) {
+    const item = queue.get(id);
+    if (!item) continue;
+    if (item.status === 'pending' || item.status === 'cracking') historicalPending++;
+    else if (item.status === 'cracked') historicalFound++;
+    else if (item.status === 'failed') historicalFailed++;
+  }
 
   // Process next packet in queue
   const processNext = useCallback(async () => {
@@ -334,27 +497,43 @@ export function CrackerPanel({
 
     const currentQueue = queueRef.current;
 
-    // Find next pending packet
+    // Find next pending packet: live packets first, then stored ones from a historical scan.
     let nextItem: QueueItem | null = null;
     let nextId: number | null = null;
 
     for (const [id, item] of currentQueue.entries()) {
-      if (item.status === 'pending') {
+      if (item.status === 'pending' && !historicalIdsRef.current.has(id)) {
         nextItem = item;
         nextId = id;
         break;
       }
     }
+    if (!nextItem) {
+      for (const [id, item] of currentQueue.entries()) {
+        if (item.status === 'pending') {
+          nextItem = item;
+          nextId = id;
+          break;
+        }
+      }
+    }
 
-    // If no pending and retry option is enabled, pick the failed one with lowest lastAttemptLength
+    // If no pending and retry option is enabled, pick the failed one with lowest lastAttemptLength.
+    // Only packets whose methods include the name guess get a retry at the next length.
+    let pickedForRetry = false;
     if (!nextItem && retryFailedRef.current) {
       const failedItems = Array.from(currentQueue.entries()).filter(
-        ([, item]) => item.status === 'failed' && item.lastAttemptLength < 10 // Hard cap at length 10
+        ([id, item]) =>
+          item.status === 'failed' &&
+          item.lastAttemptLength > 0 &&
+          item.lastAttemptLength < 10 && // Hard cap at length 10
+          methodsRef.current[historicalIdsRef.current.has(id) ? 'stored' : 'live'].nameGuess
       );
       if (failedItems.length > 0) {
         // Sort by lastAttemptLength ascending and pick the first (lowest)
         failedItems.sort((a, b) => a[1].lastAttemptLength - b[1].lastAttemptLength);
         [nextId, nextItem] = failedItems[0];
+        pickedForRetry = true;
       }
     }
 
@@ -366,45 +545,70 @@ export function CrackerPanel({
       return;
     }
 
+    // Lock processing
+    isProcessingRef.current = true;
+
     // Check if this packet is still undecrypted - it may have been decrypted
-    // by historical decrypt when we cracked another packet from the same channel
-    if (!undecryptedIdsRef.current.has(nextId)) {
+    // by historical decrypt when we cracked another packet from the same channel.
+    // A stored packet from a historical scan is not in the live list: ask the server.
+    let stillUndecrypted = undecryptedIdsRef.current.has(nextId);
+    if (!stillUndecrypted && historicalIdsRef.current.has(nextId)) {
+      try {
+        const { undecrypted } = await api.checkStillUndecrypted([nextId]);
+        stillUndecrypted = undecrypted.includes(nextId);
+      } catch (err) {
+        console.error('Failed to check a stored packet, trying it anyway:', err);
+        stillUndecrypted = true;
+      }
+    }
+    if (!stillUndecrypted) {
       // Already decrypted by other means, remove from queue and continue
+      const doneId = nextId;
       setQueue((prev) => {
         const updated = new Map(prev);
-        updated.delete(nextId);
+        updated.delete(doneId);
+        queueRef.current = updated;
         return updated;
       });
+      isProcessingRef.current = false;
       if (isRunningRef.current) {
         setTimeout(() => processNext(), 10);
       }
       return;
     }
 
-    // Lock processing
-    isProcessingRef.current = true;
+    const scope = historicalIdsRef.current.has(nextId) ? 'stored' : 'live';
+    const scopeMethods = methodsRef.current[scope];
+    const isRetry = pickedForRetry;
+    const targetLength = isRetry ? nextItem.lastAttemptLength + 1 : scopeMethods.maxLength;
 
-    const currentMaxLength = maxLengthRef.current;
-    const isRetry = nextItem.lastAttemptLength > 0;
-    const targetLength = isRetry ? nextItem.lastAttemptLength + 1 : currentMaxLength;
+    if (!isRetry && searchesNothing(scopeMethods)) {
+      // Wordlist and name guess both off for this kind of packet: nothing to try.
+      const skippedId = nextId;
+      setQueue((prev) => {
+        const updated = new Map(prev);
+        const item = updated.get(skippedId);
+        if (item) updated.set(skippedId, { ...item, status: 'failed', lastAttemptLength: 0 });
+        queueRef.current = updated;
+        return updated;
+      });
+      isProcessingRef.current = false;
+      if (isRunningRef.current) {
+        setTimeout(() => processNext(), 10);
+      }
+      return;
+    }
+
+    // Name guess off: a later "retry at n+1" has no length to continue from.
+    const attemptLength = isRetry || scopeMethods.nameGuess ? targetLength : 0;
 
     try {
       const result = await crackerRef.current.crack(
         nextItem.packet.data,
-        {
-          maxLength: targetLength,
-          useSenderFilter: true,
-          useTimestampFilter: true,
-          useUtf8Filter: true,
-          useTwoWordCombinations: twoWordModeRef.current,
-          ...(turboModeRef.current && { gpuDispatchMs: 10000 }),
-          // For retries, skip dictionary and shorter lengths - we already checked those
-          ...(isRetry && {
-            useDictionary: false,
-            useTwoWordCombinations: false,
-            startingLength: targetLength,
-          }),
-        },
+        crackOptionsFor(scopeMethods, nextItem.packet.timestamp, methodsRef.current.ageWindowDays, {
+          retryLength: isRetry ? targetLength : undefined,
+          turbo: turboModeRef.current,
+        }),
         (prog) => {
           setProgress(prog);
         }
@@ -427,7 +631,7 @@ export function CrackerPanel({
               ...item,
               status: 'cracked',
               attempts: item.attempts + 1,
-              lastAttemptLength: targetLength,
+              lastAttemptLength: attemptLength,
             });
           }
           return updated;
@@ -477,7 +681,7 @@ export function CrackerPanel({
               ...item,
               status: 'failed',
               attempts: item.attempts + 1,
-              lastAttemptLength: targetLength,
+              lastAttemptLength: attemptLength,
             });
           }
           return updated;
@@ -493,7 +697,7 @@ export function CrackerPanel({
             ...item,
             status: 'failed',
             attempts: item.attempts + 1,
-            lastAttemptLength: targetLength,
+            lastAttemptLength: attemptLength,
           });
         }
         return updated;
@@ -559,6 +763,190 @@ export function CrackerPanel({
     [refreshCustomLists, t]
   );
 
+  const listLabel = useCallback(
+    (key: SourceKey): { label: string; note?: string } => {
+      switch (key) {
+        case 'english':
+          return { label: t('cracker_wordlist_english') };
+        case 'dutch':
+          return { label: t('cracker_wordlist_dutch'), note: t('cracker_wordlist_dutch_note') };
+        case 'known':
+          return {
+            label: t('cracker_wordlist_known_channels'),
+            note: t('cracker_wordlist_known_channels_note'),
+          };
+        case 'mentioned':
+          return {
+            label: t('cracker_wordlist_mentioned_channels'),
+            note: t('cracker_wordlist_mentioned_channels_note'),
+          };
+        case 'synced':
+          return { label: t('cracker_lists_synced'), note: t('cracker_lists_synced_note') };
+        case 'registry':
+          return { label: t('cracker_lists_registry'), note: t('cracker_lists_registry_note') };
+        default: {
+          const id = customIdOf(key);
+          const meta = customLists.find((w) => w.id === id);
+          return { label: meta?.name ?? key };
+        }
+      }
+    },
+    [customLists, t]
+  );
+
+  const listRows: ListRow[] = orderSources(layout.order, allCustomIds(selection))
+    .filter((key) => {
+      const id = customIdOf(key);
+      return id === null || customLists.some((w) => w.id === id);
+    })
+    .map((key) => {
+      const id = customIdOf(key);
+      const meta = id === null ? undefined : customLists.find((w) => w.id === id);
+      return {
+        key,
+        ...listLabel(key),
+        count: meta ? meta.entry_count : listCounts[key],
+        on: isSourceOn(key, selection, layout),
+        customId: id ?? undefined,
+      };
+    });
+
+  const setSourceOn = useCallback((key: SourceKey, on: boolean) => {
+    if (key === 'synced' || key === 'registry') {
+      setLayout((prev) => ({ ...prev, [key]: on }));
+      return;
+    }
+    setSelection((prev) => {
+      switch (key) {
+        case 'english':
+          return { ...prev, english: on };
+        case 'dutch':
+          return { ...prev, dutch: on };
+        case 'known':
+          return { ...prev, knownChannels: on };
+        case 'mentioned':
+          return { ...prev, mentionedChannels: on };
+        default: {
+          const id = customIdOf(key);
+          if (id === null) return prev;
+          const rest = prev.customIds.filter((x) => x !== id);
+          return { ...prev, customIds: on ? [...rest, id] : rest };
+        }
+      }
+    });
+  }, []);
+
+  const setAllSources = useCallback((on: boolean) => {
+    setSelection((prev) => ({
+      ...prev,
+      english: on,
+      dutch: on,
+      knownChannels: on,
+      mentionedChannels: on,
+      customIds: on ? customListsRef.current.map((w) => w.id) : [],
+    }));
+    setLayout((prev) => ({ ...prev, synced: on, registry: on }));
+  }, []);
+
+  const fileNameFor = (label: string) =>
+    label
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'wordlist';
+
+  const handleViewList = useCallback(
+    (row: ListRow) => {
+      setWordsView({
+        title: row.label,
+        fileName: fileNameFor(row.label),
+        loadWords: () => loadSource(row.key),
+        editableId: row.customId,
+      });
+    },
+    [loadSource]
+  );
+
+  const handleDownloadList = useCallback(
+    async (row: ListRow) => {
+      try {
+        downloadWordlist(`${fileNameFor(row.label)}.txt`, await loadSource(row.key));
+      } catch (err) {
+        toast.error(t('cracker_list_load_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
+      }
+    },
+    [loadSource, t]
+  );
+
+  // Historical scan: put stored undecrypted group messages in the queue (read only).
+  const handleHistoricalScan = useCallback(async () => {
+    const range =
+      HISTORICAL_RANGES.find((r) => r.value === historicalRange) ?? HISTORICAL_RANGES[2];
+    setHistoricalLoading(true);
+    try {
+      const result = await api.getUndecryptedGroupSamples({
+        hours: range.hours,
+        perHash: historicalPerHash,
+        limit: historicalLimit,
+      });
+      const addedIds: number[] = [];
+      const updated = new Map(queueRef.current);
+      for (const sample of result.samples) {
+        if (updated.has(sample.id)) continue;
+        const payload = extractPacketPayloadHex(sample.data);
+        if (payload && seenPayloadsRef.current.has(payload)) continue;
+        if (payload) seenPayloadsRef.current.add(payload);
+        const packet: RawPacket = {
+          id: sample.id,
+          timestamp: sample.timestamp,
+          data: sample.data,
+          payload_type: 'GROUP_TEXT',
+          snr: null,
+          rssi: null,
+          decrypted: false,
+          decrypted_info: null,
+        };
+        updated.set(sample.id, { packet, attempts: 0, lastAttemptLength: 0, status: 'pending' });
+        addedIds.push(sample.id);
+      }
+      queueRef.current = updated;
+      setQueue(updated);
+      const nextIds = new Set(historicalIdsRef.current);
+      for (const id of addedIds) nextIds.add(id);
+      historicalIdsRef.current = nextIds;
+      setHistoricalIds(nextIds);
+      setHistoricalSummary({
+        total: result.total_packets,
+        hashes: result.groups.length,
+        added: addedIds.length,
+      });
+      toast.success(t('cracker_historical_added_toast', { count: addedIds.length }));
+    } catch (err) {
+      toast.error(t('cracker_historical_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setHistoricalLoading(false);
+    }
+  }, [historicalRange, historicalPerHash, historicalLimit, t]);
+
+  // Take the stored packets that are still waiting out of the queue (live ones stay).
+  const handleHistoricalClear = useCallback(() => {
+    setQueue((prev) => {
+      const updated = new Map(prev);
+      for (const id of historicalIdsRef.current) {
+        const item = updated.get(id);
+        if (item && item.status !== 'cracked') updated.delete(id);
+      }
+      queueRef.current = updated;
+      return updated;
+    });
+    historicalIdsRef.current = new Set();
+    setHistoricalIds(new Set());
+    setHistoricalSummary(null);
+  }, []);
+
   // Learn from chat put words in a stored list: switch it on and reload.
   const handleChatWordsAdded = useCallback(
     async (listId: number) => {
@@ -576,7 +964,19 @@ export function CrackerPanel({
   );
 
   // Start/stop handlers
+  const handlePopOut = () => {
+    // Hand over: stop here first, so the two never search at once.
+    if (isRunningRef.current) handleStop();
+    if (!openFinderPopout()) {
+      toast.error(t('cracker_popout_blocked'));
+    }
+  };
+
   const handleStart = () => {
+    if (finderWindow.open) {
+      toast.error(t('cracker_popout_running_elsewhere'));
+      return;
+    }
     if (!gpuAvailable) {
       toast.error(t('toast_webgpu_unavailable_title'), {
         description:
@@ -603,38 +1003,39 @@ export function CrackerPanel({
 
   return (
     <div className="flex flex-col h-full p-3 gap-3 bg-background border-t border-border overflow-auto">
-      <div className="flex items-center gap-3 flex-wrap">
-        <div className="flex items-center gap-2">
-          <label htmlFor="cracker-max-length" className="text-sm text-muted-foreground">
-            {t('cracker_max_length_label')}
-          </label>
-          <input
-            id="cracker-max-length"
-            type="number"
-            min={1}
-            max={10}
-            value={maxLengthInput}
-            onChange={(e) => {
-              const nextValue = e.target.value;
-              setMaxLengthInput(nextValue);
-              if (nextValue === '') return;
-              const parsed = Number.parseInt(nextValue, 10);
-              if (Number.isNaN(parsed)) return;
-              setMaxLength(Math.min(10, Math.max(1, parsed)));
-            }}
-            onBlur={() => {
-              const parsed = Number.parseInt(maxLengthInput, 10);
-              const nextValue = Number.isNaN(parsed)
-                ? maxLength
-                : Math.min(10, Math.max(1, parsed));
-              setMaxLengthInput(String(nextValue));
-              if (nextValue !== maxLength) {
-                setMaxLength(nextValue);
-              }
-            }}
-            className="w-14 px-2 py-1 text-sm bg-muted border border-border rounded"
-          />
+      {!inPopout && finderWindow.open && (
+        <div className="flex flex-wrap items-center gap-3 rounded border border-border bg-muted/40 px-3 py-2 text-sm">
+          <span>
+            {finderWindow.running
+              ? t('cracker_popout_open_running')
+              : t('cracker_popout_open_idle')}
+          </span>
+          <button
+            type="button"
+            onClick={() => openFinderPopout()}
+            className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent"
+          >
+            {t('cracker_popout_show')}
+          </button>
         </div>
+      )}
+      <div className="flex items-center gap-3 flex-wrap">
+        {!inPopout && (
+          <button
+            type="button"
+            onClick={handlePopOut}
+            className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {t('cracker_popout_button')}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setShowMethods((v) => !v)}
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('cracker_methods_button')}
+        </button>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
           <input
@@ -665,16 +1066,6 @@ export function CrackerPanel({
               : t('cracker_decrypt_historical_note_no_count')}
           </span>
         )}
-
-        <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
-            checked={twoWordMode}
-            onChange={(e) => setTwoWordMode(e.target.checked)}
-            className="rounded"
-          />
-          {t('cracker_try_word_pairs_label')}
-        </label>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
           <input
@@ -710,12 +1101,110 @@ export function CrackerPanel({
 
         <button
           type="button"
+          onClick={() => setShowHistorical((v) => !v)}
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('cracker_historical_button')}
+        </button>
+
+        <button
+          type="button"
           onClick={() => setShowChatWords(true)}
           className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {t('chat_words_button')}
         </button>
       </div>
+
+      {showMethods && <FinderMethodsPanel methods={methods} onChange={setMethods} />}
+
+      {showHistorical && (
+        <div className="rounded border border-border bg-muted/40 p-3 space-y-2 text-sm">
+          <p className="text-xs text-muted-foreground">{t('cracker_historical_help')}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="flex items-center gap-2 text-muted-foreground">
+              {t('cracker_historical_range')}
+              <select
+                value={historicalRange}
+                onChange={(e) => setHistoricalRange(e.target.value)}
+                className="px-2 py-1 bg-muted border border-border rounded"
+              >
+                {HISTORICAL_RANGES.map((range) => (
+                  <option key={range.value} value={range.value}>
+                    {t(range.key)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex items-center gap-2 text-muted-foreground">
+              {t('cracker_historical_per_hash')}
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={historicalPerHash}
+                onChange={(e) =>
+                  setHistoricalPerHash(Math.min(50, Math.max(1, Number(e.target.value) || 1)))
+                }
+                className="w-16 px-2 py-1 bg-muted border border-border rounded"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-muted-foreground">
+              {t('cracker_historical_limit')}
+              <input
+                type="number"
+                min={1}
+                max={5000}
+                value={historicalLimit}
+                onChange={(e) =>
+                  setHistoricalLimit(Math.min(5000, Math.max(1, Number(e.target.value) || 1)))
+                }
+                className="w-20 px-2 py-1 bg-muted border border-border rounded"
+              />
+            </label>
+            <button
+              type="button"
+              disabled={historicalLoading}
+              onClick={() => void handleHistoricalScan()}
+              className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent disabled:opacity-50"
+            >
+              {historicalLoading ? t('cracker_historical_loading') : t('cracker_historical_add')}
+            </button>
+            {historicalIds.size > 0 && (
+              <button
+                type="button"
+                onClick={handleHistoricalClear}
+                className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent"
+              >
+                {t('cracker_historical_clear')}
+              </button>
+            )}
+          </div>
+          {historicalSummary && (
+            <p className="text-xs text-muted-foreground">
+              {t('cracker_historical_summary', {
+                total: historicalSummary.total,
+                hashes: historicalSummary.hashes,
+                added: historicalSummary.added,
+              })}
+            </p>
+          )}
+          {historicalIds.size > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t('cracker_historical_progress', {
+                pending: historicalPending,
+                found: historicalFound,
+                failed: historicalFailed,
+              })}
+            </p>
+          )}
+          {!decryptHistorical && (
+            <p className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
+              {t('cracker_historical_backfill_off')}
+            </p>
+          )}
+        </div>
+      )}
 
       <ChatWordsDialog
         open={showChatWords}
@@ -726,131 +1215,39 @@ export function CrackerPanel({
       />
 
       {showWordlists && (
-        <div className="rounded border border-border bg-muted/40 p-3 space-y-2">
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={selection.english}
-              onChange={(e) => setSelection((prev) => ({ ...prev, english: e.target.checked }))}
-              className="rounded"
-            />
-            {t('cracker_wordlist_english')}
-          </label>
-
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={selection.dutch}
-              onChange={(e) => setSelection((prev) => ({ ...prev, dutch: e.target.checked }))}
-              className="rounded"
-            />
-            {t('cracker_wordlist_dutch')}
-            {selection.dutch && (
-              <span className="text-xs text-muted-foreground">
-                ({t('cracker_wordlist_dutch_note')})
-              </span>
-            )}
-          </label>
-
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={selection.knownChannels}
-              onChange={(e) =>
-                setSelection((prev) => ({ ...prev, knownChannels: e.target.checked }))
-              }
-              className="rounded"
-            />
-            {t('cracker_wordlist_known_channels')}
-            <span className="text-xs text-muted-foreground">
-              ({t('cracker_wordlist_known_channels_note')})
-            </span>
-          </label>
-
-          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-            <input
-              type="checkbox"
-              checked={selection.mentionedChannels}
-              onChange={(e) =>
-                setSelection((prev) => ({ ...prev, mentionedChannels: e.target.checked }))
-              }
-              className="rounded"
-            />
-            {t('cracker_wordlist_mentioned_channels')}
-            <span className="text-xs text-muted-foreground">
-              ({t('cracker_wordlist_mentioned_channels_note')})
-            </span>
-          </label>
-
-          {customLists.map((wl) => (
-            <div key={wl.id} className="flex items-center justify-between gap-2">
-              <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={selection.customIds.includes(wl.id)}
-                  onChange={(e) =>
-                    setSelection((prev) => ({
-                      ...prev,
-                      customIds: e.target.checked
-                        ? [...prev.customIds, wl.id]
-                        : prev.customIds.filter((x) => x !== wl.id),
-                    }))
-                  }
-                  className="rounded"
-                />
-                {wl.name}
-                <span className="text-xs text-muted-foreground">
-                  {t('cracker_wordlist_entries', { count: wl.entry_count })}
-                </span>
-              </label>
-              <button
-                type="button"
-                onClick={() => handleDeleteWordlist(wl.id)}
-                className="text-xs text-destructive hover:underline"
-              >
-                {t('cracker_wordlist_delete')}
-              </button>
-            </div>
-          ))}
-
-          <form
-            className="flex items-center gap-2 pt-1"
-            onSubmit={(e) => {
-              e.preventDefault();
-              const form = e.currentTarget;
-              const nameInput = form.elements.namedItem('wl-name') as HTMLInputElement;
-              const fileInput = form.elements.namedItem('wl-file') as HTMLInputElement;
-              const file = fileInput.files?.[0];
-              if (!nameInput.value.trim() || !file) return;
-              void handleUploadWordlist(nameInput.value.trim(), file);
-              form.reset();
-            }}
-          >
-            <input
-              name="wl-name"
-              type="text"
-              placeholder={t('cracker_wordlist_upload_name_placeholder')}
-              className="w-32 px-2 py-1 text-sm bg-muted border border-border rounded"
-            />
-            <input
-              name="wl-file"
-              type="file"
-              accept=".txt,text/plain"
-              className="text-xs text-muted-foreground"
-            />
-            <button
-              type="submit"
-              className="px-2 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
-            >
-              {t('cracker_wordlist_upload_label')}
-            </button>
-          </form>
-        </div>
+        <FinderListsPanel
+          rows={listRows}
+          onToggle={setSourceOn}
+          onAll={setAllSources}
+          onMove={(key, direction) =>
+            setLayout((prev) => ({
+              ...prev,
+              order: moveSource(prev.order, allCustomIds(selectionRef.current), key, direction),
+            }))
+          }
+          onView={handleViewList}
+          onDownload={(row) => void handleDownloadList(row)}
+          onDownloadMerged={() =>
+            downloadWordlist('channel-finder-wordlist.txt', mergedWordsRef.current)
+          }
+          mergedCount={mergedCount}
+          onDelete={(id) => void handleDeleteWordlist(id)}
+          onUpload={(name, file) => void handleUploadWordlist(name, file)}
+        />
       )}
+
+      <WordlistWordsDialog
+        view={wordsView}
+        onClose={() => setWordsView(null)}
+        onChanged={() => {
+          void refreshCustomLists();
+          setWordlistVersion((v) => v + 1);
+        }}
+      />
 
       <button
         onClick={isRunning ? handleStop : handleStart}
-        disabled={!wordlistLoaded || gpuAvailable === false}
+        disabled={!wordlistLoaded || gpuAvailable === false || (!isRunning && finderWindow.open)}
         className={cn(
           'w-48 px-4 py-1.5 rounded text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           isRunning

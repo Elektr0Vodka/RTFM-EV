@@ -62,3 +62,33 @@ class TestWordlistsRouter:
     @pytest.mark.asyncio
     async def test_delete_404_for_unknown(self, test_db, client):
         assert (await client.delete("/api/wordlists/999")).status_code == 404
+
+
+class TestWordlistEdit:
+    @pytest.mark.asyncio
+    async def test_add_and_remove_words(self, test_db, client):
+        files = {"file": ("w.txt", b"alpha\nbeta\n", "text/plain")}
+        meta = (await client.post("/api/wordlists", data={"name": "mine"}, files=files)).json()
+        wid = meta["id"]
+
+        resp = await client.post(
+            f"/api/wordlists/{wid}/words", json={"words": ["Gamma", "beta", "Zürich", "###"]}
+        )
+        assert resp.status_code == 200
+        assert resp.json() == {"changed": 2, "entry_count": 4}
+        words = (await client.get(f"/api/wordlists/{wid}/words")).json()["words"]
+        assert words == ["alpha", "beta", "gamma", "zurich"]
+
+        resp = await client.post(
+            f"/api/wordlists/{wid}/words/remove", json={"words": ["ALPHA", "nothere"]}
+        )
+        assert resp.json() == {"changed": 1, "entry_count": 3}
+        listed = (await client.get("/api/wordlists")).json()["wordlists"]
+        assert listed[0]["entry_count"] == 3
+
+        assert (
+            await client.post("/api/wordlists/999/words", json={"words": ["x1"]})
+        ).status_code == 404
+        assert (
+            await client.post("/api/wordlists/999/words/remove", json={"words": ["x1"]})
+        ).status_code == 404

@@ -26,7 +26,7 @@ import { PushSubscriptionProvider } from './contexts/PushSubscriptionContext';
 import { I18nProvider } from './i18n';
 import { setCountryFlagFontActive } from './utils/countryFlagFont';
 import { loadTileProxyConfig } from './map/engine/tileProxy';
-import { getPopoutMode } from './popout/popoutMode';
+import { getPopoutMode, isFinderPopout } from './popout/popoutMode';
 import { applyPopoutSkin, getSavedPopoutSkin } from './popout/popoutSkin';
 import { announceMainPresence } from './popout/mainPresence';
 import { getGatewayContext } from './gateway/context';
@@ -55,6 +55,8 @@ followAccessibilityFromOtherWindows();
 const onRadiosPage = getGatewayContext()?.page === 'radios';
 if (onRadiosPage) {
   // Nothing radio-specific to start.
+} else if (isFinderPopout()) {
+  // Channel Finder window: not a main tab (no sound or notifications here), no chat skin.
 } else if (getPopoutMode() !== null) {
   // Chat popup: paint its own skin over the saved theme before first render.
   applyPopoutSkin(getSavedPopoutSkin());

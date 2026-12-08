@@ -162,6 +162,58 @@ class RawPacketRepository:
                 yield (row["id"], bytes(row["data"]), row["timestamp"])
 
     @staticmethod
+    async def stream_undecrypted_group_text_newest_first(
+        since: int | None = None,
+        batch_size: int = UNDECRYPTED_PACKET_BATCH_SIZE,
+    ) -> AsyncIterator[tuple[int, bytes, int]]:
+        """Undecrypted GROUP_TEXT packets as ``(id, data, timestamp)``, newest first.
+
+        Read only, on a reader connection, one batch at a time (keyset on
+        ``id``), so a long scan never holds the write lock. Rows stored before
+        ``payload_type`` was kept (NULL) are checked by their header.
+        """
+        last_id: int | None = None
+        while True:
+            sql = (
+                "SELECT id, data, timestamp FROM raw_packets WHERE message_id IS NULL "
+                "AND (payload_type = 'GROUP_TEXT' OR payload_type IS NULL)"
+            )
+            params: list[object] = []
+            if since is not None:
+                sql += " AND timestamp >= ?"
+                params.append(since)
+            if last_id is not None:
+                sql += " AND id < ?"
+                params.append(last_id)
+            sql += " ORDER BY id DESC LIMIT ?"
+            params.append(batch_size)
+            async with db.readonly() as conn:
+                async with conn.execute(sql, params) as cursor:
+                    rows = await cursor.fetchall()
+            if not rows:
+                return
+            for row in rows:
+                last_id = row["id"]
+                data = bytes(row["data"])
+                if get_packet_payload_type(data) == PayloadType.GROUP_TEXT:
+                    yield (row["id"], data, row["timestamp"])
+
+    @staticmethod
+    async def still_undecrypted(packet_ids: list[int]) -> list[int]:
+        """The given packet ids that still have no message (in the given order)."""
+        if not packet_ids:
+            return []
+        placeholders = ",".join("?" for _ in packet_ids)
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"SELECT id FROM raw_packets WHERE message_id IS NULL AND id IN ({placeholders})",
+                packet_ids,
+            ) as cursor:
+                rows = await cursor.fetchall()
+        found = {row["id"] for row in rows}
+        return [pid for pid in packet_ids if pid in found]
+
+    @staticmethod
     async def stream_all_undecrypted(
         batch_size: int = UNDECRYPTED_PACKET_BATCH_SIZE,
     ) -> AsyncIterator[tuple[int, bytes, int]]:

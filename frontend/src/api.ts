@@ -263,6 +263,7 @@ import type {
   ChatWordsConfigUpdate,
   ChatWordsScanResult,
   ChannelMentionsResult,
+  HistoricalGroupSamples,
   WordlistSyncResult,
   MentionSoundMeta,
 } from './types';
@@ -1384,6 +1385,23 @@ export const api = {
     fetchJson<PacketHistoryResponse>(`/packets/history?${params.toString()}`),
   getPacket: (packetId: number) => fetchJson<RawPacket>(`/packets/${packetId}`),
   getUndecryptedPacketCount: () => fetchJson<{ count: number }>('/packets/undecrypted/count'),
+  getUndecryptedGroupSamples: (params: {
+    hours: number | null;
+    perHash: number;
+    limit: number;
+  }) => {
+    const query = new URLSearchParams({
+      per_hash: String(params.perHash),
+      limit: String(params.limit),
+    });
+    if (params.hours !== null) query.set('hours', String(params.hours));
+    return fetchJson<HistoricalGroupSamples>(`/packets/undecrypted/group-samples?${query}`);
+  },
+  checkStillUndecrypted: (ids: number[]) =>
+    fetchJson<{ undecrypted: number[] }>('/packets/undecrypted/check', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    }),
   // lookup=false only hashes the packet locally; lookup=true also sends that
   // hash to the external analyzer to ask which of its observers heard it.
   packetWhoHeard: (data: string, lookup = false) =>
@@ -2483,6 +2501,16 @@ export const api = {
   // Custom wordlists (channel finder)
   listWordlists: () => fetchJson<{ wordlists: WordlistMeta[] }>('/wordlists'),
   getWordlistWords: (id: number) => fetchJson<{ words: string[] }>(`/wordlists/${id}/words`),
+  addWordlistWords: (id: number, words: string[]) =>
+    fetchJson<{ changed: number; entry_count: number }>(`/wordlists/${id}/words`, {
+      method: 'POST',
+      body: JSON.stringify({ words }),
+    }),
+  removeWordlistWords: (id: number, words: string[]) =>
+    fetchJson<{ changed: number; entry_count: number }>(`/wordlists/${id}/words/remove`, {
+      method: 'POST',
+      body: JSON.stringify({ words }),
+    }),
   uploadWordlist: async (name: string, file: File): Promise<WordlistMeta> => {
     const form = new FormData();
     form.append('name', name);
