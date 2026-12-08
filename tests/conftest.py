@@ -123,6 +123,7 @@ async def test_db():
         bookmarks,
         bot_lists,
         channels,
+        chat_words,
         communities,
         companion_filter,
         contact_radio_profiles,
@@ -193,6 +194,7 @@ async def test_db():
         communities,
         messages,
         bookmarks,
+        chat_words,
         meshdeck,
         message_translations,
         distress,
@@ -259,6 +261,10 @@ async def test_db():
     from app.services.route_watch import route_watch_service
 
     route_watch_service.reset()
+    # Learn from chat caches the known-word filter.
+    from app.services.chat_words import chat_word_learner
+
+    chat_word_learner.reset()
     # ... and it hands names to Spam Guard, whose runtime outlives a test.
     from app.services.spam_guard import spam_guard as spam_guard_runtime
 

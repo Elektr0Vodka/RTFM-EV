@@ -33,6 +33,7 @@ vi.mock('../api', () => ({
     getUndecryptedPacketCount: vi.fn(),
     listWordlists: vi.fn(),
     getWordlistWords: vi.fn(),
+    getChannelMentionWords: vi.fn(),
   },
 }));
 
@@ -65,6 +66,7 @@ describe('CrackerPanel wordlist selection', () => {
     localStorage.clear();
     mockedApi.getUndecryptedPacketCount.mockResolvedValue({ count: 0 });
     mockedApi.listWordlists.mockResolvedValue({ wordlists: [] });
+    mockedApi.getChannelMentionWords.mockResolvedValue({ words: [] });
     fetchMock = vi.fn(async (url: string) => {
       const body = FILES[url];
       return {
@@ -121,10 +123,43 @@ describe('CrackerPanel wordlist selection', () => {
     );
   });
 
+  it('adds #channel names mentioned in chat, and lets them be switched off', async () => {
+    mockedApi.getChannelMentionWords.mockResolvedValue({ words: ['secretroom', 'apple'] });
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+
+    await waitFor(() =>
+      expect(lastWordlist()).toEqual(['apple', 'banana', 'amsterdam', 'meshcore-nl', 'secretroom'])
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Wordlists' }));
+    const mentioned = screen.getByRole('checkbox', { name: /Mentioned #channels/ });
+    expect(mentioned).toBeChecked();
+    fireEvent.click(mentioned);
+
+    await waitFor(() =>
+      expect(lastWordlist()).toEqual(['apple', 'banana', 'amsterdam', 'meshcore-nl'])
+    );
+  });
+
+  it('still builds the wordlist when the mentioned channels cannot be loaded', async () => {
+    mockedApi.getChannelMentionWords.mockRejectedValue(new Error('offline'));
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+
+    await waitFor(() =>
+      expect(lastWordlist()).toEqual(['apple', 'banana', 'amsterdam', 'meshcore-nl'])
+    );
+  });
+
   it('uses only the known channels when the other lists are off', async () => {
     localStorage.setItem(
       'meshcore-wordlist-selection',
-      JSON.stringify({ english: false, dutch: false, knownChannels: true, customIds: [] })
+      JSON.stringify({
+        english: false,
+        dutch: false,
+        knownChannels: true,
+        mentionedChannels: false,
+        customIds: [],
+      })
     );
 
     render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);

@@ -8,6 +8,8 @@ export interface WordlistSelection {
   dutch: boolean;
   /** Bundled channel names from the MCCL list (public/wordlists/known-channels.txt). */
   knownChannels: boolean;
+  /** #channel names mentioned in channel chat (Learn from chat, served by the backend). */
+  mentionedChannels: boolean;
   customIds: number[];
 }
 
@@ -17,6 +19,7 @@ export const DEFAULT_SELECTION: WordlistSelection = {
   english: true,
   dutch: false,
   knownChannels: true,
+  mentionedChannels: true,
   customIds: [],
 };
 
@@ -34,6 +37,10 @@ export function loadSelection(): WordlistSelection {
         typeof parsed.knownChannels === 'boolean'
           ? parsed.knownChannels
           : DEFAULT_SELECTION.knownChannels,
+      mentionedChannels:
+        typeof parsed.mentionedChannels === 'boolean'
+          ? parsed.mentionedChannels
+          : DEFAULT_SELECTION.mentionedChannels,
       customIds: Array.isArray(parsed.customIds)
         ? parsed.customIds.filter((n: unknown): n is number => typeof n === 'number')
         : [],

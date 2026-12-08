@@ -76,6 +76,43 @@ class WordlistRepository:
         return [line for line in text.splitlines() if line]
 
     @staticmethod
+    async def append_words(wordlist_id: int, words: list[str]) -> list[str] | None:
+        """Add words a stored wordlist does not hold yet, at the end of its file.
+
+        The words must already be normalized (``app.wordlist_normalize``).
+        Returns the words that were added (empty when all were there), or None
+        when the wordlist does not exist.
+        """
+        meta = await WordlistRepository.get(wordlist_id)
+        if meta is None:
+            return None
+        path = wordlists_dir() / meta["filename"]
+        existing = (
+            [line for line in path.read_text(encoding="utf-8").splitlines() if line]
+            if path.exists()
+            else []
+        )
+        seen = set(existing)
+        added: list[str] = []
+        for word in words:
+            if word and word not in seen:
+                seen.add(word)
+                added.append(word)
+        if not added:
+            return []
+        all_words = existing + added
+        content = "\n".join(all_words) + "\n"
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(content.encode("utf-8"))
+        tmp.replace(path)
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE wordlists SET entry_count = ?, size_bytes = ? WHERE id = ?",
+                (len(all_words), len(content.encode("utf-8")), wordlist_id),
+            )
+        return added
+
+    @staticmethod
     async def delete(wordlist_id: int) -> bool:
         meta = await WordlistRepository.get(wordlist_id)
         if meta is None:

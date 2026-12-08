@@ -593,6 +593,15 @@ A local catalog of known channels. It is a reference list, not the channels the 
 
 **Show Channel Finder** opens a panel that tries to find the names of channels you have no key for, using wordlists and brute force on your GPU. **Wordlists** picks which lists are used, in any combination: English, Dutch, **Known channels (MCCL)** (a short list of channel names seen on the mesh, on by default) and lists you upload. It needs a browser with WebGPU (for example Chrome or Edge 113 or newer) and HTTPS when you are not on `localhost`. Found channels can decrypt stored packets.
 
+**Learn from chat** builds wordlists from the words people use in channel chat. It only reads stored messages: no direct messages, none of your own, and nothing is sent on the radio. A word is kept when it can be a hashtag channel name (lowercase `a-z`, `0-9` and `-`, 2 to 30 characters; accented letters are converted, so `zürich` becomes `zurich`) and none of your uploaded or learned wordlists holds it yet.
+
+- **Live learning** (off by default) learns from chat as it comes in. Choose what happens to a new word: **hold it for review** or **add it straight to the wordlist**. Words go into the list you pick, or a new **From chat** list. **Never learn from these channels** starts with `#coredrive` and `#wardrive`; add your own.
+- **Review** lists held words with how many messages used them. Pick words and add them to a list, or reject them so they are not offered again.
+- **Scan stored chat** reads the last 24 hours, 7 days, 30 days or all stored chat once and lists new words to pick from. Nothing is saved until you add words.
+- **#channel mentions** counts every `#name` mentioned in channel chat (on by default, also stored chat from before), shows which are channels you already have and which are not found yet, and the last message on hover. **Mentioned #channels** under **Wordlists** feeds these names to the finder.
+
+**Hide words the finder already has** also leaves out the English and Dutch lists, which live in the browser. The live learner cannot check those, so with **add straight to the wordlist** common words can end up in the list too.
+
 ### Knowledge base
 
 Your own list of handy links, grouped by category. **Add link** creates a new one; the X removes a link from the Knowledge base but keeps it in Settings > Handy Info > Links. There, the book icon on any link (built-in or your own) adds it to or removes it from the Knowledge base.

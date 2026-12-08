@@ -75,6 +75,7 @@ from app.routers import (
     catalog,
     channel_sets,
     channels,
+    chat_words,
     communities,
     companion_bridge,
     companion_filter,
@@ -137,6 +138,7 @@ from app.security import (
 from app.services.antenna_register import stop_antenna_register_sync
 from app.services.backup_scheduler import start_backup_schedule, stop_backup_schedule
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
+from app.services.chat_words import chat_word_learner
 from app.services.db_restore import apply_pending_restore
 from app.services.external_map import start_external_map_sync, stop_external_map_sync
 from app.services.link_edge_backfill import start_link_edge_backfill, stop_link_edge_backfill
@@ -295,6 +297,8 @@ async def lifespan(app: FastAPI):
     node_watch_service.start()
     # Route watch: judges watched routes from stored receptions (never sends).
     route_watch_service.start()
+    # Learn from chat: #channel mentions and new words for the channel finder (read only).
+    chat_word_learner.start()
 
     # RTFM-EV's own SNMP agent (off unless enabled in its settings).
     await start_snmp_agent()
@@ -363,6 +367,7 @@ async def lifespan(app: FastAPI):
     await stop_sensor_push_loop()
     await node_watch_service.stop()
     await route_watch_service.stop()
+    await chat_word_learner.stop()
     await stop_snmp_agent()
     await stop_retention_prune()
     from app.services.host_repeater_tx import host_repeater_tx
@@ -500,6 +505,7 @@ app.include_router(trackers.router, prefix="/api")
 app.include_router(tak_stream.router, prefix="/api")
 app.include_router(push.router, prefix="/api")
 app.include_router(wordlists.router, prefix="/api")
+app.include_router(chat_words.router, prefix="/api")
 app.include_router(ws.router, prefix="/api")
 if wardrive_active(server_settings):
     app.include_router(wardrive.router, prefix="/api")

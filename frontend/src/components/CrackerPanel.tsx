@@ -18,6 +18,7 @@ import {
 import { loadRegistry, addableRegistryChannelNames } from '../lib/channelManager';
 import { loadSelection, saveSelection, type WordlistSelection } from '../lib/wordlistSelection';
 import { useT } from '../i18n';
+import { ChatWordsDialog } from './ChatWordsDialog';
 
 interface CrackedChannel {
   channelName: string;
@@ -89,6 +90,11 @@ export function CrackerPanel({
   const [selection, setSelection] = useState<WordlistSelection>(() => loadSelection());
   const [customLists, setCustomLists] = useState<WordlistMeta[]>([]);
   const [showWordlists, setShowWordlists] = useState(false);
+  const [showChatWords, setShowChatWords] = useState(false);
+  // Bumped when words were added to a stored list, so the finder reloads it.
+  const [wordlistVersion, setWordlistVersion] = useState(0);
+  // Every word the finder holds now (lowercase), for Learn from chat's "hide known" filter.
+  const [loadedWords, setLoadedWords] = useState<Set<string>>(() => new Set());
   const selectionRef = useRef<WordlistSelection>(selection);
 
   const crackerRef = useRef<GroupTextCracker | null>(null);
@@ -148,8 +154,17 @@ export function CrackerPanel({
           toast.error(t('cracker_wordlist_custom_load_failed'));
         }
       }
+      if (sel.mentionedChannels) {
+        try {
+          const { words } = await api.getChannelMentionWords();
+          bases.push(words);
+        } catch (err) {
+          console.error('Failed to load mentioned channels', err);
+        }
+      }
       const merged = mergeWordlists(...bases, loadSyncedWordlist(), loadRegistryWordlist());
       crackerRef.current.setWordlist(merged);
+      setLoadedWords(new Set(merged.map((word) => word.toLowerCase())));
       setWordlistLoaded(true);
     } catch (err) {
       console.error('Failed to build wordlist:', err);
@@ -164,7 +179,7 @@ export function CrackerPanel({
   useEffect(() => {
     if (!visible || isRunning) return;
     void rebuildWordlist();
-  }, [visible, isRunning, selection, rebuildWordlist]);
+  }, [visible, isRunning, selection, wordlistVersion, rebuildWordlist]);
 
   // Load custom-list metadata when visible; prune selected ids that no longer exist.
   useEffect(() => {
@@ -544,6 +559,22 @@ export function CrackerPanel({
     [refreshCustomLists, t]
   );
 
+  // Learn from chat put words in a stored list: switch it on and reload.
+  const handleChatWordsAdded = useCallback(
+    async (listId: number) => {
+      try {
+        await refreshCustomLists();
+      } catch (err) {
+        console.error('Failed to list wordlists:', err);
+      }
+      setSelection((prev) =>
+        prev.customIds.includes(listId) ? prev : { ...prev, customIds: [...prev.customIds, listId] }
+      );
+      setWordlistVersion((v) => v + 1);
+    },
+    [refreshCustomLists]
+  );
+
   // Start/stop handlers
   const handleStart = () => {
     if (!gpuAvailable) {
@@ -676,7 +707,23 @@ export function CrackerPanel({
         >
           {t('cracker_wordlists_button')}
         </button>
+
+        <button
+          type="button"
+          onClick={() => setShowChatWords(true)}
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('chat_words_button')}
+        </button>
       </div>
+
+      <ChatWordsDialog
+        open={showChatWords}
+        onClose={() => setShowChatWords(false)}
+        wordlists={customLists}
+        loadedWords={loadedWords}
+        onWordsAdded={handleChatWordsAdded}
+      />
 
       {showWordlists && (
         <div className="rounded border border-border bg-muted/40 p-3 space-y-2">
@@ -717,6 +764,21 @@ export function CrackerPanel({
             {t('cracker_wordlist_known_channels')}
             <span className="text-xs text-muted-foreground">
               ({t('cracker_wordlist_known_channels_note')})
+            </span>
+          </label>
+
+          <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
+            <input
+              type="checkbox"
+              checked={selection.mentionedChannels}
+              onChange={(e) =>
+                setSelection((prev) => ({ ...prev, mentionedChannels: e.target.checked }))
+              }
+              className="rounded"
+            />
+            {t('cracker_wordlist_mentioned_channels')}
+            <span className="text-xs text-muted-foreground">
+              ({t('cracker_wordlist_mentioned_channels_note')})
             </span>
           </label>
 

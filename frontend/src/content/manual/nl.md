@@ -593,6 +593,15 @@ Een lokale catalogus van bekende kanalen. Het is een naslaglijst, niet de lijst 
 
 **Kanaalzoeker tonen** opent een paneel dat probeert de namen te vinden van kanalen waarvan je geen sleutel hebt, met woordenlijsten en brute force op je GPU. Met **Woordenlijsten** kies je welke lijsten meedoen, in elke combinatie: Engels, Nederlands, **Bekende kanalen (MCCL)** (een korte lijst met kanaalnamen die op het netwerk zijn gezien, standaard aan) en lijsten die je zelf uploadt. Dat vereist een browser met WebGPU (bijvoorbeeld Chrome of Edge 113 of nieuwer) en HTTPS wanneer je niet op `localhost` werkt. Gevonden kanalen kunnen opgeslagen pakketten ontsleutelen.
 
+**Leren van chat** bouwt woordenlijsten uit de woorden die mensen in kanaalchat gebruiken. Het leest alleen opgeslagen berichten: geen privéberichten, geen eigen berichten, en er wordt niets via de radio verzonden. Een woord blijft over als het een hashtag-kanaalnaam kan zijn (kleine letters `a-z`, `0-9` en `-`, 2 tot 30 tekens; letters met accenten worden omgezet, dus `zürich` wordt `zurich`) en nog in geen van je geüploade of geleerde woordenlijsten staat.
+
+- **Live leren** (standaard uit) leert van chat terwijl die binnenkomt. Kies wat er met een nieuw woord gebeurt: **vasthouden om te beoordelen** of **direct aan de woordenlijst toevoegen**. Woorden gaan naar de lijst die je kiest, of naar een nieuwe lijst **From chat**. **Nooit leren van deze kanalen** begint met `#coredrive` en `#wardrive`; voeg je eigen kanalen toe.
+- **Beoordelen** toont vastgehouden woorden met het aantal berichten waarin ze stonden. Kies woorden en voeg ze aan een lijst toe, of wijs ze af zodat ze niet opnieuw worden aangeboden.
+- **Opgeslagen chat scannen** leest de laatste 24 uur, 7 dagen, 30 dagen of alle opgeslagen chat één keer en toont nieuwe woorden om uit te kiezen. Er wordt niets opgeslagen totdat je woorden toevoegt.
+- **#kanaal-vermeldingen** telt elke `#naam` die in kanaalchat wordt genoemd (standaard aan, ook opgeslagen chat van eerder), toont welke kanalen je al hebt en welke nog niet gevonden zijn, en het laatste bericht als je eroverheen beweegt. **Genoemde #kanalen** onder **Woordenlijsten** geeft deze namen aan de zoeker.
+
+**Woorden verbergen die de zoeker al heeft** laat ook de Engelse en Nederlandse lijsten weg, die in de browser staan. Het live leren kan die niet controleren, dus met **direct aan de woordenlijst toevoegen** kunnen ook gewone woorden in de lijst komen.
+
 ### Kennisbank
 
 Je eigen lijst met handige links, gegroepeerd per categorie. **Link toevoegen** maakt een nieuwe aan; het kruisje haalt een link uit de Kennisbank maar laat hem staan in Instellingen > Handige Info > Links. Daar zet het boekpictogram bij elke link (ingebouwd of eigen) hem in of uit de Kennisbank.

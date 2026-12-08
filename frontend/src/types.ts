@@ -1931,6 +1931,60 @@ export interface WordlistMeta {
   created_at: number;
 }
 
+/** Learn from chat: the live learner's settings and status. */
+export interface ChatWordsConfig {
+  enabled: boolean;
+  mode: 'review' | 'auto';
+  wordlist_id: number | null;
+  exclude_channels: string[];
+  mentions_enabled: boolean;
+  words_added: number;
+  pending_count: number;
+  last_run_at: number | null;
+}
+
+export interface ChatWordsConfigUpdate {
+  enabled?: boolean;
+  mode?: 'review' | 'auto';
+  wordlist_id?: number;
+  clear_wordlist?: boolean;
+  exclude_channels?: string[];
+  mentions_enabled?: boolean;
+}
+
+/** A word from channel chat that no custom wordlist holds yet. */
+export interface ChatWordCandidate {
+  word: string;
+  mentions: number;
+  last_seen: number;
+  channel: string | null;
+}
+
+export interface ChatWordsScanResult {
+  words: ChatWordCandidate[];
+  total: number;
+  messages_scanned: number;
+}
+
+/** A #channel name mentioned in channel chat. */
+export interface ChannelMention {
+  name: string;
+  mentions: number;
+  first_seen: number;
+  last_seen: number;
+  source_channel: string | null;
+  last_message: string | null;
+  known: boolean;
+}
+
+export interface ChannelMentionsResult {
+  mentions: ChannelMention[];
+  total_names: number;
+  total_mentions: number;
+  known: number;
+  not_found: number;
+}
+
 export interface ExternalMapNode {
   pubkey: string;
   name: string;
