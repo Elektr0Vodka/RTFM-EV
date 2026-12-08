@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, react-grid-layout 2.4.0, Tailwind, vitest + Testing Library. No backend change, no migration.
 
-**Spec:** `G:\Github\repositories\Elektr0Vodka\RTFM-EV\.claude\worktrees\custom-my-node-page-9a38f9\docs\design\2026-12-08-custom-dashboards-design.md` (not on main). Phase 1 plan: same folder, `2026-12-08-dashboards-phase1.md`.
+**Spec:** `docs/design/2026-12-08-custom-dashboards-design.md`. Phase 1 plan: `docs/design/2026-12-08-dashboards-phase1.md`.
 
 ## Global Constraints
 
