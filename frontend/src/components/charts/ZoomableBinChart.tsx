@@ -9,6 +9,7 @@ import {
 } from './ChartExpand';
 import { clampWindow, type ChartWindow } from '../../lib/chartZoom';
 import type { ChartLegendItem } from '../../share/cards/chartCapture';
+import { useChartWidth } from './useChartSize';
 
 // ZoomableBinChart gives one custom (non-Recharts) SVG chart its OWN wheel-zoom /
 // drag-pan / dblclick-reset window, independent of every other chart. It holds
@@ -30,6 +31,11 @@ interface ZoomableBinChartProps<T> {
   items: T[];
   minSpan?: number;
   plotLeftFrac?: number;
+  /**
+   * Left gutter in pixels, for a chart drawn at its real width (useChartSize).
+   * Wins over `plotLeftFrac`; the fraction then follows the measured width.
+   */
+  plotLeftPx?: number;
   title?: string;
   timeOf?: (item: T) => number;
   /** Legend drawn outside the chart; repeated in the panel and on the image. */
@@ -41,7 +47,8 @@ interface ZoomableBinChartProps<T> {
 export function ZoomableBinChart<T>({
   items,
   minSpan = 2,
-  plotLeftFrac = 0,
+  plotLeftFrac: plotLeftFracProp = 0,
+  plotLeftPx,
   title,
   timeOf,
   legend,
@@ -52,6 +59,9 @@ export function ZoomableBinChart<T>({
   const expanded = useChartExpanded();
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<ChartWindow | null>(initialView);
+  const [boxRef, boxWidth] = useChartWidth();
+  const plotLeftFrac =
+    plotLeftPx != null ? Math.min(0.9, plotLeftPx / Math.max(1, boxWidth)) : plotLeftFracProp;
   const len = items.length;
   const lenRef = useRef(len);
   useEffect(() => {
@@ -80,7 +90,7 @@ export function ZoomableBinChart<T>({
 
   return (
     <>
-      <div className="relative">
+      <div ref={boxRef} className="relative">
         <SvgZoomFrame
           full={full}
           view={win}
@@ -104,7 +114,8 @@ export function ZoomableBinChart<T>({
           <ZoomableBinChart
             items={items}
             minSpan={minSpan}
-            plotLeftFrac={plotLeftFrac}
+            plotLeftFrac={plotLeftFracProp}
+            plotLeftPx={plotLeftPx}
             timeOf={timeOf}
             initialView={view}
           >

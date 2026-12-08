@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
+import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import {
   type TimeWindow,
   relTime,
@@ -72,14 +73,17 @@ const FLOOD_COLOR = 'hsl(var(--warning))';
 const DIRECT_COLOR = 'hsl(var(--success))';
 const RESPONSE_COLOR = 'hsl(var(--info))';
 
+/** Chart padding in pixels; the left gutter holds the y labels. */
+const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 32 };
+
 // ─── Volume over time (stacked flood/direct bars + responses line) ─────────────
 
 function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
   const t = useT();
   const [hov, setHov] = useState<number | null>(null);
-  const W = 360;
-  const H = 140;
-  const pad = { top: 8, right: 8, bottom: 18, left: 24 };
+  const [boxRef, W] = useChartWidth();
+  const H = useChartHeight();
+  const pad = CHART_PAD;
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
 
@@ -104,15 +108,17 @@ function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
   const hb = hov !== null && hov < series.length ? series[hov] : null;
 
   return (
-    <div className="relative">
+    <div ref={boxRef} className="relative">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
+        width="100%"
+        height={H}
+        className="block"
         role="img"
         aria-label={t('mesh_health_req_volume_heading')}
       >
         <ChartYGrid max={maxVal} left={pad.left} right={W - pad.right} yOf={yOf} />
-        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={centerX} y={H - 4} />
+        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={centerX} y={H - 6} />
         {series.map((b, i) => {
           const x = pad.left + i * slot + (slot - barW) / 2;
           const floodH = (b.flood / maxVal) * ph;
@@ -135,7 +141,7 @@ function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
             points={respPoints}
             fill="none"
             stroke={RESPONSE_COLOR}
-            strokeWidth={1.2}
+            strokeWidth={1.5}
             strokeLinejoin="round"
           />
         )}
@@ -147,13 +153,13 @@ function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
               y1={pad.top}
               y2={pad.top + ph}
               stroke="hsl(var(--muted-foreground))"
-              strokeWidth={0.5}
-              strokeDasharray="2,2"
+              strokeWidth={1}
+              strokeDasharray="3,3"
             />
             <circle
               cx={centerX(hov as number)}
               cy={yOf(hb.responses)}
-              r={2.5}
+              r={3.5}
               fill={RESPONSE_COLOR}
               stroke="hsl(var(--background))"
               strokeWidth={1}
@@ -364,7 +370,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
           </div>
           <ZoomableBinChart
             items={data.series}
-            plotLeftFrac={24 / 360}
+            plotLeftPx={CHART_PAD.left}
             title={t('mesh_health_req_volume_heading')}
             timeOf={(b) => b.bucket_ts}
             legend={[

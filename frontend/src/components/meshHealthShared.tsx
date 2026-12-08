@@ -103,7 +103,8 @@ export function DistBars({ items }: { items: { label: string; count: number; col
 
 /**
  * Dashed grid lines with 0 / half / max labels on the left, the same look as
- * the My Node charts. `yOf` maps a value to its SVG y.
+ * the My Node charts. `yOf` maps a value to its SVG y. Sizes are in pixels:
+ * the charts that use it draw at their real width (charts/useChartSize).
  */
 export function ChartYGrid({
   max,
@@ -128,15 +129,15 @@ export function ChartYGrid({
             y1={yOf(v)}
             y2={yOf(v)}
             stroke="hsl(var(--border))"
-            strokeWidth={0.5}
-            strokeDasharray={i === 0 ? undefined : '2,2'}
+            strokeWidth={1}
+            strokeDasharray={i === 0 ? undefined : '3,3'}
           />
           <text
             x={left - 3}
             y={yOf(v)}
             textAnchor="end"
             dominantBaseline="middle"
-            fontSize={8}
+            fontSize={10}
             fill="hsl(var(--muted-foreground))"
           >
             {format(v)}
@@ -173,7 +174,7 @@ export function ChartTimeAxis({
           x={xOf(i)}
           y={y}
           textAnchor={i === 0 && n > 1 ? 'start' : i === n - 1 && n > 1 ? 'end' : 'middle'}
-          fontSize={8}
+          fontSize={10}
           fill="hsl(var(--muted-foreground))"
         >
           {fmtBucketTime(times[i] * 1000, span)}

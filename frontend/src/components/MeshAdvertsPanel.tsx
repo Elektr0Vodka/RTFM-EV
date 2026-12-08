@@ -16,7 +16,8 @@ import type { AppSettingsUpdate, RadioConfig } from '../types';
 import { useT } from '../i18n';
 import { SvgZoomBox } from './charts/SvgZoomBox';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
-import { ExpandableChart } from './charts/ChartExpand';
+import { ExpandableChart, useChartExpanded, useChartPanelReport } from './charts/ChartExpand';
+import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import type { ChartBox } from '../lib/chartZoom2d';
 import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared';
 
@@ -134,13 +135,9 @@ function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): nu
 
 // ─── SNR vs RSSI scatter plot ─────────────────────────────────────────────────
 
-/** The scatter plot area as fractions of its SVG, for the share animation (matches ScatterPlot). */
-const SCATTER_PLOT_FRAC = {
-  left: 34 / 360,
-  top: 8 / 180,
-  width: (360 - 34 - 10) / 360,
-  height: (180 - 8 - 28) / 180,
-};
+/** Scatter padding in pixels: y labels + axis title on the left, x labels + title below. */
+const SCATTER_PAD = { top: 10, right: 12, bottom: 34, left: 44 };
+const SCATTER_HEIGHT = 240;
 
 function ScatterPlot({ points }: { points: ScatterPoint[] }) {
   const t = useT();
@@ -148,6 +145,14 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
   const [hov, setHov] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const clipId = useRef(`scatter-clip-${Math.random().toString(36).slice(2)}`).current;
+  const [boxRef, W] = useChartWidth();
+  const H = useChartHeight(SCATTER_HEIGHT);
+  const pad = SCATTER_PAD;
+  const pw = W - pad.left - pad.right;
+  const ph = H - pad.top - pad.bottom;
+  const plotFrac = { left: pad.left / W, top: pad.top / H, width: pw / W, height: ph / H };
+  // In the "+" panel, tell the share animation where the plot sits.
+  useChartPanelReport(useChartExpanded() ? { plot: plotFrac } : null);
 
   // Reset zoom when the point set changes (window selector / refresh): old domain
   // bounds no longer describe the new cloud.
@@ -157,12 +162,6 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
   }, [points.length]);
 
   if (!points.length) return null;
-
-  const W = 360,
-    H = 180;
-  const pad = { top: 8, right: 10, bottom: 28, left: 34 };
-  const pw = W - pad.left - pad.right;
-  const ph = H - pad.top - pad.bottom;
 
   const rssis = points.map((p) => p.rssi);
   const snrs = points.map((p) => p.snr);
@@ -182,8 +181,6 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
   const yTicks = [box.y[0], (box.y[0] + box.y[1]) / 2, box.y[1]];
   const fmtTick = (v: number) => (Math.abs(v) >= 10 ? String(Math.round(v)) : v.toFixed(1));
 
-  const plotFrac = { left: pad.left / W, top: pad.top / H, width: pw / W, height: ph / H };
-
   // Nearest-point-in-pixel-space hover: convert the cursor to viewBox units and
   // pick the closest point within a small radius.
   const onMove = (e: React.MouseEvent) => {
@@ -194,7 +191,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
     const vx = ((e.clientX - rect.left) / rect.width) * W;
     const vy = ((e.clientY - rect.top) / rect.height) * H;
     let best = -1;
-    let bestD = 64; // (8px)^2 threshold in viewBox units
+    let bestD = 64; // (8px)^2 threshold; the viewBox is in pixels
     for (let i = 0; i < points.length; i++) {
       const dx = xOf(points[i].rssi) - vx;
       const dy = yOf(points[i].snr) - vy;
@@ -209,11 +206,12 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
 
   return (
     <SvgZoomBox full={full} view={box} onChange={setView} plotFrac={plotFrac}>
-      <div className="relative">
+      <div ref={boxRef} className="relative">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
-          className="w-full h-auto"
+          width="100%"
+          height={H}
           role="img"
           aria-label={t('mesh_health_scatter_aria_label')}
           style={{ display: 'block', cursor: 'grab' }}
@@ -234,13 +232,13 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 y1={yOf(s)}
                 y2={yOf(s)}
                 stroke="hsl(var(--border))"
-                strokeWidth={0.5}
+                strokeWidth={1}
               />
               <text
-                x={pad.left - 3}
+                x={pad.left - 4}
                 y={yOf(s) + 3}
                 textAnchor="end"
-                fontSize={8}
+                fontSize={10}
                 fill="hsl(var(--muted-foreground))"
               >
                 {fmtTick(s)}
@@ -251,9 +249,9 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
             <text
               key={`x${i}`}
               x={xOf(r)}
-              y={H - 4}
+              y={H - 18}
               textAnchor="middle"
-              fontSize={8}
+              fontSize={10}
               fill="hsl(var(--muted-foreground))"
             >
               {fmtTick(r)}
@@ -262,20 +260,20 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
           {/* Axis labels */}
           <text
             x={W / 2}
-            y={H - 1}
+            y={H - 3}
             textAnchor="middle"
-            fontSize={7}
+            fontSize={9}
             fill="hsl(var(--muted-foreground))"
           >
             {t('mesh_health_axis_rssi_dbm')}
           </text>
           <text
-            x={9}
+            x={10}
             y={H / 2}
             textAnchor="middle"
-            fontSize={7}
+            fontSize={9}
             fill="hsl(var(--muted-foreground))"
-            transform={`rotate(-90, 9, ${H / 2})`}
+            transform={`rotate(-90, 10, ${H / 2})`}
           >
             {t('mesh_health_axis_snr_db')}
           </text>
@@ -286,7 +284,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 key={i}
                 cx={xOf(p.rssi)}
                 cy={yOf(p.snr)}
-                r={i === hov ? 3 : 1.8}
+                r={i === hov ? 4 : 2.5}
                 fill="#2563eb"
                 fillOpacity={i === hov ? 0.95 : 0.45}
                 stroke={i === hov ? 'hsl(var(--background))' : undefined}
@@ -809,7 +807,6 @@ export function MeshAdvertsPanel({
                   count: scatter.length,
                   n: scatter.length.toLocaleString(),
                 })}
-                plot={SCATTER_PLOT_FRAC}
               >
                 <ScatterPlot points={scatter} />
               </ExpandableChart>

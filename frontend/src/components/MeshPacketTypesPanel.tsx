@@ -20,6 +20,7 @@ import { useT, type TFn } from '../i18n';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
+import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import { typeColor } from './mynode/packetTypeColors';
 import {
   type TimeWindow,
@@ -116,6 +117,9 @@ function trafficUrl(selectedWindow: TimeWindow): string {
   return `./api/packets/type-traffic?start_ts=${startTs}&end_ts=${endTs}`;
 }
 
+/** Chart padding in pixels; the left gutter holds the y labels. */
+const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 36 };
+
 interface Series {
   value: string;
   label: string;
@@ -138,9 +142,9 @@ function TrafficChart({
 }) {
   const t = useT();
   const [hov, setHov] = useState<number | null>(null);
-  const W = 360;
-  const H = 150;
-  const pad = { top: 8, right: 8, bottom: 18, left: 30 };
+  const [boxRef, W] = useChartWidth();
+  const H = useChartHeight();
+  const pad = CHART_PAD;
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
   const n = buckets.length;
@@ -179,10 +183,12 @@ function TrafficChart({
     : [];
 
   return (
-    <div className="relative">
+    <div ref={boxRef} className="relative">
       <svg
         viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
+        width="100%"
+        height={H}
+        className="block"
         role="img"
         aria-label={label}
         data-testid="packet-types-chart"
@@ -208,7 +214,7 @@ function TrafficChart({
                   fill={s.color}
                   fillOpacity={0.75}
                   stroke={s.color}
-                  strokeWidth={0.6}
+                  strokeWidth={1}
                   strokeLinejoin="round"
                 />
               );
@@ -220,11 +226,11 @@ function TrafficChart({
                 points={buckets.map((b, i) => `${xOf(i)},${yOf(b.counts[s.value] ?? 0)}`).join(' ')}
                 fill="none"
                 stroke={s.color}
-                strokeWidth={1.2}
+                strokeWidth={1.5}
                 strokeLinejoin="round"
               />
             ))}
-        <ChartTimeAxis times={buckets.map((b) => b.ts)} xOf={xOf} y={H - 4} />
+        <ChartTimeAxis times={buckets.map((b) => b.ts)} xOf={xOf} y={H - 6} />
         {hb !== null && (
           <line
             x1={xOf(hov as number)}
@@ -232,8 +238,8 @@ function TrafficChart({
             y1={pad.top}
             y2={pad.top + ph}
             stroke="hsl(var(--muted-foreground))"
-            strokeWidth={0.5}
-            strokeDasharray="2,2"
+            strokeWidth={1}
+            strokeDasharray="3,3"
           />
         )}
         {buckets.map((_, i) => (
@@ -559,7 +565,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
           {shownSeries.length > 0 ? (
             <ZoomableBinChart
               items={buckets}
-              plotLeftFrac={30 / 360}
+              plotLeftPx={CHART_PAD.left}
               title={heading}
               timeOf={(b) => b.ts}
               legend={shownSeries.map((s) => ({ label: s.label, color: s.color }))}
