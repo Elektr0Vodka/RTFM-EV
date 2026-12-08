@@ -198,7 +198,7 @@ export function ManualView() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-5xl gap-8 px-4 py-4">
+        <div className="flex gap-8 px-4 py-4">
           <nav aria-label={t('manual_contents_heading')} className="hidden w-56 shrink-0 lg:block">
             <div className="sticky top-4">
               <h3 className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -208,7 +208,7 @@ export function ManualView() {
             </div>
           </nav>
 
-          <article className="min-w-0 max-w-3xl flex-1 text-sm leading-relaxed text-foreground/90">
+          <article className="min-w-0 flex-1 text-sm leading-relaxed text-foreground/90">
             <details className="mb-4 rounded-md border border-border bg-card p-2 lg:hidden">
               <summary className="cursor-pointer px-2 py-1 text-sm font-semibold text-foreground">
                 {t('manual_contents_heading')}

@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useT, type TFn } from '../i18n';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
+import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
 import { typeColor } from './mynode/packetTypeColors';
 import {
   type TimeWindow,
@@ -176,63 +177,55 @@ function TrafficChart({
         .sort((a, b) => b.count - a.count)
         .slice(0, 8)
     : [];
-  const TIP_W = 132;
-  const TIP_H = 25 + tipRows.length * 10;
-  let tipX = 0;
-  if (hb !== null) {
-    tipX = xOf(hov as number);
-    if (tipX < pad.left + TIP_W / 2) tipX = pad.left + TIP_W / 2;
-    if (tipX > W - pad.right - TIP_W / 2) tipX = W - pad.right - TIP_W / 2;
-  }
 
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="w-full h-auto"
-      role="img"
-      aria-label={label}
-      data-testid="packet-types-chart"
-    >
-      <ChartYGrid
-        max={maxVal}
-        left={pad.left}
-        right={W - pad.right}
-        yOf={yOf}
-        format={(v) => compact.format(v)}
-      />
-      {style === 'stacked'
-        ? series.map((s, k) => {
-            const top = tops[k];
-            const bottom = k > 0 ? tops[k - 1] : new Array<number>(n).fill(0);
-            const upper = top.map((v, i) => `${xOf(i)},${yOf(v)}`);
-            const lower = bottom.map((v, i) => `${xOf(i)},${yOf(v)}`).reverse();
-            return (
-              <polygon
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto"
+        role="img"
+        aria-label={label}
+        data-testid="packet-types-chart"
+      >
+        <ChartYGrid
+          max={maxVal}
+          left={pad.left}
+          right={W - pad.right}
+          yOf={yOf}
+          format={(v) => compact.format(v)}
+        />
+        {style === 'stacked'
+          ? series.map((s, k) => {
+              const top = tops[k];
+              const bottom = k > 0 ? tops[k - 1] : new Array<number>(n).fill(0);
+              const upper = top.map((v, i) => `${xOf(i)},${yOf(v)}`);
+              const lower = bottom.map((v, i) => `${xOf(i)},${yOf(v)}`).reverse();
+              return (
+                <polygon
+                  key={s.value}
+                  data-testid="packet-types-area"
+                  points={[...upper, ...lower].join(' ')}
+                  fill={s.color}
+                  fillOpacity={0.75}
+                  stroke={s.color}
+                  strokeWidth={0.6}
+                  strokeLinejoin="round"
+                />
+              );
+            })
+          : series.map((s) => (
+              <polyline
                 key={s.value}
-                data-testid="packet-types-area"
-                points={[...upper, ...lower].join(' ')}
-                fill={s.color}
-                fillOpacity={0.75}
+                data-testid="packet-types-line"
+                points={buckets.map((b, i) => `${xOf(i)},${yOf(b.counts[s.value] ?? 0)}`).join(' ')}
+                fill="none"
                 stroke={s.color}
-                strokeWidth={0.6}
+                strokeWidth={1.2}
                 strokeLinejoin="round"
               />
-            );
-          })
-        : series.map((s) => (
-            <polyline
-              key={s.value}
-              data-testid="packet-types-line"
-              points={buckets.map((b, i) => `${xOf(i)},${yOf(b.counts[s.value] ?? 0)}`).join(' ')}
-              fill="none"
-              stroke={s.color}
-              strokeWidth={1.2}
-              strokeLinejoin="round"
-            />
-          ))}
-      <ChartTimeAxis times={buckets.map((b) => b.ts)} xOf={xOf} y={H - 4} />
-      {hb !== null && (
-        <>
+            ))}
+        <ChartTimeAxis times={buckets.map((b) => b.ts)} xOf={xOf} y={H - 4} />
+        {hb !== null && (
           <line
             x1={xOf(hov as number)}
             x2={xOf(hov as number)}
@@ -242,65 +235,36 @@ function TrafficChart({
             strokeWidth={0.5}
             strokeDasharray="2,2"
           />
-          <g transform={`translate(${tipX},${pad.top + 2})`} data-testid="packet-types-tooltip">
-            <rect
-              x={-TIP_W / 2}
-              y={0}
-              width={TIP_W}
-              height={TIP_H}
-              rx={2}
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
-              strokeWidth={0.5}
-              style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
-            />
-            <text
-              x={0}
-              y={10}
-              textAnchor="middle"
-              fontSize={7}
-              fontWeight={600}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {fmtBucketTime(hb.ts * 1000, spanSeconds)}
-            </text>
-            <text
-              x={0}
-              y={19}
-              textAnchor="middle"
-              fontSize={7}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {t('mesh_ptypes_tooltip_total', { count: whole.format(bucketTotal(hb, shown)) })}
-            </text>
-            {tipRows.map((row, index) => (
-              <text
-                key={row.value}
-                x={-TIP_W / 2 + 6}
-                y={29 + index * 10}
-                fontSize={7}
-                fill={row.color}
-              >
-                {`${row.label}: ${whole.format(row.count)}`}
-              </text>
-            ))}
-          </g>
-        </>
-      )}
-      {buckets.map((_, i) => (
-        <rect
-          key={i}
-          data-testid="packet-types-hover-target"
-          x={Math.max(pad.left, xOf(i) - slot / 2)}
-          y={pad.top}
-          width={n > 1 ? slot : pw}
-          height={ph}
-          fill="transparent"
-          onMouseEnter={() => setHov(i)}
-          onMouseLeave={() => setHov(null)}
+        )}
+        {buckets.map((_, i) => (
+          <rect
+            key={i}
+            data-testid="packet-types-hover-target"
+            x={Math.max(pad.left, xOf(i) - slot / 2)}
+            y={pad.top}
+            width={n > 1 ? slot : pw}
+            height={ph}
+            fill="transparent"
+            onMouseEnter={() => setHov(i)}
+            onMouseLeave={() => setHov(null)}
+          />
+        ))}
+      </svg>
+      {hb !== null && (
+        <ChartHoverTooltip
+          testId="packet-types-tooltip"
+          xFrac={xOf(hov as number) / W}
+          yFrac={(pad.top + 2) / H}
+          title={fmtBucketTime(hb.ts * 1000, spanSeconds)}
+          subtitle={t('mesh_ptypes_tooltip_total', { count: whole.format(bucketTotal(hb, shown)) })}
+          rows={tipRows.map((row) => ({
+            key: row.value,
+            text: `${row.label}: ${whole.format(row.count)}`,
+            color: row.color,
+          }))}
         />
-      ))}
-    </svg>
+      )}
+    </div>
   );
 }
 

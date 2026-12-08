@@ -546,14 +546,17 @@ describe('SettingsModal', () => {
     expect(wrapperSection).not.toHaveClass('overflow-hidden');
   });
 
-  it('applies the centered 800px column layout to non-fanout settings content', () => {
+  it('lets non-fanout settings content use the full width', () => {
     renderModal({
       externalSidebarNav: true,
       desktopSection: 'local',
     });
 
     const localSettingsText = screen.getByText('These settings apply only to this device/browser.');
-    expect(localSettingsText.closest('div')).toHaveClass('mx-auto', 'w-full', 'max-w-[800px]');
+    const column = localSettingsText.closest('div');
+    expect(column).toHaveClass('w-full');
+    expect(column).not.toHaveClass('mx-auto');
+    expect(column).not.toHaveClass('max-w-[800px]');
   });
 
   it('toggles sections in mobile accordion mode', () => {

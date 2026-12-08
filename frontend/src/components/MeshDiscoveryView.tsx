@@ -104,7 +104,7 @@ export function MeshDiscoveryView({
         </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto max-w-3xl space-y-3">
+        <div className="space-y-3">
           {onAdvertise && (
             <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
               <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">

@@ -149,7 +149,7 @@ export function SpamGuardView({
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4" role="tabpanel">
-        <div className="mx-auto max-w-4xl space-y-4">
+        <div className="space-y-4">
           {loadError && (
             <p className="rounded border border-destructive/40 p-2 text-sm text-destructive">
               {t('spam_load_failed', { error: loadError })}
