@@ -19,13 +19,25 @@ describe('wordlistSelection', () => {
   });
 
   it('round-trips a saved selection', () => {
-    const saved = { english: false, dutch: true, knownChannels: false, customIds: [1, 2] };
+    const saved = {
+      english: false,
+      dutch: true,
+      knownChannels: false,
+      mentionedChannels: false,
+      customIds: [1, 2],
+    };
     saveSelection(saved);
     expect(loadSelection()).toEqual(saved);
   });
 
   it('keeps any combination of lists switched on', () => {
-    const saved = { english: true, dutch: true, knownChannels: true, customIds: [7] };
+    const saved = {
+      english: true,
+      dutch: true,
+      knownChannels: true,
+      mentionedChannels: true,
+      customIds: [7],
+    };
     saveSelection(saved);
     expect(loadSelection()).toEqual(saved);
   });
@@ -40,6 +52,7 @@ describe('wordlistSelection', () => {
       english: false,
       dutch: true,
       knownChannels: true,
+      mentionedChannels: true,
       customIds: [4],
     });
   });
@@ -64,6 +77,7 @@ describe('wordlistSelection', () => {
       english: true,
       dutch: true,
       knownChannels: true,
+      mentionedChannels: true,
       customIds: [],
     });
   });

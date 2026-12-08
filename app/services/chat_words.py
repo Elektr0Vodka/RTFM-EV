@@ -1,0 +1,378 @@
+"""Learn from chat: build channel finder wordlists from words in channel chat.
+
+Two ways in:
+
+* Live learning (off by default). Every ``TICK_SECONDS`` the learner reads the
+  channel messages stored since its cursor. A word that no custom wordlist
+  holds yet is either added straight to the chosen wordlist (mode ``auto``) or
+  held in ``chat_words`` for the user to approve (mode ``review``). Switching
+  it on moves the cursor to the newest message, so it learns from chat as it
+  comes in.
+* A one-off scan of stored chat over a time range, returned for the user to
+  pick from (``scan``); nothing is stored until the user adds words.
+
+Only received channel messages are read: no direct messages and none of the
+user's own. Channels on the exclude list (``#coredrive`` and ``#wardrive`` by
+default) are skipped. Read only: nothing here sends on the radio.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import time
+from dataclasses import dataclass
+
+from app.chat_words import (
+    channel_match_key,
+    extract_channel_mentions,
+    extract_words,
+    fold_diacritics,
+    message_body,
+)
+from app.perf.recorders import loops as perf_loops
+from app.repository.chat_words import ChannelMessageRow, ChatWordsRepository, LearnerConfig
+from app.repository.wordlists import WordlistRepository
+from app.wordlist_normalize import normalize_word
+
+logger = logging.getLogger(__name__)
+
+TICK_SECONDS = 30
+FIRST_TICK_SECONDS = 20
+PAGE_SIZE = 2000
+DEFAULT_LIST_NAME = "From chat"
+SCAN_RESULT_LIMIT = 5000
+MENTION_PAGES_PER_TICK = 25
+MESSAGE_CLIP = 200
+
+
+class BloomFilter:
+    """Set membership in about 2 bytes per word: no false negatives, ~0.1% false positives.
+
+    Custom wordlists can be large uploads; a Python set of them would take far
+    more memory. A false positive only means a new word is not learned.
+    """
+
+    HASHES = 7
+
+    def __init__(self, expected: int):
+        self.bits = max(1 << 16, expected * 16)
+        self.array = bytearray((self.bits + 7) // 8)
+
+    def _positions(self, word: str):
+        # hash() is salted per process, which is fine: the filter lives in memory only.
+        h1 = hash(word)
+        h2 = hash((word, 1)) | 1
+        for i in range(self.HASHES):
+            yield (h1 + i * h2) % self.bits
+
+    def add(self, word: str) -> None:
+        for pos in self._positions(word):
+            self.array[pos >> 3] |= 1 << (pos & 7)
+
+    def __contains__(self, word: str) -> bool:
+        return all(self.array[pos >> 3] & (1 << (pos & 7)) for pos in self._positions(word))
+
+
+@dataclass
+class Candidate:
+    word: str
+    mentions: int
+    last_seen: int
+    channel: str | None
+
+
+def _collect(
+    rows: list[ChannelMessageRow],
+    excluded: set[str],
+    is_known,
+    into: dict[str, Candidate],
+) -> None:
+    for row in rows:
+        if channel_match_key(row.channel_name) in excluded:
+            continue
+        for word in extract_words(message_body(row.text, row.sender_name)):
+            if is_known(word):
+                continue
+            found = into.get(word)
+            if found is None:
+                into[word] = Candidate(word, 1, row.received_at, row.channel_name)
+            else:
+                found.mentions += 1
+                if row.received_at >= found.last_seen:
+                    found.last_seen = row.received_at
+                    found.channel = row.channel_name or found.channel
+
+
+class ChatWordLearner:
+    def __init__(self) -> None:
+        self._task: asyncio.Task | None = None
+        self._lock = asyncio.Lock()
+        self._known: BloomFilter | None = None
+        self._known_signature: tuple | None = None
+
+    def reset(self) -> None:
+        self._known = None
+        self._known_signature = None
+
+    # --- known words ------------------------------------------------------
+
+    async def _known_words(self) -> BloomFilter:
+        """Every word in every custom wordlist, rebuilt when a list changes."""
+        lists = await WordlistRepository.list_all()
+        signature = tuple(sorted((w["id"], w["entry_count"], w["size_bytes"]) for w in lists))
+        if self._known is None or signature != self._known_signature:
+            bloom = BloomFilter(sum(int(w["entry_count"]) for w in lists))
+            for meta in lists:
+                for word in await WordlistRepository.read_words(int(meta["id"])) or []:
+                    bloom.add(word)
+            self._known = bloom
+            self._known_signature = signature
+        return self._known
+
+    def _note_added(self, words: list[str], signature_after: tuple | None) -> None:
+        """Words just appended to a list: known now, without a rebuild."""
+        if self._known is None:
+            return
+        for word in words:
+            self._known.add(word)
+        if signature_after is not None:
+            self._known_signature = signature_after
+
+    async def _signature(self) -> tuple:
+        lists = await WordlistRepository.list_all()
+        return tuple(sorted((w["id"], w["entry_count"], w["size_bytes"]) for w in lists))
+
+    async def _is_known_fn(self) -> tuple[BloomFilter, dict[str, str]]:
+        bloom = await self._known_words()
+        held = await ChatWordsRepository.held_words()
+        return bloom, held
+
+    # --- adding words -----------------------------------------------------
+
+    async def _target_list(self, wordlist_id: int | None, new_name: str | None) -> int:
+        """The wordlist to add to: the given one, else a new one.
+
+        Without a name the new list is "From chat", and an existing list of
+        that name is reused rather than made twice.
+        """
+        if wordlist_id is not None and await WordlistRepository.get(wordlist_id) is not None:
+            return wordlist_id
+        name = (new_name or "").strip()
+        if not name:
+            for meta in await WordlistRepository.list_all():
+                if meta["name"] == DEFAULT_LIST_NAME:
+                    return int(meta["id"])
+            name = DEFAULT_LIST_NAME
+        meta = await WordlistRepository.create(name, [])
+        return int(meta["id"])
+
+    async def add_words(
+        self, words: list[str], wordlist_id: int | None, new_name: str | None
+    ) -> tuple[int, list[str]]:
+        """Add words to a wordlist (a new one when ``wordlist_id`` is None).
+
+        Returns the list id and the words it did not hold yet. The words leave
+        the review list either way.
+        """
+        clean: list[str] = []
+        for raw in words:
+            word = normalize_word(fold_diacritics(raw))
+            if word and word not in clean:
+                clean.append(word)
+        async with self._lock:
+            target = await self._target_list(wordlist_id, new_name)
+            added = await WordlistRepository.append_words(target, clean) or []
+            await ChatWordsRepository.forget(clean)
+            self._note_added(added, await self._signature())
+        return target, added
+
+    async def reject(self, words: list[str]) -> None:
+        clean = [w for w in (normalize_word(fold_diacritics(raw)) for raw in words) if w]
+        await ChatWordsRepository.reject(clean)
+
+    # --- settings ---------------------------------------------------------
+
+    async def update_config(
+        self,
+        *,
+        enabled: bool | None = None,
+        mode: str | None = None,
+        wordlist_id: int | None = None,
+        clear_wordlist: bool = False,
+        exclude_channels: list[str] | None = None,
+        mentions_enabled: bool | None = None,
+    ) -> LearnerConfig:
+        async with self._lock:
+            config = await ChatWordsRepository.get_config()
+            if enabled is not None:
+                if enabled and not config.enabled:
+                    # Learn from chat that arrives from now on.
+                    config.cursor_id = await ChatWordsRepository.max_message_id()
+                config.enabled = enabled
+            if mode is not None:
+                config.mode = "auto" if mode == "auto" else "review"
+            if clear_wordlist:
+                config.wordlist_id = None
+            elif wordlist_id is not None:
+                config.wordlist_id = wordlist_id
+            if exclude_channels is not None:
+                config.exclude_channels = exclude_channels
+            if mentions_enabled is not None:
+                config.mentions_enabled = mentions_enabled
+            await ChatWordsRepository.save_config(config)
+            return config
+
+    # --- live learning ----------------------------------------------------
+
+    async def learn_once(self) -> int:
+        """One live pass: count new ``#channel`` mentions, then learn new words.
+
+        Returns how many words were added or held for review.
+        """
+        async with self._lock:
+            config = await ChatWordsRepository.get_config()
+            if config.mentions_enabled:
+                await self._track_mentions(config)
+            total = await self._learn(config) if config.enabled else 0
+            config.last_run_at = int(time.time())
+            await ChatWordsRepository.save_config(config)
+            return total
+
+    async def _track_mentions(self, config: LearnerConfig) -> int:
+        """Count ``#channel`` mentions in chat after the mention cursor.
+
+        The first run reads all stored chat, ``MENTION_PAGES_PER_TICK`` pages a
+        tick, so a large history does not hold the loop. Every received channel
+        message counts here, on any channel.
+        """
+        recorded = 0
+        for _ in range(MENTION_PAGES_PER_TICK):
+            rows = await ChatWordsRepository.channel_messages(
+                after_id=config.mentions_cursor_id, limit=PAGE_SIZE
+            )
+            if not rows:
+                break
+            found: dict[str, tuple[int, int, str | None, str]] = {}
+            for row in rows:
+                body = message_body(row.text, row.sender_name)
+                for name in extract_channel_mentions(body):
+                    count = found[name][0] + 1 if name in found else 1
+                    found[name] = (count, row.received_at, row.channel_name, body[:MESSAGE_CLIP])
+            await ChatWordsRepository.record_mentions(found)
+            recorded += sum(v[0] for v in found.values())
+            config.mentions_cursor_id = rows[-1].id
+            if len(rows) < PAGE_SIZE:
+                break
+            await asyncio.sleep(0)
+        return recorded
+
+    async def _learn(self, config: LearnerConfig) -> int:
+        bloom, held = await self._is_known_fn()
+        excluded = {channel_match_key(name) for name in config.exclude_channels}
+
+        def is_known(word: str) -> bool:
+            # A pending word is not "known": a later message adds to its count.
+            return held.get(word) == "rejected" or word in bloom
+
+        total = 0
+        while True:
+            rows = await ChatWordsRepository.channel_messages(
+                after_id=config.cursor_id, limit=PAGE_SIZE
+            )
+            if not rows:
+                break
+            found: dict[str, Candidate] = {}
+            _collect(rows, excluded, is_known, found)
+            if found:
+                words = list(found)
+                if config.mode == "auto":
+                    target = await self._target_list(config.wordlist_id, None)
+                    config.wordlist_id = target
+                    added = await WordlistRepository.append_words(target, words) or []
+                    await ChatWordsRepository.forget(words)
+                    self._note_added(added, await self._signature())
+                    config.words_added += len(added)
+                    total += len(added)
+                else:
+                    await ChatWordsRepository.hold(
+                        {c.word: (c.mentions, c.last_seen, c.channel) for c in found.values()}
+                    )
+                    total += sum(1 for w in words if w not in held)
+                    for word in words:
+                        held.setdefault(word, "pending")
+            config.cursor_id = rows[-1].id
+            if len(rows) < PAGE_SIZE:
+                break
+            await asyncio.sleep(0)
+        if total:
+            logger.info("Learn from chat: %d new word(s) (%s)", total, config.mode)
+        return total
+
+    # --- one-off scan -----------------------------------------------------
+
+    async def scan(self, hours: int | None) -> tuple[list[Candidate], int, int]:
+        """Words in stored channel chat that no custom wordlist holds.
+
+        ``hours`` None reads all stored chat. Rejected words are left out;
+        pending ones are included. Returns the candidates (most used first,
+        at most ``SCAN_RESULT_LIMIT``), the total found and the messages read.
+        """
+        config = await ChatWordsRepository.get_config()
+        bloom, held = await self._is_known_fn()
+        excluded = {channel_match_key(name) for name in config.exclude_channels}
+        since = int(time.time()) - hours * 3600 if hours else None
+
+        def is_known(word: str) -> bool:
+            return held.get(word) == "rejected" or word in bloom
+
+        found: dict[str, Candidate] = {}
+        scanned = 0
+        cursor = 0
+        while True:
+            rows = await ChatWordsRepository.channel_messages(
+                after_id=cursor, limit=PAGE_SIZE, since=since
+            )
+            if not rows:
+                break
+            scanned += len(rows)
+            _collect(rows, excluded, is_known, found)
+            cursor = rows[-1].id
+            if len(rows) < PAGE_SIZE:
+                break
+            await asyncio.sleep(0)
+        ordered = sorted(found.values(), key=lambda c: (-c.mentions, -c.last_seen, c.word))
+        return ordered[:SCAN_RESULT_LIMIT], len(ordered), scanned
+
+    # --- loop -------------------------------------------------------------
+
+    async def _loop(self) -> None:
+        delay = FIRST_TICK_SECONDS
+        while True:
+            try:
+                await asyncio.sleep(delay)
+                delay = TICK_SECONDS
+                with perf_loops.tick("chat_words", TICK_SECONDS):
+                    await self.learn_once()
+            except asyncio.CancelledError:
+                logger.info("Learn from chat task cancelled")
+                break
+            except Exception:
+                logger.exception("Error in the Learn from chat loop")
+
+    def start(self) -> None:
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._loop())
+            logger.info("Started Learn from chat loop")
+
+    async def stop(self) -> None:
+        if self._task and not self._task.done():
+            self._task.cancel()
+            try:
+                await self._task
+            except asyncio.CancelledError:
+                pass
+        self._task = None
+
+
+chat_word_learner = ChatWordLearner()

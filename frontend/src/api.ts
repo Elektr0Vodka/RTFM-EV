@@ -258,6 +258,11 @@ import type {
   UnreadCounts,
   UpdateStatus,
   WordlistMeta,
+  ChatWordCandidate,
+  ChatWordsConfig,
+  ChatWordsConfigUpdate,
+  ChatWordsScanResult,
+  ChannelMentionsResult,
   WordlistSyncResult,
   MentionSoundMeta,
 } from './types';
@@ -2504,4 +2509,38 @@ export const api = {
       throw new ApiError('Failed to delete wordlist', res.status);
     }
   },
+
+  // Learn from chat (channel finder words and #channel mentions; read only)
+  getChatWordsConfig: () => fetchJson<ChatWordsConfig>('/chat-words/config'),
+  updateChatWordsConfig: (update: ChatWordsConfigUpdate) =>
+    fetchJson<ChatWordsConfig>('/chat-words/config', {
+      method: 'PUT',
+      body: JSON.stringify(update),
+    }),
+  getChatWordsPending: () =>
+    fetchJson<{ words: ChatWordCandidate[]; total: number }>('/chat-words/pending'),
+  scanChatWords: (hours: number | null) =>
+    fetchJson<ChatWordsScanResult>('/chat-words/scan', {
+      method: 'POST',
+      body: JSON.stringify({ hours }),
+    }),
+  addChatWords: (request: {
+    words: string[];
+    wordlist_id: number | null;
+    new_list_name?: string;
+    remember_list?: boolean;
+  }) =>
+    fetchJson<{ wordlist_id: number; added: number }>('/chat-words/add', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    }),
+  rejectChatWords: (words: string[]) =>
+    fetchJson<{ rejected: number }>('/chat-words/reject', {
+      method: 'POST',
+      body: JSON.stringify({ words }),
+    }),
+  clearRejectedChatWords: () =>
+    fetchJson<{ cleared: number }>('/chat-words/rejected', { method: 'DELETE' }),
+  getChannelMentions: () => fetchJson<ChannelMentionsResult>('/chat-words/mentions'),
+  getChannelMentionWords: () => fetchJson<{ words: string[] }>('/chat-words/mentions/words'),
 };

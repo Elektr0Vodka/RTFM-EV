@@ -593,6 +593,15 @@ Ein lokaler Katalog bekannter Kanäle. Es ist eine Nachschlageliste, nicht die L
 
 **Kanalfinder anzeigen** öffnet einen Bereich, der versucht, die Namen von Kanälen zu finden, für die du keinen Schlüssel hast, mit Wortlisten und Brute Force auf deiner GPU. Unter **Wortlisten** wählst du, welche Listen verwendet werden, in jeder Kombination: Englisch, Niederländisch, **Bekannte Kanäle (MCCL)** (eine kurze Liste mit Kanalnamen, die im Netz gesehen wurden, standardmäßig an) und selbst hochgeladene Listen. Das braucht einen Browser mit WebGPU (zum Beispiel Chrome oder Edge ab Version 113) und HTTPS, wenn du nicht auf `localhost` arbeitest. Gefundene Kanäle können gespeicherte Pakete entschlüsseln.
 
+**Aus Chat lernen** erstellt Wortlisten aus den Wörtern, die im Kanal-Chat verwendet werden. Es liest nur gespeicherte Nachrichten: keine Direktnachrichten, keine eigenen, und über Funk wird nichts gesendet. Ein Wort bleibt, wenn es ein Hashtag-Kanalname sein kann (Kleinbuchstaben `a-z`, `0-9` und `-`, 2 bis 30 Zeichen; Buchstaben mit Akzent werden umgewandelt, `zürich` wird `zurich`) und noch in keiner deiner hochgeladenen oder gelernten Wortlisten steht.
+
+- **Live lernen** (standardmäßig aus) lernt aus dem Chat, während er eingeht. Wähle, was mit einem neuen Wort passiert: **zur Prüfung zurückhalten** oder **direkt zur Wortliste hinzufügen**. Wörter landen in der gewählten Liste oder in einer neuen Liste **From chat**. **Nie aus diesen Kanälen lernen** beginnt mit `#coredrive` und `#wardrive`; füge eigene hinzu.
+- **Prüfen** zeigt zurückgehaltene Wörter mit der Zahl der Nachrichten, in denen sie vorkamen. Wähle Wörter und füge sie einer Liste hinzu, oder lehne sie ab, damit sie nicht wieder angeboten werden.
+- **Gespeicherten Chat durchsuchen** liest die letzten 24 Stunden, 7 Tage, 30 Tage oder den gesamten gespeicherten Chat einmal und listet neue Wörter zur Auswahl. Nichts wird gespeichert, bis du Wörter hinzufügst.
+- **#Kanal-Erwähnungen** zählt jeden `#Namen`, der im Kanal-Chat genannt wird (standardmäßig an, auch früher gespeicherter Chat), zeigt, welche Kanäle du schon hast und welche noch nicht gefunden sind, und die letzte Nachricht beim Darüberfahren. **Erwähnte #Kanäle** unter **Wortlisten** gibt diese Namen an die Suche.
+
+**Wörter ausblenden, die die Suche schon kennt** lässt auch die englische und niederländische Liste weg, die im Browser liegen. Das Live-Lernen kann diese nicht prüfen, daher können mit **direkt zur Wortliste hinzufügen** auch gewöhnliche Wörter in die Liste kommen.
+
 ### Wissensdatenbank
 
 Deine eigene Liste nützlicher Links, nach Kategorie gruppiert. **Link hinzufügen** legt einen neuen an; das X entfernt einen Link aus der Wissensdatenbank, lässt ihn aber unter Einstellungen > Praktische Infos > Links stehen. Dort nimmt das Buch-Symbol bei jedem Link (eingebaut oder eigen) ihn in die Wissensdatenbank auf oder entfernt ihn.
