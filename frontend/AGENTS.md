@@ -64,7 +64,7 @@ frontend/src/
 │   ├── popoutSkin.ts       # Skin (mirc / mirc-dark / theme) + layout persistence, applied without saving the theme
 │   ├── mainPresence.ts     # BroadcastChannel "is a main tab open?" (popup stays silent if so)
 │   ├── FinderPopoutShell.tsx # Channel Finder window (`?popout=finder`, not a chat PopoutMode): header + CrackerPanel `inPopout`; App renders it instead of the shells, no sound/notifications there, main.tsx skips main presence
-│   ├── finderPresence.ts   # BroadcastChannel hand-over: the finder window announces itself (and whether it searches); the main tab's finder then shows a notice and will not start
+│   ├── finderPresence.ts   # BroadcastChannel hand-over: the finder window announces itself (and whether it searches); the main tab's finder then shows a notice and will not start; while one is believed open the main tab re-probes every 10 s (a closed tab does not always say goodbye)
 │   └── popout.css          # mirc / mirc-dark tokens and bevels (imported in main.tsx)
 ├── stores/
 │   └── rawPacketStore.ts   # Overheard packet stream + session stats, outside React

@@ -49,6 +49,9 @@ import {
   type FinderMethods,
 } from '../lib/finderMethods';
 
+/** How often the main tab re-checks an open finder window. */
+const FINDER_RECHECK_MS = 10_000;
+
 const HISTORICAL_RANGES: { value: string; hours: number | null; key: string }[] = [
   { value: '24', hours: 24, key: 'cracker_historical_range_24h' },
   { value: '168', hours: 168, key: 'cracker_historical_range_7d' },
@@ -481,6 +484,14 @@ export function CrackerPanel({
   useEffect(() => {
     if (visible) finderWatcherRef.current?.probe();
   }, [visible]);
+
+  // While a finder window is believed open, check now and then that it still is:
+  // a tab closed by the browser does not always get to say goodbye.
+  useEffect(() => {
+    if (inPopout || !finderWindow.open) return;
+    const timer = setInterval(() => finderWatcherRef.current?.probe(), FINDER_RECHECK_MS);
+    return () => clearInterval(timer);
+  }, [inPopout, finderWindow.open]);
 
   // Stats (cracking count is implicit - if progress is shown, we're cracking one)
   const pendingCount = Array.from(queue.values()).filter((q) => q.status === 'pending').length;

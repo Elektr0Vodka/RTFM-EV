@@ -199,6 +199,28 @@ describe('CrackerPanel finder window hand-over', () => {
     );
   });
 
+  it('re-checks an open finder window every 10 seconds', async () => {
+    const probe = vi.fn();
+    const watched = vi
+      .spyOn(finderPresence, 'watchFinderWindow')
+      .mockReturnValue({ probe, close: vi.fn() });
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+    await waitFor(() => expect(watched).toHaveBeenCalled());
+    vi.useFakeTimers();
+    try {
+      act(() => watched.mock.calls[0][0]({ open: true, running: false }));
+      probe.mockClear();
+      act(() => vi.advanceTimersByTime(10_000));
+      expect(probe).toHaveBeenCalledTimes(1);
+      act(() => watched.mock.calls[0][0]({ open: false, running: false }));
+      probe.mockClear();
+      act(() => vi.advanceTimersByTime(30_000));
+      expect(probe).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('opens the finder window from Pop out, and has no Pop out inside it', async () => {
     const open = vi.spyOn(popoutMode, 'openFinderPopout').mockReturnValue(true);
     const { unmount } = render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
