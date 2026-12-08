@@ -39,7 +39,7 @@ interface RequestTrafficTotals {
   flood_requests: number;
   direct_requests: number;
 }
-interface RequestTrafficBucket {
+export interface RequestTrafficBucket {
   bucket_ts: number;
   flood: number;
   direct: number;
@@ -53,7 +53,7 @@ interface RequestTrafficPair {
   direct: number;
   last_ts: number;
 }
-interface RequestTrafficResponse {
+export interface RequestTrafficResponse {
   start_ts: number;
   end_ts: number;
   totals: RequestTrafficTotals;
@@ -78,7 +78,7 @@ const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 32 };
 
 // ─── Volume over time (stacked flood/direct bars + responses line) ─────────────
 
-function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
+export function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
   const t = useT();
   const [hov, setHov] = useState<number | null>(null);
   const [boxRef, W] = useChartWidth();

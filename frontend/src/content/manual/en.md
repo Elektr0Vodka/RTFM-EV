@@ -223,11 +223,23 @@ Tools > **Dashboards** holds pages you build yourself from cards. Each dashboard
 - **New dashboard** asks for a name and opens the empty dashboard. **Change order** sets the order of the list and of the sidebar rows.
 - Press **Edit** on a dashboard. **Add card** opens the catalog, grouped by kind; a new card goes at the bottom. Drag a card by its title bar and resize it from its bottom-right corner. **Done** saves, **Cancel** throws the changes away.
 - Every card in edit mode also has buttons, so a keyboard or a touch screen can do the same: **Move up**, **Move down**, **Move left**, **Move right**, **Make wider**, **Make narrower**, **Make taller**, **Make shorter**, settings (when the card has any) and **Remove**.
-- The cards for now: **Note** (your own text; write it in the card settings) and **Battery (own radio)** (the latest battery voltage of the connected radio). More cards follow in later versions.
+- The cards for now: **Note** (your own text; write it in the card settings) and **Battery (own radio)** (the latest battery voltage of the connected radio). The app cards are described below.
 - The time range at the top belongs to the dashboard and is saved with it, for cards that show data over time.
 - The **...** menu has **Rename**, **Duplicate**, **Export file** (a `.json` file), **Copy code** (an `RTFMDASH1:` text code to paste elsewhere) and **Delete**.
 - **Import** on the Dashboards page takes such a file or code and adds it as a new dashboard. It shows the name and number of cards first. A file from a newer RTFM-EV version is refused with a message; cards this version does not know are kept, shown as "not supported by this version", and exported again unchanged. Channel keys are never part of an export.
 - On a phone the cards stack in one column, top to bottom and left to right as on the desktop. In edit mode there you can change the order and the height of cards; the full layout is edited on a wider screen.
+
+#### App cards
+
+These cards show views from elsewhere in the app. Each has settings (the gear in edit mode).
+
+- **Packet types**, **Request volume** and **Spam & bots trend**: the charts from Mesh Health. They follow the dashboard's time range, or a range of their own set in the card settings. Packet types can split by type, route or hash size, as lines or stacked; the spam trend shows counts or shares.
+- **SNMP values**: the newest stored SNMP poll of one node you pick, as a list or as the wide dashboard layout of the SNMP page. It only reads stored polls; use the SNMP page to poll now.
+- **Map**: a small map centred on your own radio or on a node you pick, with a zoom level you choose.
+- **Channel feed**: the messages of one channel, as in a Mesh Deck column, kept up to date. Choose which kinds of messages to hide (spam, duplicates and so on). An export keeps only the channel's name: after an import, a hashtag channel is found again by its name when it exists on that install, and a private channel has to be picked again in the card settings.
+- **Node watch**: the nodes you watch and their open alerts, nodes with alerts first. A setting shows only nodes with alerts.
+
+A card about one node remembers the node's key and name. If an imported card names a node this install does not know, it says "Node not known on this install" with the name it had; pick a node in the card settings.
 
 Dashboards only read data: nothing on them is sent over the radio.
 
