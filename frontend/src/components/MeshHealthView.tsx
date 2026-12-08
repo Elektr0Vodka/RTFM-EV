@@ -255,7 +255,7 @@ export function MeshHealthView({
 
       <div className="relative min-h-0 flex-1">
         <div ref={scrollRef} onScroll={handleScroll} className="h-full overflow-y-auto">
-          <div className="mx-auto max-w-4xl space-y-4 p-4">
+          <div className="space-y-4 p-4">
             {/* Unified time-range selector (shared by the window-scoped tabs). The
               prefix-collisions tab is point-in-time, power-outage has its
               own heard-within selector and each watched route has its own

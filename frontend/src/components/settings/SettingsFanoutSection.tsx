@@ -3633,7 +3633,7 @@ export function SettingsFanoutSection({
   // Detail view
   if (detailType) {
     return (
-      <div className={cn('mx-auto w-full max-w-[800px] space-y-4', className)}>
+      <div className={cn('w-full space-y-4', className)}>
         <button
           type="button"
           className="inline-flex items-center rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning transition-colors hover:bg-warning/20"
@@ -3747,7 +3747,7 @@ export function SettingsFanoutSection({
 
   // List view
   return (
-    <div className={cn('mx-auto w-full max-w-[800px] space-y-4', className)}>
+    <div className={cn('w-full space-y-4', className)}>
       <div className="rounded-md border border-warning/50 bg-warning/10 px-4 py-3 text-sm text-warning">
         {t('settings_fanout_experimental_beta_notice')}
       </div>

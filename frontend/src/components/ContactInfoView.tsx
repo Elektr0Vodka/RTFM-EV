@@ -298,7 +298,7 @@ export function ContactInfoView({
             onAutoLoginConsumed={onClearRepeaterAutoLogin}
           />
         )}
-        <div className="mx-auto w-full max-w-6xl px-4 py-4">
+        <div className="w-full px-4 py-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-6 items-start">
             <RegionColumn heading={t('contact_region_identity')}>
               <ContactInfoBody {...bodyProps} region="identity" />

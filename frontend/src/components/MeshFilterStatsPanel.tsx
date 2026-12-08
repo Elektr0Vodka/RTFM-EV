@@ -20,6 +20,7 @@ import { useT } from '../i18n';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { AddToBotListDialog, type BotListTarget } from './AddToBotListDialog';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
+import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
 import { MeshFilterStatsTables } from './MeshFilterStatsTables';
 import {
   type TimeWindow,
@@ -138,101 +139,79 @@ function TrendChart({
   // Guard the hovered point: after a zoom/pan the sliced `series` shrinks while
   // `hov` can still point past the new end.
   const hb = hov !== null && hov < n ? series[hov] : null;
-  const TIP_W = 104;
-  const TIP_H = 14 + SERIES.length * 11;
-  let tipX = 0;
-  if (hb !== null) {
-    tipX = xOf(hov as number);
-    if (tipX < pad.left + TIP_W / 2) tipX = pad.left + TIP_W / 2;
-    if (tipX > W - pad.right - TIP_W / 2) tipX = W - pad.right - TIP_W / 2;
-  }
-
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={label}>
-      <ChartYGrid max={maxVal} left={pad.left} right={W - pad.right} yOf={yOf} format={valueText} />
-      {SERIES.map((s, index) => (
-        <polyline
-          key={s.key}
-          points={series.map((b, i) => `${xOf(i)},${yOf(valueOf(b, s.key))}`).join(' ')}
-          fill="none"
-          stroke={seriesColor(index, s.color)}
-          strokeWidth={1.2}
-          strokeLinejoin="round"
+    <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={label}>
+        <ChartYGrid
+          max={maxVal}
+          left={pad.left}
+          right={W - pad.right}
+          yOf={yOf}
+          format={valueText}
         />
-      ))}
-      <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={xOf} y={H - 4} />
-      {hb !== null && (
-        <>
-          <line
-            x1={xOf(hov as number)}
-            x2={xOf(hov as number)}
-            y1={pad.top}
-            y2={pad.top + ph}
-            stroke="hsl(var(--muted-foreground))"
-            strokeWidth={0.5}
-            strokeDasharray="2,2"
+        {SERIES.map((s, index) => (
+          <polyline
+            key={s.key}
+            points={series.map((b, i) => `${xOf(i)},${yOf(valueOf(b, s.key))}`).join(' ')}
+            fill="none"
+            stroke={seriesColor(index, s.color)}
+            strokeWidth={1.2}
+            strokeLinejoin="round"
           />
-          {SERIES.map((s, index) => (
-            <circle
-              key={s.key}
-              cx={xOf(hov as number)}
-              cy={yOf(valueOf(hb, s.key))}
-              r={2.5}
-              fill={seriesColor(index, s.color)}
-              stroke="hsl(var(--background))"
-              strokeWidth={1}
-            />
-          ))}
-          <g transform={`translate(${tipX},${pad.top + 2})`} data-testid="trend-tooltip">
-            <rect
-              x={-TIP_W / 2}
-              y={0}
-              width={TIP_W}
-              height={TIP_H}
-              rx={2}
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
+        ))}
+        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={xOf} y={H - 4} />
+        {hb !== null && (
+          <>
+            <line
+              x1={xOf(hov as number)}
+              x2={xOf(hov as number)}
+              y1={pad.top}
+              y2={pad.top + ph}
+              stroke="hsl(var(--muted-foreground))"
               strokeWidth={0.5}
-              style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
+              strokeDasharray="2,2"
             />
-            <text
-              x={0}
-              y={11}
-              textAnchor="middle"
-              fontSize={7}
-              fontWeight={600}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {fmtBucketTime(hb.bucket_ts * 1000, spanSeconds)}
-            </text>
             {SERIES.map((s, index) => (
-              <text
+              <circle
                 key={s.key}
-                x={-TIP_W / 2 + 6}
-                y={23 + index * 11}
-                fontSize={7.5}
+                cx={xOf(hov as number)}
+                cy={yOf(valueOf(hb, s.key))}
+                r={2.5}
                 fill={seriesColor(index, s.color)}
-              >
-                {`${t(s.labelKey)}: ${valueText(valueOf(hb, s.key))}`}
-              </text>
+                stroke="hsl(var(--background))"
+                strokeWidth={1}
+              />
             ))}
-          </g>
-        </>
-      )}
-      {series.map((_, i) => (
-        <rect
-          key={i}
-          data-testid="trend-hover-target"
-          x={Math.max(pad.left, xOf(i) - slot / 2)}
-          y={pad.top}
-          width={n > 1 ? slot : pw}
-          height={ph}
-          fill="transparent"
-          onMouseEnter={() => setHov(i)}
-          onMouseLeave={() => setHov(null)}
+          </>
+        )}
+        {series.map((_, i) => (
+          <rect
+            key={i}
+            data-testid="trend-hover-target"
+            x={Math.max(pad.left, xOf(i) - slot / 2)}
+            y={pad.top}
+            width={n > 1 ? slot : pw}
+            height={ph}
+            fill="transparent"
+            onMouseEnter={() => setHov(i)}
+            onMouseLeave={() => setHov(null)}
+          />
+        ))}
+      </svg>
+      {hb !== null && (
+        <ChartHoverTooltip
+          testId="trend-tooltip"
+          xFrac={xOf(hov as number) / W}
+          yFrac={(pad.top + 2) / H}
+          title={fmtBucketTime(hb.bucket_ts * 1000, spanSeconds)}
+          rows={SERIES.map((s, index) => ({
+            key: s.key,
+            text: `${t(s.labelKey)}: ${valueText(valueOf(hb, s.key))}`,
+            color: seriesColor(index, s.color),
+          }))}
         />
-      ))}
-    </svg>
+      )}
+    </div>
   );
 }
 

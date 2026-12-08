@@ -207,7 +207,7 @@ export function PerformanceView() {
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-7xl space-y-3 p-4">
+        <div className="space-y-3 p-4">
           <div
             className="flex flex-wrap items-center gap-1"
             role="group"

@@ -6,6 +6,7 @@ import { useT } from '../../i18n';
 import type { SpamContactList, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { readPaged } from './spamGuardPaging';
 
 const PAGE = 50;
 
@@ -37,11 +38,17 @@ export function SpamTrustedContactsCard({
     }
     let current = true;
     const timer = setTimeout(() => {
-      api
-        .getSpamGuardContacts(query, shown)
-        .then((result) => {
+      readPaged(
+        shown,
+        (limit, offset) =>
+          api
+            .getSpamGuardContacts(query, limit, offset)
+            .then((page) => ({ total: page.total, items: page.names })),
+        (name) => name
+      )
+        .then(({ total, items }) => {
           if (current) {
-            setList(result);
+            setList({ total, names: items });
             setFailed(false);
           }
         })

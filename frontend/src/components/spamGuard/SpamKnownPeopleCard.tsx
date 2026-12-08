@@ -6,6 +6,7 @@ import { useT } from '../../i18n';
 import type { SpamGuardState, SpamKnownList } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { readPaged } from './spamGuardPaging';
 import { formatDuration } from './spamGuardText';
 
 const PAGE = 50;
@@ -16,8 +17,8 @@ const PAGE = 50;
  * Never trust to the never-trusted list; either way it leaves this list.
  * Forget makes someone count as new again. Names only, never message text.
  *
- * The list is read from the backend in pages (it can hold thousands of names)
- * and read again whenever the Spam Guard state changes.
+ * The list is read from the backend in pages (it can hold thousands of names),
+ * at most 200 per request, and read again whenever the Spam Guard state changes.
  */
 export function SpamKnownPeopleCard({
   state,
@@ -35,11 +36,17 @@ export function SpamKnownPeopleCard({
   useEffect(() => {
     let current = true;
     const timer = setTimeout(() => {
-      api
-        .getSpamGuardKnown(query, shown)
-        .then((result) => {
+      readPaged(
+        shown,
+        (limit, offset) =>
+          api
+            .getSpamGuardKnown(query, limit, offset)
+            .then((page) => ({ total: page.total, items: page.people })),
+        (person) => person.name
+      )
+        .then(({ total, items }) => {
           if (current) {
-            setList(result);
+            setList({ total, people: items });
             setFailed(false);
           }
         })

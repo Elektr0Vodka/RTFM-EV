@@ -189,8 +189,8 @@ export function SettingsModal(props: SettingsModalProps) {
   const sectionWrapperClass = '';
 
   const sectionContentClass = externalDesktopSidebarMode
-    ? 'mx-auto w-full max-w-[800px] space-y-4 p-4'
-    : 'mx-auto w-full max-w-[800px] space-y-4 border-t border-input p-4';
+    ? 'w-full space-y-4 p-4'
+    : 'w-full space-y-4 border-t border-input p-4';
 
   const settingsContainerClass = externalDesktopSidebarMode
     ? 'w-full h-full min-w-0 overflow-x-hidden overflow-y-auto contain-[layout_paint]'

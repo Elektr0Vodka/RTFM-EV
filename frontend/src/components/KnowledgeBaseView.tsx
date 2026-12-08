@@ -122,7 +122,7 @@ export function KnowledgeBaseView({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        <div className="mx-auto max-w-3xl space-y-4">
+        <div className="space-y-4">
           <p className="text-[0.8125rem] text-muted-foreground md:hidden">
             {t('knowledge_base_desc')}
           </p>
