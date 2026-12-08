@@ -21,6 +21,7 @@ import { useSeriesColor } from '../hooks/useCvdColors';
 import { AddToBotListDialog, type BotListTarget } from './AddToBotListDialog';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
+import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import { MeshFilterStatsTables } from './MeshFilterStatsTables';
 import {
   type TimeWindow,
@@ -103,6 +104,9 @@ function statsUrl(selectedWindow: TimeWindow, channel: string): string {
 
 // ─── Trend chart ──────────────────────────────────────────────────────────────
 
+/** Chart padding in pixels; the left gutter holds the y labels. */
+const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 34 };
+
 function TrendChart({
   series,
   mode,
@@ -114,9 +118,9 @@ function TrendChart({
 }) {
   const t = useT();
   const [hov, setHov] = useState<number | null>(null);
-  const W = 360;
-  const H = 140;
-  const pad = { top: 8, right: 8, bottom: 18, left: 28 };
+  const [boxRef, W] = useChartWidth();
+  const H = useChartHeight();
+  const pad = CHART_PAD;
   const pw = W - pad.left - pad.right;
   const ph = H - pad.top - pad.bottom;
   const n = series.length;
@@ -140,8 +144,15 @@ function TrendChart({
   // `hov` can still point past the new end.
   const hb = hov !== null && hov < n ? series[hov] : null;
   return (
-    <div className="relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label={label}>
+    <div ref={boxRef} className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        width="100%"
+        height={H}
+        className="block"
+        role="img"
+        aria-label={label}
+      >
         <ChartYGrid
           max={maxVal}
           left={pad.left}
@@ -155,11 +166,11 @@ function TrendChart({
             points={series.map((b, i) => `${xOf(i)},${yOf(valueOf(b, s.key))}`).join(' ')}
             fill="none"
             stroke={seriesColor(index, s.color)}
-            strokeWidth={1.2}
+            strokeWidth={1.5}
             strokeLinejoin="round"
           />
         ))}
-        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={xOf} y={H - 4} />
+        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={xOf} y={H - 6} />
         {hb !== null && (
           <>
             <line
@@ -168,15 +179,15 @@ function TrendChart({
               y1={pad.top}
               y2={pad.top + ph}
               stroke="hsl(var(--muted-foreground))"
-              strokeWidth={0.5}
-              strokeDasharray="2,2"
+              strokeWidth={1}
+              strokeDasharray="3,3"
             />
             {SERIES.map((s, index) => (
               <circle
                 key={s.key}
                 cx={xOf(hov as number)}
                 cy={yOf(valueOf(hb, s.key))}
-                r={2.5}
+                r={3.5}
                 fill={seriesColor(index, s.color)}
                 stroke="hsl(var(--background))"
                 strokeWidth={1}
@@ -607,7 +618,7 @@ export function MeshFilterStatsPanel({
           </div>
           <ZoomableBinChart
             items={report.series}
-            plotLeftFrac={28 / 360}
+            plotLeftPx={CHART_PAD.left}
             title={t('mesh_filter_trend_heading')}
             timeOf={(b) => b.bucket_ts}
           >

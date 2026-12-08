@@ -1,8 +1,6 @@
 // ChartHoverTooltip is the hover box for the custom SVG charts on Mesh Health.
-// Those charts draw in a fixed viewBox that is stretched to the column width, so
-// a tooltip drawn inside the SVG grows with the page. This one is plain HTML laid
-// over the chart (the parent must be `relative`), so its text stays the size of
-// the chart's legend chips at every width.
+// It is plain HTML laid over the chart (the parent must be `relative`), so its
+// text matches the chart's legend chips and never clips at the SVG's edge.
 //
 // Position is given as fractions of the chart box (viewBox x / W, y / H). The box
 // sits to the right of the anchor on the left half and to the left of it on the
