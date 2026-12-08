@@ -123,7 +123,9 @@ describe('CrackerPanel historical scan', () => {
       })
     );
     expect(
-      await screen.findByText(/Round 1: 2 added\. Tried 2 of 40 undecrypted group messages/)
+      await screen.findByText(
+        /Round 1: 2 added, 2 tried so far\. 40 undecrypted group messages left/
+      )
     ).toBeInTheDocument();
     expect(screen.getByText(/Stored messages: 2 waiting/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stop historical scan' })).toBeInTheDocument();

@@ -4654,7 +4654,7 @@
   "cracker_historical_start": "Start historical scan",
   "cracker_historical_stop": "Stop historical scan",
   "cracker_historical_round_limit": "Per round at most",
-  "cracker_historical_round_summary": "Round {round}: {added} added. Tried {tried} of {total} undecrypted group messages in this range ({hashes} channel hashes).",
+  "cracker_historical_round_summary": "Round {round}: {added} added, {tried} tried so far. {total} undecrypted group messages left in this range ({hashes} channel hashes).",
   "cracker_historical_done": "Historical scan done: every stored group message in this range was tried.",
   "cracker_historical_range": "Look back",
   "cracker_historical_range_24h": "Last 24 hours",

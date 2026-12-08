@@ -4656,7 +4656,7 @@
   "cracker_historical_start": "Verlaufssuche starten",
   "cracker_historical_stop": "Verlaufssuche stoppen",
   "cracker_historical_round_limit": "Pro Runde höchstens",
-  "cracker_historical_round_summary": "Runde {round}: {added} hinzugefügt. {tried} von {total} nicht entschlüsselten Gruppennachrichten in diesem Zeitraum probiert ({hashes} Kanal-Hashes).",
+  "cracker_historical_round_summary": "Runde {round}: {added} hinzugefügt, {tried} bisher probiert. Noch {total} nicht entschlüsselte Gruppennachrichten in diesem Zeitraum ({hashes} Kanal-Hashes).",
   "cracker_historical_done": "Verlaufssuche fertig: jede gespeicherte Gruppennachricht in diesem Zeitraum wurde probiert.",
   "cracker_historical_range": "Zurückblicken",
   "cracker_historical_range_24h": "Letzte 24 Stunden",

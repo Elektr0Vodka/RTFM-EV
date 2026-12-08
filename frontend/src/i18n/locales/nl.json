@@ -4656,7 +4656,7 @@
   "cracker_historical_start": "Historische scan starten",
   "cracker_historical_stop": "Historische scan stoppen",
   "cracker_historical_round_limit": "Per ronde maximaal",
-  "cracker_historical_round_summary": "Ronde {round}: {added} toegevoegd. {tried} van {total} niet-ontsleutelde groepsberichten in deze periode geprobeerd ({hashes} kanaalhashes).",
+  "cracker_historical_round_summary": "Ronde {round}: {added} toegevoegd, {tried} tot nu toe geprobeerd. Nog {total} niet-ontsleutelde groepsberichten in deze periode ({hashes} kanaalhashes).",
   "cracker_historical_done": "Historische scan klaar: elk opgeslagen groepsbericht in deze periode is geprobeerd.",
   "cracker_historical_range": "Terugkijken",
   "cracker_historical_range_24h": "Laatste 24 uur",
