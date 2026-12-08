@@ -42,12 +42,15 @@ beforeEach(() => {
 });
 
 describe('card registry', () => {
-  it('has the two core cards and empty phase 2-4 families', () => {
-    expect(ALL_CARDS.map((c) => c.type).sort()).toEqual(['core.note', 'core.own_battery']);
+  it('has the two core cards and empty phase 2 and 4 families', () => {
+    expect(
+      ALL_CARDS.filter((c) => c.family === 'core')
+        .map((c) => c.type)
+        .sort()
+    ).toEqual(['core.note', 'core.own_battery']);
     const fams = cardsByFamily();
     expect(fams.core).toHaveLength(2);
     expect(fams.mynode).toEqual([]);
-    expect(fams.app).toEqual([]);
     expect(fams.entity).toEqual([]);
     expect(getCardDefinition('x.unknown')).toBeUndefined();
   });

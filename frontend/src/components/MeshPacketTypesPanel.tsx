@@ -51,7 +51,7 @@ interface Props {
   onLoadingChange?: (loading: boolean) => void;
 }
 
-type ChartStyle = 'lines' | 'stacked';
+export type ChartStyle = 'lines' | 'stacked';
 
 const DIMENSION_LABEL_KEYS: Record<TrafficDimension, string> = {
   type: 'mesh_ptypes_split_type',
@@ -90,13 +90,13 @@ const HASH_COLORS: Record<string, string> = {
 };
 
 /** Shown name of a dimension value; payload types keep their protocol names. */
-function valueLabel(dimension: TrafficDimension, value: string, t: TFn): string {
+export function valueLabel(dimension: TrafficDimension, value: string, t: TFn): string {
   if (dimension === 'route') return ROUTE_LABEL_KEYS[value] ? t(ROUTE_LABEL_KEYS[value]) : value;
   if (dimension === 'hash') return HASH_LABEL_KEYS[value] ? t(HASH_LABEL_KEYS[value]) : value;
   return value === 'UNKNOWN' ? t('mesh_ptypes_unknown') : value;
 }
 
-function valueColor(dimension: TrafficDimension, value: string): string {
+export function valueColor(dimension: TrafficDimension, value: string): string {
   if (dimension === 'route') return ROUTE_COLORS[value] ?? UNKNOWN_COLOR;
   if (dimension === 'hash') return HASH_COLORS[value] ?? UNKNOWN_COLOR;
   return value === 'UNKNOWN' ? UNKNOWN_COLOR : typeColor(value);
@@ -120,7 +120,7 @@ function trafficUrl(selectedWindow: TimeWindow): string {
 /** Chart padding in pixels; the left gutter holds the y labels. */
 const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 36 };
 
-interface Series {
+export interface Series {
   value: string;
   label: string;
   color: string;
@@ -128,7 +128,7 @@ interface Series {
 
 // ─── Chart ────────────────────────────────────────────────────────────────────
 
-function TrafficChart({
+export function TrafficChart({
   buckets,
   series,
   style,

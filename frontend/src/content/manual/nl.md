@@ -223,11 +223,23 @@ Hulpmiddelen > **Dashboards** bevat pagina's die je zelf uit kaarten opbouwt. El
 - **Nieuw dashboard** vraagt om een naam en opent het lege dashboard. **Volgorde wijzigen** zet de volgorde van de lijst en van de regels in de zijbalk.
 - Druk op een dashboard op **Bewerken**. **Kaart toevoegen** opent de catalogus, per soort gegroepeerd; een nieuwe kaart komt onderaan. Sleep een kaart aan de titelbalk en wijzig de grootte vanuit de hoek rechtsonder. **Klaar** slaat op, **Annuleren** gooit de wijzigingen weg.
 - Elke kaart heeft in de bewerkmodus ook knoppen, zodat je met toetsenbord of touchscreen hetzelfde kunt: **omhoog**, **omlaag**, **naar links**, **naar rechts**, **breder**, **smaller**, **hoger**, **lager**, instellingen (als de kaart die heeft) en **verwijderen**.
-- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). Meer kaarten volgen in latere versies.
+- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). De app-kaarten staan hieronder.
 - Het tijdsbereik bovenaan hoort bij het dashboard en wordt ermee opgeslagen, voor kaarten die gegevens over tijd tonen.
 - Het menu **...** heeft **Hernoemen**, **Dupliceren**, **Bestand exporteren** (een `.json`-bestand), **Code kopiëren** (een `RTFMDASH1:`-tekstcode om elders te plakken) en **Verwijderen**.
 - **Importeren** op de pagina Dashboards neemt zo'n bestand of code en voegt die toe als nieuw dashboard. Je ziet eerst de naam en het aantal kaarten. Een bestand van een nieuwere RTFM-EV-versie wordt met een melding geweigerd; kaarten die deze versie niet kent blijven bewaard, worden getoond als "niet ondersteund door deze versie" en ongewijzigd weer geëxporteerd. Kanaalsleutels zitten nooit in een export.
 - Op een telefoon staan de kaarten onder elkaar in één kolom, van boven naar beneden en van links naar rechts zoals op de desktop. In de bewerkmodus kun je daar de volgorde en de hoogte van kaarten wijzigen; de volledige indeling bewerk je op een breder scherm.
+
+#### App-kaarten
+
+Deze kaarten tonen weergaven uit andere delen van de app. Elke kaart heeft instellingen (het tandwiel in de bewerkmodus).
+
+- **Pakkettypes**, **Verzoekvolume** en **Spam & bots-verloop**: de grafieken uit Mesh Health. Ze volgen het tijdsbereik van het dashboard, of een eigen bereik uit de kaartinstellingen. Pakkettypes kan verdelen op type, route of hashgrootte, als lijnen of gestapeld; het spamverloop toont aantallen of aandelen.
+- **SNMP-waarden**: de nieuwste opgeslagen SNMP-uitlezing van één node die je kiest, als lijst of in de brede dashboardindeling van de SNMP-pagina. De kaart leest alleen opgeslagen uitlezingen; nu uitlezen doe je op de SNMP-pagina.
+- **Kaart**: een kleine kaart rond je eigen radio of een node die je kiest, met een zoomniveau naar keuze.
+- **Kanaalfeed**: de berichten van één kanaal, zoals in een Mesh Deck-kolom, steeds bijgewerkt. Kies welke soorten berichten verborgen worden (spam, dubbele en zo verder). Een export bewaart alleen de naam van het kanaal: na een import wordt een hashtagkanaal op naam teruggevonden als het op die installatie bestaat, en moet een privékanaal opnieuw gekozen worden in de kaartinstellingen.
+- **Node watch**: de nodes die je volgt en hun open meldingen, nodes met meldingen eerst. Een instelling toont alleen nodes met meldingen.
+
+Een kaart over één node onthoudt de sleutel en de naam van die node. Noemt een geïmporteerde kaart een node die deze installatie niet kent, dan staat er "Node niet bekend op deze installatie" met de naam die de node had; kies een node in de kaartinstellingen.
 
 Dashboards lezen alleen gegevens: niets erop wordt via de radio verzonden.
 
