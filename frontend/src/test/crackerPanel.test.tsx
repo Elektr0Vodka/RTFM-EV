@@ -49,9 +49,12 @@ describe('CrackerPanel', () => {
       expect(mockedApi.getUndecryptedPacketCount).toHaveBeenCalled();
     });
 
-    const maxLengthInput = screen.getByLabelText('Max Length:') as HTMLInputElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Search methods' }));
+    const maxLengthInput = screen.getByLabelText('Max length (Live)') as HTMLInputElement;
     fireEvent.change(maxLengthInput, { target: { value: '' } });
 
     expect(maxLengthInput.value).toBe('');
+    fireEvent.blur(maxLengthInput);
+    expect(maxLengthInput.value).toBe('6');
   });
 });

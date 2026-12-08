@@ -113,6 +113,35 @@ class WordlistRepository:
         return added
 
     @staticmethod
+    async def remove_words(wordlist_id: int, words: list[str]) -> list[str] | None:
+        """Take words out of a stored wordlist. Returns the words that were in it,
+        or None when the wordlist does not exist."""
+        meta = await WordlistRepository.get(wordlist_id)
+        if meta is None:
+            return None
+        path = wordlists_dir() / meta["filename"]
+        existing = (
+            [line for line in path.read_text(encoding="utf-8").splitlines() if line]
+            if path.exists()
+            else []
+        )
+        drop = set(words)
+        kept = [word for word in existing if word not in drop]
+        removed = [word for word in existing if word in drop]
+        if not removed:
+            return []
+        content = ("\n".join(kept) + "\n") if kept else ""
+        tmp = path.with_suffix(".tmp")
+        tmp.write_bytes(content.encode("utf-8"))
+        tmp.replace(path)
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE wordlists SET entry_count = ?, size_bytes = ? WHERE id = ?",
+                (len(kept), len(content.encode("utf-8")), wordlist_id),
+            )
+        return removed
+
+    @staticmethod
     async def delete(wordlist_id: int) -> bool:
         meta = await WordlistRepository.get(wordlist_id)
         if meta is None:

@@ -2,10 +2,11 @@ import logging
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from app.chat_words import fold_diacritics
 from app.repository import WordlistRepository
-from app.wordlist_normalize import normalize_wordlist_text
+from app.wordlist_normalize import normalize_word, normalize_wordlist_text
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/wordlists", tags=["wordlists"])
@@ -25,6 +26,27 @@ class WordlistListResponse(BaseModel):
 
 class WordlistWordsResponse(BaseModel):
     words: list[str]
+
+
+class WordlistWordsChange(BaseModel):
+    words: list[str] = Field(max_length=100000)
+
+
+class WordlistWordsChangeResponse(BaseModel):
+    changed: int = Field(description="Words added or removed")
+    entry_count: int
+
+
+def _clean_words(words: list[str]) -> list[str]:
+    """Normalize to the hashtag-room charset (accents converted), deduplicated, in order."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for raw in words:
+        word = normalize_word(fold_diacritics(raw))
+        if word and word not in seen:
+            seen.add(word)
+            out.append(word)
+    return out
 
 
 @router.get("", response_model=WordlistListResponse)
@@ -74,6 +96,34 @@ async def get_wordlist_words(wordlist_id: int) -> WordlistWordsResponse:
     if words is None:
         raise HTTPException(status_code=404, detail="Wordlist not found.")
     return WordlistWordsResponse(words=words)
+
+
+@router.post("/{wordlist_id}/words", response_model=WordlistWordsChangeResponse)
+async def add_wordlist_words(
+    wordlist_id: int, change: WordlistWordsChange
+) -> WordlistWordsChangeResponse:
+    """Add words to a stored wordlist (normalized; words it already holds are skipped)."""
+    added = await WordlistRepository.append_words(wordlist_id, _clean_words(change.words))
+    if added is None:
+        raise HTTPException(status_code=404, detail="Wordlist not found.")
+    meta = await WordlistRepository.get(wordlist_id)
+    return WordlistWordsChangeResponse(
+        changed=len(added), entry_count=int(meta["entry_count"]) if meta else 0
+    )
+
+
+@router.post("/{wordlist_id}/words/remove", response_model=WordlistWordsChangeResponse)
+async def remove_wordlist_words(
+    wordlist_id: int, change: WordlistWordsChange
+) -> WordlistWordsChangeResponse:
+    """Take words out of a stored wordlist."""
+    removed = await WordlistRepository.remove_words(wordlist_id, _clean_words(change.words))
+    if removed is None:
+        raise HTTPException(status_code=404, detail="Wordlist not found.")
+    meta = await WordlistRepository.get(wordlist_id)
+    return WordlistWordsChangeResponse(
+        changed=len(removed), entry_count=int(meta["entry_count"]) if meta else 0
+    )
 
 
 @router.delete("/{wordlist_id}", status_code=204)

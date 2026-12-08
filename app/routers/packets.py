@@ -48,6 +48,14 @@ from app.repository.request_traffic import aggregate_request_traffic
 from app.services.advert_links import LocatedNode, haversine_km, resolve_advert_edges
 from app.services.analyzer_packet_lookup import fetch_packet_observations
 from app.services.analyzer_path_check import AnalyzerCheckError, analyzer_base_url
+from app.services.historical_group_scan import (
+    DEFAULT_PER_HASH,
+    DEFAULT_ROUND_LIMIT,
+    MAX_EXCLUDE_IDS,
+    MAX_PER_HASH,
+    MAX_SAMPLE_LIMIT,
+    sample_undecrypted_group_text,
+)
 from app.services.host_repeater_engine import lora_airtime_ms
 from app.services.host_repeater_link import radio_snapshot
 from app.services.messages import backfill_message_regions, create_group_data_message
@@ -214,6 +222,90 @@ async def get_undecrypted_count() -> dict:
     """Get the count of undecrypted packets."""
     count = await RawPacketRepository.get_undecrypted_count()
     return {"count": count}
+
+
+class HistoricalGroupSample(BaseModel):
+    id: int
+    timestamp: int
+    data: str = Field(description="Raw packet bytes as hex")
+    channel_hash: str = Field(description="The packet's 1-byte channel hash as hex")
+
+
+class HistoricalGroupHash(BaseModel):
+    channel_hash: str
+    packets: int
+    newest: int
+    oldest: int
+    sampled: int
+
+
+class HistoricalGroupSamplesResponse(BaseModel):
+    samples: list[HistoricalGroupSample]
+    total_packets: int = Field(description="Undecrypted group messages in the range")
+    remaining: int = Field(description="Of those, not handed out by an earlier round")
+    groups: list[HistoricalGroupHash]
+
+
+class HistoricalGroupSamplesRequest(BaseModel):
+    hours: int | None = Field(default=None, ge=1, le=24 * 3650, description="None: everything")
+    per_hash: int = Field(default=DEFAULT_PER_HASH, ge=1, le=MAX_PER_HASH)
+    limit: int = Field(default=DEFAULT_ROUND_LIMIT, ge=1, le=MAX_SAMPLE_LIMIT)
+    exclude_ids: list[int] = Field(
+        default_factory=list,
+        max_length=MAX_EXCLUDE_IDS,
+        description="Packets earlier rounds of this scan already handed out",
+    )
+
+
+class StillUndecryptedRequest(BaseModel):
+    ids: list[int] = Field(max_length=5000)
+
+
+@router.post("/undecrypted/group-samples", response_model=HistoricalGroupSamplesResponse)
+async def get_undecrypted_group_samples(
+    request: HistoricalGroupSamplesRequest,
+) -> HistoricalGroupSamplesResponse:
+    """One round of the Channel Finder's historical scan over stored group messages.
+
+    Undecrypted GROUP_TEXT only, at most ``per_hash`` of the newest per 1-byte
+    channel hash, busiest hashes first, at most ``limit`` in all, leaving out
+    ``exclude_ids`` (handed out by earlier rounds). Read only.
+    """
+    result = await sample_undecrypted_group_text(
+        hours=request.hours,
+        per_hash=request.per_hash,
+        limit=request.limit,
+        exclude_ids=set(request.exclude_ids),
+    )
+    picked: dict[str, int] = {}
+    for sample in result.samples:
+        picked[sample.channel_hash] = picked.get(sample.channel_hash, 0) + 1
+    return HistoricalGroupSamplesResponse(
+        samples=[
+            HistoricalGroupSample(
+                id=s.id, timestamp=s.timestamp, data=s.data, channel_hash=s.channel_hash
+            )
+            for s in result.samples
+        ],
+        total_packets=result.total_packets,
+        remaining=result.remaining,
+        groups=[
+            HistoricalGroupHash(
+                channel_hash=g.channel_hash,
+                packets=g.packets,
+                newest=g.newest,
+                oldest=g.oldest,
+                sampled=picked.get(g.channel_hash, 0),
+            )
+            for g in result.groups
+        ],
+    )
+
+
+@router.post("/undecrypted/check")
+async def check_still_undecrypted(request: StillUndecryptedRequest) -> dict[str, list[int]]:
+    """Which of these stored packets still have no message (read only)."""
+    return {"undecrypted": await RawPacketRepository.still_undecrypted(request.ids)}
 
 
 @router.post("/region-backfill")

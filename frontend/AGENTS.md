@@ -63,6 +63,8 @@ frontend/src/
 │   ├── popoutListPrefs.ts  # Sort order per section, folded sections, list toggles, sender sort (localStorage)
 │   ├── popoutSkin.ts       # Skin (mirc / mirc-dark / theme) + layout persistence, applied without saving the theme
 │   ├── mainPresence.ts     # BroadcastChannel "is a main tab open?" (popup stays silent if so)
+│   ├── FinderPopoutShell.tsx # Channel Finder window (`?popout=finder`, not a chat PopoutMode): header + CrackerPanel `inPopout`; App renders it instead of the shells, no sound/notifications there, main.tsx skips main presence
+│   ├── finderPresence.ts   # BroadcastChannel hand-over: the finder window announces itself (and whether it searches); the main tab's finder then shows a notice and will not start; while one is believed open the main tab re-probes every 10 s (a closed tab does not always say goodbye)
 │   └── popout.css          # mirc / mirc-dark tokens and bevels (imported in main.tsx)
 ├── stores/
 │   └── rawPacketStore.ts   # Overheard packet stream + session stats, outside React
@@ -206,6 +208,7 @@ frontend/src/
 │   ├── PathRouteMap.tsx
 │   ├── TraceRouteMap.tsx        # Draws a TracePane result on a map (hops at known/manual locations, dashed gap over skipped hops, SNR tooltip); shares marker/colour helpers with PathRouteMap via map/routeMapVisuals.ts
 │   ├── CrackerPanel.tsx       # Browser channel finder; wordlist = the selected lists (bundled ENGLISH_WORDLIST, `public/wordlists/nl.txt`, `public/wordlists/known-channels.txt` from MCCL, custom uploads; any combination, `lib/wordlistSelection.ts`) + remote sync + registry names ("Sync from channels" button, meshcore-wordlist-registry-cache) + "Mentioned #channels" (`GET /api/chat-words/mentions/words`, selection flag `mentionedChannels`, default on)
+│   ├── finder/                # Channel Finder parts: FinderMethodsPanel (wordlist / word pairs / name guess + length per live and stored packets, age window; `lib/finderMethods.ts`), FinderListsPanel (per-list on/off, counts, order, view, download, upload; order and the synced/registry switches in `lib/wordlistLayout.ts`), WordlistWordsDialog (search, download, add/remove words of a stored list via `POST /api/wordlists/{id}/words[/remove]`). CrackerPanel also has the historical scan (rounds of stored undecrypted group packets from `POST /api/packets/undecrypted/group-samples` with the ids tried so far; the next round starts when no stored item is pending while the finder runs; stored items are checked with `POST /api/packets/undecrypted/check` before cracking, live packets go first) and a stale-rebuild guard (generation counter)
 │   ├── ChatWordsDialog.tsx    # Learn from chat (opened from CrackerPanel): live learner settings, review of held words, one-off scan of stored chat, #channel mentions; "hide known" filters against the words CrackerPanel loaded
 │   ├── ContactAvatar.tsx
 │   ├── ContactInfoPane.tsx     # Contact detail sheet (mobile; wraps ContactInfoBody)

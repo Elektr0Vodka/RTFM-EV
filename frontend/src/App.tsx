@@ -28,8 +28,10 @@ import { useOtherRadioAlerts } from './gateway/useOtherRadioAlerts';
 import { AppShell } from './components/AppShell';
 import { DistressBanner } from './components/DistressBanner';
 import { ChatPopoutShell } from './popout/ChatPopoutShell';
+import { FinderPopoutShell } from './popout/FinderPopoutShell';
 import {
   getPopoutMode,
+  isFinderPopout,
   isChatConversation,
   isPopoutView,
   openChatPopout,
@@ -135,6 +137,8 @@ export function App() {
   // Chat popup (`?popout=`): the same app with a chat-only shell. Fixed for the
   // lifetime of the page, since it comes from the URL the window was opened with.
   const [popoutMode] = useState(getPopoutMode);
+  // Channel Finder window (`?popout=finder`): only the finder, never sound or notifications.
+  const [finderPopout] = useState(() => isFinderPopout());
   // A popup stays silent (sound, notifications) while a main tab is open: both
   // receive the same messages. Without a tracker (the main app) this is true.
   const mainPresenceRef = useRef<MainPresenceTracker | null>(null);
@@ -147,7 +151,10 @@ export function App() {
       tracker.close();
     };
   }, [popoutMode]);
-  const shouldNotifyHere = useCallback(() => !mainPresenceRef.current?.isMainOpen(), []);
+  const shouldNotifyHere = useCallback(
+    () => !finderPopout && !mainPresenceRef.current?.isMainOpen(),
+    [finderPopout]
+  );
 
   const messageInputRef = useRef<MessageInputHandle>(null);
   const [channelUnreadMarker, setChannelUnreadMarker] = useState<ChannelUnreadMarker | null>(null);
@@ -289,7 +296,7 @@ export function App() {
   });
   // Multi-radio mode: unread badges and the sound for the other radios. The
   // chat popup leaves it to the main tab.
-  useOtherRadioAlerts(playAlertSound, popoutMode === null);
+  useOtherRadioAlerts(playAlertSound, popoutMode === null && !finderPopout);
 
   // Seed known_regions from a repeater's reported region codes. Merges into the
   // existing list (deduped, wildcard dropped) and persists so the region pill and
@@ -1376,7 +1383,9 @@ export function App() {
             showLocationPreview={showLocationPreview}
             setShowLocationPreview={setShowLocationPreview}
           >
-            {popoutMode !== null ? (
+            {finderPopout ? (
+              <FinderPopoutShell crackerProps={crackerProps} />
+            ) : popoutMode !== null ? (
               <ChatPopoutShell
                 mode={popoutMode}
                 showNewMessage={showNewMessage}

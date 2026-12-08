@@ -1931,6 +1931,21 @@ export interface WordlistMeta {
   created_at: number;
 }
 
+/** Channel finder historical scan: stored undecrypted group messages, sampled per channel hash. */
+export interface HistoricalGroupSamples {
+  samples: { id: number; timestamp: number; data: string; channel_hash: string }[];
+  total_packets: number;
+  /** Of those, not handed out by an earlier round. */
+  remaining: number;
+  groups: {
+    channel_hash: string;
+    packets: number;
+    newest: number;
+    oldest: number;
+    sampled: number;
+  }[];
+}
+
 /** Learn from chat: the live learner's settings and status. */
 export interface ChatWordsConfig {
   enabled: boolean;
