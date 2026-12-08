@@ -1935,6 +1935,8 @@ export interface WordlistMeta {
 export interface HistoricalGroupSamples {
   samples: { id: number; timestamp: number; data: string; channel_hash: string }[];
   total_packets: number;
+  /** Of those, not handed out by an earlier round. */
+  remaining: number;
   groups: {
     channel_hash: string;
     packets: number;

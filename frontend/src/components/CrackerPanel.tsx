@@ -130,15 +130,23 @@ export function CrackerPanel({
   const [showWordlists, setShowWordlists] = useState(false);
   const [showChatWords, setShowChatWords] = useState(false);
   const [showHistorical, setShowHistorical] = useState(false);
-  const [historicalRange, setHistoricalRange] = useState('720');
-  const [historicalLimit, setHistoricalLimit] = useState(500);
-  const [historicalPerHash, setHistoricalPerHash] = useState(3);
+  const [historicalRange, setHistoricalRange] = useState('all');
+  const [historicalLimit, setHistoricalLimit] = useState(2048);
+  const [historicalPerHash, setHistoricalPerHash] = useState(8);
   const [historicalLoading, setHistoricalLoading] = useState(false);
+  // A scan runs in rounds: each asks for the next newest untried packets per
+  // channel hash, until every stored one in the range was tried or it is stopped.
+  const [historicalActive, setHistoricalActive] = useState(false);
   const [historicalSummary, setHistoricalSummary] = useState<{
+    round: number;
     total: number;
+    tried: number;
     hashes: number;
     added: number;
   } | null>(null);
+  // Every stored packet this scan handed out, also ones skipped as duplicates.
+  const historicalTriedRef = useRef<Set<number>>(new Set());
+  const historicalRoundRef = useRef(0);
   // Ids of stored packets the historical scan put in the queue.
   const [historicalIds, setHistoricalIds] = useState<Set<number>>(() => new Set());
   const historicalIdsRef = useRef<Set<number>>(new Set());
@@ -879,60 +887,83 @@ export function CrackerPanel({
     [loadSource, t]
   );
 
-  // Historical scan: put stored undecrypted group messages in the queue (read only).
-  const handleHistoricalScan = useCallback(async () => {
+  // Historical scan: one round puts the next newest untried stored group messages
+  // (per channel hash) in the queue. Read only. Returns false when nothing is left.
+  const fetchHistoricalRound = useCallback(async (): Promise<boolean> => {
     const range =
-      HISTORICAL_RANGES.find((r) => r.value === historicalRange) ?? HISTORICAL_RANGES[2];
+      HISTORICAL_RANGES.find((r) => r.value === historicalRange) ?? HISTORICAL_RANGES[3];
     setHistoricalLoading(true);
     try {
-      const result = await api.getUndecryptedGroupSamples({
-        hours: range.hours,
-        perHash: historicalPerHash,
-        limit: historicalLimit,
-      });
-      const addedIds: number[] = [];
-      const updated = new Map(queueRef.current);
-      for (const sample of result.samples) {
-        if (updated.has(sample.id)) continue;
-        const payload = extractPacketPayloadHex(sample.data);
-        if (payload && seenPayloadsRef.current.has(payload)) continue;
-        if (payload) seenPayloadsRef.current.add(payload);
-        const packet: RawPacket = {
-          id: sample.id,
-          timestamp: sample.timestamp,
-          data: sample.data,
-          payload_type: 'GROUP_TEXT',
-          snr: null,
-          rssi: null,
-          decrypted: false,
-          decrypted_info: null,
-        };
-        updated.set(sample.id, { packet, attempts: 0, lastAttemptLength: 0, status: 'pending' });
-        addedIds.push(sample.id);
+      // A round whose packets were all already queued (by payload) adds nothing:
+      // ask again straight away rather than waiting for a queue that will not move.
+      for (;;) {
+        const result = await api.getUndecryptedGroupSamples({
+          hours: range.hours,
+          perHash: historicalPerHash,
+          limit: historicalLimit,
+          excludeIds: [...historicalTriedRef.current],
+        });
+        if (result.samples.length === 0) {
+          setHistoricalActive(false);
+          setHistoricalSummary((prev) =>
+            prev
+              ? { ...prev, total: result.total_packets, tried: historicalTriedRef.current.size }
+              : prev
+          );
+          toast.success(t('cracker_historical_done'));
+          return false;
+        }
+        const addedIds: number[] = [];
+        const updated = new Map(queueRef.current);
+        for (const sample of result.samples) {
+          historicalTriedRef.current.add(sample.id);
+          if (updated.has(sample.id)) continue;
+          const payload = extractPacketPayloadHex(sample.data);
+          if (payload && seenPayloadsRef.current.has(payload)) continue;
+          if (payload) seenPayloadsRef.current.add(payload);
+          const packet: RawPacket = {
+            id: sample.id,
+            timestamp: sample.timestamp,
+            data: sample.data,
+            payload_type: 'GROUP_TEXT',
+            snr: null,
+            rssi: null,
+            decrypted: false,
+            decrypted_info: null,
+          };
+          updated.set(sample.id, { packet, attempts: 0, lastAttemptLength: 0, status: 'pending' });
+          addedIds.push(sample.id);
+        }
+        historicalRoundRef.current += 1;
+        setHistoricalSummary({
+          round: historicalRoundRef.current,
+          total: result.total_packets,
+          tried: historicalTriedRef.current.size,
+          hashes: result.groups.length,
+          added: addedIds.length,
+        });
+        if (addedIds.length === 0) continue;
+        queueRef.current = updated;
+        setQueue(updated);
+        const nextIds = new Set(historicalIdsRef.current);
+        for (const id of addedIds) nextIds.add(id);
+        historicalIdsRef.current = nextIds;
+        setHistoricalIds(nextIds);
+        return true;
       }
-      queueRef.current = updated;
-      setQueue(updated);
-      const nextIds = new Set(historicalIdsRef.current);
-      for (const id of addedIds) nextIds.add(id);
-      historicalIdsRef.current = nextIds;
-      setHistoricalIds(nextIds);
-      setHistoricalSummary({
-        total: result.total_packets,
-        hashes: result.groups.length,
-        added: addedIds.length,
-      });
-      toast.success(t('cracker_historical_added_toast', { count: addedIds.length }));
     } catch (err) {
+      setHistoricalActive(false);
       toast.error(t('cracker_historical_failed'), {
         description: err instanceof Error ? err.message : undefined,
       });
+      return false;
     } finally {
       setHistoricalLoading(false);
     }
   }, [historicalRange, historicalPerHash, historicalLimit, t]);
 
   // Take the stored packets that are still waiting out of the queue (live ones stay).
-  const handleHistoricalClear = useCallback(() => {
+  const removeWaitingStored = useCallback(() => {
     setQueue((prev) => {
       const updated = new Map(prev);
       for (const id of historicalIdsRef.current) {
@@ -944,8 +975,35 @@ export function CrackerPanel({
     });
     historicalIdsRef.current = new Set();
     setHistoricalIds(new Set());
-    setHistoricalSummary(null);
   }, []);
+
+  const handleHistoricalStart = useCallback(() => {
+    removeWaitingStored();
+    historicalTriedRef.current = new Set();
+    historicalRoundRef.current = 0;
+    setHistoricalSummary(null);
+    setHistoricalActive(true);
+    void fetchHistoricalRound();
+  }, [fetchHistoricalRound, removeWaitingStored]);
+
+  const handleHistoricalStop = useCallback(() => {
+    setHistoricalActive(false);
+    removeWaitingStored();
+  }, [removeWaitingStored]);
+
+  // Next round once the finder has worked through this one.
+  useEffect(() => {
+    if (!historicalActive || historicalLoading || !isRunning) return;
+    if (historicalIds.size === 0 || historicalPending > 0) return;
+    void fetchHistoricalRound();
+  }, [
+    historicalActive,
+    historicalLoading,
+    isRunning,
+    historicalIds.size,
+    historicalPending,
+    fetchHistoricalRound,
+  ]);
 
   // Learn from chat put words in a stored list: switch it on and reload.
   const handleChatWordsAdded = useCallback(
@@ -1150,7 +1208,7 @@ export function CrackerPanel({
               />
             </label>
             <label className="flex items-center gap-2 text-muted-foreground">
-              {t('cracker_historical_limit')}
+              {t('cracker_historical_round_limit')}
               <input
                 type="number"
                 min={1}
@@ -1162,30 +1220,38 @@ export function CrackerPanel({
                 className="w-20 px-2 py-1 bg-muted border border-border rounded"
               />
             </label>
-            <button
-              type="button"
-              disabled={historicalLoading}
-              onClick={() => void handleHistoricalScan()}
-              className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent disabled:opacity-50"
-            >
-              {historicalLoading ? t('cracker_historical_loading') : t('cracker_historical_add')}
-            </button>
-            {historicalIds.size > 0 && (
+            {historicalActive ? (
               <button
                 type="button"
-                onClick={handleHistoricalClear}
+                onClick={handleHistoricalStop}
                 className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent"
               >
-                {t('cracker_historical_clear')}
+                {t('cracker_historical_stop')}
               </button>
+            ) : (
+              <button
+                type="button"
+                disabled={historicalLoading}
+                onClick={handleHistoricalStart}
+                className="px-3 py-1 rounded border border-border bg-muted hover:bg-accent disabled:opacity-50"
+              >
+                {t('cracker_historical_start')}
+              </button>
+            )}
+            {historicalLoading && (
+              <span className="text-xs text-muted-foreground">
+                {t('cracker_historical_loading')}
+              </span>
             )}
           </div>
           {historicalSummary && (
             <p className="text-xs text-muted-foreground">
-              {t('cracker_historical_summary', {
+              {t('cracker_historical_round_summary', {
+                round: historicalSummary.round,
+                added: historicalSummary.added,
+                tried: historicalSummary.tried,
                 total: historicalSummary.total,
                 hashes: historicalSummary.hashes,
-                added: historicalSummary.added,
               })}
             </p>
           )}

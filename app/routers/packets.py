@@ -49,6 +49,9 @@ from app.services.advert_links import LocatedNode, haversine_km, resolve_advert_
 from app.services.analyzer_packet_lookup import fetch_packet_observations
 from app.services.analyzer_path_check import AnalyzerCheckError, analyzer_base_url
 from app.services.historical_group_scan import (
+    DEFAULT_PER_HASH,
+    DEFAULT_ROUND_LIMIT,
+    MAX_EXCLUDE_IDS,
     MAX_PER_HASH,
     MAX_SAMPLE_LIMIT,
     sample_undecrypted_group_text,
@@ -239,25 +242,41 @@ class HistoricalGroupHash(BaseModel):
 class HistoricalGroupSamplesResponse(BaseModel):
     samples: list[HistoricalGroupSample]
     total_packets: int = Field(description="Undecrypted group messages in the range")
+    remaining: int = Field(description="Of those, not handed out by an earlier round")
     groups: list[HistoricalGroupHash]
+
+
+class HistoricalGroupSamplesRequest(BaseModel):
+    hours: int | None = Field(default=None, ge=1, le=24 * 3650, description="None: everything")
+    per_hash: int = Field(default=DEFAULT_PER_HASH, ge=1, le=MAX_PER_HASH)
+    limit: int = Field(default=DEFAULT_ROUND_LIMIT, ge=1, le=MAX_SAMPLE_LIMIT)
+    exclude_ids: list[int] = Field(
+        default_factory=list,
+        max_length=MAX_EXCLUDE_IDS,
+        description="Packets earlier rounds of this scan already handed out",
+    )
 
 
 class StillUndecryptedRequest(BaseModel):
     ids: list[int] = Field(max_length=5000)
 
 
-@router.get("/undecrypted/group-samples", response_model=HistoricalGroupSamplesResponse)
+@router.post("/undecrypted/group-samples", response_model=HistoricalGroupSamplesResponse)
 async def get_undecrypted_group_samples(
-    hours: int | None = Query(default=None, ge=1, le=24 * 3650),
-    per_hash: int = Query(default=3, ge=1, le=MAX_PER_HASH),
-    limit: int = Query(default=500, ge=1, le=MAX_SAMPLE_LIMIT),
+    request: HistoricalGroupSamplesRequest,
 ) -> HistoricalGroupSamplesResponse:
-    """Stored undecrypted group messages for the channel finder's historical scan.
+    """One round of the Channel Finder's historical scan over stored group messages.
 
-    At most ``per_hash`` of the newest per 1-byte channel hash, busiest hashes
-    first, at most ``limit`` in all. Read only; ``hours`` unset reads everything.
+    Undecrypted GROUP_TEXT only, at most ``per_hash`` of the newest per 1-byte
+    channel hash, busiest hashes first, at most ``limit`` in all, leaving out
+    ``exclude_ids`` (handed out by earlier rounds). Read only.
     """
-    result = await sample_undecrypted_group_text(hours=hours, per_hash=per_hash, limit=limit)
+    result = await sample_undecrypted_group_text(
+        hours=request.hours,
+        per_hash=request.per_hash,
+        limit=request.limit,
+        exclude_ids=set(request.exclude_ids),
+    )
     picked: dict[str, int] = {}
     for sample in result.samples:
         picked[sample.channel_hash] = picked.get(sample.channel_hash, 0) + 1
@@ -269,6 +288,7 @@ async def get_undecrypted_group_samples(
             for s in result.samples
         ],
         total_packets=result.total_packets,
+        remaining=result.remaining,
         groups=[
             HistoricalGroupHash(
                 channel_hash=g.channel_hash,

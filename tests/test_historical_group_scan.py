@@ -100,6 +100,39 @@ class TestSampler:
         assert result.total_packets == 1
 
 
+class TestRounds:
+    @pytest.mark.asyncio
+    async def test_rounds_walk_back_through_the_whole_history(self, test_db):
+        now = int(time.time())
+        ids = [await _store(test_db, _group_packet(0x42, n), now - 100 + n) for n in range(5)]
+        tried: set[int] = set()
+        rounds = []
+        while True:
+            result = await sample_undecrypted_group_text(
+                hours=None, per_hash=2, limit=100, exclude_ids=tried, now=now
+            )
+            if not result.samples:
+                break
+            rounds.append([s.id for s in result.samples])
+            tried.update(s.id for s in result.samples)
+        # Newest first, two per round, until every stored packet was handed out once.
+        assert rounds == [[ids[4], ids[3]], [ids[2], ids[1]], [ids[0]]]
+
+    @pytest.mark.asyncio
+    async def test_default_is_eight_per_hash(self, test_db):
+        now = int(time.time())
+        for n in range(10):
+            await _store(test_db, _group_packet(0x07, n), now - n)
+        from app.services.historical_group_scan import DEFAULT_PER_HASH
+
+        result = await sample_undecrypted_group_text(
+            hours=None, per_hash=DEFAULT_PER_HASH, limit=2048, now=now
+        )
+        assert DEFAULT_PER_HASH == 8
+        assert len(result.samples) == 8
+        assert result.remaining == 10
+
+
 class TestRoutes:
     @pytest.mark.asyncio
     async def test_group_samples_and_check(self, test_db, client):
@@ -107,16 +140,26 @@ class TestRoutes:
         first = await _store(test_db, _group_packet(0x20, 1), now - 10)
         second = await _store(test_db, _group_packet(0x21, 2), now - 5)
 
-        resp = await client.get("/api/packets/undecrypted/group-samples", params={"per_hash": 1})
+        resp = await client.post("/api/packets/undecrypted/group-samples", json={"per_hash": 1})
         assert resp.status_code == 200
         body = resp.json()
         assert body["total_packets"] == 2
+        assert body["remaining"] == 2
         assert {s["id"] for s in body["samples"]} == {first, second}
         assert {g["channel_hash"]: g["sampled"] for g in body["groups"]} == {"20": 1, "21": 1}
 
         assert (
-            await client.get("/api/packets/undecrypted/group-samples", params={"limit": 0})
+            await client.post("/api/packets/undecrypted/group-samples", json={"limit": 0})
         ).status_code == 422
+
+        # A second round leaves out what the first handed out.
+        resp = await client.post(
+            "/api/packets/undecrypted/group-samples", json={"exclude_ids": [first]}
+        )
+        body = resp.json()
+        assert [s["id"] for s in body["samples"]] == [second]
+        assert body["total_packets"] == 2
+        assert body["remaining"] == 1
 
         await test_db.conn.execute(
             "UPDATE raw_packets SET message_id = ? WHERE id = ?", (await _message(test_db), first)

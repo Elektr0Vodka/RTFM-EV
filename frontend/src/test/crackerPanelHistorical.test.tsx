@@ -71,16 +71,24 @@ describe('CrackerPanel historical scan', () => {
     mockedApi.getUndecryptedPacketCount.mockResolvedValue({ count: 2 });
     mockedApi.listWordlists.mockResolvedValue({ wordlists: [] });
     mockedApi.getChannelMentionWords.mockResolvedValue({ words: [] });
-    mockedApi.getUndecryptedGroupSamples.mockResolvedValue({
+    mockedApi.getUndecryptedGroupSamples.mockResolvedValueOnce({
       samples: [
         { id: 11, timestamp: 100, data: STORED_A, channel_hash: 'aa' },
         { id: 12, timestamp: 90, data: STORED_B, channel_hash: 'bb' },
       ],
       total_packets: 40,
+      remaining: 40,
       groups: [
         { channel_hash: 'aa', packets: 30, newest: 100, oldest: 1, sampled: 1 },
         { channel_hash: 'bb', packets: 10, newest: 90, oldest: 1, sampled: 1 },
       ],
+    });
+    // The second round finds nothing left: the scan is done.
+    mockedApi.getUndecryptedGroupSamples.mockResolvedValue({
+      samples: [],
+      total_packets: 40,
+      remaining: 0,
+      groups: [],
     });
     // Packet 11 was decrypted meanwhile (a found key decrypted it); 12 was not.
     mockedApi.checkStillUndecrypted.mockImplementation(async (ids: number[]) => ({
@@ -97,26 +105,28 @@ describe('CrackerPanel historical scan', () => {
     vi.unstubAllGlobals();
   });
 
-  it('queues stored group messages and skips ones decrypted meanwhile', async () => {
+  it('scans stored group messages in rounds and skips ones decrypted meanwhile', async () => {
     render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Historical scan' }));
     fireEvent.change(screen.getByRole('combobox', { name: /Look back/ }), {
       target: { value: '24' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Add to queue' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start historical scan' }));
 
     await waitFor(() =>
       expect(mockedApi.getUndecryptedGroupSamples).toHaveBeenCalledWith({
         hours: 24,
-        perHash: 3,
-        limit: 500,
+        perHash: 8,
+        limit: 2048,
+        excludeIds: [],
       })
     );
     expect(
-      await screen.findByText(/40 undecrypted group messages in this range over 2 channel hashes/)
+      await screen.findByText(/Round 1: 2 added\. Tried 2 of 40 undecrypted group messages/)
     ).toBeInTheDocument();
     expect(screen.getByText(/Stored messages: 2 waiting/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Stop historical scan' })).toBeInTheDocument();
 
     const start = await screen.findByRole('button', { name: 'Find Channels' });
     await waitFor(() => expect(start).not.toBeDisabled());
@@ -125,15 +135,30 @@ describe('CrackerPanel historical scan', () => {
     await waitFor(() => expect(crack).toHaveBeenCalledTimes(1));
     expect(crack).toHaveBeenCalledWith(STORED_B, expect.objectContaining({ useDictionary: true }));
     expect(mockedApi.checkStillUndecrypted).toHaveBeenCalledWith([11]);
-    await waitFor(() =>
-      expect(
-        screen.getByText(/Stored messages: 0 waiting, 0 found, 1 not found/)
-      ).toBeInTheDocument()
-    );
 
+    // Round one worked through: round two asks for the rest, leaving out what was tried.
+    await waitFor(() =>
+      expect(mockedApi.getUndecryptedGroupSamples).toHaveBeenLastCalledWith({
+        hours: 24,
+        perHash: 8,
+        limit: 2048,
+        excludeIds: [11, 12],
+      })
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Start historical scan' })
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Stop Search' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Remove stored messages from the queue' }));
+  });
+
+  it('stops a historical scan and takes its waiting packets out', async () => {
+    render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
+    fireEvent.click(screen.getByRole('button', { name: 'Historical scan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start historical scan' }));
+    expect(await screen.findByText(/Stored messages: 2 waiting/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stop historical scan' }));
     expect(screen.queryByText(/Stored messages:/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start historical scan' })).toBeInTheDocument();
   });
 });
 

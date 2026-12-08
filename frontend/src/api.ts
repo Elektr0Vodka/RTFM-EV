@@ -1389,14 +1389,17 @@ export const api = {
     hours: number | null;
     perHash: number;
     limit: number;
-  }) => {
-    const query = new URLSearchParams({
-      per_hash: String(params.perHash),
-      limit: String(params.limit),
-    });
-    if (params.hours !== null) query.set('hours', String(params.hours));
-    return fetchJson<HistoricalGroupSamples>(`/packets/undecrypted/group-samples?${query}`);
-  },
+    excludeIds: number[];
+  }) =>
+    fetchJson<HistoricalGroupSamples>('/packets/undecrypted/group-samples', {
+      method: 'POST',
+      body: JSON.stringify({
+        hours: params.hours,
+        per_hash: params.perHash,
+        limit: params.limit,
+        exclude_ids: params.excludeIds,
+      }),
+    }),
   checkStillUndecrypted: (ids: number[]) =>
     fetchJson<{ undecrypted: number[] }>('/packets/undecrypted/check', {
       method: 'POST',

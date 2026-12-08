@@ -25,6 +25,10 @@ from app.repository.raw_packets import RawPacketRepository
 
 MAX_SAMPLE_LIMIT = 5000
 MAX_PER_HASH = 50
+DEFAULT_PER_HASH = 8
+# One full round: every one of the 256 channel hashes with its default share.
+DEFAULT_ROUND_LIMIT = DEFAULT_PER_HASH * 256
+MAX_EXCLUDE_IDS = 200_000
 
 
 @dataclass
@@ -49,17 +53,26 @@ class SampleResult:
     samples: list[GroupSample]
     total_packets: int
     groups: list[HashGroup]
+    remaining: int = 0
 
 
 async def sample_undecrypted_group_text(
-    *, hours: int | None, per_hash: int, limit: int, now: int | None = None
+    *,
+    hours: int | None,
+    per_hash: int,
+    limit: int,
+    exclude_ids: set[int] | None = None,
+    now: int | None = None,
 ) -> SampleResult:
     """Sample stored undecrypted GROUP_TEXT packets per channel hash.
 
-    ``hours`` None reads everything stored. ``total_packets`` and the groups
-    count every matching packet, also those not sampled; copies of one
-    payload count once.
+    ``hours`` None reads everything stored. ``exclude_ids`` are packets an
+    earlier round of the same scan already handed out: they are not sampled
+    again, so round after round reaches further back. ``total_packets`` and the
+    groups count every matching packet; ``remaining`` those not excluded.
+    Copies of one payload count once.
     """
+    excluded = exclude_ids or set()
     per_hash = max(1, min(per_hash, MAX_PER_HASH))
     limit = max(1, min(limit, MAX_SAMPLE_LIMIT))
     since = (now or int(time.time())) - hours * 3600 if hours else None
@@ -67,6 +80,7 @@ async def sample_undecrypted_group_text(
     groups: dict[str, HashGroup] = {}
     seen_payloads: set[bytes] = set()
     total = 0
+    remaining = 0
     async for (
         packet_id,
         data,
@@ -85,6 +99,9 @@ async def sample_undecrypted_group_text(
         group.packets += 1
         group.newest = max(group.newest, timestamp)
         group.oldest = min(group.oldest, timestamp)
+        if packet_id in excluded:
+            continue
+        remaining += 1
         if len(group.samples) < per_hash:
             group.samples.append(GroupSample(packet_id, timestamp, data.hex(), channel_hash))
 
@@ -98,4 +115,6 @@ async def sample_undecrypted_group_text(
                     break
         if len(samples) >= limit:
             break
-    return SampleResult(samples=samples, total_packets=total, groups=ordered_groups)
+    return SampleResult(
+        samples=samples, total_packets=total, groups=ordered_groups, remaining=remaining
+    )
