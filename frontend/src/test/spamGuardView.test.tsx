@@ -819,7 +819,7 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
     expect(within(card).getAllByText(/trusted as a contact/)).toHaveLength(1);
     expect(within(card).getByText(/Being learnt, 1 of 3/)).toBeInTheDocument();
     fireEvent.change(within(card).getByLabelText('Find a name'), { target: { value: 'ano' } });
-    await waitFor(() => expect(mocks.getSpamGuardKnown).toHaveBeenCalledWith('ano', 50));
+    await waitFor(() => expect(mocks.getSpamGuardKnown).toHaveBeenCalledWith('ano', 50, 0));
     const anouk = within(card).getAllByTestId('spam-known-person')[0];
     fireEvent.click(within(anouk).getByRole('button', { name: 'Add to Trusted names' }));
     await waitFor(() =>
@@ -845,6 +845,40 @@ describe('SpamGuardView blocks, lockdown and hand-made blocks', () => {
         undefined
       )
     );
+  });
+
+  it('pages known people past the 200 the backend serves per request', async () => {
+    // The endpoint answers 422 for limit > 200, as /api/spam-guard/known does.
+    const now = Date.now() / 1000;
+    const everyone = Array.from({ length: 224 }, (_, i) => ({
+      name: `Person ${i}`,
+      genuine: 1,
+      first: now - 900,
+      last: now - i,
+      known: false,
+      contact: false,
+    }));
+    mocks.getSpamGuardKnown.mockImplementation((_q: string, limit: number, offset = 0) =>
+      limit > 200
+        ? Promise.reject(new Error('Input should be less than or equal to 200'))
+        : Promise.resolve({
+            total: everyone.length,
+            people: everyone.slice(offset, offset + limit),
+          })
+    );
+    await renderView();
+    openTab('Exceptions');
+    const card = await screen.findByTestId('spam-known-people');
+    for (const rows of [50, 100, 150, 200]) {
+      await waitFor(() =>
+        expect(within(card).getAllByTestId('spam-known-person')).toHaveLength(rows)
+      );
+      fireEvent.click(within(card).getByRole('button', { name: /Show more/ }));
+    }
+    await waitFor(() => expect(within(card).getAllByTestId('spam-known-person')).toHaveLength(224));
+    expect(within(card).queryByText('Could not load the list.')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
+    expect(mocks.getSpamGuardKnown).toHaveBeenCalledWith('', 50, 200);
   });
 
   it('has no way to block a sender by name', async () => {
@@ -1222,6 +1256,30 @@ describe('SpamGuardView settings', () => {
     fireEvent.click(within(card).getByLabelText('Trust the names of stored contacts'));
     await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
     expect(mocks.saveSpamGuardSettings.mock.calls[0][1]).toMatchObject({ trust_contacts: false });
+  });
+
+  it('pages trusted contacts past the 200 the backend serves per request', async () => {
+    // The endpoint answers 422 for limit > 200, as /api/spam-guard/contacts does.
+    const names = Array.from({ length: 230 }, (_, i) => `Contact ${i}`);
+    mocks.getSpamGuardContacts.mockImplementation((_q: string, limit: number, offset = 0) =>
+      limit > 200
+        ? Promise.reject(new Error('Input should be less than or equal to 200'))
+        : Promise.resolve({ total: names.length, names: names.slice(offset, offset + limit) })
+    );
+    await renderView();
+    openTab('Exceptions');
+    const card = screen.getByTestId('spam-trusted-contacts');
+    for (const rows of [50, 100, 150, 200]) {
+      await waitFor(() =>
+        expect(within(card).getAllByTestId('spam-trusted-contact')).toHaveLength(rows)
+      );
+      fireEvent.click(within(card).getByRole('button', { name: /Show more/ }));
+    }
+    await waitFor(() =>
+      expect(within(card).getAllByTestId('spam-trusted-contact')).toHaveLength(230)
+    );
+    expect(within(card).queryByText('Could not load the list.')).not.toBeInTheDocument();
+    expect(within(card).queryByRole('button', { name: /Show more/ })).not.toBeInTheDocument();
   });
 
   it('previews the forwarding rules', async () => {
