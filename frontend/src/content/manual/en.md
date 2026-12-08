@@ -216,6 +216,21 @@ Tools > **MeshDeck** shows columns side by side, each following one thing you pi
 
 MeshDeck only reads: it has no message box and sends nothing over the radio.
 
+### Dashboards
+
+Tools > **Dashboards** holds pages you build yourself from cards. Each dashboard you make is listed under **Dashboards** in the sidebar. Dashboards are stored on the server, so everyone who opens this install sees the same ones.
+
+- **New dashboard** asks for a name and opens the empty dashboard. **Change order** sets the order of the list and of the sidebar rows.
+- Press **Edit** on a dashboard. **Add card** opens the catalog, grouped by kind; a new card goes at the bottom. Drag a card by its title bar and resize it from its bottom-right corner. **Done** saves, **Cancel** throws the changes away.
+- Every card in edit mode also has buttons, so a keyboard or a touch screen can do the same: **Move up**, **Move down**, **Move left**, **Move right**, **Make wider**, **Make narrower**, **Make taller**, **Make shorter**, settings (when the card has any) and **Remove**.
+- The cards for now: **Note** (your own text; write it in the card settings) and **Battery (own radio)** (the latest battery voltage of the connected radio). More cards follow in later versions.
+- The time range at the top belongs to the dashboard and is saved with it, for cards that show data over time.
+- The **...** menu has **Rename**, **Duplicate**, **Export file** (a `.json` file), **Copy code** (an `RTFMDASH1:` text code to paste elsewhere) and **Delete**.
+- **Import** on the Dashboards page takes such a file or code and adds it as a new dashboard. It shows the name and number of cards first. A file from a newer RTFM-EV version is refused with a message; cards this version does not know are kept, shown as "not supported by this version", and exported again unchanged. Channel keys are never part of an export.
+- On a phone the cards stack in one column, top to bottom and left to right as on the desktop. In edit mode there you can change the order and the height of cards; the full layout is edited on a wider screen.
+
+Dashboards only read data: nothing on them is sent over the radio.
+
 ### Distress alerts
 
 RTFM-EV raises an alarm when a received message is an emergency call. It only listens: it never sends an SOS, acknowledges one on air or passes one on.

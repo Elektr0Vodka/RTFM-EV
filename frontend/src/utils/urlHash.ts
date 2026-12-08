@@ -16,6 +16,7 @@ interface ParsedHashConversation {
     | 'mentions'
     | 'bookmarks'
     | 'meshdeck'
+    | 'dashboard'
     | 'channel-registry'
     | 'node'
     | 'mesh-health'
@@ -146,6 +147,15 @@ export function parseHashConversation(): ParsedHashConversation | null {
 
   if (hash === 'meshdeck') {
     return { type: 'meshdeck', name: 'meshdeck' };
+  }
+
+  // Tools > Dashboards: #dashboards is the list, #dashboard/<id> one dashboard.
+  if (hash === 'dashboards') {
+    return { type: 'dashboard', name: 'dashboards' };
+  }
+  if (hash.startsWith('dashboard/')) {
+    const id = decodeURIComponent(hash.slice('dashboard/'.length));
+    return { type: 'dashboard', name: id || 'dashboards' };
   }
 
   // SNMP page of one node: #snmp/<public key>
@@ -395,6 +405,10 @@ export function getConversationHash(conv: Conversation | null): string {
   if (conv.type === 'mentions') return '#mentions';
   if (conv.type === 'bookmarks') return '#bookmarks';
   if (conv.type === 'meshdeck') return '#meshdeck';
+  if (conv.type === 'dashboard') {
+    // id 'dashboards' is the list; any other id is one dashboard.
+    return conv.id === 'dashboards' ? '#dashboards' : `#dashboard/${encodeURIComponent(conv.id)}`;
+  }
   if (conv.type === 'snmp') {
     // id 'snmp' is the overview; any other id is the public key of one node.
     return conv.id === 'snmp' ? '#snmp' : `#snmp/${encodeURIComponent(conv.id)}`;

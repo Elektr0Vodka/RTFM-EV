@@ -1,0 +1,246 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Dashboard, DashboardCard } from '../types';
+
+const mocks = vi.hoisted(() => ({
+  api: {
+    getDashboard: vi.fn(),
+    saveDashboard: vi.fn(),
+    deleteDashboard: vi.fn(),
+    createDashboard: vi.fn(),
+    getBatteryHistory: vi.fn(),
+  },
+  toastError: vi.fn(),
+}));
+
+vi.mock('../api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api')>();
+  return { ...actual, api: mocks.api };
+});
+
+vi.mock('../components/ui/sonner', () => ({
+  toast: { error: mocks.toastError, success: vi.fn() },
+}));
+
+import { DashboardView } from '../components/dashboards/DashboardView';
+
+const widthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+let gridWidth = 1280;
+
+beforeAll(() => {
+  // jsdom has no layout; give the grid a desktop width.
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => gridWidth,
+  });
+});
+
+afterAll(() => {
+  if (widthDescriptor) Object.defineProperty(HTMLElement.prototype, 'clientWidth', widthDescriptor);
+});
+
+function note(id: string, x: number, y: number, text = id): DashboardCard {
+  return { id, type: 'core.note', x, y, w: 4, h: 3, config: { text } };
+}
+
+function dashboard(cards: DashboardCard[]): Dashboard {
+  return {
+    id: 'd1',
+    name: 'Shack',
+    position: 1,
+    builtin: null,
+    updated_at: 100,
+    doc: {
+      format: 'rtfm-ev-dashboard',
+      version: 1,
+      time_range: { window: '1h', start: null, end: null },
+      cards,
+    },
+  };
+}
+
+function savedCards(): DashboardCard[] {
+  const calls = mocks.api.saveDashboard.mock.calls;
+  const [, , doc] = calls[calls.length - 1];
+  return doc.cards;
+}
+
+async function renderView(cards: DashboardCard[], onDeleted = vi.fn()) {
+  const d = dashboard(cards);
+  mocks.api.getDashboard.mockResolvedValue(d);
+  mocks.api.saveDashboard.mockImplementation(async (_id, name, doc) => ({ ...d, name, doc }));
+  render(<DashboardView dashboardId="d1" onDeleted={onDeleted} />);
+  await screen.findByRole('heading', { name: 'Shack' });
+  return { onDeleted };
+}
+
+beforeEach(() => {
+  gridWidth = 1280;
+  for (const fn of Object.values(mocks.api)) fn.mockReset();
+  mocks.toastError.mockReset();
+});
+
+describe('DashboardView', () => {
+  it('renders the cards of the loaded doc in view mode with no edit controls', async () => {
+    await renderView([note('a', 0, 0, 'hello there')]);
+    expect(screen.getByText('hello there')).toBeInTheDocument();
+    expect(screen.getByText('Note')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Move Note right/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+    expect(mocks.api.getDashboard).toHaveBeenCalledWith('d1');
+  });
+
+  it('adds a note from the catalog and saves it on Done', async () => {
+    await renderView([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Note/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    const [id, name, doc] = mocks.api.saveDashboard.mock.calls[0];
+    expect(id).toBe('d1');
+    expect(name).toBe('Shack');
+    expect(doc.cards).toHaveLength(1);
+    expect(doc.cards[0]).toMatchObject({ type: 'core.note', x: 0, y: 0, w: 4, h: 3 });
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Done' })).toBeNull());
+  });
+
+  it('moves a card right with the move button', async () => {
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Move Note right' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards()[0]).toMatchObject({ id: 'a', x: 1, y: 0 });
+  });
+
+  it('makes a card wider and taller with the resize buttons', async () => {
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make Note wider' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Make Note taller' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards()[0]).toMatchObject({ w: 5, h: 4 });
+  });
+
+  it('Cancel discards an added card', async () => {
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add card' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Note/ }));
+    expect(screen.getAllByText('Note')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getAllByText('Note')).toHaveLength(1);
+    expect(mocks.api.saveDashboard).not.toHaveBeenCalled();
+  });
+
+  it('removes a card in edit mode', async () => {
+    await renderView([note('a', 0, 0), note('b', 4, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove Note' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('edits a note in the settings dialog', async () => {
+    await renderView([note('a', 0, 0, 'old')]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings for Note' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox'), { target: { value: 'new text' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Apply' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards()[0].config).toEqual({ text: 'new text' });
+  });
+
+  it('keeps an unknown card type as a placeholder and saves it unchanged', async () => {
+    const future: DashboardCard = {
+      id: 'f',
+      type: 'entity.gauge_v9',
+      x: 4,
+      y: 0,
+      w: 3,
+      h: 3,
+      config: { node: { public_key: 'ab' }, min: -10 },
+    };
+    await renderView([note('a', 0, 0), future]);
+    expect(screen.getByText(/not supported by this version/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards().find((c) => c.id === 'f')).toEqual(future);
+  });
+
+  it('stays in edit mode and shows a toast when saving fails', async () => {
+    await renderView([note('a', 0, 0)]);
+    mocks.api.saveDashboard.mockRejectedValue(new Error('nope'));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.toastError).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
+  });
+
+  it('deletes after confirmation and calls onDeleted', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    mocks.api.deleteDashboard.mockResolvedValue({ deleted: true });
+    const { onDeleted } = await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+    expect(confirm).toHaveBeenCalled();
+    expect(mocks.api.deleteDashboard).toHaveBeenCalledWith('d1');
+    confirm.mockRestore();
+  });
+
+  it('does not delete when the confirmation is declined', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const { onDeleted } = await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    expect(mocks.api.deleteDashboard).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+    confirm.mockRestore();
+  });
+
+  it('never stores a doc over the built-in dashboard default layout', async () => {
+    mocks.api.getDashboard.mockResolvedValue({
+      ...dashboard([]),
+      id: 'my-node',
+      name: 'My Node',
+      builtin: 'my_node',
+      doc: null,
+    });
+    render(<DashboardView dashboardId="my-node" onDeleted={vi.fn()} />);
+    await screen.findByRole('heading', { name: 'My Node' });
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: '3h' }));
+    expect(screen.getByRole('button', { name: '3h' })).toHaveClass('bg-primary');
+    expect(mocks.api.saveDashboard).not.toHaveBeenCalled();
+  });
+
+  it('calls onDeleted when the dashboard no longer exists', async () => {
+    const { ApiError } = await import('../api');
+    mocks.api.getDashboard.mockRejectedValue(new ApiError('Not found', 404));
+    const onDeleted = vi.fn();
+    render(<DashboardView dashboardId="gone" onDeleted={onDeleted} />);
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
+  });
+
+  it('on a phone, edit mode offers reorder and height only', async () => {
+    gridWidth = 390;
+    await renderView([note('a', 0, 0), note('b', 4, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.queryAllByRole('button', { name: 'Move Note right' })).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: 'Make Note wider' })).toHaveLength(0);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move Note up' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    const order = [...savedCards()].sort((p, q) => p.y - q.y || p.x - q.x).map((c) => c.id);
+    expect(order).toEqual(['b', 'a']);
+  });
+});

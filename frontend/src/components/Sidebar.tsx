@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronRight,
   Gauge,
+  LayoutDashboard,
   Library,
   LockOpen,
   Logs,
@@ -126,6 +127,7 @@ import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarSho
 import { SIDEBAR_DRAWER_QUERY, useIsSidebarAutoRail } from '../map/controls/breakpoints';
 import { useT, type TFn } from '../i18n';
 import { useSeenItems } from '../hooks/useSeenItems';
+import { useDashboardList } from '../lib/dashboards/useDashboardList';
 import { ContactAvatar } from './ContactAvatar';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
@@ -370,6 +372,7 @@ export function Sidebar({
   );
 
   const [searchQuery, setSearchQuery] = useState('');
+  const dashboardList = useDashboardList();
   const initialSectionSortOrders = useMemo(loadInitialSectionSortOrders, []);
   const [sectionSortOrders, setSectionSortOrders] = useState(initialSectionSortOrders);
   const initialCollapsedState = useMemo(loadCollapsedState, []);
@@ -632,6 +635,7 @@ export function Sidebar({
       | 'mentions'
       | 'bookmarks'
       | 'meshdeck'
+      | 'dashboard'
       | 'fleet'
       | 'spam-guard'
       | 'wardrive'
@@ -1481,6 +1485,53 @@ export function Sidebar({
             handleSelectConversation({ type: 'node', id: 'node', name: t('nav_my_node') }),
           iconOnly,
         });
+      case 'dashboards': {
+        const listRow = renderSidebarActionRow({
+          key: 'tool-dashboards',
+          active: isActive('dashboard', 'dashboards'),
+          icon: <LayoutDashboard className="h-4 w-4" />,
+          label: t('nav_dashboards'),
+          onClick: () =>
+            handleSelectConversation({
+              type: 'dashboard',
+              id: 'dashboards',
+              name: t('nav_dashboards'),
+            }),
+          iconOnly,
+        });
+        if (iconOnly) return listRow;
+        // One indented row per user dashboard (the built-in one is not listed yet).
+        return (
+          <Fragment key="tool-dashboards-group">
+            {listRow}
+            {dashboardList
+              .filter((d) => d.builtin === null)
+              .map((d) => {
+                const active = isActive('dashboard', d.id);
+                return (
+                  <div
+                    key={`tool-dashboard-${d.id}`}
+                    data-active={active ? 'true' : undefined}
+                    className={cn(
+                      'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      active && 'bg-accent border-l-primary text-foreground'
+                    )}
+                    role="button"
+                    tabIndex={0}
+                    aria-current={active ? 'page' : undefined}
+                    title={d.name}
+                    onKeyDown={handleKeyboardActivate}
+                    onClick={() =>
+                      handleSelectConversation({ type: 'dashboard', id: d.id, name: d.name })
+                    }
+                  >
+                    {d.name}
+                  </div>
+                );
+              })}
+          </Fragment>
+        );
+      }
       case 'mesh-health':
         return renderSidebarActionRow({
           key: 'tool-mesh-health',
@@ -2271,6 +2322,7 @@ export function Sidebar({
   };
   const toolLabels: Record<SidebarToolKey, string> = {
     'my-node': t('nav_my_node'),
+    dashboards: t('nav_dashboards'),
     'mesh-health': t('nav_mesh_health'),
     'mesh-trends': t('nav_mesh_trends'),
     'mesh-discovery': t('nav_mesh_discovery'),

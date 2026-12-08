@@ -216,6 +216,21 @@ Tools > **MeshDeck** toont kolommen naast elkaar die elk één ding volgen dat j
 
 MeshDeck leest alleen: er is geen berichtvak en er wordt niets via de radio verzonden.
 
+### Dashboards
+
+Hulpmiddelen > **Dashboards** bevat pagina's die je zelf uit kaarten opbouwt. Elk dashboard dat je maakt staat onder **Dashboards** in de zijbalk. Dashboards worden op de server bewaard, dus iedereen die deze installatie opent ziet dezelfde.
+
+- **Nieuw dashboard** vraagt om een naam en opent het lege dashboard. **Volgorde wijzigen** zet de volgorde van de lijst en van de regels in de zijbalk.
+- Druk op een dashboard op **Bewerken**. **Kaart toevoegen** opent de catalogus, per soort gegroepeerd; een nieuwe kaart komt onderaan. Sleep een kaart aan de titelbalk en wijzig de grootte vanuit de hoek rechtsonder. **Klaar** slaat op, **Annuleren** gooit de wijzigingen weg.
+- Elke kaart heeft in de bewerkmodus ook knoppen, zodat je met toetsenbord of touchscreen hetzelfde kunt: **omhoog**, **omlaag**, **naar links**, **naar rechts**, **breder**, **smaller**, **hoger**, **lager**, instellingen (als de kaart die heeft) en **verwijderen**.
+- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). Meer kaarten volgen in latere versies.
+- Het tijdsbereik bovenaan hoort bij het dashboard en wordt ermee opgeslagen, voor kaarten die gegevens over tijd tonen.
+- Het menu **...** heeft **Hernoemen**, **Dupliceren**, **Bestand exporteren** (een `.json`-bestand), **Code kopiëren** (een `RTFMDASH1:`-tekstcode om elders te plakken) en **Verwijderen**.
+- **Importeren** op de pagina Dashboards neemt zo'n bestand of code en voegt die toe als nieuw dashboard. Je ziet eerst de naam en het aantal kaarten. Een bestand van een nieuwere RTFM-EV-versie wordt met een melding geweigerd; kaarten die deze versie niet kent blijven bewaard, worden getoond als "niet ondersteund door deze versie" en ongewijzigd weer geëxporteerd. Kanaalsleutels zitten nooit in een export.
+- Op een telefoon staan de kaarten onder elkaar in één kolom, van boven naar beneden en van links naar rechts zoals op de desktop. In de bewerkmodus kun je daar de volgorde en de hoogte van kaarten wijzigen; de volledige indeling bewerk je op een breder scherm.
+
+Dashboards lezen alleen gegevens: niets erop wordt via de radio verzonden.
+
 ### Noodmeldingen
 
 RTFM-EV geeft een alarm als een ontvangen bericht een noodoproep is. Het luistert alleen: het verstuurt nooit een SOS, bevestigt er geen via de radio en stuurt er geen door.

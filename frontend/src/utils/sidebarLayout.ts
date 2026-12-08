@@ -66,6 +66,7 @@ export type SidebarToolKey =
   | 'mentions'
   | 'bookmarks'
   | 'meshdeck'
+  | 'dashboards'
   | 'channel-registry'
   | 'cracker'
   | 'knowledge-base'
@@ -73,6 +74,7 @@ export type SidebarToolKey =
 
 export const ALL_TOOL_KEYS: SidebarToolKey[] = [
   'my-node',
+  'dashboards',
   'mesh-health',
   'mesh-trends',
   'mesh-discovery',

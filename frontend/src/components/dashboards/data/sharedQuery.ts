@@ -1,0 +1,132 @@
+/**
+ * One fetch per data source, shared by every card that needs it.
+ *
+ * Cards that call `useSharedQuery` with the same key share one in-flight
+ * request, one cached value and one refresh timer. The timer and the cache
+ * entry go away when the last card using the key unmounts.
+ */
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { isAbortError } from '../../../api';
+
+export interface SharedQueryState<T> {
+  data: T | undefined;
+  error: unknown;
+  loading: boolean;
+}
+
+export interface SharedQueryOptions {
+  /** Refetch every this many ms while anything is subscribed. */
+  refreshMs?: number;
+}
+
+type Fetcher = (signal: AbortSignal) => Promise<unknown>;
+
+interface Entry {
+  state: SharedQueryState<unknown>;
+  listeners: Set<() => void>;
+  fetcher: Fetcher;
+  refreshMs: number | undefined;
+  timer: ReturnType<typeof setInterval> | undefined;
+  controller: AbortController | undefined;
+  inFlight: boolean;
+}
+
+const IDLE: SharedQueryState<never> = { data: undefined, error: undefined, loading: false };
+const LOADING: SharedQueryState<never> = { data: undefined, error: undefined, loading: true };
+
+const entries = new Map<string, Entry>();
+
+function setState(entry: Entry, next: SharedQueryState<unknown>): void {
+  entry.state = next;
+  for (const listener of entry.listeners) listener();
+}
+
+function run(entry: Entry): void {
+  if (entry.inFlight) return;
+  entry.inFlight = true;
+  const controller = new AbortController();
+  entry.controller = controller;
+  entry
+    .fetcher(controller.signal)
+    .then((data) => {
+      if (!controller.signal.aborted) setState(entry, { data, error: undefined, loading: false });
+    })
+    .catch((error: unknown) => {
+      if (controller.signal.aborted || isAbortError(error)) return;
+      setState(entry, { data: entry.state.data, error, loading: false });
+    })
+    .finally(() => {
+      entry.inFlight = false;
+    });
+}
+
+function startTimer(entry: Entry): void {
+  if (entry.timer !== undefined) clearInterval(entry.timer);
+  entry.timer =
+    entry.refreshMs && entry.refreshMs > 0
+      ? setInterval(() => run(entry), entry.refreshMs)
+      : undefined;
+}
+
+function subscribe(
+  key: string,
+  fetcher: Fetcher,
+  refreshMs: number | undefined,
+  listener: () => void
+): () => void {
+  let entry = entries.get(key);
+  if (!entry) {
+    entry = {
+      state: LOADING,
+      listeners: new Set(),
+      fetcher,
+      refreshMs,
+      timer: undefined,
+      controller: undefined,
+      inFlight: false,
+    };
+    entries.set(key, entry);
+  }
+  const current = entry;
+  current.listeners.add(listener);
+  if (current.listeners.size === 1) {
+    run(current);
+    startTimer(current);
+  } else if (refreshMs && (!current.refreshMs || refreshMs < current.refreshMs)) {
+    // The fastest refresh any subscriber asked for wins.
+    current.refreshMs = refreshMs;
+    startTimer(current);
+  }
+  return () => {
+    current.listeners.delete(listener);
+    if (current.listeners.size > 0) return;
+    if (current.timer !== undefined) clearInterval(current.timer);
+    current.controller?.abort();
+    if (entries.get(key) === current) entries.delete(key);
+  };
+}
+
+export function useSharedQuery<T>(
+  key: string | null,
+  fetcher: (signal: AbortSignal) => Promise<T>,
+  opts?: SharedQueryOptions
+): SharedQueryState<T> {
+  const fetcherRef = useRef(fetcher);
+  useEffect(() => {
+    fetcherRef.current = fetcher;
+  });
+  const refreshMs = opts?.refreshMs;
+
+  const subscribeKey = useCallback(
+    (listener: () => void) => {
+      if (key === null) return () => undefined;
+      return subscribe(key, (signal) => fetcherRef.current(signal), refreshMs, listener);
+    },
+    [key, refreshMs]
+  );
+  const getSnapshot = useCallback(
+    () => (key === null ? IDLE : (entries.get(key)?.state ?? LOADING)),
+    [key]
+  );
+  return useSyncExternalStore(subscribeKey, getSnapshot, getSnapshot) as SharedQueryState<T>;
+}

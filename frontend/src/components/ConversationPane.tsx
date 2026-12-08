@@ -64,6 +64,12 @@ const SpamGuardView = lazy(() =>
 const MeshDeckView = lazy(() =>
   import('./meshdeck/MeshDeckView').then((m) => ({ default: m.MeshDeckView }))
 );
+const DashboardsListView = lazy(() =>
+  import('./dashboards/DashboardsListView').then((m) => ({ default: m.DashboardsListView }))
+);
+const DashboardView = lazy(() =>
+  import('./dashboards/DashboardView').then((m) => ({ default: m.DashboardView }))
+);
 const MentionsView = lazy(() =>
   import('./MentionsView').then((m) => ({ default: m.MentionsView }))
 );
@@ -733,6 +739,24 @@ export function ConversationPane({
           radioName={config?.name ?? null}
           onNavigateToMessage={(target) => onNavigateToMessage?.(target)}
         />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'dashboard') {
+    const openDashboard = (id: string, name: string) =>
+      onSelectConversation({ type: 'dashboard', id, name });
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
+        {activeConversation.id === 'dashboards' ? (
+          <DashboardsListView onOpen={openDashboard} />
+        ) : (
+          <DashboardView
+            dashboardId={activeConversation.id}
+            onOpen={openDashboard}
+            onDeleted={() => openDashboard('dashboards', t('nav_dashboards'))}
+          />
+        )}
       </Suspense>
     );
   }
