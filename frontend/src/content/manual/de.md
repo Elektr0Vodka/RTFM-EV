@@ -223,13 +223,16 @@ Werkzeuge > **Dashboards** enthält Seiten, die du selbst aus Karten baust. Jede
 - **Neues Dashboard** fragt nach einem Namen und öffnet das leere Dashboard. **Reihenfolge ändern** legt die Reihenfolge der Liste und der Zeilen in der Seitenleiste fest.
 - Drücke auf einem Dashboard auf **Bearbeiten**. **Karte hinzufügen** öffnet den Katalog, nach Art gruppiert; eine neue Karte kommt nach unten. Ziehe eine Karte an der Titelleiste und ändere die Größe an der Ecke rechts unten. **Fertig** speichert, **Abbrechen** verwirft die Änderungen.
 - Jede Karte hat im Bearbeitungsmodus auch Knöpfe, damit Tastatur und Touchscreen dasselbe können: **nach oben**, **nach unten**, **nach links**, **nach rechts**, **breiter**, **schmaler**, **höher**, **niedriger**, Einstellungen (wenn die Karte welche hat) und **entfernen**.
-- Die Karten vorerst: **Notiz** (eigener Text; schreibe ihn in den Karteneinstellungen) und **Akku (eigenes Funkgerät)** (die letzte Akkuspannung des verbundenen Funkgeräts). Weitere Karten folgen in späteren Versionen.
+- Die Karten: **Notiz** (eigener Text; schreibe ihn in den Karteneinstellungen), **Akku (eigenes Funkgerät)** (die letzte Akkuspannung des verbundenen Funkgeräts) und unter **Mein Knoten** jeder Abschnitt und jedes Diagramm der Seite Mein Knoten als eigene Karte.
+- Eine Diagrammkarte von Mein Knoten folgt dem Zeitraum des Dashboards oder einem eigenen: Öffne im Bearbeitungsmodus ihre Einstellungen und wähle **Eigener Zeitraum**. Die Karte zeigt diesen Zeitraum dann neben dem Titel.
+- Karten ohne Inhalt (zum Beispiel **Empfangsfehler** bei einem Funkgerät, das sie nicht zählt) werden außerhalb des Bearbeitungsmodus ausgelassen, und die Karten daneben rücken nach. Im Bearbeitungsmodus zeigen sie "Noch keine Daten", damit du sie trotzdem platzieren kannst.
+- Gibt es mehr als ein Funkgerät, wählt eine Auswahl **Funkgerät** neben dem Zeitraum, von welchem Funkgerät die Karten Akku, Grundrauschen und Sendezeit zeigen (siehe Mein Knoten). Die Aktualisieren-Taste lädt die Daten aller Karten neu.
 - Der Zeitraum oben gehört zum Dashboard und wird mit ihm gespeichert, für Karten, die Daten über die Zeit zeigen.
-- Das Menü **...** hat **Umbenennen**, **Duplizieren**, **Datei exportieren** (eine `.json`-Datei), **Code kopieren** (ein `RTFMDASH1:`-Textcode zum Einfügen anderswo) und **Löschen**.
+- Das Menü **...** hat **Umbenennen**, **Duplizieren**, **Datei exportieren** (eine `.json`-Datei), **Code kopieren** (ein `RTFMDASH1:`-Textcode zum Einfügen anderswo) und **Löschen**. Das integrierte Dashboard **Mein Knoten** hat statt Umbenennen und Löschen **Auf Standard zurücksetzen**.
 - **Importieren** auf der Seite Dashboards nimmt eine solche Datei oder einen solchen Code und fügt ihn als neues Dashboard hinzu. Zuerst siehst du den Namen und die Zahl der Karten. Eine Datei aus einer neueren RTFM-EV-Version wird mit einer Meldung abgelehnt; Karten, die diese Version nicht kennt, bleiben erhalten, werden als "von dieser Version nicht unterstützt" angezeigt und unverändert wieder exportiert. Kanalschlüssel sind nie Teil eines Exports.
 - Auf einem Telefon stehen die Karten untereinander in einer Spalte, von oben nach unten und von links nach rechts wie auf dem Desktop. Im Bearbeitungsmodus kannst du dort die Reihenfolge und die Höhe der Karten ändern; das vollständige Layout bearbeitest du auf einem breiteren Bildschirm.
 
-Dashboards lesen nur Daten: Nichts darauf wird über Funk gesendet.
+Dashboards lesen nur Daten: Nichts darauf wird über Funk gesendet. Die einzige Ausnahme ist die Karte **Befehlszeile des Funkgeräts**, die Befehle auf deinem eigenen Funkgerät ausführt, wie auf der Seite Mein Knoten.
 
 ### Notrufe
 
@@ -384,6 +387,8 @@ Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten. Mit Seiten
 ### Mein Knoten
 
 Statistiken zu deinem eigenen Funkgerät: Gerätedaten (Frequenz, Bandbreite, Modell, Firmware) und Diagramme über einen wählbaren Zeitraum, von 20 Minuten bis zu einem Jahr oder einem eigenen Zeitraum. Es gibt Diagramme für Pakete und Bytes, RSSI und SNR mit Rauschpegel, **Sendezeitauslastung**, **Empfangsfehler**, gehörte Knoten, Nachbarn, Pfad-Hash-Breite, die aktivsten Kanäle und das **Radar direkt gehört**, das mit 0 Hops gehörte Knoten nach Richtung und Entfernung darstellt. Diagramme zoomst du mit dem Mausrad, verschiebst sie durch Ziehen und setzt sie per Doppelklick zurück. Die Karte **Live-Signal** zeigt die RSSI jedes Pakets, das in den letzten 2, 5 oder 15 Minuten gehört wurde, gefärbt nach Pakettyp, gegen den Rauschpegel (gestrichelte Linie). Die Anzeigen zeigen das letzte Paket (mit seiner SNR), den Rauschpegel, das stärkste Paket im Zeitfenster und den **Abstand**: wie weit das letzte Paket über dem Rauschpegel lag. LoRa kann Pakete unter dem Rauschpegel noch dekodieren, ein negativer Abstand heißt also nicht, dass ein Paket verloren ging.
+
+Mein Knoten ist das integrierte Dashboard (oben auf der Seite Dashboards). Solange du es nicht änderst, zeigt es die Abschnitte in der hier beschriebenen Reihenfolge. Mit **Bearbeiten** verschiebst, vergrößerst oder entfernst du Karten oder fügst andere hinzu; **...** > **Auf Standard zurücksetzen** stellt das ursprüngliche Layout wieder her. Der Zeitraum wird in diesem Browser gespeichert. Siehe **Dashboards** weiter oben.
 
 Die Diagramme für Akku, Grundrauschen und Sendezeit zeigen das aktuelle Funkgerät plus den Verlauf, den es von einem ersetzten Funkgerät übernommen hat. Gibt es mehr als ein Funkgerät oder Verlauf aus der Zeit vor der Funkgeräte-Erfassung, erscheint neben dem Zeitraum eine Auswahl **Funkgerät**: **Aktuelles Funkgerät**, ein bestimmtes Funkgerät (mit dem, was es übernommen hat) oder **Vor der Funkgeräte-Erfassung**.
 

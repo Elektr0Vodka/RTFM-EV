@@ -159,3 +159,79 @@ export function placeNewCard(cards: DashboardCard[], def: CardDefinition): Dashb
     config: def.defaultConfig(),
   };
 }
+
+/**
+ * View mode without the cards that have nothing to show: cards to the right of
+ * a hidden card on the same row slide left into its place (as a CSS grid
+ * would flow them), then everything compacts upwards.
+ */
+export function collapseHidden(
+  cards: DashboardCard[],
+  hidden: ReadonlySet<string>
+): DashboardCard[] {
+  if (hidden.size === 0) return cards;
+  const gone = cards.filter((c) => hidden.has(c.id));
+  const shifted = cards
+    .filter((c) => !hidden.has(c.id))
+    .map((c) => {
+      const dx = gone.filter((g) => g.y === c.y && g.x < c.x).reduce((sum, g) => sum + g.w, 0);
+      return dx > 0 ? { ...c, x: Math.max(0, c.x - dx) } : c;
+    });
+  return compactCards(shifted);
+}
+
+const TABLET_COLUMNS = 6;
+
+/**
+ * Tablet layout (6 columns), in stack order: a card wider than half the
+ * desktop grid keeps a full row, other cards pair up two per row.
+ */
+export function tabletLayout(cards: DashboardCard[]): LayoutItem[] {
+  const half = TABLET_COLUMNS / 2;
+  const items: LayoutItem[] = [];
+  let y = 0;
+  let open: { h: number } | null = null;
+  for (const card of stackOrder(cards)) {
+    if (card.w > DASHBOARD_GRID_COLUMNS / 2) {
+      if (open) {
+        y += open.h;
+        open = null;
+      }
+      items.push({ i: card.id, x: 0, y, w: TABLET_COLUMNS, h: card.h });
+      y += card.h;
+    } else if (open) {
+      items.push({ i: card.id, x: half, y, w: half, h: card.h });
+      y += Math.max(open.h, card.h);
+      open = null;
+    } else {
+      items.push({ i: card.id, x: 0, y, w: half, h: card.h });
+      open = { h: card.h };
+    }
+  }
+  return items;
+}
+
+/** Whole grid rows needed for a height in pixels. */
+export function rowsFor(px: number, rowHeight: number, marginY: number): number {
+  return Math.max(1, Math.ceil((px + marginY) / (rowHeight + marginY)));
+}
+
+/**
+ * View mode for cards that fit their content: each measured card takes exactly
+ * the rows its content needs (its stored height applies until it is measured,
+ * and in edit mode), then the grid compacts.
+ */
+export function fitHeights(
+  cards: DashboardCard[],
+  measuredRows: ReadonlyMap<string, number>,
+  fitsContent: (card: DashboardCard) => boolean
+): DashboardCard[] {
+  let changed = false;
+  const out = cards.map((card) => {
+    const rows = fitsContent(card) ? measuredRows.get(card.id) : undefined;
+    if (rows === undefined || rows === card.h) return card;
+    changed = true;
+    return { ...card, h: Math.min(Math.max(rows, 1), MAX_H) };
+  });
+  return changed ? compactCards(out) : cards;
+}

@@ -117,8 +117,8 @@ vi.mock('../components/VisualizerView', () => ({
   VisualizerView: () => null,
 }));
 
-vi.mock('../components/MyNodeView', () => ({
-  default: () => null,
+vi.mock('../components/dashboards/DashboardView', () => ({
+  DashboardView: () => null,
 }));
 
 vi.mock('../components/MeshHealthView', () => ({

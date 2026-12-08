@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RadioStatPicker } from '../components/MyNodeView';
+import { RadioStatPicker } from '../components/mynode/RadioStatPicker';
 import type { RadioIdentity, RadioIdentityList } from '../types';
 
 const radio = (id: number, key: string, name: string): RadioIdentity => ({

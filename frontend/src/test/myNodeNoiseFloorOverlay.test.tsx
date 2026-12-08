@@ -5,7 +5,7 @@ import {
   estimatedNoiseFloorPerBin,
   noiseFloorPerBin,
   type Bin,
-} from '../components/MyNodeView';
+} from '../components/mynode/charts';
 import type { NoiseFloorSample } from '../types';
 
 const t = (key: string, params?: Record<string, unknown>) =>

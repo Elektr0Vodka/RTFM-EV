@@ -5,7 +5,7 @@
 // index for index/bin charts. A window is [lo, hi].
 //
 // This module is the single source of truth for the interaction; the Recharts
-// hook and the MyNodeView custom-SVG charts both drive it, so they behave
+// hook and the My Node custom-SVG charts (components/mynode/charts.tsx) both drive it, so they behave
 // identically. Pure and unit-tested (chartZoom.test.ts).
 
 export type ChartWindow = [number, number];

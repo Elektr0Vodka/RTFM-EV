@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowLeft,
@@ -25,6 +25,10 @@ interface CardFrameProps {
   /** Below the desktop breakpoint: reorder and height only. */
   narrow: boolean;
   hasSettings: boolean;
+  /** 'own': the card draws its own border and heading; the frame shows only in edit mode. */
+  chrome?: 'frame' | 'own';
+  /** Reports the height the card needs to show all of its content, in pixels. */
+  onContentHeight?: (px: number) => void;
   onSettings: () => void;
   onRemove: () => void;
   onMove: (dir: MoveDirection) => void;
@@ -60,6 +64,8 @@ export function CardFrame({
   editing,
   narrow,
   hasSettings,
+  chrome = 'frame',
+  onContentHeight,
   onSettings,
   onRemove,
   onMove,
@@ -68,25 +74,57 @@ export function CardFrame({
 }: CardFrameProps) {
   const t = useT();
   const icon = 'h-4 w-4';
+  const bare = chrome === 'own' && !editing;
+  const sectionRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef(onContentHeight);
+  useEffect(() => {
+    reportRef.current = onContentHeight;
+  });
+  const measuring = onContentHeight !== undefined;
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    if (!measuring || !section || !scroller || !content) return;
+    const report = () => {
+      const style = getComputedStyle(scroller);
+      const padY = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0);
+      // Header, toolbar and borders: everything in the frame around the scroll area.
+      const chromePx = section.offsetHeight - scroller.clientHeight;
+      reportRef.current?.(Math.max(0, chromePx) + padY + content.offsetHeight);
+    };
+    report();
+    const observer = new ResizeObserver(report);
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [measuring, bare]);
+
   return (
     <section
+      ref={sectionRef}
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card',
+        'flex h-full flex-col overflow-hidden',
+        !bare && 'rounded-lg border border-border bg-card',
         editing && 'ring-1 ring-primary/30'
       )}
       aria-label={title}
     >
-      <header
-        className={cn(
-          'flex shrink-0 items-center gap-1 border-b border-border px-3 py-1.5',
-          editing && !narrow && `${CARD_DRAG_HANDLE} cursor-move select-none`
-        )}
-      >
-        {editing && !narrow && (
-          <GripHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-        )}
-        <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h3>
-      </header>
+      {!bare && (
+        <header
+          className={cn(
+            'flex shrink-0 items-center gap-1 border-b border-border px-3 py-1.5',
+            editing && !narrow && `${CARD_DRAG_HANDLE} cursor-move select-none`
+          )}
+        >
+          {editing && !narrow && (
+            <GripHorizontal className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+          )}
+          <h3 className="min-w-0 flex-1 truncate text-sm font-medium">{title}</h3>
+        </header>
+      )}
       {editing && (
         <div
           className="flex shrink-0 flex-wrap items-center gap-0.5 border-b border-border px-1 py-0.5"
@@ -141,7 +179,10 @@ export function CardFrame({
           </IconButton>
         </div>
       )}
-      <div className="min-h-0 flex-1 overflow-auto p-3">{children}</div>
+      <div ref={scrollRef} className={cn('min-h-0 flex-1 overflow-auto', !bare && 'p-3')}>
+        {/* Measured cards get an unstretched wrapper; others keep h-full layouts working. */}
+        {measuring ? <div ref={contentRef}>{children}</div> : children}
+      </div>
     </section>
   );
 }

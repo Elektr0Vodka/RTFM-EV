@@ -223,13 +223,16 @@ Hulpmiddelen > **Dashboards** bevat pagina's die je zelf uit kaarten opbouwt. El
 - **Nieuw dashboard** vraagt om een naam en opent het lege dashboard. **Volgorde wijzigen** zet de volgorde van de lijst en van de regels in de zijbalk.
 - Druk op een dashboard op **Bewerken**. **Kaart toevoegen** opent de catalogus, per soort gegroepeerd; een nieuwe kaart komt onderaan. Sleep een kaart aan de titelbalk en wijzig de grootte vanuit de hoek rechtsonder. **Klaar** slaat op, **Annuleren** gooit de wijzigingen weg.
 - Elke kaart heeft in de bewerkmodus ook knoppen, zodat je met toetsenbord of touchscreen hetzelfde kunt: **omhoog**, **omlaag**, **naar links**, **naar rechts**, **breder**, **smaller**, **hoger**, **lager**, instellingen (als de kaart die heeft) en **verwijderen**.
-- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). Meer kaarten volgen in latere versies.
+- De kaarten: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen), **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio) en, onder **Mijn node**, elk onderdeel en elke grafiek van de pagina Mijn node als eigen kaart.
+- Een grafiekkaart van Mijn node volgt het tijdsbereik van het dashboard, of een eigen bereik: open in de bewerkmodus de instellingen en kies **Eigen tijdvak**. De kaart toont dat bereik dan naast de titel.
+- Kaarten zonder iets om te tonen (bijvoorbeeld **Ontvangstfouten** bij een radio die ze niet telt) worden buiten de bewerkmodus weggelaten, en de kaarten ernaast schuiven op. In de bewerkmodus tonen ze "Nog geen gegevens", zodat je ze toch kunt plaatsen.
+- Is er meer dan één radio, dan kiest een keuzelijst **Radio** naast het tijdsbereik van welke radio de kaarten batterij, ruisvloer en zendtijd tonen (zie Mijn node). De vernieuwknop laadt de gegevens van alle kaarten opnieuw.
 - Het tijdsbereik bovenaan hoort bij het dashboard en wordt ermee opgeslagen, voor kaarten die gegevens over tijd tonen.
-- Het menu **...** heeft **Hernoemen**, **Dupliceren**, **Bestand exporteren** (een `.json`-bestand), **Code kopiëren** (een `RTFMDASH1:`-tekstcode om elders te plakken) en **Verwijderen**.
+- Het menu **...** heeft **Hernoemen**, **Dupliceren**, **Bestand exporteren** (een `.json`-bestand), **Code kopiëren** (een `RTFMDASH1:`-tekstcode om elders te plakken) en **Verwijderen**. Het ingebouwde dashboard **Mijn node** heeft in plaats van Hernoemen en Verwijderen **Standaard herstellen**.
 - **Importeren** op de pagina Dashboards neemt zo'n bestand of code en voegt die toe als nieuw dashboard. Je ziet eerst de naam en het aantal kaarten. Een bestand van een nieuwere RTFM-EV-versie wordt met een melding geweigerd; kaarten die deze versie niet kent blijven bewaard, worden getoond als "niet ondersteund door deze versie" en ongewijzigd weer geëxporteerd. Kanaalsleutels zitten nooit in een export.
 - Op een telefoon staan de kaarten onder elkaar in één kolom, van boven naar beneden en van links naar rechts zoals op de desktop. In de bewerkmodus kun je daar de volgorde en de hoogte van kaarten wijzigen; de volledige indeling bewerk je op een breder scherm.
 
-Dashboards lezen alleen gegevens: niets erop wordt via de radio verzonden.
+Dashboards lezen alleen gegevens: niets erop wordt via de radio verzonden. De enige uitzondering is de kaart **Opdrachtregel van de radio**, die opdrachten op je eigen radio uitvoert, zoals op de pagina Mijn node.
 
 ### Noodmeldingen
 
@@ -384,6 +387,8 @@ De sectie Hulpmiddelen in de zijbalk bevat deze weergaven. Met Zijbalk aanpassen
 ### Mijn node
 
 Statistieken over je eigen radio: radiogegevens (frequentie, bandbreedte, model, firmware) en grafieken over een tijdsperiode naar keuze, van 20 minuten tot een jaar of een eigen periode. Er zijn grafieken voor pakketten en bytes, RSSI en SNR met de ruisvloer, **Zendtijdgebruik**, **Ontvangstfouten**, gehoorde nodes, buren, padhashbreedte, drukste kanalen, en de **Radar direct gehoord**, die nodes die op 0 hops gehoord zijn uitzet op richting en afstand. Grafieken zoom je in met het scrollwiel, verschuif je door te slepen en zet je terug met dubbelklikken. De kaart **Live signaal** zet de RSSI uit van elk pakket dat in de laatste 2, 5 of 15 minuten is gehoord, gekleurd per pakkettype, tegen de ruisvloer (stippellijn). De meters tonen het laatste pakket (met zijn SNR), de ruisvloer, het sterkste pakket in dat venster en de **Marge**: hoeveel het laatste pakket boven de ruisvloer lag. LoRa kan pakketten onder de ruisvloer nog decoderen, dus een negatieve marge betekent niet dat een pakket verloren ging.
+
+Mijn node is het ingebouwde dashboard (bovenaan op de pagina Dashboards). Zolang je het niet wijzigt, toont het de onderdelen in de volgorde die hier beschreven staat. Met **Bewerken** verplaats, vergroot of verwijder je kaarten of voeg je andere toe; **...** > **Standaard herstellen** zet de oorspronkelijke indeling terug. Het tijdsbereik wordt in deze browser onthouden. Zie **Dashboards** hierboven.
 
 De grafieken voor batterij, ruisvloer en zendtijd tonen de huidige radio plus de geschiedenis die hij heeft overgenomen van een radio die hij vervangen heeft. Is er meer dan één radio, of geschiedenis van voor de radio-registratie, dan verschijnt naast de tijdsperiode een keuzelijst **Radio**: **Huidige radio**, één bepaalde radio (met wat die radio overnam), of **Voor radio-registratie**.
 

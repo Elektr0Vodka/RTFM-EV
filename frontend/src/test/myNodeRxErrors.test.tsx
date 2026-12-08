@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { BarChart, hasRxErrorData, rxErrorBins } from '../components/MyNodeView';
+import { BarChart, hasRxErrorData, rxErrorBins } from '../components/mynode/charts';
 import type { AirtimeSample } from '../types';
 
 const samples: AirtimeSample[] = [
