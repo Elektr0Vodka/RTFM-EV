@@ -80,6 +80,7 @@ from app.routers import (
     companion_bridge,
     companion_filter,
     contacts,
+    dashboards,
     debug,
     distress,
     external_map,
@@ -492,6 +493,7 @@ app.include_router(spam.router, prefix="/api")
 app.include_router(bot_lists.router, prefix="/api")
 app.include_router(bookmarks.router, prefix="/api")
 app.include_router(meshdeck.router, prefix="/api")
+app.include_router(dashboards.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")
 app.include_router(node_watch.router, prefix="/api")
