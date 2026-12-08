@@ -299,7 +299,7 @@ export function FleetAssetView({
         )}
 
         {ready && (
-          <div className="mx-auto max-w-3xl space-y-5">
+          <div className="space-y-5">
             <form
               className="space-y-5"
               onSubmit={(e) => {

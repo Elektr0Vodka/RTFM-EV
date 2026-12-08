@@ -18,6 +18,7 @@
 import { useEffect, useState } from 'react';
 import { useT } from '../i18n';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
+import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
 import {
   type TimeWindow,
   relTime,
@@ -102,116 +103,101 @@ function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
   // defensively instead of `series[hov]` directly (which crashed the page).
   const hb = hov !== null && hov < series.length ? series[hov] : null;
 
-  const TIP_W = 96;
-  const TIP_H = 48;
-  let tipX = 0;
-  if (hb !== null) {
-    tipX = centerX(hov as number);
-    if (tipX < pad.left + TIP_W / 2) tipX = pad.left + TIP_W / 2;
-    if (tipX > W - pad.right - TIP_W / 2) tipX = W - pad.right - TIP_W / 2;
-  }
-
   return (
-    <svg
-      viewBox={`0 0 ${W} ${H}`}
-      className="w-full h-auto"
-      role="img"
-      aria-label={t('mesh_health_req_volume_heading')}
-    >
-      <ChartYGrid max={maxVal} left={pad.left} right={W - pad.right} yOf={yOf} />
-      <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={centerX} y={H - 4} />
-      {series.map((b, i) => {
-        const x = pad.left + i * slot + (slot - barW) / 2;
-        const floodH = (b.flood / maxVal) * ph;
-        const directH = (b.direct / maxVal) * ph;
-        const floodY = pad.top + ph - floodH;
-        const directY = floodY - directH;
-        return (
-          <g key={i}>
-            {b.flood > 0 && (
-              <rect x={x} y={floodY} width={barW} height={floodH} fill={FLOOD_COLOR} />
-            )}
-            {b.direct > 0 && (
-              <rect x={x} y={directY} width={barW} height={directH} fill={DIRECT_COLOR} />
-            )}
-          </g>
-        );
-      })}
-      {maxResp > 0 && (
-        <polyline
-          points={respPoints}
-          fill="none"
-          stroke={RESPONSE_COLOR}
-          strokeWidth={1.2}
-          strokeLinejoin="round"
-        />
-      )}
-      {hb !== null && (
-        <>
-          <line
-            x1={centerX(hov as number)}
-            x2={centerX(hov as number)}
-            y1={pad.top}
-            y2={pad.top + ph}
-            stroke="hsl(var(--muted-foreground))"
-            strokeWidth={0.5}
-            strokeDasharray="2,2"
+    <div className="relative">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="w-full h-auto"
+        role="img"
+        aria-label={t('mesh_health_req_volume_heading')}
+      >
+        <ChartYGrid max={maxVal} left={pad.left} right={W - pad.right} yOf={yOf} />
+        <ChartTimeAxis times={series.map((b) => b.bucket_ts)} xOf={centerX} y={H - 4} />
+        {series.map((b, i) => {
+          const x = pad.left + i * slot + (slot - barW) / 2;
+          const floodH = (b.flood / maxVal) * ph;
+          const directH = (b.direct / maxVal) * ph;
+          const floodY = pad.top + ph - floodH;
+          const directY = floodY - directH;
+          return (
+            <g key={i}>
+              {b.flood > 0 && (
+                <rect x={x} y={floodY} width={barW} height={floodH} fill={FLOOD_COLOR} />
+              )}
+              {b.direct > 0 && (
+                <rect x={x} y={directY} width={barW} height={directH} fill={DIRECT_COLOR} />
+              )}
+            </g>
+          );
+        })}
+        {maxResp > 0 && (
+          <polyline
+            points={respPoints}
+            fill="none"
+            stroke={RESPONSE_COLOR}
+            strokeWidth={1.2}
+            strokeLinejoin="round"
           />
-          <circle
-            cx={centerX(hov as number)}
-            cy={yOf(hb.responses)}
-            r={2.5}
-            fill={RESPONSE_COLOR}
-            stroke="hsl(var(--background))"
-            strokeWidth={1}
-          />
-          <g transform={`translate(${tipX},${pad.top + 2})`}>
-            <rect
-              x={-TIP_W / 2}
-              y={0}
-              width={TIP_W}
-              height={TIP_H}
-              rx={2}
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
+        )}
+        {hb !== null && (
+          <>
+            <line
+              x1={centerX(hov as number)}
+              x2={centerX(hov as number)}
+              y1={pad.top}
+              y2={pad.top + ph}
+              stroke="hsl(var(--muted-foreground))"
               strokeWidth={0.5}
-              style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
+              strokeDasharray="2,2"
             />
-            <text
-              x={0}
-              y={11}
-              textAnchor="middle"
-              fontSize={7}
-              fontWeight={600}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {fmtBucketTime(hb.bucket_ts * 1000, spanSeconds)}
-            </text>
-            <text x={-TIP_W / 2 + 6} y={23} fontSize={7.5} fill={FLOOD_COLOR}>
-              {t('mesh_health_req_tooltip_flood', { count: hb.flood })}
-            </text>
-            <text x={-TIP_W / 2 + 6} y={34} fontSize={7.5} fill={DIRECT_COLOR}>
-              {t('mesh_health_req_tooltip_direct', { count: hb.direct })}
-            </text>
-            <text x={-TIP_W / 2 + 6} y={45} fontSize={7.5} fill={RESPONSE_COLOR}>
-              {t('mesh_health_req_tooltip_responses', { count: hb.responses })}
-            </text>
-          </g>
-        </>
-      )}
-      {series.map((_, i) => (
-        <rect
-          key={i}
-          x={pad.left + i * slot}
-          y={pad.top}
-          width={slot}
-          height={ph}
-          fill="transparent"
-          onMouseEnter={() => setHov(i)}
-          onMouseLeave={() => setHov(null)}
+            <circle
+              cx={centerX(hov as number)}
+              cy={yOf(hb.responses)}
+              r={2.5}
+              fill={RESPONSE_COLOR}
+              stroke="hsl(var(--background))"
+              strokeWidth={1}
+            />
+          </>
+        )}
+        {series.map((_, i) => (
+          <rect
+            key={i}
+            x={pad.left + i * slot}
+            y={pad.top}
+            width={slot}
+            height={ph}
+            fill="transparent"
+            onMouseEnter={() => setHov(i)}
+            onMouseLeave={() => setHov(null)}
+          />
+        ))}
+      </svg>
+      {hb !== null && (
+        <ChartHoverTooltip
+          xFrac={centerX(hov as number) / W}
+          yFrac={(pad.top + 2) / H}
+          title={fmtBucketTime(hb.bucket_ts * 1000, spanSeconds)}
+          rows={[
+            {
+              key: 'flood',
+              text: t('mesh_health_req_tooltip_flood', { count: hb.flood }),
+              color: FLOOD_COLOR,
+            },
+            {
+              key: 'direct',
+              text: t('mesh_health_req_tooltip_direct', { count: hb.direct }),
+              color: DIRECT_COLOR,
+            },
+            {
+              key: 'responses',
+              text: t('mesh_health_req_tooltip_responses', { count: hb.responses }),
+              color: RESPONSE_COLOR,
+            },
+          ]}
         />
-      ))}
-    </svg>
+      )}
+    </div>
   );
 }
 

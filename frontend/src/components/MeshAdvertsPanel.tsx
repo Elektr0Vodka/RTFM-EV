@@ -15,6 +15,7 @@ import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUpDown, Map } from 'luci
 import type { AppSettingsUpdate, RadioConfig } from '../types';
 import { useT } from '../i18n';
 import { SvgZoomBox } from './charts/SvgZoomBox';
+import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
 import { ExpandableChart } from './charts/ChartExpand';
 import type { ChartBox } from '../lib/chartZoom2d';
 import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared';
@@ -206,131 +207,106 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
     setHov(best >= 0 ? best : null);
   };
 
-  const TIP_W = 88;
-  let tipX = 0;
-  let tipY = 0;
-  if (hov !== null) {
-    tipX = xOf(points[hov].rssi);
-    tipY = yOf(points[hov].snr) - 16;
-    if (tipX < pad.left + TIP_W / 2) tipX = pad.left + TIP_W / 2;
-    if (tipX > W - pad.right - TIP_W / 2) tipX = W - pad.right - TIP_W / 2;
-    if (tipY < pad.top + 12) tipY = yOf(points[hov].snr) + 20;
-  }
-
   return (
     <SvgZoomBox full={full} view={box} onChange={setView} plotFrac={plotFrac}>
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${W} ${H}`}
-        className="w-full h-auto"
-        role="img"
-        aria-label={t('mesh_health_scatter_aria_label')}
-        style={{ display: 'block', cursor: 'grab' }}
-        onMouseMove={onMove}
-        onMouseLeave={() => setHov(null)}
-      >
-        <defs>
-          <clipPath id={clipId}>
-            <rect x={pad.left} y={pad.top} width={pw} height={ph} />
-          </clipPath>
-        </defs>
-        {/* Grid lines */}
-        {yTicks.map((s, i) => (
-          <g key={`y${i}`}>
-            <line
-              x1={pad.left}
-              x2={W - pad.right}
-              y1={yOf(s)}
-              y2={yOf(s)}
-              stroke="hsl(var(--border))"
-              strokeWidth={0.5}
-            />
+      <div className="relative">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${W} ${H}`}
+          className="w-full h-auto"
+          role="img"
+          aria-label={t('mesh_health_scatter_aria_label')}
+          style={{ display: 'block', cursor: 'grab' }}
+          onMouseMove={onMove}
+          onMouseLeave={() => setHov(null)}
+        >
+          <defs>
+            <clipPath id={clipId}>
+              <rect x={pad.left} y={pad.top} width={pw} height={ph} />
+            </clipPath>
+          </defs>
+          {/* Grid lines */}
+          {yTicks.map((s, i) => (
+            <g key={`y${i}`}>
+              <line
+                x1={pad.left}
+                x2={W - pad.right}
+                y1={yOf(s)}
+                y2={yOf(s)}
+                stroke="hsl(var(--border))"
+                strokeWidth={0.5}
+              />
+              <text
+                x={pad.left - 3}
+                y={yOf(s) + 3}
+                textAnchor="end"
+                fontSize={8}
+                fill="hsl(var(--muted-foreground))"
+              >
+                {fmtTick(s)}
+              </text>
+            </g>
+          ))}
+          {xTicks.map((r, i) => (
             <text
-              x={pad.left - 3}
-              y={yOf(s) + 3}
-              textAnchor="end"
+              key={`x${i}`}
+              x={xOf(r)}
+              y={H - 4}
+              textAnchor="middle"
               fontSize={8}
               fill="hsl(var(--muted-foreground))"
             >
-              {fmtTick(s)}
+              {fmtTick(r)}
             </text>
-          </g>
-        ))}
-        {xTicks.map((r, i) => (
+          ))}
+          {/* Axis labels */}
           <text
-            key={`x${i}`}
-            x={xOf(r)}
-            y={H - 4}
+            x={W / 2}
+            y={H - 1}
             textAnchor="middle"
-            fontSize={8}
+            fontSize={7}
             fill="hsl(var(--muted-foreground))"
           >
-            {fmtTick(r)}
+            {t('mesh_health_axis_rssi_dbm')}
           </text>
-        ))}
-        {/* Axis labels */}
-        <text
-          x={W / 2}
-          y={H - 1}
-          textAnchor="middle"
-          fontSize={7}
-          fill="hsl(var(--muted-foreground))"
-        >
-          {t('mesh_health_axis_rssi_dbm')}
-        </text>
-        <text
-          x={9}
-          y={H / 2}
-          textAnchor="middle"
-          fontSize={7}
-          fill="hsl(var(--muted-foreground))"
-          transform={`rotate(-90, 9, ${H / 2})`}
-        >
-          {t('mesh_health_axis_snr_db')}
-        </text>
-        {/* Points (clipped to the plot so zoom/pan doesn't spill over the axes) */}
-        <g clipPath={`url(#${clipId})`}>
-          {points.map((p, i) => (
-            <circle
-              key={i}
-              cx={xOf(p.rssi)}
-              cy={yOf(p.snr)}
-              r={i === hov ? 3 : 1.8}
-              fill="#2563eb"
-              fillOpacity={i === hov ? 0.95 : 0.45}
-              stroke={i === hov ? 'hsl(var(--background))' : undefined}
-              strokeWidth={i === hov ? 1 : undefined}
-            />
-          ))}
-        </g>
-        {hov !== null && (
-          <g transform={`translate(${tipX},${tipY})`}>
-            <rect
-              x={-TIP_W / 2}
-              y={-9}
-              width={TIP_W}
-              height={18}
-              rx={2}
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
-              strokeWidth={0.5}
-              style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
-            />
-            <text
-              textAnchor="middle"
-              y={3}
-              fontSize={8}
-              fontWeight={600}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {t('mesh_health_scatter_tooltip', {
-                rssi: points[hov].rssi,
-                snr: points[hov].snr,
-              })}
-            </text>
+          <text
+            x={9}
+            y={H / 2}
+            textAnchor="middle"
+            fontSize={7}
+            fill="hsl(var(--muted-foreground))"
+            transform={`rotate(-90, 9, ${H / 2})`}
+          >
+            {t('mesh_health_axis_snr_db')}
+          </text>
+          {/* Points (clipped to the plot so zoom/pan doesn't spill over the axes) */}
+          <g clipPath={`url(#${clipId})`}>
+            {points.map((p, i) => (
+              <circle
+                key={i}
+                cx={xOf(p.rssi)}
+                cy={yOf(p.snr)}
+                r={i === hov ? 3 : 1.8}
+                fill="#2563eb"
+                fillOpacity={i === hov ? 0.95 : 0.45}
+                stroke={i === hov ? 'hsl(var(--background))' : undefined}
+                strokeWidth={i === hov ? 1 : undefined}
+              />
+            ))}
           </g>
+        </svg>
+        {hov !== null && (
+          <ChartHoverTooltip
+            xFrac={xOf(points[hov].rssi) / W}
+            yFrac={yOf(points[hov].snr) / H}
+            centerY
+            title={t('mesh_health_scatter_tooltip', {
+              rssi: points[hov].rssi,
+              snr: points[hov].snr,
+            })}
+          />
         )}
-      </svg>
+      </div>
     </SvgZoomBox>
   );
 }

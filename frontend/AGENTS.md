@@ -622,6 +622,16 @@ jsdom has no layout engine, so none of this is observable from the vitest suite 
   Recharts charts import `ResponsiveContainer` from `components/charts/`
   (a drop-in that is taller inside the panel); custom SVG charts scale with
   their `viewBox`. Sparklines have no "+".
+- **Hover tooltip on the Mesh Health SVG charts
+  (`components/charts/ChartHoverTooltip.tsx`).** Packet types, Requests,
+  Spam & bots and the advert RSSI/SNR scatter draw in a fixed `viewBox` that
+  is stretched to the column width, so text drawn inside the SVG grows with
+  the page. Their hover box is HTML laid over the chart instead (the chart's
+  wrapper is `relative`, the box is `pointer-events-none`), positioned by
+  fractions of the viewBox (`xFrac`, `yFrac`), at 10 px like the legend
+  chips. It sits right of the anchor on the left half and left of it on the
+  right half. It is not part of the SVG, so `chartCapture` never copies it
+  into a share image.
 
 ## WebSocket (`useWebSocket.ts`)
 
@@ -854,7 +864,7 @@ State: `useConversationNavigation` controls open/close via `infoPaneContactKey`.
 `handleOpenContactInfo` (`useConversationNavigation`) forks on `useIsMobile()` (`max-width: 768px`, from `map/controls/breakpoints.ts`):
 
 - **Mobile** keeps the `ContactInfoPane` Sheet (right drawer) described above, via `infoPaneContactKey`.
-- **Desktop** navigates to a routed full-page view: a new `contact-info` conversation type (`#contact-info/<pubkey>/<label>`, wired through `urlHash.ts` and `useConversationRouter` phase-2 resolution like `#contact`). `ConversationPane` renders `ContactInfoView`, which centres in a max-width container and lays the sections out in three curated columns (Identity & actions / Your data & telemetry / Network & activity).
+- **Desktop** navigates to a routed full-page view: a new `contact-info` conversation type (`#contact-info/<pubkey>/<label>`, wired through `urlHash.ts` and `useConversationRouter` phase-2 resolution like `#contact`). `ConversationPane` renders `ContactInfoView`, which uses the full width of the content area and lays the sections out in three curated columns (Identity & actions / Your data & telemetry / Network & activity).
 
 The section stack is shared: `ContactInfoBody` (region-aware: `all` for the Sheet's single column, `identity`/`data`/`network` for the desktop columns) is rendered by both `ContactInfoPane` and `ContactInfoView`. Both load data through the shared `useContactInfoData(contactKey)` hook. `ContactInfoBody` exports `contactTypeLabel` and the name-only helpers the pane still uses.
 
