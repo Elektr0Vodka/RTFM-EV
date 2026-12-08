@@ -42,6 +42,7 @@
     "nosleep.js": "^0.12.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-grid-layout": "2.4.0",
     "react-swipeable": "^7.0.2",
     "recharts": "^3.11.3",
     "sonner": "^2.0.8",

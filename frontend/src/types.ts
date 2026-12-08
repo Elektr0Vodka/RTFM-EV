@@ -1336,6 +1336,7 @@ type ConversationType =
   | 'mentions'
   | 'bookmarks'
   | 'meshdeck'
+  | 'dashboard'
   | 'trace'
   | 'channel-registry'
   | 'node'
@@ -4526,6 +4527,48 @@ export type MeshDeckSort = 'newest' | 'oldest' | 'heard' | 'hops';
 
 export interface MeshDeckState {
   columns: MeshDeckColumn[];
+}
+
+/** Dashboard-level time range. `start`/`end` (unix seconds) are set for a custom window. */
+export interface DashboardTimeRange {
+  window: string;
+  start: number | null;
+  end: number | null;
+}
+
+/** One card on a dashboard grid (12 columns). `config` is opaque to the server. */
+export interface DashboardCard {
+  id: string;
+  /** Namespaced card type, e.g. 'core.note'. Unknown types are kept as they are. */
+  type: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  config: Record<string, unknown>;
+}
+
+/** A dashboard document: what is stored, and (plus a name) the share format. */
+export interface DashboardDoc {
+  format: 'rtfm-ev-dashboard';
+  version: number;
+  time_range: DashboardTimeRange;
+  cards: DashboardCard[];
+}
+
+/** One dashboard in `GET /api/dashboards` (local only). */
+export interface DashboardSummary {
+  id: string;
+  name: string;
+  position: number;
+  /** 'my_node' for the built-in My Node dashboard, null for a user dashboard. */
+  builtin: 'my_node' | null;
+  updated_at: number;
+}
+
+/** `GET /api/dashboards/{id}`. `doc` null means "use the default layout" (built-in only). */
+export interface Dashboard extends DashboardSummary {
+  doc: DashboardDoc | null;
 }
 
 export interface MessageBookmarkPayload {

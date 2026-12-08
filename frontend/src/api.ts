@@ -129,6 +129,9 @@ import type {
   GpsConfigUpdate,
   Message,
   MeshDeckState,
+  Dashboard,
+  DashboardDoc,
+  DashboardSummary,
   BookmarkEntry,
   MessageTranslation,
   DistressEvent,
@@ -1071,6 +1074,34 @@ export const api = {
   /** Replace the stored MeshDeck column set, in display order (local only). */
   saveMeshDeck: (state: MeshDeckState) =>
     fetchJson<MeshDeckState>('/meshdeck', { method: 'PUT', body: JSON.stringify(state) }),
+  /** All dashboards, in sidebar order (local only). */
+  listDashboards: () => fetchJson<DashboardSummary[]>('/dashboards'),
+  getDashboard: (id: string) => fetchJson<Dashboard>(`/dashboards/${encodeURIComponent(id)}`),
+  /** Create a dashboard; no doc means an empty one. */
+  createDashboard: (name: string, doc?: DashboardDoc) =>
+    fetchJson<Dashboard>('/dashboards', {
+      method: 'POST',
+      body: JSON.stringify(doc === undefined ? { name } : { name, doc }),
+    }),
+  /** Replace name and document (the built-in dashboard keeps its name). */
+  saveDashboard: (id: string, name: string, doc: DashboardDoc) =>
+    fetchJson<Dashboard>(`/dashboards/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, doc }),
+    }),
+  /** New order; `ids` must be every dashboard id, the built-in one included. */
+  orderDashboards: (ids: string[]) =>
+    fetchJson<DashboardSummary[]>('/dashboards/order', {
+      method: 'PUT',
+      body: JSON.stringify({ ids }),
+    }),
+  deleteDashboard: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/dashboards/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
+  /** Built-in only: back to the default layout. */
+  resetDashboard: (id: string) =>
+    fetchJson<Dashboard>(`/dashboards/${encodeURIComponent(id)}/reset`, { method: 'POST' }),
   /** Send an MCOimg v3 picture (bare v3 body, base64) to a channel or a DM. Transmits on air. */
   sendPicture: (params: { target: 'channel' | 'dm'; key: string; bodyB64: string }) =>
     fetchJson<Message>('/messages/picture', {

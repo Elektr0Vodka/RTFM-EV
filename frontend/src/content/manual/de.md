@@ -216,6 +216,21 @@ Tools > **MeshDeck** zeigt Spalten nebeneinander, die jeweils einer Sache folgen
 
 MeshDeck liest nur: es gibt kein Nachrichtenfeld und es wird nichts über das Funkgerät gesendet.
 
+### Dashboards
+
+Werkzeuge > **Dashboards** enthält Seiten, die du selbst aus Karten baust. Jedes Dashboard, das du erstellst, steht unter **Dashboards** in der Seitenleiste. Dashboards werden auf dem Server gespeichert, daher sehen alle, die diese Installation öffnen, dieselben.
+
+- **Neues Dashboard** fragt nach einem Namen und öffnet das leere Dashboard. **Reihenfolge ändern** legt die Reihenfolge der Liste und der Zeilen in der Seitenleiste fest.
+- Drücke auf einem Dashboard auf **Bearbeiten**. **Karte hinzufügen** öffnet den Katalog, nach Art gruppiert; eine neue Karte kommt nach unten. Ziehe eine Karte an der Titelleiste und ändere die Größe an der Ecke rechts unten. **Fertig** speichert, **Abbrechen** verwirft die Änderungen.
+- Jede Karte hat im Bearbeitungsmodus auch Knöpfe, damit Tastatur und Touchscreen dasselbe können: **nach oben**, **nach unten**, **nach links**, **nach rechts**, **breiter**, **schmaler**, **höher**, **niedriger**, Einstellungen (wenn die Karte welche hat) und **entfernen**.
+- Die Karten vorerst: **Notiz** (eigener Text; schreibe ihn in den Karteneinstellungen) und **Akku (eigenes Funkgerät)** (die letzte Akkuspannung des verbundenen Funkgeräts). Weitere Karten folgen in späteren Versionen.
+- Der Zeitraum oben gehört zum Dashboard und wird mit ihm gespeichert, für Karten, die Daten über die Zeit zeigen.
+- Das Menü **...** hat **Umbenennen**, **Duplizieren**, **Datei exportieren** (eine `.json`-Datei), **Code kopieren** (ein `RTFMDASH1:`-Textcode zum Einfügen anderswo) und **Löschen**.
+- **Importieren** auf der Seite Dashboards nimmt eine solche Datei oder einen solchen Code und fügt ihn als neues Dashboard hinzu. Zuerst siehst du den Namen und die Zahl der Karten. Eine Datei aus einer neueren RTFM-EV-Version wird mit einer Meldung abgelehnt; Karten, die diese Version nicht kennt, bleiben erhalten, werden als "von dieser Version nicht unterstützt" angezeigt und unverändert wieder exportiert. Kanalschlüssel sind nie Teil eines Exports.
+- Auf einem Telefon stehen die Karten untereinander in einer Spalte, von oben nach unten und von links nach rechts wie auf dem Desktop. Im Bearbeitungsmodus kannst du dort die Reihenfolge und die Höhe der Karten ändern; das vollständige Layout bearbeitest du auf einem breiteren Bildschirm.
+
+Dashboards lesen nur Daten: Nichts darauf wird über Funk gesendet.
+
 ### Notrufe
 
 RTFM-EV löst einen Alarm aus, wenn eine empfangene Nachricht ein Notruf ist. Es hört nur zu: Es sendet nie ein SOS, bestätigt keines über Funk und leitet keines weiter.

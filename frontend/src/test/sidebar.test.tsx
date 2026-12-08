@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { api } from '../api';
 import { Sidebar } from '../components/Sidebar';
 import {
   CONTACT_TYPE_CLIENT,
@@ -1762,5 +1763,34 @@ describe('Sidebar SF pills and filter', () => {
     act(() => setContactSightings({}));
     renderSidebar({ unreadCounts: {} });
     expect(screen.queryByLabelText('Heard on')).not.toBeInTheDocument();
+  });
+});
+
+describe('Sidebar dashboards row', () => {
+  it('lists user dashboards under Dashboards and opens them', async () => {
+    const spy = vi.spyOn(api, 'listDashboards').mockResolvedValue([
+      { id: 'my-node', name: 'My Node', position: 0, builtin: 'my_node', updated_at: 1 },
+      { id: 'd1', name: 'Shack', position: 1, builtin: null, updated_at: 1 },
+    ]);
+    const { onSelectConversation } = renderSidebar({
+      activeConversation: { type: 'dashboard', id: 'd1', name: 'Shack' },
+    });
+    const row = await screen.findByRole('button', { name: 'Shack' });
+    expect(row).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Dashboards' })).not.toHaveAttribute('aria-current');
+    expect(screen.getAllByRole('button', { name: 'My Node' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Dashboards' }));
+    expect(onSelectConversation).toHaveBeenCalledWith({
+      type: 'dashboard',
+      id: 'dashboards',
+      name: 'Dashboards',
+    });
+    fireEvent.click(row);
+    expect(onSelectConversation).toHaveBeenCalledWith({
+      type: 'dashboard',
+      id: 'd1',
+      name: 'Shack',
+    });
+    spy.mockRestore();
   });
 });

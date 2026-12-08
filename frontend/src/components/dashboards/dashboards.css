@@ -1,0 +1,15 @@
+/* react-grid-layout themed with the app's colours (its defaults are red and black). */
+.dashboard-grid .react-grid-item.react-grid-placeholder {
+  background: hsl(var(--primary));
+  border-radius: 0.5rem;
+  opacity: 0.2;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle {
+  opacity: 1;
+  z-index: 1;
+}
+
+.dashboard-grid .react-grid-item > .react-resizable-handle::after {
+  border-color: hsl(var(--muted-foreground));
+}
