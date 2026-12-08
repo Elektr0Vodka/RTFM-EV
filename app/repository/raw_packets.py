@@ -13,6 +13,14 @@ logger = logging.getLogger(__name__)
 
 UNDECRYPTED_PACKET_BATCH_SIZE = 500
 
+# The unary ``+`` keeps SQLite off idx_raw_packets_message_id. Through that
+# index the query read every undecrypted row (most of the table on a busy mesh,
+# 2 to 29 s on a 150k-row database); without it the planner walks
+# idx_raw_packets_timestamp from the oldest row and stops at the first match.
+OLDEST_UNDECRYPTED_SQL = (
+    "SELECT MIN(timestamp) as oldest FROM raw_packets WHERE +message_id IS NULL"
+)
+
 
 def payload_hash_for(data: bytes) -> bytes:
     """SHA-256 of the packet's identity (routing path excluded); full bytes if unparseable.
@@ -123,9 +131,7 @@ class RawPacketRepository:
     async def get_oldest_undecrypted() -> int | None:
         """Get timestamp of oldest undecrypted packet, or None if none exist."""
         async with db.readonly() as conn:
-            async with conn.execute(
-                "SELECT MIN(timestamp) as oldest FROM raw_packets WHERE message_id IS NULL"
-            ) as cursor:
+            async with conn.execute(OLDEST_UNDECRYPTED_SQL) as cursor:
                 row = await cursor.fetchone()
         return row["oldest"] if row and row["oldest"] is not None else None
 
