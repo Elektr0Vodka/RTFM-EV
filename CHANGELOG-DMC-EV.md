@@ -11,6 +11,445 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-08 (Channel Finder: historical scan, search methods, list controls, pop-out window)
+
+Branch `feat/finder-historical-scan`. No migration. Read only: it reads stored
+packets and changes wordlists; nothing is sent on the radio.
+
+### Channel Finder
+- **Historical scan**: searches group text messages already stored in the
+  database that could not be decrypted, so channels used in the past can be
+  found. It runs in rounds: each round takes up to 8 of the newest untried
+  messages per channel hash byte (busiest hashes first, at most 2048 per
+  round), and the next round starts when the finder has worked through it,
+  passing the ids already tried, until the whole stored history (or the chosen
+  time range: 24 h, 7 d, 30 d, everything) was tried. **Stop historical scan**
+  ends it at any time. Only still-undecrypted packets are used, so hash bytes
+  of known channels are not skipped and a second channel on the same byte is
+  not missed. Live packets go first; a stored packet that a found key already
+  decrypted is skipped. Found channels fill in their old messages through
+  **Decrypt historical packets if key found**, as before.
+- Fix: a found message older than 30 days was always rejected by the cracker's
+  timestamp filter. The window is now the packet's age plus the chosen number
+  of days (default 30), so stored packets can be found.
+- **Search methods**, separately for live and stored packets: wordlists on or
+  off, word pairs, and **Name guess** (brute force) on or off with a minimum
+  and maximum length (replaces the single Max Length and the word pairs
+  checkbox). Plus how many days older than the packet a found message may be.
+- **Wordlists** panel: word count per list, **All on** / **All off**, move
+  lists up or down (they are tried in that order, first match wins), view and
+  search a list's words, download any list or all words in use, and edit your
+  own lists (add words, remove ticked words). The synced lists and "Sync from
+  channels" names can be switched off too.
+- **Pop out**: the finder in its own window keeps searching when you switch
+  pages, reload or close the main tab. The main tab's finder then shows that
+  the window is open and does not search itself (no double work); the window
+  makes no sounds or notifications.
+- Fix: two quick wordlist changes could leave the older list loaded.
+
+### Backend
+- `POST /api/packets/undecrypted/group-samples` (one round: `hours`,
+  `per_hash` default 8, `limit` default 2048, `exclude_ids`) and
+  `POST /api/packets/undecrypted/check` (read only, reader connection, no
+  write lock).
+- `POST /api/wordlists/{id}/words` and `POST /api/wordlists/{id}/words/remove`
+  (normalized like uploads, accented letters converted).
+
+## Update 2026-12-08 (fast health check)
+
+Branch `fix/health-oldest-undecrypted`. No migration.
+
+### Backend
+- **The health check answers quickly again on a large database.** Finding
+  the oldest undecrypted packet read every undecrypted row, which took 2 to
+  29 s on a live database where 87% of 150k raw packets are undecrypted. It
+  now walks the timestamp index and stops at the first match, in under
+  10 ms with the same result. The health check feeds `/api/health`, the
+  WebSocket health updates and the Performance page.
+
+## Update 2026-12-08 (Channel Finder: Learn from chat and #channel mentions)
+
+Branch `feat/learn-from-chat`. Migration `_187`. Read only: it reads stored
+messages and changes wordlists; nothing is sent on the radio.
+
+### Channel Finder
+- New **Learn from chat** dialog (button next to **Wordlists**) to build
+  wordlists from the words people use in channel chat. Only received channel
+  messages are read: no direct messages and none of your own. A word is kept
+  when it can be a hashtag channel name (`a-z`, `0-9`, `-`, 2 to 30
+  characters, not only digits; accented letters converted, so `zürich` becomes
+  `zurich`) and none of your uploaded or learned wordlists holds it.
+- **Live learning** (off by default) learns from chat as it comes in, with a
+  choice per setting: hold new words for review, or add them straight to the
+  wordlist. Words go into a list you pick or a **From chat** list (made
+  once, then reused).
+  Channels to skip are configurable, starting with `#coredrive` and
+  `#wardrive`.
+- **Review** of held words (with how many messages used them): add the chosen
+  ones to a list, or reject them so they are not offered again (with a way to
+  offer rejected words again).
+- **Scan stored chat** over the last 24 hours, 7 days, 30 days or everything,
+  with the same pick-and-add list. Nothing is stored until you add words.
+- **Hide words the finder already has** filters the review and scan lists
+  against every word the finder loaded, including the English and Dutch lists.
+- **#channel mentions**: every `#name` mentioned in channel chat is counted
+  (on by default, stored chat included), with which names are channels you
+  already have and which are not found yet, where it was last mentioned and
+  the last message. **Mentioned #channels** under **Wordlists** (on by
+  default) feeds these names to the finder.
+
+### Backend
+- `chat_word_learner`, `chat_words` and `chat_channel_mentions` (migration
+  `_187`). A loop every 30 s reads new received channel messages; the mention
+  count catches up on stored chat 50,000 messages per tick.
+- API: `GET|PUT /api/chat-words/config`, `GET /api/chat-words/pending`,
+  `POST /api/chat-words/scan`, `POST /api/chat-words/add`,
+  `POST /api/chat-words/reject`, `DELETE /api/chat-words/rejected`,
+  `GET /api/chat-words/mentions`, `GET /api/chat-words/mentions/words`.
+
+## Update 2026-12-08 (desktop full width, compact chart tooltips)
+
+Branch `feat/desktop-full-width`. No migration.
+
+### Layout
+- **Pages use the full width on desktop.** Mesh Health, Spam Guard,
+  Performance, Contact info, Mesh Discovery, the Fleet asset and template
+  pages, the Knowledge base, the User Guide and Settings no longer sit in a
+  centred column with empty dark margins. Phone and tablet layouts are
+  unchanged.
+
+### Mesh Health
+- **Chart hover boxes are compact.** The hover box on Packet types,
+  Requests, Spam & bots and the advert RSSI/SNR scatter grew with the page
+  width (about 16 px text on a 1920 px screen, covering much of the chart).
+  It now has small fixed-size text, like the chart legend, at every screen
+  width. The charts themselves still scale with the width.
+
+## Update 2026-12-08 (Spam Guard: Show more past 200 names)
+
+Branch `fix/spam-guard-known-paging`. Frontend only, no migration.
+
+### Spam Guard page
+- **Known people** (Exceptions tab) no longer shows "Could not load the
+  list." after Show more passes 200 names. The list asked the backend for
+  all shown names in one request, and the backend serves at most 200 per
+  request, so the page after 200 was refused. The list is now read 200 at a
+  time. Reported by Richard.
+- **Trusted contacts** (Exceptions tab) had the same limit and is fixed the
+  same way.
+
+## Update 2026-12-07 (line of sight: image and elevation sources)
+
+Branch `feat/los-share-image`. Migration `_186` (four `app_settings` columns
+for the line of sight elevation source).
+
+### Line of sight
+- **Share the result as an image.** The line of sight window (from a
+  contact's info or a hop in the path view) has a **Share** button that opens
+  the usual share dialog: preview, Share, Copy image and Download image. The
+  picture shows both ends, the verdict with the worst point, distance,
+  free-space path loss, antenna heights, frequency, the elevation profile
+  with its legend, and the notes with the elevation source. **Hide my
+  position** leaves the coordinates out. A still picture only, no animation.
+  The map tool's floating panel has no Share button.
+- **Choose the elevation source** in Settings > Map > Line of sight
+  elevation: the worldwide terrain (as before), AHN ground or AHN surface
+  (0.5 m, Netherlands, from PDOK), AHN ground plus 3D BAG buildings (highest
+  roof point of every building the path crosses), or your own XYZ elevation
+  tiles (terrarium or Mapbox Terrain-RGB). Points without AHN data (abroad,
+  water) use the worldwide terrain; the notes say how many. The browser
+  fetches the data, so the chosen host sees the area you check.
+- **Very short paths show "Too short to check".** Below four elevation
+  pixels of the source in use (about 93 m with the worldwide terrain) or ten
+  radio wavelengths (about 3.4 m at 869 MHz), the window and the share image
+  give no verdict, worst point or Fresnel percentage. Short distances on the
+  chart axis and in the notes now have decimals, so the axis no longer reads
+  "0m, 1m, 1m, 2m, 2m" and the sample spacing no longer reads "0 m".
+- The error line no longer names AWS as the only source.
+
+## Update 2026-12-07 (Spam Guard: one tab per protection function)
+
+Branch `feat/spam-guard-tabs`. Frontend only, no migration. Every setting
+keeps its value; only where it is shown changed.
+
+### Spam Guard page
+- Each protection function has a tab of its own, right after **Overview**:
+  **Active blocks**, **Channels**, **Exceptions**, **Blocking by source
+  repeater**, **Blocking by message text**, **Duplicate suppression** and
+  **Sender names**. Messages, Spam sources, Bot lists, Settings and (OpenHop)
+  Policy follow. The **Protection** tab is gone; the active block count moved
+  to the Active blocks tab.
+- **Timing and limits** is gone from Settings. Each timing is on the tab of
+  the function that uses it: **Detection window** and **Repeater blocks last
+  for** on Blocking by source repeater, **Remember spam texts for** on
+  Blocking by message text, **Most rules at once** on Active blocks and
+  **Switch to Protect by itself after watching** on Overview.
+- **Long window (slow spam)** (used by source repeater, message text and
+  duplicate suppression) and **Automatic blocks last for** (source repeater
+  and message text) are on each tab that uses them. They stay one value: a
+  note names the other tabs, and changing it on one tab changes it there too.
+- **Lockdown** moved to Overview, under Mode and Sensitivity. **Possibly
+  genuine, held** and **Block a repeater yourself** are on Blocking by source
+  repeater, below its settings; **Block a text yourself** is on Blocking by
+  message text. **Known people** is at the top of Exceptions, with the
+  known-people settings at the bottom.
+- The settings form is shared by the tabs: an edit survives a switch to
+  another tab, and **Save settings** stores the edits of every tab together.
+  Tabs without a form show the Save bar only while there are unsaved edits.
+- Settings keeps the profiles, the evidence log, the rules preview and the
+  two resets.
+
+### Docs
+- README Spam Guard section and the in-app manual (EN, NL, DE) describe the
+  new tabs.
+
+## Update 2026-12-07 (bookmarks tab sync race)
+
+Branch `fix/bookmarks-tab-sync-race`. No migration.
+
+### Bookmarks
+- **A note changed in another tab right after the list loaded is shown.**
+  The Bookmarks view could miss such a note and reload the list instead,
+  which showed the old note. This also made a frontend test fail now and
+  then in CI.
+
+## Update 2026-12-07 (retention prune write stall)
+
+Branch `fix/startup-retention-stall`. Backend only, no migration, no setting
+changes. Nothing goes over the air.
+
+### Database
+- Saving anything (a bookmark, a setting, a received message) no longer waits
+  for the retention prune. The prune runs about a minute after every start.
+  It deleted old SNMP history in one statement that read the whole
+  `snmp_history` table (about 100 MB) while holding the database's only
+  write lock: about 10 s on the live instance, and 94 to 114 s on a copy of
+  it when the disk was busy.
+- Age pruning now finds the old rows on a read connection and deletes them
+  in batches of 200 rows, one short write each, so other writes go in
+  between. Each batch checks the age again. The rows deleted are the same
+  as before.
+- Reclaiming free space after a prune (`PRAGMA incremental_vacuum`) now runs
+  in steps of 64 pages instead of one go.
+- Measured on a copy of the live database. Prune after a start: the longest
+  write wait went from 94 to 114 s (disk busy) to 0.29 s. A large prune
+  (842k link edge rows, after lowering that retention to 30 days): from
+  889 s to 2.7 s; the prune itself takes longer (40 min instead of 29), with
+  other writes going in between.
+
+## Update 2026-12-07 (Route watch)
+
+Branch `feat/route-watch` (plan 46). Migration `_185`. Passive: nothing goes
+over the air (no traces, pings or path discovery). Builds on Node watch's
+alert delivery.
+
+### Mesh Health
+- New **Route watch** tab: routes of two or more relays (repeaters or room
+  servers) in order. Each route is matched against the packet paths the radio
+  already stored: the relays in that order, other hops allowed between them
+  (at most 8 from the first to the last), the reverse order too by default,
+  copies of one packet counted once, paths with hop ids narrower than the match
+  width (default 2 bytes) ignored.
+- Judgement over a window (default 6 h, at most 24): **Healthy** from 5
+  packets (**clear** from 15, else **marginal**), **Unhealthy** with fewer
+  while every relay was seen as a hop, **No coverage** when one was not seen
+  at all. A card per route with a traffic light, the counts, the relays, a
+  30-day strip (UTC, worst state per day) and the recent matching packets,
+  which open in the packet view.
+- Editor with the relays (by name, key or hex prefix) and every knob, plus
+  **Preview on stored data** before saving. Switch a route off, edit it or
+  delete it; changing its relays or numbers starts its judgement over.
+- Web Push switch and the last 10 alerts in the same tab.
+
+### Path view and link page
+- **Watch route** next to each received path adds its relays as a route
+  (a hop with one known relay becomes its key). The link page has the same
+  button for both ends of the link.
+
+### Desktop buddy
+- The **Watched nodes** group is now **Watched nodes and routes**, with lines
+  when a route turns unhealthy or loses coverage and when it is healthy again.
+
+### Backend
+- `route_watches`, `route_watch_days` and `route_watch_events` (migration
+  `_185`) plus `app_settings.route_watch`. A check every 5 minutes, also with
+  no browser open, reads `packet_receptions` once per tick. The day strip is
+  stored per day, so it outlives the 48 h reception retention (kept 90 days).
+- An alert only when a route that was healthy turns unhealthy or loses
+  coverage; it clears with a note when the route is healthy again. One open
+  alert per route; turning bad again within 6 hours is stored without push or
+  buddy line. A bad state is only judged once the radio has been connected for
+  the whole window, so a restart or an outage does not raise every route.
+- API: `GET|POST /api/route-watch`, `GET|PUT|DELETE /api/route-watch/{id}`,
+  `POST /api/route-watch/preview`, `GET /api/route-watch/events`,
+  `GET|PUT /api/route-watch/settings`. WS event `route_watch`. Push through
+  `PushManager.dispatch_alert(kind="route_watch")` with locale keys, shown in
+  the page's language like Node watch.
+
+## Update 2026-12-07 (soundscape)
+
+Branch `feat/soundscape`. Frontend only, no migration. Nothing goes over the
+air. The sound engine, the instruments and the nine moods are the work of
+Kasper Hägele (Kas), written for the soundscape of EV-Sentinel Dash; here
+they play the MeshCore packets RTFM-EV hears.
+
+### Tools
+- **Soundscape:** generative music made from the packets the radio hears. A
+  sound button in the header plays it on every page; the **Soundscape** page
+  under Tools adds a light field (a light per sound, in the colour of its
+  packet type, with a count per voice) that goes full screen for a wall
+  display, its controls fading when nobody touches it.
+- Every packet type is a voice with a loop of its own length: adverts, channel
+  messages, direct messages, acks, paths and traces, requests and responses,
+  and the rest. A loop speaks on its turn when its type was heard, with more
+  notes for more packets. A clearer signal plays a higher note, more hops a
+  longer echo, and every packet is also a soft high note at once. A packet
+  from a contact with a known position stands where that contact is in the
+  stereo image and on the light field.
+- Nine moods (Eno, Richter, Richter + beats, Kita Kouhei, Cozy lofi, Boards
+  of Canada, Air, Laurent Garnier, Kangding Ray), each on the chords, key and
+  tempo of a reference piece, never its melody. A **Music bed** switch turns
+  off the held strings, pulse and band, leaving only the packet sounds. Mood,
+  volume and bed are kept per browser; the sound never starts by itself.
+- All sound is synthesised in the browser with Web Audio, with no audio files.
+  The engine loads only when the sound is first wanted.
+
+## Update 2026-12-07 (Node watch)
+
+Branch `feat/node-watch` (plan 35). Migration `_184`. Passive: nothing goes
+over the air (no pings, traces, status or telemetry requests).
+
+### Contact page
+- New **Node watch** card: **Watch this node** switches watching on for any
+  contact. Nothing is watched by default (favourites neither). Rules per node,
+  each with its own switch: **Not heard for** N hours (default 24 for repeaters
+  and room servers, 72 for other types), **Battery at or under** 20% or 3.5 V
+  (either field can be left empty), **SNR drop** of 6 dB with at least 20
+  receptions. The card shows last heard, the newest battery reading, the SNR
+  medians with their sample counts, and open alerts.
+
+### Settings > Local Configuration
+- **Node watch**: Web Push on or off for these alerts, the watched nodes with
+  their state (click a name to open its contact page) and the last 10 alerts.
+- Desktop buddy: new **Watched nodes** group under **Tell me about**, with
+  lines for silent, back, low battery and weaker signal.
+
+### Backend
+- `node_watches` and `node_watch_events` (migration `_184`) plus
+  `app_settings.node_watch`. A check every 5 minutes, also with no browser
+  open: last heard from `contacts.last_seen` (this server's receive time; not
+  `last_advert`, which can carry a node clock that runs ahead) and the relay
+  history, battery from the stored telemetry (readings over 7 days old are
+  skipped), SNR as the weighted median of hourly last-hop receptions, last 24 h
+  against the 7 days before. SNR only for repeaters and room servers whose
+  prefix no other known repeater shares.
+- Re-alert guard: an open alert blocks a new one for the same node and kind; a
+  condition raised again within 6 hours is stored without push or buddy line.
+  Battery and SNR alerts end with a margin (5 points and 0.1 V, 2 dB). A silent
+  node that is heard again sends a "back" note. Silence only counts while the
+  radio is connected, so a restart or an outage does not raise every watch.
+- API: `GET /api/node-watch`, `GET|PUT|DELETE /api/node-watch/{key}`,
+  `GET /api/node-watch/events`, `GET|PUT /api/node-watch/settings`. WS event
+  `node_watch`.
+- Push through `PushManager.dispatch_alert(kind="node_watch")`, which takes an
+  optional `i18n` block (locale keys and parameters). The page stores the
+  `push_*` strings of its language in Cache Storage and the service worker shows
+  the push in that language; without them the English text is used.
+
+## Update 2026-12-07 (sidebar rail chats, tablet rail, phone chat switcher)
+
+Branch `feat/sidebar-rail-switcher`. Frontend only, no migration; the new state
+is localStorage only. Nothing goes over the air.
+
+### Sidebar
+- The collapse/expand button moved from the bottom to the top of the sidebar.
+  `[` toggles it as well, unless you are typing in a field or a dialog is open
+  (AltGr+8 on German layouts). The choice is stored as before
+  (`remoteterm-sidebar-rail-collapsed`).
+- The collapsed rail shows your favourites and then your 8 most recent other
+  conversations below the tool icons, as avatars with unread badges (red for a
+  direct message or a mention). The name shows next to the rail on hover and
+  keyboard focus; click opens the conversation. Hidden sections and favourite
+  groups, the Favorites Order and per-group sort follow the sidebar settings;
+  blocked contacts and muted channels stay out of the recent list. Tools and
+  chats scroll separately, so the rail never overflows.
+- Tablet widths (768 to 1099 px) start with the rail when you never chose
+  expanded or collapsed; an explicit choice wins on every width, and Reset to
+  defaults hands it back to the width. 1100 px is where the conversation header
+  already switches to its wide layout.
+
+### Phone
+- **Switch chat** (two arrows, left of the conversation name) opens a bottom
+  sheet with favourites and recent conversations, and **All chats** to open the
+  full drawer. A dot on the button means another conversation has unread
+  messages.
+
+### Docs
+- Manual (EN/NL/DE) Sidebar and Command palette sections, README interface
+  list, `frontend/AGENTS.md` (storage key, breakpoint, shortcut, components).
+
+## Update 2026-12-07 (MeshDeck)
+
+Branch `feat/meshdeck`. Migration `_183`. Read-only: nothing goes over the air.
+
+### MeshDeck (Tools > MeshDeck, `#meshdeck`)
+- A page of columns side by side, each following one thing: a channel, a DM
+  or room, or a word or phrase across the whole mesh or in one channel
+  (case-insensitive, and like Message Search it also matches a channel
+  sender's name).
+- New messages arrive live over the existing WebSocket and are matched in the
+  browser. A column scrolled away from the top keeps them behind an "N new"
+  pill that jumps back up. **Load older** pages back through history.
+- Cards use the chat's own rendering (markup, links, reply quote, pictures and
+  other payloads) with the distress and signature badges, hop count, heard
+  count and time, and date separators between days. Clicking a card opens the
+  message in the chat.
+- Per column: a sender filter and the chat's hide filters (spam, duplicates,
+  malformed, name pattern, bots, unscoped channel messages); a new column
+  starts with the hide filters the chat uses. Reorder by dragging a column's
+  header or with Move left / Move right in its menu; remove from the same menu.
+- Sort per column, in its menu: newest first (default), oldest first (chat
+  order; new messages come in at the bottom and the "N new" pill jumps down),
+  most heard first, or fewest hops first (new messages take their place at
+  once, without date separators). **Sort columns** in the header puts the
+  columns in order by name, by type or by latest message, once; dragging and
+  the menu keep working afterwards.
+- On a phone the page shows one column at a time with a switcher.
+
+### Backend
+- `app_settings.meshdeck_columns` (JSON list, migration `_183`) and
+  `GET` / `PUT /api/meshdeck` for the column set (at most 24 columns, validated
+  per kind, with each column's `sort`: `newest`, `oldest`, `heard` or `hops`). The columns load history through the existing `GET /api/messages`
+  (`type` + `conversation_key`, or `q` for a keyword, 50 per page); a keyword
+  column runs that bounded query once when it opens, never per new message.
+
+### Docs
+- README feature list, User Guide (EN/NL/DE, Messaging > MeshDeck), AGENTS
+  files.
+
+## Update 2026-12-07 (flaky MCOimg send test)
+
+Branch `fix/mcoimg-nonce-test-flake`. Tests only, no app change.
+
+### Tests
+- `test_two_sends_of_the_same_picture_are_two_rows` failed about 1 run in
+  255 (CI on #430): each send draws a random nonce that only has to differ
+  from the body's own, so two sends of one body could draw the same one and
+  the second was stored as the first. The test now fixes the two draws.
+
+## Update 2026-12-07 (changelog fragments)
+
+Branch `chore/changelog-fragments`. Process change only; no app change, no
+migration.
+
+### Repository
+- **Changelog entries go in `changelog.d/`.** Each pull request now adds its
+  fork changelog entry as its own file (`changelog.d/YYYY-MM-DD-<slug>.md`)
+  instead of editing the top of this file. Parallel pull requests no longer
+  conflict here, so they can merge without waiting on each other.
+  `scripts/fold_changelog.py` folds the fragments into this file, newest
+  first, and deletes them. How to write one: `changelog.d/README.md`.
+
 ## Update 2026-12-07 (unread sync between browsers, phone menu double tap)
 
 Branch `fix/read-sync-mobile-tap`. Two bugs reported upstream and present in
