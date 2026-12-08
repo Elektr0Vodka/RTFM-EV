@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import json
 from typing import Any, Literal
 
 from pydantic import (
     BaseModel,
+    ConfigDict,
     Field,
     computed_field,
     field_serializer,
@@ -1189,6 +1191,146 @@ class MeshDeckState(BaseModel):
         if len(ids) != len(set(ids)):
             raise ValueError("column ids must be unique")
         return self
+
+
+DASHBOARD_FORMAT = "rtfm-ev-dashboard"
+DASHBOARD_FORMAT_VERSION = 1
+DASHBOARD_GRID_COLUMNS = 12
+DASHBOARD_MAX_CARDS = 60
+DASHBOARD_MAX = 50
+DASHBOARD_CONFIG_MAX_BYTES = 8192
+DASHBOARD_NAME_MAX = 60
+DASHBOARD_NEWER_VERSION_MESSAGE = "This dashboard was made by a newer version of RTFM-EV"
+
+
+def _dashboard_name(value: str) -> str:
+    name = value.strip()
+    if not name:
+        raise ValueError("name must not be empty")
+    if len(name) > DASHBOARD_NAME_MAX:
+        raise ValueError(f"name must be at most {DASHBOARD_NAME_MAX} characters")
+    return name
+
+
+class DashboardCard(BaseModel):
+    """One card on a dashboard: its type, grid position and its own settings.
+
+    ``config`` is opaque to the server (only its size is checked), so card
+    types this version does not know pass through unchanged.
+    """
+
+    id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,40}$")
+    type: str = Field(pattern=r"^[a-z][a-z0-9_]*\.[a-z0-9_.]{1,60}$")
+    x: int = Field(ge=0, lt=DASHBOARD_GRID_COLUMNS)
+    y: int = Field(ge=0, le=10000)
+    w: int = Field(ge=1, le=DASHBOARD_GRID_COLUMNS)
+    h: int = Field(ge=1, le=40)
+    config: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("config")
+    @classmethod
+    def _check_config_size(cls, value: dict[str, Any]) -> dict[str, Any]:
+        try:
+            encoded = json.dumps(
+                value, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+            ).encode()
+        except ValueError as exc:
+            raise ValueError("card config must be plain JSON") from exc
+        if len(encoded) > DASHBOARD_CONFIG_MAX_BYTES:
+            raise ValueError(f"card config must be at most {DASHBOARD_CONFIG_MAX_BYTES} bytes")
+        return value
+
+    @model_validator(mode="after")
+    def _check_bounds(self) -> DashboardCard:
+        if self.x + self.w > DASHBOARD_GRID_COLUMNS:
+            raise ValueError(f"card must fit in {DASHBOARD_GRID_COLUMNS} columns (x + w)")
+        return self
+
+
+class DashboardTimeRange(BaseModel):
+    """The dashboard-wide time range: a window like ``1h``, or a custom start/end."""
+
+    window: str = Field(default="1h", min_length=1, max_length=32)
+    start: int | None = None
+    end: int | None = None
+
+
+class DashboardDoc(BaseModel):
+    """A dashboard document: the stored and shared layout. Unknown fields are dropped."""
+
+    model_config = ConfigDict(extra="ignore")
+
+    format: Literal["rtfm-ev-dashboard"]
+    version: int
+    time_range: DashboardTimeRange = Field(default_factory=DashboardTimeRange)
+    cards: list[DashboardCard] = Field(default_factory=list, max_length=DASHBOARD_MAX_CARDS)
+
+    @field_validator("version")
+    @classmethod
+    def _check_version(cls, value: int) -> int:
+        if value > DASHBOARD_FORMAT_VERSION:
+            raise ValueError(DASHBOARD_NEWER_VERSION_MESSAGE)
+        if value < 1:
+            raise ValueError("version must be at least 1")
+        return value
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> DashboardDoc:
+        ids = [card.id for card in self.cards]
+        if len(ids) != len(set(ids)):
+            raise ValueError("card ids must be unique")
+        return self
+
+    @classmethod
+    def empty(cls) -> DashboardDoc:
+        """A document with no cards and the default ``1h`` window."""
+        return cls(format=DASHBOARD_FORMAT, version=DASHBOARD_FORMAT_VERSION)
+
+
+class DashboardSummary(BaseModel):
+    """A dashboard without its document, as listed in the sidebar."""
+
+    id: str
+    name: str
+    position: int
+    builtin: Literal["my_node"] | None = None
+    updated_at: int
+
+
+class Dashboard(DashboardSummary):
+    """A dashboard with its document. ``doc`` null means "use the frontend default layout"."""
+
+    doc: DashboardDoc | None = None
+
+
+class DashboardCreate(BaseModel):
+    """Create a dashboard. A null or absent ``doc`` starts it empty."""
+
+    name: str
+    doc: DashboardDoc | None = None
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        return _dashboard_name(value)
+
+
+class DashboardUpdate(BaseModel):
+    """Replace a dashboard's name and document. The built-in dashboard keeps its name."""
+
+    name: str
+    doc: DashboardDoc
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        return _dashboard_name(value)
+
+
+class DashboardOrder(BaseModel):
+    """The new sidebar order: every dashboard id, exactly once."""
+
+    ids: list[str]
 
 
 class MessageTranslateRequest(BaseModel):

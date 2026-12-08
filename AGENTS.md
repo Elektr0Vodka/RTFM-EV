@@ -452,6 +452,10 @@ This table is a representative subset, not the full route list (for example the 
 | GET | `/api/messages` | List with filters (`q`, `after`/`after_id` for forward pagination) |
 | GET | `/api/messages/around/{id}` | Get messages around a specific message (for jump-to-message) |
 | GET/PUT | `/api/meshdeck` | MeshDeck column set (`{columns: [...]}`, `app_settings.meshdeck_columns`); local only |
+| GET/POST | `/api/dashboards` | List dashboards (summaries, sidebar order) / create one (empty or from an imported document, 409 at 50); local only |
+| GET/PUT/DELETE | `/api/dashboards/{id}` | One dashboard with its document / replace name and document / delete (409 for the built-in `my-node`) |
+| PUT | `/api/dashboards/order` | Reorder: `{ids}` must list every dashboard id exactly once (else 422) |
+| POST | `/api/dashboards/{id}/reset` | Built-in dashboard only: clear its document back to the frontend default layout (409 otherwise) |
 | POST | `/api/messages/{id}/translate` | Translate: one message into a UI language through the configured Ollama server (off unless enabled), cached per message, language and model |
 | POST | `/api/messages/direct` | Send direct message |
 | POST | `/api/messages/channel` | Send channel message |
