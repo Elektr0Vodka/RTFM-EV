@@ -51,7 +51,6 @@ describe('card registry', () => {
     const fams = cardsByFamily();
     expect(fams.core).toHaveLength(2);
     expect(fams.mynode).toEqual([]);
-    expect(fams.app).toEqual([]);
     expect(getCardDefinition('x.unknown')).toBeUndefined();
   });
 

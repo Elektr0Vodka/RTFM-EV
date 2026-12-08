@@ -223,7 +223,7 @@ Hulpmiddelen > **Dashboards** bevat pagina's die je zelf uit kaarten opbouwt. El
 - **Nieuw dashboard** vraagt om een naam en opent het lege dashboard. **Volgorde wijzigen** zet de volgorde van de lijst en van de regels in de zijbalk.
 - Druk op een dashboard op **Bewerken**. **Kaart toevoegen** opent de catalogus, per soort gegroepeerd; een nieuwe kaart komt onderaan. Sleep een kaart aan de titelbalk en wijzig de grootte vanuit de hoek rechtsonder. **Klaar** slaat op, **Annuleren** gooit de wijzigingen weg.
 - Elke kaart heeft in de bewerkmodus ook knoppen, zodat je met toetsenbord of touchscreen hetzelfde kunt: **omhoog**, **omlaag**, **naar links**, **naar rechts**, **breder**, **smaller**, **hoger**, **lager**, instellingen (als de kaart die heeft) en **verwijderen**.
-- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). Entiteitkaarten staan hieronder.
+- De kaarten voor nu: **Notitie** (je eigen tekst; schrijf die in de kaartinstellingen) en **Batterij (eigen radio)** (de laatste batterijspanning van de verbonden radio). De app-kaarten en de entiteitkaarten staan hieronder.
 - **Entiteitkaarten** (**Waarde**, **Meter**, **Grafiek**, **Status**) tonen één meetwaarde van één node, of van je eigen radio. Kies in de kaartinstellingen de node (zoek op naam of het begin van de sleutel, of kies **Eigen radio**), dan de **Meetwaarde** en eventueel een **Label**. De lijst met meetwaarden bevat wat voor die node is opgeslagen: LPP-sensoren uit contacttelemetrie (per kanaal), repeatertelemetrie (batterij, ruisvloer, pakkettellingen en meer; alleen repeaters), SNMP-waarden, **Laatst gehoord**, **Node watch-meldingen** en, voor repeaters en roomservers, de SNR en RSSI van pakketten die zij aan jou doorgaven. Voor je eigen radio: batterij, ruisvloer, TX- en RX-zendtijd, RX-fouten en pakketten per uur (van de standaardradio).
   - **Waarde** toont de nieuwste meting met eenheid en leeftijd. **Meter** toont die op een schaal (je **Minimum** en **Maximum**, anders het gebruikelijke bereik van de meetwaarde) en kleurt oranje buiten **Waarschuwen onder** en **Waarschuwen boven**. **Grafiek** tekent de meetwaarde over de tijdsperiode van het dashboard, of over een eigen **Tijdsperiode**. **Status** zegt **OK**, **Waarschuwing** (buiten de drempels) of **Verouderd** (de nieuwste meting is ouder dan **Verouderd na**; bij Laatst gehoord telt alleen de leeftijd).
   - Entiteitkaarten lezen alleen wat RTFM-EV al heeft opgeslagen: ze vragen een node nooit om telemetrie en pollen nooit SNMP. Is er niets opgeslagen, dan zegt de kaart dat en linkt naar de plek waar je het verzamelen aanzet: de info-pagina van de node (telemetrie volgen, Node watch), de SNMP-pagina van de node of de sensor (telemetrie-push).
@@ -232,6 +232,18 @@ Hulpmiddelen > **Dashboards** bevat pagina's die je zelf uit kaarten opbouwt. El
 - Het menu **...** heeft **Hernoemen**, **Dupliceren**, **Bestand exporteren** (een `.json`-bestand), **Code kopiëren** (een `RTFMDASH1:`-tekstcode om elders te plakken) en **Verwijderen**.
 - **Importeren** op de pagina Dashboards neemt zo'n bestand of code en voegt die toe als nieuw dashboard. Je ziet eerst de naam en het aantal kaarten. Een bestand van een nieuwere RTFM-EV-versie wordt met een melding geweigerd; kaarten die deze versie niet kent blijven bewaard, worden getoond als "niet ondersteund door deze versie" en ongewijzigd weer geëxporteerd. Kanaalsleutels zitten nooit in een export.
 - Op een telefoon staan de kaarten onder elkaar in één kolom, van boven naar beneden en van links naar rechts zoals op de desktop. In de bewerkmodus kun je daar de volgorde en de hoogte van kaarten wijzigen; de volledige indeling bewerk je op een breder scherm.
+
+#### App-kaarten
+
+Deze kaarten tonen weergaven uit andere delen van de app. Elke kaart heeft instellingen (het tandwiel in de bewerkmodus).
+
+- **Pakkettypes**, **Verzoekvolume** en **Spam & bots-verloop**: de grafieken uit Mesh Health. Ze volgen het tijdsbereik van het dashboard, of een eigen bereik uit de kaartinstellingen. Pakkettypes kan verdelen op type, route of hashgrootte, als lijnen of gestapeld; het spamverloop toont aantallen of aandelen.
+- **SNMP-waarden**: de nieuwste opgeslagen SNMP-uitlezing van één node die je kiest, als lijst of in de brede dashboardindeling van de SNMP-pagina. De kaart leest alleen opgeslagen uitlezingen; nu uitlezen doe je op de SNMP-pagina.
+- **Kaart**: een kleine kaart rond je eigen radio of een node die je kiest, met een zoomniveau naar keuze.
+- **Kanaalfeed**: de berichten van één kanaal, zoals in een Mesh Deck-kolom, steeds bijgewerkt. Kies welke soorten berichten verborgen worden (spam, dubbele en zo verder). Een export bewaart alleen de naam van het kanaal: na een import wordt een hashtagkanaal op naam teruggevonden als het op die installatie bestaat, en moet een privékanaal opnieuw gekozen worden in de kaartinstellingen.
+- **Node watch**: de nodes die je volgt en hun open meldingen, nodes met meldingen eerst. Een instelling toont alleen nodes met meldingen.
+
+Een kaart over één node onthoudt de sleutel en de naam van die node. Noemt een geïmporteerde kaart een node die deze installatie niet kent, dan staat er "Node niet bekend op deze installatie" met de naam die de node had; kies een node in de kaartinstellingen.
 
 Dashboards lezen alleen gegevens: niets erop wordt via de radio verzonden.
 
