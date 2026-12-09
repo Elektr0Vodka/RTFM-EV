@@ -155,6 +155,7 @@ export function MeshDeckColumnView({
   const liveEdgeRef = useRef(liveEdge);
   liveEdgeRef.current = liveEdge;
   const abortRef = useRef<AbortController | null>(null);
+  const refillAbortRef = useRef<AbortController | null>(null);
   const filterRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const closeFilter = useCallback(() => setFilterOpen(false), []);
@@ -214,8 +215,51 @@ export function MeshDeckColumnView({
     setMessages([]);
     cursorRef.current = null;
     void load(false);
-    return () => abortRef.current?.abort();
+    return () => {
+      abortRef.current?.abort();
+      refillAbortRef.current?.abort();
+    };
   }, [load]);
+
+  // After a WebSocket reconnect: the newest page again, for messages that were
+  // sent while the socket was down. Merged like live messages, so older pages
+  // stay loaded and a column scrolled away holds them behind the pill.
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const refill = useCallback(async () => {
+    refillAbortRef.current?.abort();
+    const controller = new AbortController();
+    refillAbortRef.current = controller;
+    try {
+      const page = await api.getMessages(
+        { ...deckHistoryParams(target), limit: MESHDECK_PAGE_SIZE },
+        controller.signal
+      );
+      if (refillAbortRef.current !== controller) return;
+      const matched = page.filter(matches);
+      if (liveEdgeRef.current === null || atEdgeRef.current) {
+        setMessages((prev) => mergeDeckMessages(prev, matched));
+        return;
+      }
+      const shown = new Set(messagesRef.current.map((m) => m.id));
+      setMessages((prev) =>
+        mergeDeckMessages(
+          prev,
+          matched.filter((m) => shown.has(m.id))
+        )
+      );
+      setPending((prev) =>
+        mergeDeckMessages(
+          prev,
+          matched.filter((m) => !shown.has(m.id))
+        )
+      );
+    } catch (err) {
+      if (!isAbortError(err)) console.error(err);
+    } finally {
+      if (refillAbortRef.current === controller) refillAbortRef.current = null;
+    }
+  }, [target, matches]);
 
   useEffect(
     () =>
@@ -257,6 +301,9 @@ export function MeshDeckColumnView({
             setPending(drop);
             return;
           }
+          case 'reconnected':
+            void refill();
+            return;
           case 'spam': {
             const ids = new Set(event.messageIds);
             const flag = (list: Message[]) =>
@@ -276,7 +323,7 @@ export function MeshDeckColumnView({
           }
         }
       }),
-    [matches]
+    [matches, refill]
   );
 
   const showPending = () => {

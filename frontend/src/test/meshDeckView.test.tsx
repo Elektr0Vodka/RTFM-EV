@@ -184,6 +184,50 @@ describe('MeshDeckView', () => {
     expect(within(columnByTitle('Carol')).queryByText(/rocks/)).toBeNull();
   });
 
+  it('refills a column after a reconnect with what it missed', async () => {
+    renderDeck();
+    await screen.findByText('hello mesh');
+    const column = columnByTitle('#dmc');
+    const before = mockGetMessages.mock.calls.length;
+    // Message 42 arrived while the socket was down; 10 is still there.
+    mockGetMessages.mockImplementation(async (params) => {
+      const p = params as { type?: string };
+      if (p.type === 'CHAN') {
+        return [msg({ id: 42, text: 'Bob: missed it', received_at: 1700000300 }), msg({ id: 10 })];
+      }
+      return historyFor(params as { type?: string });
+    });
+    act(() => emitLiveMessageEvent({ kind: 'reconnected' }));
+    expect(await within(column).findByText('missed it')).toBeInTheDocument();
+    expect(within(column).getByText('hello mesh')).toBeInTheDocument();
+    expect(mockGetMessages.mock.calls.length).toBeGreaterThan(before);
+    expect(mockGetMessages.mock.calls[mockGetMessages.mock.calls.length - 1][0]).not.toHaveProperty(
+      'before'
+    );
+  });
+
+  it('holds what a reconnect refill found behind the pill while scrolled away', async () => {
+    renderDeck();
+    await screen.findByText('hello mesh');
+    const column = columnByTitle('#dmc');
+    const scroller = within(column).getByTestId('meshdeck-column-scroll');
+    scroller.scrollTo = vi.fn();
+    scroller.scrollTop = 300;
+    fireEvent.scroll(scroller);
+    mockGetMessages.mockImplementation(async (params) => {
+      const p = params as { type?: string };
+      if (p.type === 'CHAN') {
+        return [msg({ id: 43, text: 'Bob: while away', received_at: 1700000400 }), msg({ id: 10 })];
+      }
+      return historyFor(params as { type?: string });
+    });
+    act(() => emitLiveMessageEvent({ kind: 'reconnected' }));
+    const pill = await within(column).findByTestId('meshdeck-new-pill');
+    expect(pill).toHaveTextContent('1 new');
+    expect(within(column).queryByText('while away')).toBeNull();
+    expect(within(column).getByText('hello mesh')).toBeInTheDocument();
+  });
+
   it('holds new messages behind an "N new" pill while scrolled away', async () => {
     renderDeck();
     await screen.findByText('hello mesh');
