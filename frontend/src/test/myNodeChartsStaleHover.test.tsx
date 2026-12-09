@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
-import { BarChart, NoiseFloorLineChart, BatteryLineChart } from '../components/MyNodeView';
+import { BarChart, NoiseFloorLineChart, BatteryLineChart } from '../components/mynode/charts';
 import type { TFn } from '../i18n';
 import type { NoiseFloorSample, BatterySample } from '../types';
 

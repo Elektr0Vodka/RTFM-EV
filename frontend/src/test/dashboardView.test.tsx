@@ -9,6 +9,10 @@ const mocks = vi.hoisted(() => ({
     deleteDashboard: vi.fn(),
     createDashboard: vi.fn(),
     getBatteryHistory: vi.fn(),
+    getRadioIdentities: vi.fn(),
+    getNoiseFloorHistory: vi.fn(),
+    getBatteryRange: vi.fn(),
+    getAirtimeRange: vi.fn(),
   },
   toastError: vi.fn(),
 }));
@@ -21,6 +25,16 @@ vi.mock('../api', async (importOriginal) => {
 vi.mock('../components/ui/sonner', () => ({
   toast: { error: mocks.toastError, success: vi.fn() },
 }));
+
+vi.mock('../components/dashboards/cardRegistry', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../components/dashboards/cardRegistry')>();
+  const { TEST_CARDS } = await import('./helpers/dashboardTestCards');
+  const extra = new Map(TEST_CARDS.map((def) => [def.type, def]));
+  return {
+    ...actual,
+    getCardDefinition: (type: string) => extra.get(type) ?? actual.getCardDefinition(type),
+  };
+});
 
 import { DashboardView } from '../components/dashboards/DashboardView';
 
@@ -207,7 +221,7 @@ describe('DashboardView', () => {
     confirm.mockRestore();
   });
 
-  it('never stores a doc over the built-in dashboard default layout', async () => {
+  it('keeps the built-in dashboard time range local while it shows its default layout', async () => {
     mocks.api.getDashboard.mockResolvedValue({
       ...dashboard([]),
       id: 'my-node',
@@ -217,7 +231,6 @@ describe('DashboardView', () => {
     });
     render(<DashboardView dashboardId="my-node" onDeleted={vi.fn()} />);
     await screen.findByRole('heading', { name: 'My Node' });
-    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '3h' }));
     expect(screen.getByRole('button', { name: '3h' })).toHaveClass('bg-primary');
     expect(mocks.api.saveDashboard).not.toHaveBeenCalled();
@@ -242,5 +255,70 @@ describe('DashboardView', () => {
     await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
     const order = [...savedCards()].sort((p, q) => p.y - q.y || p.x - q.x).map((c) => c.id);
     expect(order).toEqual(['b', 'a']);
+  });
+
+  it('leaves out a card with nothing to show in view mode and shows it in edit mode', async () => {
+    await renderView([
+      { id: 'h', type: 'test.hideable', x: 0, y: 0, w: 4, h: 2, config: { hidden: true } },
+      note('a', 4, 0, 'visible note'),
+    ]);
+    expect(screen.getByText('visible note')).toBeInTheDocument();
+    expect(screen.queryByText('hideable body')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('hideable body')).toBeInTheDocument();
+  });
+
+  it('draws no frame heading for an own-chrome card except in edit mode', async () => {
+    await renderView([{ id: 'o', type: 'test.own', x: 0, y: 0, w: 4, h: 2, config: {} }]);
+    expect(screen.getByText('own body')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Own chrome' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByRole('heading', { name: 'Own chrome' })).toBeInTheDocument();
+  });
+
+  it('shows the radio picker on a multi-radio install and hands the pick to cards', async () => {
+    mocks.api.getRadioIdentities.mockResolvedValue({
+      radios: [
+        { id: 1, public_key: 'aa', name: 'One' },
+        { id: 2, public_key: 'bb', name: 'Two' },
+      ],
+      has_unassigned_history: false,
+    });
+    await renderView([{ id: 'r', type: 'test.radio', x: 0, y: 0, w: 4, h: 2, config: {} }]);
+    const picker = await screen.findByRole('combobox');
+    expect(screen.getByTestId('radio-filter').textContent).toBe('null');
+    fireEvent.change(picker, { target: { value: '2' } });
+    expect(screen.getByTestId('radio-filter').textContent).toBe('{"radioId":2}');
+  });
+
+  it('shows no radio picker on a single-radio install', async () => {
+    mocks.api.getRadioIdentities.mockResolvedValue({
+      radios: [{ id: 1, public_key: 'aa', name: 'One' }],
+      has_unassigned_history: false,
+    });
+    await renderView([{ id: 'r', type: 'test.radio', x: 0, y: 0, w: 4, h: 2, config: {} }]);
+    await waitFor(() => expect(mocks.api.getRadioIdentities).toHaveBeenCalled());
+    expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('does not load the radio list when no card follows the radio', async () => {
+    await renderView([note('a', 0, 0)]);
+    expect(mocks.api.getRadioIdentities).not.toHaveBeenCalled();
+  });
+
+  it('gives cards an unset custom range until Apply', async () => {
+    mocks.api.getRadioIdentities.mockResolvedValue({ radios: [], has_unassigned_history: false });
+    await renderView([{ id: 'r', type: 'test.radio', x: 0, y: 0, w: 4, h: 2, config: {} }]);
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }));
+    expect(JSON.parse(screen.getByTestId('card-range').textContent!)).toEqual({
+      window: 'custom',
+      start: null,
+      end: null,
+    });
+  });
+
+  it('offers the 1y window', async () => {
+    await renderView([note('a', 0, 0)]);
+    expect(screen.getByRole('button', { name: '1y' })).toBeInTheDocument();
   });
 });

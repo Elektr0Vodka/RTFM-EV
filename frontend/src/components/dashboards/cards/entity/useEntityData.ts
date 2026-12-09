@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../../api';
 import type { Contact, DashboardTimeRange } from '../../../../types';
 import { CUSTOM_RANGE_ID, resolveRange } from '../../../../utils/timeRanges';
+import { DASHBOARD_RANGE_EXTRAS } from '../../../../lib/dashboards/timeRange';
 import { useSharedQuery, type SharedQueryState } from '../../data/sharedQuery';
 import type { EntityBaseConfig, EntityMetricRef } from './entityConfig';
 import { relayPrefixes, RELAY_TYPES } from './relayPrefixes';
@@ -72,7 +73,12 @@ export function entityWindow(
   dashboard: DashboardTimeRange
 ): EntityWindow {
   const id = cardRange ?? dashboard.window;
-  const range = resolveRange(id, { customStartSec: dashboard.start, customEndSec: dashboard.end });
+  const range = resolveRange(id, {
+    customStartSec: dashboard.start,
+    customEndSec: dashboard.end,
+    // The dashboard header also offers the longer extras (1y).
+    extras: DASHBOARD_RANGE_EXTRAS,
+  });
   if (range) return { id, ...range };
   // An unknown id or a custom range without its ends: the last hour.
   const now = Math.floor(Date.now() / 1000);
@@ -84,7 +90,12 @@ function resolveWindow(win: EntityWindow): { startTs: number; endTs: number } {
   const now = Math.floor(Date.now() / 1000);
   if (win === 'latest') return { startTs: now - LATEST_SECONDS, endTs: now };
   if (win.id === CUSTOM_RANGE_ID) return { startTs: win.startTs, endTs: win.endTs };
-  return resolveRange(win.id) ?? { startTs: win.startTs, endTs: win.endTs };
+  return (
+    resolveRange(win.id, { extras: DASHBOARD_RANGE_EXTRAS }) ?? {
+      startTs: win.startTs,
+      endTs: win.endTs,
+    }
+  );
 }
 
 function windowKey(win: EntityWindow): string {

@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BatterySample, NoiseFloorSample, StatisticsResponse } from '../types';
 
 const mocks = vi.hoisted(() => ({
   api: {
+    getDashboard: vi.fn(),
     getBatteryHistory: vi.fn(),
     getBatteryRange: vi.fn(),
     getNoiseFloorHistory: vi.fn(),
@@ -13,14 +14,43 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('../api', () => ({ api: mocks.api }));
+vi.mock('../api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api')>();
+  return { ...actual, api: mocks.api };
+});
 // The radar draws on a canvas, which jsdom does not implement.
 vi.mock('../components/mynode/radar/DirectRadar', () => ({ DirectRadar: () => null }));
 
-import MyNodeView from '../components/MyNodeView';
+import { DashboardView } from '../components/dashboards/DashboardView';
 import { resetRawPacketStore } from '../stores/rawPacketStore';
 
 const WINDOW_KEY = 'rtfm-mynode-window';
+
+// My Node is the built-in dashboard now: render it the way #node does, with
+// nothing stored on the server (the default My Node layout).
+const BUILTIN = {
+  id: 'my-node',
+  name: 'My Node',
+  position: 0,
+  builtin: 'my_node' as const,
+  updated_at: 1,
+  doc: null,
+};
+const MyNodeView = (_props: { contacts: [] }) => (
+  <DashboardView dashboardId="my-node" onDeleted={() => undefined} />
+);
+
+const widthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+beforeAll(() => {
+  // jsdom has no layout; give the grid a desktop width.
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get: () => 1280,
+  });
+});
+afterAll(() => {
+  if (widthDescriptor) Object.defineProperty(HTMLElement.prototype, 'clientWidth', widthDescriptor);
+});
 const NOW = Math.floor(Date.now() / 1000);
 
 const noise = (dbm: number): NoiseFloorSample[] => [{ timestamp: NOW - 60, noise_floor_dbm: dbm }];
@@ -120,6 +150,7 @@ beforeEach(() => {
   resetRawPacketStore();
   localStorage.clear();
   vi.clearAllMocks();
+  mocks.api.getDashboard.mockResolvedValue(BUILTIN);
   // Window-scoped fetches answer at once; the page-load fetches answer later,
   // so they land after the restored window's data, as on a real refresh.
   mocks.api.getNoiseFloorHistory.mockResolvedValue(noise(-111));

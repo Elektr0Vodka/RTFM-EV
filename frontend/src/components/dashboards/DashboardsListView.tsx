@@ -1,6 +1,6 @@
 /**
  * Tools > Dashboards: the user's dashboards, with New, Import and reorder.
- * The built-in My Node dashboard is not listed in phase 1. Local only.
+ * The built-in My Node dashboard is listed first; it cannot be moved. Local only.
  */
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowDownUp, LayoutDashboard, Plus, Upload } from 'lucide-react';
@@ -52,6 +52,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
   }, [load]);
 
   const userDashboards = (all ?? []).filter((d) => d.builtin === null);
+  const builtinDashboards = (all ?? []).filter((d) => d.builtin !== null);
 
   const createNew = async () => {
     const name = window.prompt(t('dashboards_new_prompt'))?.trim();
@@ -121,6 +122,24 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
         )}
         {!all && !loadError && (
           <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
+        )}
+        {builtinDashboards.length > 0 && (
+          <ul className="mb-2 grid max-w-3xl gap-2 sm:grid-cols-2">
+            {builtinDashboards.map((d) => (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(d.id, d.name)}
+                  className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="block truncate text-sm font-medium">{d.name}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {t('dashboards_builtin_tag')}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
         {all && userDashboards.length === 0 && (
           <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">

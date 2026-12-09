@@ -46,8 +46,14 @@ function run(entry: Entry): void {
   entry.inFlight = true;
   const controller = new AbortController();
   entry.controller = controller;
-  entry
-    .fetcher(controller.signal)
+  let request: Promise<unknown>;
+  try {
+    request = Promise.resolve(entry.fetcher(controller.signal));
+  } catch (error) {
+    // A fetcher that throws before returning a promise is an error, not a crash.
+    request = Promise.reject(error);
+  }
+  request
     .then((data) => {
       if (!controller.signal.aborted) setState(entry, { data, error: undefined, loading: false });
     })
@@ -104,6 +110,13 @@ function subscribe(
     current.controller?.abort();
     if (entries.get(key) === current) entries.delete(key);
   };
+}
+
+/** Fetch every query that is in use again (the dashboard Refresh button). Data stays until the answer lands. */
+export function refetchAllSharedQueries(): void {
+  for (const entry of entries.values()) {
+    if (entry.listeners.size > 0) run(entry);
+  }
 }
 
 export function useSharedQuery<T>(

@@ -55,10 +55,10 @@ beforeEach(() => {
 });
 
 describe('DashboardsListView', () => {
-  it('lists user dashboards and not the built-in one', async () => {
+  it('lists the built-in dashboard and the user dashboards', async () => {
     await renderList();
     expect(screen.getByRole('button', { name: /^Repeaters/ })).toBeInTheDocument();
-    expect(screen.queryByText('My Node')).toBeNull();
+    expect(screen.getByRole('button', { name: /^My Node/ })).toBeInTheDocument();
   });
 
   it('opens a dashboard from the list', async () => {

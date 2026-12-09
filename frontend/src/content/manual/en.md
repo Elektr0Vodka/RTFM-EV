@@ -223,13 +223,16 @@ Tools > **Dashboards** holds pages you build yourself from cards. Each dashboard
 - **New dashboard** asks for a name and opens the empty dashboard. **Change order** sets the order of the list and of the sidebar rows.
 - Press **Edit** on a dashboard. **Add card** opens the catalog, grouped by kind; a new card goes at the bottom. Drag a card by its title bar and resize it from its bottom-right corner. **Done** saves, **Cancel** throws the changes away.
 - Every card in edit mode also has buttons, so a keyboard or a touch screen can do the same: **Move up**, **Move down**, **Move left**, **Move right**, **Make wider**, **Make narrower**, **Make taller**, **Make shorter**, settings (when the card has any) and **Remove**.
-- The cards for now: **Note** (your own text; write it in the card settings) and **Battery (own radio)** (the latest battery voltage of the connected radio). The app cards and the entity cards are described below.
+- The cards: **Note** (your own text; write it in the card settings), **Battery (own radio)** (the latest battery voltage of the connected radio) and, under **My Node**, every section and chart of the My Node page as its own card. The app cards and the entity cards are described below.
+- A chart card from My Node follows the dashboard time range, or its own: open its settings in edit mode and pick **Own time range**. The card then shows that range next to its title.
+- Cards that have nothing to show (for example **Receive errors** on a radio that does not count them) are left out outside edit mode, and the cards next to them close the gap. In edit mode they show "No data yet" so you can still place them.
+- When there is more than one radio, a **Radio** picker next to the time range chooses whose battery, noise floor and airtime the cards show (see My Node). The refresh button loads every card's data again.
 - **Entity cards** (**Value**, **Gauge**, **Graph**, **Status**) show one metric of one node, or of your own radio. In the card settings pick the node (search by name or the start of its key, or choose **Own radio**), then the **Metric**, and optionally a **Label**. The metric list holds what is stored for that node: LPP sensors from contact telemetry (per channel), repeater telemetry (battery, noise floor, packet counts and more; repeaters only), SNMP values, **Last heard**, **Node watch alerts** and, for repeaters and room servers, the SNR and RSSI of packets they relayed to you. For your own radio: battery, noise floor, TX and RX airtime, RX errors and packets per hour (of the default radio).
   - **Value** shows the newest reading with its unit and age. **Gauge** shows it on a scale (your **Minimum** and **Maximum**, else the usual range of the metric) and turns amber outside **Warn below** and **Warn above**. **Graph** draws the metric over the dashboard's time range, or over its own **Time range**. **Status** says **OK**, **Warning** (outside the thresholds) or **Stale** (the newest reading is older than **Stale after**; for Last heard only the age counts).
   - Entity cards only read what RTFM-EV has already stored: they never ask a node for telemetry and never poll SNMP. When nothing is stored the card says so and links to where collection is switched on: the node's info page (tracked telemetry, Node watch), the node's SNMP page, or the sensor (telemetry push).
   - A card stores the node's public key and its name. Imported on an install that does not know that key, the card shows **Node not known on this install** with the name; pick a node in the card settings, where the search starts with that name.
 - The time range at the top belongs to the dashboard and is saved with it, for cards that show data over time.
-- The **...** menu has **Rename**, **Duplicate**, **Export file** (a `.json` file), **Copy code** (an `RTFMDASH1:` text code to paste elsewhere) and **Delete**.
+- The **...** menu has **Rename**, **Duplicate**, **Export file** (a `.json` file), **Copy code** (an `RTFMDASH1:` text code to paste elsewhere) and **Delete**. The built-in **My Node** dashboard has **Reset to default** instead of Rename and Delete.
 - **Import** on the Dashboards page takes such a file or code and adds it as a new dashboard. It shows the name and number of cards first. A file from a newer RTFM-EV version is refused with a message; cards this version does not know are kept, shown as "not supported by this version", and exported again unchanged. Channel keys are never part of an export.
 - On a phone the cards stack in one column, top to bottom and left to right as on the desktop. In edit mode there you can change the order and the height of cards; the full layout is edited on a wider screen.
 
@@ -245,7 +248,7 @@ These cards show views from elsewhere in the app. Each has settings (the gear in
 
 A card about one node remembers the node's key and name. If an imported card names a node this install does not know, it says "Node not known on this install" with the name it had; pick a node in the card settings.
 
-Dashboards only read data: nothing on them is sent over the radio.
+Dashboards only read data: nothing on them is sent over the radio. The one exception is the **Radio command line** card, which runs commands on your own radio, as on the My Node page.
 
 ### Distress alerts
 
@@ -400,6 +403,8 @@ The Tools section of the sidebar holds these views. You can reorder or hide them
 ### My Node
 
 Statistics about your own radio: radio details (frequency, bandwidth, model, firmware) and charts over a time range you choose, from 20 minutes to a year or a custom range. Charts include packets and bytes, RSSI and SNR with the noise floor, **Airtime utilization**, **Receive errors**, nodes heard, neighbors, path hash width, busiest channels, and the **Directly heard radar**, which plots nodes heard at 0 hops by bearing and distance. Charts zoom with the scroll wheel, pan by dragging and reset on double-click. The **Live signal** card plots the RSSI of every packet heard in the last 2, 5 or 15 minutes, coloured by packet type, against the noise floor (dashed line). Its meters show the last packet (with its SNR), the noise floor, the strongest packet in that window and the **Margin**: how far the last packet was above the noise floor. LoRa can still decode packets below the noise floor, so a negative margin does not mean a packet was lost.
+
+My Node is the built-in dashboard (listed first on the Dashboards page). Until you change it, it shows the sections in the order described here. Press **Edit** to move, resize or remove cards or add others; **...** > **Reset to default** brings the original layout back. Its time range is remembered in this browser. See **Dashboards** above.
 
 The battery, noise floor and airtime charts show the current radio plus the history it inherited from a radio it replaced. When there is more than one radio, or history from before radio tracking, a **Radio** picker appears next to the time range: **Current radio**, one specific radio (with what that radio inherited), or **Before radio tracking**.
 

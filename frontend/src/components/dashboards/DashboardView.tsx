@@ -1,5 +1,6 @@
 /**
- * One user-built dashboard: a grid of cards with a view mode and an edit mode.
+ * One dashboard: a grid of cards with a view mode and an edit mode. The built-in
+ * My Node dashboard shows its default document until it is edited, and can be reset.
  * Local only: loading and saving go to /api/dashboards, nothing is sent over RF.
  */
 import {
@@ -11,7 +12,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Check, LayoutDashboard, MoreHorizontal, Pencil, Plus, X } from 'lucide-react';
+import { Check, LayoutDashboard, MoreHorizontal, Pencil, Plus, RefreshCw, X } from 'lucide-react';
 import { Responsive, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
@@ -21,11 +22,15 @@ import { useT } from '../../i18n';
 import { notifyDashboardsChanged } from '../../lib/dashboards/events';
 import {
   applyGridLayout,
+  collapseHidden,
+  fitHeights,
   moveCard,
   moveInStack,
   placeNewCard,
   resizeCard,
+  rowsFor,
   stackOrder,
+  tabletLayout,
   toGridLayout,
   type MoveDirection,
 } from '../../lib/dashboards/layout';
@@ -36,15 +41,35 @@ import {
   emptyDoc,
   encodeTextCode,
 } from '../../lib/dashboards/shareFormat';
-import type { Dashboard, DashboardCard, DashboardDoc, DashboardTimeRange } from '../../types';
+import {
+  DASHBOARD_RANGE_EXTRAS,
+  rangeToStored,
+  storedToRange,
+  toLocalInput,
+} from '../../lib/dashboards/timeRange';
+import { loadStoredTimeRange, saveStoredTimeRange } from '../../utils/timeRangePreference';
+import type {
+  Contact,
+  Dashboard,
+  DashboardCard,
+  DashboardDoc,
+  DashboardTimeRange,
+  RadioStatFilter,
+} from '../../types';
 import { CUSTOM_RANGE_ID } from '../../utils/timeRanges';
 import { TimeRangeSelector } from '../TimeRangeSelector';
+import { RadioStatPicker } from '../mynode/RadioStatPicker';
+import { relTime } from '../mynode/parts';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 import { CARD_DRAG_HANDLE, CardFrame } from './CardFrame';
 import { CardCatalogDialog } from './CardCatalogDialog';
 import { exportCardConfig, getCardDefinition } from './cardRegistry';
 import type { CardDefinition } from './cardTypes';
+import { useRadioList } from './cards/mynode/data/queries';
+import { MY_NODE_DEFAULT_RANGE, myNodeDefaultDoc } from './cards/mynode/defaultDoc';
+import { DashboardContext, type DashboardContextValue } from './data/dashboardContext';
+import { refetchAllSharedQueries } from './data/sharedQuery';
 import { CardSettingsDialog } from './CardSettingsDialog';
 import { ShareCodeDialog } from './ShareCodeDialog';
 import { UnknownCard } from './UnknownCard';
@@ -62,15 +87,41 @@ function breakpointFor(width: number): Breakpoint {
   return 'sm';
 }
 
-/** Tablet: two cards of half width per row; phone: one column. Both in stack order. */
-function stackedLayout(cards: DashboardCard[], perRow: 1 | 2): LayoutItem[] {
-  return stackOrder(cards).map((card, index) => ({
-    i: card.id,
-    x: perRow === 2 ? (index % 2) * 3 : 0,
-    y: index,
-    w: perRow === 2 ? 3 : 1,
-    h: card.h,
-  }));
+/** Phone: one column in stack order. */
+function phoneLayout(cards: DashboardCard[]): LayoutItem[] {
+  return stackOrder(cards).map((card, index) => ({ i: card.id, x: 0, y: index, w: 1, h: card.h }));
+}
+
+const fitsContent = (card: DashboardCard) => !!getCardDefinition(card.type)?.fitContent;
+
+/** Fit-content cards at their measured height. */
+function withFitHeights(cards: DashboardCard[], measuredRows: ReadonlyMap<string, number>) {
+  return fitHeights(cards, measuredRows, fitsContent);
+}
+
+/** The old My Node page's time range key; the built-in dashboard keeps using it. */
+const MY_NODE_WINDOW_KEY = 'rtfm-mynode-window';
+
+const UNSET_CUSTOM: DashboardTimeRange = { window: CUSTOM_RANGE_ID, start: null, end: null };
+
+/** Runs a card's `useHidden` hook outside the grid, so a hidden card can come back. */
+function HiddenProbe({
+  def,
+  card,
+  timeRange,
+  onChange,
+}: {
+  def: CardDefinition;
+  card: DashboardCard;
+  timeRange: DashboardTimeRange;
+  onChange: (id: string, hidden: boolean) => void;
+}) {
+  const hidden = def.useHidden!({ card, timeRange, editing: false });
+  useEffect(() => {
+    onChange(card.id, hidden);
+  }, [card.id, hidden, onChange]);
+  useEffect(() => () => onChange(card.id, false), [card.id, onChange]);
+  return null;
 }
 
 function samePositions(cards: DashboardCard[], layout: Layout): boolean {
@@ -81,13 +132,6 @@ function samePositions(cards: DashboardCard[], layout: Layout): boolean {
       !item || (item.x === card.x && item.y === card.y && item.w === card.w && item.h === card.h)
     );
   });
-}
-
-function toLocalInput(sec: number | null): string {
-  if (sec === null) return '';
-  const d = new Date(sec * 1000);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function errorText(err: unknown): string {
@@ -118,9 +162,21 @@ interface DashboardViewProps {
   onDeleted: () => void;
   /** Open another dashboard (after Duplicate). */
   onOpen?: (id: string, name: string) => void;
+  /** The app's contacts, for cards that name nodes. */
+  contacts?: Contact[];
+  /** Show a position on the map. */
+  onCoordinateClick?: (lat: number, lon: number, label: string) => void;
 }
 
-export function DashboardView({ dashboardId, onDeleted, onOpen }: DashboardViewProps) {
+const NO_CONTACTS: Contact[] = [];
+
+export function DashboardView({
+  dashboardId,
+  onDeleted,
+  onOpen,
+  contacts = NO_CONTACTS,
+  onCoordinateClick,
+}: DashboardViewProps) {
   const t = useT();
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -169,6 +225,8 @@ export function DashboardView({ dashboardId, onDeleted, onOpen }: DashboardViewP
       onChange={setDashboard}
       onDeleted={() => onDeletedRef.current()}
       onOpen={onOpen}
+      contacts={contacts}
+      onCoordinateClick={onCoordinateClick}
     />
   );
 }
@@ -179,10 +237,19 @@ interface DashboardBodyProps {
   onChange: (dashboard: Dashboard) => void;
   onDeleted: () => void;
   onOpen?: (id: string, name: string) => void;
+  contacts: Contact[];
+  onCoordinateClick?: (lat: number, lon: number, label: string) => void;
 }
 
 /** The loaded dashboard. Mounted once loaded, so the grid container exists to measure. */
-function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBodyProps) {
+function DashboardBody({
+  dashboard,
+  onChange,
+  onDeleted,
+  onOpen,
+  contacts,
+  onCoordinateClick,
+}: DashboardBodyProps) {
   const t = useT();
   const setDashboard = onChange;
   const [draft, setDraft] = useState<DashboardDoc | null>(null);
@@ -192,15 +259,42 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareCode, setShareCode] = useState<string | null>(null);
   const [pendingCustom, setPendingCustom] = useState(false);
-  // Time range picked on the built-in dashboard while it shows its default layout (not stored).
-  const [localTimeRange, setLocalTimeRange] = useState<DashboardTimeRange | null>(null);
-  const [customStart, setCustomStart] = useState(() =>
-    toLocalInput(dashboard.doc?.time_range.start ?? null)
+  const isMyNode = dashboard.builtin === 'my_node';
+  // Time range of the built-in dashboard while it shows its default layout: kept in
+  // this browser under the old My Node key, never stored on the server.
+  const [localTimeRange, setLocalTimeRange] = useState<DashboardTimeRange>(() =>
+    isMyNode
+      ? storedToRange(loadStoredTimeRange(MY_NODE_WINDOW_KEY, MY_NODE_DEFAULT_RANGE.window))
+      : MY_NODE_DEFAULT_RANGE
   );
-  const [customEnd, setCustomEnd] = useState(() =>
-    toLocalInput(dashboard.doc?.time_range.end ?? null)
-  );
+  const initialRange = dashboard.doc?.time_range ?? localTimeRange;
+  const [customStart, setCustomStart] = useState(() => toLocalInput(initialRange.start));
+  const [customEnd, setCustomEnd] = useState(() => toLocalInput(initialRange.end));
   const menuRef = useRef<HTMLDivElement>(null);
+  const [radioFilter, setRadioFilter] = useState<RadioStatFilter>(null);
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const [measuredRows, setMeasuredRows] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const [refreshedAt, setRefreshedAt] = useState(() => Math.floor(Date.now() / 1000));
+
+  const setHidden = useCallback((id: string, hidden: boolean) => {
+    setHiddenIds((prev) => {
+      if (prev.has(id) === hidden) return prev;
+      const next = new Set(prev);
+      if (hidden) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const setContentHeight = useCallback((id: string, px: number) => {
+    const rows = rowsFor(px, ROW_HEIGHT, MARGIN[1]);
+    setMeasuredRows((prev) => {
+      if (prev.get(id) === rows) return prev;
+      const next = new Map(prev);
+      next.set(id, rows);
+      return next;
+    });
+  }, []);
 
   const { width, containerRef, mounted } = useContainerWidth();
   const narrow = breakpointFor(width) !== 'lg';
@@ -224,18 +318,47 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
     };
   }, [menuOpen]);
 
-  const storedDoc = useMemo(() => dashboard.doc ?? emptyDoc(), [dashboard]);
+  const name = dashboard.name;
+  const isBuiltin = dashboard.builtin !== null;
+  // doc null on the built-in dashboard means "use the default layout" (My Node today).
+  const usesDefaultLayout = isBuiltin && dashboard.doc === null;
+  const baseDoc = useMemo(
+    () => dashboard.doc ?? (dashboard.builtin === 'my_node' ? myNodeDefaultDoc() : emptyDoc()),
+    [dashboard]
+  );
+  // What is stored, or for the built-in default what it shows (used by Edit, Duplicate, Export).
+  const storedDoc = useMemo(
+    () => (usesDefaultLayout ? { ...baseDoc, time_range: localTimeRange } : baseDoc),
+    [usesDefaultLayout, baseDoc, localTimeRange]
+  );
   const doc = draft ?? storedDoc;
   const cards = doc.cards;
-  const ordered = useMemo(() => stackOrder(cards), [cards]);
+  // View mode: cards with nothing to show leave, fit-content cards take their height.
+  const shownCards = useMemo(
+    () => (editing ? cards : withFitHeights(collapseHidden(cards, hiddenIds), measuredRows)),
+    [editing, cards, hiddenIds, measuredRows]
+  );
+  const ordered = useMemo(() => stackOrder(shownCards), [shownCards]);
 
   const layouts = useMemo(
     () => ({
-      lg: toGridLayout(cards, getCardDefinition),
-      md: stackedLayout(cards, 2),
-      sm: stackedLayout(cards, 1),
+      lg: toGridLayout(shownCards, getCardDefinition),
+      md: tabletLayout(shownCards),
+      sm: phoneLayout(shownCards),
     }),
-    [cards]
+    [shownCards]
+  );
+
+  const usesRadio = cards.some((c) => getCardDefinition(c.type)?.usesRadioFilter);
+  const radioList = useRadioList(usesRadio);
+  const showRadioPicker =
+    usesRadio &&
+    radioList !== null &&
+    (radioList.radios.length > 1 || radioList.has_unassigned_history);
+  const effectiveRadio = showRadioPicker ? radioFilter : null;
+  const context = useMemo<DashboardContextValue>(
+    () => ({ radioFilter: effectiveRadio, contacts, onCoordinateClick }),
+    [effectiveRadio, contacts, onCoordinateClick]
   );
 
   const updateCards = useCallback((fn: (cards: DashboardCard[]) => DashboardCard[]) => {
@@ -254,11 +377,9 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
     [editing, narrow]
   );
 
-  const name = dashboard.name;
-  const isBuiltin = dashboard.builtin !== null;
-  // doc null on the built-in dashboard means "use the default layout": never store a doc over it here.
-  const usesDefaultLayout = isBuiltin && dashboard.doc === null;
-  const shownTimeRange = localTimeRange ?? doc.time_range;
+  const shownTimeRange = doc.time_range;
+  // While the custom fields are open but not applied, cards show no range at all.
+  const cardTimeRange = pendingCustom ? UNSET_CUSTOM : shownTimeRange;
 
   const saveStored = async (nextName: string, nextDoc: DashboardDoc): Promise<boolean> => {
     try {
@@ -279,6 +400,7 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
     }
     if (usesDefaultLayout) {
       setLocalTimeRange(timeRange);
+      if (isMyNode) saveStoredTimeRange(MY_NODE_WINDOW_KEY, rangeToStored(timeRange));
       return;
     }
     const nextDoc = { ...storedDoc, time_range: timeRange };
@@ -286,7 +408,16 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
     void saveStored(name, nextDoc);
   };
 
-  const startEdit = () => setDraft(structuredClone(storedDoc));
+  // The editor opens at the sizes the cards show at, fit-content heights included.
+  const startEdit = () => {
+    const next = structuredClone(storedDoc);
+    setDraft({ ...next, cards: withFitHeights(next.cards, measuredRows) });
+  };
+
+  const refresh = () => {
+    refetchAllSharedQueries();
+    setRefreshedAt(Math.floor(Date.now() / 1000));
+  };
   const cancelEdit = () => setDraft(null);
 
   const finishEdit = async () => {
@@ -368,13 +499,24 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
     }
   };
 
+  const reset = async () => {
+    setMenuOpen(false);
+    if (!window.confirm(t('dashboards_reset_confirm', { name }))) return;
+    try {
+      setDashboard(await api.resetDashboard(dashboard.id));
+      notifyDashboardsChanged();
+    } catch (err) {
+      toast.error(t('dashboards_reset_failed'), { description: errorText(err) });
+    }
+  };
+
   const menuItems: { key: string; label: string; onClick: () => void; danger?: boolean }[] = [
     ...(isBuiltin ? [] : [{ key: 'rename', label: t('dashboards_rename'), onClick: rename }]),
     { key: 'duplicate', label: t('dashboards_duplicate'), onClick: duplicate },
     { key: 'export', label: t('dashboards_export_file'), onClick: exportFile },
     { key: 'code', label: t('dashboards_copy_code'), onClick: copyCode },
     ...(isBuiltin
-      ? []
+      ? [{ key: 'reset', label: t('dashboards_reset'), onClick: reset }]
       : [{ key: 'delete', label: t('dashboards_delete'), onClick: remove, danger: true }]),
   ];
 
@@ -416,12 +558,23 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
             </>
           ) : (
             <>
-              {!usesDefaultLayout && (
-                <Button type="button" size="sm" variant="outline" onClick={startEdit}>
-                  <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-                  {t('dashboards_edit')}
-                </Button>
-              )}
+              <span className="hidden text-[10px] text-muted-foreground sm:inline">
+                {t('node_refreshed_suffix', { time: relTime(refreshedAt, t) })}
+              </span>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={refresh}
+                aria-label={t('repeater_refresh')}
+                title={t('repeater_refresh')}
+              >
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={startEdit}>
+                <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
+                {t('dashboards_edit')}
+              </Button>
               <div className="relative" ref={menuRef}>
                 <Button
                   type="button"
@@ -470,7 +623,11 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
           onCustomStartChange={setCustomStart}
           onCustomEndChange={setCustomEnd}
           onApplyCustom={(start, end) => applyTimeRange({ window: CUSTOM_RANGE_ID, start, end })}
+          extrasAfter={DASHBOARD_RANGE_EXTRAS}
         />
+        {showRadioPicker && radioList && (
+          <RadioStatPicker list={radioList} value={radioFilter} onChange={setRadioFilter} />
+        )}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
@@ -484,55 +641,75 @@ function DashboardBody({ dashboard, onChange, onDeleted, onOpen }: DashboardBody
             {editing ? t('dashboards_empty_editing') : t('dashboards_empty')}
           </div>
         )}
-        <div ref={containerRef} className="dashboard-grid">
-          {mounted && cards.length > 0 && (
-            <Responsive
-              width={width}
-              breakpoints={BREAKPOINTS}
-              cols={COLS}
-              layouts={layouts}
-              rowHeight={ROW_HEIGHT}
-              margin={MARGIN}
-              containerPadding={[0, 0]}
-              compactor={verticalCompactor}
-              dragConfig={{
-                enabled: editing && !narrow,
-                handle: `.${CARD_DRAG_HANDLE}`,
-                enableUserSelectHack: false,
-              }}
-              resizeConfig={{ enabled: editing && !narrow }}
-              onLayoutChange={onLayoutChange}
-            >
-              {ordered.map((card) => {
-                const def = getCardDefinition(card.type);
-                const title = def ? t(def.titleKey) : t('dashboards_unknown_card_title');
-                const Render = def?.Render;
-                return (
-                  <div key={card.id}>
-                    <CardFrame
-                      title={title}
-                      editing={editing}
-                      narrow={narrow}
-                      hasSettings={!!def?.Settings}
-                      onSettings={() => setSettingsCardId(card.id)}
-                      onRemove={() => updateCards((prev) => prev.filter((c) => c.id !== card.id))}
-                      onMove={(dir) => onMove(card.id, dir)}
-                      onResize={(dw, dh) => onResize(card.id, dw, dh)}
-                    >
-                      {Render ? (
-                        <CardErrorBoundary fallback={<CardFailed />}>
-                          <Render card={card} timeRange={shownTimeRange} editing={editing} />
-                        </CardErrorBoundary>
-                      ) : (
-                        <UnknownCard type={card.type} />
-                      )}
-                    </CardFrame>
-                  </div>
-                );
-              })}
-            </Responsive>
-          )}
-        </div>
+        <DashboardContext.Provider value={context}>
+          {cards.map((card) => {
+            const def = getCardDefinition(card.type);
+            return def?.useHidden ? (
+              <HiddenProbe
+                key={`${card.id}:${card.type}`}
+                def={def}
+                card={card}
+                timeRange={cardTimeRange}
+                onChange={setHidden}
+              />
+            ) : null;
+          })}
+          <div ref={containerRef} className="dashboard-grid">
+            {mounted && cards.length > 0 && (
+              <Responsive
+                width={width}
+                breakpoints={BREAKPOINTS}
+                cols={COLS}
+                layouts={layouts}
+                rowHeight={ROW_HEIGHT}
+                margin={MARGIN}
+                containerPadding={[0, 0]}
+                compactor={verticalCompactor}
+                dragConfig={{
+                  enabled: editing && !narrow,
+                  handle: `.${CARD_DRAG_HANDLE}`,
+                  enableUserSelectHack: false,
+                }}
+                resizeConfig={{ enabled: editing && !narrow }}
+                onLayoutChange={onLayoutChange}
+              >
+                {ordered.map((card) => {
+                  const def = getCardDefinition(card.type);
+                  const title = def ? t(def.titleKey) : t('dashboards_unknown_card_title');
+                  const Render = def?.Render;
+                  return (
+                    <div key={card.id}>
+                      <CardFrame
+                        title={title}
+                        editing={editing}
+                        narrow={narrow}
+                        hasSettings={!!def?.Settings}
+                        chrome={def?.chrome}
+                        onContentHeight={
+                          def?.fitContent && !editing
+                            ? (px) => setContentHeight(card.id, px)
+                            : undefined
+                        }
+                        onSettings={() => setSettingsCardId(card.id)}
+                        onRemove={() => updateCards((prev) => prev.filter((c) => c.id !== card.id))}
+                        onMove={(dir) => onMove(card.id, dir)}
+                        onResize={(dw, dh) => onResize(card.id, dw, dh)}
+                      >
+                        {Render ? (
+                          <CardErrorBoundary fallback={<CardFailed />}>
+                            <Render card={card} timeRange={cardTimeRange} editing={editing} />
+                          </CardErrorBoundary>
+                        ) : (
+                          <UnknownCard type={card.type} />
+                        )}
+                      </CardFrame>
+                    </div>
+                  );
+                })}
+              </Responsive>
+            )}
+          </div>
+        </DashboardContext.Provider>
       </div>
 
       <CardCatalogDialog open={catalogOpen} onOpenChange={setCatalogOpen} onAdd={addCard} />

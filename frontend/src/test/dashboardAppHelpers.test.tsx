@@ -47,6 +47,12 @@ describe('cardWindow', () => {
     expect(w.resolve()).toEqual({ startTs: 100, endTs: 200 });
   });
 
+  it('resolves the 1y window the dashboard header offers', () => {
+    const w = cardWindow({ window: '1y', start: null, end: null }, null);
+    const r = w.resolve()!;
+    expect(r.endTs - r.startTs).toBe(365 * 24 * 60 * 60);
+  });
+
   it('ignores an override that is not a known window', () => {
     const w = cardWindow({ window: '6h', start: null, end: null }, 'custom');
     expect(w.key).toBe('6h');
