@@ -42,7 +42,7 @@ beforeEach(() => {
 });
 
 describe('card registry', () => {
-  it('has the two core cards and empty phase 2 and 4 families', () => {
+  it('has the two core cards; other families are tested in their own files', () => {
     expect(
       ALL_CARDS.filter((c) => c.family === 'core')
         .map((c) => c.type)
@@ -51,7 +51,6 @@ describe('card registry', () => {
     const fams = cardsByFamily();
     expect(fams.core).toHaveLength(2);
     expect(fams.mynode).toEqual([]);
-    expect(fams.entity).toEqual([]);
     expect(getCardDefinition('x.unknown')).toBeUndefined();
   });
 
