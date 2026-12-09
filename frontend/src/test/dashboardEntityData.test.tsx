@@ -106,6 +106,13 @@ describe('entityWindow', () => {
     if (broken === 'latest') throw new Error('latest');
     expect(broken.id).toBe('1h');
   });
+
+  it('follows the 1y window the dashboard header offers', () => {
+    const win = entityWindow(null, { window: '1y', start: null, end: null });
+    if (win === 'latest') throw new Error('latest');
+    expect(win.id).toBe('1y');
+    expect(win.endTs - win.startTs).toBe(365 * 86400);
+  });
 });
 
 describe('useEntityData', () => {

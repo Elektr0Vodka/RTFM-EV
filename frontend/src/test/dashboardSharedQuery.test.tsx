@@ -73,4 +73,18 @@ describe('useSharedQuery', () => {
     render(<ErrProbe />);
     expect(await screen.findByText('error')).toBeInTheDocument();
   });
+
+  it('turns a fetcher that throws at once into an error instead of a crash', async () => {
+    function Thrower() {
+      const { error, loading } = useSharedQuery('k-throws', () => {
+        throw new Error('boom');
+      });
+      return <div data-testid="t">{loading ? 'loading' : String((error as Error)?.message)}</div>;
+    }
+    render(<Thrower />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getByTestId('t').textContent).toBe('boom');
+  });
 });

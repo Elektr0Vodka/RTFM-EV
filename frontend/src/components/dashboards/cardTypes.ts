@@ -44,6 +44,20 @@ export interface CardDefinition<C = Record<string, unknown>> {
   cardLabel?: (config: C, t: TFn) => string | null;
   /** Remove secrets (channel keys) before export. Default: config unchanged. */
   exportConfig?: (config: C) => C;
+  /**
+   * 'own': the card draws its own border and heading (the My Node sections); the
+   * frame adds its title bar and controls only in edit mode. Default 'frame'.
+   */
+  chrome?: 'frame' | 'own';
+  /** In view mode the card takes the height of its content; `h` applies in edit mode and until measured. */
+  fitContent?: boolean;
+  /**
+   * Hook: true while the card has nothing to show. View mode leaves the card out
+   * and closes the gap on its row; edit mode always shows it.
+   */
+  useHidden?: (props: CardRenderProps<C>) => boolean;
+  /** The card reads the radio picked in the dashboard header (own-radio data). */
+  usesRadioFilter?: boolean;
 }
 
 /** Type a card with its own config shape, stored in the registry's common shape. */

@@ -51,7 +51,8 @@ const VisualizerView = lazy(() =>
   import('./VisualizerView').then((m) => ({ default: m.VisualizerView }))
 );
 const ChannelRegistryView = lazy(() => import('./ChannelRegistryView'));
-const MyNodeView = lazy(() => import('./MyNodeView'));
+/** Id of the built-in My Node dashboard (seeded by migration 188). */
+const MY_NODE_DASHBOARD_ID = 'my-node';
 const MeshHealthView = lazy(() =>
   import('./MeshHealthView').then((m) => ({ default: m.MeshHealthView }))
 );
@@ -743,9 +744,15 @@ export function ConversationPane({
     );
   }
 
+  // The built-in My Node dashboard keeps its own route (#node) and sidebar entry.
+  const openDashboard = (id: string, name: string) =>
+    onSelectConversation(
+      id === MY_NODE_DASHBOARD_ID
+        ? { type: 'node', id: 'node', name: t('nav_my_node') }
+        : { type: 'dashboard', id, name }
+    );
+
   if (activeConversation.type === 'dashboard') {
-    const openDashboard = (id: string, name: string) =>
-      onSelectConversation({ type: 'dashboard', id, name });
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
         {activeConversation.id === 'dashboards' ? (
@@ -755,6 +762,8 @@ export function ConversationPane({
             dashboardId={activeConversation.id}
             onOpen={openDashboard}
             onDeleted={() => openDashboard('dashboards', t('nav_dashboards'))}
+            contacts={contacts}
+            onCoordinateClick={onCoordinateClick}
           />
         )}
       </Suspense>
@@ -822,7 +831,13 @@ export function ConversationPane({
   if (activeConversation.type === 'node') {
     return (
       <Suspense fallback={<LoadingPane label="Loading node analytics..." />}>
-        <MyNodeView contacts={contacts} onCoordinateClick={onCoordinateClick} />
+        <DashboardView
+          dashboardId={MY_NODE_DASHBOARD_ID}
+          onOpen={openDashboard}
+          onDeleted={() => openDashboard('dashboards', t('nav_dashboards'))}
+          contacts={contacts}
+          onCoordinateClick={onCoordinateClick}
+        />
       </Suspense>
     );
   }
