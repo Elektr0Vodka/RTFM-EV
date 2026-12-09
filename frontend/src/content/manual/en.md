@@ -206,7 +206,7 @@ When someone mentions your name in a channel you are not viewing, it appears in 
 
 Tools > **MeshDeck** shows columns side by side, each following one thing you pick: a channel, a DM or room, or a word or phrase. Use **Add a column** and choose the type. A keyword column searches every conversation (**The whole mesh**) or one channel you choose, without regard to case; like Message Search it also matches a channel sender's name.
 
-- New messages appear at the top of each column as they arrive. When you have scrolled down in a column, they wait behind an **N new** pill; click it to jump back to the top.
+- New messages appear at the top of each column as they arrive. When you have scrolled down in a column, they wait behind an **N new** pill; click it to jump back to the top. When the connection to the server drops and comes back, each column fetches the messages it missed.
 - Each card shows the sender, the message with its links and badges (distress, signature), and the hop count, how many times it was heard and the time. In a keyword column across the whole mesh the card also names the conversation. Click a card to open the message in the chat.
 - The filter button of a column shows only senders whose name contains some text, and hides spam, duplicates, malformed messages, name pattern matches, bots or unscoped channel messages. A new column starts with the hide filters you use in the chat.
 - Move a column by dragging its header, or with **Move left** and **Move right** in its **...** menu, where **Remove column** is too. **Sort columns** (the arrows next to **Add a column**) puts them in order by name, by type or by latest message.
