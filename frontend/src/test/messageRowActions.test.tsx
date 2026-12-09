@@ -95,4 +95,14 @@ describe('MessageRowActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Not a bot' }));
     expect(onNotABot).toHaveBeenCalledTimes(1);
   });
+
+  it('offers Add to Known people when it has a handler', () => {
+    const onAddToKnown = vi.fn();
+    const { rerender } = render(<MessageRowActions onAddToKnown={onAddToKnown} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add to Known people' }));
+    expect(onAddToKnown).toHaveBeenCalledTimes(1);
+
+    rerender(<MessageRowActions onReply={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: 'Add to Known people' })).toBeNull();
+  });
 });

@@ -1708,6 +1708,85 @@ class TestTrustLists:
         with pytest.raises(ValueError):
             det.action("deny_sender", sender="  ")
 
+    def test_learning_off_learns_and_counts_nothing(self):
+        det, clock = make(overrides={"known_min_msgs": 2})
+        say(det, clock, "Ann", "evening all")
+        settle(det, clock)
+        assert det.known["Ann"][2] == 1
+        det.configure(
+            SpamConfig(
+                channels=[{"key": PUBLIC, "name": "Public"}],
+                overrides={"known_min_msgs": 2, "learn_known": False},
+            )
+        )
+        say(det, clock, "Ann", "another genuine message", step=1300)
+        settle(det, clock)
+        say(det, clock, "Bob", "hello there", step=1300)
+        settle(det, clock)
+        assert det.known["Ann"][2] == 1
+        assert "Bob" not in det.known
+
+    def _learning_off(self, det):
+        det.configure(
+            SpamConfig(
+                channels=[{"key": PUBLIC, "name": "Public"}],
+                overrides={"known_min_msgs": 2, "known_days": 3, "learn_known": False},
+            )
+        )
+
+    def test_learning_off_active_listed_name_stays_known_past_known_days(self):
+        det, clock = make(overrides={"known_min_msgs": 2, "known_days": 3})
+        say(det, clock, "Ann", "evening all")
+        settle(det, clock)
+        self._learning_off(det)
+        for _ in range(5):
+            say(det, clock, "Ann", "still around and chatting", step=86400 * 0.8)
+            settle(det, clock)
+        assert clock.now - det.known["Ann"][0] > 3 * 86400
+        assert "Ann" in det.known
+        assert det.known["Ann"][2] == 1
+
+    def test_learning_off_silent_listed_name_is_forgotten(self):
+        det, clock = make(overrides={"known_min_msgs": 2, "known_days": 3})
+        say(det, clock, "Ann", "evening all")
+        settle(det, clock)
+        self._learning_off(det)
+        say(det, clock, "Bob", "hello there", step=86400 * 4)
+        settle(det, clock)
+        assert "Ann" not in det.known
+        assert "Bob" not in det.known
+
+    def test_seed_known_adds_nothing_while_learning_is_off(self):
+        det, clock = make(overrides={"learn_known": False})
+        assert det.seed_known([("Dave", 9, clock.now - 900, clock.now)]) == 0
+        assert "Dave" not in det.known
+
+    def test_add_known_makes_a_name_known_at_once(self):
+        det, _ = make(overrides={"known_min_msgs": 15, "learn_known": False})
+        det.action("add_known", sender="Dirk-fiets")
+        assert det.is_known("Dirk-fiets")
+        assert det.known["Dirk-fiets"][2] == 15
+
+    def test_add_known_keeps_a_higher_count(self):
+        det, _ = make(overrides={"known_min_msgs": 3})
+        det.known["Ann"] = [1.0, 2.0, 9]
+        det.action("add_known", sender="Ann")
+        assert det.known["Ann"][2] == 9
+
+    def test_add_known_refuses_blank_and_never_trusted(self):
+        det, _ = make(deny_senders=["Bob"])
+        with pytest.raises(ValueError):
+            det.action("add_known", sender="  ")
+        with pytest.raises(ValueError):
+            det.action("add_known", sender="Bob")
+        assert "Bob" not in det.known
+
+    def test_add_known_on_a_trusted_name_is_harmless(self):
+        det, _ = make(allow_senders=["Sue"])
+        det.action("add_known", sender="Sue")
+        assert "Sue" in det.known
+        assert det.is_known("Sue")
+
     def test_the_two_lists_exclude_each_other(self):
         det, _ = make()
         det.action("allow_sender", sender="Sue")

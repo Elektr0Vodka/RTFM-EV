@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   createBotList: vi.fn(),
   updateBotList: vi.fn(),
   addBotListEntry: vi.fn(),
+  spamGuardAction: vi.fn(),
 }));
 vi.mock('../api', async (importOriginal) => {
   const original = await importOriginal<typeof import('../api')>();
@@ -72,7 +73,12 @@ const MESSAGES = [
   message(3, 'PingBot', 'my own words', { outgoing: true }),
 ];
 
-function renderList(props: { hideBots?: boolean; onHideBotsChange?: (hide: boolean) => void }) {
+function renderList(props: {
+  hideBots?: boolean;
+  onHideBotsChange?: (hide: boolean) => void;
+  spamGuardEnabled?: boolean;
+  onSpamFeedback?: (message: Message, spam: boolean) => void;
+}) {
   return render(
     <RichPayloadProvider renderRichPayloads setRenderRichPayloads={vi.fn()}>
       <PathHopWidthProvider showPathHopWidth={false} setShowPathHopWidth={vi.fn()}>
@@ -209,5 +215,22 @@ describe('MessageList and bot lists', () => {
         note: null,
       })
     );
+  });
+
+  it('Add to Known people sends the sender name to Spam Guard', async () => {
+    mocks.spamGuardAction.mockResolvedValue({});
+    renderList({ spamGuardEnabled: true, onSpamFeedback: vi.fn() });
+    // PingBot (incoming), Alice (incoming); the outgoing message has no button.
+    const buttons = screen.getAllByRole('button', { name: 'Add to Known people' });
+    expect(buttons).toHaveLength(2);
+    fireEvent.click(buttons[1]);
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith('add_known', { sender: 'Alice' })
+    );
+  });
+
+  it('offers no Add to Known people when Spam Guard is off', () => {
+    renderList({});
+    expect(screen.queryByRole('button', { name: 'Add to Known people' })).toBeNull();
   });
 });

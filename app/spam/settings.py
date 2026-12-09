@@ -139,6 +139,8 @@ class SpamTunables(BaseModel):
     repeat_window_seconds: int = Field(default=600, ge=60, le=7200)
     repeat_block_seconds: int = Field(default=3600, ge=300, le=86400)
     # Known people
+    # Off: Spam Guard stops adding and counting Known people; listed names stay.
+    learn_known: bool = True
     known_min_msgs: int = Field(default=3, ge=1, le=20)
     known_days: int = Field(default=30, ge=1, le=365)
     hold_links: HoldLinks = "campaign"

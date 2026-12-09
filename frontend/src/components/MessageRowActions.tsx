@@ -14,6 +14,7 @@ import {
   SmilePlus,
   Trash2,
   UserCheck,
+  UserPlus,
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -42,6 +43,7 @@ export function MessageRowActions({
   onNotSpam,
   onAddToBotList,
   onNotABot,
+  onAddToKnown,
   onShare,
   onTranslate,
   translationShown = false,
@@ -70,6 +72,8 @@ export function MessageRowActions({
   onAddToBotList?: () => void;
   /** Bot lists: never treat this sender name as a bot. */
   onNotABot?: () => void;
+  /** Spam Guard: add this sender to Known people. */
+  onAddToKnown?: () => void;
   /** Share an image of how the message travelled (only for messages with paths). */
   onShare?: () => void;
   /** Translate: show the message's machine translation, or hide it again. Local only. */
@@ -102,6 +106,7 @@ export function MessageRowActions({
     !onNotSpam &&
     !onAddToBotList &&
     !onNotABot &&
+    !onAddToKnown &&
     !onShare &&
     !onTranslate &&
     !onDelete
@@ -248,6 +253,17 @@ export function MessageRowActions({
           onClick={onNotABot}
         >
           <UserCheck className={iconClass} aria-hidden="true" />
+        </button>
+      )}
+      {onAddToKnown && (
+        <button
+          type="button"
+          className={buttonClass}
+          aria-label={t('chat_add_to_known_action')}
+          title={t('chat_add_to_known_action')}
+          onClick={onAddToKnown}
+        >
+          <UserPlus className={iconClass} aria-hidden="true" />
         </button>
       )}
       {onShare && (

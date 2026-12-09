@@ -86,6 +86,7 @@ const TUNABLES: SpamGuardTunables = {
   random_name_patterns: ['(?=.*\\d)(?=.*[a-z])[a-z0-9]{8}'],
   malformed_signal: false,
   detect_unreadable: true,
+  learn_known: true,
   window_seconds: 600,
   long_window_seconds: 7200,
   block_ttl_seconds: 21600,
@@ -1050,7 +1051,7 @@ describe('SpamGuardView settings', () => {
         notes += 1;
       }
     }
-    expect(notes).toBe(44);
+    expect(notes).toBe(45);
   });
 
   it('protects another channel found by searching', async () => {
@@ -1822,6 +1823,21 @@ describe('SpamGuardView round 2', () => {
     const setting = screen.getByTestId('spam-setting-malformed_signal');
     expect(within(setting).getByText('Treat malformed messages as spam')).toBeInTheDocument();
     expect(within(setting).getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('offers and saves the learn-known-people switch', async () => {
+    await renderView();
+    openTab('Exceptions');
+    const setting = screen.getByTestId('spam-setting-learn_known');
+    expect(within(setting).getByText('Learn Known people by itself')).toBeInTheDocument();
+    const box = within(setting).getByRole('checkbox');
+    expect(box).toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalled());
+    expect(mocks.saveSpamGuardSettings.mock.calls[0][1].overrides).toEqual({
+      learn_known: false,
+    });
   });
 
   it('has no Policy tab on a radio that is not an OpenHop node', async () => {

@@ -1573,6 +1573,19 @@ export function MessageList({
     },
     [t]
   );
+  const addToKnown = useCallback(
+    async (msg: Message) => {
+      const name = msg.sender_name;
+      if (!name) return;
+      try {
+        await api.spamGuardAction('add_known', { sender: name });
+        toast.success(t('chat_add_to_known_toast', { name }));
+      } catch (err) {
+        toast.error(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [t]
+  );
   const toggleHideMalformed = useCallback(() => {
     if (onHideMalformedChange) {
       onHideMalformedChange(!hideMalformed);
@@ -3218,6 +3231,8 @@ export function MessageList({
                   : undefined,
               onNotABot:
                 !m.outgoing && isBotName(botSenderName(m)) ? () => void markNotABot(m) : undefined,
+              onAddToKnown:
+                spamFeedbackFor(m) && !!m.sender_name ? () => void addToKnown(m) : undefined,
               onShare: shareFor(m),
               translationShown: !!translations.states[m.id],
               onTranslate:
