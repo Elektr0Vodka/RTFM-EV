@@ -39,6 +39,7 @@ export const TAB_TUNABLES: Record<SettingsTabName, TunableSpec[]> = {
   overview: [{ key: 'auto_protect', type: 'bool' }],
   blocks: [int('max_total_rules', 20, 500)],
   exceptions: [
+    { key: 'learn_known', type: 'bool' },
     int('known_min_msgs', 1, 20),
     int('known_days', 1, 365, 'days'),
     { key: 'hold_links', type: 'choice', choices: ['campaign', 'always', 'off'] },

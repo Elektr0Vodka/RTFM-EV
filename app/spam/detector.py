@@ -443,7 +443,10 @@ class SpamDetector:
         saying the same thing ("good evening mesh") would look like a campaign.
         Names that look made-up or disguised, and ones that are no name at all,
         are left out; an existing entry is kept. Returns how many were added.
+        Adds nothing while ``learn_known`` is off.
         """
+        if not self.tunables.learn_known:
+            return 0
         added = 0
         for name, count, first, last in rows:
             if not name or name in ("?", UNKNOWN_SENDER) or name in self.known:
@@ -566,6 +569,8 @@ class SpamDetector:
     def _learn_sender(self, event: Event) -> None:
         if event.sender in ("", "?") or event.sender in self.deny_senders:
             return
+        if not self.tunables.learn_known and event.sender not in self.known:
+            return
         if not self._still_a_regular(event):
             if self._spammy(event):
                 return
@@ -574,6 +579,12 @@ class SpamDetector:
                 for b in self.blocks.values()
             ):
                 return
+        if not self.tunables.learn_known:
+            # Learning is off: a listed name only has its last-heard time refreshed,
+            # so an active person is not aged out. Nothing is added or counted.
+            entry = self.known[event.sender]
+            entry[1] = max(entry[1], event.ts)
+            return
         was_known = self.is_known(event.sender)
         entry = self.known.get(event.sender)
         if entry is None:
@@ -2075,6 +2086,21 @@ class SpamDetector:
             raise ValueError("Enter a name")
         self.allow_senders.add(sender)
         self.deny_senders.discard(sender)
+
+    def _do_add_known(self, sender: str) -> dict[str, Any]:
+        """Make a name Known at once, whether or not learning is on."""
+        if not sender.strip():
+            raise ValueError("Enter a name")
+        if sender in self.deny_senders:
+            raise ValueError("That name is on Never-trusted names; remove it there first")
+        now = self._clock()
+        entry = self.known.get(sender)
+        first = entry[0] if entry else now
+        count = max(entry[2] if entry else 0, self.tunables.known_min_msgs)
+        self.known[sender] = [first, now, count]
+        self._note("known_added", sender=sender)
+        self._mark()
+        return {"sender": sender, "known": True}
 
     def _do_unallow_sender(self, sender: str) -> None:
         self.allow_senders.discard(sender)

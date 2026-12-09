@@ -44,7 +44,7 @@ class SpamGuardActionRequest(BaseModel):
             "unallow_hop, allow_sender, unallow_sender, deny_sender, undeny_sender, "
             "allow_text, unallow_text, "
             "clear_auto, clear_suppressed, clear_held, clear_messages, forget_source, "
-            "forget_known, watch_again, stay_in_monitor, "
+            "forget_known, add_known, watch_again, stay_in_monitor, "
             "reset_learned or reset_settings"
         )
     )

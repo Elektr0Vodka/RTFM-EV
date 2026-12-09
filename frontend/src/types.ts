@@ -4118,6 +4118,7 @@ export interface SpamGuardTunables {
   random_name_patterns: string[];
   malformed_signal: boolean;
   detect_unreadable: boolean;
+  learn_known: boolean;
   window_seconds: number;
   long_window_seconds: number;
   block_ttl_seconds: number;
