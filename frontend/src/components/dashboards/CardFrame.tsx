@@ -112,6 +112,7 @@ export function CardFrame({
       className={cn(
         'flex h-full flex-col overflow-hidden',
         !bare && 'rounded-lg border border-border bg-card',
+        bare && 'dashboard-own-card',
         editing && 'ring-1 ring-primary/30'
       )}
       aria-label={name}
@@ -195,9 +196,22 @@ export function CardFrame({
           </IconButton>
         </div>
       )}
-      <div ref={scrollRef} className={cn('min-h-0 flex-1 overflow-auto', !bare && 'p-3')}>
+      <div
+        ref={scrollRef}
+        className={cn(
+          'min-h-0 flex-1 overflow-auto',
+          !bare && 'p-3',
+          bare && !measuring && 'dashboard-own-content'
+        )}
+      >
         {/* Measured cards get an unstretched wrapper; others keep h-full layouts working. */}
-        {measuring ? <div ref={contentRef}>{children}</div> : children}
+        {measuring ? (
+          <div ref={contentRef} className={cn(bare && 'dashboard-own-content')}>
+            {children}
+          </div>
+        ) : (
+          children
+        )}
       </div>
     </section>
   );

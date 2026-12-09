@@ -13,3 +13,21 @@
 .dashboard-grid .react-grid-item > .react-resizable-handle::after {
   border-color: hsl(var(--muted-foreground));
 }
+
+/*
+ * View mode, cards that draw their own box: the grid cell is a whole number of
+ * rows, so the card's box is usually shorter than its cell and leaves a gap.
+ * The frame draws the box at the cell's full height instead (as it does in
+ * edit mode), and the card's own border goes. The card's content keeps its
+ * natural height, so fit-content measuring is unchanged (2px of border move
+ * from the content to the frame).
+ */
+.dashboard-own-card:has(.dashboard-own-content > .border:first-child) {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+}
+
+.dashboard-own-card .dashboard-own-content > .border:first-child {
+  border-width: 0;
+}
