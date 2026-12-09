@@ -56,8 +56,17 @@ export interface CardDefinition<C = Record<string, unknown>> {
    * and closes the gap on its row; edit mode always shows it.
    */
   useHidden?: (props: CardRenderProps<C>) => boolean;
-  /** The card reads the radio picked in the dashboard header (own-radio data). */
-  usesRadioFilter?: boolean;
+  /**
+   * The card reads the radio picked in the dashboard header (own-radio data).
+   * A function decides per card config (an entity card only on the own radio).
+   */
+  usesRadioFilter?: boolean | ((config: C) => boolean);
+}
+
+/** Whether this card follows the dashboard's radio picker. */
+export function cardUsesRadioFilter(def: CardDefinition | undefined, config: unknown): boolean {
+  const uses = def?.usesRadioFilter;
+  return typeof uses === 'function' ? uses(config as Record<string, unknown>) : uses === true;
 }
 
 /** Type a card with its own config shape, stored in the registry's common shape. */

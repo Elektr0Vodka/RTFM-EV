@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardCard } from '../types';
 
@@ -221,6 +221,31 @@ describe('DashboardView', () => {
     expect(screen.getByRole('button', { name: 'Done' })).toBeInTheDocument();
   });
 
+  it('renames in a dialog that starts with the current name', async () => {
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByLabelText('New name for this dashboard');
+    expect(field).toHaveValue('Shack');
+    fireEvent.change(field, { target: { value: ' Garden ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(mocks.api.saveDashboard).toHaveBeenCalledWith('d1', 'Garden', expect.anything())
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('does not rename when the dialog is cancelled', async () => {
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mocks.api.saveDashboard).not.toHaveBeenCalled();
+  });
+
   it('deletes after confirmation and calls onDeleted', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     mocks.api.deleteDashboard.mockResolvedValue({ deleted: true });
@@ -321,6 +346,25 @@ describe('DashboardView', () => {
     await renderView([{ id: 'r', type: 'test.radio', x: 0, y: 0, w: 4, h: 2, config: {} }]);
     await waitFor(() => expect(mocks.api.getRadioIdentities).toHaveBeenCalled());
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('asks a card per config whether it follows the radio', async () => {
+    mocks.api.getRadioIdentities.mockResolvedValue({
+      radios: [
+        { id: 1, public_key: 'aa', name: 'One' },
+        { id: 2, public_key: 'bb', name: 'Two' },
+      ],
+      has_unassigned_history: false,
+    });
+    await renderView([
+      { id: 'm', type: 'test.radio-maybe', x: 0, y: 0, w: 4, h: 2, config: { follow: false } },
+    ]);
+    expect(mocks.api.getRadioIdentities).not.toHaveBeenCalled();
+    cleanup();
+    await renderView([
+      { id: 'm', type: 'test.radio-maybe', x: 0, y: 0, w: 4, h: 2, config: { follow: true } },
+    ]);
+    expect(await screen.findByRole('combobox')).toBeInTheDocument();
   });
 
   it('does not load the radio list when no card follows the radio', async () => {

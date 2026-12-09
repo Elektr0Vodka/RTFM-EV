@@ -10,7 +10,9 @@ export type LiveMessageEvent =
   | { kind: 'message'; message: Message }
   | { kind: 'acked'; messageId: number; ackCount: number; paths?: MessagePath[] }
   | { kind: 'deleted'; messageId: number }
-  | { kind: 'spam'; messageIds: number[]; spam: boolean; duplicate?: boolean };
+  | { kind: 'spam'; messageIds: number[]; spam: boolean; duplicate?: boolean }
+  /** The WebSocket came back: events sent while it was down are gone, so refetch. */
+  | { kind: 'reconnected' };
 
 const EVENT_NAME = 'rtfm:live-message';
 

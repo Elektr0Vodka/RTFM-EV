@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCardDefinition } from '../components/dashboards/cardRegistry';
 
@@ -60,9 +60,9 @@ describe('entity card settings', () => {
 
   it('finds a node by name and picks it with its name as hint', async () => {
     const onChange = renderSettings('entity.value', base);
-    await screen.findAllByTestId('entity-node-option');
+    await screen.findAllByTestId('node-picker-option');
     fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'rep' } });
-    const rows = screen.getAllByTestId('entity-node-option');
+    const rows = screen.getAllByTestId('node-picker-option');
     expect(rows).toHaveLength(1);
     fireEvent.click(within(rows[0]).getByText('Repeater North'));
     expect(onChange).toHaveBeenLastCalledWith(
@@ -72,9 +72,9 @@ describe('entity card settings', () => {
 
   it('finds a node by key prefix', async () => {
     renderSettings('entity.value', base);
-    await screen.findAllByTestId('entity-node-option');
+    await screen.findAllByTestId('node-picker-option');
     fireEvent.change(screen.getByLabelText('Search nodes'), { target: { value: 'cdcd' } });
-    const rows = screen.getAllByTestId('entity-node-option');
+    const rows = screen.getAllByTestId('node-picker-option');
     expect(rows).toHaveLength(1);
     expect(within(rows[0]).getByText('cdcdcdcd')).toBeInTheDocument();
   });
@@ -87,8 +87,8 @@ describe('entity card settings', () => {
       last_seen: 1,
     }));
     renderSettings('entity.value', base);
-    await screen.findAllByTestId('entity-node-option');
-    expect(screen.getAllByTestId('entity-node-option')).toHaveLength(50);
+    await screen.findAllByTestId('node-picker-option');
+    expect(screen.getAllByTestId('node-picker-option')).toHaveLength(50);
     expect(screen.getByText(/Showing 50 of 60/)).toBeInTheDocument();
   });
 
@@ -99,6 +99,35 @@ describe('entity card settings', () => {
     });
     expect(await screen.findByText('Node not known on this install: Far away')).toBeInTheDocument();
     expect(screen.getByLabelText('Search nodes')).toHaveValue('Far away');
+  });
+
+  it('refreshes a stale name hint without any edit, so Apply stores it', async () => {
+    const onChange = renderSettings('entity.value', {
+      ...base,
+      node: { public_key: REP, name_hint: 'Old name' },
+    });
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ node: { public_key: REP, name_hint: 'Repeater North' } })
+      )
+    );
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the hint of an unknown node or a current hint alone', async () => {
+    const onChange = renderSettings('entity.value', {
+      ...base,
+      node: { public_key: 'ef'.repeat(32), name_hint: 'Far away' },
+    });
+    await screen.findByText('Node not known on this install: Far away');
+    cleanup();
+    const onChange2 = renderSettings('entity.value', {
+      ...base,
+      node: { public_key: REP, name_hint: 'Repeater North' },
+    });
+    await screen.findAllByTestId('node-picker-option');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onChange2).not.toHaveBeenCalled();
   });
 
   it('offers stored LPP channels and the repeater metrics for a repeater', async () => {

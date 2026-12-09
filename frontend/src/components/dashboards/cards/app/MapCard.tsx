@@ -4,7 +4,7 @@ import type { CardRenderProps, CardSettingsProps } from '../../cardTypes';
 import { useSharedQuery } from '../../data/sharedQuery';
 import { CONTACTS_KEY, RADIO_CONFIG_KEY, fetchAllContacts, fetchRadioConfig } from './appData';
 import { CardEmpty, CardError, CardLoading } from './CardState';
-import { NodePicker } from './NodePicker';
+import { NodePicker } from '../../NodePicker';
 import { findNode, parseNodeRef, type NodeRef } from './nodeRef';
 import { SettingSelect } from './SettingSelect';
 import { UnknownNodeNotice } from './UnknownNodeNotice';
@@ -109,7 +109,7 @@ export function MapSettings({ config, onChange }: CardSettingsProps<MapConfig>) 
   const t = useT();
   const c = parseMapConfig(config);
   const contacts = useSharedQuery(c.target === 'node' ? CONTACTS_KEY : null, fetchAllContacts);
-  const withLocation = (contacts.data ?? []).filter((x) => located(x.lat, x.lon));
+  const withLocation = contacts.data?.filter((x) => located(x.lat, x.lon));
   return (
     <div className="space-y-3">
       <SettingSelect
@@ -124,8 +124,11 @@ export function MapSettings({ config, onChange }: CardSettingsProps<MapConfig>) 
       {c.target === 'node' && (
         <NodePicker
           nodes={withLocation}
+          error={Boolean(contacts.error)}
           value={c.node?.public_key ?? null}
-          onChange={(node) => onChange({ ...c, node })}
+          onChange={(n) =>
+            onChange({ ...c, node: { public_key: n.public_key, name_hint: n.name ?? '' } })
+          }
         />
       )}
       <SettingSelect

@@ -12,6 +12,7 @@ import {
 import { EntityGraphCard } from './EntityGraphCard';
 import { EntityStatusCard } from './EntityStatusCard';
 import { EntityValueCard } from './EntityValueCard';
+import { OWN_DATASET } from './useEntityData';
 
 // Entity cards (phase 4): one node (or the own radio) and one stored metric,
 // as value, gauge, graph or status. Read-only: they never ask the radio or a
@@ -24,12 +25,26 @@ function cardLabel(kind: EntityPresentation, titleKey: string) {
   };
 }
 
+/**
+ * An own-radio card follows the dashboard's radio picker, except packets per
+ * hour: `/statistics` has no per-radio split.
+ */
+function usesRadioFilter(kind: EntityPresentation) {
+  return (config: Record<string, unknown>): boolean => {
+    const { node, metric } = parseEntityConfig(config, kind);
+    if (node !== null || metric?.source !== 'own_radio') return false;
+    const set = OWN_DATASET[metric.key];
+    return set !== undefined && set !== 'stats';
+  };
+}
+
 export const CARDS: CardDefinition[] = [
   defineCard<Record<string, unknown>>({
     type: 'entity.value',
     family: 'entity',
     titleKey: 'dashboards_card_entity_value_title',
     cardLabel: cardLabel('value', 'dashboards_card_entity_value_title'),
+    usesRadioFilter: usesRadioFilter('value'),
     descriptionKey: 'dashboards_card_entity_value_desc',
     defaultSize: { w: 3, h: 2 },
     minSize: { w: 2, h: 2 },
@@ -42,6 +57,7 @@ export const CARDS: CardDefinition[] = [
     family: 'entity',
     titleKey: 'dashboards_card_entity_gauge_title',
     cardLabel: cardLabel('gauge', 'dashboards_card_entity_gauge_title'),
+    usesRadioFilter: usesRadioFilter('gauge'),
     descriptionKey: 'dashboards_card_entity_gauge_desc',
     defaultSize: { w: 3, h: 3 },
     minSize: { w: 2, h: 3 },
@@ -54,6 +70,7 @@ export const CARDS: CardDefinition[] = [
     family: 'entity',
     titleKey: 'dashboards_card_entity_graph_title',
     cardLabel: cardLabel('graph', 'dashboards_card_entity_graph_title'),
+    usesRadioFilter: usesRadioFilter('graph'),
     descriptionKey: 'dashboards_card_entity_graph_desc',
     defaultSize: { w: 6, h: 4 },
     minSize: { w: 3, h: 3 },
@@ -66,6 +83,7 @@ export const CARDS: CardDefinition[] = [
     family: 'entity',
     titleKey: 'dashboards_card_entity_status_title',
     cardLabel: cardLabel('status', 'dashboards_card_entity_status_title'),
+    usesRadioFilter: usesRadioFilter('status'),
     descriptionKey: 'dashboards_card_entity_status_desc',
     defaultSize: { w: 3, h: 2 },
     minSize: { w: 2, h: 2 },

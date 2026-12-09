@@ -3,7 +3,7 @@
  * fields of its presentation. Finding which metrics a node has reads stored
  * history once while this dialog is open; nothing is asked of the radio.
  */
-import { useId, type ComponentType } from 'react';
+import { useEffect, useId, useRef, type ComponentType } from 'react';
 import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
 import type { Contact } from '../../../../types';
@@ -19,7 +19,7 @@ import {
   type EntityPresentation,
 } from './entityConfig';
 import { discoverMetrics, metricId, metricLabel, staticMetrics } from './metrics';
-import { NodePicker } from './NodePicker';
+import { NodePicker } from '../../NodePicker';
 import { useEntityContacts } from './useEntityData';
 
 const DISCOVER_SNMP_HOURS = 24 * 30;
@@ -87,7 +87,7 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
     const labelId = useId();
     const rangeId = useId();
     const config = parseEntityConfig(raw, kind);
-    const { data: contacts } = useEntityContacts();
+    const { data: contacts, error: contactsError } = useEntityContacts();
     const contact = config.node
       ? (contacts?.find((c) => c.public_key === config.node!.public_key) ?? null)
       : null;
@@ -102,6 +102,19 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
       const node = next.node && known ? { ...next.node, name_hint: known.name ?? '' } : next.node;
       onChange({ ...next, node });
     };
+
+    // A node renamed since the card was made: put its current name in the draft
+    // at once, so Apply without an edit stores it too (Cancel still drops it).
+    // The hint is what an import on another install shows for an unknown key.
+    const freshHint = contact ? (contact.name ?? '') : null;
+    const staleHint = freshHint !== null && config.node?.name_hint !== freshHint;
+    const emitRef = useRef(emit);
+    emitRef.current = emit;
+    useEffect(() => {
+      if (staleHint) emitRef.current(config);
+      // Runs when the hint turns stale (the contact list loaded), not on every render.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [staleHint]);
 
     const options: EntityMetricRef[] = own
       ? staticMetrics('own')
@@ -137,10 +150,16 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
       });
     };
 
-    const nodeValue = config.node ?? (own ? 'own' : null);
     return (
       <div className="space-y-4">
-        <NodePicker value={nodeValue} onChange={pickNode} />
+        <NodePicker
+          nodes={contacts}
+          error={Boolean(contactsError)}
+          value={config.node?.public_key ?? null}
+          nameHint={config.node?.name_hint}
+          own={{ selected: config.node === null && own, onSelect: () => pickNode('own') }}
+          onChange={pickNode}
+        />
         <div className="space-y-1">
           <label htmlFor={metricSelectId} className="text-sm font-medium">
             {t('dashboards_entity_metric')}
