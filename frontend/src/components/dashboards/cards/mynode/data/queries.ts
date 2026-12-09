@@ -84,7 +84,6 @@ function errorText(err: unknown): string | null {
   return err instanceof Error ? err.message : String(err);
 }
 
-
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 /** The time range resolved against the shared 30 s clock. */

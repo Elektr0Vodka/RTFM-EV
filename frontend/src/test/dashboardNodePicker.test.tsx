@@ -81,12 +81,7 @@ describe('shared NodePicker', () => {
 
   it('warns about an unknown node and starts the search with its name hint', () => {
     render(
-      <NodePicker
-        nodes={nodes}
-        value={'ef'.repeat(32)}
-        nameHint="Far away"
-        onChange={vi.fn()}
-      />
+      <NodePicker nodes={nodes} value={'ef'.repeat(32)} nameHint="Far away" onChange={vi.fn()} />
     );
     expect(screen.getByText('Node not known on this install: Far away')).toBeInTheDocument();
     expect(screen.getByLabelText('Search nodes')).toHaveValue('Far away');

@@ -126,7 +126,9 @@ export function MapSettings({ config, onChange }: CardSettingsProps<MapConfig>) 
           nodes={withLocation}
           error={Boolean(contacts.error)}
           value={c.node?.public_key ?? null}
-          onChange={(n) => onChange({ ...c, node: { public_key: n.public_key, name_hint: n.name ?? '' } })}
+          onChange={(n) =>
+            onChange({ ...c, node: { public_key: n.public_key, name_hint: n.name ?? '' } })
+          }
         />
       )}
       <SettingSelect

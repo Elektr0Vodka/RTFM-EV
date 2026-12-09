@@ -8571,7 +8571,6 @@
   "dashboards_name_create": "Create",
   "dashboards_name_save": "Save",
   "dashboards_rename_title": "Rename dashboard",
-  "dashboards_name_too_long": "A name can be at most {max} characters.",
   "dashboards_copy_name": "{name} (copy)",
   "dashboards_delete_confirm": "Delete the dashboard \"{name}\"? This cannot be undone.",
   "dashboards_not_found": "This dashboard no longer exists.",

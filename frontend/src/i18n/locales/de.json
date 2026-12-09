@@ -8573,7 +8573,6 @@
   "dashboards_name_create": "Erstellen",
   "dashboards_name_save": "Speichern",
   "dashboards_rename_title": "Dashboard umbenennen",
-  "dashboards_name_too_long": "Ein Name darf höchstens {max} Zeichen lang sein.",
   "dashboards_copy_name": "{name} (Kopie)",
   "dashboards_delete_confirm": "Das Dashboard \"{name}\" löschen? Das kann nicht rückgängig gemacht werden.",
   "dashboards_not_found": "Dieses Dashboard gibt es nicht mehr.",

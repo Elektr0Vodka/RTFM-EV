@@ -48,4 +48,15 @@ export const TEST_CARDS: CardDefinition[] = [
     usesRadioFilter: true,
     Render: RadioCard,
   }),
+  defineCard<{ follow?: boolean }>({
+    type: 'test.radio-maybe',
+    family: 'core',
+    titleKey: 'Maybe radio card',
+    descriptionKey: 'Maybe radio card',
+    defaultSize: { w: 4, h: 2 },
+    minSize: { w: 1, h: 1 },
+    defaultConfig: () => ({}),
+    usesRadioFilter: (config) => config.follow === true,
+    Render: RadioCard,
+  }),
 ];

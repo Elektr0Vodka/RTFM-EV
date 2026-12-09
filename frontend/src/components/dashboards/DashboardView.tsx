@@ -65,12 +65,13 @@ import { toast } from '../ui/sonner';
 import { CARD_DRAG_HANDLE, CardFrame } from './CardFrame';
 import { CardCatalogDialog } from './CardCatalogDialog';
 import { exportCardConfig, getCardDefinition } from './cardRegistry';
-import type { CardDefinition } from './cardTypes';
+import { cardUsesRadioFilter, type CardDefinition } from './cardTypes';
 import { useRadioList } from './cards/mynode/data/queries';
 import { MY_NODE_DEFAULT_RANGE, myNodeDefaultDoc } from './cards/mynode/defaultDoc';
 import { DashboardContext, type DashboardContextValue } from './data/dashboardContext';
 import { refetchAllSharedQueries } from './data/sharedQuery';
 import { CardSettingsDialog } from './CardSettingsDialog';
+import { DashboardNameDialog } from './DashboardNameDialog';
 import { ShareCodeDialog } from './ShareCodeDialog';
 import { UnknownCard } from './UnknownCard';
 
@@ -257,6 +258,7 @@ function DashboardBody({
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [settingsCardId, setSettingsCardId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [renameOpen, setRenameOpen] = useState(false);
   const [shareCode, setShareCode] = useState<string | null>(null);
   const [pendingCustom, setPendingCustom] = useState(false);
   const isMyNode = dashboard.builtin === 'my_node';
@@ -349,7 +351,7 @@ function DashboardBody({
     [shownCards]
   );
 
-  const usesRadio = cards.some((c) => getCardDefinition(c.type)?.usesRadioFilter);
+  const usesRadio = cards.some((c) => cardUsesRadioFilter(getCardDefinition(c.type), c.config));
   const radioList = useRadioList(usesRadio);
   const showRadioPicker =
     usesRadio &&
@@ -450,14 +452,14 @@ function DashboardBody({
   const onResize = (id: string, dw: number, dh: number) =>
     updateCards((prev) => resizeCard(prev, id, narrow ? 0 : dw, dh, getCardDefinition));
 
-  const rename = async () => {
+  const rename = () => {
     setMenuOpen(false);
-    const next = window.prompt(t('dashboards_rename_prompt'), name)?.trim();
-    if (!next || next === name) return;
-    if (next.length > DASHBOARD_NAME_MAX) {
-      toast.error(t('dashboards_name_too_long', { max: DASHBOARD_NAME_MAX }));
-      return;
-    }
+    setRenameOpen(true);
+  };
+
+  const applyRename = async (next: string) => {
+    setRenameOpen(false);
+    if (next === name) return;
     if (await saveStored(next, storedDoc)) notifyDashboardsChanged();
   };
 
@@ -730,6 +732,15 @@ function DashboardBody({
       {shareCode !== null && (
         <ShareCodeDialog code={shareCode} onClose={() => setShareCode(null)} />
       )}
+      <DashboardNameDialog
+        open={renameOpen}
+        onOpenChange={setRenameOpen}
+        title={t('dashboards_rename_title')}
+        label={t('dashboards_rename_prompt')}
+        confirmLabel={t('dashboards_name_save')}
+        initialName={name}
+        onSubmit={(next) => void applyRename(next)}
+      />
     </div>
   );
 }

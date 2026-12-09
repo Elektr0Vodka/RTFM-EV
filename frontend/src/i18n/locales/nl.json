@@ -8573,7 +8573,6 @@
   "dashboards_name_create": "Aanmaken",
   "dashboards_name_save": "Opslaan",
   "dashboards_rename_title": "Dashboard hernoemen",
-  "dashboards_name_too_long": "Een naam mag hoogstens {max} tekens lang zijn.",
   "dashboards_copy_name": "{name} (kopie)",
   "dashboards_delete_confirm": "Het dashboard \"{name}\" verwijderen? Dit kan niet ongedaan worden gemaakt.",
   "dashboards_not_found": "Dit dashboard bestaat niet meer.",
