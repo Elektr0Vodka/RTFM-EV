@@ -41,11 +41,10 @@ beforeEach(() => {
 });
 
 describe('card registry', () => {
-  it('has the two core cards, the My Node cards and an empty phase 4 family', () => {
+  it('has the two core cards and the My Node cards; other families are tested in their own files', () => {
     const fams = cardsByFamily();
     expect(fams.core.map((c) => c.type).sort()).toEqual(['core.note', 'core.own_battery']);
     expect(fams.mynode).toHaveLength(23);
-    expect(fams.entity).toEqual([]);
     expect(getCardDefinition('x.unknown')).toBeUndefined();
   });
 
