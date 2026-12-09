@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Contact } from '../types';
 
@@ -14,7 +14,6 @@ vi.mock('../api', async (importOriginal) => {
 import { cardWindow } from '../components/dashboards/cards/app/cardWindow';
 import { parseNodeRef } from '../components/dashboards/cards/app/nodeRef';
 import { fetchAllContacts } from '../components/dashboards/cards/app/appData';
-import { NodePicker } from '../components/dashboards/cards/app/NodePicker';
 import { UnknownNodeNotice } from '../components/dashboards/cards/app/UnknownNodeNotice';
 
 const KEY_A = 'AB'.repeat(32);
@@ -84,51 +83,6 @@ describe('fetchAllContacts', () => {
     expect(all).toHaveLength(1003);
     expect(mocks.api.getContacts).toHaveBeenNthCalledWith(1, 1000, 0);
     expect(mocks.api.getContacts).toHaveBeenNthCalledWith(2, 1000, 1000);
-  });
-});
-
-describe('NodePicker', () => {
-  const nodes = [
-    { public_key: KEY_A.toLowerCase(), name: 'Repeater X' },
-    { public_key: KEY_B, name: 'Base' },
-  ];
-
-  it('filters by name and by key prefix', () => {
-    const onChange = vi.fn();
-    render(<NodePicker nodes={nodes} value={null} onChange={onChange} />);
-    const filter = screen.getByRole('searchbox');
-    fireEvent.change(filter, { target: { value: 'rep' } });
-    const nodeOptions = () =>
-      screen.getAllByRole('option').filter((o) => !(o as HTMLOptionElement).disabled);
-    expect(nodeOptions()).toHaveLength(1);
-    fireEvent.change(filter, { target: { value: 'cdcd' } });
-    const options = nodeOptions();
-    expect(options).toHaveLength(1);
-    expect(options[0].textContent).toContain('Base');
-  });
-
-  it('selects no node when the current key is not in the list', () => {
-    render(<NodePicker nodes={[nodes[0]]} value={'ef'.repeat(32)} onChange={vi.fn()} />);
-    const list = screen.getByRole('listbox') as HTMLSelectElement;
-    expect(list.value).toBe('');
-    expect(screen.getByRole('option', { name: 'Repeater X (abababab)' })).not.toHaveAttribute(
-      'selected'
-    );
-    expect(
-      (screen.getByRole('option', { name: 'Repeater X (abababab)' }) as HTMLOptionElement).selected
-    ).toBe(false);
-  });
-
-  it('reports the chosen node as a ref with its name as hint', () => {
-    const onChange = vi.fn();
-    render(<NodePicker nodes={nodes} value={null} onChange={onChange} />);
-    fireEvent.change(screen.getByRole('listbox'), {
-      target: { value: KEY_A.toLowerCase() },
-    });
-    expect(onChange).toHaveBeenCalledWith({
-      public_key: KEY_A.toLowerCase(),
-      name_hint: 'Repeater X',
-    });
   });
 });
 

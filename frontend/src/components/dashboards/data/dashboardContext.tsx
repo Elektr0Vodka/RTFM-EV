@@ -19,3 +19,9 @@ export const DashboardContext = createContext<DashboardContextValue>(EMPTY);
 export function useDashboardContext(): DashboardContextValue {
   return useContext(DashboardContext);
 }
+
+/** Shared-query key part for a radio pick: own-radio data differs per radio. */
+export function radioKey(filter: RadioStatFilter): string {
+  if (filter === null) return 'all';
+  return 'unassigned' in filter ? 'u' : `r${filter.radioId}`;
+}

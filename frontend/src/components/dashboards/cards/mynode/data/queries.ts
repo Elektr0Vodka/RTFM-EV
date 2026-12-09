@@ -16,7 +16,6 @@ import type {
   NoiseFloorSample,
   RadioConfig,
   RadioIdentityList,
-  RadioStatFilter,
   RawPacket,
   StatisticsResponse,
 } from '../../../../../types';
@@ -28,7 +27,7 @@ import {
 import { buildRawPacketStatsSnapshot } from '../../../../../utils/rawPacketStats';
 import { getContactDisplayName } from '../../../../../utils/pubkey';
 import { BIN_COUNT, buildLiveBins, type Bin } from '../../../../mynode/charts';
-import { useDashboardContext } from '../../../data/dashboardContext';
+import { radioKey, useDashboardContext } from '../../../data/dashboardContext';
 import { useSharedQuery } from '../../../data/sharedQuery';
 import { useNowSec } from './useNowSec';
 
@@ -85,10 +84,6 @@ function errorText(err: unknown): string | null {
   return err instanceof Error ? err.message : String(err);
 }
 
-function radioKey(filter: RadioStatFilter): string {
-  if (filter === null) return 'all';
-  return 'unassigned' in filter ? 'u' : `r${filter.radioId}`;
-}
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 

@@ -151,6 +151,21 @@ describe('app.channel_feed', () => {
     expect(screen.queryByText('message 4')).toBeNull();
   });
 
+  it('fetches the history again after a reconnect, keeping what it showed', async () => {
+    mocks.api.getMessages.mockResolvedValueOnce([msg(1)]);
+    renderCard({ channel: { key: HASH_KEY, name: '#dmc', hashtag: true } });
+    await screen.findByText('message 1');
+    expect(mocks.api.getMessages).toHaveBeenCalledTimes(1);
+    // Message 2 arrived while the socket was down.
+    mocks.api.getMessages.mockResolvedValueOnce([msg(2), msg(1)]);
+    act(() => {
+      emitLiveMessageEvent({ kind: 'reconnected' });
+    });
+    expect(await screen.findByText('message 2')).toBeInTheDocument();
+    expect(screen.getByText('message 1')).toBeInTheDocument();
+    expect(mocks.api.getMessages).toHaveBeenCalledTimes(2);
+  });
+
   it('says the channel is not on this install', async () => {
     renderCard({ channel: { key: null, name: '#elsewhere', hashtag: true } });
     expect(await screen.findByText(/not on this install/i)).toBeInTheDocument();

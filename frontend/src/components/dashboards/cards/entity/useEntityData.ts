@@ -8,6 +8,7 @@ import { api } from '../../../../api';
 import type { Contact, DashboardTimeRange } from '../../../../types';
 import { CUSTOM_RANGE_ID, resolveRange } from '../../../../utils/timeRanges';
 import { DASHBOARD_RANGE_EXTRAS } from '../../../../lib/dashboards/timeRange';
+import { radioKey, useDashboardContext } from '../../data/dashboardContext';
 import { useSharedQuery, type SharedQueryState } from '../../data/sharedQuery';
 import type { EntityBaseConfig, EntityMetricRef } from './entityConfig';
 import { relayPrefixes, RELAY_TYPES } from './relayPrefixes';
@@ -103,7 +104,7 @@ function windowKey(win: EntityWindow): string {
   return win.id === CUSTOM_RANGE_ID ? `custom-${win.startTs}-${win.endTs}` : win.id;
 }
 
-const OWN_DATASET: Record<string, 'battery' | 'noise' | 'airtime' | 'stats'> = {
+export const OWN_DATASET: Record<string, 'battery' | 'noise' | 'airtime' | 'stats'> = {
   battery_volts: 'battery',
   noise_floor_dbm: 'noise',
   airtime_tx_pct: 'airtime',
@@ -120,6 +121,7 @@ function isSupported(metric: EntityMetricRef, contact: Contact, prefixes: string
 
 export function useEntityData(config: EntityBaseConfig, win: EntityWindow): EntityData {
   const nowSec = useNowSec();
+  const { radioFilter } = useDashboardContext();
   const { node, metric } = config;
   const own = metric?.source === 'own_radio' && node === null;
   const contacts = useEntityContacts(node !== null && metric !== null);
@@ -171,12 +173,17 @@ export function useEntityData(config: EntityBaseConfig, win: EntityWindow): Enti
     { refreshMs: MIN }
   );
   const ownRange = useSharedQuery(
-    ownSet && ownSet !== 'stats' ? `entity:own:${ownSet}:${wk}` : null,
+    // The dashboard's radio picker narrows these to one radio; statistics has no such split.
+    ownSet && ownSet !== 'stats' ? `entity:own:${ownSet}:${wk}:${radioKey(radioFilter)}` : null,
     async () => {
       const { startTs, endTs } = resolveWindow(win);
-      if (ownSet === 'battery') return { battery: await api.getBatteryRange(startTs, endTs) };
-      if (ownSet === 'noise') return { noise: await api.getNoiseFloorHistory(startTs, endTs) };
-      return { airtime: await api.getAirtimeRange(startTs, endTs, AIRTIME_BINS) };
+      if (ownSet === 'battery') {
+        return { battery: await api.getBatteryRange(startTs, endTs, radioFilter) };
+      }
+      if (ownSet === 'noise') {
+        return { noise: await api.getNoiseFloorHistory(startTs, endTs, radioFilter) };
+      }
+      return { airtime: await api.getAirtimeRange(startTs, endTs, AIRTIME_BINS, radioFilter) };
     },
     { refreshMs: MIN }
   );

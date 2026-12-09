@@ -15,7 +15,7 @@ import {
 import { subscribeLiveMessageEvents } from '../../../../utils/messageEvents';
 import { MeshDeckCard } from '../../../meshdeck/MeshDeckCard';
 import type { CardRenderProps, CardSettingsProps } from '../../cardTypes';
-import { useSharedQuery } from '../../data/sharedQuery';
+import { refetchSharedQuery, useSharedQuery } from '../../data/sharedQuery';
 import {
   CHANNELS_KEY,
   CONTACTS_KEY,
@@ -80,7 +80,8 @@ function ChannelFeed({ channel, hide }: { channel: Channel; hide: MeshDeckHide[]
   const t = useT();
   const key = channel.key.toUpperCase();
   const target = useMemo(() => ({ kind: 'channel' as const, key, keyword: null }), [key]);
-  const history = useSharedQuery(`channel-feed:${key}`, (signal) =>
+  const historyKey = `channel-feed:${key}`;
+  const history = useSharedQuery(historyKey, (signal) =>
     api.getMessages({ ...deckHistoryParams(target), limit: MESHDECK_PAGE_SIZE }, signal)
   );
   const contacts = useSharedQuery(CONTACTS_KEY, fetchAllContacts);
@@ -120,9 +121,13 @@ function ChannelFeed({ channel, hide }: { channel: Channel; hide: MeshDeckHide[]
                 s
               )
             );
+            return;
+          case 'reconnected':
+            // Messages sent while the socket was down never came as events.
+            refetchSharedQuery(historyKey);
         }
       }),
-    [target]
+    [target, historyKey]
   );
 
   const contactList = useMemo(() => contacts.data ?? [], [contacts.data]);

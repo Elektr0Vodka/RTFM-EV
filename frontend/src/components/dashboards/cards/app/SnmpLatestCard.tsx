@@ -6,7 +6,7 @@ import { useSharedQuery } from '../../data/sharedQuery';
 import { ageText } from './ageText';
 import { SNMP_NODES_KEY, fetchSnmpNodes } from './appData';
 import { CardEmpty, CardError, CardLoading } from './CardState';
-import { NodePicker } from './NodePicker';
+import { NodePicker } from '../../NodePicker';
 import { findNode, parseNodeRef, type NodeRef } from './nodeRef';
 import { SettingSelect } from './SettingSelect';
 import { UnknownNodeNotice } from './UnknownNodeNotice';
@@ -62,13 +62,14 @@ export function SnmpLatestCard({ card, editing }: CardRenderProps<SnmpLatestConf
 export function SnmpLatestSettings({ config, onChange }: CardSettingsProps<SnmpLatestConfig>) {
   const t = useT();
   const c = parseSnmpLatestConfig(config);
-  const { data } = useSharedQuery(SNMP_NODES_KEY, fetchSnmpNodes);
+  const { data, error } = useSharedQuery(SNMP_NODES_KEY, fetchSnmpNodes);
   return (
     <div className="space-y-3">
       <NodePicker
-        nodes={data ?? []}
+        nodes={data}
+        error={Boolean(error)}
         value={c.node?.public_key ?? null}
-        onChange={(node) => onChange({ ...c, node })}
+        onChange={(n) => onChange({ ...c, node: { public_key: n.public_key, name_hint: n.name ?? '' } })}
       />
       <SettingSelect
         label={t('dashboards_app_snmp_layout_label')}

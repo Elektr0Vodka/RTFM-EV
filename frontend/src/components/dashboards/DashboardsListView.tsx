@@ -7,12 +7,12 @@ import { ArrowDownUp, LayoutDashboard, Plus, Upload } from 'lucide-react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
 import { notifyDashboardsChanged, onDashboardsChanged } from '../../lib/dashboards/events';
-import { DASHBOARD_NAME_MAX } from '../../lib/dashboards/shareFormat';
 import type { DashboardSummary } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { DragList } from '../sidebar/DragList';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
+import { DashboardNameDialog } from './DashboardNameDialog';
 import { ImportDashboardDialog } from './ImportDashboardDialog';
 
 interface DashboardsListViewProps {
@@ -34,6 +34,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
   const [all, setAll] = useState<DashboardSummary[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const [reordering, setReordering] = useState(false);
 
   const load = useCallback(() => {
@@ -54,13 +55,8 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
   const userDashboards = (all ?? []).filter((d) => d.builtin === null);
   const builtinDashboards = (all ?? []).filter((d) => d.builtin !== null);
 
-  const createNew = async () => {
-    const name = window.prompt(t('dashboards_new_prompt'))?.trim();
-    if (!name) return;
-    if (name.length > DASHBOARD_NAME_MAX) {
-      toast.error(t('dashboards_name_too_long', { max: DASHBOARD_NAME_MAX }));
-      return;
-    }
+  const createNew = async (name: string) => {
+    setNewOpen(false);
     try {
       const created = await api.createDashboard(name);
       notifyDashboardsChanged();
@@ -106,7 +102,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
             <Upload className="mr-1 h-4 w-4" aria-hidden="true" />
             {t('dashboards_import')}
           </Button>
-          <Button type="button" size="sm" onClick={createNew}>
+          <Button type="button" size="sm" onClick={() => setNewOpen(true)}>
             <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
             {t('dashboards_new')}
           </Button>
@@ -188,6 +184,14 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
         open={importOpen}
         onOpenChange={setImportOpen}
         onImported={(created) => onOpen(created.id, created.name)}
+      />
+      <DashboardNameDialog
+        open={newOpen}
+        onOpenChange={setNewOpen}
+        title={t('dashboards_new')}
+        label={t('dashboards_new_prompt')}
+        confirmLabel={t('dashboards_name_create')}
+        onSubmit={(name) => void createNew(name)}
       />
     </div>
   );

@@ -119,6 +119,12 @@ export function refetchAllSharedQueries(): void {
   }
 }
 
+/** Fetch one query again if it is in use. Data stays until the answer lands. */
+export function refetchSharedQuery(key: string): void {
+  const entry = entries.get(key);
+  if (entry && entry.listeners.size > 0) run(entry);
+}
+
 export function useSharedQuery<T>(
   key: string | null,
   fetcher: (signal: AbortSignal) => Promise<T>,

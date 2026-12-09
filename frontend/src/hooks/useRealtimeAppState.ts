@@ -266,6 +266,8 @@ export function useRealtimeAppState({
         void loadBotLists().catch(console.error);
         // Same for the temporary radio session, scan and contact sightings.
         void loadTempRadio().catch(console.error);
+        // And for views that follow messages outside the open chat.
+        emitLiveMessageEvent({ kind: 'reconnected' });
       },
       onMessage: (msg: Message) => {
         if (isMessageBlocked(msg, blockedKeysRef.current, blockedNamesRef.current)) {

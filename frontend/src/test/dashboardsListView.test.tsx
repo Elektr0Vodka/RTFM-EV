@@ -67,22 +67,26 @@ describe('DashboardsListView', () => {
     expect(onOpen).toHaveBeenCalledWith('a', 'Shack');
   });
 
-  it('New asks for a name, creates the dashboard and opens it', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue('  Garden  ');
+  it('New asks for a name in a dialog, creates the dashboard and opens it', async () => {
     mocks.api.createDashboard.mockResolvedValue(created('n1', 'Garden'));
     const { onOpen } = await renderList();
     fireEvent.click(screen.getByRole('button', { name: 'New dashboard' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByLabelText('Name of the new dashboard'), {
+      target: { value: '  Garden  ' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith('n1', 'Garden'));
     expect(mocks.api.createDashboard).toHaveBeenCalledWith('Garden');
-    prompt.mockRestore();
   });
 
-  it('New does nothing when the name prompt is cancelled', async () => {
-    const prompt = vi.spyOn(window, 'prompt').mockReturnValue(null);
+  it('New does nothing when the name dialog is cancelled', async () => {
     await renderList();
     fireEvent.click(screen.getByRole('button', { name: 'New dashboard' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(mocks.api.createDashboard).not.toHaveBeenCalled();
-    prompt.mockRestore();
   });
 
   it('imports a valid code with its decoded name', async () => {

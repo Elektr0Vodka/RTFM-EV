@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { subscribeBuddyEvents, type BuddyEvent } from '../buddy/buddyEvents';
 import { conversationMessageCache } from '../hooks/useConversationMessages';
 import { useRealtimeAppState } from '../hooks/useRealtimeAppState';
+import { subscribeLiveMessageEvents, type LiveMessageEvent } from '../utils/messageEvents';
 import {
   getRawPacketStatsSession,
   getRawPackets,
@@ -170,6 +171,18 @@ describe('useRealtimeAppState', () => {
       expect(fns.setChannels).toHaveBeenCalledWith([publicChannel]);
       expect(fns.setContacts).toHaveBeenCalledWith(contacts);
     });
+  });
+
+  it('reconnect tells live message views to refill what they missed', () => {
+    const { args } = createRealtimeArgs();
+    const { result } = renderHook(() => useRealtimeAppState(args));
+    const seen: LiveMessageEvent[] = [];
+    const unsubscribe = subscribeLiveMessageEvents((event) => seen.push(event));
+    act(() => {
+      result.current.onReconnect?.();
+    });
+    unsubscribe();
+    expect(seen).toEqual([{ kind: 'reconnected' }]);
   });
 
   it('reconnect skips active-conversation reconcile while browsing mid-history', async () => {

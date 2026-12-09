@@ -6,6 +6,9 @@ import {
   type EntityWindow,
 } from '../components/dashboards/cards/entity/useEntityData';
 import type { EntityBaseConfig } from '../components/dashboards/cards/entity/entityConfig';
+import { getCardDefinition } from '../components/dashboards/cardRegistry';
+import { DashboardContext } from '../components/dashboards/data/dashboardContext';
+import type { ReactNode } from 'react';
 
 const REP = 'ab'.repeat(32);
 const COMP = 'cd'.repeat(32);
@@ -200,6 +203,42 @@ describe('useEntityData', () => {
       const init = call[1] as RequestInit | undefined;
       expect(init?.method ?? 'GET').toBe('GET');
       expect(init?.body).toBeUndefined();
+    }
+  });
+
+  it('own-radio range metrics follow the dashboard radio picker', async () => {
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <DashboardContext.Provider value={{ radioFilter: { radioId: 2 }, contacts: [] }}>
+        {children}
+      </DashboardContext.Provider>
+    );
+    const window: EntityWindow = { id: '6h', startTs: NOW - 21600, endTs: NOW };
+    for (const key of ['battery_volts', 'noise_floor_dbm', 'airtime_tx_pct']) {
+      const hook = renderHook(() => useEntityData(cfg(null, 'own_radio', key), window), {
+        wrapper,
+      });
+      await waitFor(() => expect(hook.result.current.status).toBe('ok'));
+    }
+    const urls = fetchMock.mock.calls.map((call) => String(call[0]));
+    for (const path of ['/statistics/battery/range', '/statistics/noise-floor', '/airtime/range']) {
+      const url = urls.find((u) => u.includes(path));
+      expect(url).toContain('radio_id=2');
+    }
+  });
+});
+
+describe('entity cards and the radio picker', () => {
+  it('ask for the picker only when set to an own-radio metric that can follow it', () => {
+    for (const type of ['entity.value', 'entity.gauge', 'entity.graph', 'entity.status']) {
+      const uses = getCardDefinition(type)!.usesRadioFilter;
+      expect(typeof uses).toBe('function');
+      const check = uses as (config: Record<string, unknown>) => boolean;
+      expect(check(cfg(null, 'own_radio', 'battery_volts') as never)).toBe(true);
+      expect(check(cfg(null, 'own_radio', 'airtime_rx_pct') as never)).toBe(true);
+      // Statistics has no per-radio split.
+      expect(check(cfg(null, 'own_radio', 'packets_per_hour') as never)).toBe(false);
+      expect(check(cfg(REP, 'repeater_telemetry', 'battery_volts') as never)).toBe(false);
+      expect(check({})).toBe(false);
     }
   });
 });
