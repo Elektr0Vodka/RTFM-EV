@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react';
 import { useT } from '../../../../i18n';
 import type { EntityBaseConfig } from './entityConfig';
-import { collectionLink, metricLabel } from './metrics';
-import { useEntityData, type EntityData, type EntityOk, type EntityWindow } from './useEntityData';
-
-function nodeName(config: EntityBaseConfig, data: EntityData, ownLabel: string): string {
-  if (!config.node) return ownLabel;
-  const contact = data.status === 'ok' || data.status === 'no_data' ? data.contact : null;
-  return contact?.name || config.node.name_hint || config.node.public_key.slice(0, 12);
-}
+import { collectionLink, entityHeading } from './metrics';
+import { useEntityData, type EntityOk, type EntityWindow } from './useEntityData';
 
 function Muted({ children }: { children: ReactNode }) {
   return <p className="text-sm text-muted-foreground">{children}</p>;
@@ -35,9 +29,8 @@ export function EntityCardBody({
   if (data.status === 'unset' || metric === null) {
     return <Muted>{t('dashboards_entity_unset')}</Muted>;
   }
-  const heading =
-    config.label ||
-    `${nodeName(config, data, t('dashboards_entity_own_radio'))} · ${metricLabel(metric, t)}`;
+  const contact = data.status === 'ok' || data.status === 'no_data' ? data.contact : null;
+  const heading = entityHeading(config, t, contact?.name) ?? '';
 
   let body: ReactNode;
   switch (data.status) {

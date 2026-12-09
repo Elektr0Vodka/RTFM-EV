@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DashboardCard } from '../types';
+import { translate, type Catalog, type Locale } from '../i18n/i18n';
+import en from '../i18n/locales/en.json';
 import { cardsByFamily, getCardDefinition } from '../components/dashboards/cardRegistry';
 
 const REP = 'ab'.repeat(32);
@@ -152,5 +154,27 @@ describe('entity.graph', () => {
         : defaultRoutes(url);
     renderCard('entity.graph', { ...battery, time_range: '24h' });
     expect(await screen.findByText(/No readings in this time range/)).toBeInTheDocument();
+  });
+});
+
+describe('entity card labels', () => {
+  const t = (key: string, params?: Record<string, string | number>) =>
+    translate({ en: en as Catalog } as Record<Locale, Catalog>, 'en', key, params);
+
+  it('names a card after its label, else its node and metric, with the card kind', () => {
+    const value = getCardDefinition('entity.value')!;
+    const gauge = getCardDefinition('entity.gauge')!;
+    expect(value.cardLabel?.(battery, t)).toBe('Value: Rep X · Battery');
+    expect(gauge.cardLabel?.({ ...battery, label: 'Roof' }, t)).toBe('Gauge: Roof');
+    expect(
+      value.cardLabel?.(
+        { node: null, metric: { source: 'own_radio', key: 'noise_floor_dbm', channel: null } },
+        t
+      )
+    ).toBe('Value: Own radio · Noise floor');
+  });
+
+  it('has no own label before a metric is picked', () => {
+    expect(getCardDefinition('entity.status')!.cardLabel?.({}, t)).toBeNull();
   });
 });
