@@ -223,7 +223,7 @@ Werkzeuge > **Dashboards** enthält Seiten, die du selbst aus Karten baust. Jede
 - **Neues Dashboard** fragt nach einem Namen und öffnet das leere Dashboard. **Reihenfolge ändern** legt die Reihenfolge der Liste und der Zeilen in der Seitenleiste fest.
 - Drücke auf einem Dashboard auf **Bearbeiten**. **Karte hinzufügen** öffnet den Katalog, nach Art gruppiert; eine neue Karte kommt nach unten. Ziehe eine Karte an der Titelleiste und ändere die Größe an der Ecke rechts unten. **Fertig** speichert, **Abbrechen** verwirft die Änderungen.
 - Jede Karte hat im Bearbeitungsmodus auch Knöpfe, damit Tastatur und Touchscreen dasselbe können: **nach oben**, **nach unten**, **nach links**, **nach rechts**, **breiter**, **schmaler**, **höher**, **niedriger**, Einstellungen (wenn die Karte welche hat) und **entfernen**.
-- Die Karten: **Notiz** (eigener Text; schreibe ihn in den Karteneinstellungen), **Akku (eigenes Funkgerät)** (die letzte Akkuspannung des verbundenen Funkgeräts) und unter **Mein Knoten** jeder Abschnitt und jedes Diagramm der Seite Mein Knoten als eigene Karte.
+- Die Karten: **Notiz** (eigener Text; schreibe ihn in den Karteneinstellungen), **Akku (eigenes Funkgerät)** (die letzte Akkuspannung des verbundenen Funkgeräts) und unter **Mein Knoten** jeder Abschnitt und jedes Diagramm der Seite Mein Knoten als eigene Karte. Die App-Karten stehen weiter unten.
 - Eine Diagrammkarte von Mein Knoten folgt dem Zeitraum des Dashboards oder einem eigenen: Öffne im Bearbeitungsmodus ihre Einstellungen und wähle **Eigener Zeitraum**. Die Karte zeigt diesen Zeitraum dann neben dem Titel.
 - Karten ohne Inhalt (zum Beispiel **Empfangsfehler** bei einem Funkgerät, das sie nicht zählt) werden außerhalb des Bearbeitungsmodus ausgelassen, und die Karten daneben rücken nach. Im Bearbeitungsmodus zeigen sie "Noch keine Daten", damit du sie trotzdem platzieren kannst.
 - Gibt es mehr als ein Funkgerät, wählt eine Auswahl **Funkgerät** neben dem Zeitraum, von welchem Funkgerät die Karten Akku, Grundrauschen und Sendezeit zeigen (siehe Mein Knoten). Die Aktualisieren-Taste lädt die Daten aller Karten neu.
@@ -231,6 +231,18 @@ Werkzeuge > **Dashboards** enthält Seiten, die du selbst aus Karten baust. Jede
 - Das Menü **...** hat **Umbenennen**, **Duplizieren**, **Datei exportieren** (eine `.json`-Datei), **Code kopieren** (ein `RTFMDASH1:`-Textcode zum Einfügen anderswo) und **Löschen**. Das integrierte Dashboard **Mein Knoten** hat statt Umbenennen und Löschen **Auf Standard zurücksetzen**.
 - **Importieren** auf der Seite Dashboards nimmt eine solche Datei oder einen solchen Code und fügt ihn als neues Dashboard hinzu. Zuerst siehst du den Namen und die Zahl der Karten. Eine Datei aus einer neueren RTFM-EV-Version wird mit einer Meldung abgelehnt; Karten, die diese Version nicht kennt, bleiben erhalten, werden als "von dieser Version nicht unterstützt" angezeigt und unverändert wieder exportiert. Kanalschlüssel sind nie Teil eines Exports.
 - Auf einem Telefon stehen die Karten untereinander in einer Spalte, von oben nach unten und von links nach rechts wie auf dem Desktop. Im Bearbeitungsmodus kannst du dort die Reihenfolge und die Höhe der Karten ändern; das vollständige Layout bearbeitest du auf einem breiteren Bildschirm.
+
+#### App-Karten
+
+Diese Karten zeigen Ansichten aus anderen Teilen der App. Jede Karte hat Einstellungen (das Zahnrad im Bearbeitungsmodus).
+
+- **Pakettypen**, **Anfragevolumen** und **Spam & Bots-Verlauf**: die Diagramme aus Mesh Health. Sie folgen dem Zeitraum des Dashboards oder einem eigenen Zeitraum aus den Karteneinstellungen. Pakettypen kann nach Typ, Route oder Hash-Größe aufteilen, als Linien oder gestapelt; der Spam-Verlauf zeigt Anzahlen oder Anteile.
+- **SNMP-Werte**: die neueste gespeicherte SNMP-Abfrage eines gewählten Knotens, als Liste oder im breiten Dashboard-Layout der SNMP-Seite. Die Karte liest nur gespeicherte Abfragen; jetzt abfragen geht auf der SNMP-Seite.
+- **Karte**: eine kleine Karte um dein eigenes Funkgerät oder einen gewählten Knoten, mit wählbarer Zoomstufe.
+- **Kanal-Feed**: die Nachrichten eines Kanals, wie in einer Mesh Deck-Spalte, laufend aktualisiert. Wähle, welche Arten von Nachrichten ausgeblendet werden (Spam, Duplikate und so weiter). Ein Export behält nur den Namen des Kanals: Nach einem Import wird ein Hashtag-Kanal über seinen Namen wiedergefunden, wenn es ihn auf dieser Installation gibt, und ein privater Kanal muss in den Karteneinstellungen neu gewählt werden.
+- **Node watch**: die Knoten, die du beobachtest, und ihre offenen Meldungen, Knoten mit Meldungen zuerst. Eine Einstellung zeigt nur Knoten mit Meldungen.
+
+Eine Karte über einen Knoten merkt sich dessen Schlüssel und Namen. Nennt eine importierte Karte einen Knoten, den diese Installation nicht kennt, steht dort "Knoten auf dieser Installation nicht bekannt" mit dem früheren Namen; wähle einen Knoten in den Karteneinstellungen.
 
 Dashboards lesen nur Daten: Nichts darauf wird über Funk gesendet. Die einzige Ausnahme ist die Karte **Befehlszeile des Funkgeräts**, die Befehle auf deinem eigenen Funkgerät ausführt, wie auf der Seite Mein Knoten.
 

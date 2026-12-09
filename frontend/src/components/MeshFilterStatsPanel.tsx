@@ -93,7 +93,7 @@ const ACTION_LABEL_KEYS: Record<string, string> = {
   log_only: 'mesh_filter_action_log_only',
 };
 
-type TrendMode = 'count' | 'share';
+export type TrendMode = 'count' | 'share';
 
 function statsUrl(selectedWindow: TimeWindow, channel: string): string {
   const endTs = Math.floor(Date.now() / 1000);
@@ -107,7 +107,7 @@ function statsUrl(selectedWindow: TimeWindow, channel: string): string {
 /** Chart padding in pixels; the left gutter holds the y labels. */
 const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 34 };
 
-function TrendChart({
+export function TrendChart({
   series,
   mode,
   label,

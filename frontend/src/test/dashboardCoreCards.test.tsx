@@ -12,7 +12,6 @@ vi.mock('../api', async (importOriginal) => {
 });
 
 import {
-  ALL_CARDS,
   cardsByFamily,
   exportCardConfig,
   getCardDefinition,
@@ -42,12 +41,10 @@ beforeEach(() => {
 });
 
 describe('card registry', () => {
-  it('has the two core cards and the My Node cards', () => {
+  it('has the two core cards, the My Node cards and an empty phase 4 family', () => {
     const fams = cardsByFamily();
     expect(fams.core.map((c) => c.type).sort()).toEqual(['core.note', 'core.own_battery']);
     expect(fams.mynode).toHaveLength(23);
-    expect(ALL_CARDS).toHaveLength(25);
-    expect(fams.app).toEqual([]);
     expect(fams.entity).toEqual([]);
     expect(getCardDefinition('x.unknown')).toBeUndefined();
   });
