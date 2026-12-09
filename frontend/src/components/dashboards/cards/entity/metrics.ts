@@ -12,7 +12,7 @@ import {
   type SnmpField,
   type SnmpUnit,
 } from '../../../snmp/snmpFields';
-import type { EntityMetricRef, EntitySource } from './entityConfig';
+import type { EntityBaseConfig, EntityMetricRef, EntitySource } from './entityConfig';
 import { RELAY_TYPES } from './relayPrefixes';
 
 export const OWN_RADIO_KEYS = [
@@ -217,4 +217,22 @@ export function collectionLink(
     };
   }
   return null;
+}
+
+/**
+ * What a card shows as its heading: its own label, else `<node> · <metric>`
+ * (the node's current name when known, else the stored name hint). Null
+ * until a metric is picked.
+ */
+export function entityHeading(
+  config: EntityBaseConfig,
+  t: TFn,
+  currentName?: string | null
+): string | null {
+  if (!config.metric) return null;
+  if (config.label) return config.label;
+  const node = config.node
+    ? currentName || config.node.name_hint || config.node.public_key.slice(0, 12)
+    : t('dashboards_entity_own_radio');
+  return `${node} · ${metricLabel(config.metric, t)}`;
 }

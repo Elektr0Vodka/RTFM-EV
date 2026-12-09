@@ -8674,6 +8674,7 @@
   "dashboards_entity_stale_after": "Verouderd na (minuten)",
   "dashboards_entity_time_range": "Tijdsperiode",
   "dashboards_entity_time_range_follow": "Volg het dashboard",
+  "dashboards_entity_card_label": "{kind}: {name}",
   "nav_dashboards": "Dashboards",
   "dashboards_intro": "Bouw je eigen pagina's uit kaarten. Dashboards worden op deze installatie opgeslagen en zijn zichtbaar voor iedereen die hem opent. Niets hiervan gaat via de radio.",
   "dashboards_new": "Nieuw dashboard",

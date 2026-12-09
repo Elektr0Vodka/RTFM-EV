@@ -681,6 +681,7 @@ function DashboardBody({
                     <div key={card.id}>
                       <CardFrame
                         title={title}
+                        label={def?.cardLabel?.(card.config, t) ?? undefined}
                         editing={editing}
                         narrow={narrow}
                         hasSettings={!!def?.Settings}
