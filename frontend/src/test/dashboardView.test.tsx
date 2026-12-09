@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     deleteDashboard: vi.fn(),
     createDashboard: vi.fn(),
     getBatteryHistory: vi.fn(),
+    getContacts: vi.fn(),
   },
   toastError: vi.fn(),
 }));
@@ -144,6 +145,27 @@ describe('DashboardView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
     expect(savedCards().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('names the edit buttons of each card after its own label', async () => {
+    mocks.api.getContacts.mockResolvedValue([]);
+    const rep = {
+      node: { public_key: 'ab'.repeat(32), name_hint: 'Rep X' },
+      metric: { source: 'repeater_telemetry', key: 'battery_volts', channel: null },
+      label: '',
+    };
+    await renderView([
+      { id: 'e1', type: 'entity.value', x: 0, y: 0, w: 3, h: 2, config: rep },
+      { id: 'e2', type: 'entity.value', x: 3, y: 0, w: 3, h: 2, config: { ...rep, label: 'Roof' } },
+      note('n', 6, 0),
+    ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(
+      screen.getByRole('button', { name: 'Settings for Value: Rep X · Battery' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove Value: Roof' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Settings for Note' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { name: 'Value' })).toHaveLength(2);
   });
 
   it('edits a note in the settings dialog', async () => {

@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { TFn } from '../../i18n';
 import type { DashboardCard, DashboardTimeRange } from '../../types';
 
 /** Card families; each has its own folder under `cards/` and its own phase. */
@@ -35,6 +36,12 @@ export interface CardDefinition<C = Record<string, unknown>> {
   defaultConfig: () => C;
   Render: ComponentType<CardRenderProps<C>>;
   Settings?: ComponentType<CardSettingsProps<C>>;
+  /**
+   * This card's own name, e.g. `Value: Repeater X · Battery`, for its edit buttons
+   * ("Settings for ...") so cards of one type can be told apart. Null or absent:
+   * the type title.
+   */
+  cardLabel?: (config: C, t: TFn) => string | null;
   /** Remove secrets (channel keys) before export. Default: config unchanged. */
   exportConfig?: (config: C) => C;
 }

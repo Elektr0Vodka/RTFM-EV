@@ -8644,6 +8644,7 @@
   "dashboards_entity_stale_after": "Veraltet nach (Minuten)",
   "dashboards_entity_time_range": "Zeitraum",
   "dashboards_entity_time_range_follow": "Dem Dashboard folgen",
+  "dashboards_entity_card_label": "{kind}: {name}",
   "nav_dashboards": "Dashboards",
   "dashboards_intro": "Baue eigene Seiten aus Karten. Dashboards werden in dieser Installation gespeichert und sind für alle sichtbar, die sie öffnen. Nichts davon wird über Funk gesendet.",
   "dashboards_new": "Neues Dashboard",
