@@ -1,4 +1,5 @@
 import type { Conversation } from '../types';
+import { PAGE_LIST } from '../navigation/pageRegistry';
 
 /** A warned battery re-arms once it is this many points above the threshold. */
 export const BATTERY_REARM_MARGIN = 5;
@@ -129,27 +130,9 @@ const PAGE_TIP_KEYS: Partial<Record<PageType, string>> = {
   channel: 'buddy_tip_channel',
   contact: 'buddy_tip_contact',
   'contact-info': 'buddy_tip_contact_info',
-  raw: 'buddy_tip_raw',
-  map: 'buddy_tip_map',
-  visualizer: 'buddy_tip_visualizer',
-  search: 'buddy_tip_search',
-  mentions: 'buddy_tip_mentions',
-  bookmarks: 'buddy_tip_bookmarks',
-  meshdeck: 'buddy_tip_meshdeck',
-  trace: 'buddy_tip_trace',
-  'channel-registry': 'buddy_tip_channel_registry',
-  node: 'buddy_tip_node',
-  'mesh-health': 'buddy_tip_mesh_health',
-  'mesh-trends': 'buddy_tip_mesh_trends',
-  performance: 'buddy_tip_performance',
-  'mesh-discovery': 'buddy_tip_mesh_discovery',
-  snmp: 'buddy_tip_snmp',
-  'lan-scan': 'buddy_tip_lan_scan',
-  analyze: 'buddy_tip_analyze',
-  'packet-history': 'buddy_tip_packet_history',
-  manual: 'buddy_tip_manual',
-  'knowledge-base': 'buddy_tip_knowledge_base',
   settings: 'buddy_tip_settings',
+  // Full pages: from the page registry.
+  ...Object.fromEntries(PAGE_LIST.filter((p) => p.tipKey).map((p) => [p.type, p.tipKey])),
 };
 
 export function pageTipKey(page: PageType | null | undefined): string | null {
@@ -161,28 +144,9 @@ const PAGE_HELP_SECTIONS: Partial<Record<PageType, string>> = {
   channel: 'messaging',
   contact: 'messaging',
   'contact-info': 'contacts-nodes',
-  map: 'map',
-  raw: 'tools',
-  visualizer: 'tools',
-  search: 'tools',
-  mentions: 'messaging',
-  bookmarks: 'messaging',
-  meshdeck: 'messaging',
-  trace: 'tools',
-  'channel-registry': 'tools',
-  node: 'tools',
-  'mesh-health': 'tools',
-  'mesh-trends': 'tools',
-  performance: 'tools',
-  'mesh-discovery': 'tools',
-  snmp: 'tools',
-  'lan-scan': 'tools',
-  fleet: 'tools',
-  wardrive: 'tools',
-  analyze: 'tools',
-  'packet-history': 'tools',
-  'knowledge-base': 'tools',
   settings: 'settings',
+  // Full pages: from the page registry.
+  ...Object.fromEntries(PAGE_LIST.filter((p) => p.helpSection).map((p) => [p.type, p.helpSection])),
 };
 
 export function pageHelpSection(page: PageType | null | undefined): string | null {

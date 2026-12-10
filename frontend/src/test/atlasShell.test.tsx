@@ -187,8 +187,12 @@ describe('AtlasTabBar', () => {
     render(<AtlasTabBar active="map" onSelect={onSelect} />);
 
     const names = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(names).toEqual(['Chats', 'Map', 'My Node', 'More']);
-    expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+    // Map and My Node carry their page names (page registry).
+    expect(names).toEqual(['Chats', 'Node Map', 'My Node', 'More']);
+    expect(screen.getByRole('button', { name: 'Node Map' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     expect(screen.getByRole('button', { name: 'Chats' })).not.toHaveAttribute('aria-current');
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));

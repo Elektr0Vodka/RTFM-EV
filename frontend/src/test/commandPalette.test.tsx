@@ -59,9 +59,19 @@ function renderPalette(
 }
 
 function group(heading: string): HTMLElement {
-  const el = screen.getByText(heading).closest('[cmdk-group]');
+  // Match the group heading itself: a settings item can share its text ("Map").
+  const headingEl = Array.from(document.querySelectorAll('[cmdk-group-heading]')).find(
+    (el) => el.textContent === heading
+  );
+  const el = headingEl?.closest('[cmdk-group]');
   if (!el) throw new Error(`group "${heading}" not found`);
   return el as HTMLElement;
+}
+
+function hasGroup(heading: string): boolean {
+  return Array.from(document.querySelectorAll('[cmdk-group-heading]')).some(
+    (el) => el.textContent === heading
+  );
 }
 
 describe('CommandPalette room-server favorites', () => {
@@ -124,10 +134,22 @@ describe('CommandPalette tools, settings and repeaters', () => {
     });
   });
 
+  // Tools sit under the sidebar's group headings (page registry).
+  const TOOL_GROUPS = [
+    'Chat tools',
+    'Map',
+    'Monitor',
+    'Packets',
+    'Network and assets',
+    'Protection',
+    'Library',
+  ];
   const toolNames = () =>
-    within(group('Tools'))
-      .getAllByRole('option')
-      .map((option) => option.textContent);
+    TOOL_GROUPS.filter(hasGroup).flatMap((heading) =>
+      within(group(heading))
+        .getAllByRole('option')
+        .map((option) => option.textContent)
+    );
 
   it('lists every sidebar tool under its sidebar name', () => {
     renderPalette([], [], { spamGuardEnabled: true, isWardrive: true });
@@ -148,10 +170,21 @@ describe('CommandPalette tools, settings and repeaters', () => {
     );
   });
 
+  it('shows each tool under the same group as the sidebar', () => {
+    renderPalette([], [], { spamGuardEnabled: true, isWardrive: true });
+
+    expect(within(group('Monitor')).getByText('My Node')).toBeInTheDocument();
+    expect(within(group('Packets')).getByText('Packet Feed')).toBeInTheDocument();
+    expect(within(group('Protection')).getByText('Spam Guard')).toBeInTheDocument();
+    expect(within(group('Library')).getByText('Show Channel Finder')).toBeInTheDocument();
+  });
+
   it('leaves out the tools of switched-off features', () => {
     renderPalette([]);
 
     expect(toolNames()).toHaveLength(ALL_TOOL_KEYS.length - 2);
+    // A group with nothing left in it has no heading.
+    expect(hasGroup('Protection')).toBe(false);
     expect(toolNames()).not.toContain('Spam Guard');
     expect(toolNames()).not.toContain('Wardrive');
   });
@@ -159,7 +192,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
   it('opens the page of the chosen tool', () => {
     const { onSelectConversation } = renderPalette([]);
 
-    fireEvent.click(within(group('Tools')).getByText('My Node'));
+    fireEvent.click(within(group('Monitor')).getByText('My Node'));
 
     expect(onSelectConversation).toHaveBeenCalledWith({
       type: 'node',
@@ -171,7 +204,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
   it('toggles the Channel Finder panel instead of opening a page', () => {
     const { onSelectConversation, onToggleCracker } = renderPalette([]);
 
-    fireEvent.click(within(group('Tools')).getByText('Show Channel Finder'));
+    fireEvent.click(within(group('Library')).getByText('Show Channel Finder'));
 
     expect(onToggleCracker).toHaveBeenCalledTimes(1);
     expect(onSelectConversation).not.toHaveBeenCalled();

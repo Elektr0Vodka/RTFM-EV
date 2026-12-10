@@ -18,6 +18,7 @@ import { findPublicChannel } from '../utils/publicChannel';
 import { getContactDisplayName } from '../utils/pubkey';
 import { toast } from '../components/ui/sonner';
 import { useT, type TFn } from '../i18n';
+import { PAGES, isPageType, pageConversation, type PageType } from '../navigation/pageRegistry';
 import type { Channel, Contact, Conversation } from '../types';
 
 function resolvePublicFromChannels(channels: Channel[]): Conversation | null {
@@ -25,6 +26,17 @@ function resolvePublicFromChannels(channels: Channel[]): Conversation | null {
   return publicChannel
     ? { type: 'channel', id: publicChannel.key, name: publicChannel.name }
     : null;
+}
+
+type ParsedHash = NonNullable<ReturnType<typeof parseHashConversation>>;
+
+/** The conversation of a page hash, named by the page registry. */
+function pageConversationFromHash(hashConv: ParsedHash, t: TFn): Conversation {
+  return {
+    ...pageConversation(hashConv.type as PageType, t, hashConv.name),
+    ...(hashConv.mapFocusKey && { mapFocusKey: hashConv.mapFocusKey }),
+    ...(hashConv.mapFocusLatLon && { mapFocusLatLon: hashConv.mapFocusLatLon }),
+  };
 }
 
 function resolveConversationFromHash(
@@ -35,69 +47,9 @@ function resolveConversationFromHash(
   const hashConv = parseHashConversation();
   if (!hashConv) return null;
 
+  if (isPageType(hashConv.type)) return pageConversationFromHash(hashConv, t);
+
   switch (hashConv.type) {
-    case 'raw':
-      return { type: 'raw', id: 'raw', name: t('nav_packet_feed') };
-    case 'map':
-      return {
-        type: 'map',
-        id: 'map',
-        name: t('nav_node_map'),
-        mapFocusKey: hashConv.mapFocusKey,
-        ...(hashConv.mapFocusLatLon && { mapFocusLatLon: hashConv.mapFocusLatLon }),
-      };
-    case 'visualizer':
-      return { type: 'visualizer', id: 'visualizer', name: t('nav_mesh_visualizer') };
-    case 'search':
-      return { type: 'search', id: 'search', name: t('nav_message_search') };
-    case 'trace':
-      return { type: 'trace', id: 'trace', name: t('nav_trace') };
-    case 'node':
-      return { type: 'node', id: 'node', name: t('nav_my_node') };
-    case 'mesh-health':
-      return { type: 'mesh-health', id: 'mesh-health', name: t('nav_mesh_health') };
-    case 'mesh-trends':
-      return { type: 'mesh-trends', id: 'mesh-trends', name: t('nav_mesh_trends') };
-    case 'mesh-discovery':
-      return { type: 'mesh-discovery', id: 'mesh-discovery', name: t('nav_mesh_discovery') };
-    case 'snmp':
-      return { type: 'snmp', id: hashConv.name, name: t('nav_snmp') };
-    case 'lan-scan':
-      return { type: 'lan-scan', id: 'lan-scan', name: t('nav_lan_scan') };
-    case 'wardrive':
-      return { type: 'wardrive', id: hashConv.name, name: t('nav_wardrive') };
-    case 'mentions':
-      return { type: 'mentions', id: 'mentions', name: t('nav_mentions') };
-    case 'bookmarks':
-      return { type: 'bookmarks', id: 'bookmarks', name: t('nav_bookmarks') };
-    case 'meshdeck':
-      return { type: 'meshdeck', id: 'meshdeck', name: t('nav_meshdeck') };
-    case 'dashboard':
-      return { type: 'dashboard', id: hashConv.name, name: t('nav_dashboards') };
-    case 'fleet':
-      return { type: 'fleet', id: hashConv.name, name: t('nav_fleet') };
-    case 'spam-guard':
-      return { type: 'spam-guard', id: 'spam-guard', name: t('nav_spam_guard') };
-    case 'performance':
-      return { type: 'performance', id: 'performance', name: t('nav_performance') };
-    case 'soundscape':
-      return { type: 'soundscape', id: 'soundscape', name: t('nav_soundscape') };
-    case 'analyze':
-      return { type: 'analyze', id: 'analyze', name: t('nav_analyze_packet') };
-    case 'packet-history':
-      return { type: 'packet-history', id: 'packet-history', name: t('nav_packet_history') };
-    case 'manual':
-      return { type: 'manual', id: 'manual', name: t('nav_user_guide') };
-    case 'knowledge-base':
-      return { type: 'knowledge-base', id: 'knowledge-base', name: t('nav_knowledge_base') };
-    case 'link':
-      return { type: 'link', id: hashConv.name, name: t('nav_link') };
-    case 'channel-registry':
-      return {
-        type: 'channel-registry',
-        id: 'channel-registry',
-        name: t('channel_registry_title'),
-      };
     case 'channel': {
       const channel = resolveChannelFromHashToken(hashConv.name, channels);
       return channel ? { type: 'channel', id: channel.key, name: channel.name } : null;
@@ -206,184 +158,9 @@ export function useConversationRouter({
 
     const hashConv = parseHashSettingsSection() ? null : parseHashConversation();
 
-    // Handle non-data views immediately
-    if (hashConv?.type === 'raw') {
-      setActiveConversationState({ type: 'raw', id: 'raw', name: t('nav_packet_feed') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'map') {
-      setActiveConversationState({
-        type: 'map',
-        id: 'map',
-        name: t('nav_node_map'),
-        mapFocusKey: hashConv.mapFocusKey,
-        ...(hashConv.mapFocusLatLon && { mapFocusLatLon: hashConv.mapFocusLatLon }),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'visualizer') {
-      setActiveConversationState({
-        type: 'visualizer',
-        id: 'visualizer',
-        name: t('nav_mesh_visualizer'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'search') {
-      setActiveConversationState({ type: 'search', id: 'search', name: t('nav_message_search') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'trace') {
-      setActiveConversationState({ type: 'trace', id: 'trace', name: t('nav_trace') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'node') {
-      setActiveConversationState({ type: 'node', id: 'node', name: t('nav_my_node') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'mesh-health') {
-      setActiveConversationState({
-        type: 'mesh-health',
-        id: 'mesh-health',
-        name: t('nav_mesh_health'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'mesh-trends') {
-      setActiveConversationState({
-        type: 'mesh-trends',
-        id: 'mesh-trends',
-        name: t('nav_mesh_trends'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'spam-guard') {
-      setActiveConversationState({
-        type: 'spam-guard',
-        id: 'spam-guard',
-        name: t('nav_spam_guard'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'performance') {
-      setActiveConversationState({
-        type: 'performance',
-        id: 'performance',
-        name: t('nav_performance'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'soundscape') {
-      setActiveConversationState({
-        type: 'soundscape',
-        id: 'soundscape',
-        name: t('nav_soundscape'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'mesh-discovery') {
-      setActiveConversationState({
-        type: 'mesh-discovery',
-        id: 'mesh-discovery',
-        name: t('nav_mesh_discovery'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'snmp') {
-      setActiveConversationState({ type: 'snmp', id: hashConv.name, name: t('nav_snmp') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'lan-scan') {
-      setActiveConversationState({ type: 'lan-scan', id: 'lan-scan', name: t('nav_lan_scan') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'wardrive') {
-      setActiveConversationState({ type: 'wardrive', id: hashConv.name, name: t('nav_wardrive') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'mentions') {
-      setActiveConversationState({ type: 'mentions', id: 'mentions', name: t('nav_mentions') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'bookmarks') {
-      setActiveConversationState({ type: 'bookmarks', id: 'bookmarks', name: t('nav_bookmarks') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'meshdeck') {
-      setActiveConversationState({ type: 'meshdeck', id: 'meshdeck', name: t('nav_meshdeck') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'dashboard') {
-      setActiveConversationState({
-        type: 'dashboard',
-        id: hashConv.name,
-        name: t('nav_dashboards'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'fleet') {
-      setActiveConversationState({ type: 'fleet', id: hashConv.name, name: t('nav_fleet') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'analyze') {
-      setActiveConversationState({ type: 'analyze', id: 'analyze', name: t('nav_analyze_packet') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'packet-history') {
-      setActiveConversationState({
-        type: 'packet-history',
-        id: 'packet-history',
-        name: t('nav_packet_history'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'manual') {
-      setActiveConversationState({ type: 'manual', id: 'manual', name: t('nav_user_guide') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'knowledge-base') {
-      setActiveConversationState({
-        type: 'knowledge-base',
-        id: 'knowledge-base',
-        name: t('nav_knowledge_base'),
-      });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'link') {
-      setActiveConversationState({ type: 'link', id: hashConv.name, name: t('nav_link') });
-      hasSetDefaultConversation.current = true;
-      return;
-    }
-    if (hashConv?.type === 'channel-registry') {
-      setActiveConversationState({
-        type: 'channel-registry',
-        id: 'channel-registry',
-        name: t('channel_registry_title'),
-      });
+    // Pages need no data: open them immediately.
+    if (hashConv && isPageType(hashConv.type)) {
+      setActiveConversationState(pageConversationFromHash(hashConv, t));
       hasSetDefaultConversation.current = true;
       return;
     }
@@ -391,13 +168,7 @@ export function useConversationRouter({
     // No hash: optionally restore last-viewed non-data conversation if enabled on this device.
     if (!hashConv && getReopenLastConversationEnabled()) {
       const lastViewed = getLastViewedConversation();
-      if (
-        lastViewed &&
-        (lastViewed.type === 'raw' ||
-          lastViewed.type === 'map' ||
-          lastViewed.type === 'visualizer' ||
-          lastViewed.type === 'trace')
-      ) {
+      if (lastViewed && isPageType(lastViewed.type) && PAGES[lastViewed.type].restoreOnReload) {
         setActiveConversationState(lastViewed);
         hasSetDefaultConversation.current = true;
         return;
