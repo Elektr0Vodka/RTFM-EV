@@ -811,6 +811,71 @@ describe('useUnreadCounts', () => {
       expect(mocks.getUnreads).toHaveBeenCalledTimes(2);
     });
 
+    it('fetches unreads once on a normal boot', async () => {
+      const mocks = await getMockedApi();
+      const first = deferredUnreads();
+      mocks.getUnreads.mockReturnValueOnce(first.promise);
+      const other = makeChannel('11223344556677889900AABBCCDDEEFF', 'Other');
+
+      // As App boots: empty lists and no conversation, then the default
+      // conversation opens (and is marked read) and both lists arrive while
+      // the first /unreads request is still in flight.
+      const { result, rerender } = renderWith();
+      await act(async () => {
+        await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalledTimes(1));
+      });
+      const publicChannel = makeChannel(CHANNEL_KEY, 'Public');
+      const active: Conversation = { type: 'channel', id: CHANNEL_KEY, name: 'Public' };
+      rerender({ channels: [], contacts: [], activeConversation: active });
+      rerender({ channels: [publicChannel, other], contacts: [], activeConversation: active });
+      rerender({
+        channels: [publicChannel, other],
+        contacts: [makeContact(CONTACT_KEY)],
+        activeConversation: active,
+      });
+
+      await act(async () => {
+        first.resolve({
+          ...snapshot(4),
+          counts: { [key]: 4, [`channel-${other.key}`]: 2 },
+        });
+        await first.promise;
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 20));
+      });
+
+       
+      console.log(`[boot unreads] requests=${mocks.getUnreads.mock.calls.length}`);
+      expect(mocks.getUnreads).toHaveBeenCalledTimes(1);
+      // The open conversation's count is stripped from the snapshot; others apply.
+      expect(result.current.unreadCounts[key]).toBeUndefined();
+      expect(result.current.unreadCounts[`channel-${other.key}`]).toBe(2);
+    });
+
+    it('refetches when the user leaves a conversation while a snapshot is in flight', async () => {
+      const mocks = await getMockedApi();
+      const first = deferredUnreads();
+      mocks.getUnreads.mockReturnValueOnce(first.promise).mockResolvedValueOnce(snapshot(null));
+      const channels = [makeChannel(CHANNEL_KEY, 'Test')];
+      const active: Conversation = { type: 'channel', id: CHANNEL_KEY, name: 'Test' };
+
+      const { result, rerender } = renderWith({ channels, activeConversation: active });
+      await act(async () => {
+        await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalledTimes(1));
+      });
+      // Leave the channel: its stale count in the snapshot is no longer filtered.
+      rerender({ channels, contacts: [], activeConversation: null });
+      await act(async () => {
+        first.resolve(snapshot(3));
+        await first.promise;
+      });
+      await act(async () => {
+        await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalledTimes(2));
+      });
+      expect(result.current.unreadCounts[key]).toBeUndefined();
+    });
+
     it('applies the snapshot after a bounded number of retries on a busy mesh', async () => {
       const mocks = await getMockedApi();
       const attempts = [deferredUnreads(), deferredUnreads(), deferredUnreads()];
