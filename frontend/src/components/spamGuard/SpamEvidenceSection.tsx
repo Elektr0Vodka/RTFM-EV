@@ -4,6 +4,7 @@ import { api } from '../../api';
 import { useT } from '../../i18n';
 import type { SpamGuardReplayResult, SpamGuardSettings, SpamReplaySample } from '../../types';
 import { Button } from '../ui/button';
+import { Select } from '../ui/select';
 
 const PERIODS = [1, 3, 7, 14, 30];
 const LINK_CLASS =
@@ -79,9 +80,10 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="spam-evidence-days">{t('spam_evidence_days')}</label>
-        <select
+        <Select
+          fieldSize="xs"
           id="spam-evidence-days"
-          className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+          className="text-sm w-auto"
           value={days}
           onChange={(e) => setDays(Number(e.target.value))}
         >
@@ -92,7 +94,7 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
                 : t('spam_evidence_days_many', { count: period })}
             </option>
           ))}
-        </select>
+        </Select>
         <a className={LINK_CLASS} href={api.spamGuardEvidenceUrl(days, false)} download>
           {t('spam_evidence_download')}
         </a>

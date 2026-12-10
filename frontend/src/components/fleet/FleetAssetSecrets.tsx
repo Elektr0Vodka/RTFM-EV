@@ -14,6 +14,7 @@ import { formatDateTime } from '../../utils/dateTimeFormat';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FleetVaultGate, useFleetVaultStatus, vaultCall, vaultErrorMessage } from './FleetVault';
+import { Select } from '../ui/select';
 
 const KINDS: FleetSecretKind[] = [
   'private_key',
@@ -171,19 +172,20 @@ function SecretList({
       )}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_1fr_auto]">
-        <select
+        <Select
+          fieldSize="sm"
           data-testid="fleet-secret-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as FleetSecretKind)}
           aria-label={t('fleet_vault_kind')}
-          className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+          className="text-foreground text-xs w-auto"
         >
           {KINDS.map((option) => (
             <option key={option} value={option}>
               {t(`fleet_secret_kind_${option}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <Input
           data-testid="fleet-secret-label"
           value={label}
@@ -230,17 +232,18 @@ function SecretList({
               aria-label={t('fleet_keygen_prefix')}
               className="h-9 w-40 font-mono text-xs"
             />
-            <select
+            <Select
+              fieldSize="sm"
               data-testid="fleet-keygen-free"
               value={freeBytes}
               onChange={(e) => setFreeBytes(Number(e.target.value) as 0 | 1 | 2)}
               aria-label={t('fleet_keygen_free')}
-              className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+              className="text-foreground text-xs w-auto"
             >
               <option value={2}>{t('fleet_keygen_free_2')}</option>
               <option value={1}>{t('fleet_keygen_free_1')}</option>
               <option value={0}>{t('fleet_keygen_free_0')}</option>
-            </select>
+            </Select>
             <Button
               type="button"
               variant="outline"

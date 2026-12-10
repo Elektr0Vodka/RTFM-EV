@@ -19,6 +19,7 @@ import {
 import type { Contact } from '../types';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
+import { Select } from './ui/select';
 
 interface LocationPickerModalProps {
   open: boolean;
@@ -178,31 +179,31 @@ export function LocationPickerModal({
         {teamFormatsAllowed && (
           <label className="flex flex-col gap-1 text-sm">
             <span>{t('location_picker_format_field')}</span>
-            <select
+            <Select
               value={format}
               onChange={(e) => setFormat(e.target.value as 'marker' | 'team' | 'beacon')}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="w-auto"
             >
               <option value="marker">{t('location_picker_format_marker')}</option>
               <option value="team">{t('location_picker_format_team')}</option>
               <option value="beacon">{t('location_picker_format_team_beacon')}</option>
-            </select>
+            </Select>
           </label>
         )}
         {asTeamWaypoint && (
           <label className="flex flex-col gap-1 text-sm">
             <span>{t('location_picker_team_type_field')}</span>
-            <select
+            <Select
               value={waypointType}
               onChange={(e) => setWaypointType(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
+              className="w-auto"
             >
               {TEAM_WAYPOINT_TYPES.filter((type) => type !== 'route').map((type) => (
                 <option key={type} value={type}>
                   {teamWaypointIcon(type)} {t(`team_waypoint_type_${type}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <DialogFooter className="gap-2 sm:gap-0">

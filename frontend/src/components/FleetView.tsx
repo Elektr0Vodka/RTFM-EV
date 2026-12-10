@@ -46,6 +46,7 @@ import {
   type FleetSortKey,
 } from './fleet/fleetShared';
 import { handleRowKeyboardActivate } from '../utils/a11y';
+import { Select } from './ui/select';
 
 const NO_VALUE = '-';
 
@@ -357,12 +358,13 @@ export function FleetView({
                 aria-label={t('fleet_search_placeholder')}
                 className="h-9 max-w-xs text-xs"
               />
-              <select
+              <Select
+                fieldSize="sm"
                 data-testid="fleet-status-filter"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as FleetAssetStatus | 'all')}
                 aria-label={t('fleet_field_status')}
-                className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                className="text-foreground text-xs w-auto"
               >
                 <option value="all">{t('fleet_filter_all')}</option>
                 {FLEET_STATUSES.map((status) => (
@@ -370,7 +372,7 @@ export function FleetView({
                     {t(fleetStatusLabelKey(status))}
                   </option>
                 ))}
-              </select>
+              </Select>
               <label className="flex items-center gap-1.5 text-xs text-foreground">
                 <input
                   type="checkbox"

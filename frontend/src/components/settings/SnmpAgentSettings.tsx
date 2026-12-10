@@ -6,6 +6,7 @@ import type { SnmpAgentState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Checkbox } from '../ui/checkbox';
 
 const PRINTABLE_ASCII_RE = /^[\x20-\x7e]+$/;
 
@@ -78,11 +79,11 @@ export function SnmpAgentSettings() {
       <h3 className="text-base font-semibold tracking-tight">{t('snmp_agent_heading')}</h3>
       <p className="text-[0.8125rem] text-muted-foreground">{t('snmp_agent_desc')}</p>
       <label className="flex items-center gap-2 text-sm" htmlFor="snmp-agent-enabled">
-        <input
+        <Checkbox
+          size="sm"
           id="snmp-agent-enabled"
-          type="checkbox"
           checked={enabled}
-          onChange={(e) => setEnabled(e.target.checked)}
+          onCheckedChange={(checked) => setEnabled(checked === true)}
         />
         {t('snmp_agent_enable')}
       </label>

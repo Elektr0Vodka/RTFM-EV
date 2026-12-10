@@ -13,6 +13,7 @@ import type { AnalyzerSite, Channel, ChannelDetail, ContactGroup } from '../type
 import { PaneSkeleton } from './ui/skeleton';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { copyText } from '../utils/clipboard';
+import { Textarea } from './ui/textarea';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
 const HopWidthChart = lazy(() =>
@@ -367,8 +368,9 @@ function ChannelDataSendSection({ t, channelKey }: { t: TFn; channelKey: string 
         </label>
         <label className="block text-xs">
           <span className="text-muted-foreground">{t('channel_data_payload_label')}</span>
-          <textarea
-            className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 font-mono text-sm"
+          <Textarea
+            fieldSize="xs"
+            className="mt-1 font-mono text-sm"
             rows={3}
             value={payload}
             onChange={(e) => setPayload(e.target.value)}

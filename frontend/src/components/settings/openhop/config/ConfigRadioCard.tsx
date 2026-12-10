@@ -7,6 +7,7 @@ import { Button } from '../../../ui/button';
 import { Input } from '../../../ui/input';
 import { Label } from '../../../ui/label';
 import type { OpenHopRadioPreset } from '../../../../types';
+import { Select } from '../../../ui/select';
 
 interface Fields {
   frequency: string; // MHz
@@ -123,9 +124,10 @@ export function ConfigRadioCard() {
       {presets.length > 0 && (
         <div className="space-y-1">
           <Label htmlFor="ohr-preset">{t('openhop_config_radio_preset')}</Label>
-          <select
+          <Select
+            fieldSize="xs"
             id="ohr-preset"
-            className="w-full rounded-md border bg-background px-2 py-1 text-sm"
+            className="text-sm"
             defaultValue=""
             onChange={(e) => applyPreset(e.target.value)}
           >
@@ -137,7 +139,7 @@ export function ConfigRadioCard() {
                 {p.title} {p.description ? `(${p.description})` : ''}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">

@@ -5,6 +5,7 @@ import type {
   OpenHopSimpleCondition,
 } from '../../../types';
 import { useT } from '../../../i18n';
+import { Select } from '../../ui/select';
 
 /**
  * Fields OpenHop's policy engine evaluates (repeater/engine.py policy_context plus the
@@ -284,9 +285,10 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap items-center gap-2">
-        <select
+        <Select
+          fieldSize="xs"
           aria-label={t('openhop_rule_field')}
-          className={selectClass}
+          className="text-sm w-auto"
           value={value.field}
           onChange={(e) => setField(e.target.value)}
         >
@@ -296,10 +298,11 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
               {f}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
+          fieldSize="xs"
           aria-label={t('openhop_rule_op')}
-          className={selectClass}
+          className="text-sm w-auto"
           value={value.op}
           onChange={(e) => onChange({ ...value, op: e.target.value as OpenHopOperator })}
         >
@@ -308,11 +311,12 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
               {o}
             </option>
           ))}
-        </select>
+        </Select>
         {showPicker ? (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('openhop_rule_value')}
-            className={selectClass}
+            className="text-sm w-auto"
             value={valueText}
             onChange={(e) =>
               onChange({ ...value, value: toFieldValue(value.field, e.target.value) })
@@ -324,7 +328,7 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
                 {o.label}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <input
             aria-label={t('openhop_rule_value')}
@@ -336,9 +340,10 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
           />
         )}
         {groupRefs.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('openhop_rule_use_group')}
-            className={selectClass}
+            className="text-sm w-auto"
             value=""
             onChange={(e) => {
               if (e.target.value) onChange({ ...value, value: e.target.value });
@@ -350,7 +355,7 @@ function ConditionRow({ value, objects, onChange, vocabulary }: RowProps) {
                 {g}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
       {value.field === 'channel_message_body' && (
@@ -378,15 +383,16 @@ function NestedGroup({ value, objects, onChange, vocabulary }: GroupProps) {
     onChange(next.logic === 'all' ? { all: next.items } : { any: next.items });
   return (
     <div className="space-y-2 rounded border border-input p-2">
-      <select
+      <Select
+        fieldSize="xs"
         aria-label={t('openhop_condition_mode')}
-        className={selectClass}
+        className="text-sm w-auto"
         value={group.logic}
         onChange={(e) => emit({ ...group, logic: e.target.value as MatchLogic })}
       >
         <option value="all">{t('openhop_rule_match_all')}</option>
         <option value="any">{t('openhop_rule_match_any')}</option>
-      </select>
+      </Select>
       {!vocabulary && (
         <p className="text-xs text-destructive">{t('openhop_rule_nested_unsupported')}</p>
       )}

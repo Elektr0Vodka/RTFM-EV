@@ -15,13 +15,11 @@ import {
 } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Select } from '../ui/select';
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
-
-const SELECT_CLASS =
-  'block h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring';
 
 /** An id from the name, unique among the ids in use (the server checks it too). */
 export function brokerIdFor(name: string, taken: Set<string>): string {
@@ -205,15 +203,16 @@ export function WardriveBrokersCard() {
         </div>
         <div className="space-y-1">
           <Label htmlFor="wardrive-broker-format">{t('settings_wardrive_brokers_format')}</Label>
-          <select
+          <Select
+            fieldSize="sm"
             id="wardrive-broker-format"
-            className={SELECT_CLASS}
+            className="block"
             value={draft.format}
             onChange={(e) => set({ format: e.target.value as Draft['format'] })}
           >
             <option value="packets">{t('settings_wardrive_brokers_format_packets')}</option>
             <option value="wardrive">{t('settings_wardrive_brokers_format_wardrive')}</option>
-          </select>
+          </Select>
         </div>
         {draft.format === 'wardrive' ? (
           <div className="space-y-1">
@@ -238,15 +237,16 @@ export function WardriveBrokersCard() {
         )}
         <div className="space-y-1">
           <Label htmlFor="wardrive-broker-auth">{t('settings_wardrive_brokers_auth')}</Label>
-          <select
+          <Select
+            fieldSize="sm"
             id="wardrive-broker-auth"
-            className={SELECT_CLASS}
+            className="block"
             value={draft.auth}
             onChange={(e) => set({ auth: e.target.value as Draft['auth'] })}
           >
             <option value="companion">{t('settings_wardrive_brokers_auth_companion')}</option>
             <option value="password">{t('settings_wardrive_brokers_auth_password')}</option>
-          </select>
+          </Select>
         </div>
         {draft.auth === 'password' && (
           <>

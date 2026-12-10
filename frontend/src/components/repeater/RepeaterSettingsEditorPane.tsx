@@ -33,6 +33,8 @@ import {
   type SettingDef,
   type SettingError,
 } from './repeaterSettingsDefs';
+import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 type CurrentValues = Record<string, string | null | undefined>;
 
@@ -248,59 +250,63 @@ function SettingEditDialog({
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="setting-radio-bw">{t('repeater_settings_radio_bw')}</Label>
-                  <select
+                  <Select
+                    fieldSize="sm"
                     id="setting-radio-bw"
                     value={radio.bw}
                     onChange={(e) => setRadio({ ...radio, bw: e.target.value })}
-                    className="block h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                    className="block shadow-xs px-3"
                   >
                     {LORA_BANDWIDTHS_KHZ.map((bw) => (
                       <option key={bw} value={bw}>
                         {bw}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="setting-radio-sf">{t('repeater_settings_radio_sf')}</Label>
-                  <select
+                  <Select
+                    fieldSize="sm"
                     id="setting-radio-sf"
                     value={radio.sf}
                     onChange={(e) => setRadio({ ...radio, sf: e.target.value })}
-                    className="block h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                    className="block shadow-xs px-3"
                   >
                     {SPREADING_FACTORS.map((sf) => (
                       <option key={sf} value={sf}>
                         {sf}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="setting-radio-cr">{t('repeater_settings_radio_cr')}</Label>
-                  <select
+                  <Select
+                    fieldSize="sm"
                     id="setting-radio-cr"
                     value={radio.cr}
                     onChange={(e) => setRadio({ ...radio, cr: e.target.value })}
-                    className="block h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                    className="block shadow-xs px-3"
                   >
                     {CODING_RATES.map((cr) => (
                       <option key={cr} value={cr}>
                         {cr}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
               </div>
             ) : (
               <div className="space-y-1">
                 <Label htmlFor="setting-value">{t('repeater_settings_new_value')}</Label>
                 {def.kind === 'choice' ? (
-                  <select
+                  <Select
+                    fieldSize="sm"
                     id="setting-value"
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
-                    className="block h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                    className="block shadow-xs px-3"
                   >
                     {!def.options?.some((o) => o.value === draft) && <option value={draft} />}
                     {def.options?.map((o) => (
@@ -308,14 +314,14 @@ function SettingEditDialog({
                         {o.labelKey ? t(o.labelKey) : o.value}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : def.kind === 'textarea' ? (
-                  <textarea
+                  <Textarea
                     id="setting-value"
                     value={draft}
                     rows={3}
                     onChange={(e) => setDraft(e.target.value)}
-                    className="block w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs"
+                    className="block shadow-xs"
                   />
                 ) : (
                   <Input

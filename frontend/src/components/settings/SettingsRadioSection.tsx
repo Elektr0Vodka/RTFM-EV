@@ -47,6 +47,8 @@ import type {
   RadioStatsSnapshot,
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 function formatUptime(secs: number): string {
   const days = Math.floor(secs / 86400);
@@ -1240,11 +1242,10 @@ export function SettingsRadioSection({
             </Button>
           </div>
         </div>
-        <select
+        <Select
           id="preset"
           value={currentPreset}
           onChange={(e) => handlePresetChange(e.target.value)}
-          className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
         >
           <option value="custom">{t('settings_radio_preset_custom')}</option>
           {presetList.map((preset) => (
@@ -1252,7 +1253,7 @@ export function SettingsRadioSection({
               {preset.name}
             </option>
           ))}
-        </select>
+        </Select>
         {presetError && (
           <p className="text-sm text-destructive" role="alert">
             {presetError}
@@ -1343,16 +1344,15 @@ export function SettingsRadioSection({
       {config.path_hash_mode_supported && (
         <div className="space-y-2">
           <Label htmlFor="path-hash-mode">{t('settings_radio_path_hash_mode_label')}</Label>
-          <select
+          <Select
             id="path-hash-mode"
             value={pathHashMode}
             onChange={(e) => setPathHashMode(e.target.value)}
-            className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
           >
             <option value="0">{t('settings_radio_path_hash_1byte')}</option>
             <option value="1">{t('settings_radio_path_hash_2byte')}</option>
             <option value="2">{t('settings_radio_path_hash_3byte')}</option>
-          </select>
+          </Select>
           <div className="rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-warning">
             <p className="font-semibold mb-1">{t('settings_radio_compat_warning_heading')}</p>
             <p>{t('settings_radio_compat_warning_desc')}</p>
@@ -1415,15 +1415,14 @@ export function SettingsRadioSection({
           <Label htmlFor="advert-location-source">
             {t('settings_radio_advert_location_source_label')}
           </Label>
-          <select
+          <Select
             id="advert-location-source"
             value={advertLocationSource}
             onChange={(e) => setAdvertLocationSource(e.target.value as 'off' | 'current')}
-            className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
           >
             <option value="off">{t('settings_radio_location_off')}</option>
             <option value="current">{t('settings_radio_location_include')}</option>
-          </select>
+          </Select>
           <p className="text-[0.8125rem] text-muted-foreground">
             {t('settings_radio_advert_location_desc')}
           </p>
@@ -1450,46 +1449,49 @@ export function SettingsRadioSection({
             <Label htmlFor="telemetry-mode-base" className="text-sm">
               {t('settings_radio_telemetry_base_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="sm"
               id="telemetry-mode-base"
               value={telemetryModeBase}
               onChange={(e) => setTelemetryModeBase(Number(e.target.value))}
-              className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="px-3"
             >
               <option value={0}>{t('settings_radio_telemetry_deny')}</option>
               <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
               <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </select>
+            </Select>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="telemetry-mode-loc" className="text-sm">
               {t('settings_radio_telemetry_location_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="sm"
               id="telemetry-mode-loc"
               value={telemetryModeLoc}
               onChange={(e) => setTelemetryModeLoc(Number(e.target.value))}
-              className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="px-3"
             >
               <option value={0}>{t('settings_radio_telemetry_deny')}</option>
               <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
               <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </select>
+            </Select>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="telemetry-mode-env" className="text-sm">
               {t('settings_radio_telemetry_env_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="sm"
               id="telemetry-mode-env"
               value={telemetryModeEnv}
               onChange={(e) => setTelemetryModeEnv(Number(e.target.value))}
-              className="w-full h-9 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="px-3"
             >
               <option value={0}>{t('settings_radio_telemetry_deny')}</option>
               <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
               <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </select>
+            </Select>
           </div>
         </div>
       </div>
@@ -1668,14 +1670,14 @@ export function SettingsRadioSection({
 
       <div className="space-y-2">
         <Label htmlFor="known-regions">{t('settings_radio_known_regions_label')}</Label>
-        <textarea
+        <Textarea
           id="known-regions"
           value={knownRegions}
           onChange={(e) => setKnownRegions(e.target.value)}
           rows={4}
           placeholder={t('settings_radio_known_regions_placeholder')}
           spellCheck={false}
-          className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          className="flex font-mono"
         />
         <p className="text-[0.8125rem] text-muted-foreground">
           {t('settings_radio_known_regions_desc')}
@@ -1779,15 +1781,16 @@ export function SettingsRadioSection({
             <Label htmlFor="external-map-source" className="text-[0.8125rem]">
               {t('settings_external_map_source_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="xs"
               id="external-map-source"
               value={externalMapSource}
               onChange={(e) => handleSaveExternalMapSource(e.target.value as ExternalMapSource)}
-              className="h-8 px-2 rounded-md border border-input bg-background text-xs ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="w-auto"
             >
               <option value="meshcore_map">{t('settings_external_map_source_meshcore_map')}</option>
               <option value="analyzer">{t('settings_external_map_source_analyzer')}</option>
-            </select>
+            </Select>
           </div>
           <Label htmlFor="external-map-url" className="text-[0.8125rem]">
             {t('settings_external_map_url_label')}

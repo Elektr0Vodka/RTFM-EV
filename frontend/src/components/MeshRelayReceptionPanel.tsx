@@ -24,6 +24,7 @@ import { formatSNR } from '../utils/traceMapUtils';
 import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { MeshRelayDetail } from './MeshRelayDetail';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Select } from './ui/select';
 
 // ─── Types (mirror app/routers/packets.py) ──────────────────────────────────
 
@@ -438,17 +439,18 @@ export function MeshRelayReceptionPanel({
           >
             <label className="flex items-center gap-1">
               {t('relay_reception_page_size')}
-              <select
+              <Select
+                fieldSize="xs"
                 value={pageSize}
                 onChange={(e) => changePageSize(Number(e.target.value))}
-                className="h-7 rounded-md border border-input bg-background px-1.5 text-[11px] text-foreground"
+                className="text-foreground h-7 px-1.5 text-[11px] w-auto"
               >
                 {PAGE_SIZES.map((n) => (
                   <option key={n} value={n}>
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <span className="tabular-nums">
               {t('relay_reception_page_range', {

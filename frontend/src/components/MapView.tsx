@@ -176,6 +176,7 @@ import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
 import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
 import type { Tone } from '../utils/accessibility';
+import { Select } from './ui/select';
 
 interface MapViewProps {
   contacts: Contact[];
@@ -2779,17 +2780,18 @@ export function MapView({
                 </label>
                 <label className="flex items-center gap-2 text-xs">
                   {t('map_antennas_patterns_level')}
-                  <select
+                  <Select
+                    fieldSize="xs"
                     value={antennaPatternLevel}
                     onChange={(e) => setAntennaPatternLevel(Number(e.target.value) as PatternLevel)}
-                    className="rounded border border-input bg-background px-1 py-0.5"
+                    className="h-6 px-1 text-[length:inherit] w-auto"
                   >
                     {PATTERN_LEVELS_DBM.map((level) => (
                       <option key={level} value={level}>
                         {t('map_antennas_level_dbm', { level })}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <p className="text-xs text-muted-foreground">{t('map_antennas_patterns_help')}</p>
                 {showAntennas && (

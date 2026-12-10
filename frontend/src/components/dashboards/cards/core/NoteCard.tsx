@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useT } from '../../../../i18n';
 import type { CardRenderProps, CardSettingsProps } from '../../cardTypes';
+import { Textarea } from '../../../ui/textarea';
 
 export const NOTE_MAX_CHARS = 2000;
 
@@ -30,13 +31,12 @@ export function NoteSettings({ config, onChange }: CardSettingsProps<NoteConfig>
       <label htmlFor={id} className="text-sm font-medium">
         {t('dashboards_note_text_label')}
       </label>
-      <textarea
+      <Textarea
         id={id}
         value={typeof config.text === 'string' ? config.text : ''}
         maxLength={NOTE_MAX_CHARS}
         rows={8}
         onChange={(e) => onChange({ ...config, text: e.target.value.slice(0, NOTE_MAX_CHARS) })}
-        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
       />
     </div>
   );

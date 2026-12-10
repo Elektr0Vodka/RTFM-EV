@@ -12,6 +12,7 @@ import { formatDateTime } from '../../utils/dateTimeFormat';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FLEET_STATUSES, fleetStatusLabelKey } from './fleetShared';
+import { Select } from '../ui/select';
 
 const MANUAL_KINDS: FleetEventManualKind[] = [
   'maintenance',
@@ -130,19 +131,20 @@ export function FleetAssetTimeline({
       </p>
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_auto_1fr]">
-        <select
+        <Select
+          fieldSize="sm"
           data-testid="fleet-log-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as FleetEventManualKind)}
           aria-label={t('fleet_log_kind')}
-          className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+          className="text-foreground text-xs w-auto"
         >
           {MANUAL_KINDS.map((option) => (
             <option key={option} value={option}>
               {t(`fleet_log_kind_${option}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <Input
           type="datetime-local"
           data-testid="fleet-log-when"

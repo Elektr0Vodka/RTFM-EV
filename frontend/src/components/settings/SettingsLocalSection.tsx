@@ -97,6 +97,8 @@ import {
   getStatusDotPulseEnabled,
   setStatusDotPulseEnabled as saveStatusDotPulse,
 } from '../../utils/statusDotPulse';
+import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 /** Resolve a state key like "contact-abc123" or "channel-def456" to a display name. */
 const COORDINATE_FORMAT_LABEL_KEYS: Record<CoordinateFormat, string> = {
@@ -509,7 +511,7 @@ export function SettingsLocalSection({
 
       <div className="space-y-3">
         <Label htmlFor="distance-units">{t('settings_distance_units_label')}</Label>
-        <select
+        <Select
           id="distance-units"
           value={distanceUnit}
           onChange={(event) => {
@@ -517,14 +519,13 @@ export function SettingsLocalSection({
             setSavedDistanceUnit(nextUnit);
             setDistanceUnit(nextUnit);
           }}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           {DISTANCE_UNITS.map((unit) => (
             <option key={unit} value={unit}>
               {DISTANCE_UNIT_LABELS[unit]}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">
           {t('settings_distance_units_description')}
         </p>
@@ -534,18 +535,17 @@ export function SettingsLocalSection({
 
       <div className="space-y-3">
         <Label htmlFor="coordinate-format">{t('settings_coordinate_format_label')}</Label>
-        <select
+        <Select
           id="coordinate-format"
           value={coordinateFormat}
           onChange={(event) => setSavedCoordinateFormat(event.target.value as CoordinateFormat)}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           {COORDINATE_FORMATS.map((format) => (
             <option key={format} value={format}>
               {t(COORDINATE_FORMAT_LABEL_KEYS[format])}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">
           {t('settings_coordinate_format_description')}
         </p>
@@ -555,7 +555,7 @@ export function SettingsLocalSection({
 
       <div className="space-y-3">
         <Label htmlFor="date-time-format">{t('settings_date_time_format_label')}</Label>
-        <select
+        <Select
           id="date-time-format"
           value={appSettings?.date_time_format ?? 'auto'}
           onChange={(event) =>
@@ -563,12 +563,11 @@ export function SettingsLocalSection({
               date_time_format: event.target.value as 'auto' | '12h_mdy' | '24h_dmy',
             })
           }
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="auto">{t('settings_date_time_format_auto')}</option>
           <option value="12h_mdy">{t('settings_date_time_format_12h_mdy')}</option>
           <option value="24h_dmy">{t('settings_date_time_format_24h_dmy')}</option>
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">
           {t('settings_date_time_format_description')}
         </p>
@@ -658,7 +657,7 @@ export function SettingsLocalSection({
 
           <div className="rounded-md border border-border/60 p-3 space-y-2">
             <Label htmlFor="battery-chemistry">{t('settings_battery_chemistry_label')}</Label>
-            <select
+            <Select
               id="battery-chemistry"
               value={appSettings?.battery_chemistry ?? 'lipo'}
               onChange={(event) =>
@@ -666,13 +665,12 @@ export function SettingsLocalSection({
                   battery_chemistry: event.target.value as 'lipo' | 'lifepo4' | 'lipo_hv' | 'nmc',
                 })
               }
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             >
               <option value="lipo">{t('settings_battery_chemistry_lipo')}</option>
               <option value="lifepo4">{t('settings_battery_chemistry_lifepo4')}</option>
               <option value="lipo_hv">{t('settings_battery_chemistry_lipo_hv')}</option>
               <option value="nmc">{t('settings_battery_chemistry_nmc')}</option>
-            </select>
+            </Select>
             <p className="text-[0.8125rem] text-muted-foreground">
               {t('settings_battery_chemistry_description')}
             </p>
@@ -872,9 +870,10 @@ export function SettingsLocalSection({
               <Label htmlFor="mention-sound-preset" className="w-20 shrink-0">
                 {t('settings_mention_sound_preset_label')}
               </Label>
-              <select
+              <Select
+                fieldSize="xs"
                 id="mention-sound-preset"
-                className="flex-1 rounded-md border border-border bg-background px-2 py-1 text-sm"
+                className="flex-1 text-sm w-auto"
                 value={appSettings?.mention_sound_choice ?? 'beep'}
                 onChange={(e) => onSaveAppSettings?.({ mention_sound_choice: e.target.value })}
               >
@@ -886,7 +885,7 @@ export function SettingsLocalSection({
                 {appSettings?.mention_sound_custom ? (
                   <option value="custom">{appSettings.mention_sound_custom.filename}</option>
                 ) : null}
-              </select>
+              </Select>
               <Button type="button" variant="outline" size="sm" onClick={playMentionSoundTest}>
                 {t('settings_mention_sound_test')}
               </Button>
@@ -1160,7 +1159,7 @@ export function SettingsLocalSection({
             </div>
             {textReplaceEnabled && (
               <div className="space-y-2 pl-7">
-                <textarea
+                <Textarea
                   value={textReplaceJson}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -1169,10 +1168,7 @@ export function SettingsLocalSection({
                   }}
                   spellCheck={false}
                   rows={10}
-                  className={cn(
-                    'w-full rounded-md border bg-background px-3 py-2 text-sm font-mono',
-                    textReplaceError ? 'border-destructive' : 'border-input'
-                  )}
+                  className={cn('font-mono', textReplaceError && 'border-destructive')}
                   aria-label={t('settings_text_replace_map_aria')}
                 />
                 {textReplaceError && (

@@ -3,6 +3,7 @@ import { Play, Pause, Radio } from 'lucide-react';
 import { useT } from '../../i18n';
 import { SPEEDS } from '../packets/packetAnimMath';
 import type { PlaybackSnapshot } from '../packets/playbackController';
+import { Select } from '../../components/ui/select';
 
 export interface LookbackOption {
   ms: number;
@@ -126,8 +127,9 @@ export function PlaybackBar({
         {t('map_playback_live')}
       </button>
 
-      <select
-        className="rounded border border-border bg-background px-1 py-0.5 text-xs"
+      <Select
+        fieldSize="xs"
+        className="h-6 px-1 w-auto"
         aria-label={t('map_playback_lookback_label')}
         value={lookbackMs}
         onChange={(e) => onLookback(Number(e.target.value))}
@@ -137,7 +139,7 @@ export function PlaybackBar({
             {t(opt.labelKey)}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

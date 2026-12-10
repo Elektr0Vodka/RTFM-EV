@@ -21,6 +21,7 @@ import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { RawPacketDetailModal } from './RawPacketDetailModal';
 import { toast } from './ui/sonner';
 import type { Channel, RawPacket } from '../types';
+import { Select } from './ui/select';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
 
@@ -356,10 +357,11 @@ export function MeshLoopsPanel({
       <div className="flex flex-wrap items-end gap-4 text-xs">
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('loop_finder_setting_min_hash')}</span>
-          <select
+          <Select
+            fieldSize="xs"
             value={settings.minHash}
             onChange={(e) => updateSettings({ ...settings, minHash: Number(e.target.value) })}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs"
+            className="w-auto"
             data-testid="loop-finder-min-hash"
           >
             {[1, 2, 3].map((n) => (
@@ -367,7 +369,7 @@ export function MeshLoopsPanel({
                 {t('loop_finder_setting_bytes', { count: n })}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-muted-foreground">{t('loop_finder_setting_max_hop')}</span>

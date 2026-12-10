@@ -18,6 +18,8 @@ import { useT, useLocale, type TFn } from '../i18n';
 import { formatNumber } from '../utils/localeFormat';
 import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLink';
 import type { AnalyzerSite } from '../types';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 
 type Tab = 'new-contact' | 'contact-link' | 'new-channel' | 'hashtag' | 'bulk-hashtag';
 
@@ -431,29 +433,30 @@ export function NewMessageModal({
             </div>
             <div className="space-y-2">
               <Label htmlFor="contact-type">{t('common_type')}</Label>
-              <select
+              <Select
+                fieldSize="sm"
                 id="contact-type"
                 value={contactType}
                 onChange={(e) => setContactType(Number(e.target.value))}
-                className="block h-9 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs"
+                className="block shadow-xs px-3"
               >
                 <option value={1}>{t('common_client')}</option>
                 <option value={2}>{t('common_repeater')}</option>
                 <option value={3}>{t('common_room_server')}</option>
-              </select>
+              </Select>
             </div>
           </TabsContent>
 
           {onImportContactUri && (
             <TabsContent value="contact-link" className="mt-4 space-y-2">
               <Label htmlFor="contact-link">{t('contact_link_label')}</Label>
-              <textarea
+              <Textarea
                 id="contact-link"
                 value={contactUri}
                 onChange={(e) => setContactUri(e.target.value)}
                 placeholder={t('chat_import_contact_link_placeholder')}
                 spellCheck={false}
-                className="min-h-24 w-full break-all rounded-md border border-input bg-background px-3 py-2 font-mono text-xs shadow-xs outline-hidden transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                className="min-h-24 break-all font-mono shadow-xs outline-hidden transition-colors text-xs"
               />
               <p className="text-xs text-muted-foreground">{t('chat_import_contact_link_help')}</p>
             </TabsContent>
@@ -535,14 +538,14 @@ export function NewMessageModal({
             <TabsContent value="bulk-hashtag" className="mt-4 space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="bulk-hashtag-names">{t('chat_bulk_add_channel')}</Label>
-                <textarea
+                <Textarea
                   ref={bulkTextareaRef}
                   id="bulk-hashtag-names"
                   aria-label={t('a11y_bulk_channel_names')}
                   value={bulkChannelText}
                   onChange={(e) => setBulkChannelText(e.target.value)}
                   placeholder={'#ops\nmesh-chat\nanother-channel'}
-                  className="min-h-48 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-hidden transition-colors placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+                  className="min-h-48 shadow-xs outline-hidden transition-colors"
                 />
                 <p className="text-xs text-muted-foreground">
                   {permitExtended ? t('chat_bulk_help_extended') : t('chat_bulk_help_normal')}

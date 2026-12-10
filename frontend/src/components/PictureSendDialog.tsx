@@ -25,6 +25,7 @@ import {
   DialogTitle,
 } from './ui/dialog';
 import { toast } from './ui/sonner';
+import { Select } from './ui/select';
 
 const DEFAULT_PROFILE = 2; // master8
 
@@ -184,30 +185,32 @@ export function PictureSendDialog({
           <div className="flex flex-wrap gap-3">
             <label className="flex items-center gap-2">
               {t('picture_send_compression')}
-              <select
+              <Select
+                fieldSize="xs"
                 value={compression}
                 disabled={sending}
                 onChange={(e) => setCompression(e.target.value as McoCompression)}
-                className="rounded-md border border-input bg-background px-2 py-1"
+                className="h-7 text-[length:inherit] w-auto"
               >
                 <option value="normal">{t('picture_send_compression_normal')}</option>
                 <option value="high">{t('picture_send_compression_high')}</option>
-              </select>
+              </Select>
             </label>
             <label className="flex items-center gap-2">
               {t('picture_send_palette')}
-              <select
+              <Select
+                fieldSize="xs"
                 value={profile}
                 disabled={sending}
                 onChange={(e) => setProfile(Number(e.target.value))}
-                className="rounded-md border border-input bg-background px-2 py-1"
+                className="h-7 text-[length:inherit] w-auto"
               >
                 {MCO_PALETTE_PROFILES.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           </div>
 

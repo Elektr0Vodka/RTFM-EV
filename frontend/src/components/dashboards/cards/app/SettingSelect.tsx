@@ -1,6 +1,7 @@
 import { useId } from 'react';
 import { useT } from '../../../../i18n';
 import { CARD_WINDOW_OPTIONS } from './cardWindow';
+import { Select } from '../../../ui/select';
 
 /** A labelled `<select>` for card settings. */
 export function SettingSelect<V extends string>({
@@ -20,18 +21,13 @@ export function SettingSelect<V extends string>({
       <label htmlFor={id} className="text-sm font-medium">
         {label}
       </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value as V)}
-        className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
-      >
+      <Select fieldSize="sm" id={id} value={value} onChange={(e) => onChange(e.target.value as V)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }
