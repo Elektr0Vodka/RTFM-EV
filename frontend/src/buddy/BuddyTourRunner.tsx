@@ -4,6 +4,7 @@ import type { SettingsSection } from '../components/settings/settingsConstants';
 import { useT } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
 import { getContactDisplayName } from '../utils/pubkey';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import type { BuddyAgent } from './agents';
 import { findAnchorElement } from './buddyAnchors';
 import type { BuddyPage } from './buddyCatalog';
@@ -34,6 +35,13 @@ const GESTURE_MAX_MS = 2000;
 const TRACK_MS = 300;
 /** A stop that opens a page waits this long for its target before it goes without one. */
 const ANCHOR_WAIT_MS = 2500;
+/**
+ * For this long a target that is pushed out of view is scrolled back: the page
+ * around it may still be loading (dashboard cards above it change height).
+ */
+const SETTLE_MS = 10000;
+/** The user moving the page ends that early. */
+const USER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 /** The ring is drawn this far outside the target. */
 const RING_PAD_PX = 4;
 /** A target that moved less than this is the same target. */
@@ -86,6 +94,19 @@ interface TourTarget {
 }
 
 /**
+ * A block taller than half the screen whose top is on screen. Its middle can be
+ * below the fold even when scrolled to (the unfolded Tools section in a low
+ * window), but there is plenty of it to point at.
+ */
+function tallBlockOnScreen(el: Element): { el: Element; rect: DOMRect } | null {
+  const rect = el.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const tall = rect.height > window.innerHeight / 2;
+  const topShows = rect.top >= 0 && rect.top < window.innerHeight;
+  return tall && topShows && x >= 0 && x <= window.innerWidth ? { el, rect } : null;
+}
+
+/**
  * The first of a stop's anchors that is on screen. `reveal` is called for one
  * that is rendered but scrolled out of view (a row far down the sidebar), so
  * the caller can bring it in.
@@ -95,7 +116,7 @@ function findTarget(step: BuddyTourStep, reveal: (el: Element) => void): TourTar
     const rendered = findAnchorElement(anchor, true);
     if (!rendered) continue;
     reveal(rendered.el);
-    const found = findAnchorElement(anchor);
+    const found = findAnchorElement(anchor) ?? tallBlockOnScreen(rendered.el);
     if (!found) continue;
     const surroundings = found.el.closest(SURROUNDINGS);
     return {
@@ -246,6 +267,7 @@ export function BuddyTourRunner({
         now.onOpenSettings('appearance');
         break;
       case 'radio-settings':
+        requestSettingsSection('radio');
         now.onOpenSettings('radio');
         break;
       case 'contact':
@@ -274,10 +296,20 @@ export function BuddyTourRunner({
     let dragged = false;
     let cancelGlide = () => {};
     let cancelGesture = () => {};
+    let userMoved = false;
+    const onUserMove = () => {
+      userMoved = true;
+    };
 
-    // Scrolled into view once per stop: after that the user's scrolling wins.
+    // Scrolled into view once per stop, and again while the page settles if the
+    // target is pushed away. After that the user's scrolling wins.
     const reveal = (target: Element) => {
-      if (target === scrolledTo) return;
+      if (target === scrolledTo) {
+        const settled = userMoved || Date.now() - startedAt >= SETTLE_MS;
+        const rect = target.getBoundingClientRect();
+        const middle = rect.top + rect.height / 2;
+        if (settled || (middle >= 0 && middle <= window.innerHeight)) return;
+      }
       scrolledTo = target;
       if (typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -334,11 +366,13 @@ export function BuddyTourRunner({
     window.addEventListener('resize', track);
     el.addEventListener('mousedown', onPress);
     window.addEventListener('mouseup', onRelease);
+    for (const type of USER_MOVES) window.addEventListener(type, onUserMove, true);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('resize', track);
       el.removeEventListener('mousedown', onPress);
       window.removeEventListener('mouseup', onRelease);
+      for (const type of USER_MOVES) window.removeEventListener(type, onUserMove, true);
       cancelGlide();
       cancelGesture();
     };

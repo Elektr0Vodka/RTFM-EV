@@ -587,6 +587,105 @@ describe('BuddyHost with the walkthrough', () => {
     );
   });
 
+  /** Starts the walkthrough and returns a mover to the stop `id`. */
+  async function runningTour(): Promise<(id: string) => void> {
+    loadBuddyAgentMock.mockResolvedValue(makeFakeAgent().agent);
+    render(<BuddyHost {...hostProps()} />);
+    act(() => startBuddyTour());
+    await act(async () => {});
+    return (id) =>
+      act(() => {
+        const target = ALL_STEPS.findIndex((step) => step.id === id);
+        for (let i = 0; i < target; i += 1) moveBuddyTour(ALL_STEPS, 1);
+      });
+  }
+
+  function ringTop(id: string): string | undefined {
+    return document.querySelector<HTMLElement>(`[data-buddy-tour-ring="${id}"]`)?.style.top;
+  }
+
+  it.each(['my_node', 'guide'])(
+    'points at the Tools section when the row of the %s stop is folded away',
+    async (id) => {
+      vi.useFakeTimers();
+      const goTo = await runningTour();
+      addAnchor(BUDDY_ANCHORS.sidebarTools, { left: 0, top: 500, width: 239, height: 40 });
+      goTo(id);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(ringTop(id)).toBe('496px');
+    }
+  );
+
+  it('points at the More tab for Settings in the Atlas phone layout', async () => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    addAnchor('tab-more', { left: 280, top: 700, width: 90, height: 56 });
+    goTo('settings');
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(ringTop('settings')).toBe('696px');
+  });
+
+  it('points at a block that is too tall to have its middle on screen', async () => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    // The unfolded Tools section in a low window: starts on screen, runs far below it.
+    addAnchor(BUDDY_ANCHORS.sidebarTools, {
+      left: 0,
+      top: 100,
+      width: 229,
+      height: window.innerHeight * 2,
+    });
+    goTo('tools');
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(ringTop('tools')).toBe('96px');
+  });
+
+  /** A row that is on screen only after a scroll, until `push` moves it away again. */
+  function addScrollingRow() {
+    const row = addAnchor('tool-manual', { left: 0, top: 1400, width: 239, height: 40 });
+    const place = (top: number) => {
+      row.getBoundingClientRect = () =>
+        ({ left: 0, top, width: 239, height: 40, right: 239, bottom: top + 40 }) as DOMRect;
+    };
+    row.scrollIntoView = vi.fn(() => place(600));
+    return { row, push: () => place(1400) };
+  }
+
+  it('scrolls again when the page is still loading and pushes the target away', async () => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    const { row, push } = addScrollingRow();
+    goTo('guide');
+    expect(row.scrollIntoView).toHaveBeenCalledTimes(1);
+
+    push();
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(row.scrollIntoView).toHaveBeenCalledTimes(2);
+    expect(ringTop('guide')).toBe('596px');
+  });
+
+  it('leaves the page where the user scrolled it', async () => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    const { row, push } = addScrollingRow();
+    goTo('guide');
+
+    fireEvent.wheel(window);
+    push();
+    act(() => {
+      vi.advanceTimersByTime(600);
+    });
+    expect(row.scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
   it('pauses from the panel and with Escape, and removes a summoned buddy', async () => {
     const fake = makeFakeAgent();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);

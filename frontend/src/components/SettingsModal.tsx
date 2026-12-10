@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { SETTINGS_SECTION_EVENT, takeSettingsSection } from '../utils/settingsNavigation';
 import { Search, X } from 'lucide-react';
 import type {
   AppSettings,
@@ -214,6 +215,18 @@ export function SettingsModal(props: SettingsModalProps) {
 
     query.addListener(onChange);
     return () => query.removeListener(onChange);
+  }, []);
+
+  // A section asked for from outside (the buddy's tours) is unfolded in the
+  // phone list; the wide layout already shows the section it was opened with.
+  useEffect(() => {
+    const unfold = () => {
+      const section = takeSettingsSection();
+      if (section) setExpandedSections((prev) => new Set(prev).add(section));
+    };
+    unfold();
+    window.addEventListener(SETTINGS_SECTION_EVENT, unfold);
+    return () => window.removeEventListener(SETTINGS_SECTION_EVENT, unfold);
   }, []);
 
   // After a search hit opened its section, bring the block into view.
