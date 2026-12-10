@@ -217,6 +217,17 @@ CREATE INDEX IF NOT EXISTS idx_repeater_telemetry_pk_ts
 READER_POOL_SIZE = 3
 READER_CACHE_KB = 64000
 
+# Size the WAL file is cut back to when the writer restarts the log after a
+# complete checkpoint. Without it a WAL that grew while a long read pinned an
+# old snapshot (checkpoints cannot pass that reader) keeps its peak size on
+# disk forever. Normal use stays far below this: autocheckpoint
+# (wal_autocheckpoint, default 1000 pages = about 4 MB) resets the log long
+# before, so the limit only trims after a spike and never causes a
+# truncate/regrow cycle on every checkpoint. VACUUM INTO (backups) writes to
+# its own file, and the retention pruner's incremental_vacuum steps are small
+# write transactions, so neither is affected beyond normal WAL use.
+WAL_SIZE_LIMIT_BYTES = 64 * 1024 * 1024
+
 # Planner statistics upkeep (sqlite_stat1). Reads run on the reader pool, so
 # the writer never "uses" stats itself; mask 0x10000 makes optimize check every
 # table for a 10x row-count change, 0x10 keeps its own temporary analysis limit
@@ -490,6 +501,9 @@ class Database:
         # transaction can be lost on an OS crash (no corruption risk).
         # Reduces fsync overhead vs. the default FULL.
         await self._connection.execute("PRAGMA synchronous = NORMAL")
+
+        # Per connection; only the writer restarts the WAL, so only it needs it.
+        await self._connection.execute(f"PRAGMA journal_size_limit = {WAL_SIZE_LIMIT_BYTES}")
 
         # Retry for up to 5s on lock contention instead of failing instantly.
         # Matters when a second connection (e.g. VACUUM) touches the DB.
