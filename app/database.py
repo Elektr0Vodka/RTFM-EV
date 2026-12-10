@@ -3,6 +3,7 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 from pathlib import Path
 
 import aiosqlite
@@ -297,6 +298,16 @@ def cache_plan(total_bytes: int | None, override_kb: int = 0) -> tuple[int, list
             return writer_kb, list(reader_kbs)
     return CACHE_TIERS[-1][1], list(CACHE_TIERS[-1][2])
 
+
+# Long analytics reads (map links, channel stats, retention stats, ...) use
+# ``heavy_readonly()``. At most this many run at once, so one reader is always
+# left for short reads (settings fallback, health, the packet path).
+HEAVY_READ_LIMIT = READER_POOL_SIZE - 1
+
+# Set while a task is inside heavy_readonly(), so a nested heavy read does not
+# wait for a second permit (two outer heavy reads would deadlock on that).
+_in_heavy_read: ContextVar[bool] = ContextVar("_in_heavy_read", default=False)
+
 # Size the WAL file is cut back to when the writer restarts the log after a
 # complete checkpoint. Without it a WAL that grew while a long read pinned an
 # old snapshot (checkpoints cannot pass that reader) keeps its peak size on
@@ -387,6 +398,7 @@ class Database:
         self.reader_cache_kb: list[int] = [READER_CACHE_KB] * READER_POOL_SIZE
         self._cache_source = ""
         self._optimize_task: asyncio.Task[None] | None = None
+        self._heavy_reads = asyncio.Semaphore(HEAVY_READ_LIMIT)
 
     @asynccontextmanager
     async def tx(self) -> AsyncIterator[aiosqlite.Connection]:
@@ -465,6 +477,29 @@ class Database:
             finally:
                 await conn.execute("PRAGMA query_only = OFF")
                 self._record_read(waited, held, failed)
+
+    @asynccontextmanager
+    async def heavy_readonly(self) -> AsyncIterator[aiosqlite.Connection]:
+        """``readonly()`` for long analytics reads, at most HEAVY_READ_LIMIT at once.
+
+        Waits for a heavy-read permit before taking a reader, so these reads
+        can hold at most two of the three readers and a short read never
+        queues behind them all. The wait is a plain ``asyncio`` wait: cancelling
+        the task (shutdown, a timeout) ends it. A heavy read nested in another
+        one reuses the outer permit; a plain ``readonly()`` inside one takes a
+        reader as usual. Same cursor rules as ``readonly()``.
+        """
+        if _in_heavy_read.get():
+            async with self.readonly() as conn:
+                yield conn
+            return
+        async with self._heavy_reads:
+            token = _in_heavy_read.set(True)
+            try:
+                async with self.readonly() as conn:
+                    yield conn
+            finally:
+                _in_heavy_read.reset(token)
 
     @staticmethod
     def _record_read(waited: float, held: float, failed: bool) -> None:

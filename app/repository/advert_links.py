@@ -83,7 +83,7 @@ class AdvertLinksRepository:
         """
         by_pk: dict[str, LocatedNode] = {}
         heard_clause = "AND last_seen IS NOT NULL" if heard_only else ""
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             if not heard_only:
                 async with conn.execute(
                     """

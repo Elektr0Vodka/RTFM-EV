@@ -91,7 +91,7 @@ class LinkEdgesRepository:
     @staticmethod
     async def window_edges(since: int | None, until: int | None) -> list[WindowEdge]:
         """Edges used in the window with distinct-packet counts."""
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             sql, params = await _window_edges_query(conn, since, until)
             async with conn.execute(sql, params) as cur:
                 rows = await cur.fetchall()

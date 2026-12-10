@@ -875,7 +875,7 @@ class MessageRepository:
         query += " ORDER BY m.received_at DESC, m.id DESC LIMIT ?"
         params.append(limit)
 
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(query, params) as cursor:
                 rows = await cursor.fetchall()
         return [MessageRepository._row_to_message(row) for row in rows]
@@ -1322,7 +1322,7 @@ class MessageRepository:
             params.append(until)
         query += " ORDER BY messages.received_at DESC, messages.id DESC LIMIT ?"
         params.append(limit)
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(query, params) as cursor:
                 rows = await cursor.fetchall()
         return [(MessageRepository._row_to_message(row), row["conversation_name"]) for row in rows]
@@ -1808,7 +1808,7 @@ class MessageRepository:
     @staticmethod
     async def count_channel_messages_by_sender(sender_key: str) -> int:
         """Count channel messages sent by a specific contact."""
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(
                 "SELECT COUNT(*) as cnt FROM messages WHERE type = 'CHAN' AND sender_key = ?",
                 (sender_key.lower(),),
@@ -1819,7 +1819,7 @@ class MessageRepository:
     @staticmethod
     async def count_channel_messages_by_sender_name(sender_name: str) -> int:
         """Count channel messages attributed to a display name."""
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(
                 "SELECT COUNT(*) as cnt FROM messages WHERE type = 'CHAN' AND sender_name = ?",
                 (sender_name,),
@@ -1879,7 +1879,7 @@ class MessageRepository:
         t_48h = now - 172800
         t_7d = now - 604800
 
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(
                 """
                 SELECT COUNT(*) AS all_time,
