@@ -8809,5 +8809,6 @@
   "a11y_select_item": "Select {name}",
   "cracker_wordlist_file_aria": "Wordlist file",
   "openhop_plugin_settings_json_aria": "Plugin settings (JSON)",
-  "partial_sync_candidate_aria": "Match for {prefix}"
+  "partial_sync_candidate_aria": "Match for {prefix}",
+  "map_screensaver_reduced_motion": "Your system asks for reduced motion, so the screensaver does not start by itself."
 }

@@ -8814,5 +8814,6 @@
   "a11y_select_item": "{name} auswählen",
   "cracker_wordlist_file_aria": "Wortlistendatei",
   "openhop_plugin_settings_json_aria": "Plugin-Einstellungen (JSON)",
-  "partial_sync_candidate_aria": "Treffer für {prefix}"
+  "partial_sync_candidate_aria": "Treffer für {prefix}",
+  "map_screensaver_reduced_motion": "Dein System wünscht reduzierte Bewegung, daher startet der Bildschirmschoner nicht von selbst."
 }

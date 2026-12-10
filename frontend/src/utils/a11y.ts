@@ -15,3 +15,11 @@ export function handleKeyboardActivate(e: KeyboardEvent) {
 export function handleRowKeyboardActivate(e: KeyboardEvent) {
   if (e.target === e.currentTarget) handleKeyboardActivate(e);
 }
+
+/** The operating system's "reduce motion" setting. */
+export function prefersReducedMotion(): boolean {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+}
