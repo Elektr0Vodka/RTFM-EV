@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ComponentProps } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CommandPalette } from '../components/CommandPalette';
+import { SETTINGS_SECTION_ORDER } from '../components/settings/settingsConstants';
+import { ALL_TOOL_KEYS } from '../utils/sidebarLayout';
 import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM, type Channel, type Contact } from '../types';
 
 function makeContact(
@@ -32,20 +35,27 @@ function makeContact(
   };
 }
 
-function renderPalette(contacts: Contact[], channels: Channel[] = []) {
+function renderPalette(
+  contacts: Contact[],
+  channels: Channel[] = [],
+  props: Partial<ComponentProps<typeof CommandPalette>> = {}
+) {
   const onSelectConversation = vi.fn();
+  const onToggleCracker = vi.fn();
   render(
     <CommandPalette
       contacts={contacts}
       channels={channels}
       onSelectConversation={onSelectConversation}
       onOpenSettings={vi.fn()}
-      onRepeaterAutoLogin={vi.fn()}
+      showCracker={false}
+      onToggleCracker={onToggleCracker}
+      {...props}
     />
   );
   // Palette is closed until Cmd/Ctrl+K.
   fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
-  return { onSelectConversation };
+  return { onSelectConversation, onToggleCracker };
 }
 
 function group(heading: string): HTMLElement {
@@ -100,8 +110,86 @@ describe('CommandPalette room-server favorites', () => {
 
     within(group('Favorite Room Servers')).getByText('Ops Board');
     within(group('Rooms')).getByText('Town Square');
-    // Existing repeater favorite grouping is unaffected. RepeaterGroup renders a
-    // name row plus an "(ACL login + load all)" row, so the name appears twice.
-    expect(within(group('Favorite Repeaters')).getAllByText('Relay').length).toBeGreaterThan(0);
+    // Existing repeater favorite grouping is unaffected.
+    within(group('Favorite Repeaters')).getByText('Relay');
+  });
+});
+
+describe('CommandPalette tools, settings and repeaters', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: vi.fn(),
+    });
+  });
+
+  const toolNames = () =>
+    within(group('Tools'))
+      .getAllByRole('option')
+      .map((option) => option.textContent);
+
+  it('lists every sidebar tool under its sidebar name', () => {
+    renderPalette([], [], { spamGuardEnabled: true, isWardrive: true });
+
+    expect(toolNames()).toHaveLength(ALL_TOOL_KEYS.length);
+    expect(toolNames()).toEqual(
+      expect.arrayContaining([
+        'Node Map',
+        'Mesh Visualizer',
+        'Trace',
+        'Packet Feed',
+        'Spam Guard',
+        'Wardrive',
+        'Channel Registry',
+        'Show Channel Finder',
+        'User Guide',
+      ])
+    );
+  });
+
+  it('leaves out the tools of switched-off features', () => {
+    renderPalette([]);
+
+    expect(toolNames()).toHaveLength(ALL_TOOL_KEYS.length - 2);
+    expect(toolNames()).not.toContain('Spam Guard');
+    expect(toolNames()).not.toContain('Wardrive');
+  });
+
+  it('opens the page of the chosen tool', () => {
+    const { onSelectConversation } = renderPalette([]);
+
+    fireEvent.click(within(group('Tools')).getByText('My Node'));
+
+    expect(onSelectConversation).toHaveBeenCalledWith({
+      type: 'node',
+      id: 'node',
+      name: 'My Node',
+    });
+  });
+
+  it('toggles the Channel Finder panel instead of opening a page', () => {
+    const { onSelectConversation, onToggleCracker } = renderPalette([]);
+
+    fireEvent.click(within(group('Tools')).getByText('Show Channel Finder'));
+
+    expect(onToggleCracker).toHaveBeenCalledTimes(1);
+    expect(onSelectConversation).not.toHaveBeenCalled();
+  });
+
+  it('lists every settings section, beyond the per-group cap', () => {
+    renderPalette([], [], { isOpenHop: true, isWardrive: true });
+
+    expect(within(group('Settings')).getAllByRole('option')).toHaveLength(
+      SETTINGS_SECTION_ORDER.length
+    );
+  });
+
+  it('lists each repeater once, with no login action', () => {
+    const repeater = makeContact('22'.repeat(32), 'Relay', CONTACT_TYPE_REPEATER);
+    renderPalette([repeater]);
+
+    expect(within(group('Repeaters')).getAllByRole('option')).toHaveLength(1);
+    expect(screen.queryByText(/ACL login/)).toBeNull();
   });
 });

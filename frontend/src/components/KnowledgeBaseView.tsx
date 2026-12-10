@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
+import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
@@ -60,7 +61,10 @@ export function KnowledgeBaseView({
     if (!onSaveAppSettings) return;
     void Promise.resolve(onSaveAppSettings({ handy_info: next }))
       .then(() => toast.success(t(successKey)))
-      .catch(() => toast.error(t('settings_handy_toast_apply_failed')));
+      .catch((err: unknown) => {
+        markSettingsSaveErrorHandled(err);
+        toast.error(t('settings_handy_toast_apply_failed'));
+      });
   };
 
   const remove = (entry: HandyEntry) =>

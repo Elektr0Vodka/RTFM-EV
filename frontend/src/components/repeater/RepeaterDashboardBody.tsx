@@ -30,8 +30,6 @@ interface RepeaterDashboardBodyProps {
   trackedTelemetryRepeaters: string[];
   onToggleTrackedTelemetry: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
-  autoLoginAndLoadAll?: boolean;
-  onAutoLoginConsumed?: () => void;
 }
 
 /**
@@ -46,8 +44,6 @@ export function RepeaterDashboardBody({
   trackedTelemetryRepeaters,
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
-  autoLoginAndLoadAll,
-  onAutoLoginConsumed,
 }: RepeaterDashboardBodyProps) {
   const t = useT();
   const contact = contacts.find((c) => c.public_key === conversation.id) ?? null;
@@ -107,15 +103,6 @@ export function RepeaterDashboardBody({
     telemetryHistorySourceRef.current = 'live';
     setTelemetryHistory(liveHistory);
   }, [paneData.status?.telemetry_history]);
-
-  // Command palette "ACL login + load all" auto-action
-  const autoLoginConsumedRef = useRef(false);
-  useEffect(() => {
-    if (!autoLoginAndLoadAll || autoLoginConsumedRef.current) return;
-    autoLoginConsumedRef.current = true;
-    onAutoLoginConsumed?.();
-    void loginAsGuest().then(() => loadAll());
-  }, [autoLoginAndLoadAll, onAutoLoginConsumed, loginAsGuest, loadAll]);
 
   // A password is remembered only once the repeater confirmed it.
   const handleRepeaterLogin = async (nextPassword: string) => {

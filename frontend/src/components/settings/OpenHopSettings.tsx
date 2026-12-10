@@ -7,6 +7,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Separator } from '../ui/separator';
 import { useT } from '../../i18n';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 interface Props {
   health: HealthStatus | null;
@@ -66,6 +67,7 @@ export function OpenHopSettings({ health, appSettings, onSaveAppSettings }: Prop
         // Advisory refresh only.
       }
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setError(err instanceof Error ? err.message : t('settings_openhop_save_failed'));
     } finally {
       setSaving(false);

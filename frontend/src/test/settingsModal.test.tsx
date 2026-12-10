@@ -739,6 +739,7 @@ describe('SettingsModal', () => {
     const onSave = vi.fn(async () => {});
     const onSetPrivateKey = vi.fn(async () => {});
     const onReboot = vi.fn(async () => {});
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
 
     renderModal({
       pageMode: true,
@@ -768,6 +769,28 @@ describe('SettingsModal', () => {
       expect(onReboot).toHaveBeenCalledTimes(2);
     });
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('neither saves, sets the key nor reboots when the confirmation is declined', async () => {
+    const onSave = vi.fn(async () => {});
+    const onSetPrivateKey = vi.fn(async () => {});
+    const onReboot = vi.fn(async () => {});
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    renderModal({ pageMode: true, onSave, onSetPrivateKey, onReboot });
+    openRadioSection();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save Radio Config & Reboot' }));
+    fireEvent.change(screen.getByLabelText('Set Private Key (write-only)'), {
+      target: { value: 'a'.repeat(64) },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Set Private Key & Reboot' }));
+
+    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    expect(onSave).not.toHaveBeenCalled();
+    expect(onSetPrivateKey).not.toHaveBeenCalled();
+    expect(onReboot).not.toHaveBeenCalled();
+    confirmSpy.mockRestore();
   });
 
   it('offers a loadout before disconnecting when one exists', async () => {
@@ -899,6 +922,7 @@ describe('SettingsModal', () => {
   });
 
   it('purges decrypted raw packets via maintenance endpoint action', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
     const runMaintenanceSpy = vi.spyOn(api, 'runMaintenance').mockResolvedValue({
       packets_deleted: 12,
       vacuumed: true,

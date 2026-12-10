@@ -229,3 +229,44 @@ describe('Database settings: data retention', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ wardrive_retention_days: 90 }));
   });
 });
+
+describe('Database settings: destructive actions ask first', () => {
+  beforeEach(() => {
+    vi.spyOn(api, 'getRetentionStats').mockResolvedValue(makeStats());
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const deleteButton = () =>
+    screen
+      .getByRole('heading', { name: 'Delete Undecrypted Packets' })
+      .closest('.rounded-md')!
+      .querySelector('button')!;
+  const purgeButton = () => screen.getByRole('button', { name: 'Purge Archival Packets' });
+
+  it('does nothing when the confirmation is declined', () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const run = vi.spyOn(api, 'runMaintenance').mockResolvedValue({ packets_deleted: 0 } as never);
+    renderSection();
+
+    fireEvent.click(deleteButton());
+    fireEvent.click(purgeButton());
+
+    expect(confirmSpy).toHaveBeenCalledTimes(2);
+    expect(confirmSpy.mock.calls[0][0]).toContain('older than 14 days');
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('deletes and purges after confirmation', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const run = vi.spyOn(api, 'runMaintenance').mockResolvedValue({ packets_deleted: 0 } as never);
+    renderSection();
+
+    fireEvent.click(deleteButton());
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ pruneUndecryptedDays: 14 }));
+    fireEvent.click(purgeButton());
+    await waitFor(() => expect(run).toHaveBeenCalledWith({ purgeLinkedRawPackets: true }));
+  });
+});

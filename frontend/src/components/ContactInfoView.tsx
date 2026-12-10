@@ -62,8 +62,6 @@ export interface ContactInfoViewProps {
   trackedTelemetryRepeaters?: string[];
   onToggleTrackedTelemetry?: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
-  repeaterAutoLoginKey?: string | null;
-  onClearRepeaterAutoLogin?: () => void;
   /** The connected radio has the MeshCore 1.18 companion command line. */
   cliSupported?: boolean;
 }
@@ -109,8 +107,6 @@ export function ContactInfoView({
   trackedTelemetryRepeaters = [],
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
-  repeaterAutoLoginKey = null,
-  onClearRepeaterAutoLogin,
   cliSupported = false,
 }: ContactInfoViewProps) {
   const t = useT();
@@ -294,8 +290,6 @@ export function ContactInfoView({
             trackedTelemetryRepeaters={trackedTelemetryRepeaters}
             onToggleTrackedTelemetry={onToggleTrackedTelemetry}
             onSeedKnownRegions={onSeedKnownRegions}
-            autoLoginAndLoadAll={repeaterAutoLoginKey === contact.public_key}
-            onAutoLoginConsumed={onClearRepeaterAutoLogin}
           />
         )}
         <div className="w-full px-4 py-4">
@@ -348,8 +342,6 @@ function LoginRegion({
   trackedTelemetryRepeaters,
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
-  autoLoginAndLoadAll,
-  onAutoLoginConsumed,
 }: {
   t: ReturnType<typeof useT>;
   contact: Contact;
@@ -360,8 +352,6 @@ function LoginRegion({
   trackedTelemetryRepeaters: string[];
   onToggleTrackedTelemetry?: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
-  autoLoginAndLoadAll: boolean;
-  onAutoLoginConsumed?: () => void;
 }) {
   // Expanded by default so the login form is immediately visible.
   const [open, setOpen] = useState(true);
@@ -399,8 +389,6 @@ function LoginRegion({
               trackedTelemetryRepeaters={trackedTelemetryRepeaters}
               onToggleTrackedTelemetry={onToggleTrackedTelemetry ?? (async () => {})}
               onSeedKnownRegions={onSeedKnownRegions}
-              autoLoginAndLoadAll={autoLoginAndLoadAll}
-              onAutoLoginConsumed={onAutoLoginConsumed}
             />
           ) : isSensor ? (
             <SensorDashboardBody conversation={conversation} contacts={contacts} />

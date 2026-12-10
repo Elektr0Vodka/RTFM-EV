@@ -220,7 +220,8 @@ describe('command palette open request', () => {
         channels={[]}
         onSelectConversation={vi.fn()}
         onOpenSettings={vi.fn()}
-        onRepeaterAutoLogin={vi.fn()}
+        showCracker={false}
+        onToggleCracker={vi.fn()}
       />
     );
     expect(screen.queryByPlaceholderText('Jump to...')).not.toBeInTheDocument();

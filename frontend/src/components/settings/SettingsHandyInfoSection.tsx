@@ -33,6 +33,7 @@ import {
   type HandyEntry,
   type HandyEntryForm,
 } from './handyInfo';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
@@ -72,10 +73,15 @@ export function SettingsHandyInfoSection({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<HandyEntryForm>(EMPTY_FORM);
 
+  const reportSaveFailure = (err: unknown) => {
+    markSettingsSaveErrorHandled(err);
+    toast.error(t('settings_handy_toast_apply_failed'));
+  };
+
   const persist = (next: AppSettingsUpdate, successKey?: string) =>
     void onSaveAppSettings(next)
       .then(() => successKey && toast.success(t(successKey)))
-      .catch(() => toast.error(t('settings_handy_toast_apply_failed')));
+      .catch(reportSaveFailure);
 
   const copy = (value: string) => {
     void navigator.clipboard.writeText(value);
@@ -106,7 +112,7 @@ export function SettingsHandyInfoSection({
     ];
     void onSaveAppSettings({ analyzer_sites: next })
       .then(() => toast.success(t('settings_handy_toast_analyzer_added', { name })))
-      .catch(() => toast.error(t('settings_handy_toast_apply_failed')));
+      .catch(reportSaveFailure);
   };
 
   // Name resolution opt-in (plan 16 case (a)) lives on the applied analyzer

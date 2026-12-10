@@ -10,6 +10,7 @@ import type {
 import { useT } from '../i18n';
 import { Button } from './ui/button';
 import { toast } from './ui/sonner';
+import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 
 // Standalone Tools view for the mesh discovery sweep and repeater region
 // discovery, both of which used to live in Settings > Radio. Sweep and region
@@ -89,6 +90,7 @@ export function MeshDiscoveryView({
         toast.info(t('settings_radio_toast_regions_already_listed'));
       }
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(err instanceof Error ? err.message : t('repeater_regions_seed_failed'));
     } finally {
       setSeedingRegions(false);

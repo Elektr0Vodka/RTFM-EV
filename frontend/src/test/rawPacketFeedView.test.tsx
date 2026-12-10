@@ -75,7 +75,7 @@ describe('RawPacketFeedView', () => {
   it('renders the feed without the relocated stats panel or analyze button', () => {
     renderView();
 
-    expect(screen.getByText('Raw Packet Feed')).toBeInTheDocument();
+    expect(screen.getByText('Packet Feed')).toBeInTheDocument();
     // Stats moved to Mesh Trends; Analyze Packet is now its own Tools view.
     expect(screen.queryByText('Packet Types')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /show stats/i })).not.toBeInTheDocument();

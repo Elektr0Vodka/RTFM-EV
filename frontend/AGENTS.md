@@ -134,7 +134,7 @@ frontend/src/
 │   ├── authRedirect.ts            # Lost reverse-proxy session (401/403): go to the saved sign-in address or reload; index.html repeats it for the prefetch
 │   ├── pageNotification.ts        # Show a page notification; through the service worker where the page may not (mobile)
 │   ├── appReload.ts               # window.location.reload behind an object (Settings > About button, update toast); an installed app has no reload button
-│   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys)
+│   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys). Default order puts the chat sections (and contact groups) before Tools, and Tools starts collapsed (except in the tools-only phone view); stored order and collapse state win
 │   ├── quickConversations.ts     # Favourites + recent lists for the rail and the phone switcher (follows hidden/order/sort settings)
 │   ├── sidebarShortcut.ts        # `[` toggles the sidebar rail; ignored in text fields, dialogs and with Ctrl/Alt/Cmd (AltGr allowed)
 │   ├── radioPresets.ts            # LoRa radio preset configurations
@@ -229,7 +229,7 @@ frontend/src/
 │   ├── ChannelFloodScopeOverrideModal.tsx # Per-channel flood-scope override editor
 │   ├── ChannelPathHashModeOverrideModal.tsx # Per-channel path hash mode override editor
 │   ├── BulkAddChannelResultModal.tsx # Results dialog for bulk channel creation
-│   ├── CommandPalette.tsx      # Command palette overlay
+│   ├── CommandPalette.tsx      # Command palette overlay, navigation only (nothing that transmits). Lists every sidebar tool (TOOL_DEFS is a Record over SidebarToolKey, filtered by isToolAvailable) and every settings section; only the chat/node groups are capped
 │   ├── TapTooltipLayer.tsx     # Shows a native `title` in a bubble on a touch/pen tap (one document listener, mounted in main.tsx); skips interactive elements; `data-no-tap-tooltip` opts a subtree out
 │   ├── shell/                  # Pieces of the app shell shared by the classic and the Atlas layout (AppBrand, ThemeSettingsDialog, AtlasSidebar head/foot)
 │   ├── DirectTraceIcon.tsx     # Shared direct-trace glyph used in header/dashboard
@@ -341,7 +341,7 @@ frontend/src/
 High-level state is delegated to hooks:
 - `useAppShell`: app-shell view state (settings section, sidebar, cracker, new-message modal)
 - `useRadioControl`: radio health/config state, reconnect/reboot polling
-- `useAppSettings`: settings CRUD, favorites, preferences migration
+- `useAppSettings`: settings CRUD, favorites, preferences migration. A failed `handleSaveAppSettings` re-reads the settings, rejects, and toasts; a caller that reports the failure itself calls `markSettingsSaveErrorHandled(err)` (`utils/settingsSaveError.ts`) at the top of its catch so it is not reported twice
 - `useContactsAndChannels`: contact/channel lists, creation, deletion
 - `useConversationRouter`: URL hash → active conversation routing
 - `useConversationNavigation`: search target, conversation selection reset, and info-pane state

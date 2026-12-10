@@ -8,9 +8,12 @@ import {
   readLegacyHiddenHopWidths,
   clearLegacyHiddenHopWidths,
 } from '../utils/messageHopFilterPreference';
+import { reportIfUnhandled } from '../utils/settingsSaveError';
+import { useT } from '../i18n';
 import type { AppSettings, AppSettingsUpdate } from '../types';
 
 export function useAppSettings() {
+  const t = useT();
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
 
   // One-time migration guards
@@ -31,12 +34,27 @@ export function useAppSettings() {
     }
   }, []);
 
+  // Rejects when the save fails, so callers can revert or show their own
+  // message. Most do neither, so the failure is reported here too.
   const handleSaveAppSettings = useCallback(
     async (update: AppSettingsUpdate) => {
-      await api.updateSettings(update);
+      try {
+        await api.updateSettings(update);
+      } catch (err) {
+        console.error('Failed to save app settings:', err);
+        // Show what the server really holds, not the value that was not saved.
+        await fetchAppSettings();
+        // Scheduled right before the rethrow, so the caller's catch runs first.
+        reportIfUnhandled(err, () =>
+          toast.error(t('settings_save_failed'), {
+            description: err instanceof Error ? err.message : t('error_unknown'),
+          })
+        );
+        throw err;
+      }
       await fetchAppSettings();
     },
-    [fetchAppSettings]
+    [fetchAppSettings, t]
   );
 
   // Chat "Hide by hop size" filter. Optimistic so the message list reacts at

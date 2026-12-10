@@ -110,7 +110,6 @@ interface AppShellProps {
   onDismissMention?: (key: number) => void;
   /** Distress alerts banner, shown above the mention ticker. */
   distressBanner?: ReactNode;
-  onRepeaterAutoLogin: (publicKey: string, displayName: string) => void;
   /** Open the chat-only popup window (status bar button). */
   onOpenChatWindow?: () => void;
 }
@@ -147,7 +146,6 @@ export function AppShell({
   onNavigateMentionToMessage,
   onDismissMention,
   distressBanner,
-  onRepeaterAutoLogin,
   onOpenChatWindow,
 }: AppShellProps) {
   const t = useT();
@@ -654,7 +652,9 @@ export function AppShell({
         channels={sidebarProps.channels}
         onSelectConversation={sidebarProps.onSelectConversation}
         onOpenSettings={handleOpenSettings}
-        onRepeaterAutoLogin={onRepeaterAutoLogin}
+        showCracker={sidebarProps.showCracker}
+        onToggleCracker={sidebarProps.onToggleCracker}
+        spamGuardEnabled={sidebarProps.spamGuardEnabled}
         isOpenHop={statusProps.health?.radio_device_info?.is_openhop === true}
         isWardrive={statusProps.health?.wardrive_enabled === true}
       />
