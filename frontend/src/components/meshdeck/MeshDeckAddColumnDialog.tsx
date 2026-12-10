@@ -17,6 +17,7 @@ import {
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { cn } from '@/lib/utils';
+import { Select } from '../ui/select';
 
 type Kind = MeshDeckColumn['kind'];
 
@@ -158,9 +159,10 @@ export function MeshDeckAddColumnDialog({
           {kind === 'channel' && (
             <div className="space-y-1">
               <Label htmlFor="meshdeck-channel">{t('meshdeck_pick_channel')}</Label>
-              <select
+              <Select
+                fieldSize="sm"
                 id="meshdeck-channel"
-                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+
                 value={channelKey}
                 onChange={(e) => setChannelKey(e.target.value)}
               >
@@ -170,7 +172,7 @@ export function MeshDeckAddColumnDialog({
                     {c.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
@@ -230,9 +232,10 @@ export function MeshDeckAddColumnDialog({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="meshdeck-keyword-scope">{t('meshdeck_keyword_scope')}</Label>
-                <select
+                <Select
+                  fieldSize="sm"
                   id="meshdeck-keyword-scope"
-                  className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+
                   value={keywordScope}
                   onChange={(e) => setKeywordScope(e.target.value)}
                 >
@@ -242,7 +245,7 @@ export function MeshDeckAddColumnDialog({
                       {c.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             </div>
           )}

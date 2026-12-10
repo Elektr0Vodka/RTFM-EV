@@ -21,6 +21,7 @@ import {
 import { discoverMetrics, metricId, metricLabel, staticMetrics } from './metrics';
 import { NodePicker } from '../../NodePicker';
 import { useEntityContacts } from './useEntityData';
+import { Select } from '../../../ui/select';
 
 const DISCOVER_SNMP_HOURS = 24 * 30;
 const CONTACT_TYPE_REPEATER = 2;
@@ -164,12 +165,13 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
           <label htmlFor={metricSelectId} className="text-sm font-medium">
             {t('dashboards_entity_metric')}
           </label>
-          <select
+          <Select
+            fieldSize="sm"
             id={metricSelectId}
             value={config.metric ? metricId(config.metric) : ''}
             disabled={grouped.length === 0}
             onChange={(e) => emit({ ...config, metric: unique.get(e.target.value) ?? null })}
-            className={inputClass}
+            className="px-3"
           >
             <option value="">{t('dashboards_entity_metric_choose')}</option>
             {grouped.map((group) => (
@@ -181,7 +183,7 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
                 ))}
               </optgroup>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <label htmlFor={labelId} className="text-sm font-medium">
@@ -239,11 +241,12 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
             <label htmlFor={rangeId} className="text-sm font-medium">
               {t('dashboards_entity_time_range')}
             </label>
-            <select
+            <Select
+              fieldSize="sm"
               id={rangeId}
               value={(config.time_range as string | null) ?? ''}
               onChange={(e) => emit({ ...config, time_range: e.target.value || null })}
-              className={inputClass}
+              className="px-3"
             >
               <option value="">{t('dashboards_entity_time_range_follow')}</option>
               {BASE_TIME_RANGES.map((range) => (
@@ -251,7 +254,7 @@ function makeSettings(kind: EntityPresentation): ComponentType<CardSettingsProps
                   {t(range.labelKey)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
       </div>

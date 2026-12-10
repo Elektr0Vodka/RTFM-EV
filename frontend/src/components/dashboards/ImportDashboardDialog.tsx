@@ -20,6 +20,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { Textarea } from '../ui/textarea';
 
 type Source = 'file' | 'code';
 
@@ -146,7 +147,7 @@ export function ImportDashboardDialog({
               className="block w-full text-sm"
             />
           ) : (
-            <textarea
+            <Textarea
               value={code}
               rows={6}
               aria-label={t('dashboards_import_code_label')}
@@ -155,7 +156,7 @@ export function ImportDashboardDialog({
                 setCode(e.target.value);
                 check(e.target.value);
               }}
-              className="w-full break-all rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+              className="break-all font-mono text-xs"
             />
           )}
         </div>
