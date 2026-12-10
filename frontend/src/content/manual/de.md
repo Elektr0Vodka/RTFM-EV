@@ -304,12 +304,12 @@ Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktna
 
 Node watch meldet dir, wenn ein Knoten, der dir wichtig ist, verstummt, einen schwachen Akku hat oder mit einem schwächeren Signal gehört wird. Es wertet nur Daten aus, die RTFM-EV schon gehört und gespeichert hat: Es pingt nicht, macht keinen Trace und fragt einen Knoten nie nach Status oder Telemetrie.
 
-- Schalte es pro Knoten mit **Diesen Knoten beobachten** in der Karte **Node watch** auf der Kontaktseite ein. Jeder Kontakt kann beobachtet werden. Standardmäßig wird nichts beobachtet, auch keine Favoriten.
+- Schalte es pro Knoten mit **Diesen Knoten beobachten** in der Karte **Node watch** auf der Kontaktseite ein. Jeder Kontakt kann beobachtet werden. Standardmäßig wird nichts beobachtet, auch keine Favoriten. Auf der Seite **Beobachtung** (Überwachung) kannst du auch einen Knoten hinzufügen und eine Beobachtung bearbeiten oder beenden.
 - **Nicht gehört seit**: Der Knoten wurde so viele Stunden nicht gehört (ein Advert, eine Nachricht oder ein Paket, das er zu uns weitergeleitet hat). Standard sind 24 Stunden für Repeater und Room-Server und 72 Stunden für andere Typen. Zeit, in der das Funkgerät getrennt oder der Server aus war, zählt nicht. Wird der Knoten wieder gehört, bekommst du eine Meldung, dass er zurück ist.
 - **Akku bei oder unter**: Der neueste gespeicherte Akkuwert (Telemetrie eines Repeaters oder Kontakts, oder eine SNMP-Abfrage, die als Telemetrie dient) liegt bei oder unter dem Prozentwert oder der Spannung, standardmäßig 20 % oder 3,5 V. Lass ein Feld leer, um es nicht zu nutzen. Der Prozentwert folgt der Akkuchemie des Knotens. Werte älter als 7 Tage werden nicht bewertet. Die Meldung endet, sobald der Akku 5 Punkte und 0,1 V über den Schwellen liegt.
 - **SNR-Abfall**: Der Median-SNR der Pakete, die dieser Knoten in den letzten 24 Stunden zu uns weitergeleitet hat, liegt die eingestellte Zahl an dB (Standard 6) unter dem Median der 7 Tage davor. Beide Zeiträume brauchen mindestens die eingestellte Zahl an Empfängen (Standard 20). Nur für Repeater und Room-Server, deren Präfix kein anderer bekannter Repeater teilt. Die Meldung endet, sobald der Abfall 2 dB kleiner ist als die Schwelle.
 
-Der Server prüft alle 5 Minuten, auch wenn kein Browser offen ist. Ein Zustand meldet sich einmal und bleibt offen, bis er endet; derselbe Zustand, der innerhalb von 6 Stunden erneut auftritt, wird ohne Push und Assistentenzeile gespeichert. Meldungen gehen an Web Push (ein- oder ausschalten unter **Einstellungen > Benachrichtigungen und Ton > Node watch**; der Text ist in der Sprache des Browsers, der die App zuletzt geöffnet hat) und an den Desktop-Assistenten (**Beobachtete Knoten und Routen** unter **Informiere mich über**). Derselbe Einstellungsabschnitt listet die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen.
+Der Server prüft alle 5 Minuten, auch wenn kein Browser offen ist. Ein Zustand meldet sich einmal und bleibt offen, bis er endet; derselbe Zustand, der innerhalb von 6 Stunden erneut auftritt, wird ohne Push und Assistentenzeile gespeichert. Meldungen gehen an Web Push (ein- oder ausschalten unter **Einstellungen > Benachrichtigungen und Ton > Node watch**; der Text ist in der Sprache des Browsers, der die App zuletzt geöffnet hat) und an den Desktop-Assistenten (**Beobachtete Knoten und Routen** unter **Informiere mich über**). Die Seite **Beobachtung** listet die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen.
 
 ### Routing-Override
 
@@ -400,7 +400,7 @@ Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen m
 
 ## Werkzeuge
 
-Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten, nach Aufgabe gruppiert: Chat-Werkzeuge, Karte, Überwachung, Pakete, Netzwerk und Geräte, Schutz und Bibliothek. Ein Klick auf eine Gruppenüberschrift klappt die Gruppe ein; die Seitenleiste merkt sich das. Mit Seitenleiste anpassen kannst du die Gruppen verschieben, Werkzeuge innerhalb ihrer Gruppe umsortieren oder Werkzeuge ausblenden. Die Befehlspalette (Strg+K) zeigt dieselben Seiten unter denselben Gruppen, in derselben Gruppenreihenfolge.
+Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten, nach Aufgabe gruppiert: Chat-Werkzeuge, Karte, Überwachung, Paket-Tools, Netzwerk und Geräte, Schutz und Bibliothek. Ein Klick auf eine Gruppenüberschrift klappt die Gruppe ein; die Seitenleiste merkt sich das. Mit Seitenleiste anpassen kannst du die Gruppen verschieben, Werkzeuge innerhalb ihrer Gruppe umsortieren oder Werkzeuge ausblenden. Die Befehlspalette (Strg+K) zeigt dieselben Seiten unter denselben Gruppen, in derselben Gruppenreihenfolge.
 
 ### Mein Knoten
 
@@ -412,6 +412,8 @@ Die Diagramme für Akku, Grundrauschen und Sendezeit zeigen das aktuelle Funkger
 
 ### Mesh-Zustand
 
+Jeder Tab hat eine eigene Adresse (zum Beispiel `#mesh-health/loops`), sodass du einen Tab als Lesezeichen speichern kannst; einfach `#mesh-health` öffnet den zuletzt benutzten Tab.
+
 - **Adverts:** direkte und Flood-Adverts pro Kontakt, eine durchsuchbare Kontakttabelle, Diagramme zu Hops und Hash-Modus, eine Aktivitäts-Heatmap und Warnungen für Knoten, die zu oft adverten (nur Flood-Adverts).
 - **Anfragen:** Anfrage- und Antwortverkehr, den dieser Knoten gehört hat.
 - **Präfix-Kollisionen:** Kontakte, die ein Präfix des öffentlichen Schlüssels von 1, 2 oder 3 Bytes teilen. Gemeinsame Präfixe machen Hops mehrdeutig.
@@ -421,6 +423,7 @@ Die Diagramme für Akku, Grundrauschen und Sendezeit zeigen das aktuelle Funkger
 - **Schleifen:** Pakete, deren Pfad dieselbe Relay-ID mehr als einmal enthält, gefunden in den Kopien, die dein Funkgerät gespeichert hat (dieselben Kopien wie beim Relay-Empfang, standardmäßig 2 Tage aufbewahrt). Jede wiederholte ID bekommt eine Art. **Schleife**: Die ID ist 2 Byte oder länger und genau ein bekannter Knoten hat sie. **Wahrscheinlich**: Mehrere bekannte Knoten haben die ID, und einer bleibt übrig, nachdem jeder Knoten mit Standort wegfällt, der weiter als der **Längste Funkhop** von allen seinen Nachbarn im Pfad entfernt ist (ein Nachbar zählt, wenn genau ein Knoten mit Standort seine ID hat). **Möglich**: eine 1-Byte-ID, eine ID ohne bekannten Knoten oder mehr als ein verbleibender Kandidat; es können zwei verschiedene Knoten sein. Ein Paket bekommt seine stärkste Art. Die Pakettabelle markiert die wiederholten IDs im Pfad, blättert in 50er-Schritten und filtert nach Art; ein Klick auf den Pakettyp öffnet das gespeicherte Paket. Darunter zählt **Pakete mit Schleife pro Knoten** jedes Paket einmal pro Knoten; IDs, die keinem Knoten zugeordnet sind, bekommen eine eigene Zeile. **Kleinste Hop-ID** (Standard 2 Byte; 1-Byte-IDs sind meist Rauschen) und **Längster Funkhop** (Standard 80 km) werden in diesem Browser gespeichert. Es zählt nur, was dein eigenes Funkgerät gehört hat, und es wird nichts gesendet.
 - **Scope-Prüfung:** pro Repeater die Regionen, die er laut eigener Angabe flutet, neben den Regionen der gescopten (Transport-Flood-)Pakete, die dein Funkgerät ihn weiterleiten hörte. Eine Kopie zählt für das Relay, von dem sie gehört wurde (der letzte Hop), wenn diese ID 2 Byte oder länger ist und genau ein bekannter Knoten sie hat; die Region wird über die **bekannten Regionen** benannt. Die Liste eines Repeaters ist die letzte Regionsantwort, die du selbst abgerufen hast: der Bereich **Regionen** auf seinem Dashboard, der Befehl `region` in seiner Konsole oder **Regionen ermitteln**. Die App speichert diese Antwort, sie bleibt also nach einem Neustart erhalten; sie fragt einen Repeater nie von sich aus nach seinen Regionen. Markierungen: eine angegebene Region, die nie gehört wurde (orange), eine gehörte Region, die er nicht angibt (rot, auch wenn er sie als gesperrt angibt), und **Unbekannter Scope**, der Anteil seiner Kopien, deren Region nicht in den bekannten Regionen steht. Ein angegebener Name, der nicht in den bekannten Regionen steht, kann im Verkehr nicht erkannt werden und wird gestrichelt statt markiert gezeigt. **Nicht gehört** heißt, dass er eine Liste hat, aber keine Kopie im Zeitraum von ihm kam; Relays, die ohne gespeicherte Liste gehört wurden, stehen hinter **Auch ... zeigen**. Nur was dein eigenes Funkgerät hörte, zählt, und es wird nichts gesendet.
 - **Route watch:** Routen, die du selbst festlegst (zwei oder mehr Repeater oder Room Server in Reihenfolge), jeweils anhand der gespeicherten Paketpfade beurteilt. Siehe **Route watch** unten.
+- **Trends:** Verkehr über die Zeit, die frühere Seite Mesh-Trends (`#mesh-trends` öffnet sie weiterhin). Siehe **Trends** unten.
 
 ### Route watch
 
@@ -434,9 +437,13 @@ Route watch meldet dir, wenn der Verkehr einer Route, die dir wichtig ist, ihr n
 
 Jede Karte zeigt eine Ampel, die Zahlen, die Relays (durchgestrichen, wenn im Fenster nicht gesehen), einen Streifen der letzten 30 Tage (UTC, der schlechteste Zustand pro Tag) und die letzten passenden Pakete, die sich in der Paketansicht öffnen. Der Server prüft alle 5 Minuten, auch ohne offenen Browser. Eine Meldung geht nur raus, wenn eine gesunde Route ungesund wird oder die Abdeckung verliert, und ein Hinweis folgt, wenn sie wieder gesund ist; erneut schlecht innerhalb von 6 Stunden nach der vorigen Meldung wird ohne Push oder Buddy-Zeile gespeichert. Ein schlechter Zustand wird erst beurteilt, wenn das Funkgerät das ganze Fenster zugehört hat, daher löst ein Neustart oder Ausfall nicht jede Route aus. Meldungen gehen an Web Push (der Schalter ist im Tab Route watch) und an den Desktop-Buddy (**Beobachtete Knoten und Routen**). Änderst du die Relays oder Zahlen einer Route, beginnen Beurteilung und Tagesstreifen neu.
 
-### Mesh-Trends
+### Trends
 
-**Historisch** zeigt gespeicherte Auswertungen: Netzwerk, Nachrichten, Aktivität, die aktivsten Kanäle, Pakete pro Stunde, Pfad-Hash-Breite, Regions-Scope, Rauschpegel und MQTT-Broker-Statistiken. **Live · diese Sitzung** zeigt Paketstatistiken. Die kurzen Zeitfenster (1, 5 und 10 Minuten sowie diese Sitzung) stammen aus deinem Browser; längere Zeitfenster werden aus der Datenbank berechnet.
+Der Tab **Trends** von Mesh-Zustand. **Historisch** zeigt gespeicherte Auswertungen: Netzwerk, Nachrichten, Aktivität, die aktivsten Kanäle, Pakete pro Stunde, Pfad-Hash-Breite, Regions-Scope, Rauschpegel und MQTT-Broker-Statistiken. **Live · diese Sitzung** zeigt Paketstatistiken. Die kurzen Zeitfenster (1, 5 und 10 Minuten sowie diese Sitzung) stammen aus deinem Browser; längere Zeitfenster werden aus der Datenbank berechnet.
+
+### Beobachtung
+
+Der Ort von **Node watch** (siehe oben), in der Gruppe Überwachung: der Web-Push-Schalter, die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen. **Regeln bearbeiten** bei einem Knoten öffnet seine Regeln an Ort und Stelle, mit **Nicht mehr beobachten**. **Weiteren Knoten beobachten** nimmt den Namen eines Knotens (aus der Liste wählen) oder seinen vollständigen öffentlichen Schlüssel. **Route watch** bleibt ein Tab von Mesh-Zustand; die Seite hat eine Schaltfläche, die ihn öffnet. Hier wird nichts über Funk gesendet.
 
 ### Mesh-Erkennung
 
@@ -573,27 +580,31 @@ Eine gespeicherte Konfiguration enthält nie ein Geheimnis. Der private Schlüss
 
 **Webconfig (LAN).** Ein DMC Observer kann auch über seine Webconfig in deinem LAN gelesen und eingestellt werden, unter **Webconfig (LAN)** am Ende des Blocks Konfigurationen. Speichere zuerst das Admin-Passwort des Knotens im Schlüsseltresor (Art **Admin-Passwort**) und lass den Tresor entsperrt. Gib die LAN-Adresse des Knotens ein. Läuft die Webconfig nicht, sendet **Webconfig starten (über Funk)** diesen einen Befehl über Funk an den Knoten, erst nach einem zweiten Klick; melde dich zuerst auf seiner Repeater-Seite an. Auf einem Observer ohne WLAN-Einstellungen öffnet das stattdessen seinen Einrichtungs-Zugangspunkt, der keine Anmeldung hat. **Über das LAN lesen** zeigt den Knoten und kann speichern, was die Webconfig zeigt, als Momentaufnahme; das ist keine vollständige Sicherung, weil die Webconfig manche Einstellungen verbirgt. Das Anwenden funktioniert wie über das Kabel: zuerst jede Änderung und jeder Befehl, eine Bestätigung, dann ein Befehl nach dem anderen, jeder zurückgelesen. Der private Schlüssel und das Gastpasswort werden nie über das LAN gesetzt. **Webconfig stoppen**, wenn du fertig bist: im LAN läuft sie, bis sie gestoppt wird. Die Webconfig nutzt einfaches HTTP, das Admin-Passwort geht also unverschlüsselt durch dein LAN.
 
-### Paket-Feed
+### Pakete
+
+Eine Seite mit drei Tabs: **Live-Feed**, **Verlauf** und **Analysieren**. Der offene Tab steht in der Adresse (`#packets`, `#packets/history`, `#packets/analyze`); die alten Links `#raw`, `#packet-history` und `#analyze` öffnen ihren Tab. Ein Tabwechsel behält die Live-Pakete: Der Feed zeigt dieselbe Liste, wenn du zurückkommst.
+
+### Live-Feed
 
 Eine Live-Liste aller Pakete, die das Funkgerät empfängt. Mit **Filter** (Pakettyp und Pfadbreite), Pause und Fortsetzen, automatischem Scrollen, älteste oder neueste zuerst, **Wiederholungen nach Inhalt gruppieren**, einem Hex-Filter, **Statistiken anzeigen** und einem optionalen Ton pro Paket (Geiger, Sonar oder Wassertropfen). Klicke auf ein Paket für eine Aufschlüsselung Byte für Byte. Jedes Paket zeigt Datum und Uhrzeit. Unter **Filter** blendet **Fehlerhafte ausblenden** Kanalnachrichten aus zufälligen Zeichen oder von einem Absender mit nie gestellter Uhr aus; deine Wahl wird in diesem Browser gemerkt.
 
-Mit einem OpenHop-Funkgerät zeigt ein Paket auch die Richtlinienregel, die darüber entscheidet, zum Beispiel **Drop-Regel** gefolgt vom Namen der Regel, in Rot bei einem Drop. RTFM-EV ermittelt das anhand einer Kopie der Richtlinie des Knotens, es ist also ein Hinweis: Der Knoten selbst entscheidet, und eine auf dem Knoten geänderte Regel kann eine Minute auf sich warten lassen. Die Regel wird mit dem Paket gespeichert, die Zeile ist also auch nach dem Neuladen und im Paketverlauf noch da. Unter **Filter** lässt **Nur Pakete, über die eine Richtlinienregel entschied** alles andere weg.
+Mit einem OpenHop-Funkgerät zeigt ein Paket auch die Richtlinienregel, die darüber entscheidet, zum Beispiel **Drop-Regel** gefolgt vom Namen der Regel, in Rot bei einem Drop. RTFM-EV ermittelt das anhand einer Kopie der Richtlinie des Knotens, es ist also ein Hinweis: Der Knoten selbst entscheidet, und eine auf dem Knoten geänderte Regel kann eine Minute auf sich warten lassen. Die Regel wird mit dem Paket gespeichert, die Zeile ist also auch nach dem Neuladen und im Tab Verlauf noch da. Unter **Filter** lässt **Nur Pakete, über die eine Richtlinienregel entschied** alles andere weg.
 
-### Paketverlauf
+### Verlauf
 
 Dieselbe Art Liste über alles, was in der Datenbank gespeichert ist. Wähle 1, 3, 6, 12 oder 24 Stunden oder einen Datumsbereich und blättere mit **Ältere laden** zurück. Filtere nach Payload-Typ, Hop-Breite oder Hex und suche nach Nachrichtentext, Absender oder Kanal. Wähle Zeilen aus und nutze **CSV exportieren**.
 
 **pcapng exportieren** speichert die ausgewählten Zeilen als Capture-Datei für [Wireshark](https://www.wireshark.org/), lesbar mit dem MeshCore-Dissector aus der Community ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); installiere ihn so, wie das Projekt es beschreibt). Jedes gespeicherte Paket ist ein Frame, ein mehrfach gehörtes Paket steht also einmal in der Datei. Jedes Frame beginnt mit einem 6 Byte langen Funk-Header mit dem SNR; ein Paket ohne gespeicherten SNR bekommt 0. Die Pakete stehen in der Reihenfolge, in der sie gespeichert wurden, das älteste zuerst, egal wie die Liste sortiert ist. RTFM-EV speichert Zeiten in ganzen Sekunden, daher zeigen Pakete aus derselben Sekunde in Wireshark dieselbe Zeit und behalten diese Reihenfolge. Die Datei nutzt den Linktyp 147 (DLT_USER0), den der Dissector vorerst verwendet: Sobald MeshCore einen offiziellen Linktyp hat, müssen jetzt erstellte Dateien eventuell neu exportiert werden. Wie die CSV enthält die Datei die rohen Pakete, auch Adverts und verschlüsselte Nachrichten. Es wird nichts über das Funkgerät gesendet.
 
-Mit einem OpenHop-Funkgerät zeigen Pakete, die seit dem Update empfangen wurden, mit dem dies kam, auch die Richtlinienregel, die darüber entschied, wie im Paket-Feed. Die Suche findet ein Paket über den Namen dieser Regel, unter **Filter** gibt es **Nur Pakete, über die eine Richtlinienregel entschied**, und die CSV hat eine Spalte für die Aktion und eine für die Regel. Ein mehrfach gehörtes Paket wird einmal gespeichert, mit der Regel des ersten Empfangs. Wie weit der Verlauf zurückreicht, hängt von deinen Einstellungen zur Datenaufbewahrung ab.
+Mit einem OpenHop-Funkgerät zeigen Pakete, die seit dem Update empfangen wurden, mit dem dies kam, auch die Richtlinienregel, die darüber entschied, wie im Live-Feed. Die Suche findet ein Paket über den Namen dieser Regel, unter **Filter** gibt es **Nur Pakete, über die eine Richtlinienregel entschied**, und die CSV hat eine Spalte für die Aktion und eine für die Regel. Ein mehrfach gehörtes Paket wird einmal gespeichert, mit der Regel des ersten Empfangs. Wie weit der Verlauf zurückreicht, hängt von deinen Einstellungen zur Datenaufbewahrung ab.
 
-### Paket analysieren
+### Analysieren
 
 Füge ein Rohpaket als Hex ein, um es Byte für Byte entschlüsselt zu sehen.
 
 ### Wer hat das gehört
 
-Jede Paketaufschlüsselung (aus dem Paket-Feed, dem Paketverlauf, einer Nachricht oder Paket analysieren) hat einen Abschnitt **Wer hat das gehört**. Er zeigt den Paket-Hash, der für jede weitergeleitete Kopie eines Pakets gleich ist, und einen Link zur Seite des Pakets auf jeder Analyzer-Seite, die du mit einer Paketadresse eingerichtet hast (Einstellungen > Daten und Speicher).
+Jede Paketaufschlüsselung (aus jedem Tab von Pakete oder aus einer Nachricht) hat einen Abschnitt **Wer hat das gehört**. Er zeigt den Paket-Hash, der für jede weitergeleitete Kopie eines Pakets gleich ist, und einen Link zur Seite des Pakets auf jeder Analyzer-Seite, die du mit einer Paketadresse eingerichtet hast (Einstellungen > Daten und Speicher).
 
 **Fragen** sendet diesen Hash an den Analyzer unter der Analyzer-URL der externen Knotenebene (standardmäßig meshcore-analyzer.eu, unabhängig von der Knotenquelle), und listet die Observer dort auf, die das Paket empfangen haben, mit Region, Zeit, RSSI und SNR. So vergleichst du deinen eigenen Empfang mit dem Rest des Netzes. Es wird nichts gesendet, bis du die Schaltfläche drückst, und der Analyzer erhält den Hash, nicht das Paket. Er kennt nur, was seine eigenen Observer gehört haben; eine leere Antwort heißt also nicht, dass niemand das Paket gehört hat.
 
@@ -702,7 +713,7 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 ### Benachrichtigungen und Ton
 
-Der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder aus, beobachtete Knoten und letzte Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
+Der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder aus, und ein Link zur Seite Beobachtung mit den beobachteten Knoten und letzten Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
 
 ### Kontakte und Kanäle
 

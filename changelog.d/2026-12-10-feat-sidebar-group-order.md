@@ -4,7 +4,7 @@ Branch `feat/sidebar-group-order`. No migration, no new dependency, no backend c
 
 ### Sidebar
 - Customize sidebar: each tool group heading under Tool Order (Chat tools, Map,
-  Monitor, Packets, Network and assets, Protection, Library) has a drag handle
+  Monitor, Packet tools, Network and assets, Protection, Library) has a drag handle
   and up/down buttons that move the whole group. The first group cannot move
   up, the last cannot move down. Tools still move within their group.
 - The chosen group order applies to the sidebar, the collapsed rail, the phone

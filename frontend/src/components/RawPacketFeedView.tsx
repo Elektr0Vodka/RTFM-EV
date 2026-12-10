@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Logs, Volume2, VolumeX, X } from 'lucide-react';
 
 import { MeshCoreDecoder, Utils } from '@michaelhart/meshcore-decoder';
@@ -79,6 +79,8 @@ interface RawPacketFeedViewProps {
   packetGroupByContent?: boolean;
   /** Persist a settings change (used for the sort direction and group toggle). */
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
+  /** The Packets page's tab strip; with it the header is the Packets page's. */
+  tabs?: ReactNode;
 }
 
 export function RawPacketFeedView({
@@ -88,6 +90,7 @@ export function RawPacketFeedView({
   packetFeedSort = 'oldest',
   packetGroupByContent = false,
   onSaveAppSettings,
+  tabs,
 }: RawPacketFeedViewProps) {
   const t = useT();
   const livePackets = useRawPackets();
@@ -229,7 +232,8 @@ export function RawPacketFeedView({
     <PageShell>
       <PageHeader
         icon={Logs}
-        title={t('nav_packet_feed')}
+        title={t(tabs ? 'nav_packets' : 'nav_packet_feed')}
+        tabs={tabs}
         actions={
           <>
             <Button

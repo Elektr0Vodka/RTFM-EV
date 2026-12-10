@@ -94,7 +94,7 @@ function reconcile<T extends string>(stored: unknown, all: T[]): T[] {
 // shows up where it belongs instead of at the bottom of a customised list.
 function reconcileInPlace<T extends string>(stored: unknown, all: T[]): T[] {
   if (!Array.isArray(stored)) return [...all];
-  const out = [...new Set(renameTools(stored))].filter((k): k is T => all.includes(k as T));
+  const out = [...new Set(renameTools(stored, true))].filter((k): k is T => all.includes(k as T));
   all.forEach((key, i) => {
     if (out.includes(key)) return;
     const before = all
@@ -142,8 +142,19 @@ const RENAMED_TOOLS: Record<string, string> = {
   'wardrive-reports': 'wardrive',
 };
 
-function renameTools(keys: unknown[]): unknown[] {
-  return keys.map((k) => (typeof k === 'string' ? (RENAMED_TOOLS[k] ?? k) : k));
+// Pages that became a tab of another page. In a stored order the first of the
+// old keys takes the merged page's place; a hidden old key is dropped, so
+// hiding one old page never hides the page that now holds several.
+const MERGED_TOOLS: Record<string, string> = {
+  'mesh-trends': 'mesh-health',
+  'packet-history': 'raw',
+  analyze: 'raw',
+};
+
+function renameTools(keys: unknown[], merged = false): unknown[] {
+  return keys.map((k) =>
+    typeof k === 'string' ? (RENAMED_TOOLS[k] ?? (merged ? MERGED_TOOLS[k] : undefined) ?? k) : k
+  );
 }
 
 export function resolveToolOrder(serverValue: unknown): SidebarToolKey[] {

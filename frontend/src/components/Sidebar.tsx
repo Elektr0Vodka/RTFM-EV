@@ -658,7 +658,7 @@ export function Sidebar({
       | 'channel-registry'
       | 'node'
       | 'mesh-health'
-      | 'mesh-trends'
+      | 'watches'
       | 'mesh-discovery'
       | 'snmp'
       | 'lan-scan'
@@ -671,8 +671,6 @@ export function Sidebar({
       | 'wardrive'
       | 'performance'
       | 'soundscape'
-      | 'analyze'
-      | 'packet-history'
       | 'manual'
       | 'knowledge-base',
     id: string

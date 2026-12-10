@@ -32,7 +32,8 @@ afterEach(() => {
 describe('page registry: hashes', () => {
   // Every hash the app understood before the registry, and what it opened.
   const LEGACY_HASHES: [string, Record<string, unknown>][] = [
-    ['#raw', { type: 'raw', name: 'raw' }],
+    // Packet Feed, Packet History and Analyze Packet are tabs of Packets now.
+    ['#raw', { type: 'raw', name: 'feed' }],
     ['#map', { type: 'map', name: 'map' }],
     ['#map/focus/abcd12', { type: 'map', name: 'map', mapFocusKey: 'abcd12' }],
     ['#map/focus/', { type: 'map', name: 'map' }],
@@ -44,7 +45,8 @@ describe('page registry: hashes', () => {
     ['#channel-registry', { type: 'channel-registry', name: 'channel-registry' }],
     ['#node', { type: 'node', name: 'node' }],
     ['#mesh-health', { type: 'mesh-health', name: 'mesh-health' }],
-    ['#mesh-trends', { type: 'mesh-trends', name: 'mesh-trends' }],
+    // Mesh Trends is the Trends tab of Mesh Health now.
+    ['#mesh-trends', { type: 'mesh-health', name: 'trends' }],
     ['#mesh-discovery', { type: 'mesh-discovery', name: 'mesh-discovery' }],
     ['#snmp', { type: 'snmp', name: 'snmp' }],
     ['#snmp/aabbcc', { type: 'snmp', name: 'aabbcc' }],
@@ -70,8 +72,8 @@ describe('page registry: hashes', () => {
     ['#fleet/templates', { type: 'fleet', name: 'templates' }],
     ['#fleet/onboard', { type: 'fleet', name: 'onboard' }],
     ['#fleet/bogus', { type: 'fleet', name: 'fleet' }],
-    ['#analyze', { type: 'analyze', name: 'analyze' }],
-    ['#packet-history', { type: 'packet-history', name: 'packet-history' }],
+    ['#analyze', { type: 'raw', name: 'analyze' }],
+    ['#packet-history', { type: 'raw', name: 'history' }],
     ['#manual', { type: 'manual', name: 'manual' }],
     ['#knowledge-base', { type: 'knowledge-base', name: 'knowledge-base' }],
     ['#link/aa/bb', { type: 'link', name: 'aa~bb' }],
@@ -79,6 +81,49 @@ describe('page registry: hashes', () => {
 
   it.each(LEGACY_HASHES)('%s opens the same page as before', (hash, expected) => {
     expect(parse(hash)).toEqual(expected);
+  });
+
+  // Tabbed pages: the open tab is the conversation id and part of the hash.
+  const TAB_HASHES: [string, Record<string, unknown>][] = [
+    ['#packets', { type: 'raw', name: 'feed' }],
+    ['#packets/feed', { type: 'raw', name: 'feed' }],
+    ['#packets/history', { type: 'raw', name: 'history' }],
+    ['#packets/analyze', { type: 'raw', name: 'analyze' }],
+    ['#mesh-health/requests', { type: 'mesh-health', name: 'requests' }],
+    ['#mesh-health/trends', { type: 'mesh-health', name: 'trends' }],
+    ['#mesh-health/route-watch', { type: 'mesh-health', name: 'route-watch' }],
+    ['#mesh-health/bogus', { type: 'mesh-health', name: 'mesh-health' }],
+    ['#watches', { type: 'watches', name: 'watches' }],
+  ];
+
+  it.each(TAB_HASHES)('%s opens its page and tab', (hash, expected) => {
+    expect(parse(hash)).toEqual(expected);
+  });
+
+  it('writes the open tab into the hash and reads it back', () => {
+    const cases: [Conversation, string][] = [
+      [{ type: 'raw', id: 'feed', name: 'x' }, '#packets'],
+      [{ type: 'raw', id: 'history', name: 'x' }, '#packets/history'],
+      [{ type: 'raw', id: 'analyze', name: 'x' }, '#packets/analyze'],
+      // An id from before the merge (a stored "last conversation") is the feed.
+      [{ type: 'raw', id: 'raw', name: 'x' }, '#packets'],
+      [{ type: 'mesh-health', id: 'mesh-health', name: 'x' }, '#mesh-health'],
+      [{ type: 'mesh-health', id: 'loops', name: 'x' }, '#mesh-health/loops'],
+      [{ type: 'mesh-health', id: 'trends', name: 'x' }, '#mesh-health/trends'],
+    ];
+    for (const [conv, hash] of cases) {
+      expect(getConversationHash(conv)).toBe(hash);
+      const back = parse(hash)!;
+      expect(back.type).toBe(conv.type);
+      expect(back.name).toBe(conv.id === 'raw' ? 'feed' : conv.id);
+    }
+  });
+
+  it('keeps the menu entry current on every tab', () => {
+    expect(isPageActive(PAGES.raw, { type: 'raw', id: 'history', name: 'x' })).toBe(true);
+    expect(
+      isPageActive(PAGES['mesh-health'], { type: 'mesh-health', id: 'trends', name: 'x' })
+    ).toBe(true);
   });
 
   it('keeps hashes that name no page unknown', () => {
@@ -175,18 +220,18 @@ describe('page registry: entries', () => {
 
 describe('page registry: group helpers', () => {
   it('groups a custom order without changing the order inside a group', () => {
-    const groups = groupToolKeys(['raw', 'map', 'trace', 'search', 'analyze']);
+    const groups = groupToolKeys(['raw', 'map', 'trace', 'search', 'mesh-discovery']);
     expect(groups).toEqual([
       { group: 'chat-tools', keys: ['search'] },
       { group: 'map', keys: ['map'] },
-      { group: 'packets', keys: ['raw', 'trace', 'analyze'] },
+      { group: 'packets', keys: ['raw', 'trace', 'mesh-discovery'] },
     ]);
   });
 
   it('puts a reordered group back into the slots it had', () => {
-    const order = ['raw', 'map', 'trace', 'search', 'analyze'] as const;
-    expect(replaceGroupOrder(order, 'packets', ['analyze', 'raw', 'trace'])).toEqual([
-      'analyze',
+    const order = ['raw', 'map', 'trace', 'search', 'mesh-discovery'] as const;
+    expect(replaceGroupOrder(order, 'packets', ['mesh-discovery', 'raw', 'trace'])).toEqual([
+      'mesh-discovery',
       'map',
       'raw',
       'search',
