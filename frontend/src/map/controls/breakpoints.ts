@@ -54,6 +54,11 @@ export function useIsCompactMap(): boolean {
   return useMediaQuery(COMPACT_MAP_QUERY);
 }
 
+/** Phone widths: the sidebar is a drawer and the chat header uses an overflow menu. */
+export function useIsSidebarDrawer(): boolean {
+  return useMediaQuery(SIDEBAR_DRAWER_QUERY);
+}
+
 /** The fixed sidebar defaults to the icon rail at this width (tablets). */
 export function useIsSidebarAutoRail(): boolean {
   return useMediaQuery(SIDEBAR_AUTO_RAIL_QUERY);

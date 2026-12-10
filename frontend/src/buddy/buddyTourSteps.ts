@@ -132,7 +132,13 @@ export const MC118_TOUR_STEPS: readonly BuddyTourStep[] = [
 export const MESHCOMOD_TOUR_STEPS: readonly BuddyTourStep[] = [
   { id: 'mcm_welcome', page: null, anchors: [] },
   { id: 'mcm_panel', page: 'radio-settings', anchors: [BUDDY_ANCHORS.meshcomod] },
-  { id: 'mcm_cad', page: 'channel', anchors: [BUDDY_ANCHORS.chatCad], needs: ['channel', 'cad'] },
+  {
+    id: 'mcm_cad',
+    page: 'channel',
+    // On a phone the CAD button is in the header's overflow menu.
+    anchors: [BUDDY_ANCHORS.chatCad, BUDDY_ANCHORS.chatHeader],
+    needs: ['channel', 'cad'],
+  },
   {
     id: 'mcm_contact',
     page: 'meshcomod-contact',

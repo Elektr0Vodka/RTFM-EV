@@ -831,7 +831,9 @@ export function MapControls(props: MapControlsProps) {
         data-testid="map-fab-stack"
         className={
           'pointer-events-none absolute top-3 z-1200 flex items-start gap-2 transition-[left] duration-200 ' +
-          (isMobile && sidebarOpen ? 'left-[288px]' : 'left-3')
+          (isMobile && sidebarOpen ? 'left-[288px]' : 'left-3') +
+          // The round buttons sit above the bottom sheet, so hide them while it is open.
+          (compact && activePanel ? ' invisible' : '')
         }
       >
         <div
@@ -885,11 +887,12 @@ export function MapControls(props: MapControlsProps) {
             className="max-h-[70vh] overflow-y-auto"
             container={portalContainer}
           >
-            <SheetHeader>
+            {/* Padding goes on the children: SheetContent sets its own side padding inline. */}
+            <SheetHeader className="px-4">
               <SheetTitle>{activePanel?.label ?? t('map_controls_title')}</SheetTitle>
               <SheetDescription className="sr-only">{t('map_controls_title')}</SheetDescription>
             </SheetHeader>
-            <div className="pt-2">{activePanel?.body}</div>
+            <div className="px-4 pb-4 pt-2">{activePanel?.body}</div>
           </SheetContent>
         </Sheet>
       )}

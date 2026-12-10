@@ -292,7 +292,12 @@ export function MessageRowActions({
       {onDelete && (
         <button
           type="button"
-          className={`${buttonClass} hover:bg-destructive/10 hover:text-destructive`}
+          // On a phone the strip is always shown: keep delete apart from its neighbour.
+          className={cn(
+            buttonClass,
+            'hover:bg-destructive/10 hover:text-destructive',
+            touch && 'ml-6'
+          )}
           aria-label={t('chat_delete_message_action')}
           title={t('chat_delete_message_action')}
           onClick={onDelete}

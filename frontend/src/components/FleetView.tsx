@@ -433,7 +433,7 @@ export function FleetView({
                 {t('fleet_no_match')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-border bg-card">
+              <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
                 <table className="w-full text-xs">
                   <thead>
                     <tr className="border-b border-border text-left text-[10px] text-muted-foreground">

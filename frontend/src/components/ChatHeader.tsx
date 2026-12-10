@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Antenna,
   Bell,
   BellOff,
   ChevronsLeftRight,
+  EllipsisVertical,
   ExternalLink,
   Globe2,
   Info,
@@ -40,6 +42,7 @@ import { buildNodeLookupUrl } from '../utils/analyzerLink';
 import { isValidLocation } from '../utils/pathUtils';
 import type { TeamLocationFormat } from '../utils/teamPayloads';
 import { cn } from '../lib/utils';
+import { useIsSidebarDrawer } from '../map/controls/breakpoints';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactStatusInfo } from './ContactStatusInfo';
 import type {
@@ -211,6 +214,15 @@ export function ChatHeader({
   const [pickerMounted, setPickerMounted] = useState(false);
   if (pickerOpen && !pickerMounted) setPickerMounted(true);
   const locationMenuRef = useRef<HTMLDivElement>(null);
+  // Phone widths: only notifications and favorite stay in the row. The other
+  // actions are portaled into the "More actions" menu, so each button is the
+  // same element with the same handler in both layouts.
+  const narrow = useIsSidebarDrawer();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [moreMenu, setMoreMenu] = useState<HTMLDivElement | null>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const overflow = (node: ReactNode) =>
+    !narrow ? node : moreMenu ? createPortal(node, moreMenu) : null;
 
   useEffect(() => {
     setShowKey(false);
@@ -220,7 +232,25 @@ export function ChatHeader({
     setNotifDropdownOpen(false);
     setLocationMenuOpen(false);
     setPickerOpen(false);
+    setMoreOpen(false);
   }, [conversation.id]);
+
+  // Close the overflow menu on outside click or Escape
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMoreOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [moreOpen]);
 
   // Close location menu on outside click
   useEffect(() => {
@@ -395,8 +425,10 @@ export function ChatHeader({
         // dropdowns below, so they span the viewport instead of overflowing off
         // a button anchor. No z-index here, so it creates no stacking context.
         'conversation-header relative grid items-start gap-x-2 gap-y-0.5 border-b border-border px-4 py-2.5',
+        'pointer-coarse:px-2 pointer-coarse:py-1',
         conversation.type === 'contact' && activeContact
-          ? 'grid-cols-[minmax(0,1fr)_auto] min-[1100px]:grid-cols-[minmax(0,1fr)_auto_auto]'
+          ? // The status gets its own column only with a mouse: 40px touch buttons need the width.
+            'grid-cols-[minmax(0,1fr)_auto] pointer-fine:min-[1100px]:grid-cols-[minmax(0,1fr)_auto_auto]'
           : 'grid-cols-[minmax(0,1fr)_auto]'
       )}
     >
@@ -405,7 +437,7 @@ export function ChatHeader({
         {conversation.type === 'contact' && onOpenContactInfo && (
           <button
             type="button"
-            className="avatar-action-button shrink-0 cursor-pointer rounded-full border-none bg-transparent p-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="avatar-action-button shrink-0 cursor-pointer rounded-full border-none bg-transparent p-0 pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onOpenContactInfo(conversation.id)}
             title={t('a11y_view_contact_info_title')}
             aria-label={t('a11y_view_info_for', { name: conversation.name })}
@@ -426,7 +458,7 @@ export function ChatHeader({
                 {titleClickable ? (
                   <button
                     type="button"
-                    className="flex max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm text-left transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm text-left pointer-coarse:min-h-10 transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     aria-label={t('a11y_view_info_for', { name: conversation.name })}
                     onClick={handleOpenConversationInfo}
                   >
@@ -512,7 +544,7 @@ export function ChatHeader({
         </span>
       </span>
       {conversation.type === 'contact' && activeContact && (
-        <div className="col-span-2 row-start-2 min-w-0 text-[0.6875rem] text-muted-foreground min-[1100px]:col-span-1 min-[1100px]:col-start-2 min-[1100px]:row-start-1">
+        <div className="col-span-2 row-start-2 min-w-0 text-[0.6875rem] text-muted-foreground pointer-fine:min-[1100px]:col-span-1 pointer-fine:min-[1100px]:col-start-2 pointer-fine:min-[1100px]:row-start-1">
           <ContactStatusInfo
             contact={activeContact}
             ourLat={config?.lat ?? null}
@@ -520,128 +552,148 @@ export function ChatHeader({
           />
         </div>
       )}
-      <div className="flex items-center justify-end gap-0.5">
-        {(conversation.type === 'channel' || conversation.type === 'contact') &&
-          !isMeshcomodChat && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => setTempRadioOpen(true)}
-              title={
-                !tempRadioSupported
-                  ? t('temp_radio_button_openhop')
-                  : radioConnected
-                    ? t('temp_radio_button_title')
-                    : t('temp_radio_button_unavailable')
-              }
-              aria-label={t('temp_radio_button_title')}
-              aria-pressed={tempRadio.active}
-              disabled={!radioConnected || !tempRadioSupported}
-            >
-              <Antenna
-                className={cn(
-                  'h-4 w-4',
-                  tempRadio.active ? 'text-primary' : 'text-muted-foreground'
-                )}
-                aria-hidden="true"
-              />
-            </button>
-          )}
-        {conversation.type === 'contact' &&
-          contactRadioProfile &&
-          tempRadioSupported &&
-          !isMeshcomodChat && (
-            // Left out on phones, where the header has no room: the contact info
-            // pane has the same switch and toggle.
-            <span className="hidden sm:inline-flex items-center gap-0.5">
-              <button
-                className="p-1 rounded hover:bg-accent text-[0.6875rem] font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-primary"
-                onClick={switchToContactRadio}
-                title={t('chat_contact_radio_switch', { name: conversation.name })}
-                aria-label={t('chat_contact_radio_switch', { name: conversation.name })}
-                disabled={!radioConnected || contactRadioBusy}
-              >
-                SF{contactRadioProfile.radio.sf}
-              </button>
+      {/* Clicks inside the portaled menu bubble up to here (React tree, not DOM). */}
+      <div
+        className="chat-header-actions flex items-center justify-end gap-0.5"
+        onClick={(e) => {
+          const button = (e.target as HTMLElement).closest('button');
+          // A button with its own submenu (share location) keeps the menu open.
+          if (button && moreMenu?.contains(button) && !button.hasAttribute('aria-expanded')) {
+            setMoreOpen(false);
+          }
+        }}
+      >
+        {overflow(
+          (conversation.type === 'channel' || conversation.type === 'contact') &&
+            !isMeshcomodChat && (
               <button
                 className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={toggleContactAutoSwitch}
+                onClick={() => setTempRadioOpen(true)}
                 title={
-                  contactRadioProfile.auto_switch
-                    ? t('chat_contact_radio_auto_on', { name: conversation.name })
-                    : t('chat_contact_radio_auto_off', { name: conversation.name })
+                  !tempRadioSupported
+                    ? t('temp_radio_button_openhop')
+                    : radioConnected
+                      ? t('temp_radio_button_title')
+                      : t('temp_radio_button_unavailable')
                 }
-                aria-label={t('chat_contact_radio_auto_toggle')}
-                aria-pressed={contactRadioProfile.auto_switch}
-                disabled={contactRadioBusy}
+                aria-label={t('temp_radio_button_title')}
+                aria-pressed={tempRadio.active}
+                disabled={!radioConnected || !tempRadioSupported}
               >
-                <Repeat
+                <Antenna
                   className={cn(
                     'h-4 w-4',
-                    contactRadioProfile.auto_switch ? 'text-primary' : 'text-muted-foreground'
+                    tempRadio.active ? 'text-primary' : 'text-muted-foreground'
                   )}
                   aria-hidden="true"
                 />
               </button>
-            </span>
-          )}
-        {conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-          <button
-            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => setPathDiscoveryOpen(true)}
-            title={
-              activeContactIsPrefixOnly
-                ? t('a11y_path_discovery_unavailable')
-                : t('chat_path_discovery_description')
-            }
-            aria-label={t('a11y_path_discovery')}
-            disabled={activeContactIsPrefixOnly}
-          >
-            <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </button>
+            )
         )}
-        {conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-          <button
-            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={onTrace}
-            title={
-              activeContactIsPrefixOnly
-                ? t('a11y_direct_trace_unavailable')
-                : t('chat_direct_trace_description')
-            }
-            aria-label={t('a11y_direct_trace')}
-            disabled={activeContactIsPrefixOnly}
-          >
-            <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-          </button>
+        {overflow(
+          conversation.type === 'contact' &&
+            contactRadioProfile &&
+            tempRadioSupported &&
+            !isMeshcomodChat && (
+              // Left out on phones, where the header has no room: the contact info
+              // pane has the same switch and toggle.
+              <span className="hidden sm:inline-flex items-center gap-0.5">
+                <button
+                  className="p-1 rounded hover:bg-accent text-[0.6875rem] font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-primary"
+                  onClick={switchToContactRadio}
+                  title={t('chat_contact_radio_switch', { name: conversation.name })}
+                  aria-label={t('chat_contact_radio_switch', { name: conversation.name })}
+                  disabled={!radioConnected || contactRadioBusy}
+                >
+                  SF{contactRadioProfile.radio.sf}
+                </button>
+                <button
+                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={toggleContactAutoSwitch}
+                  title={
+                    contactRadioProfile.auto_switch
+                      ? t('chat_contact_radio_auto_on', { name: conversation.name })
+                      : t('chat_contact_radio_auto_off', { name: conversation.name })
+                  }
+                  aria-label={t('chat_contact_radio_auto_toggle')}
+                  aria-pressed={contactRadioProfile.auto_switch}
+                  disabled={contactRadioBusy}
+                >
+                  <Repeat
+                    className={cn(
+                      'h-4 w-4',
+                      contactRadioProfile.auto_switch ? 'text-primary' : 'text-muted-foreground'
+                    )}
+                    aria-hidden="true"
+                  />
+                </button>
+              </span>
+            )
         )}
-        {conversation.type === 'contact' &&
-          activeContact &&
-          !isMeshcomodChat &&
-          analyzerSites.length > 0 && (
+        {overflow(
+          conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
             <button
               className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-              onClick={() => {
-                if (analyzerSites.length > 1) {
-                  // Every site is listed in the contact info pane; choose there.
-                  onOpenContactInfo?.(activeContact.public_key);
-                  return;
-                }
-                const url = buildNodeLookupUrl(analyzerSites[0], activeContact.public_key);
-                if (url) window.open(url, '_blank', 'noopener,noreferrer');
-              }}
+              onClick={() => setPathDiscoveryOpen(true)}
               title={
                 activeContactIsPrefixOnly
-                  ? t('a11y_analyzer_lookup_unavailable')
-                  : analyzerSites.length === 1
-                    ? t('contact_analyzer_lookup_title', { name: analyzerSites[0].name })
-                    : t('chat_analyzer_lookup_choose_title')
+                  ? t('a11y_path_discovery_unavailable')
+                  : t('chat_path_discovery_description')
               }
-              aria-label={t('a11y_analyzer_lookup')}
+              aria-label={t('a11y_path_discovery')}
               disabled={activeContactIsPrefixOnly}
             >
-              <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             </button>
-          )}
+          )
+        )}
+        {overflow(
+          conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
+            <button
+              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={onTrace}
+              title={
+                activeContactIsPrefixOnly
+                  ? t('a11y_direct_trace_unavailable')
+                  : t('chat_direct_trace_description')
+              }
+              aria-label={t('a11y_direct_trace')}
+              disabled={activeContactIsPrefixOnly}
+            >
+              <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
+            </button>
+          )
+        )}
+        {overflow(
+          conversation.type === 'contact' &&
+            activeContact &&
+            !isMeshcomodChat &&
+            analyzerSites.length > 0 && (
+              <button
+                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => {
+                  if (analyzerSites.length > 1) {
+                    // Every site is listed in the contact info pane; choose there.
+                    onOpenContactInfo?.(activeContact.public_key);
+                    return;
+                  }
+                  const url = buildNodeLookupUrl(analyzerSites[0], activeContact.public_key);
+                  if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                }}
+                title={
+                  activeContactIsPrefixOnly
+                    ? t('a11y_analyzer_lookup_unavailable')
+                    : analyzerSites.length === 1
+                      ? t('contact_analyzer_lookup_title', { name: analyzerSites[0].name })
+                      : t('chat_analyzer_lookup_choose_title')
+                }
+                aria-label={t('a11y_analyzer_lookup')}
+                disabled={activeContactIsPrefixOnly}
+              >
+                <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+              </button>
+            )
+        )}
         {(notificationsSupported ||
           pushSupported ||
           onToggleSoundMute ||
@@ -778,181 +830,200 @@ export function ChatHeader({
               )}
             </div>
           )}
-        {setFloodScopeOverride && !isMeshcomodChat && (
-          <button
-            className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={handleEditFloodScopeOverride}
-            title={t('a11y_set_regional_override')}
-            aria-label={t('a11y_set_regional_override')}
-          >
-            <Globe2
-              className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-[hsl(var(--region-override))]' : 'text-muted-foreground'}`}
-              aria-hidden="true"
-            />
-            {activeFloodScopeBadge && (
-              <span className="hidden text-[0.6875rem] font-medium text-[hsl(var(--region-override))] sm:inline">
-                {activeFloodScopeBadge}
-              </span>
-            )}
-          </button>
+        {overflow(
+          setFloodScopeOverride && !isMeshcomodChat && (
+            <button
+              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={handleEditFloodScopeOverride}
+              title={t('a11y_set_regional_override')}
+              aria-label={t('a11y_set_regional_override')}
+            >
+              <Globe2
+                className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-[hsl(var(--region-override))]' : 'text-muted-foreground'}`}
+                aria-hidden="true"
+              />
+              {activeFloodScopeBadge && (
+                <span className="hidden text-[0.6875rem] font-medium text-[hsl(var(--region-override))] sm:inline">
+                  {activeFloodScopeBadge}
+                </span>
+              )}
+            </button>
+          )
         )}
-        {showPathHashModeOverride && (
-          <button
-            className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={handleEditPathHashModeOverride}
-            title={t('a11y_set_path_hop_width_override')}
-            aria-label={t('a11y_set_path_hop_width_override')}
-          >
-            <ChevronsLeftRight
-              className={`h-4 w-4 ${activePathHashModeOverride != null ? 'text-status-connected' : 'text-muted-foreground'}`}
-              aria-hidden="true"
-            />
-          </button>
+        {overflow(
+          showPathHashModeOverride && (
+            <button
+              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={handleEditPathHashModeOverride}
+              title={t('a11y_set_path_hop_width_override')}
+              aria-label={t('a11y_set_path_hop_width_override')}
+            >
+              <ChevronsLeftRight
+                className={`h-4 w-4 ${activePathHashModeOverride != null ? 'text-status-connected' : 'text-muted-foreground'}`}
+                aria-hidden="true"
+              />
+            </button>
+          )
         )}
-        {(conversation.type === 'channel' || conversation.type === 'contact') &&
-          cadCapable &&
-          cadSupported &&
-          onToggleCad && (
+        {overflow(
+          (conversation.type === 'channel' || conversation.type === 'contact') &&
+            cadCapable &&
+            cadSupported &&
+            onToggleCad && (
+              <button
+                type="button"
+                data-buddy-anchor={BUDDY_ANCHORS.chatCad}
+                onClick={() => onToggleCad()}
+                aria-pressed={
+                  cadEnabled === null || cadEnabled === undefined ? undefined : cadEnabled
+                }
+                aria-label="Toggle channel activity detection"
+                title={
+                  cadEnabled === null || cadEnabled === undefined
+                    ? 'CAD state unknown - click to enable channel activity detection'
+                    : cadEnabled
+                      ? 'CAD on - scans for channel activity before transmit; click to disable'
+                      : 'CAD off - click to enable channel activity detection'
+                }
+                className={cn(
+                  'flex shrink-0 items-center rounded px-1.5 py-1 text-[0.6875rem] font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  cadEnabled === true
+                    ? 'text-status-connected'
+                    : cadEnabled === false
+                      ? 'text-muted-foreground hover:text-foreground'
+                      : 'text-muted-foreground/50 hover:text-muted-foreground'
+                )}
+              >
+                CAD
+              </button>
+            )
+        )}
+        {overflow(
+          showCliToggle && (
             <button
               type="button"
-              data-buddy-anchor={BUDDY_ANCHORS.chatCad}
-              onClick={() => onToggleCad()}
-              aria-pressed={
-                cadEnabled === null || cadEnabled === undefined ? undefined : cadEnabled
+              data-buddy-anchor={BUDDY_ANCHORS.chatCli}
+              onClick={() => onToggleCliConsole?.()}
+              aria-pressed={!!cliConsoleOpen}
+              aria-label={
+                cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
               }
-              aria-label="Toggle channel activity detection"
               title={
-                cadEnabled === null || cadEnabled === undefined
-                  ? 'CAD state unknown - click to enable channel activity detection'
-                  : cadEnabled
-                    ? 'CAD on - scans for channel activity before transmit; click to disable'
-                    : 'CAD off - click to enable channel activity detection'
+                cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
               }
-              className={cn(
-                'flex shrink-0 items-center rounded px-1.5 py-1 text-[0.6875rem] font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                cadEnabled === true
-                  ? 'text-status-connected'
-                  : cadEnabled === false
-                    ? 'text-muted-foreground hover:text-foreground'
-                    : 'text-muted-foreground/50 hover:text-muted-foreground'
-              )}
+              className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             >
-              CAD
+              <TerminalSquare
+                className={cn(
+                  'h-4 w-4',
+                  cliConsoleOpen ? 'text-status-connected' : 'text-muted-foreground'
+                )}
+                aria-hidden="true"
+              />
             </button>
-          )}
-        {showCliToggle && (
-          <button
-            type="button"
-            data-buddy-anchor={BUDDY_ANCHORS.chatCli}
-            onClick={() => onToggleCliConsole?.()}
-            aria-pressed={!!cliConsoleOpen}
-            aria-label={
-              cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
-            }
-            title={
-              cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
-            }
-            className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <TerminalSquare
-              className={cn(
-                'h-4 w-4',
-                cliConsoleOpen ? 'text-status-connected' : 'text-muted-foreground'
-              )}
-              aria-hidden="true"
-            />
-          </button>
+          )
         )}
-        {(conversation.type === 'channel' || conversation.type === 'contact') &&
-          onInsertLocation &&
-          !isMeshcomodChat && (
-            <div className="sm:relative" ref={locationMenuRef}>
-              <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                onClick={() => setLocationMenuOpen((v) => !v)}
-                title="Share location"
-                aria-label="Share location"
-                aria-expanded={locationMenuOpen}
-              >
-                <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
-              {locationMenuOpen && (
-                <div className="absolute left-2 right-2 top-full z-50 mt-1 sm:left-auto sm:right-0 sm:w-56 rounded-md border border-border bg-popover p-1 shadow-lg">
-                  {radioLocationAvailable && (
-                    <button
-                      type="button"
-                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => insertRadioLocation()}
-                    >
-                      {t('chat_insert_my_radio_location')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                    onClick={() => insertGpsLocation()}
-                    disabled={gettingLocation}
+        {overflow(
+          (conversation.type === 'channel' || conversation.type === 'contact') &&
+            onInsertLocation &&
+            !isMeshcomodChat && (
+              <div className="sm:relative" ref={locationMenuRef}>
+                <button
+                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => setLocationMenuOpen((v) => !v)}
+                  title="Share location"
+                  aria-label="Share location"
+                  aria-expanded={locationMenuOpen}
+                >
+                  <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                </button>
+                {locationMenuOpen && (
+                  <div
+                    className={cn(
+                      'rounded-md border border-border bg-popover p-1',
+                      narrow
+                        ? 'mx-1 mb-1'
+                        : 'absolute left-2 right-2 top-full z-50 mt-1 sm:left-auto sm:right-0 sm:w-56 shadow-lg'
+                    )}
                   >
-                    {gettingLocation ? 'Locating…' : 'My current GPS'}
-                  </button>
-                  {contactLocationAvailable && (
-                    <button
-                      type="button"
-                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={insertContactLocation}
-                    >
-                      {t('chat_insert_this_nodes_location')}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    onClick={() => {
-                      setLocationMenuOpen(false);
-                      setPickerOpen(true);
-                    }}
-                  >
-                    {t('chat_pick_on_map')}
-                  </button>
-                  {teamFormatsAllowed && (
-                    <>
-                      <div className="my-1 border-t border-border" role="separator" />
-                      <div className="px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t('chat_team_beacon_heading')}
-                      </div>
-                      {radioLocationAvailable && (
-                        <button
-                          type="button"
-                          className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                          onClick={() => insertRadioLocation({ teamBeacon: true })}
-                        >
-                          {t('chat_team_beacon_radio')}
-                        </button>
-                      )}
+                    {radioLocationAvailable && (
                       <button
                         type="button"
-                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-                        onClick={() => insertGpsLocation({ teamBeacon: true })}
-                        disabled={gettingLocation}
+                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => insertRadioLocation()}
                       >
-                        {t('chat_team_beacon_gps')}
+                        {t('chat_insert_my_radio_location')}
                       </button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-        {conversation.type === 'channel' && onEditInRegistry && (
-          <button
-            type="button"
-            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => onEditInRegistry(conversation.id)}
-            title={t('channel_edit_in_registry')}
-            aria-label={t('channel_edit_in_registry')}
-          >
-            <Library className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          </button>
+                    )}
+                    <button
+                      type="button"
+                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      onClick={() => insertGpsLocation()}
+                      disabled={gettingLocation}
+                    >
+                      {gettingLocation ? 'Locating…' : 'My current GPS'}
+                    </button>
+                    {contactLocationAvailable && (
+                      <button
+                        type="button"
+                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={insertContactLocation}
+                      >
+                        {t('chat_insert_this_nodes_location')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => {
+                        setLocationMenuOpen(false);
+                        setPickerOpen(true);
+                      }}
+                    >
+                      {t('chat_pick_on_map')}
+                    </button>
+                    {teamFormatsAllowed && (
+                      <>
+                        <div className="my-1 border-t border-border" role="separator" />
+                        <div className="px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                          {t('chat_team_beacon_heading')}
+                        </div>
+                        {radioLocationAvailable && (
+                          <button
+                            type="button"
+                            className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            onClick={() => insertRadioLocation({ teamBeacon: true })}
+                          >
+                            {t('chat_team_beacon_radio')}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                          onClick={() => insertGpsLocation({ teamBeacon: true })}
+                          disabled={gettingLocation}
+                        >
+                          {t('chat_team_beacon_gps')}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            )
+        )}
+        {overflow(
+          conversation.type === 'channel' && onEditInRegistry && (
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => onEditInRegistry(conversation.id)}
+              title={t('channel_edit_in_registry')}
+              aria-label={t('channel_edit_in_registry')}
+            >
+              <Library className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </button>
+          )
         )}
         {(conversation.type === 'channel' || conversation.type === 'contact') && (
           <button
@@ -970,21 +1041,49 @@ export function ChatHeader({
             )}
           </button>
         )}
-        {!(conversation.type === 'channel' && isPublicChannelKey(conversation.id)) && (
-          <button
-            className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            onClick={() => {
-              if (conversation.type === 'channel') {
-                onDeleteChannel(conversation.id);
-              } else {
-                onDeleteContact(conversation.id);
-              }
-            }}
-            title={t('common_delete')}
-            aria-label={t('common_delete')}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </button>
+        {overflow(
+          !(conversation.type === 'channel' && isPublicChannelKey(conversation.id)) && (
+            <button
+              data-menu-danger
+              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                if (conversation.type === 'channel') {
+                  onDeleteChannel(conversation.id);
+                } else {
+                  onDeleteContact(conversation.id);
+                }
+              }}
+              title={t('common_delete')}
+              aria-label={t('common_delete')}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )
+        )}
+        {narrow && (
+          <div ref={moreRef}>
+            <button
+              type="button"
+              className="p-1 rounded hover:bg-accent leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              onClick={() => {
+                setNotifDropdownOpen(false);
+                setLocationMenuOpen(false);
+                setMoreOpen((v) => !v);
+              }}
+              title={t('dashboards_more_actions')}
+              aria-label={t('dashboards_more_actions')}
+              aria-expanded={moreOpen}
+            >
+              <EllipsisVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+            </button>
+            {moreOpen && (
+              <div
+                ref={setMoreMenu}
+                data-testid="chat-header-menu"
+                className="chat-header-menu absolute right-2 top-full z-50 mt-1 max-h-[70vh] w-72 max-w-[calc(100%-1rem)] overflow-y-auto rounded-md border border-border bg-popover p-1 shadow-lg"
+              />
+            )}
+          </div>
         )}
       </div>
       {tempRadioOpen && (

@@ -813,7 +813,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             checked={draft.filter_malformed}
             onChange={(v) => set({ filter_malformed: v })}
           />
-          <div className="overflow-x-auto">
+          <div className="table-scroll-cue overflow-x-auto">
             <table className="text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">

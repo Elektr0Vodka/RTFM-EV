@@ -32,7 +32,7 @@ export function QuickSwitchButton({
     <button
       type="button"
       onClick={onClick}
-      className="relative md:hidden shrink-0 h-7 w-7 -ml-1 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="relative md:hidden shrink-0 h-7 w-7 pointer-coarse:size-10 -ml-1 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       aria-label={t('nav_switch_chat')}
       aria-haspopup="dialog"
       title={t('nav_switch_chat')}

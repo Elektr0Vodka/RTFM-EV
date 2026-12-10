@@ -351,7 +351,7 @@ export function MeshRelayReceptionPanel({
         <div className="text-sm text-muted-foreground">{t('relay_reception_empty')}</div>
       )}
       {data.packet_total > 0 && (
-        <div className="overflow-x-auto">
+        <div className="table-scroll-cue overflow-x-auto">
           <table className="w-full text-xs" data-testid="relay-reception-pivot">
             <thead>
               <tr className="text-left text-muted-foreground">
@@ -484,7 +484,7 @@ export function MeshRelayReceptionPanel({
       {data.relays.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2">{t('relay_reception_summary_heading')}</h3>
-          <div className="overflow-x-auto">
+          <div className="table-scroll-cue overflow-x-auto">
             <table className="w-full text-xs" data-testid="relay-reception-summary">
               <thead>
                 <tr className="text-left text-muted-foreground">
