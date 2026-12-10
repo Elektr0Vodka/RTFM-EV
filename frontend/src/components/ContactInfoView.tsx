@@ -27,6 +27,7 @@ import type {
 } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
 import { copyText } from '../utils/clipboard';
+import { Button } from './ui/button';
 
 export interface ContactInfoViewProps {
   publicKey: string;
@@ -236,26 +237,28 @@ export function ContactInfoView({
         {(isRepeater || isRoom) && (
           <div className="ml-auto flex items-center gap-0.5">
             {onPathDiscovery && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors"
                 onClick={() => setPathDiscoveryOpen(true)}
                 title={t('chat_path_discovery_description')}
                 aria-label={t('a11y_path_discovery')}
               >
                 <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
+              </Button>
             )}
             {onTrace && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors"
                 onClick={onTrace}
                 title={t('a11y_direct_trace')}
                 aria-label={t('a11y_direct_trace')}
               >
                 <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-              </button>
+              </Button>
             )}
             {notificationsSupported && onToggleNotifications && (
               <button
@@ -283,15 +286,17 @@ export function ContactInfoView({
               </button>
             )}
             {onDeleteContact && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                 onClick={() => onDeleteContact(contact.public_key)}
                 title={t('common_delete')}
                 aria-label={t('common_delete')}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         )}

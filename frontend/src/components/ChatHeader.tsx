@@ -56,6 +56,7 @@ import type {
 } from '../types';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_ROOM } from '../types';
 import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 // The picker brings the map engine (maplibre); loaded on its first open, not with the app.
 const LocationPickerModal = lazy(() =>
@@ -648,8 +649,10 @@ export function ChatHeader({
         )}
         {overflow(
           conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="disabled:cursor-not-allowed"
               onClick={() => setPathDiscoveryOpen(true)}
               title={
                 activeContactIsPrefixOnly
@@ -660,13 +663,15 @@ export function ChatHeader({
               disabled={activeContactIsPrefixOnly}
             >
               <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {overflow(
           conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="disabled:cursor-not-allowed"
               onClick={onTrace}
               title={
                 activeContactIsPrefixOnly
@@ -677,7 +682,7 @@ export function ChatHeader({
               disabled={activeContactIsPrefixOnly}
             >
               <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-            </button>
+            </Button>
           )
         )}
         {overflow(
@@ -685,8 +690,10 @@ export function ChatHeader({
             activeContact &&
             !isMeshcomodChat &&
             analyzerSites.length > 0 && (
-              <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="disabled:cursor-not-allowed"
                 onClick={() => {
                   if (analyzerSites.length > 1) {
                     // Every site is listed in the contact info pane; choose there.
@@ -707,7 +714,7 @@ export function ChatHeader({
                 disabled={activeContactIsPrefixOnly}
               >
                 <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
+              </Button>
             )
         )}
         {(notificationsSupported ||
@@ -940,15 +947,16 @@ export function ChatHeader({
             onInsertLocation &&
             !isMeshcomodChat && (
               <div className="sm:relative" ref={locationMenuRef}>
-                <button
-                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setLocationMenuOpen((v) => !v)}
                   title={t('chat_share_location')}
                   aria-label={t('chat_share_location')}
                   aria-expanded={locationMenuOpen}
                 >
                   <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </button>
+                </Button>
                 {locationMenuOpen && (
                   <div
                     className={cn(
@@ -1031,15 +1039,16 @@ export function ChatHeader({
         )}
         {overflow(
           conversation.type === 'channel' && onEditInRegistry && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
               onClick={() => onEditInRegistry(conversation.id)}
               title={t('channel_edit_in_registry')}
               aria-label={t('channel_edit_in_registry')}
             >
               <Library className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {(conversation.type === 'channel' || conversation.type === 'contact') && (
@@ -1060,9 +1069,11 @@ export function ChatHeader({
         )}
         {overflow(
           !(conversation.type === 'channel' && isPublicChannelKey(conversation.id)) && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               data-menu-danger
-              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-lg leading-none transition-colors"
+              className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
               onClick={() => {
                 if (conversation.type === 'channel') {
                   onDeleteChannel(conversation.id);
@@ -1074,14 +1085,15 @@ export function ChatHeader({
               aria-label={t('common_delete')}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {narrow && (
           <div ref={moreRef}>
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              className="p-1 rounded hover:bg-accent leading-none transition-colors"
               onClick={() => {
                 setNotifDropdownOpen(false);
                 setLocationMenuOpen(false);
@@ -1092,7 +1104,7 @@ export function ChatHeader({
               aria-expanded={moreOpen}
             >
               <EllipsisVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
             {moreOpen && (
               <div
                 ref={setMoreMenu}

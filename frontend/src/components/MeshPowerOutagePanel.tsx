@@ -36,6 +36,7 @@ import { DistBars, StatTile, relTime } from './meshHealthShared';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { Select } from './ui/select';
 import { SegmentedControl } from './ui/segmented';
+import { Button } from './ui/button';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -526,15 +527,17 @@ export function MeshPowerOutagePanel({
                     </td>
                     {onNavigateToMap && (
                       <td className="px-2 py-1.5 text-right">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
                           type="button"
                           onClick={() => onNavigateToMap(n.contact.public_key)}
                           title={t('mesh_health_po_show_on_map')}
                           aria-label={t('mesh_health_po_show_on_map')}
-                          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <MapPin className="h-3.5 w-3.5" />
-                        </button>
+                        </Button>
                       </td>
                     )}
                   </tr>

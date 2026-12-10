@@ -11,6 +11,7 @@ import { RepeaterDashboardBody } from './repeater/RepeaterDashboardBody';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 import { useT } from '../i18n';
 import { copyText } from '../utils/clipboard';
+import { Button } from './ui/button';
 
 // Re-export for backwards compatibility (used by repeaterFormatters.test.ts)
 export { formatDuration, formatClockDrift } from './repeater/repeaterPaneShared';
@@ -120,23 +121,25 @@ export function RepeaterDashboard({
         )}
         <div className="flex items-center gap-0.5">
           {contact && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
+            <Button
+              variant="ghost"
+              size="icon-sm"
               onClick={() => setPathDiscoveryOpen(true)}
               title={t('chat_path_discovery_description')}
               aria-label={t('a11y_path_discovery')}
             >
               <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
           )}
-          <button
-            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={onTrace}
             title={t('a11y_direct_trace')}
             aria-label={t('a11y_direct_trace')}
           >
             <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-          </button>
+          </Button>
           {notificationsSupported && (
             <button
               className="flex items-center gap-1 rounded px-1 py-1 hover:bg-accent text-lg leading-none transition-colors"
@@ -180,14 +183,16 @@ export function RepeaterDashboard({
               <Star className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
             )}
           </button>
-          <button
-            className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-lg leading-none transition-colors"
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
             onClick={() => onDeleteContact(conversation.id)}
             title={t('common_delete')}
             aria-label={t('common_delete')}
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         {contact && (
           <ContactPathDiscoveryModal

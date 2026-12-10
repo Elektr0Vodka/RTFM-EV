@@ -512,14 +512,16 @@ export function ContactsView({
           <span className="truncate font-mono text-xs" title={c.public_key}>
             {c.public_key.slice(0, 12)}
           </span>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-sm"
             type="button"
-            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="shrink-0 text-muted-foreground hover:text-foreground"
             aria-label={t('contacts_page_copy_key', { name: row.label })}
             onClick={() => void copyKey(c.public_key)}
           >
             <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
         <div role="cell" className="truncate text-xs text-muted-foreground">
           {lastHeard ? formatTime(lastHeard) : t('contacts_page_never')}
@@ -896,14 +898,15 @@ export function ContactsView({
                 total: result.total,
               })}
             </span>
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              className="rounded p-1 hover:bg-accent"
               aria-label={t('common_close')}
               onClick={() => setResult(null)}
             >
               <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
           <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto text-xs">
             {result.failed.map((f) => (
