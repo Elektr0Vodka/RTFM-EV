@@ -9034,5 +9034,7 @@
   "shortcuts_history": "Previous or next command",
   "shortcuts_key_click": "click",
   "shortcuts_key_space": "Space",
-  "wardrive_cov_more_filters": "View, group and radio"
+  "wardrive_cov_more_filters": "View, group and radio",
+  "nav_tool_off_spam_guard": "Spam Guard is off. Switch it on under Settings > {section}.",
+  "nav_tool_off_wardrive": "Wardrive is off. Set MESHCORE_WARDRIVE=true on the server and restart it."
 }

@@ -9039,5 +9039,7 @@
   "shortcuts_history": "Vorheriger oder nächster Befehl",
   "shortcuts_key_click": "Klick",
   "shortcuts_key_space": "Leertaste",
-  "wardrive_cov_more_filters": "Ansicht, Gruppe und Funkgerät"
+  "wardrive_cov_more_filters": "Ansicht, Gruppe und Funkgerät",
+  "nav_tool_off_spam_guard": "Spam Guard ist aus. Unter Einstellungen > {section} einschalten.",
+  "nav_tool_off_wardrive": "Wardrive ist aus. Auf dem Server MESHCORE_WARDRIVE=true setzen und neu starten."
 }

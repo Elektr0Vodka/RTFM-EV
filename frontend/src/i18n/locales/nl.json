@@ -9039,5 +9039,7 @@
   "shortcuts_history": "Vorige of volgende opdracht",
   "shortcuts_key_click": "klik",
   "shortcuts_key_space": "Spatie",
-  "wardrive_cov_more_filters": "Weergave, groep en radio"
+  "wardrive_cov_more_filters": "Weergave, groep en radio",
+  "nav_tool_off_spam_guard": "Spam Guard staat uit. Zet het aan via Instellingen > {section}.",
+  "nav_tool_off_wardrive": "Wardrive staat uit. Zet MESHCORE_WARDRIVE=true op de server en herstart die."
 }
