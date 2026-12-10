@@ -293,7 +293,7 @@ describe('Sidebar section summaries', () => {
     const nav = screen.getByRole('navigation', { name: 'Conversations' });
     const toolsButton = screen.getByRole('button', { name: 'Tools' });
 
-    expect(addButton).toHaveTextContent('Add Channel/Contact');
+    expect(addButton).toHaveTextContent('Add channel/contact');
     expect(
       addButton.compareDocumentPosition(search) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
@@ -884,7 +884,7 @@ describe('Sidebar section summaries', () => {
     expect(getFavoritesOrder()).toEqual(['Zed', 'Amy']);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Sort Favorite Companions alphabetically' })
+      screen.getByRole('button', { name: 'Sort Favorite companions alphabetically' })
     );
 
     expect(getFavoritesOrder()).toEqual(['Amy', 'Zed']);
@@ -945,13 +945,13 @@ describe('Sidebar section summaries', () => {
     // Toggle only the Companions group to alpha: companions reorder to [Alpha, Bravo]
     // while the Channels group keeps its recent order [Zulu, Ace].
     fireEvent.click(
-      screen.getByRole('button', { name: 'Sort Favorite Companions alphabetically' })
+      screen.getByRole('button', { name: 'Sort Favorite companions alphabetically' })
     );
     expect(getFavoritesOrder()).toEqual(['Zulu', 'Ace', 'Alpha', 'Bravo']);
 
     // Now toggle only the Channels group to alpha: channels reorder to [Ace, Zulu]
     // while Companions stays alpha [Alpha, Bravo].
-    fireEvent.click(screen.getByRole('button', { name: 'Sort Favorite Channels alphabetically' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sort Favorite channels alphabetically' }));
     expect(getFavoritesOrder()).toEqual(['Ace', 'Zulu', 'Alpha', 'Bravo']);
 
     // The parent Favorites header no longer exposes a sort toggle.
@@ -1242,20 +1242,20 @@ describe('Sidebar customisation (plan 17)', () => {
     );
     // Favorites are always split into type groups now (no need to switch sort mode).
     expect(screen.getByRole('button', { name: 'Favorites' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Channels' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Companions' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Repeaters' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Room Servers' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Sensors' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite channels' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite companions' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite repeaters' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite room servers' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite sensors' })).toBeInTheDocument();
   });
 
-  it('reorders favourite groups via the Favorites Order list and persists it', () => {
+  it('reorders favourite groups via the Favorites order list and persists it', () => {
     const { onSaveSidebarOrder } = renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
     const panel = screen.getByRole('group', { name: 'Customize sidebar' });
     const channelsRow = within(panel)
       .getAllByRole('listitem')
-      .find((li) => li.textContent?.includes('Favorite Channels'))!;
+      .find((li) => li.textContent?.includes('Favorite channels'))!;
     fireEvent.click(within(channelsRow).getByRole('button', { name: 'Move down' }));
     expect(onSaveSidebarOrder).toHaveBeenCalledWith(
       expect.objectContaining({ sidebar_favorites_order: expect.any(Array) })
@@ -1287,8 +1287,8 @@ describe('Sidebar customisation (plan 17)', () => {
       />
     );
     // Grouping is unconditional: sub-headers appear without switching sort mode.
-    expect(screen.getByRole('button', { name: 'Favorite Channels' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Favorite Companions' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite channels' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Favorite companions' })).toBeInTheDocument();
   });
 });
 
@@ -1657,7 +1657,7 @@ describe('Sidebar contacts pills', () => {
     expect(within(group).getByRole('radio', { name: /Room/ })).toBeInTheDocument();
     // No separate section headers for the merged types.
     expect(screen.queryByRole('button', { name: 'Repeaters' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Room Servers' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Room servers' })).not.toBeInTheDocument();
   });
 
   it('All shows every type; a type pill filters to that type', () => {

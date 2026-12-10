@@ -84,13 +84,13 @@ describe('CommandPalette room-server favorites', () => {
     });
   });
 
-  it('renders a favorited room-server under "Favorite Room Servers" with a star', () => {
+  it('renders a favorited room-server under "Favorite room servers" with a star', () => {
     const favRoom = makeContact('33'.repeat(32), 'Ops Board', CONTACT_TYPE_ROOM, {
       favorite: true,
     });
     renderPalette([favRoom]);
 
-    const favGroup = group('Favorite Room Servers');
+    const favGroup = group('Favorite room servers');
     within(favGroup).getByText('Ops Board');
     expect(favGroup.querySelector('.text-favorite')).not.toBeNull();
 
@@ -105,7 +105,7 @@ describe('CommandPalette room-server favorites', () => {
     const roomsGroup = group('Rooms');
     within(roomsGroup).getByText('Town Square');
     expect(roomsGroup.querySelector('.text-favorite')).toBeNull();
-    expect(screen.queryByText('Favorite Room Servers')).toBeNull();
+    expect(screen.queryByText('Favorite room servers')).toBeNull();
   });
 
   it('separates favorited and non-favorited rooms into their own groups', () => {
@@ -118,10 +118,10 @@ describe('CommandPalette room-server favorites', () => {
     });
     renderPalette([favRoom, plainRoom, favRepeater]);
 
-    within(group('Favorite Room Servers')).getByText('Ops Board');
+    within(group('Favorite room servers')).getByText('Ops Board');
     within(group('Rooms')).getByText('Town Square');
     // Existing repeater favorite grouping is unaffected.
-    within(group('Favorite Repeaters')).getByText('Relay');
+    within(group('Favorite repeaters')).getByText('Relay');
   });
 });
 
