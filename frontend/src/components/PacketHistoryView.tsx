@@ -1,6 +1,6 @@
 import { downloadBlob } from '../utils/download';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, History, RefreshCw, Search, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Download, History, Logs, RefreshCw, Search, X } from 'lucide-react';
 
 import { RawPacketList } from './RawPacketList';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
@@ -39,6 +39,8 @@ interface PacketHistoryViewProps {
   packetGroupByContent?: boolean;
   /** Persist a settings change (used for the sort direction and group toggle). */
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
+  /** The Packets page's tab strip; with it the header is the Packets page's. */
+  tabs?: ReactNode;
 }
 
 export function PacketHistoryView({
@@ -47,6 +49,7 @@ export function PacketHistoryView({
   packetHistorySort = 'oldest',
   packetGroupByContent = false,
   onSaveAppSettings,
+  tabs,
 }: PacketHistoryViewProps) {
   const t = useT();
   const filters = usePacketFilters({
@@ -245,8 +248,9 @@ export function PacketHistoryView({
   return (
     <PageShell>
       <PageHeader
-        icon={History}
-        title={t('nav_packet_history')}
+        icon={tabs ? Logs : History}
+        title={t(tabs ? 'nav_packets' : 'nav_packet_history')}
+        tabs={tabs}
         titleAddon={
           <span
             className={

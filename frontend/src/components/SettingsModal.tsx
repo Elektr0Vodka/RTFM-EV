@@ -90,6 +90,8 @@ interface SettingsModalBaseProps {
   onOpenBotLists?: () => void;
   /** Leaves Settings for a node's contact page (Node watch list). */
   onOpenContactInfo?: (publicKey: string, name: string) => void;
+  /** Opens the Watches page (Settings > Node watch). */
+  onOpenWatches?: () => void;
 }
 
 export type SettingsModalProps = SettingsModalBaseProps &
@@ -145,6 +147,7 @@ export function SettingsModal(props: SettingsModalProps) {
     onSetNewNodeNotificationType,
     onOpenBotLists,
     onOpenContactInfo,
+    onOpenWatches,
   } = props;
   const externalSidebarNav = props.externalSidebarNav === true;
   const desktopSection = props.externalSidebarNav ? props.desktopSection : undefined;
@@ -314,6 +317,7 @@ export function SettingsModal(props: SettingsModalProps) {
             onSetNewNodeNotificationType={onSetNewNodeNotificationType}
             onOpenBotLists={onOpenBotLists}
             onOpenContactInfo={onOpenContactInfo}
+            onOpenWatches={onOpenWatches}
           />
         );
       case 'radio-app':

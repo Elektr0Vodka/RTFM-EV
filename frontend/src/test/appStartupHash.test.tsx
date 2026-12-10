@@ -342,7 +342,7 @@ describe('App startup hash resolution', () => {
     });
   });
 
-  it('restores the Mesh Trends view from the URL hash even when channels are unavailable', async () => {
+  it('opens the Trends tab of Mesh Health for the old Mesh Trends hash', async () => {
     setHash('#mesh-trends');
     mocks.api.getChannels.mockResolvedValue([]);
 
@@ -350,7 +350,7 @@ describe('App startup hash resolution', () => {
 
     await waitFor(() => {
       for (const node of screen.getAllByTestId('active-conversation')) {
-        expect(node).toHaveTextContent('mesh-trends:mesh-trends:');
+        expect(node).toHaveTextContent('mesh-health:trends:');
       }
     });
   });
@@ -395,7 +395,7 @@ describe('App startup hash resolution', () => {
     });
   });
 
-  it('restores the Analyze Packet view from the URL hash even when channels are unavailable', async () => {
+  it('opens the Analyze tab of Packets for the old Analyze Packet hash', async () => {
     setHash('#analyze');
     mocks.api.getChannels.mockResolvedValue([]);
 
@@ -403,12 +403,12 @@ describe('App startup hash resolution', () => {
 
     await waitFor(() => {
       for (const node of screen.getAllByTestId('active-conversation')) {
-        expect(node).toHaveTextContent('analyze:analyze:');
+        expect(node).toHaveTextContent('raw:analyze:');
       }
     });
   });
 
-  it('restores the Packet History view from the URL hash even when channels are unavailable', async () => {
+  it('opens the History tab of Packets for the old Packet History hash', async () => {
     setHash('#packet-history');
     mocks.api.getChannels.mockResolvedValue([]);
 
@@ -416,7 +416,7 @@ describe('App startup hash resolution', () => {
 
     await waitFor(() => {
       for (const node of screen.getAllByTestId('active-conversation')) {
-        expect(node).toHaveTextContent('packet-history:packet-history:');
+        expect(node).toHaveTextContent('raw:history:');
       }
     });
   });

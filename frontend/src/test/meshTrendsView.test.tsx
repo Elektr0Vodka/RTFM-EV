@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({ api: mocks.api }));
 
-import { MeshTrendsView } from '../components/MeshTrendsView';
+import { MeshTrendsPanel } from '../components/MeshTrendsView';
 import { resetRawPacketStore } from '../stores/rawPacketStore';
 
 const mockStats: StatisticsResponse = {
@@ -71,7 +71,7 @@ const mockStats: StatisticsResponse = {
   ],
 };
 
-describe('MeshTrendsView', () => {
+describe('Mesh Health > Trends (MeshTrendsPanel)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetRawPacketStore();
@@ -85,7 +85,7 @@ describe('MeshTrendsView', () => {
   });
 
   it('defaults to the Historical tab and renders server statistics including the MQTT block', async () => {
-    render(<MeshTrendsView contacts={[]} />);
+    render(<MeshTrendsPanel contacts={[]} />);
 
     expect(screen.getByRole('tab', { name: /Historical/ })).toHaveAttribute(
       'aria-selected',
@@ -99,7 +99,7 @@ describe('MeshTrendsView', () => {
   });
 
   it('switches to the Live tab and shows session packet stats', async () => {
-    render(<MeshTrendsView contacts={[]} />);
+    render(<MeshTrendsPanel contacts={[]} />);
 
     fireEvent.click(screen.getByRole('tab', { name: /Live/ }));
 
@@ -109,7 +109,7 @@ describe('MeshTrendsView', () => {
   });
 
   it('persists the selected tab to localStorage', async () => {
-    render(<MeshTrendsView contacts={[]} />);
+    render(<MeshTrendsPanel contacts={[]} />);
 
     fireEvent.click(screen.getByRole('tab', { name: /Live/ }));
     expect(localStorage.getItem('rtfm-mesh-trends-tab')).toBe('live');

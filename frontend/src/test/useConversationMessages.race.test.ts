@@ -949,13 +949,14 @@ describe('useConversationMessages on pages that are not a chat', () => {
   it.each<[Conversation['type'], string]>([
     ['node', 'node'],
     ['mesh-health', 'mesh-health'],
-    ['mesh-trends', 'mesh-trends'],
+    ['mesh-health', 'trends'],
+    ['watches', 'watches'],
     ['mesh-discovery', 'mesh-discovery'],
     ['snmp', 'snmp'],
     // The page of one SNMP node: its id is a public key, but it is not a chat.
     ['snmp', KEY],
-    ['analyze', 'analyze'],
-    ['packet-history', 'packet-history'],
+    ['raw', 'history'],
+    ['raw', 'analyze'],
     ['knowledge-base', 'knowledge-base'],
     ['channel-registry', 'channel-registry'],
     ['link', `${KEY}~${'cd'.repeat(32)}`],

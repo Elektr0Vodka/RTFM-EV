@@ -203,7 +203,7 @@ export function describeBuddyEvent(
       const name = event.name || `#${event.routeId}`;
       const target = {
         kind: 'conversation',
-        conversation: { type: 'mesh-health', id: 'mesh-health', name: 'Mesh Health' },
+        conversation: { type: 'mesh-health', id: 'route-watch', name: t('nav_mesh_health') },
       } satisfies BuddyTarget;
       if (event.phase === 'cleared') {
         return line('route-back', t('buddy_route_watch_back', { name }), target);

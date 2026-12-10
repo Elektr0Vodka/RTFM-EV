@@ -43,12 +43,12 @@ describe('parseHashConversation', () => {
     expect(result).toBeNull();
   });
 
-  it('parses #raw as raw type', () => {
+  it('parses #raw as the feed tab of Packets', () => {
     window.location.hash = '#raw';
 
     const result = parseHashConversation();
 
-    expect(result).toEqual({ type: 'raw', name: 'raw' });
+    expect(result).toEqual({ type: 'raw', name: 'feed' });
   });
 
   it('parses #map as map type', () => {

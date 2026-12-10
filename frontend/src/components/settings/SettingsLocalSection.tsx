@@ -290,6 +290,7 @@ export function SettingsLocalSection({
   onSetNewNodeNotificationType,
   onOpenBotLists,
   onOpenContactInfo,
+  onOpenWatches,
 }: {
   onLocalLabelChange?: (label: LocalLabel) => void;
   contacts?: Contact[];
@@ -307,6 +308,8 @@ export function SettingsLocalSection({
   onOpenBotLists?: () => void;
   /** Opens a node's contact page (Node watch list). */
   onOpenContactInfo?: (publicKey: string, name: string) => void;
+  /** Opens the Watches page, where the watched nodes are listed and managed. */
+  onOpenWatches?: () => void;
 }) {
   const t = useT();
   const { distanceUnit, setDistanceUnit } = useDistanceUnit();
@@ -960,7 +963,7 @@ export function SettingsLocalSection({
       </SettingsBlock>
 
       <SettingsBlock id="node-watch">
-        <NodeWatchSettings onOpenContactInfo={onOpenContactInfo} />
+        <NodeWatchSettings onOpenContactInfo={onOpenContactInfo} onOpenWatches={onOpenWatches} />
       </SettingsBlock>
 
       <SettingsBlock id="new-node-notifications">

@@ -1,11 +1,9 @@
 import { useState } from 'react';
 
 import type { Contact } from '../types';
-import { TrendingUp } from 'lucide-react';
 import { useT } from '../i18n';
 import { PacketFeedStatsPanel } from './PacketFeedStatsPanel';
 import { MeshTrendsHistoricalPanel } from './MeshTrendsHistoricalPanel';
-import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PageTabs } from './ui/tabs';
 
 type MeshTrendsTab = 'live' | 'historical';
@@ -28,7 +26,11 @@ function saveStoredTab(tab: MeshTrendsTab): void {
   }
 }
 
-export function MeshTrendsView({ contacts }: { contacts: Contact[] }) {
+/**
+ * Mesh Health > Trends (once the Mesh Trends page): this session's live
+ * traffic, or the stored history. Fills the page body and scrolls itself.
+ */
+export function MeshTrendsPanel({ contacts }: { contacts: Contact[] }) {
   const t = useT();
   const [tab, setTab] = useState<MeshTrendsTab>(loadStoredTab);
 
@@ -38,30 +40,25 @@ export function MeshTrendsView({ contacts }: { contacts: Contact[] }) {
   };
 
   return (
-    <PageShell>
-      <PageHeader
-        icon={TrendingUp}
-        title={t('nav_mesh_trends')}
-        tabs={
-          <PageTabs
-            value={tab}
-            onValueChange={selectTab}
-            aria-label={t('nav_mesh_trends')}
-            items={[
-              { value: 'live', label: t('mesh_trends_tab_live') },
-              { value: 'historical', label: t('mesh_trends_tab_historical') },
-            ]}
-          />
-        }
-      />
-
-      <PageBody padded={false} scroll={false}>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="shrink-0 px-4 pt-3">
+        <PageTabs
+          value={tab}
+          onValueChange={selectTab}
+          aria-label={t('mesh_health_tab_trends')}
+          items={[
+            { value: 'live', label: t('mesh_trends_tab_live') },
+            { value: 'historical', label: t('mesh_trends_tab_historical') },
+          ]}
+        />
+      </div>
+      <div className="min-h-0 flex-1">
         {tab === 'live' ? (
           <PacketFeedStatsPanel contacts={contacts} />
         ) : (
           <MeshTrendsHistoricalPanel className="h-full overflow-y-auto p-4" />
         )}
-      </PageBody>
-    </PageShell>
+      </div>
+    </div>
   );
 }

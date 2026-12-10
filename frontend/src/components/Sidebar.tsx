@@ -70,6 +70,9 @@ import { BUDDY_ANCHORS, conversationAnchor, toolAnchor } from '../buddy/buddyAnc
 import {
   resolveSectionOrder,
   resolveToolOrder,
+  resolveToolGroupOrder,
+  serializeToolOrder,
+  replaceShownGroupOrder,
   resolveFavoritesOrder,
   resolveFavoriteSortOrders,
   resolveHidden,
@@ -98,9 +101,11 @@ import {
 } from '../utils/sidebarLayout';
 import type { FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
 import { DragList } from './sidebar/DragList';
+import { GroupDragList } from './sidebar/GroupDragList';
 import {
   CHANNEL_FINDER_ENTRY,
   NAV_ENTRY_BY_KEY,
+  NAV_GROUPS,
   NAV_GROUP_TITLE_KEYS,
   groupToolKeys,
   isPageActive,
@@ -413,6 +418,9 @@ export function Sidebar({
   const [toolOrder, setToolOrder] = useState<SidebarToolKey[]>(() =>
     resolveToolOrder(sidebarToolOrder)
   );
+  const [toolGroupOrder, setToolGroupOrder] = useState<NavGroupId[]>(() =>
+    resolveToolGroupOrder(sidebarToolOrder)
+  );
   const [sectionOrder, setSectionOrder] = useState<SidebarSectionKey[]>(() =>
     resolveSectionOrder(sidebarSectionOrder, groupIds)
   );
@@ -456,6 +464,10 @@ export function Sidebar({
   useEffect(() => {
     setToolOrder((prev) => {
       const next = resolveToolOrder(sidebarToolOrder);
+      return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+    });
+    setToolGroupOrder((prev) => {
+      const next = resolveToolGroupOrder(sidebarToolOrder);
       return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
     });
   }, [sidebarToolOrder]);
@@ -518,7 +530,13 @@ export function Sidebar({
   };
   const handleReorderTools = (next: SidebarToolKey[]) => {
     setToolOrder(next);
-    void onSaveSidebarOrder?.({ sidebar_tool_order: next });
+    void onSaveSidebarOrder?.({ sidebar_tool_order: serializeToolOrder(next, toolGroupOrder) });
+  };
+  // Groups move as whole blocks; their order is stored in the same list.
+  const handleReorderToolGroups = (shownOrder: NavGroupId[]) => {
+    const next = replaceShownGroupOrder(toolGroupOrder, shownOrder);
+    setToolGroupOrder(next);
+    void onSaveSidebarOrder?.({ sidebar_tool_order: serializeToolOrder(toolOrder, next) });
   };
   const handleReorderFavoriteGroups = (next: FavoriteGroupKey[]) => {
     setFavoritesOrder(next);
@@ -585,6 +603,7 @@ export function Sidebar({
     resetSidebarLayout();
     setSectionOrder(resolveSectionOrder([], groupIds));
     setToolOrder([...ALL_TOOL_KEYS]);
+    setToolGroupOrder([...NAV_GROUPS]);
     setFavoritesOrder([...ALL_FAVORITE_GROUP_KEYS]);
     const clearedSortOrders = resolveFavoriteSortOrders({});
     setFavoriteSortOrders(clearedSortOrders);
@@ -639,7 +658,7 @@ export function Sidebar({
       | 'channel-registry'
       | 'node'
       | 'mesh-health'
-      | 'mesh-trends'
+      | 'watches'
       | 'mesh-discovery'
       | 'snmp'
       | 'lan-scan'
@@ -652,8 +671,6 @@ export function Sidebar({
       | 'wardrive'
       | 'performance'
       | 'soundscape'
-      | 'analyze'
-      | 'packet-history'
       | 'manual'
       | 'knowledge-base',
     id: string
@@ -1563,7 +1580,8 @@ export function Sidebar({
     isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
   const visibleToolOrder = availableToolOrder.filter((k) => !hiddenToolSet.has(k));
-  const visibleToolGroups = groupToolKeys(visibleToolOrder);
+  const visibleToolGroups = groupToolKeys(visibleToolOrder, toolGroupOrder);
+  const customizeToolGroups = groupToolKeys(availableToolOrder, toolGroupOrder);
   // Tools are shown under their group (page registry); each group folds on its own.
   const toolRows = !query
     ? visibleToolGroups.map(({ group, keys }) => {
@@ -2050,6 +2068,9 @@ export function Sidebar({
   const toolLabels = Object.fromEntries(
     ALL_TOOL_KEYS.map((key) => [key, t(navEntryTitleKey(key))])
   ) as Record<SidebarToolKey, string>;
+  const toolGroupTitles = Object.fromEntries(
+    NAV_GROUPS.map((group) => [group, t(NAV_GROUP_TITLE_KEYS[group])])
+  ) as Record<NavGroupId, string>;
   const favoriteGroupLabels: Record<FavoriteGroupKey, string> = {
     channels: t('nav_favorite_channels'),
     companions: t('nav_favorite_companions'),
@@ -2180,29 +2201,30 @@ export function Sidebar({
                     <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_tool_order')}
                     </div>
-                    {/* One list per group: tools reorder within their group. */}
-                    <div className="space-y-2">
-                      {groupToolKeys(availableToolOrder).map(({ group, keys }) => (
-                        <div key={group}>
-                          <div className="text-[0.6875rem] text-muted-foreground mb-1">
-                            {t(NAV_GROUP_TITLE_KEYS[group])}
-                          </div>
-                          <DragList
-                            items={keys}
-                            labels={toolLabels}
-                            onReorder={(next) =>
-                              handleReorderTools(replaceGroupOrder(toolOrder, group, next))
-                            }
-                            moveUpLabel={t('nav_move_up')}
-                            moveDownLabel={t('nav_move_down')}
-                            hiddenKeys={hiddenToolSet}
-                            onToggleHidden={(k) => handleToggleHidden('tools', k)}
-                            showLabel={t('nav_show_entry')}
-                            hideLabel={t('nav_hide_entry')}
-                          />
-                        </div>
-                      ))}
-                    </div>
+                    {/* One list per group: tools reorder within their group, and
+                        the groups themselves move as whole blocks. */}
+                    <GroupDragList
+                      groups={customizeToolGroups.map(({ group }) => group)}
+                      titles={toolGroupTitles}
+                      onReorder={handleReorderToolGroups}
+                      moveUpLabel={(group) => t('nav_move_group_up', { group })}
+                      moveDownLabel={(group) => t('nav_move_group_down', { group })}
+                      renderBody={(group) => (
+                        <DragList
+                          items={customizeToolGroups.find((g) => g.group === group)?.keys ?? []}
+                          labels={toolLabels}
+                          onReorder={(next) =>
+                            handleReorderTools(replaceGroupOrder(toolOrder, group, next))
+                          }
+                          moveUpLabel={t('nav_move_up')}
+                          moveDownLabel={t('nav_move_down')}
+                          hiddenKeys={hiddenToolSet}
+                          onToggleHidden={(k) => handleToggleHidden('tools', k)}
+                          showLabel={t('nav_show_entry')}
+                          hideLabel={t('nav_hide_entry')}
+                        />
+                      )}
+                    />
                   </div>
                   <div>
                     <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
