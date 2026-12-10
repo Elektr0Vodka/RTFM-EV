@@ -17,6 +17,7 @@ import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamLockdownSection } from './SpamLockdownSection';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
+import { Select } from '../ui/select';
 
 const SENSITIVITIES: SpamGuardSensitivity[] = ['relaxed', 'balanced', 'strict'];
 /** The channel the graphs show, remembered per browser. */
@@ -257,9 +258,10 @@ export function SpamOverviewTab({
           <label htmlFor="spam-sensitivity" className="text-sm font-medium text-foreground">
             {t('spam_sensitivity_label')}
           </label>
-          <select
+          <Select
+            fieldSize="sm"
             id="spam-sensitivity"
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+            className="w-auto"
             value={settings.sensitivity}
             disabled={disabled}
             onChange={(e) => update({ sensitivity: e.target.value as SpamGuardSensitivity })}
@@ -269,7 +271,7 @@ export function SpamOverviewTab({
                 {t(`spam_sensitivity_${name}`)}
               </option>
             ))}
-          </select>
+          </Select>
           <span className="text-[0.8125rem] text-muted-foreground">
             {t(`spam_sensitivity_${settings.sensitivity}_desc`)}
           </span>
@@ -347,9 +349,10 @@ export function SpamOverviewTab({
             <label htmlFor="spam-chart-channel" className="text-foreground">
               {t('spam_chart_channel')}
             </label>
-            <select
+            <Select
+              fieldSize="sm"
               id="spam-chart-channel"
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              className="w-auto"
               value={picked}
               onChange={(e) => {
                 setChartChannel(e.target.value);
@@ -362,7 +365,7 @@ export function SpamOverviewTab({
                   {channel.name || channel.key.slice(0, 8)}
                 </option>
               ))}
-            </select>
+            </Select>
             {picked && charts.channel_since && (
               <span className="text-[0.75rem] text-muted-foreground">
                 {t('spam_chart_channel_since', {

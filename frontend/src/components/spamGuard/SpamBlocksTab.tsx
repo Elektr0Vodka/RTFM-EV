@@ -8,6 +8,7 @@ import { blockLabel, formatExpiry, reasonLabel } from './spamGuardText';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
+import { Select } from '../ui/select';
 
 const PAGE = 10;
 
@@ -96,8 +97,9 @@ function BlockRow({
       {block.kind === 'hop' && (
         <label className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
           {t('spam_set_hop_match_mode_label')}
-          <select
-            className="h-8 rounded-md border border-input bg-background px-2 text-[0.8125rem] text-foreground"
+          <Select
+            fieldSize="xs"
+            className="text-foreground text-[0.8125rem] w-auto"
             value={block.match ?? ''}
             disabled={guard.busy}
             onChange={(e) =>
@@ -110,7 +112,7 @@ function BlockRow({
                 {t(`spam_choice_hop_match_mode_${mode}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {block.kind === 'hop' && block.paths.length > 0 && (

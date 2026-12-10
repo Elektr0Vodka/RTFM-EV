@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import type { SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
+import { Select } from '../ui/select';
 
 /** Block a repeater by hand. On the Blocking by source repeater tab. */
 export function SpamManualHopBlock({
@@ -48,10 +49,11 @@ export function SpamManualHopBlock({
             onChange={(e) => setHop(e.target.value)}
           />
         </div>
-        <select
+        <Select
+          fieldSize="sm"
           aria-label={t('spam_manual_hop_channel_label')}
           title={t('spam_manual_hop_channel_hint')}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="w-auto"
           value={hopScope}
           onChange={(e) => setHopChannel(e.target.value)}
         >
@@ -61,7 +63,7 @@ export function SpamManualHopBlock({
               {channel.name || channel.key.slice(0, 8)}
             </option>
           ))}
-        </select>
+        </Select>
         <Button type="submit" size="sm" variant="outline" disabled={disabled || !hop.trim()}>
           {t('spam_manual_block_hop')}
         </Button>
@@ -108,9 +110,10 @@ export function SpamManualTextBlock({
             onChange={(e) => setText(e.target.value)}
           />
         </div>
-        <select
+        <Select
+          fieldSize="sm"
           aria-label={t('spam_manual_channel_label')}
-          className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+          className="w-auto"
           value={textChannel}
           onChange={(e) => setTextChannel(e.target.value)}
         >
@@ -119,7 +122,7 @@ export function SpamManualTextBlock({
               {channel.name || channel.key.slice(0, 8)}
             </option>
           ))}
-        </select>
+        </Select>
         <Button
           type="submit"
           size="sm"
