@@ -2230,8 +2230,12 @@ function ContactTelemetrySection({
                               allowDataOverflow
                               domain={domain}
                               tickFormatter={(timestamp: number) => {
-                                const d = new Date(timestamp * 1000);
-                                return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}`;
+                                return formatDateTime(timestamp * 1000, {
+                                  month: 'numeric',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                });
                               }}
                               tick={CHART_AXIS_TICK}
                               tickLine={false}

@@ -83,6 +83,16 @@ export function getActiveDateTimeFormat(): ResolvedDateTimeFormat {
   return activeFormat;
 }
 
+/** "Dec 9, 11:34 PM" (no year), from Unix seconds: chart ticks and tooltips. */
+export function formatShortDateTime(unixSeconds: number): string {
+  return formatDateTime(unixSeconds * 1000, {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
 /**
  * Format a date/time value using the active format. Pass the same
  * `Intl.DateTimeFormatOptions` you would give `toLocale*String`; the active

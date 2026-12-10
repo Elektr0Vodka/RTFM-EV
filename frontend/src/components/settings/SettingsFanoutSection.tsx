@@ -16,6 +16,7 @@ import {
 import { toast } from '../ui/sonner';
 import { cn } from '@/lib/utils';
 import { api } from '../../api';
+import { formatDateTime } from '../../utils/dateTimeFormat';
 import { useT, type TFn } from '../../i18n';
 import { useConfirm } from '../ui/confirm-dialog';
 import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFormat';
@@ -2143,7 +2144,13 @@ function ObserverPollConfigEditor({
                     targets: o.target_count,
                   })}
                   {o.last_reading_at !== null &&
-                    ` · ${new Date(o.last_reading_at * 1000).toLocaleString()}`}
+                    ` · ${formatDateTime(o.last_reading_at * 1000, {
+                      year: 'numeric',
+                      month: 'numeric',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`}
                 </div>
               </li>
             ))}

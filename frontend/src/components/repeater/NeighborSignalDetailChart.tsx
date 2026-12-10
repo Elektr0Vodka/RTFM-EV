@@ -16,7 +16,7 @@ import {
 } from 'recharts';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { useT } from '../../i18n';
-import { formatDateTime } from '../../utils/dateTimeFormat';
+import { formatShortDateTime } from '../../utils/dateTimeFormat';
 import { ZoomableChart } from '../charts/ZoomableChart';
 import type { ChartWindow } from '../../lib/chartZoom';
 import { mergeSignalSeries, type SnrPoint } from './neighborSignalUtils';
@@ -27,15 +27,6 @@ interface Props {
   name: string;
   repeaterSamples: SnrPoint[];
   selfSamples: SnrPoint[];
-}
-
-function formatTime(ts: number): string {
-  return formatDateTime(new Date(ts * 1000), {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
 }
 
 export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }: Props) {
@@ -88,7 +79,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
                   tick={CHART_AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
-                  tickFormatter={formatTime}
+                  tickFormatter={formatShortDateTime}
                 />
                 <YAxis
                   tick={CHART_AXIS_TICK}
@@ -100,7 +91,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
                 {!isPanning && (
                   <RechartsTooltip
                     contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
-                    labelFormatter={(l) => formatTime(Number(l))}
+                    labelFormatter={(l) => formatShortDateTime(Number(l))}
                   />
                 )}
                 <Legend wrapperStyle={{ fontSize: '10px' }} />
