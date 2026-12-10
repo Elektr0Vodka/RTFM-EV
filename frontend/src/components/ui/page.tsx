@@ -68,31 +68,35 @@ function PageHeader({
       className={cn('shrink-0 border-b border-border px-4 py-2.5', className)}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={backLabel}
-            title={backLabel}
-            data-testid={backTestId}
-            className="-ml-1 inline-flex shrink-0 items-center justify-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10"
-          >
-            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          </button>
-        )}
-        {/* Basis 10rem: the actions wrap to their own line before the title shrinks below it. */}
-        <div className="min-w-0 flex-[1_1_10rem]">
+        {/* Content-sized: when title and subtitle do not fit beside the actions,
+            the actions wrap to their own line instead of squeezing the text. */}
+        <div className="min-w-0 flex-auto">
           <div className="flex min-w-0 items-center gap-2">
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                aria-label={backLabel}
+                title={backLabel}
+                data-testid={backTestId}
+                className="-ml-1 inline-flex shrink-0 items-center justify-center rounded p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-10 pointer-coarse:min-w-10"
+              >
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
             {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
-            <h2
-              className={cn(
-                'min-w-0 truncate font-semibold text-base text-foreground',
-                titleClassName
-              )}
-            >
-              {title}
-            </h2>
-            {titleAddon}
+            {/* The addons wrap below a long title rather than pushing it out of view. */}
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+              <h2
+                className={cn(
+                  'min-w-0 max-w-full truncate font-semibold text-base text-foreground',
+                  titleClassName
+                )}
+              >
+                {title}
+              </h2>
+              {titleAddon}
+            </div>
           </div>
           {subtitle && (
             <p
