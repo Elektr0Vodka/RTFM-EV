@@ -32,7 +32,7 @@ Keep it aligned with `frontend/src` source code.
 frontend/src/
 ├── main.tsx                # React entry point (StrictMode, root render)
 ├── App.tsx                 # Data/orchestration entry that wires hooks into AppShell
-├── api.ts                  # Typed REST client
+├── api.ts                  # Typed REST client (api.*) and apiFetch, the only fetch() to /api (see "Calling the backend")
 ├── types.ts                # Shared TS contracts
 ├── useWebSocket.ts         # WS lifecycle + event dispatch
 ├── wsEvents.ts             # Typed WS event parsing / discriminated union
@@ -1156,6 +1156,31 @@ New code uses the shared components in `components/ui/`, not raw elements. ESLin
 
 Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `select` and `textarea` applies to these components too.
 
+- `StatTile` (`ui/stat-tile.tsx`): a figure with an uppercase caption and an optional line under it, in the Mesh Health look. `meshHealthShared.tsx` re-exports it for the Mesh Health panels. The My Node, Live stats, Performance, Antenna test, Spam Guard and OpenHop tiles have other classes and keep their own.
+- `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
+
+### Calling the backend (`api.ts`)
+
+- Use `api.*` (built on `fetchJson`: JSON body and header, FastAPI `detail` as the error text, `ApiError` with the status). Code that needs the raw `Response` (its own status checks, a blob, a 204, `FormData`) uses `apiFetch(path, init)` from `api.ts`: `path` starts with `/`, the `./api` base is added, `init` (method, body, `signal`) is passed as it is, and a 401 or a reverse-proxy 403 goes to the sign-in redirect (`utils/authRedirect.ts`) as for every other API call. API paths stay relative (`noAbsoluteApiPaths.test.ts`).
+- ESLint fails on `fetch(` (and `window.fetch`) anywhere else. The allowed files are listed in `RAW_FETCH_ALLOWED` in `eslint.config.js`: `api.ts`, the gateway and Wardrive clients (`gateway/api.ts`, `wardrive/api.ts`, `wardrive/reports/saveExport.ts`), `utils/authRedirect.ts` (its session probe; `api.ts` imports that module), and code that loads something other than `/api`: external servers (`los/ahn.ts`, `los/bag3d.ts`, `los/elevation.ts`, `map/engine/basemaps.ts`, `map/engine/buildings3D.ts`, `utils/emojiData.ts`) and static files (`components/CrackerPanel.tsx`, `hooks/useFaviconBadge.ts`). A new file that must load an external URL goes on that list with a comment. Tests are not checked.
+- A test that mocks `../api` but stubs the global `fetch` for a component that calls `apiFetch` keeps the real one: `vi.mock('../api', async (importOriginal) => ({ apiFetch: (await importOriginal<typeof import('../api')>()).apiFetch, api: {...} }))`.
+
+### Shared helpers (`utils/`)
+
+One implementation each; use these instead of a local copy:
+
+- `utils/download.ts` `downloadBlob(blob, filename)`: detached link, click, revoke at once. (`share/shareActions.ts` `downloadBlob`, `lib/dashboards/shareFormat.ts`, `lib/wordlistLayout.ts` and the Wardrive export attach the link to the page and revoke later; they keep their own.)
+- `utils/timeStamp.ts`: `pad2`, `fileStamp(date)` (`YYYYMMDD_HHMMSS`, local time, for export file names), `toLocalIsoString(date)` (local ISO 8601 with offset, for CSV).
+- `utils/csv.ts`: `escapeCsvValue`, `csvNumber`.
+- `utils/hex.ts`: `bytesToHex`. (`hexToBytes` copies in `packetPcapng`, `fuotaPayload` and Wardrive differ in how they treat bad input and stay apart.)
+- `utils/geo.ts`: `haversineKm(lat1, lon1, lat2, lon2)`. `utils/pathUtils.ts` `calculateDistance` (null-safe, a different float order), `mynode/radar/signalCore.ts` `haversineKm`, `map/packets/packetAnimMath.ts`, `los/geometry.ts` and the Wardrive copies can differ in the last digits and were left as they are.
+- Also shared: `utils/clipboard.ts` `copyText`, `utils/jsonEqual.ts`, `utils/visibleInterval.ts`, `utils/dateTimeFormat.ts` `formatDateTime` (follows the clock setting; `utils/localeFormat.ts` `formatDateTime` takes an explicit locale and no clock setting, a different function).
+
+### Chart theme (`components/charts/chartTheme.ts`)
+
+- `CHART_COLORS` (`grid`, `axisText`, `tooltipBg`, `tooltipText`, `primary`, all `hsl(var(--...))` so every theme applies), `CHART_TOOLTIP_STYLE` (spread onto a Recharts `<Tooltip>`), `CHART_TOOLTIP_CONTENT_STYLE` (the box alone, also for a custom tooltip), `CHART_AXIS_TICK` (10 px ticks), `CHART_GRID_PROPS` (dashed horizontal grid).
+- New charts use these instead of writing the values out. Recharts charts and the hand-written SVG charts in `mynode/charts.tsx`, `mynode/LiveSignalCard.tsx` and `MeshAdvertsPanel.tsx` already do. Left with their own values: `TelemetryPopupChart` (tooltip with only a font size), `EntityGraphCard` (12 px tooltip), and the 11 px and 9 px ticks.
+
 ### Canonical style reference
 
 `SettingsLocalSection.tsx` contains a **ThemePreview** component with a collapsible "Canonical style reference" section. This is the authoritative catalog of text sizes, button variants, badge patterns, and interactive elements used throughout the app. **When adding or modifying UI, match the patterns shown there rather than inventing new ones.**
@@ -1225,6 +1250,15 @@ CPU thread, and a wait on an asynchronous render that settles in a few hundred
 ms alone has been measured past 1 s inside a full run. Do not lower either to
 make a failing test report sooner, and prefer waiting for the thing you assert
 (`findByTestId`, a specific `waitFor`) over a fixed delay.
+
+The suite runs in Vitest's `vmThreads` pool (`vitest.config.ts`): jsdom is
+created once per worker and each test file runs in its own VM context, so
+module state and `vi.mock` stay per file. Creating jsdom per file (the default
+pool) was half of the run time. The VM context lacks some Web APIs that Node
+has; `src/test/setup.ts` fills in `crypto.subtle`, `ReadableStream`,
+`WritableStream`, `TransformStream` and `DecompressionStream` from Node when
+they are missing. A test that needs another such API and fails with
+`ReferenceError: X is not defined` belongs on that list.
 
 When touching cross-layer contracts, also run backend tests from repo root:
 
