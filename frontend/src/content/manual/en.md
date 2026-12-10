@@ -400,7 +400,7 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 ## Tools
 
-The Tools section of the sidebar holds these views. You can reorder or hide them with Customize sidebar.
+The Tools section of the sidebar holds these views, grouped by task: Chat tools, Map, Monitor, Packets, Network and assets, Protection and Library. Click a group heading to fold it; the sidebar remembers it. You can reorder tools within their group, or hide them, with Customize sidebar. The command palette (Ctrl+K) lists the same pages under the same groups.
 
 ### My Node
 

@@ -204,7 +204,7 @@ export function MeshHealthView({
           the tabs are one strip that scrolls sideways. */}
       <PageHeader
         icon={Activity}
-        title={t('mesh_health_page_title')}
+        title={t('nav_mesh_health')}
         actions={
           <>
             {selectedWindow.autoRefresh ? (

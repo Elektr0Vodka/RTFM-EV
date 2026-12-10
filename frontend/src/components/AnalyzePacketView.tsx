@@ -12,7 +12,7 @@ export function AnalyzePacketView({ channels }: { channels: Channel[] }) {
     <PageShell>
       <PageHeader
         icon={ScanSearch}
-        title={t('chat_analyze_packet_title')}
+        title={t('nav_analyze_packet')}
         subtitle={t('packet_analyze_description')}
         subtitleHiddenOnMobile
       />

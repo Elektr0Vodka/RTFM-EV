@@ -1,37 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Activity,
-  AtSign,
-  AudioLines,
-  BookMarked,
-  Bookmark,
-  BookOpen,
-  Cable,
-  Car,
-  ChartNetwork,
-  ClipboardList,
-  Columns3,
-  Cpu,
-  Gauge,
-  Hash,
-  History,
-  LayoutDashboard,
-  Library,
-  LockOpen,
-  Logs,
-  Map,
-  MessageSquare,
-  Network,
-  Radar,
-  Router,
-  ScanSearch,
-  Search,
-  ShieldCheck,
-  Star,
-  TrendingUp,
-  User,
-  Waypoints,
-} from 'lucide-react';
+import { Hash, MessageSquare, Star, User, Waypoints } from 'lucide-react';
 
 import {
   Command,
@@ -53,7 +21,19 @@ import type { Channel, Contact, Conversation } from '../types';
 import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM } from '../types';
 import { useT, type TFn } from '../i18n';
 import { COMMAND_PALETTE_OPEN_EVENT } from '../utils/commandPalette';
-import { ALL_TOOL_KEYS, isToolAvailable, type SidebarToolKey } from '../utils/sidebarLayout';
+import {
+  CHANNEL_FINDER_ENTRY,
+  NAV_ENTRIES,
+  NAV_GROUP_TITLE_KEYS,
+  groupToolKeys,
+  isToolAvailable,
+  navEntryIcon,
+  pageConversation,
+  type NavFeatures,
+  type NavGroupId,
+  type PageType,
+  type SidebarToolKey,
+} from '../navigation/pageRegistry';
 
 const MAX_PER_GROUP = 8;
 
@@ -86,10 +66,11 @@ interface SearchableChannel extends Searchable {
 
 interface ToolItem extends Searchable {
   key: SidebarToolKey;
+  group: NavGroupId;
   name: string;
   icon: React.ComponentType<{ className?: string }>;
   /** The page to open; null for the Channel Finder toggle. */
-  target: Pick<Conversation, 'type' | 'id'> | null;
+  target: PageType | null;
 }
 
 interface SettingItem extends Searchable {
@@ -98,117 +79,22 @@ interface SettingItem extends Searchable {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-// One entry per sidebar tool. The Record type makes a new tool key a type error
-// here until the palette lists it too. Names match the sidebar rows.
-const TOOL_DEFS: Record<
-  SidebarToolKey,
-  { labelKey: string; icon: ToolItem['icon']; target: ToolItem['target'] }
-> = {
-  'my-node': { labelKey: 'nav_my_node', icon: Gauge, target: { type: 'node', id: 'node' } },
-  dashboards: {
-    labelKey: 'nav_dashboards',
-    icon: LayoutDashboard,
-    target: { type: 'dashboard', id: 'dashboards' },
-  },
-  'mesh-health': {
-    labelKey: 'nav_mesh_health',
-    icon: Activity,
-    target: { type: 'mesh-health', id: 'mesh-health' },
-  },
-  'mesh-trends': {
-    labelKey: 'nav_mesh_trends',
-    icon: TrendingUp,
-    target: { type: 'mesh-trends', id: 'mesh-trends' },
-  },
-  'mesh-discovery': {
-    labelKey: 'nav_mesh_discovery',
-    icon: Radar,
-    target: { type: 'mesh-discovery', id: 'mesh-discovery' },
-  },
-  snmp: { labelKey: 'nav_snmp', icon: Network, target: { type: 'snmp', id: 'snmp' } },
-  'lan-scan': {
-    labelKey: 'nav_lan_scan',
-    icon: Router,
-    target: { type: 'lan-scan', id: 'lan-scan' },
-  },
-  fleet: { labelKey: 'nav_fleet', icon: ClipboardList, target: { type: 'fleet', id: 'fleet' } },
-  'spam-guard': {
-    labelKey: 'nav_spam_guard',
-    icon: ShieldCheck,
-    target: { type: 'spam-guard', id: 'spam-guard' },
-  },
-  wardrive: { labelKey: 'nav_wardrive', icon: Car, target: { type: 'wardrive', id: 'map' } },
-  performance: {
-    labelKey: 'nav_performance',
-    icon: Cpu,
-    target: { type: 'performance', id: 'performance' },
-  },
-  soundscape: {
-    labelKey: 'nav_soundscape',
-    icon: AudioLines,
-    target: { type: 'soundscape', id: 'soundscape' },
-  },
-  raw: { labelKey: 'nav_packet_feed', icon: Logs, target: { type: 'raw', id: 'raw' } },
-  'packet-history': {
-    labelKey: 'nav_packet_history',
-    icon: History,
-    target: { type: 'packet-history', id: 'packet-history' },
-  },
-  analyze: {
-    labelKey: 'nav_analyze_packet',
-    icon: ScanSearch,
-    target: { type: 'analyze', id: 'analyze' },
-  },
-  map: { labelKey: 'nav_node_map', icon: Map, target: { type: 'map', id: 'map' } },
-  visualizer: {
-    labelKey: 'nav_mesh_visualizer',
-    icon: ChartNetwork,
-    target: { type: 'visualizer', id: 'visualizer' },
-  },
-  trace: { labelKey: 'nav_trace', icon: Cable, target: { type: 'trace', id: 'trace' } },
-  search: {
-    labelKey: 'nav_message_search',
-    icon: Search,
-    target: { type: 'search', id: 'search' },
-  },
-  mentions: {
-    labelKey: 'nav_mentions',
-    icon: AtSign,
-    target: { type: 'mentions', id: 'mentions' },
-  },
-  bookmarks: {
-    labelKey: 'nav_bookmarks',
-    icon: Bookmark,
-    target: { type: 'bookmarks', id: 'bookmarks' },
-  },
-  meshdeck: {
-    labelKey: 'nav_meshdeck',
-    icon: Columns3,
-    target: { type: 'meshdeck', id: 'meshdeck' },
-  },
-  'channel-registry': {
-    labelKey: 'channel_registry_title',
-    icon: Library,
-    target: { type: 'channel-registry', id: 'channel-registry' },
-  },
-  cracker: { labelKey: 'nav_show_channel_finder', icon: LockOpen, target: null },
-  'knowledge-base': {
-    labelKey: 'nav_knowledge_base',
-    icon: BookMarked,
-    target: { type: 'knowledge-base', id: 'knowledge-base' },
-  },
-  manual: { labelKey: 'nav_user_guide', icon: BookOpen, target: { type: 'manual', id: 'manual' } },
-};
-
-function buildToolItems(
-  t: TFn,
-  showCracker: boolean,
-  features: { spamGuardEnabled: boolean; wardriveEnabled: boolean }
-): ToolItem[] {
-  return ALL_TOOL_KEYS.filter((key) => isToolAvailable(key, features)).map((key) => {
-    const { labelKey, icon, target } = TOOL_DEFS[key];
-    const name = t(key === 'cracker' && showCracker ? 'nav_hide_channel_finder' : labelKey);
-    return { key, name, icon, target, searchText: name.toLowerCase() };
+// Pages come from the page registry: the same names, icons and groups as the
+// sidebar.
+function buildToolItems(t: TFn, showCracker: boolean, features: NavFeatures): ToolItem[] {
+  return NAV_ENTRIES.filter((entry) => isToolAvailable(entry.key, features)).map((entry) => {
+    const name =
+      entry.kind === 'page'
+        ? t(entry.page.titleKey)
+        : t(showCracker ? CHANNEL_FINDER_ENTRY.hideTitleKey : CHANNEL_FINDER_ENTRY.titleKey);
+    return {
+      key: entry.key,
+      group: entry.group,
+      name,
+      icon: navEntryIcon(entry.key),
+      target: entry.kind === 'page' ? entry.page.type : null,
+      searchText: name.toLowerCase(),
+    };
   });
 }
 
@@ -394,25 +280,27 @@ export function CommandPalette({
           <CommandList>
             {totalResults === 0 && <CommandEmpty>{t('command_no_results')}</CommandEmpty>}
 
-            {fTools.length > 0 && (
-              <CommandGroup heading={t('nav_tools_heading')}>
-                {fTools.map((tool) => (
-                  <CommandItem
-                    key={tool.key}
-                    onSelect={() =>
-                      select(() =>
-                        tool.target
-                          ? onSelectConversation({ ...tool.target, name: tool.name })
-                          : onToggleCracker()
-                      )
-                    }
-                  >
-                    <tool.icon className="text-muted-foreground" />
-                    <span>{tool.name}</span>
-                  </CommandItem>
-                ))}
+            {groupToolKeys(fTools.map((tool) => tool.key)).map(({ group, keys }) => (
+              <CommandGroup key={group} heading={t(NAV_GROUP_TITLE_KEYS[group])}>
+                {fTools
+                  .filter((tool) => keys.includes(tool.key))
+                  .map((tool) => (
+                    <CommandItem
+                      key={tool.key}
+                      onSelect={() =>
+                        select(() =>
+                          tool.target
+                            ? onSelectConversation(pageConversation(tool.target, t))
+                            : onToggleCracker()
+                        )
+                      }
+                    >
+                      <tool.icon className="text-muted-foreground" />
+                      <span>{tool.name}</span>
+                    </CommandItem>
+                  ))}
               </CommandGroup>
-            )}
+            ))}
 
             {fSettings.length > 0 && (
               <CommandGroup heading={t('nav_settings_heading')}>

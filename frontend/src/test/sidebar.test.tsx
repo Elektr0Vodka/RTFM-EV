@@ -1071,12 +1071,12 @@ describe('Sidebar customisation (plan 17)', () => {
     expect(screen.getByRole('button', { name: 'SNMP' })).toHaveAttribute('aria-current', 'page');
   });
 
-  it('renders tools in a stored custom order', () => {
+  it('renders tools in a stored custom order within their group', () => {
     renderSidebar({
       sidebarToolOrder: [
-        'map',
-        'my-node',
         'mesh-health',
+        'my-node',
+        'map',
         'raw',
         'visualizer',
         'trace',
@@ -1085,10 +1085,10 @@ describe('Sidebar customisation (plan 17)', () => {
         'cracker',
       ],
     });
-    const mapRow = screen.getByRole('button', { name: 'Node Map' });
+    const healthRow = screen.getByRole('button', { name: 'Mesh Health' });
     const myNodeRow = screen.getByRole('button', { name: 'My Node' });
     expect(
-      mapRow.compareDocumentPosition(myNodeRow) & Node.DOCUMENT_POSITION_FOLLOWING
+      healthRow.compareDocumentPosition(myNodeRow) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy();
   });
 
@@ -1289,6 +1289,95 @@ describe('Sidebar customisation (plan 17)', () => {
     // Grouping is unconditional: sub-headers appear without switching sort mode.
     expect(screen.getByRole('button', { name: 'Favorite Channels' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Favorite Companions' })).toBeInTheDocument();
+  });
+});
+
+describe('Sidebar tool groups (page registry)', () => {
+  beforeEach(resetStorageWithToolsOpen);
+
+  const toolGroup = (name: string) => screen.getByRole('group', { name });
+
+  it('shows the tools under group headings in a fixed order', () => {
+    renderSidebar({ spamGuardEnabled: true, wardriveEnabled: true });
+    const headings = [
+      'Chat tools',
+      'Map',
+      'Monitor',
+      'Packets',
+      'Network and assets',
+      'Protection',
+      'Library',
+    ];
+    const groups = headings.map(toolGroup);
+    for (let i = 1; i < groups.length; i++) {
+      expect(
+        groups[i - 1].compareDocumentPosition(groups[i]) & Node.DOCUMENT_POSITION_FOLLOWING
+      ).toBeTruthy();
+    }
+    within(toolGroup('Chat tools')).getByRole('button', { name: 'Message Search' });
+    within(toolGroup('Map')).getByRole('button', { name: 'Node Map' });
+    within(toolGroup('Map')).getByRole('button', { name: 'Wardrive' });
+    within(toolGroup('Monitor')).getByRole('button', { name: 'My Node' });
+    within(toolGroup('Packets')).getByRole('button', { name: 'Packet Feed' });
+    within(toolGroup('Network and assets')).getByRole('button', { name: 'SNMP' });
+    within(toolGroup('Protection')).getByRole('button', { name: 'Spam Guard' });
+    within(toolGroup('Library')).getByRole('button', { name: /Show Channel Finder/ });
+  });
+
+  it('leaves out a group whose tools are all switched off', () => {
+    renderSidebar();
+    expect(screen.queryByRole('group', { name: 'Protection' })).not.toBeInTheDocument();
+  });
+
+  it('folds a group on its own and remembers it', () => {
+    const { unmount } = renderSidebar();
+    const heading = within(toolGroup('Packets')).getByRole('button', { name: 'Packets' });
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(heading);
+    expect(screen.queryByRole('button', { name: 'Packet Feed' })).not.toBeInTheDocument();
+    // Other groups stay open.
+    expect(screen.getByRole('button', { name: 'Node Map' })).toBeInTheDocument();
+    unmount();
+
+    renderSidebar();
+    expect(within(toolGroup('Packets')).getByRole('button', { name: 'Packets' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    );
+    expect(screen.queryByRole('button', { name: 'Packet Feed' })).not.toBeInTheDocument();
+  });
+
+  it('keeps every tool icon on the rail, grouped', () => {
+    renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    within(toolGroup('Packets')).getByRole('button', { name: 'Packet Feed' });
+    within(toolGroup('Monitor')).getByRole('button', { name: 'My Node' });
+  });
+
+  it('reorders tools within a group in Customize and saves one flat order', () => {
+    const { onSaveSidebarOrder } = renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    const panel = screen.getByRole('group', { name: 'Customize sidebar' });
+    const myNodeItem = within(panel)
+      .getAllByRole('listitem')
+      .find((li) => li.textContent === 'My Node')!;
+    fireEvent.click(within(myNodeItem).getByRole('button', { name: 'Move down' }));
+    const calls = (onSaveSidebarOrder as ReturnType<typeof vi.fn>).mock.calls;
+    const order: string[] = calls[calls.length - 1][0].sidebar_tool_order;
+    expect(order.indexOf('dashboards')).toBeLessThan(order.indexOf('my-node'));
+    // Tools of other groups keep their places.
+    expect(order.indexOf('map')).toBeLessThan(order.indexOf('dashboards'));
+    expect(order.indexOf('my-node')).toBeLessThan(order.indexOf('raw'));
+  });
+
+  it('opens a page with the name from the registry', () => {
+    const { onSelectConversation } = renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Analyze Packet' }));
+    expect(onSelectConversation).toHaveBeenCalledWith({
+      type: 'analyze',
+      id: 'analyze',
+      name: 'Analyze Packet',
+    });
   });
 });
 

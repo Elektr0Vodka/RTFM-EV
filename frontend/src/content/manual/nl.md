@@ -400,7 +400,7 @@ Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op on
 
 ## Hulpmiddelen
 
-De sectie Hulpmiddelen in de zijbalk bevat deze weergaven. Met Zijbalk aanpassen kun je ze herschikken of verbergen.
+De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakketten, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je hulpmiddelen binnen hun groep herschikken of verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen.
 
 ### Mijn node
 
