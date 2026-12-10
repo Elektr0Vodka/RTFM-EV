@@ -1,3 +1,4 @@
+import { Map as MapIcon } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState, type ReactNode, type Ref } from 'react';
 
 import { ChatHeader } from './ChatHeader';
@@ -41,6 +42,7 @@ import { useT } from '../i18n';
 import { isMeshcomodCommandContact, isRiskyMeshcomodCommand } from '../utils/meshcomodContact';
 import { useIsMobile } from '../map/controls/breakpoints';
 import type { SearchNavigateTarget } from './SearchView';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
 
 const RepeaterDashboard = lazy(() =>
@@ -470,11 +472,9 @@ export function ConversationPane({
 
   if (activeConversation.type === 'map') {
     return (
-      <>
-        <h2 className="flex justify-between items-center px-4 py-2.5 border-b border-border font-semibold text-base">
-          {t('nav_node_map')}
-        </h2>
-        <div className="flex-1 overflow-hidden">
+      <PageShell>
+        <PageHeader icon={MapIcon} title={t('nav_node_map')} />
+        <PageBody padded={false} scroll={false} className="overflow-hidden">
           <Suspense fallback={<LoadingPane label={t('common_loading_map')} />}>
             <MapView
               contacts={contacts}
@@ -507,8 +507,8 @@ export function ConversationPane({
               onNavigateToMessage={onNavigateToMessage}
             />
           </Suspense>
-        </div>
-      </>
+        </PageBody>
+      </PageShell>
     );
   }
 
