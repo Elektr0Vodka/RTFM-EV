@@ -76,6 +76,29 @@ const fontSizePlugin = {
   },
 };
 
+// What no-literal-string does not see: English in an attribute, and an error's
+// own text (backend or browser English) used as a toast title.
+const TOAST_ERROR_CALL =
+  "CallExpression[callee.object.name='toast'][callee.property.name=/^(error|warning)$/]";
+const TOAST_MESSAGE =
+  "Give the toast a translated title and put the error's text in `description`.";
+const I18N_SYNTAX = [
+  {
+    selector: `${TOAST_ERROR_CALL} > ConditionalExpression.arguments:first-child[consequent.property.name='message']`,
+    message: TOAST_MESSAGE,
+  },
+  {
+    selector: `${TOAST_ERROR_CALL} > MemberExpression.arguments:first-child[property.name='message']`,
+    message: TOAST_MESSAGE,
+  },
+  {
+    // Two or more words: a sentence, not an example value or a token.
+    selector:
+      'JSXAttribute[name.name=/^(placeholder|title|aria-label|alt|label)$/] > Literal[value=/[A-Za-z]{2,} +[A-Za-z]{2,}/]',
+    message: 'Translate this with t().',
+  },
+];
+
 const CONFIRM_GLOBAL = {
   name: 'confirm',
   message: 'Use useConfirm() from components/ui/confirm-dialog.',
@@ -146,6 +169,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...I18N_SYNTAX,
         {
           selector: "JSXOpeningElement[name.name='select']",
           message: 'Use <Select> from components/ui/select.',
@@ -156,6 +180,11 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/test/**'],
+    rules: { 'no-restricted-syntax': ['error', ...I18N_SYNTAX] },
   },
   {
     // The browser's own confirm box ignores the theme and the language. Ask with

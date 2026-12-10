@@ -3410,7 +3410,9 @@ export function SettingsFanoutSection({
           : t('settings_fanout_toast_integration_enabled')
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_update'));
+      toast.error(t('settings_fanout_toast_failed_to_update'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -3488,9 +3490,9 @@ export function SettingsFanoutSection({
       await loadConfigs();
       toast.success(t('settings_fanout_toast_name_updated'));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_update_name')
-      );
+      toast.error(t('settings_fanout_toast_failed_to_update_name'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       handleCancelInlineEdit();
     }
@@ -3558,7 +3560,9 @@ export function SettingsFanoutSection({
           : t('settings_fanout_toast_integration_saved')
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_save'));
+      toast.error(t('settings_fanout_toast_failed_to_save'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setBusy(false);
     }
@@ -3579,7 +3583,9 @@ export function SettingsFanoutSection({
       if (onHealthRefresh) await onHealthRefresh();
       toast.success(t('settings_fanout_toast_integration_deleted'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_delete'));
+      toast.error(t('settings_fanout_toast_failed_to_delete'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

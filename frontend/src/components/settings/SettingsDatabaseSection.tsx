@@ -354,7 +354,9 @@ export function SettingsDatabaseSection({
       // Every source failed (the message names each URL) or none is set; the
       // cached words stay as they were.
       setWordlistSources(null);
-      toast.error(err instanceof Error ? err.message : t('settings_db_wordlist_toast_failed'));
+      toast.error(t('settings_db_wordlist_toast_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setWordlistSyncing(false);
     }

@@ -1699,7 +1699,9 @@ function ContactAnnotations({
       await api.updateContactAnnotations(contact.public_key, update);
       toast.success(t('contact_annotations_saved'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('contact_annotations_save_failed'));
+      toast.error(t('contact_annotations_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

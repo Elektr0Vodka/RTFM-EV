@@ -52,7 +52,9 @@ export function SpamSettingsTab({
     try {
       setRules(await api.getSpamGuardRules(true));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(t('common_action_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

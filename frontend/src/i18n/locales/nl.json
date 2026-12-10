@@ -9042,5 +9042,6 @@
   "wardrive_cov_more_filters": "Weergave, groep en radio",
   "nav_tool_off_spam_guard": "Spam Guard staat uit. Zet het aan via Instellingen > {section}.",
   "nav_tool_off_wardrive": "Wardrive staat uit. Zet MESHCORE_WARDRIVE=true op de server en herstart die.",
-  "chat_dm_empty_hint": "Typ hieronder een bericht om dit gesprek te beginnen."
+  "chat_dm_empty_hint": "Typ hieronder een bericht om dit gesprek te beginnen.",
+  "common_action_failed": "Dat is niet gelukt"
 }

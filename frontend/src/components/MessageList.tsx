@@ -1590,7 +1590,9 @@ export function MessageList({
         setBotListsState(await api.setBotListExceptions([...exceptions, name]));
         toast.success(t('bot_lists_not_a_bot_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -1603,7 +1605,9 @@ export function MessageList({
         await api.spamGuardAction('add_known', { sender: name });
         toast.success(t('chat_add_to_known_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -3245,12 +3249,16 @@ export function MessageList({
               onToggleBookmark: !isReactionPayload(mContent)
                 ? () =>
                     void toggleMessageBookmark(m).catch((err: unknown) =>
-                      toast.error(err instanceof Error ? err.message : String(err))
+                      toast.error(t('common_action_failed'), {
+                        description: err instanceof Error ? err.message : undefined,
+                      })
                     )
                 : undefined,
               onSaveBookmarkNote: (note) =>
                 void saveMessageBookmarkNote(m, note).catch((err: unknown) =>
-                  toast.error(err instanceof Error ? err.message : String(err))
+                  toast.error(t('common_action_failed'), {
+                    description: err instanceof Error ? err.message : undefined,
+                  })
                 ),
               onMarkSpam:
                 spamFeedbackFor(m) && !m.spam ? () => onSpamFeedback?.(m, true) : undefined,

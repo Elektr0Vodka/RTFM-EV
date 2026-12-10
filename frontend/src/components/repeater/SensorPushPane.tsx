@@ -110,7 +110,9 @@ export function SensorPushPane({
     try {
       setPushState(await action());
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(t('common_action_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setBusy(false);
     }
