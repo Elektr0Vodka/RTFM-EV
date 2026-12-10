@@ -7,6 +7,7 @@ import {
   Edit2,
   Globe,
   Hash,
+  Library,
   ListPlus,
   Loader2,
   Lock,
@@ -42,6 +43,7 @@ import { formatDateTime } from '../utils/dateTimeFormat';
 import type { CatalogChannel, Channel } from '../types';
 import { CatalogChannelsDialog, countryDisplayName } from './CatalogChannelsDialog';
 import { Button } from './ui/button';
+import { PageHeader, PageShell } from './ui/page';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -1089,133 +1091,136 @@ export default function ChannelRegistryView({
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
-    <div className="flex flex-col h-full channel-registry">
-      {/* ── Header ───────────────────────────────────────────────────────────── */}
-      <h2 className="flex justify-between items-center px-4 py-2.5 border-b border-border font-semibold text-base shrink-0">
-        <span className="flex items-center gap-2">
-          <Hash className="h-4 w-4" />
-          {t('channel_registry_title')}
-          <span className="text-xs font-normal text-muted-foreground">
+    <PageShell className="channel-registry">
+      <PageHeader
+        icon={Library}
+        title={t('channel_registry_title')}
+        titleAddon={
+          <span className="shrink-0 text-xs font-normal text-muted-foreground">
             {t('channel_registry_channel_count', { count: registry.length })}
           </span>
-        </span>
-        <span className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={() => fileInputRef.current?.click()}
-            title={t('channel_registry_import_title')}
-          >
-            <Upload className="h-3.5 w-3.5 mr-1" />
-            {t('channel_import')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={() => void handleSync()}
-            disabled={syncLoading}
-            title={t('channel_registry_sync_title')}
-          >
-            {syncLoading ? (
-              <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5 mr-1" />
-            )}
-            {t('channel_registry_sync')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={() => setShowCatalog(true)}
-            title={t('catalog_open_title')}
-          >
-            <Globe className="h-3.5 w-3.5 mr-1" />
-            {t('catalog_open_button')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={handleExport}
-            disabled={registry.length === 0}
-            title={
-              selection.size > 0
-                ? t('channel_registry_export_title_selected', { count: selection.size })
-                : sorted.length < registry.length
-                  ? t('channel_registry_export_title_filtered', { count: sorted.length })
-                  : t('channel_registry_export_title_all')
-            }
-          >
-            <Download className="h-3.5 w-3.5 mr-1" />
-            {selection.size > 0
-              ? t('channel_registry_export_button_selected', { count: selection.size })
-              : t('channel_export')}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={handleExportProjectA}
-            disabled={registry.length === 0}
-            title={
-              selection.size > 0
-                ? t('channel_registry_export_a_title_selected', { count: selection.size })
-                : sorted.length < registry.length
-                  ? t('channel_registry_export_a_title_filtered', { count: sorted.length })
-                  : t('channel_registry_export_a_title_all')
-            }
-          >
-            <Download className="h-3.5 w-3.5 mr-1" />
-            {selection.size > 0
-              ? t('channel_registry_export_a_button_selected', { count: selection.size })
-              : t('channel_registry_export_a_button')}
-          </Button>
-          {onAddToChannels && (
+        }
+        actions={
+          <>
             <Button
               variant="outline"
               size="sm"
               className="h-7 text-xs px-2"
-              onClick={handleAddToChannels}
-              disabled={registry.length === 0 || selection.size === 0}
+              onClick={() => fileInputRef.current?.click()}
+              title={t('channel_registry_import_title')}
+            >
+              <Upload className="h-3.5 w-3.5 mr-1" />
+              {t('channel_import')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => void handleSync()}
+              disabled={syncLoading}
+              title={t('channel_registry_sync_title')}
+            >
+              {syncLoading ? (
+                <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5 mr-1" />
+              )}
+              {t('channel_registry_sync')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => setShowCatalog(true)}
+              title={t('catalog_open_title')}
+            >
+              <Globe className="h-3.5 w-3.5 mr-1" />
+              {t('catalog_open_button')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={handleExport}
+              disabled={registry.length === 0}
               title={
                 selection.size > 0
-                  ? t('channel_registry_add_to_channels_title_selected', { count: selection.size })
-                  : t('channel_registry_add_to_channels_button')
+                  ? t('channel_registry_export_title_selected', { count: selection.size })
+                  : sorted.length < registry.length
+                    ? t('channel_registry_export_title_filtered', { count: sorted.length })
+                    : t('channel_registry_export_title_all')
               }
             >
-              <ListPlus className="h-3.5 w-3.5 mr-1" />
+              <Download className="h-3.5 w-3.5 mr-1" />
               {selection.size > 0
-                ? t('channel_registry_add_to_channels_button_selected', { count: selection.size })
-                : t('channel_registry_add_to_channels_button')}
+                ? t('channel_registry_export_button_selected', { count: selection.size })
+                : t('channel_export')}
             </Button>
-          )}
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10 disabled:text-muted-foreground"
-            onClick={() => setShowDeleteConfirm(true)}
-            disabled={selection.size === 0}
-            title={t('channel_registry_delete_selected_title', { count: selection.size })}
-          >
-            <Trash2 className="h-3.5 w-3.5 mr-1" />
-            {t('channel_registry_delete_selected_button', { count: selection.size })}
-          </Button>
-          <Button
-            size="sm"
-            className="h-7 text-xs px-2"
-            onClick={() => {
-              setShowAddForm(true);
-              setAddError('');
-            }}
-          >
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            {t('channel_registry_add_button')}
-          </Button>
-        </span>
-      </h2>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={handleExportProjectA}
+              disabled={registry.length === 0}
+              title={
+                selection.size > 0
+                  ? t('channel_registry_export_a_title_selected', { count: selection.size })
+                  : sorted.length < registry.length
+                    ? t('channel_registry_export_a_title_filtered', { count: sorted.length })
+                    : t('channel_registry_export_a_title_all')
+              }
+            >
+              <Download className="h-3.5 w-3.5 mr-1" />
+              {selection.size > 0
+                ? t('channel_registry_export_a_button_selected', { count: selection.size })
+                : t('channel_registry_export_a_button')}
+            </Button>
+            {onAddToChannels && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 text-xs px-2"
+                onClick={handleAddToChannels}
+                disabled={registry.length === 0 || selection.size === 0}
+                title={
+                  selection.size > 0
+                    ? t('channel_registry_add_to_channels_title_selected', {
+                        count: selection.size,
+                      })
+                    : t('channel_registry_add_to_channels_button')
+                }
+              >
+                <ListPlus className="h-3.5 w-3.5 mr-1" />
+                {selection.size > 0
+                  ? t('channel_registry_add_to_channels_button_selected', { count: selection.size })
+                  : t('channel_registry_add_to_channels_button')}
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10 disabled:text-muted-foreground"
+              onClick={() => setShowDeleteConfirm(true)}
+              disabled={selection.size === 0}
+              title={t('channel_registry_delete_selected_title', { count: selection.size })}
+            >
+              <Trash2 className="h-3.5 w-3.5 mr-1" />
+              {t('channel_registry_delete_selected_button', { count: selection.size })}
+            </Button>
+            <Button
+              size="sm"
+              className="h-7 text-xs px-2"
+              onClick={() => {
+                setShowAddForm(true);
+                setAddError('');
+              }}
+            >
+              <Plus className="h-3.5 w-3.5 mr-1" />
+              {t('channel_registry_add_button')}
+            </Button>
+          </>
+        }
+      />
 
       {/* ── Explainer ────────────────────────────────────────────────────────── */}
       <p className="px-4 pt-2.5 text-[0.8125rem] text-muted-foreground shrink-0">
@@ -1746,7 +1751,7 @@ export default function ChannelRegistryView({
           onClose={() => setEditingChannel(null)}
         />
       )}
-    </div>
+    </PageShell>
   );
 }
 

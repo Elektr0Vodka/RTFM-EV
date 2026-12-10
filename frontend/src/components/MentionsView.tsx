@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import { AtSign, RefreshCw } from 'lucide-react';
 
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
@@ -7,6 +7,7 @@ import type { Channel, Contact, Message } from '../types';
 import { formatTime } from '../utils/messageParser';
 import type { SearchNavigateTarget } from './SearchView';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 50;
@@ -119,23 +120,26 @@ export function MentionsView({
     });
 
   return (
-    <div className="flex flex-col h-full">
-      <h2 className="flex justify-between items-center gap-2 px-4 py-2.5 border-b border-border font-semibold text-base">
-        <span>{t('nav_mentions')}</span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => void load(null)}
-          disabled={loading}
-          aria-label={t('mentions_refresh')}
-          title={t('mentions_refresh')}
-        >
-          <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
-        </Button>
-      </h2>
+    <PageShell>
+      <PageHeader
+        icon={AtSign}
+        title={t('nav_mentions')}
+        actions={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => void load(null)}
+            disabled={loading}
+            aria-label={t('mentions_refresh')}
+            title={t('mentions_refresh')}
+          >
+            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
+          </Button>
+        }
+      />
 
-      <div className="flex-1 overflow-y-auto">
+      <PageBody padded={false}>
         {!radioName && (
           <div className="p-8 text-center text-muted-foreground text-sm">
             {t('mentions_no_radio_name')}
@@ -215,7 +219,7 @@ export function MentionsView({
             </Button>
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }
