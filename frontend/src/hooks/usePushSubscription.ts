@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { toast } from '../components/ui/sonner';
 import { api } from '../api';
 import type { PushSubscriptionInfo } from '../types';
+import { useT } from '../i18n';
 
 function generateLabel(): string {
   const ua = navigator.userAgent;
@@ -102,6 +103,9 @@ export interface PushSubscriptionState {
 }
 
 export function usePushSubscription(): PushSubscriptionState {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [isSupported, setIsSupported] = useState(false);
   const [currentSubscriptionId, setCurrentSubscriptionId] = useState<string | null>(null);
   const [allSubscriptions, setAllSubscriptions] = useState<PushSubscriptionInfo[]>([]);
@@ -222,8 +226,8 @@ export function usePushSubscription(): PushSubscriptionState {
       return result.id;
     } catch (err) {
       console.error('Push subscribe failed:', err);
-      toast.error('Failed to enable push notifications', {
-        description: err instanceof Error ? err.message : 'Check that notifications are allowed',
+      toast.error(tRef.current('toast_push_enable_failed'), {
+        description: err instanceof Error ? err.message : tRef.current('toast_push_check_allowed'),
         duration: 8_000,
       });
       return null;
@@ -257,7 +261,7 @@ export function usePushSubscription(): PushSubscriptionState {
       const updated = await api.togglePushConversation(conversationKey);
       setPushConversations(updated);
     } catch {
-      toast.error('Failed to update push preferences');
+      toast.error(tRef.current('toast_push_prefs_failed'));
     }
   }, []);
 
@@ -289,9 +293,9 @@ export function usePushSubscription(): PushSubscriptionState {
   const testPush = useCallback(async (subscriptionId: string) => {
     try {
       await api.testPushSubscription(subscriptionId);
-      toast.success('Test notification sent');
+      toast.success(tRef.current('toast_push_test_sent'));
     } catch {
-      toast.error('Test notification failed');
+      toast.error(tRef.current('toast_push_test_failed'));
     }
   }, []);
 

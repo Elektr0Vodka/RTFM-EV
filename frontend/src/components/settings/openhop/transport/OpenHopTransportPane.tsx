@@ -141,7 +141,7 @@ export function OpenHopTransportPane() {
             {scopeRows.map(([pk, rec]) => (
               <div key={pk} className="flex justify-between gap-4 text-[11px]">
                 <span className="font-mono">{pk.slice(0, 12)}…</span>
-                <span className="font-mono">{rec.scopes || '(unscoped)'}</span>
+                <span className="font-mono">{rec.scopes || t('openhop_transport_unscoped')}</span>
                 <span className="text-muted-foreground">{rec.status}</span>
               </div>
             ))}

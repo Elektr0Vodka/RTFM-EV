@@ -25,6 +25,7 @@ import {
   buildServerLoginAttemptFromResponse,
   type ServerLoginAttemptState,
 } from '../utils/serverLoginState';
+import { useT, type TFn } from '../i18n';
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
@@ -93,14 +94,14 @@ function createInitialPaneData(): PaneData {
 
 const repeaterDashboardCache = new Map<string, RepeaterDashboardCacheEntry>();
 
-function getLoginToastTitle(status: string): string {
+function getLoginToastTitle(t: TFn, status: string): string {
   switch (status) {
     case 'timeout':
-      return 'Login confirmation not heard';
+      return t('toast_login_confirmation_not_heard');
     case 'error':
-      return 'Login not confirmed';
+      return t('toast_login_not_confirmed');
     default:
-      return 'Repeater login not confirmed';
+      return t('toast_repeater_login_not_confirmed');
   }
 }
 
@@ -279,6 +280,9 @@ export function useRepeaterDashboard(
   activeConversation: Conversation | null,
   options: UseRepeaterDashboardOptions = {}
 ): UseRepeaterDashboardResult {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const conversationId =
     activeConversation && activeConversation.type === 'contact' ? activeConversation.id : null;
   const cachedState = getCachedState(conversationId);
@@ -390,19 +394,19 @@ export function useRepeaterDashboard(
         setLastLoginAttempt(buildServerLoginAttemptFromResponse(method, result, 'repeater'));
         setLoggedIn(true);
         if (!result.authenticated) {
-          const msg = result.message ?? 'Repeater login was not confirmed';
+          const msg = result.message ?? tRef.current('toast_repeater_login_was_not_confirmed');
           setLoginError(msg);
-          toast.error(getLoginToastTitle(result.status), { description: msg });
+          toast.error(getLoginToastTitle(tRef.current, result.status), { description: msg });
         }
         return result.authenticated;
       } catch (err) {
         if (activeIdRef.current !== conversationId) return false;
-        const msg = err instanceof Error ? err.message : 'Login failed';
+        const msg = err instanceof Error ? err.message : tRef.current('toast_login_failed');
         setLastLoginAttempt(buildServerLoginAttemptFromError(method, msg, 'repeater'));
         setLoggedIn(true);
         setLoginError(msg);
-        toast.error('Login request failed', {
-          description: `${msg}. The dashboard is still available, but repeater operations may fail until a login succeeds.`,
+        toast.error(tRef.current('toast_login_request_failed'), {
+          description: tRef.current('toast_login_request_failed_desc', { message: msg }),
         });
         return false;
       } finally {
@@ -502,7 +506,7 @@ export function useRepeaterDashboard(
               ...prev,
               [pane]: errorState,
             }));
-            toast.error(`Failed to fetch ${pane}`, { description: msg });
+            toast.error(tRef.current('toast_fetch_pane_failed', { pane }), { description: msg });
             return;
           } else {
             // Wait before retrying

@@ -2201,8 +2201,8 @@ export function Sidebar({
                     e.stopPropagation();
                     onOpenChannelImportExport();
                   }}
-                  aria-label="Import or export channels"
-                  title="Import / export channels"
+                  aria-label={t('nav_channel_io_aria')}
+                  title={t('nav_channel_io_title')}
                 >
                   <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>

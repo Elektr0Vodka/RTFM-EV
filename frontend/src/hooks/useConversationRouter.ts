@@ -427,7 +427,7 @@ export function useConversationRouter({
       if (hashConv?.type === 'channel') {
         const token =
           hashConv.name.length > 16 ? hashConv.name.substring(0, 16) + '…' : hashConv.name;
-        toast.error(`Channel not found: ${token}`);
+        toast.error(tRef.current('toast_channel_not_found', { name: token }));
       }
       setActiveConversationState(publicConversation);
       hasSetDefaultConversation.current = true;
@@ -456,7 +456,7 @@ export function useConversationRouter({
       // Contact hash didn't match - fall back to Public if channels loaded.
       const token =
         hashConv.name.length > 16 ? hashConv.name.substring(0, 16) + '…' : hashConv.name;
-      toast.error(`Contact not found: ${token}`);
+      toast.error(tRef.current('toast_contact_not_found', { name: token }));
       const publicConversation = getPublicChannelConversation();
       if (publicConversation) {
         setActiveConversationState(publicConversation);

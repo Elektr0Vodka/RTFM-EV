@@ -1,5 +1,6 @@
 import {
   useCallback,
+  useRef,
   useMemo,
   type Dispatch,
   type MutableRefObject,
@@ -37,6 +38,7 @@ import type {
 } from '../types';
 import { TXT_TYPE_CLI_COMMAND } from '../types';
 import type { NewNodePayload, ReadStatePayload } from '../wsEvents';
+import { useT } from '../i18n';
 
 interface UseRealtimeAppStateArgs {
   prevHealthRef: MutableRefObject<HealthStatus | null>;
@@ -176,6 +178,9 @@ export function useRealtimeAppState({
   notifyMentionSound,
   maxRawPackets = MAX_RAW_PACKETS,
 }: UseRealtimeAppStateArgs): UseWebSocketOptions {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const mergeChannelIntoList = useCallback(
     (updated: Channel) => {
       setChannels((prev) => {
@@ -213,9 +218,9 @@ export function useRealtimeAppState({
 
         if (prev !== null && prev.radio_connected !== data.radio_connected) {
           if (data.radio_connected) {
-            toast.success('Radio connected', {
+            toast.success(tRef.current('popout_status_connected'), {
               description: data.connection_info
-                ? `Connected via ${data.connection_info}`
+                ? tRef.current('toast_radio_connected_via', { info: data.connection_info })
                 : undefined,
             });
             fetchConfig();
@@ -226,10 +231,10 @@ export function useRealtimeAppState({
               state: nextRadioState === 'paused' ? 'paused' : 'disconnected',
             });
             if (nextRadioState === 'paused') {
-              toast.success('Radio connection paused');
+              toast.success(tRef.current('settings_radio_toast_connection_paused'));
             } else {
-              toast.error('Radio disconnected', {
-                description: 'Check radio connection and power',
+              toast.error(tRef.current('toast_radio_disconnected'), {
+                description: tRef.current('toast_check_radio_connection'),
               });
             }
           }

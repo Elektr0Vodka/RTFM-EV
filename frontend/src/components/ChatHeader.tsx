@@ -368,7 +368,7 @@ export function ChatHeader({
 
   const insertGpsLocation = (format?: TeamLocationFormat) => {
     if (!onInsertLocation || !('geolocation' in navigator)) {
-      toast.error('Geolocation is not available');
+      toast.error(t('toast_geolocation_unavailable'));
       return;
     }
     setGettingLocation(true);
@@ -382,7 +382,7 @@ export function ChatHeader({
       },
       (err) => {
         setGettingLocation(false);
-        toast.error('Failed to get location', { description: err.message });
+        toast.error(t('settings_radio_toast_failed_get_location'), { description: err.message });
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -825,13 +825,13 @@ export function ChatHeader({
               aria-pressed={
                 cadEnabled === null || cadEnabled === undefined ? undefined : cadEnabled
               }
-              aria-label="Toggle channel activity detection"
+              aria-label={t('chat_cad_toggle_aria')}
               title={
                 cadEnabled === null || cadEnabled === undefined
-                  ? 'CAD state unknown - click to enable channel activity detection'
+                  ? t('chat_cad_title_unknown')
                   : cadEnabled
-                    ? 'CAD on - scans for channel activity before transmit; click to disable'
-                    : 'CAD off - click to enable channel activity detection'
+                    ? t('chat_cad_title_on')
+                    : t('chat_cad_title_off')
               }
               className={cn(
                 'flex shrink-0 items-center rounded px-1.5 py-1 text-[0.6875rem] font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
@@ -875,8 +875,8 @@ export function ChatHeader({
               <button
                 className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setLocationMenuOpen((v) => !v)}
-                title="Share location"
-                aria-label="Share location"
+                title={t('chat_share_location')}
+                aria-label={t('chat_share_location')}
                 aria-expanded={locationMenuOpen}
               >
                 <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -898,7 +898,9 @@ export function ChatHeader({
                     onClick={() => insertGpsLocation()}
                     disabled={gettingLocation}
                   >
-                    {gettingLocation ? 'Locating…' : 'My current GPS'}
+                    {gettingLocation
+                      ? t('wardrive_cov_locate_loading')
+                      : t('chat_share_location_gps')}
                   </button>
                   {contactLocationAvailable && (
                     <button
