@@ -9,14 +9,9 @@ import {
 import { transformTileRequest } from '../map/engine/tileProxy';
 import { initialStyleFor, resolveBasemapEntry } from '../map/MapSurface';
 import { attributionText, mercatorProjector, type LatLon, type Projector } from './geo';
+import { BasemapLoadError } from './basemapLoadError';
 
-/** The base map did not render in time (offline, blocked tiles, lost WebGL). */
-export class BasemapLoadError extends Error {
-  constructor(message = 'basemap did not load') {
-    super(message);
-    this.name = 'BasemapLoadError';
-  }
-}
+export { BasemapLoadError };
 
 export interface BasemapCapture {
   image: HTMLCanvasElement;

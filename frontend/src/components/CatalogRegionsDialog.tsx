@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
+import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 
 export const REGIONS_REPO_URL = 'https://github.com/marcelverdult/meshcore-regions';
 const REGIONS_REPO_NAME = 'meshcore-regions';
@@ -205,6 +206,7 @@ export function CatalogRegionsDialog({
       await onAdd(picks);
       onClose();
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setError(err instanceof Error ? err.message : t('catalog_regions_add_failed'));
     } finally {
       setBusy(false);

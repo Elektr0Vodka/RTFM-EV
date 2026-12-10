@@ -4,7 +4,7 @@ test.describe('Packet Feed page', () => {
   test('packet feed page loads and shows header', async ({ page }) => {
     await page.goto('/#raw');
 
-    await expect(page.getByText('Raw Packet Feed')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Packet Feed' })).toBeVisible({ timeout: 10_000 });
   });
 
   test('a packet appears in the raw packet feed', { tag: '@mesh-traffic' }, async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe('Packet Feed page', () => {
     await nudgeEchoBot();
 
     await page.goto('/#raw');
-    await expect(page.getByText('Raw Packet Feed')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('heading', { name: 'Packet Feed' })).toBeVisible({ timeout: 10_000 });
 
     // Wait for any route-type badge to appear, confirming a packet rendered
     const routeBadge = page.locator(

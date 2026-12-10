@@ -20,11 +20,11 @@ export type SidebarSectionKey =
 // `owned` (plan 17 phase 3) lists contacts whose owner key is the radio's own
 // public key; it renders only when non-empty but is always orderable/hideable.
 export const ALL_SECTION_KEYS: SidebarSectionKey[] = [
-  'tools',
   'favorites',
   'owned',
   'channels',
   'contacts',
+  'tools',
 ];
 
 const GROUP_SECTION_PREFIX = 'group:';
@@ -101,6 +101,16 @@ export const ALL_TOOL_KEYS: SidebarToolKey[] = [
   'manual',
 ];
 
+/** A tool that belongs to a switched-off feature is not offered at all. */
+export function isToolAvailable(
+  key: SidebarToolKey,
+  features: { spamGuardEnabled: boolean; wardriveEnabled: boolean }
+): boolean {
+  if (key === 'spam-guard') return features.spamGuardEnabled;
+  if (key === 'wardrive') return features.wardriveEnabled;
+  return true;
+}
+
 // Favorite type groups, orderable within the Favorites section (by-type mode).
 export type FavoriteGroupKey = 'channels' | 'companions' | 'repeaters' | 'rooms' | 'sensors';
 
@@ -173,7 +183,13 @@ export function resolveSectionOrder(
   serverValue: unknown,
   groupIds: string[] = []
 ): SidebarSectionKey[] {
-  const all: SidebarSectionKey[] = [...ALL_SECTION_KEYS, ...groupIds.map(groupSectionKey)];
+  // Contact groups hold chats, so by default they sit with the chat sections,
+  // before Tools. A stored order is kept as it is.
+  const all: SidebarSectionKey[] = [
+    ...ALL_SECTION_KEYS.filter((k) => k !== 'tools'),
+    ...groupIds.map(groupSectionKey),
+    'tools',
+  ];
   return reconcile<SidebarSectionKey>(serverValue, all);
 }
 // Tools that became one: the first old key takes the new key's place.

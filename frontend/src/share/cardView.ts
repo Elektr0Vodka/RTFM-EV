@@ -1,4 +1,4 @@
-import { captureBasemap } from './basemapCapture';
+import { BasemapLoadError } from './basemapLoadError';
 import { CARD_H, CARD_W, VISUAL_RECT, cardPalette, type CardTone } from './cardChrome';
 import { fitProjector, mercatorProjector, type LatLon, type Projector } from './geo';
 import type { ShareBuildOptions } from './ShareCardDialog';
@@ -41,6 +41,14 @@ export async function prepareMapView(
       diagram: false,
       hideNames: false,
     };
+  }
+  // The map engine (maplibre) is loaded only when a card with a map is made,
+  // so the share dialog does not bring it into the app's first download.
+  let captureBasemap: (typeof import('./basemapCapture'))['captureBasemap'];
+  try {
+    ({ captureBasemap } = await import('./basemapCapture'));
+  } catch {
+    throw new BasemapLoadError('map engine did not load');
   }
   const cap = await captureBasemap(located, size, MAP_PADDING, undefined, opts.view);
   return {

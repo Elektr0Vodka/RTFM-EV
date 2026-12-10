@@ -9,6 +9,7 @@ import type {
 import { isPublicChannelKey } from '../../utils/publicChannel';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 const MIN_INTERVAL_SECONDS = 60;
 const MAX_INTERVAL_SECONDS = 3600;
@@ -54,6 +55,7 @@ export function TeamBeaconSettings({
       });
       setIntervalText(String(seconds));
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(t('settings_team_beacon_save_failed'), {
         description: err instanceof Error ? err.message : undefined,
       });

@@ -228,9 +228,7 @@ export function RawPacketFeedView({
       <div className="border-b border-border px-4 py-2.5">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-base text-foreground">
-              {t('nav_raw_packet_feed_name')}
-            </h2>
+            <h2 className="font-semibold text-base text-foreground">{t('nav_packet_feed')}</h2>
           </div>
           <div className="flex items-center gap-2">
             <Button

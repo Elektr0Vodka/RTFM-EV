@@ -241,8 +241,6 @@ interface ConversationPaneProps {
   trackedTelemetryRepeaters: string[];
   onToggleTrackedTelemetry: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
-  repeaterAutoLoginKey: string | null;
-  onClearRepeaterAutoLogin: () => void;
   blockedKeys?: string[];
   blockedNames?: string[];
   packetFeedSort?: 'oldest' | 'newest';
@@ -397,8 +395,6 @@ export function ConversationPane({
   trackedTelemetryRepeaters,
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
-  repeaterAutoLoginKey,
-  onClearRepeaterAutoLogin,
   blockedKeys,
   blockedNames,
   packetFeedSort,
@@ -853,7 +849,7 @@ export function ConversationPane({
             onSelectConversation({
               type: 'map',
               id: 'map',
-              name: 'Node Map',
+              name: t('nav_node_map'),
               ...(focusKey ? { mapFocusKey: focusKey } : {}),
             })
           }
@@ -908,8 +904,6 @@ export function ConversationPane({
           trackedTelemetryRepeaters={trackedTelemetryRepeaters}
           onToggleTrackedTelemetry={onToggleTrackedTelemetry}
           onSeedKnownRegions={onSeedKnownRegions}
-          repeaterAutoLoginKey={repeaterAutoLoginKey}
-          onClearRepeaterAutoLogin={onClearRepeaterAutoLogin}
           {...contactInfoViewProps}
         />
       </Suspense>
@@ -944,8 +938,6 @@ export function ConversationPane({
           trackedTelemetryRepeaters={trackedTelemetryRepeaters}
           onToggleTrackedTelemetry={onToggleTrackedTelemetry}
           onSeedKnownRegions={onSeedKnownRegions}
-          autoLoginAndLoadAll={repeaterAutoLoginKey === activeConversation.id}
-          onAutoLoginConsumed={onClearRepeaterAutoLogin}
         />
       </Suspense>
     );
@@ -963,7 +955,7 @@ export function ConversationPane({
     onSelectConversation({
       type: 'channel-registry',
       id: 'channel-registry',
-      name: 'Channel Registry',
+      name: t('channel_registry_title'),
       registryEditKey: channelKey,
     });
 

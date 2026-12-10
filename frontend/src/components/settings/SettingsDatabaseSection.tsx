@@ -18,6 +18,7 @@ import type {
   HealthStatus,
   WordlistSyncSource,
 } from '../../types';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 // Mirrors MAX_WORDLIST_SYNC_URLS in app/models.py (the backend rejects more).
 const MAX_WORDLIST_SYNC_URLS = 10;
@@ -116,6 +117,7 @@ export function SettingsDatabaseSection({
       });
       return;
     }
+    if (!window.confirm(t('settings_db_confirm_delete_undecrypted', { count: days }))) return;
 
     setCleaning(true);
 
@@ -138,6 +140,7 @@ export function SettingsDatabaseSection({
   };
 
   const handlePurgeDecryptedRawPackets = async () => {
+    if (!window.confirm(t('settings_db_confirm_purge_archival'))) return;
     setPurgingDecryptedRaw(true);
 
     try {
@@ -182,6 +185,7 @@ export function SettingsDatabaseSection({
       try {
         await onSaveAppSettings(update);
       } catch (err) {
+        markSettingsSaveErrorHandled(err);
         console.error('Failed to save database settings:', err);
         revert();
         toast.error(t('settings_db_toast_save_failed_title'), {

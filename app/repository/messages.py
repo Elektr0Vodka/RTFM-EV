@@ -1574,58 +1574,64 @@ class MessageRepository:
             blocked_sql += f" AND {spam_clause}"
         blocked_sql += f" AND {MessageRepository._build_cli_command_clause('m')}"
 
-        # Last message times for all conversations (including read ones),
-        # excluding blocked, hop-hidden and malformed-hidden incoming traffic so
-        # refresh matches live WS behavior.
-        last_time_clause, last_time_params = MessageRepository._build_blocked_incoming_clause(
-            blocked_keys=blocked_keys, blocked_names=blocked_names
-        )
-        last_time_clauses = [
-            c
-            for c in (
-                last_time_clause,
-                MessageRepository._build_hidden_hop_width_clause("", hidden_hop_widths),
-                MessageRepository._build_hidden_radio_sf_clause("", hidden_radio_sfs),
-                MessageRepository._build_hidden_malformed_clause("", hide_malformed),
-                MessageRepository._build_hidden_name_filter_clause("", hide_name_filtered),
-                MessageRepository._build_hidden_spam_clause("", hide_spam),
-                MessageRepository._build_cli_command_clause(""),
-            )
-            if c
-        ]
-        last_time_where_sql = (
-            f"WHERE {' AND '.join(last_time_clauses)}" if last_time_clauses else ""
-        )
+        # Last message times for all conversations (including read ones) use
+        # the same filters, so refresh matches live WS behavior. Every clause
+        # above only drops incoming rows; outgoing rows always count.
 
-        # Single readonly acquisition for all 5 queries - they form one logical
+        # Every messages read below is keyed on (type, conversation_key), so a
+        # conversation only costs its unread tail (or, for the latest time, its
+        # newest shown row) instead of a walk over every message of the type.
+        # Conversations come from the channels table (counts need a channels
+        # row) or from a skip-scan over the distinct keys in the messages index
+        # (DMs and boundaries also cover keys with no channels/contacts row).
+        mention_sql = """SUM(CASE
+                               WHEN ? <> '' AND INSTR(LOWER(m.text), LOWER(?)) > 0
+                                    AND NOT is_reaction_text(m.text) THEN 1
+                               ELSE 0
+                           END) > 0 as has_mention"""
+        mention_params = (mention_token or "", mention_token or "")
+
+        def unread_bound(read_at: str, read_id: str) -> str:
+            # The >= copy of the bound lets the index range start at the marker.
+            return f"""m.outgoing = 0
+                  AND m.received_at >= {read_at}
+                  AND (
+                      m.received_at > {read_at}
+                      OR (m.received_at = {read_at} AND m.id > {read_id})
+                  )"""
+
+        # Distinct conversation keys of one type, one index seek per key.
+        conv_cte = """WITH RECURSIVE conv(key) AS (
+                    SELECT (SELECT MIN(conversation_key) FROM messages WHERE type = ?)
+                    UNION ALL
+                    SELECT (
+                        SELECT MIN(conversation_key) FROM messages
+                        WHERE type = ? AND conversation_key > conv.key
+                    )
+                    FROM conv WHERE conv.key IS NOT NULL
+                )"""
+
+        # Single readonly acquisition for all queries - they form one logical
         # snapshot, and holding the lock for the batch is cheaper than acquiring
-        # it 5 times.
+        # it once per query.
         async with db.readonly() as conn:
-            # Channel unreads
+            # Channel unreads. CROSS JOIN keeps channels as the outer loop.
+            chan_read_at = "COALESCE(c.last_read_at, 0)"
+            chan_read_id = "COALESCE(c.last_read_message_id, 0)"
             async with conn.execute(
                 f"""
                 SELECT m.conversation_key,
                        COUNT(*) as unread_count,
-                       SUM(CASE
-                               WHEN ? <> '' AND INSTR(LOWER(m.text), LOWER(?)) > 0
-                                    AND NOT is_reaction_text(m.text) THEN 1
-                               ELSE 0
-                           END) > 0 as has_mention
-                FROM messages m
-                JOIN channels c ON m.conversation_key = c.key
-                WHERE m.type = 'CHAN' AND m.outgoing = 0
-                  AND (
-                      m.received_at > COALESCE(c.last_read_at, 0)
-                      OR (
-                          m.received_at = COALESCE(c.last_read_at, 0)
-                          AND m.id > COALESCE(c.last_read_message_id, 0)
-                      )
-                  )
-                  AND COALESCE(c.muted, 0) = 0
+                       {mention_sql}
+                FROM channels c
+                CROSS JOIN messages m
+                WHERE COALESCE(c.muted, 0) = 0
+                  AND m.type = 'CHAN' AND m.conversation_key = c.key
+                  AND {unread_bound(chan_read_at, chan_read_id)}
                   {blocked_sql}
                 GROUP BY m.conversation_key
                 """,
-                (mention_token or "", mention_token or "", *blocked_params),
+                (*mention_params, *blocked_params),
             ) as cursor:
                 rows = await cursor.fetchall()
             for row in rows:
@@ -1634,30 +1640,25 @@ class MessageRepository:
                 if mention_token and row["has_mention"]:
                     mention_flags[state_key] = True
 
-            # Contact unreads
+            # Contact unreads, including DM keys with no contacts row (read at 0).
+            priv_bound = unread_bound(
+                "COALESCE(ct.last_read_at, 0)", "COALESCE(ct.last_read_message_id, 0)"
+            )
             async with conn.execute(
                 f"""
+                {conv_cte}
                 SELECT m.conversation_key,
                        COUNT(*) as unread_count,
-                       SUM(CASE
-                               WHEN ? <> '' AND INSTR(LOWER(m.text), LOWER(?)) > 0
-                                    AND NOT is_reaction_text(m.text) THEN 1
-                               ELSE 0
-                           END) > 0 as has_mention
-                FROM messages m
-                LEFT JOIN contacts ct ON m.conversation_key = ct.public_key
-                WHERE m.type = 'PRIV' AND m.outgoing = 0
-                  AND (
-                      m.received_at > COALESCE(ct.last_read_at, 0)
-                      OR (
-                          m.received_at = COALESCE(ct.last_read_at, 0)
-                          AND m.id > COALESCE(ct.last_read_message_id, 0)
-                      )
-                  )
+                       {mention_sql}
+                FROM conv
+                LEFT JOIN contacts ct ON ct.public_key = conv.key
+                CROSS JOIN messages m
+                WHERE m.type = 'PRIV' AND m.conversation_key = conv.key
+                  AND {priv_bound}
                   {blocked_sql}
                 GROUP BY m.conversation_key
                 """,
-                (mention_token or "", mention_token or "", *blocked_params),
+                ("PRIV", "PRIV", *mention_params, *blocked_params),
             ) as cursor:
                 rows = await cursor.fetchall()
             for row in rows:
@@ -1686,72 +1687,84 @@ class MessageRepository:
             for row in rows:
                 last_read_ats[f"contact-{row['public_key']}"] = row["last_read_at"]
 
-            # Oldest unread message per conversation. ROW_NUMBER rather than
-            # MIN(received_at) with a bare id: sender timestamps are whole seconds
-            # (a protocol constraint, see AGENTS.md), so several unread messages
-            # routinely share the oldest second and SQLite's bare-column rule only
-            # promises *a* row holding the minimum. Ordering by (received_at, id)
-            # picks the same message the client's own ordering does.
+            # Message types present, ascending (one index seek per type).
             async with conn.execute(
-                f"""
-                WITH ranked AS (
-                    SELECT m.type, m.conversation_key, m.id,
-                           ROW_NUMBER() OVER (
-                               PARTITION BY m.type, m.conversation_key
-                               ORDER BY m.received_at ASC, m.id ASC
-                           ) AS rn
-                    FROM messages m
-                    LEFT JOIN channels c ON m.type = 'CHAN' AND m.conversation_key = c.key
-                    LEFT JOIN contacts ct ON m.type = 'PRIV' AND m.conversation_key = ct.public_key
-                    WHERE m.outgoing = 0
-                      AND (
-                          m.received_at > COALESCE(
-                              CASE WHEN m.type = 'CHAN' THEN c.last_read_at ELSE ct.last_read_at END,
-                              0
-                          )
-                          OR (
-                              m.received_at = COALESCE(
-                                  CASE
-                                      WHEN m.type = 'CHAN' THEN c.last_read_at
-                                      ELSE ct.last_read_at
-                                  END,
-                                  0
-                              )
-                              AND m.id > COALESCE(
-                                  CASE
-                                      WHEN m.type = 'CHAN' THEN c.last_read_message_id
-                                      ELSE ct.last_read_message_id
-                                  END,
-                                  0
-                              )
-                          )
-                      )
-                      AND (m.type <> 'CHAN' OR COALESCE(c.muted, 0) = 0)
-                      {blocked_sql}
+                """
+                WITH RECURSIVE t(msg_type) AS (
+                    SELECT (SELECT MIN(type) FROM messages)
+                    UNION ALL
+                    SELECT (SELECT MIN(type) FROM messages WHERE type > t.msg_type)
+                    FROM t WHERE t.msg_type IS NOT NULL
                 )
-                SELECT type, conversation_key, id FROM ranked WHERE rn = 1
-                """,
-                blocked_params,
+                SELECT msg_type FROM t WHERE msg_type IS NOT NULL
+                """
             ) as cursor:
-                rows = await cursor.fetchall()
-            for row in rows:
-                prefix = "channel" if row["type"] == "CHAN" else "contact"
-                first_unread_ids[f"{prefix}-{row['conversation_key']}"] = row["id"]
+                msg_types = [row["msg_type"] for row in await cursor.fetchall()]
 
-            async with conn.execute(
-                f"""
-                SELECT type, conversation_key, MAX(received_at) as last_message_time
-                FROM messages
-                {last_time_where_sql}
-                GROUP BY type, conversation_key
-                """,
-                last_time_params,
-            ) as cursor:
-                rows = await cursor.fetchall()
-            for row in rows:
-                prefix = "channel" if row["type"] == "CHAN" else "contact"
-                state_key = f"{prefix}-{row['conversation_key']}"
-                last_message_times[state_key] = row["last_message_time"]
+            # Per conversation: the oldest unread message and the latest shown
+            # time. The oldest unread is the first row in (received_at, id)
+            # order, not a MIN(received_at) with a bare id: sender timestamps
+            # are whole seconds (a protocol constraint, see AGENTS.md), so
+            # several unread messages routinely share the oldest second and the
+            # client orders by (received_at, id) too. Channel keys without a
+            # channels row and DM keys without a contacts row count as never
+            # read; other types have no read marker at all.
+            for msg_type in msg_types:
+                if msg_type == "CHAN":
+                    marker_join = "LEFT JOIN channels r ON r.key = conv.key"
+                    not_muted = "COALESCE(r.muted, 0) = 0"
+                    read_at = "COALESCE(r.last_read_at, 0)"
+                    read_id = "COALESCE(r.last_read_message_id, 0)"
+                elif msg_type == "PRIV":
+                    marker_join = "LEFT JOIN contacts r ON r.public_key = conv.key"
+                    not_muted = "1"
+                    read_at = "COALESCE(r.last_read_at, 0)"
+                    read_id = "COALESCE(r.last_read_message_id, 0)"
+                else:
+                    marker_join = ""
+                    not_muted = "1"
+                    read_at = "0"
+                    read_id = "0"
+                async with conn.execute(
+                    f"""
+                    {conv_cte}
+                    SELECT conv.key AS conversation_key,
+                           CASE WHEN {not_muted} THEN (
+                               SELECT m.id FROM messages m
+                               WHERE m.type = ? AND m.conversation_key = conv.key
+                                 AND {unread_bound(read_at, read_id)}
+                                 {blocked_sql}
+                               ORDER BY m.received_at ASC, m.id ASC
+                               LIMIT 1
+                           ) END AS first_unread_id,
+                           (
+                               SELECT m.received_at FROM messages m
+                               WHERE m.type = ? AND m.conversation_key = conv.key
+                                 {blocked_sql}
+                               ORDER BY m.received_at DESC
+                               LIMIT 1
+                           ) AS last_message_time
+                    FROM conv
+                    {marker_join}
+                    WHERE conv.key IS NOT NULL
+                    """,
+                    (
+                        msg_type,
+                        msg_type,
+                        msg_type,
+                        *blocked_params,
+                        msg_type,
+                        *blocked_params,
+                    ),
+                ) as cursor:
+                    rows = await cursor.fetchall()
+                prefix = "channel" if msg_type == "CHAN" else "contact"
+                for row in rows:
+                    state_key = f"{prefix}-{row['conversation_key']}"
+                    if row["first_unread_id"] is not None:
+                        first_unread_ids[state_key] = row["first_unread_id"]
+                    if row["last_message_time"] is not None:
+                        last_message_times[state_key] = row["last_message_time"]
 
         # Only include last_read_ats for conversations that actually have messages.
         # Without this filter, every contact heard via advertisement (even without

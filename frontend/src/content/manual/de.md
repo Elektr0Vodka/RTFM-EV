@@ -97,12 +97,12 @@ Auf schmalen Bildschirmen öffnet eine Menü-Schaltfläche ganz links die Seiten
 
 Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenfolge:
 
-- **Werkzeuge:** die Analyse- und Hilfsansichten (siehe Werkzeuge).
 - **Favoriten:** favorisierte Kanäle und Kontakte, aufgeteilt in Favorisierte Kanäle, Favorisierte Companions, Favorisierte Repeater, Favorisierte Room-Server und Favorisierte Sensoren.
 - **Eigene Nodes:** Kontakte, deren Besitzer dein eigenes Funkgerät ist, oder ein Funkgerät, das es ersetzt hat, wenn diese Verknüpfung **Eigene Knoten** übernimmt. Nur sichtbar, wenn es mindestens einen gibt.
 - **Kanäle:** deine Kanäle. Ein Symbol neben der Überschrift öffnet Import und Export von Kanälen.
 - **Kontakte:** alle Kontakte, mit Filterschaltern für Alle, Companions, Sensoren, Repeater und Raumserver.
 - Die **Kontaktgruppen**, die du selbst anlegst.
+- **Werkzeuge:** die Analyse- und Hilfsansichten (siehe Werkzeuge). Der Abschnitt ist zuerst eingeklappt; klicke auf die Überschrift, um ihn zu öffnen.
 
 Jeder Abschnitt lässt sich ein- und ausklappen. Sortierschaltflächen in den Überschriften wechseln zwischen letzter Aktivität und alphabetischer Reihenfolge. Zahlen ungelesener Nachrichten und Erwähnungen stehen an den Zeilen, und **Alle als gelesen markieren** setzt alle zurück. Das Suchfeld filtert Kanäle und Kontakte nach Namen.
 
@@ -469,7 +469,7 @@ Die Seite zeigt ein Lichtfeld: Jeder Klang ist ein Licht in der Farbe seines Pak
 
 ### Spam Guard
 
-Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Lokale Konfiguration > Spamschutz** ein; die Seite erscheint dann unter Tools.
+Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Lokale Konfiguration > Spam Guard** ein; die Seite erscheint dann unter Tools.
 
 Es startet im Modus **Beobachten**: Spam wird erkannt und angezeigt, aber nichts wird blockiert. Lass es einen Tag so laufen und prüfe, was es stoppen würde. Mit **Schützen** leitet dein Host-Repeater nicht mehr weiter, was eine Sperre erfasst. Das ändert nur dann etwas auf dem Funkweg, wenn der Host-Repeater scharf ist.
 

@@ -37,6 +37,7 @@ frontend/src/
 ├── useWebSocket.ts         # WS lifecycle + event dispatch
 ├── wsEvents.ts             # Typed WS event parsing / discriminated union
 ├── prefetch.ts             # Consumes prefetched API promises started in index.html
+├── bundling/precompress.ts # Build plugin (both Vite configs): .gz + .br copies of js/css/json/svg/wasm/txt >= 1 KB, served by app/frontend_static.py
 ├── index.css               # Global styles/utilities
 ├── styles.css              # Additional global app styles
 ├── themes.css              # Color theme definitions
@@ -134,7 +135,7 @@ frontend/src/
 │   ├── authRedirect.ts            # Lost reverse-proxy session (401/403): go to the saved sign-in address or reload; index.html repeats it for the prefetch
 │   ├── pageNotification.ts        # Show a page notification; through the service worker where the page may not (mobile)
 │   ├── appReload.ts               # window.location.reload behind an object (Settings > About button, update toast); an installed app has no reload button
-│   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys)
+│   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys). Default order puts the chat sections (and contact groups) before Tools, and Tools starts collapsed (except in the tools-only phone view); stored order and collapse state win
 │   ├── quickConversations.ts     # Favourites + recent lists for the rail and the phone switcher (follows hidden/order/sort settings)
 │   ├── sidebarShortcut.ts        # `[` toggles the sidebar rail; ignored in text fields, dialogs and with Ctrl/Alt/Cmd (AltGr allowed)
 │   ├── radioPresets.ts            # LoRa radio preset configurations
@@ -229,7 +230,7 @@ frontend/src/
 │   ├── ChannelFloodScopeOverrideModal.tsx # Per-channel flood-scope override editor
 │   ├── ChannelPathHashModeOverrideModal.tsx # Per-channel path hash mode override editor
 │   ├── BulkAddChannelResultModal.tsx # Results dialog for bulk channel creation
-│   ├── CommandPalette.tsx      # Command palette overlay
+│   ├── CommandPalette.tsx      # Command palette overlay, navigation only (nothing that transmits). Lists every sidebar tool (TOOL_DEFS is a Record over SidebarToolKey, filtered by isToolAvailable) and every settings section; only the chat/node groups are capped
 │   ├── TapTooltipLayer.tsx     # Shows a native `title` in a bubble on a touch/pen tap (one document listener, mounted in main.tsx); skips interactive elements; `data-no-tap-tooltip` opts a subtree out
 │   ├── shell/                  # Pieces of the app shell shared by the classic and the Atlas layout (AppBrand, ThemeSettingsDialog, AtlasSidebar head/foot)
 │   ├── DirectTraceIcon.tsx     # Shared direct-trace glyph used in header/dashboard
@@ -341,7 +342,7 @@ frontend/src/
 High-level state is delegated to hooks:
 - `useAppShell`: app-shell view state (settings section, sidebar, cracker, new-message modal)
 - `useRadioControl`: radio health/config state, reconnect/reboot polling
-- `useAppSettings`: settings CRUD, favorites, preferences migration
+- `useAppSettings`: settings CRUD, favorites, preferences migration. A failed `handleSaveAppSettings` re-reads the settings, rejects, and toasts; a caller that reports the failure itself calls `markSettingsSaveErrorHandled(err)` (`utils/settingsSaveError.ts`) at the top of its catch so it is not reported twice
 - `useContactsAndChannels`: contact/channel lists, creation, deletion
 - `useConversationRouter`: URL hash → active conversation routing
 - `useConversationNavigation`: search target, conversation selection reset, and info-pane state
@@ -1225,6 +1226,22 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 
 `MeshAdvertsPanel`'s "All Advertised Contacts Heard" table has a "Show max rows" `<select>` (10/25/50/100/All) in the block header. It drives the existing client-side pager; `All` (value `0`) renders every row and hides the pager. The choice is persisted server-side in `app_settings.mesh_health_page_size` (`int`, `0` = all, default `50`) and threaded from `App.tsx` via `conversationPaneProps` (`meshHealthPageSize` + `onSaveAppSettings`) → `MeshHealthView` (`pageSize`) → `MeshAdvertsPanel`. Same convention as `packet_feed_sort` above.
 
+### Initial bundle
+
+The entry chunk carries no map engine (maplibre-gl) and no charts (recharts):
+both arrive with the first view that needs them. Keep it that way: a module on
+the boot path (App, AppShell, Sidebar, ConversationPane, MessageList,
+ChatHeader, the info panes and what they import) loads such a view with
+`lazy()` + `Suspense` (inside a `PageErrorBoundary`), or the library with
+`import()` at the point of use (`share/cardView.ts` for `basemapCapture`).
+Small helpers that boot code needs from a heavy module live apart from it
+(`utils/contactTypeLabel.ts`, `share/basemapLoadError.ts`). `ContactInfoPane`
+loads `ContactInfoBody` on first open, `ChannelInfoPane` loads
+`ChannelHopWidthChart`, `ChatHeader` mounts `LocationPickerModal` from its
+first open on, `LineOfSightDialog` loads `LineOfSightPanel`. To check, build
+and search the `index-*.js` chunk for `Style is not done loading` (maplibre)
+and `recharts-wrapper` (recharts); both must be absent.
+
 ## Editing Checklist
 
 1. Run `npm run format` (Prettier) before committing; `format:check` is a CI gate. See Testing for the Windows CRLF caveat.
@@ -1237,6 +1254,22 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 
 User-facing strings are localized (EN default, plus NL and DE). See the spec at
 `docs/superpowers/specs/2026-09-10-i18n-en-nl-de-design.md`.
+
+Catalog loading (`src/i18n/catalogs.ts`): `en.json` is in the main bundle (it
+is the fallback for every missing key); `nl.json` and `de.json` are chunks of
+their own, loaded with `loadCatalog(locale)`. `I18nProvider` holds its first
+render (renders nothing) until a saved NL/DE catalog is in, up to 3 s, then
+starts in English and switches when it arrives; a failed boot load shows
+English and keeps the saved choice. A runtime switch applies once the catalog
+is loaded; a failed load keeps the current language and shows an error toast
+(a later pick retries). `localePreload()` in `vite.config.ts` writes a short
+script into `index.html` that adds a `modulepreload` for the saved language's
+chunk, so it downloads alongside the main bundle. Anything that needs a
+catalog synchronously imports the JSON file itself (tests do); the provider's
+maps are not exported. `src/test/setup.ts` loads NL and DE before every test
+file, so provider tests read Dutch or German text at once;
+`i18nProvider.test.tsx` covers the on-demand path with
+`resetLoadedCatalogsForTests` and `catalogLoaders`.
 
 Rules for new strings:
 

@@ -6,6 +6,7 @@ import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 const PLACEHOLDER = 'Adriaan\\d{2,4}\nB2-\\d{2,4}';
 
@@ -41,6 +42,7 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
       await onSaveAppSettings({ name_filter_patterns: splitLines(draft) });
       toast.success(t('settings_name_filter_saved'));
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(t('settings_name_filter_save_failed'), {
         description: err instanceof Error ? err.message : t('error_unknown'),
       });
@@ -53,6 +55,7 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
     try {
       await onSaveAppSettings({ hide_name_filtered: hide });
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(t('settings_name_filter_save_failed'), {
         description: err instanceof Error ? err.message : t('error_unknown'),
       });

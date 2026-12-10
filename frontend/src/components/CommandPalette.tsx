@@ -1,13 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
+  AtSign,
+  AudioLines,
+  BookMarked,
+  Bookmark,
+  BookOpen,
+  Cable,
+  Car,
+  ChartNetwork,
+  ClipboardList,
+  Columns3,
+  Cpu,
+  Gauge,
   Hash,
+  History,
+  LayoutDashboard,
+  Library,
+  LockOpen,
+  Logs,
   Map,
   MessageSquare,
   Network,
-  Radio,
-  Route,
+  Radar,
+  Router,
+  ScanSearch,
   Search,
+  ShieldCheck,
   Star,
+  TrendingUp,
   User,
   Waypoints,
 } from 'lucide-react';
@@ -32,6 +53,7 @@ import type { Channel, Contact, Conversation } from '../types';
 import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM } from '../types';
 import { useT, type TFn } from '../i18n';
 import { COMMAND_PALETTE_OPEN_EVENT } from '../utils/commandPalette';
+import { ALL_TOOL_KEYS, isToolAvailable, type SidebarToolKey } from '../utils/sidebarLayout';
 
 const MAX_PER_GROUP = 8;
 
@@ -40,9 +62,12 @@ interface CommandPaletteProps {
   channels: Channel[];
   onSelectConversation: (conv: Conversation) => void;
   onOpenSettings: (section: SettingsSection) => void;
-  onRepeaterAutoLogin: (publicKey: string, displayName: string) => void;
+  /** Channel Finder is a panel, not a page: its entry toggles it. */
+  showCracker: boolean;
+  onToggleCracker: () => void;
   isOpenHop?: boolean;
   isWardrive?: boolean;
+  spamGuardEnabled?: boolean;
 }
 
 interface Searchable {
@@ -60,10 +85,11 @@ interface SearchableChannel extends Searchable {
 }
 
 interface ToolItem extends Searchable {
-  id: string;
+  key: SidebarToolKey;
   name: string;
   icon: React.ComponentType<{ className?: string }>;
-  type: 'raw' | 'map' | 'visualizer' | 'search' | 'trace';
+  /** The page to open; null for the Channel Finder toggle. */
+  target: Pick<Conversation, 'type' | 'id'> | null;
 }
 
 interface SettingItem extends Searchable {
@@ -72,28 +98,117 @@ interface SettingItem extends Searchable {
   icon: React.ComponentType<{ className?: string }>;
 }
 
-const TOOL_DEFS: Array<{
-  id: string;
-  labelKey: string;
-  icon: React.ComponentType<{ className?: string }>;
-  type: ToolItem['type'];
-}> = [
-  { id: 'raw', labelKey: 'nav_raw_packet_feed_name', icon: Radio, type: 'raw' },
-  { id: 'map', labelKey: 'command_tool_map_view', icon: Map, type: 'map' },
-  {
-    id: 'visualizer',
-    labelKey: 'command_tool_network_visualizer',
-    icon: Network,
-    type: 'visualizer',
+// One entry per sidebar tool. The Record type makes a new tool key a type error
+// here until the palette lists it too. Names match the sidebar rows.
+const TOOL_DEFS: Record<
+  SidebarToolKey,
+  { labelKey: string; icon: ToolItem['icon']; target: ToolItem['target'] }
+> = {
+  'my-node': { labelKey: 'nav_my_node', icon: Gauge, target: { type: 'node', id: 'node' } },
+  dashboards: {
+    labelKey: 'nav_dashboards',
+    icon: LayoutDashboard,
+    target: { type: 'dashboard', id: 'dashboards' },
   },
-  { id: 'search', labelKey: 'nav_message_search', icon: Search, type: 'search' },
-  { id: 'trace', labelKey: 'command_tool_route_trace', icon: Route, type: 'trace' },
-];
+  'mesh-health': {
+    labelKey: 'nav_mesh_health',
+    icon: Activity,
+    target: { type: 'mesh-health', id: 'mesh-health' },
+  },
+  'mesh-trends': {
+    labelKey: 'nav_mesh_trends',
+    icon: TrendingUp,
+    target: { type: 'mesh-trends', id: 'mesh-trends' },
+  },
+  'mesh-discovery': {
+    labelKey: 'nav_mesh_discovery',
+    icon: Radar,
+    target: { type: 'mesh-discovery', id: 'mesh-discovery' },
+  },
+  snmp: { labelKey: 'nav_snmp', icon: Network, target: { type: 'snmp', id: 'snmp' } },
+  'lan-scan': {
+    labelKey: 'nav_lan_scan',
+    icon: Router,
+    target: { type: 'lan-scan', id: 'lan-scan' },
+  },
+  fleet: { labelKey: 'nav_fleet', icon: ClipboardList, target: { type: 'fleet', id: 'fleet' } },
+  'spam-guard': {
+    labelKey: 'nav_spam_guard',
+    icon: ShieldCheck,
+    target: { type: 'spam-guard', id: 'spam-guard' },
+  },
+  wardrive: { labelKey: 'nav_wardrive', icon: Car, target: { type: 'wardrive', id: 'map' } },
+  performance: {
+    labelKey: 'nav_performance',
+    icon: Cpu,
+    target: { type: 'performance', id: 'performance' },
+  },
+  soundscape: {
+    labelKey: 'nav_soundscape',
+    icon: AudioLines,
+    target: { type: 'soundscape', id: 'soundscape' },
+  },
+  raw: { labelKey: 'nav_packet_feed', icon: Logs, target: { type: 'raw', id: 'raw' } },
+  'packet-history': {
+    labelKey: 'nav_packet_history',
+    icon: History,
+    target: { type: 'packet-history', id: 'packet-history' },
+  },
+  analyze: {
+    labelKey: 'nav_analyze_packet',
+    icon: ScanSearch,
+    target: { type: 'analyze', id: 'analyze' },
+  },
+  map: { labelKey: 'nav_node_map', icon: Map, target: { type: 'map', id: 'map' } },
+  visualizer: {
+    labelKey: 'nav_mesh_visualizer',
+    icon: ChartNetwork,
+    target: { type: 'visualizer', id: 'visualizer' },
+  },
+  trace: { labelKey: 'nav_trace', icon: Cable, target: { type: 'trace', id: 'trace' } },
+  search: {
+    labelKey: 'nav_message_search',
+    icon: Search,
+    target: { type: 'search', id: 'search' },
+  },
+  mentions: {
+    labelKey: 'nav_mentions',
+    icon: AtSign,
+    target: { type: 'mentions', id: 'mentions' },
+  },
+  bookmarks: {
+    labelKey: 'nav_bookmarks',
+    icon: Bookmark,
+    target: { type: 'bookmarks', id: 'bookmarks' },
+  },
+  meshdeck: {
+    labelKey: 'nav_meshdeck',
+    icon: Columns3,
+    target: { type: 'meshdeck', id: 'meshdeck' },
+  },
+  'channel-registry': {
+    labelKey: 'channel_registry_title',
+    icon: Library,
+    target: { type: 'channel-registry', id: 'channel-registry' },
+  },
+  cracker: { labelKey: 'nav_show_channel_finder', icon: LockOpen, target: null },
+  'knowledge-base': {
+    labelKey: 'nav_knowledge_base',
+    icon: BookMarked,
+    target: { type: 'knowledge-base', id: 'knowledge-base' },
+  },
+  manual: { labelKey: 'nav_user_guide', icon: BookOpen, target: { type: 'manual', id: 'manual' } },
+};
 
-function buildToolItems(t: TFn): ToolItem[] {
-  return TOOL_DEFS.map((def) => {
-    const name = t(def.labelKey);
-    return { id: def.id, name, icon: def.icon, type: def.type, searchText: name.toLowerCase() };
+function buildToolItems(
+  t: TFn,
+  showCracker: boolean,
+  features: { spamGuardEnabled: boolean; wardriveEnabled: boolean }
+): ToolItem[] {
+  return ALL_TOOL_KEYS.filter((key) => isToolAvailable(key, features)).map((key) => {
+    const { labelKey, icon, target } = TOOL_DEFS[key];
+    const name = t(key === 'cracker' && showCracker ? 'nav_hide_channel_finder' : labelKey);
+    return { key, name, icon, target, searchText: name.toLowerCase() };
   });
 }
 
@@ -119,15 +234,15 @@ function fuzzyMatch(text: string, query: string): boolean {
   return qi === query.length;
 }
 
-function filterList<T extends Searchable>(items: T[], query: string): T[] {
-  if (!query) return items.slice(0, MAX_PER_GROUP);
+function filterList<T extends Searchable>(items: T[], query: string, limit = MAX_PER_GROUP): T[] {
+  if (!query) return items.slice(0, limit);
   const results: T[] = [];
   for (const item of items) {
     const nameMatch = fuzzyMatch(item.searchText, query);
     const keyMatch = item.keyText ? item.keyText.startsWith(query) : false;
     if (nameMatch || keyMatch) {
       results.push(item);
-      if (results.length >= MAX_PER_GROUP) break;
+      if (results.length >= limit) break;
     }
   }
   return results;
@@ -138,15 +253,20 @@ export function CommandPalette({
   channels,
   onSelectConversation,
   onOpenSettings,
-  onRepeaterAutoLogin,
+  showCracker,
+  onToggleCracker,
   isOpenHop = false,
   isWardrive = false,
+  spamGuardEnabled = false,
 }: CommandPaletteProps) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  const toolItems = useMemo(() => buildToolItems(t), [t]);
+  const toolItems = useMemo(
+    () => buildToolItems(t, showCracker, { spamGuardEnabled, wardriveEnabled: isWardrive }),
+    [t, showCracker, spamGuardEnabled, isWardrive]
+  );
   const settingItems = useMemo(
     () => buildSettingItems(t, isOpenHop, isWardrive),
     [t, isOpenHop, isWardrive]
@@ -228,8 +348,9 @@ export function CommandPalette({
   }, [contacts, channels]);
 
   const lq = query.toLowerCase();
-  const fTools = filterList(toolItems, lq);
-  const fSettings = filterList(settingItems, lq);
+  // Tools and settings sections are short, fixed lists: never cut them off.
+  const fTools = filterList(toolItems, lq, Infinity);
+  const fSettings = filterList(settingItems, lq, Infinity);
   const fFavContacts = filterList(favContacts, lq);
   const fFavRepeaters = filterList(favRepeaters, lq);
   const fFavRooms = filterList(favRooms, lq);
@@ -277,10 +398,12 @@ export function CommandPalette({
               <CommandGroup heading={t('nav_tools_heading')}>
                 {fTools.map((tool) => (
                   <CommandItem
-                    key={tool.id}
+                    key={tool.key}
                     onSelect={() =>
                       select(() =>
-                        onSelectConversation({ type: tool.type, id: tool.id, name: tool.name })
+                        tool.target
+                          ? onSelectConversation({ ...tool.target, name: tool.name })
+                          : onToggleCracker()
                       )
                     }
                   >
@@ -317,20 +440,19 @@ export function CommandPalette({
             )}
 
             {fFavRepeaters.length > 0 && (
-              <RepeaterGroup
+              <ContactGroup
                 heading={t('command_group_favorite_repeaters')}
                 items={fFavRepeaters}
+                icon={Waypoints}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
-                onRepeaterAutoLogin={onRepeaterAutoLogin}
-                aclSuffix={t('command_repeater_acl_login_suffix')}
                 showStar
               />
             )}
 
             {fFavRooms.length > 0 && (
               <ContactGroup
-                heading="Favorite Room Servers"
+                heading={t('nav_favorite_room_servers')}
                 items={fFavRooms}
                 icon={MessageSquare}
                 onSelect={select}
@@ -369,13 +491,12 @@ export function CommandPalette({
             )}
 
             {fRepeaters.length > 0 && (
-              <RepeaterGroup
+              <ContactGroup
                 heading={t('nav_repeaters_heading')}
                 items={fRepeaters}
+                icon={Waypoints}
                 onSelect={select}
                 onSelectConversation={onSelectConversation}
-                onRepeaterAutoLogin={onRepeaterAutoLogin}
-                aclSuffix={t('command_repeater_acl_login_suffix')}
               />
             )}
 
@@ -444,52 +565,6 @@ function ContactGroup({
           {showStar && <Star className="ml-auto h-3 w-3 text-favorite" />}
         </CommandItem>
       ))}
-    </CommandGroup>
-  );
-}
-
-function RepeaterGroup({
-  heading,
-  items,
-  showStar,
-  onSelect,
-  onSelectConversation,
-  onRepeaterAutoLogin,
-  aclSuffix,
-}: {
-  heading: string;
-  items: SearchableContact[];
-  showStar?: boolean;
-  onSelect: (action: () => void) => void;
-  onSelectConversation: (conv: Conversation) => void;
-  onRepeaterAutoLogin: (publicKey: string, displayName: string) => void;
-  aclSuffix: string;
-}) {
-  return (
-    <CommandGroup heading={heading}>
-      {items.flatMap(({ contact: c, displayName }) => [
-        <CommandItem
-          key={c.public_key}
-          onSelect={() =>
-            onSelect(() =>
-              onSelectConversation({ type: 'contact', id: c.public_key, name: displayName })
-            )
-          }
-        >
-          <Waypoints className="text-muted-foreground" />
-          <span>{displayName}</span>
-          {showStar && <Star className="ml-auto h-3 w-3 text-favorite" />}
-        </CommandItem>,
-        <CommandItem
-          key={`${c.public_key}-acl`}
-          onSelect={() => onSelect(() => onRepeaterAutoLogin(c.public_key, displayName))}
-        >
-          <Waypoints className="text-muted-foreground" />
-          <span>
-            {displayName} <span className="text-muted-foreground">{aclSuffix}</span>
-          </span>
-        </CommandItem>,
-      ])}
     </CommandGroup>
   );
 }

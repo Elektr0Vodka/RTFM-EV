@@ -97,12 +97,12 @@ Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek 
 
 De zijbalk is de hoofdnavigatie. De secties, in de standaardvolgorde:
 
-- **Hulpmiddelen:** de analyse- en hulpweergaven (zie Hulpmiddelen).
 - **Favorieten:** favoriete kanalen en contacten, verdeeld over Favoriete kanalen, Favoriete companions, Favoriete repeaters, Favoriete roomservers en Favoriete sensoren.
 - **Eigen nodes:** contacten waarvan je eigen radio de eigenaar is, of een radio die hij vervangen heeft als die koppeling **Eigen nodes** overneemt. Alleen zichtbaar als er minstens één is.
 - **Kanalen:** je kanalen. Een pictogram naast de kop opent het importeren en exporteren van kanalen.
 - **Contacten:** alle contacten, met filterknoppen voor Alle, Companions, Sensoren, Repeaters en Roomservers.
 - De **Contactgroepen** die je zelf aanmaakt.
+- **Hulpmiddelen:** de analyse- en hulpweergaven (zie Hulpmiddelen). Deze sectie is eerst ingeklapt; klik op de kop om hem te openen.
 
 Elke sectie kun je in- en uitklappen. Sorteerknoppen in de koppen wisselen tussen recente activiteit en alfabetische volgorde. Aantallen ongelezen berichten en vermeldingen staan bij de rijen, en **Alles als gelezen markeren** wist ze allemaal. Het zoekvak filtert kanalen en contacten op naam.
 
@@ -469,7 +469,7 @@ De pagina toont een lichtveld: elk geluid is een licht in de kleur van zijn pakk
 
 ### Spam Guard
 
-Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Lokale configuratie > Spambescherming**; de pagina verschijnt dan onder Tools.
+Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Lokale configuratie > Spam Guard**; de pagina verschijnt dan onder Tools.
 
 Het start in **Meekijken**: spam wordt herkend en getoond, maar er wordt niets geblokkeerd. Laat het een dag zo staan en bekijk wat het zou tegenhouden. Met **Beschermen** stuurt je host-repeater niet meer door wat een blokkade vangt. Dat verandert alleen iets in de ether zolang de host-repeater actief is.
 
