@@ -18,6 +18,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import { Select } from '../ui/select';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const DEFAULT_AREA_CENTER: [number, number] = [5.1, 52.1];
 const DEFAULT_MIN_ZOOM = 10;
@@ -62,6 +63,13 @@ export function SettingsTileCacheSection() {
       .catch((err) => toast.error(t('settings_tiles_load_failed'), { description: errText(err) }));
     refreshStats();
   }, [applyConfig, refreshStats, t]);
+
+  useSettingsUnsaved(
+    'tile-cache-limits',
+    config !== null &&
+      !busy &&
+      (sizeDraft !== String(config.max_size_mb) || ageDraft !== String(config.max_age_days))
+  );
 
   const save = async (update: Parameters<typeof api.updateTileCacheConfig>[0]) => {
     setBusy(true);

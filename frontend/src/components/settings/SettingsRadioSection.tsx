@@ -3,6 +3,7 @@ import { ChevronDown, Download, MapPinned, Upload } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Button } from '../ui/button';
+import { downloadBlob } from '../../utils/download';
 import { SettingsBlock } from './SettingsBlock';
 import { SettingsScopeBadge } from './SettingsScopeBadge';
 import { useSettingsUnsaved } from './settingsUnsavedGuard';
@@ -841,9 +842,6 @@ export function SettingsRadioSection({
 
   const downloadJson = (profile: object, suffix: string) => {
     const blob = new Blob([JSON.stringify(profile, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
     const safeName = (config.name || 'radio').replace(/[^a-zA-Z0-9_-]/g, '_');
     const timestamp = formatDateTime(new Date(), {
       year: 'numeric',
@@ -853,9 +851,7 @@ export function SettingsRadioSection({
       minute: '2-digit',
       second: '2-digit',
     }).replace(/[/:, ]+/g, '-');
-    a.download = `${safeName}-${suffix}-${timestamp}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `${safeName}-${suffix}-${timestamp}.json`);
   };
 
   const handleExportConfig = async () => {

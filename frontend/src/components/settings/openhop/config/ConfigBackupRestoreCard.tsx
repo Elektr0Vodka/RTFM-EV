@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
+import { downloadBlob } from '../../../../utils/download';
 import { useConfirm } from '../../../ui/confirm-dialog';
 import { Button } from '../../../ui/button';
 import { Checkbox } from '../../../ui/checkbox';
@@ -29,12 +30,7 @@ export function ConfigBackupRestoreCard() {
         return;
       }
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `openhop-config-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+      downloadBlob(blob, `openhop-config-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
     } catch {
       toast.error(t('openhop_config_export_failed'));
     } finally {

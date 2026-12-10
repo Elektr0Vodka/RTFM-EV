@@ -2075,7 +2075,6 @@
   "settings_date_time_format_auto": "Automatisch (Sprache folgen)",
   "settings_date_time_format_12h_mdy": "12-Stunden, mm/tt/jjjj",
   "settings_date_time_format_24h_dmy": "24-Stunden, tt/mm/jjjj",
-  "settings_ui_tweaks_heading": "UI-Anpassungen",
   "settings_reopen_last_label": "Letzte Unterhaltung erneut öffnen",
   "settings_reopen_last_description": "Öffnet automatisch den zuletzt geöffneten Kanal oder Kontakt, wenn die App über die blanke URL geladen wird.",
   "settings_auto_focus_label": "Nachrichteneingabe automatisch fokussieren",
@@ -8916,5 +8915,6 @@
   "shortcuts_live": "Zurück zu Live",
   "shortcuts_history": "Vorheriger oder nächster Befehl",
   "shortcuts_key_click": "Klick",
-  "shortcuts_key_space": "Leertaste"
+  "shortcuts_key_space": "Leertaste",
+  "wardrive_cov_more_filters": "Ansicht, Gruppe und Funkgerät"
 }

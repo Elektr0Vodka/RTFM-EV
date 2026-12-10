@@ -10,6 +10,7 @@ import {
   CircleX,
   LoaderCircle,
   Moon,
+  RefreshCw,
   Sun,
 } from 'lucide-react';
 import type { HealthStatus, RadioConfig } from '../types';
@@ -267,7 +268,9 @@ export function StatusBar({
       )}
 
       {!topbar && (
-        <h1 className="text-base font-semibold tracking-tight mr-auto min-w-0 text-foreground flex items-center gap-1.5">
+        // The brand takes what is left, so on a phone it gives way first; with
+        // too little room for the name, only the logo stays.
+        <h1 className="text-base font-semibold tracking-tight @container min-w-0 flex-1 basis-0 overflow-hidden text-foreground flex items-center gap-1.5 @max-[4rem]:[&>span]:hidden">
           <AppBrand brandName={brandName} brandHidden={brandHidden} brandIcon={brandIcon} />
         </h1>
       )}
@@ -360,16 +363,25 @@ export function StatusBar({
       )}
 
       {(radioState === 'disconnected' || radioState === 'paused') && (
+        // A phone shows the icon only: with the label the bar is wider than the
+        // screen, which makes the page wider and drops bottom sheets off it.
         <button
           onClick={handleReconnect}
           disabled={reconnecting}
-          className="px-3 py-1 pointer-coarse:min-h-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          title={radioState === 'paused' ? t('common_connect') : t('common_reconnect')}
+          className="shrink-0 px-3 py-1 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
-          {reconnecting
-            ? t('status_reconnecting')
-            : radioState === 'paused'
-              ? t('common_connect')
-              : t('common_reconnect')}
+          <RefreshCw
+            className={cn('h-4 w-4 sm:hidden', reconnecting && 'animate-spin')}
+            aria-hidden="true"
+          />
+          <span className="max-sm:sr-only">
+            {reconnecting
+              ? t('status_reconnecting')
+              : radioState === 'paused'
+                ? t('common_connect')
+                : t('common_reconnect')}
+          </span>
         </button>
       )}
       {/* Multi-radio mode only; outside showControls so the Atlas strip has it too. */}
@@ -393,13 +405,15 @@ export function StatusBar({
             onClick={onSettingsClick}
             data-buddy-anchor={BUDDY_ANCHORS.update}
             className={cn(
-              'relative px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              'relative min-w-0 px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
               settingsMode
                 ? 'bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25'
                 : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
             )}
           >
-            {settingsMode ? t('common_back') : t('nav_settings_heading')}
+            <span className="block truncate">
+              {settingsMode ? t('common_back') : t('nav_settings_heading')}
+            </span>
             {updateStatus?.update_available ? (
               <span
                 aria-label={t('a11y_update_available')}
