@@ -414,7 +414,9 @@ def cmd_stats() -> int:
                 counts["<Button> with a height in className"] += 1
         counts["<SegmentedControl>"] += len(re.findall(r"<SegmentedControl(?=[\s/>])", text))
         counts["hand-made 'bg-muted p-0.5' pill track"] += len(
-            re.findall(r"bg-muted p-0\.5|p-0\.5[^\"'`]*bg-muted", text)
+            re.findall(
+                r"(?<![\w:/-])bg-muted p-0\.5(?![\w.])|(?<![\w:/-])p-0\.5 bg-muted(?![\w/])", text
+            )
         )
         _new, focus = rewrite_focus(text)
         counts["focus-visible ring triple (duplicates the global rule)"] += focus["focus"]
