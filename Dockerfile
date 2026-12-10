@@ -46,5 +46,11 @@ RUN mkdir -p /app/data
 
 EXPOSE 8000
 
+# `uv run` would sync the default groups (dev tools included) on every start,
+# downloading ruff/pyright from the network. The venv is complete after the
+# `uv sync --no-dev` above, so never sync at run time. The env var also covers
+# compose files that override the command with a plain `uv run uvicorn ...`.
+ENV UV_NO_SYNC=1
+
 # Run the application (we retain root for max compatibility)
-CMD ["uv", "run", "uvicorn", "app.asgi:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uv", "run", "--no-sync", "uvicorn", "app.asgi:app", "--host", "0.0.0.0", "--port", "8000"]
