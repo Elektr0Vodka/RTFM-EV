@@ -123,7 +123,7 @@ Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen
 
 ### Befehlspalette
 
-Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen. Drücke `[`, um die Seitenleiste ein- oder auszuklappen (auf deutschen Tastaturen AltGr+8).
+Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen. Drücke `[`, um die Seitenleiste ein- oder auszuklappen (auf deutschen Tastaturen AltGr+8). Drücke `?` (oder nutze **Tastenkürzel** oben in dieser Anleitung) für die Liste aller Tastenkürzel.
 
 ### Erklärungen auf Touchscreens
 
@@ -400,7 +400,7 @@ Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen m
 
 ## Werkzeuge
 
-Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten. Mit Seitenleiste anpassen kannst du sie umsortieren oder ausblenden.
+Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten, nach Aufgabe gruppiert: Chat-Werkzeuge, Karte, Überwachung, Pakete, Netzwerk und Geräte, Schutz und Bibliothek. Ein Klick auf eine Gruppenüberschrift klappt die Gruppe ein; die Seitenleiste merkt sich das. Mit Seitenleiste anpassen kannst du Werkzeuge innerhalb ihrer Gruppe umsortieren oder ausblenden. Die Befehlspalette (Strg+K) zeigt dieselben Seiten unter denselben Gruppen.
 
 ### Mein Knoten
 

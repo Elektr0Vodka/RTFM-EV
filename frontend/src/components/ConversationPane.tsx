@@ -45,59 +45,41 @@ import { useIsMobile } from '../map/controls/breakpoints';
 import type { SearchNavigateTarget } from './SearchView';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
+import { PAGE_VIEWS } from '../navigation/pageRegistry';
 
 const RepeaterDashboard = lazy(() =>
   import('./RepeaterDashboard').then((m) => ({ default: m.RepeaterDashboard }))
 );
-const MapView = lazy(() => import('./MapView').then((m) => ({ default: m.MapView })));
-const VisualizerView = lazy(() =>
-  import('./VisualizerView').then((m) => ({ default: m.VisualizerView }))
-);
-const ChannelRegistryView = lazy(() => import('./ChannelRegistryView'));
+const {
+  MapView,
+  VisualizerView,
+  ChannelRegistryView,
+  MeshHealthView,
+  MeshTrendsView,
+  SpamGuardView,
+  MeshDeckView,
+  DashboardsListView,
+  DashboardView,
+  MentionsView,
+  BookmarksView,
+  LanScanView,
+  WardrivePage,
+  PerformanceView,
+  SoundscapeView,
+  MeshDiscoveryView,
+  SnmpView,
+  FleetView,
+  AnalyzePacketView,
+  PacketHistoryView,
+  ManualView,
+  KnowledgeBaseView,
+  LinkDetailView,
+} = PAGE_VIEWS;
 /** Id of the built-in My Node dashboard (seeded by migration 188). */
 const MY_NODE_DASHBOARD_ID = 'my-node';
-const MeshHealthView = lazy(() =>
-  import('./MeshHealthView').then((m) => ({ default: m.MeshHealthView }))
-);
-const MeshTrendsView = lazy(() =>
-  import('./MeshTrendsView').then((m) => ({ default: m.MeshTrendsView }))
-);
-const SpamGuardView = lazy(() =>
-  import('./SpamGuardView').then((m) => ({ default: m.SpamGuardView }))
-);
-const MeshDeckView = lazy(() =>
-  import('./meshdeck/MeshDeckView').then((m) => ({ default: m.MeshDeckView }))
-);
-const DashboardsListView = lazy(() =>
-  import('./dashboards/DashboardsListView').then((m) => ({ default: m.DashboardsListView }))
-);
-const DashboardView = lazy(() =>
-  import('./dashboards/DashboardView').then((m) => ({ default: m.DashboardView }))
-);
-const MentionsView = lazy(() =>
-  import('./MentionsView').then((m) => ({ default: m.MentionsView }))
-);
-const BookmarksView = lazy(() =>
-  import('./BookmarksView').then((m) => ({ default: m.BookmarksView }))
-);
-const LanScanView = lazy(() => import('./LanScanView').then((m) => ({ default: m.LanScanView })));
-const WardrivePage = lazy(() =>
-  import('./WardrivePage').then((m) => ({ default: m.WardrivePage }))
-);
-const PerformanceView = lazy(() =>
-  import('./PerformanceView').then((m) => ({ default: m.PerformanceView }))
-);
-const SoundscapeView = lazy(() =>
-  import('./SoundscapeView').then((m) => ({ default: m.SoundscapeView }))
-);
-const MeshDiscoveryView = lazy(() =>
-  import('./MeshDiscoveryView').then((m) => ({ default: m.MeshDiscoveryView }))
-);
-const SnmpView = lazy(() => import('./SnmpView').then((m) => ({ default: m.SnmpView })));
 const SnmpNodeView = lazy(() =>
   import('./SnmpNodeView').then((m) => ({ default: m.SnmpNodeView }))
 );
-const FleetView = lazy(() => import('./FleetView').then((m) => ({ default: m.FleetView })));
 const FleetAssetView = lazy(() =>
   import('./FleetAssetView').then((m) => ({ default: m.FleetAssetView }))
 );
@@ -106,19 +88,6 @@ const FleetOnboardView = lazy(() =>
 );
 const FleetTemplatesView = lazy(() =>
   import('./FleetTemplatesView').then((m) => ({ default: m.FleetTemplatesView }))
-);
-const AnalyzePacketView = lazy(() =>
-  import('./AnalyzePacketView').then((m) => ({ default: m.AnalyzePacketView }))
-);
-const PacketHistoryView = lazy(() =>
-  import('./PacketHistoryView').then((m) => ({ default: m.PacketHistoryView }))
-);
-const ManualView = lazy(() => import('./ManualView').then((m) => ({ default: m.ManualView })));
-const KnowledgeBaseView = lazy(() =>
-  import('./KnowledgeBaseView').then((m) => ({ default: m.KnowledgeBaseView }))
-);
-const LinkDetailView = lazy(() =>
-  import('./LinkDetailView').then((m) => ({ default: m.LinkDetailView }))
 );
 const ContactInfoView = lazy(() =>
   import('./ContactInfoView').then((m) => ({ default: m.ContactInfoView }))

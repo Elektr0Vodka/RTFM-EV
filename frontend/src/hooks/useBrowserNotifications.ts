@@ -91,15 +91,15 @@ function getMessageConversationNotificationKey(message: Message): string | null 
   return null;
 }
 
-function buildNotificationTitle(message: Message): string {
+function buildNotificationTitle(t: TFn, message: Message): string {
   if (message.type === 'PRIV') {
-    return message.sender_name
-      ? `New message from ${message.sender_name}`
-      : `New message from ${message.conversation_key.slice(0, 12)}`;
+    return t('notifications_message_title_contact', {
+      label: message.sender_name || message.conversation_key.slice(0, 12),
+    });
   }
 
   const roomName = message.channel_name || message.conversation_key.slice(0, 8);
-  return `New message in ${roomName}`;
+  return t('notifications_message_title_channel', { label: roomName });
 }
 
 function buildPreviewNotificationTitle(t: TFn, type: 'channel' | 'contact', label: string): string {
@@ -255,7 +255,7 @@ export function useBrowserNotifications() {
       }
 
       showPageNotification(
-        buildNotificationTitle(message),
+        buildNotificationTitle(tRef.current, message),
         {
           body: notificationBody(message),
           icon: NOTIFICATION_ICON_PATH,

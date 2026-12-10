@@ -80,7 +80,7 @@ describe('add-contact hash route', () => {
     window.location.hash = `#add-contact?pubkey=${KEY}&name=${encodeURIComponent('<b>Hill</b>')}`;
     render(<Harness onCreateContact={onCreateContact} onInvalid={onInvalid} />);
 
-    await waitFor(() => expect(screen.getByLabelText('Public Key')).toHaveValue(KEY));
+    await waitFor(() => expect(screen.getByLabelText('Public key')).toHaveValue(KEY));
     // The name stays literal text in the input, never markup.
     expect(screen.getByLabelText('Name')).toHaveValue('<b>Hill</b>');
     expect(screen.getByRole('tab', { name: 'Contact' })).toHaveAttribute('data-state', 'active');
@@ -100,7 +100,7 @@ describe('add-contact hash route', () => {
     window.location.hash = `#add-contact?pubkey=${KEY}&name=Hill`;
     render(<Harness onCreateContact={onCreateContact} onInvalid={onInvalid} />);
 
-    await waitFor(() => expect(screen.getByLabelText('Public Key')).toHaveValue(KEY));
+    await waitFor(() => expect(screen.getByLabelText('Public key')).toHaveValue(KEY));
     expect(onCreateContact).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Create' }));
     await waitFor(() => expect(onCreateContact).toHaveBeenCalledWith('Hill', KEY, false, 1));
@@ -108,13 +108,13 @@ describe('add-contact hash route', () => {
 
   it('reacts to an add-contact hash set while the app is open', async () => {
     render(<Harness onCreateContact={onCreateContact} onInvalid={onInvalid} />);
-    expect(screen.queryByLabelText('Public Key')).toBeNull();
+    expect(screen.queryByLabelText('Public key')).toBeNull();
 
     act(() => {
       window.location.hash = `#add-contact?pubkey=${KEY}`;
     });
 
-    await waitFor(() => expect(screen.getByLabelText('Public Key')).toHaveValue(KEY));
+    await waitFor(() => expect(screen.getByLabelText('Public key')).toHaveValue(KEY));
     expect(window.location.hash).toBe('');
     expect(onCreateContact).not.toHaveBeenCalled();
   });
@@ -124,7 +124,7 @@ describe('add-contact hash route', () => {
     render(<Harness onCreateContact={onCreateContact} onInvalid={onInvalid} />);
 
     await waitFor(() => expect(onInvalid).toHaveBeenCalledTimes(1));
-    expect(screen.queryByLabelText('Public Key')).toBeNull();
+    expect(screen.queryByLabelText('Public key')).toBeNull();
     expect(window.location.hash).toBe('');
     expect(onCreateContact).not.toHaveBeenCalled();
   });
@@ -135,7 +135,7 @@ describe('add-contact hash route', () => {
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
     });
-    expect(screen.queryByLabelText('Public Key')).toBeNull();
+    expect(screen.queryByLabelText('Public key')).toBeNull();
     expect(window.location.hash).toBe('#raw');
     expect(onInvalid).not.toHaveBeenCalled();
   });

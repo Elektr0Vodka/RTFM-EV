@@ -18,6 +18,8 @@ import { SpamLockdownSection } from './SpamLockdownSection';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
 import { Select } from '../ui/select';
+import { formatDateTime } from '../../utils/dateTimeFormat';
+import { formatTime } from '../../utils/messageParser';
 
 const SENSITIVITIES: SpamGuardSensitivity[] = ['relaxed', 'balanced', 'strict'];
 /** The channel the graphs show, remembered per browser. */
@@ -179,9 +181,8 @@ export function SpamOverviewTab({
   const update = (patch: Partial<typeof settings>) => void guard.save({ ...settings, ...patch });
   const hourKey = (point: SpamPoint) => String(point.t);
   const hourLabel = (ts: number) =>
-    new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const dayLabel = (ts: number) =>
-    new Date(ts * 1000).toLocaleDateString([], { weekday: 'short', day: 'numeric' });
+    formatDateTime(ts * 1000, { hour: '2-digit', minute: '2-digit' });
+  const dayLabel = (ts: number) => formatDateTime(ts * 1000, { weekday: 'short', day: 'numeric' });
   const nowSeconds = Date.now() / 1000;
   // The server counts hour of day in UTC; show it in the viewer's time.
   const utcOffsetHours = Math.round(-new Date().getTimezoneOffset() / 60);
@@ -230,7 +231,7 @@ export function SpamOverviewTab({
               {state.auto_protect.waiting
                 ? t(`spam_auto_protect_waiting_${state.auto_protect.waiting}`)
                 : t('spam_auto_protect_due', {
-                    date: new Date(state.auto_protect.due * 1000).toLocaleString(),
+                    date: formatTime(state.auto_protect.due),
                     count: state.auto_protect.spam,
                   })}
             </span>
@@ -369,7 +370,7 @@ export function SpamOverviewTab({
             {picked && charts.channel_since && (
               <span className="text-[0.75rem] text-muted-foreground">
                 {t('spam_chart_channel_since', {
-                  date: new Date(charts.channel_since * 1000).toLocaleString(),
+                  date: formatTime(charts.channel_since),
                 })}
               </span>
             )}

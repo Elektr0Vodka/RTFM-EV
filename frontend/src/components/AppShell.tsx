@@ -21,6 +21,7 @@ import { ContactInfoPane } from './ContactInfoPane';
 import { ChannelInfoPane } from './ChannelInfoPane';
 import { MentionTicker, type MentionEvent } from './MentionTicker';
 import { CommandPalette } from './CommandPalette';
+import { ShortcutHelpDialog } from './ShortcutHelpDialog';
 import { RadioIdentityPrompt } from './RadioIdentityPrompt';
 import { BuddyHost } from '../buddy/BuddyHost';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
@@ -705,6 +706,7 @@ function AppShellInner({
         onClose={onCloseBulkAddResults}
       />
 
+      <ShortcutHelpDialog />
       <CommandPalette
         contacts={sidebarProps.contacts}
         channels={sidebarProps.channels}

@@ -70,7 +70,7 @@ describe('ChatHeader contact regional override', () => {
 
     fireEvent.click(screen.getByLabelText('Set regional override'));
 
-    expect(screen.getByText('Regional Override')).toBeInTheDocument();
+    expect(screen.getByText('Regional override')).toBeInTheDocument();
     // Contact-only caveat: the region only rides along on flood-routed DMs.
     expect(screen.getByText(/only carries a region when it is flood-routed/)).toBeInTheDocument();
   });
@@ -134,7 +134,7 @@ describe('ChatHeader contact regional override', () => {
 
     fireEvent.click(screen.getByLabelText('Set regional override'));
 
-    expect(screen.getByText('Regional Override')).toBeInTheDocument();
+    expect(screen.getByText('Regional override')).toBeInTheDocument();
     expect(screen.queryByText(/only carries a region when it is flood-routed/)).toBeNull();
   });
 });

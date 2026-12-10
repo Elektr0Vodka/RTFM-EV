@@ -149,6 +149,7 @@ export function BarChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}
@@ -310,7 +311,12 @@ export function LineChart({
 
   if (nonNull.length < 2)
     return (
-      <svg width="100%" viewBox={`0 0 ${CW} ${CH}`} style={{ display: 'block' }}>
+      <svg
+        width="100%"
+        className="mynode-chart"
+        viewBox={`0 0 ${CW} ${CH}`}
+        style={{ display: 'block' }}
+      >
         <text
           x={(PAD_L + INNER_W / 2).toFixed(1)}
           y={(CH / 2).toFixed(1)}
@@ -416,6 +422,7 @@ export function LineChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}
@@ -592,6 +599,7 @@ export function StackedBarChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}
@@ -757,7 +765,12 @@ export function AirtimeLineChart({
   const [hov, setHov] = useState<number | null>(null);
   if (samples.length < 2)
     return (
-      <svg width="100%" viewBox={`0 0 ${CW} ${CH}`} style={{ display: 'block' }}>
+      <svg
+        width="100%"
+        className="mynode-chart"
+        viewBox={`0 0 ${CW} ${CH}`}
+        style={{ display: 'block' }}
+      >
         <text
           x={(PAD_L + INNER_W / 2).toFixed(1)}
           y={(CH / 2).toFixed(1)}
@@ -815,6 +828,7 @@ export function AirtimeLineChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}
@@ -957,7 +971,12 @@ export function NoiseFloorLineChart({
   const [hov, setHov] = useState<number | null>(null);
   if (samples.length < 2)
     return (
-      <svg width="100%" viewBox={`0 0 ${CW} ${CH}`} style={{ display: 'block' }}>
+      <svg
+        width="100%"
+        className="mynode-chart"
+        viewBox={`0 0 ${CW} ${CH}`}
+        style={{ display: 'block' }}
+      >
         <text
           x={(PAD_L + INNER_W / 2).toFixed(1)}
           y={(CH / 2).toFixed(1)}
@@ -1024,6 +1043,7 @@ export function NoiseFloorLineChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}
@@ -1159,7 +1179,12 @@ export function BatteryLineChart({
   const [hov, setHov] = useState<number | null>(null);
   if (samples.length < 2)
     return (
-      <svg width="100%" viewBox={`0 0 ${CW} ${CH}`} style={{ display: 'block' }}>
+      <svg
+        width="100%"
+        className="mynode-chart"
+        viewBox={`0 0 ${CW} ${CH}`}
+        style={{ display: 'block' }}
+      >
         <text
           x={(PAD_L + INNER_W / 2).toFixed(1)}
           y={(CH / 2).toFixed(1)}
@@ -1226,6 +1251,7 @@ export function BatteryLineChart({
   return (
     <svg
       width="100%"
+      className="mynode-chart"
       viewBox={`0 0 ${CW} ${CH}`}
       preserveAspectRatio="none"
       style={{ display: 'block', overflow: 'visible' }}

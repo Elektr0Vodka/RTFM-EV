@@ -909,6 +909,21 @@
   outline-offset: 4px;
 }
 
+/* My Node charts scale with the card, so on a phone their axis labels end up
+   around 8px. Draw them larger there. Only the axis sizes: the hover tooltips
+   have boxes sized to their text. */
+@media (max-width: 639px) {
+  .mynode-chart text[font-size='7'] {
+    font-size: 9px;
+  }
+  .mynode-chart text[font-size='8'] {
+    font-size: 9.5px;
+  }
+  .mynode-chart text[font-size='9'] {
+    font-size: 10px;
+  }
+}
+
 /* Chat markup colour tags ([r]..[/r] etc., MeshCore Open markup). Each key maps
    to a theme token, pulled toward the text colour (more on light surfaces) so it
    stays readable on every theme, CRT included: at least 4.5:1 against the message

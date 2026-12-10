@@ -60,7 +60,7 @@ describe('RepeaterConfigHistoryPane', () => {
 
     const nodeInfo = await screen.findByTestId('config-history-node_info');
     expect(repeaterConfigHistory).toHaveBeenCalledWith(KEY);
-    expect(within(nodeInfo).getByText('Node Info')).toBeInTheDocument();
+    expect(within(nodeInfo).getByText('Node info')).toBeInTheDocument();
     expect(
       within(nodeInfo)
         .getAllByText('R1')
@@ -68,7 +68,7 @@ describe('RepeaterConfigHistoryPane', () => {
     ).toBe(true);
     expect(within(nodeInfo).getByText('R1-new')).toBeInTheDocument();
     expect(within(nodeInfo).getByText(/First stored snapshot/)).toBeInTheDocument();
-    expect(screen.getByTestId('config-history-radio_settings')).toHaveTextContent('Radio Settings');
+    expect(screen.getByTestId('config-history-radio_settings')).toHaveTextContent('Radio settings');
   });
 
   it('explains when nothing is stored yet', async () => {

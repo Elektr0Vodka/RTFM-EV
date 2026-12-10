@@ -64,10 +64,10 @@ describe('ChannelInfoPane key visibility', () => {
     await waitFor(() => {
       expect(screen.getByText(key.toLowerCase())).toBeInTheDocument();
     });
-    expect(screen.queryByText('Show Key')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show key')).not.toBeInTheDocument();
   });
 
-  it('hides key behind "Show Key" button for private channels', async () => {
+  it('hides key behind "Show key" button for private channels', async () => {
     const key = 'BB'.repeat(16);
     const channel = makeChannel(key, 'Secret', false);
     mockGetChannelDetail.mockResolvedValue(makeDetail(channel));
@@ -78,10 +78,10 @@ describe('ChannelInfoPane key visibility', () => {
       expect(screen.getByText('Secret')).toBeInTheDocument();
     });
     expect(screen.queryByText(key.toLowerCase())).not.toBeInTheDocument();
-    expect(screen.getByText('Show Key')).toBeInTheDocument();
+    expect(screen.getByText('Show key')).toBeInTheDocument();
   });
 
-  it('reveals key when "Show Key" is clicked', async () => {
+  it('reveals key when "Show key" is clicked', async () => {
     const key = 'CC'.repeat(16);
     const channel = makeChannel(key, 'Private', false);
     mockGetChannelDetail.mockResolvedValue(makeDetail(channel));
@@ -89,13 +89,13 @@ describe('ChannelInfoPane key visibility', () => {
     render(<ChannelInfoPane {...baseProps} channelKey={key} channels={[channel]} />);
 
     await waitFor(() => {
-      expect(screen.getByText('Show Key')).toBeInTheDocument();
+      expect(screen.getByText('Show key')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Show Key'));
+    fireEvent.click(screen.getByText('Show key'));
 
     expect(screen.getByText(key.toLowerCase())).toBeInTheDocument();
-    expect(screen.queryByText('Show Key')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show key')).not.toBeInTheDocument();
   });
 
   it('resets key visibility when channel changes', async () => {
@@ -112,11 +112,11 @@ describe('ChannelInfoPane key visibility', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('Show Key')).toBeInTheDocument();
+      expect(screen.getByText('Show key')).toBeInTheDocument();
     });
 
     // Reveal key for first channel
-    fireEvent.click(screen.getByText('Show Key'));
+    fireEvent.click(screen.getByText('Show key'));
     expect(screen.getByText(key1.toLowerCase())).toBeInTheDocument();
 
     // Switch channel - key should be hidden again
@@ -126,7 +126,7 @@ describe('ChannelInfoPane key visibility', () => {
       expect(screen.getByText('Room2')).toBeInTheDocument();
     });
     expect(screen.queryByText(key2.toLowerCase())).not.toBeInTheDocument();
-    expect(screen.getByText('Show Key')).toBeInTheDocument();
+    expect(screen.getByText('Show key')).toBeInTheDocument();
   });
 });
 

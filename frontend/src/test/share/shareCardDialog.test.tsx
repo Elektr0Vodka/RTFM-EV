@@ -215,7 +215,7 @@ describe('ShareCardDialog', () => {
     const gif = () => new Promise<Blob>((r) => (finish = r));
     renderDialog(() => Promise.resolve(result({ gif })));
     await screen.findByRole('button', { name: 'Download image' });
-    expect(screen.getByText('Making the animation…')).toBeInTheDocument();
+    expect(screen.getByText('Making the animation...')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Download animation' })).toBeNull();
     finish(gifBlob);
     await userEvent.click(await screen.findByRole('button', { name: 'Download animation' }));
@@ -237,7 +237,7 @@ describe('ShareCardDialog', () => {
       return new Promise<Blob>(() => {});
     };
     const { unmount } = renderDialog(() => Promise.resolve(result({ gif })));
-    await screen.findByText('Making the animation…');
+    await screen.findByText('Making the animation...');
     expect(seen?.aborted).toBe(false);
     unmount();
     expect(seen?.aborted).toBe(true);

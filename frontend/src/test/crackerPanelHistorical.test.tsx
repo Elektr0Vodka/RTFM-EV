@@ -130,7 +130,7 @@ describe('CrackerPanel historical scan', () => {
     expect(screen.getByText(/Stored messages: 2 waiting/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Stop historical scan' })).toBeInTheDocument();
 
-    const start = await screen.findByRole('button', { name: 'Find Channels' });
+    const start = await screen.findByRole('button', { name: 'Find channels' });
     await waitFor(() => expect(start).not.toBeDisabled());
     fireEvent.click(start);
 
@@ -150,7 +150,7 @@ describe('CrackerPanel historical scan', () => {
     expect(
       await screen.findByRole('button', { name: 'Start historical scan' })
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Stop Search' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop search' }));
   });
 
   it('stops a historical scan and takes its waiting packets out', async () => {
@@ -191,11 +191,11 @@ describe('CrackerPanel finder window hand-over', () => {
     expect(
       await screen.findByText('The Channel Finder is searching in its own window.')
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Find Channels' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Find channels' })).toBeDisabled();
 
     act(() => onChange({ open: false, running: false }));
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Find Channels' })).not.toBeDisabled()
+      expect(screen.getByRole('button', { name: 'Find channels' })).not.toBeDisabled()
     );
   });
 

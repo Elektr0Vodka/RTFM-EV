@@ -198,22 +198,29 @@ export function MeshHealthView({
     activeTab !== 'spam-bots' &&
     activeTab !== 'route-watch';
 
+  // These tabs have their own time controls (or none), so the shared time-range
+  // selector and its refresh note do not apply to them.
+  const usesTimeWindow =
+    activeTab !== 'prefix-collisions' &&
+    activeTab !== 'power-outage' &&
+    activeTab !== 'route-watch';
+
   return (
     <PageShell className="mesh-health">
       {/* Title and actions on one row, the tabs on their own row below. On a phone
           the tabs are one strip that scrolls sideways. */}
       <PageHeader
         icon={Activity}
-        title={t('mesh_health_page_title')}
+        title={t('nav_mesh_health')}
         actions={
           <>
-            {selectedWindow.autoRefresh ? (
+            {usesTimeWindow && (
               <span className="whitespace-nowrap text-[10px] text-muted-foreground hidden sm:inline">
-                {t('mesh_health_auto_refresh_label')}
-              </span>
-            ) : (
-              <span className="whitespace-nowrap text-[10px] text-muted-foreground hidden sm:inline">
-                {t('mesh_health_manual_refresh_label')}
+                {t(
+                  selectedWindow.autoRefresh
+                    ? 'mesh_health_auto_refresh_label'
+                    : 'mesh_health_manual_refresh_label'
+                )}
               </span>
             )}
             {canShareSummary ? (
@@ -254,21 +261,19 @@ export function MeshHealthView({
               prefix-collisions tab is point-in-time, power-outage has its
               own heard-within selector and each watched route has its own
               window, so it is hidden there. */}
-          {activeTab !== 'prefix-collisions' &&
-            activeTab !== 'power-outage' &&
-            activeTab !== 'route-watch' && (
-              <TimeRangeSelector
-                value={selectedWindowId}
-                onChange={setSelectedWindowId}
-                extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
-                showCustom={false}
-                customStart=""
-                customEnd=""
-                onCustomStartChange={() => {}}
-                onCustomEndChange={() => {}}
-                onApplyCustom={() => {}}
-              />
-            )}
+          {usesTimeWindow && (
+            <TimeRangeSelector
+              value={selectedWindowId}
+              onChange={setSelectedWindowId}
+              extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
+              showCustom={false}
+              customStart=""
+              customEnd=""
+              onCustomStartChange={() => {}}
+              onCustomEndChange={() => {}}
+              onApplyCustom={() => {}}
+            />
+          )}
 
           {activeTab === 'adverts' && (
             <MeshAdvertsPanel

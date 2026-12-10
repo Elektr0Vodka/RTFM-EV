@@ -38,7 +38,7 @@ describe('StatusBar', () => {
       />
     );
 
-    expect(screen.getByRole('status', { name: 'Radio Initializing' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Radio initializing' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Reconnect' })).not.toBeInTheDocument();
   });
 
@@ -57,7 +57,7 @@ describe('StatusBar', () => {
   it('shows Radio Disconnected when the radio is unavailable', () => {
     render(<StatusBar health={baseHealth} config={null} onSettingsClick={vi.fn()} />);
 
-    expect(screen.getByRole('status', { name: 'Radio Disconnected' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Radio disconnected' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
   });
 
@@ -70,7 +70,7 @@ describe('StatusBar', () => {
       />
     );
 
-    expect(screen.getByRole('status', { name: 'Radio Paused' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Radio paused' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Connect' })).toBeInTheDocument();
   });
 

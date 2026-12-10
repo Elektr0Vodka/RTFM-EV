@@ -1,4 +1,5 @@
 import type { ContactGroup, FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
+import { ALL_TOOL_KEYS, isToolAvailable, type SidebarToolKey } from '../navigation/pageRegistry';
 
 // Sidebar layout preferences (section order, tool order, favorites-group order,
 // favorites-group sort orders, rail collapse).
@@ -43,73 +44,10 @@ export function groupIdFromSectionKey(key: string): string {
   return key.slice(GROUP_SECTION_PREFIX.length);
 }
 
-// Tool rows, keyed to match the existing render in Sidebar.tsx.
-export type SidebarToolKey =
-  | 'my-node'
-  | 'mesh-health'
-  | 'mesh-trends'
-  | 'mesh-discovery'
-  | 'snmp'
-  | 'lan-scan'
-  | 'fleet'
-  | 'spam-guard'
-  | 'wardrive'
-  | 'performance'
-  | 'soundscape'
-  | 'raw'
-  | 'packet-history'
-  | 'analyze'
-  | 'map'
-  | 'visualizer'
-  | 'trace'
-  | 'search'
-  | 'mentions'
-  | 'bookmarks'
-  | 'meshdeck'
-  | 'dashboards'
-  | 'channel-registry'
-  | 'cracker'
-  | 'knowledge-base'
-  | 'manual';
-
-export const ALL_TOOL_KEYS: SidebarToolKey[] = [
-  'my-node',
-  'dashboards',
-  'mesh-health',
-  'mesh-trends',
-  'mesh-discovery',
-  'snmp',
-  'lan-scan',
-  'fleet',
-  'spam-guard',
-  'wardrive',
-  'performance',
-  'soundscape',
-  'raw',
-  'packet-history',
-  'analyze',
-  'map',
-  'visualizer',
-  'trace',
-  'search',
-  'mentions',
-  'bookmarks',
-  'meshdeck',
-  'channel-registry',
-  'cracker',
-  'knowledge-base',
-  'manual',
-];
-
-/** A tool that belongs to a switched-off feature is not offered at all. */
-export function isToolAvailable(
-  key: SidebarToolKey,
-  features: { spamGuardEnabled: boolean; wardriveEnabled: boolean }
-): boolean {
-  if (key === 'spam-guard') return features.spamGuardEnabled;
-  if (key === 'wardrive') return features.wardriveEnabled;
-  return true;
-}
+// Tool rows (pages plus the Channel Finder toggle) come from the page registry,
+// which also fixes their default order and groups.
+export type { SidebarToolKey };
+export { ALL_TOOL_KEYS, isToolAvailable };
 
 // Favorite type groups, orderable within the Favorites section (by-type mode).
 export type FavoriteGroupKey = 'channels' | 'companions' | 'repeaters' | 'rooms' | 'sensors';
@@ -326,6 +264,28 @@ export function loadGroupCollapsed(): Record<string, boolean> {
 
 export function saveGroupCollapsed(state: Record<string, boolean>): void {
   saveJson(GROUP_COLLAPSE_KEY, state);
+}
+
+// Which tool groups (Chat tools, Map, Monitor, ...) are collapsed inside the
+// Tools section, keyed by group id. Client-local; a group not listed is open.
+const TOOL_GROUP_COLLAPSE_KEY = 'rtfm-sidebar-tool-group-collapse-state';
+
+export function loadToolGroupCollapsed(): Record<string, boolean> {
+  try {
+    const raw = localStorage.getItem(TOOL_GROUP_COLLAPSE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed as Record<string, unknown>).filter(([, v]) => typeof v === 'boolean')
+    ) as Record<string, boolean>;
+  } catch {
+    return {};
+  }
+}
+
+export function saveToolGroupCollapsed(state: Record<string, boolean>): void {
+  saveJson(TOOL_GROUP_COLLAPSE_KEY, state);
 }
 
 // --- Contact groups: pure state-transition helpers -------------------------

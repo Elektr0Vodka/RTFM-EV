@@ -132,7 +132,7 @@ describe('StatusBar topbar variant', () => {
       />
     );
 
-    expect(screen.getByRole('status', { name: 'Radio Disconnected' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Radio disconnected' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 1 })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
@@ -173,7 +173,7 @@ describe('StatusBar phonebar variant', () => {
     );
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('My Mesh');
-    expect(screen.getByRole('status', { name: 'Radio Disconnected' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Radio disconnected' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
@@ -187,8 +187,12 @@ describe('AtlasTabBar', () => {
     render(<AtlasTabBar active="map" onSelect={onSelect} />);
 
     const names = screen.getAllByRole('button').map((b) => b.textContent);
-    expect(names).toEqual(['Chats', 'Map', 'My Node', 'More']);
-    expect(screen.getByRole('button', { name: 'Map' })).toHaveAttribute('aria-current', 'page');
+    // Map and My Node carry their page names (page registry).
+    expect(names).toEqual(['Chats', 'Node Map', 'My Node', 'More']);
+    expect(screen.getByRole('button', { name: 'Node Map' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
     expect(screen.getByRole('button', { name: 'Chats' })).not.toHaveAttribute('aria-current');
 
     fireEvent.click(screen.getByRole('button', { name: 'More' }));

@@ -1,3 +1,5 @@
+import { SIDEBAR_DRAWER_QUERY } from '../map/controls/breakpoints';
+
 const VISUALIZER_SETTINGS_KEY = 'remoteterm-visualizer-settings';
 
 export interface VisualizerSettings {
@@ -34,10 +36,17 @@ const VISUALIZER_DEFAULTS: VisualizerSettings = {
   hidePacketFeed: false,
 };
 
+/** On a phone the legend and the controls cover the whole graph, so they start closed. */
+function defaultSettings(): VisualizerSettings {
+  const phone =
+    typeof window !== 'undefined' && window.matchMedia?.(SIDEBAR_DRAWER_QUERY).matches === true;
+  return { ...VISUALIZER_DEFAULTS, showControls: !phone };
+}
+
 export function getVisualizerSettings(): VisualizerSettings {
   try {
     const raw = localStorage.getItem(VISUALIZER_SETTINGS_KEY);
-    if (!raw) return { ...VISUALIZER_DEFAULTS };
+    if (!raw) return defaultSettings();
     const parsed = JSON.parse(raw) as Partial<VisualizerSettings>;
     return {
       showAmbiguousPaths:
@@ -87,14 +96,14 @@ export function getVisualizerSettings(): VisualizerSettings {
       showControls:
         typeof parsed.showControls === 'boolean'
           ? parsed.showControls
-          : VISUALIZER_DEFAULTS.showControls,
+          : defaultSettings().showControls,
       hidePacketFeed:
         typeof parsed.hidePacketFeed === 'boolean'
           ? parsed.hidePacketFeed
           : VISUALIZER_DEFAULTS.hidePacketFeed,
     };
   } catch {
-    return { ...VISUALIZER_DEFAULTS };
+    return defaultSettings();
   }
 }
 

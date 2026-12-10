@@ -39,6 +39,17 @@ describe('MapSurface', () => {
     await waitFor(() => expect(onReady).toHaveBeenCalledWith(stub));
   });
 
+  it('says the map is loading until its first full render', () => {
+    render(
+      <I18nProvider>
+        <MapSurface fabs={{ layers: true }} />
+      </I18nProvider>
+    );
+    expect(screen.getByTestId('map-loading')).toHaveTextContent('Loading map...');
+    act(() => stub.fire('load'));
+    expect(screen.queryByTestId('map-loading')).not.toBeInTheDocument();
+  });
+
   it('removes the map on unmount', () => {
     const { unmount } = render(
       <I18nProvider>

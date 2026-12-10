@@ -4,42 +4,16 @@ import {
   BellOff,
   ArrowDownUp,
   ArrowUp,
-  Cable,
-  ChartNetwork,
-  Activity,
-  BookOpen,
-  BookMarked,
   CheckCheck,
-  ClipboardList,
   ChevronDown,
   ChevronRight,
-  Gauge,
-  LayoutDashboard,
-  Library,
-  LockOpen,
-  Logs,
-  History,
-  Map,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
   Plus,
-  Radar,
-  Router,
-  Car,
-  ScanSearch,
-  ShieldCheck,
-  Cpu,
-  AudioLines,
-  Search as SearchIcon,
-  AtSign,
-  Columns3,
-  Bookmark,
   Settings2,
   SquarePen,
   Trash2,
-  TrendingUp,
   X,
 } from 'lucide-react';
 import {
@@ -114,6 +88,8 @@ import {
   isChannelGrouped,
   loadGroupCollapsed,
   saveGroupCollapsed,
+  loadToolGroupCollapsed,
+  saveToolGroupCollapsed,
   type SidebarSectionKey,
   type SidebarToolKey,
   type FavoriteGroupKey,
@@ -122,6 +98,17 @@ import {
 } from '../utils/sidebarLayout';
 import type { FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
 import { DragList } from './sidebar/DragList';
+import {
+  CHANNEL_FINDER_ENTRY,
+  NAV_ENTRY_BY_KEY,
+  NAV_GROUP_TITLE_KEYS,
+  groupToolKeys,
+  isPageActive,
+  navEntryTitleKey,
+  pageConversation,
+  replaceGroupOrder,
+  type NavGroupId,
+} from '../navigation/pageRegistry';
 import { RailConversations } from './sidebar/RailConversations';
 import { buildQuickConversations } from '../utils/quickConversations';
 import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarShortcut';
@@ -443,6 +430,14 @@ export function Sidebar({
   const railCollapsed = railPreference ?? autoRail;
   // Per-group collapse state (client-local, like every other section).
   const [groupCollapsed, setGroupCollapsed] = useState<Record<string, boolean>>(loadGroupCollapsed);
+  const [toolGroupCollapsed, setToolGroupCollapsed] =
+    useState<Record<string, boolean>>(loadToolGroupCollapsed);
+  const toggleToolGroup = (group: NavGroupId) =>
+    setToolGroupCollapsed((prev) => {
+      const next = { ...prev, [group]: !prev[group] };
+      saveToolGroupCollapsed(next);
+      return next;
+    });
   // Inline rename/create UI state for the Customize panel's "Contact groups" list.
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null);
   const [groupNameDraft, setGroupNameDraft] = useState('');
@@ -1485,396 +1480,78 @@ export function Sidebar({
   };
 
   // Single source of truth for a tool row, used for both the full list and the
-  // icon-only rail. Order is data-driven via `toolOrder` (utils/sidebarLayout).
+  // icon-only rail. Name, icon and target come from the page registry; order
+  // is data-driven via `toolOrder` (utils/sidebarLayout).
   const buildToolRow = (toolKey: SidebarToolKey, iconOnly: boolean): React.ReactNode => {
-    switch (toolKey) {
-      case 'my-node':
-        return renderSidebarActionRow({
-          key: 'tool-my-node',
-          active: isActive('node', 'node'),
-          icon: <Gauge className="h-4 w-4" />,
-          label: t('nav_my_node'),
-          onClick: () =>
-            handleSelectConversation({ type: 'node', id: 'node', name: t('nav_my_node') }),
-          iconOnly,
-        });
-      case 'dashboards': {
-        const listRow = renderSidebarActionRow({
-          key: 'tool-dashboards',
-          active: isActive('dashboard', 'dashboards'),
-          icon: <LayoutDashboard className="h-4 w-4" />,
-          label: t('nav_dashboards'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'dashboard',
-              id: 'dashboards',
-              name: t('nav_dashboards'),
-            }),
-          iconOnly,
-        });
-        if (iconOnly) return listRow;
-        // One indented row per user dashboard (the built-in one is not listed yet).
-        return (
-          <Fragment key="tool-dashboards-group">
-            {listRow}
-            {dashboardList
-              .filter((d) => d.builtin === null)
-              .map((d) => {
-                const active = isActive('dashboard', d.id);
-                return (
-                  <div
-                    key={`tool-dashboard-${d.id}`}
-                    data-active={active ? 'true' : undefined}
-                    className={cn(
-                      'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                      active && 'bg-accent border-l-primary text-foreground'
-                    )}
-                    role="button"
-                    tabIndex={0}
-                    aria-current={active ? 'page' : undefined}
-                    title={d.name}
-                    onKeyDown={handleKeyboardActivate}
-                    onClick={() =>
-                      handleSelectConversation({ type: 'dashboard', id: d.id, name: d.name })
-                    }
-                  >
-                    {d.name}
-                  </div>
-                );
-              })}
-          </Fragment>
-        );
-      }
-      case 'mesh-health':
-        return renderSidebarActionRow({
-          key: 'tool-mesh-health',
-          active: isActive('mesh-health', 'mesh-health'),
-          icon: <Activity className="h-4 w-4" />,
-          label: t('nav_mesh_health'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'mesh-health',
-              id: 'mesh-health',
-              name: t('nav_mesh_health'),
-            }),
-          iconOnly,
-        });
-      case 'mesh-trends':
-        return renderSidebarActionRow({
-          key: 'tool-mesh-trends',
-          active: isActive('mesh-trends', 'mesh-trends'),
-          icon: <TrendingUp className="h-4 w-4" />,
-          label: t('nav_mesh_trends'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'mesh-trends',
-              id: 'mesh-trends',
-              name: t('nav_mesh_trends'),
-            }),
-          iconOnly,
-        });
-      case 'mesh-discovery':
-        return renderSidebarActionRow({
-          key: 'tool-mesh-discovery',
-          active: isActive('mesh-discovery', 'mesh-discovery'),
-          icon: <Radar className="h-4 w-4" />,
-          label: t('nav_mesh_discovery'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'mesh-discovery',
-              id: 'mesh-discovery',
-              name: t('nav_mesh_discovery'),
-            }),
-          iconOnly,
-        });
-      case 'snmp':
-        return renderSidebarActionRow({
-          key: 'tool-snmp',
-          // Also current on the page of one node (#snmp/<public key>).
-          active: activeConversation?.type === 'snmp',
-          icon: <Network className="h-4 w-4" />,
-          label: t('nav_snmp'),
-          onClick: () =>
-            handleSelectConversation({ type: 'snmp', id: 'snmp', name: t('nav_snmp') }),
-          iconOnly,
-        });
-      case 'lan-scan':
-        return renderSidebarActionRow({
-          key: 'tool-lan-scan',
-          active: isActive('lan-scan', 'lan-scan'),
-          icon: <Router className="h-4 w-4" />,
-          label: t('nav_lan_scan'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'lan-scan',
-              id: 'lan-scan',
-              name: t('nav_lan_scan'),
-            }),
-          iconOnly,
-        });
-      case 'wardrive':
-        return renderSidebarActionRow({
-          key: 'tool-wardrive',
-          // Current on both tabs (#wardrive and #wardrive/reports).
-          active: activeConversation?.type === 'wardrive',
-          icon: <Car className="h-4 w-4" />,
-          label: t('nav_wardrive'),
-          onClick: () =>
-            handleSelectConversation({ type: 'wardrive', id: 'map', name: t('nav_wardrive') }),
-          iconOnly,
-        });
-      case 'fleet':
-        return renderSidebarActionRow({
-          key: 'tool-fleet',
-          // Also current on the page of one asset (#fleet/<id>).
-          active: activeConversation?.type === 'fleet',
-          icon: <ClipboardList className="h-4 w-4" />,
-          label: t('nav_fleet'),
-          onClick: () =>
-            handleSelectConversation({ type: 'fleet', id: 'fleet', name: t('nav_fleet') }),
-          iconOnly,
-        });
-      case 'spam-guard':
-        return renderSidebarActionRow({
-          key: 'tool-spam-guard',
-          active: isActive('spam-guard', 'spam-guard'),
-          icon: <ShieldCheck className="h-4 w-4" />,
-          label: t('nav_spam_guard'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'spam-guard',
-              id: 'spam-guard',
-              name: t('nav_spam_guard'),
-            }),
-          iconOnly,
-        });
-      case 'performance':
-        return renderSidebarActionRow({
-          key: 'tool-performance',
-          active: isActive('performance', 'performance'),
-          icon: <Cpu className="h-4 w-4" />,
-          label: t('nav_performance'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'performance',
-              id: 'performance',
-              name: t('nav_performance'),
-            }),
-          iconOnly,
-        });
-      case 'soundscape':
-        return renderSidebarActionRow({
-          key: 'tool-soundscape',
-          active: isActive('soundscape', 'soundscape'),
-          icon: <AudioLines className="h-4 w-4" />,
-          label: t('nav_soundscape'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'soundscape',
-              id: 'soundscape',
-              name: t('nav_soundscape'),
-            }),
-          iconOnly,
-        });
-      case 'raw':
-        return renderSidebarActionRow({
-          key: 'tool-raw',
-          active: isActive('raw', 'raw'),
-          icon: <Logs className="h-4 w-4" />,
-          label: t('nav_packet_feed'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'raw',
-              id: 'raw',
-              name: t('nav_packet_feed'),
-            }),
-          iconOnly,
-        });
-      case 'packet-history':
-        return renderSidebarActionRow({
-          key: 'tool-packet-history',
-          active: isActive('packet-history', 'packet-history'),
-          icon: <History className="h-4 w-4" />,
-          label: t('nav_packet_history'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'packet-history',
-              id: 'packet-history',
-              name: t('nav_packet_history'),
-            }),
-          iconOnly,
-        });
-      case 'analyze':
-        return renderSidebarActionRow({
-          key: 'tool-analyze',
-          active: isActive('analyze', 'analyze'),
-          icon: <ScanSearch className="h-4 w-4" />,
-          label: t('nav_analyze_packet'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'analyze',
-              id: 'analyze',
-              name: t('nav_analyze_packet'),
-            }),
-          iconOnly,
-        });
-      case 'map':
-        return renderSidebarActionRow({
-          key: 'tool-map',
-          active: isActive('map', 'map'),
-          icon: <Map className="h-4 w-4" />,
-          label: t('nav_node_map'),
-          onClick: () =>
-            handleSelectConversation({ type: 'map', id: 'map', name: t('nav_node_map') }),
-          iconOnly,
-        });
-      case 'visualizer':
-        return renderSidebarActionRow({
-          key: 'tool-visualizer',
-          active: isActive('visualizer', 'visualizer'),
-          icon: <ChartNetwork className="h-4 w-4" />,
-          label: t('nav_mesh_visualizer'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'visualizer',
-              id: 'visualizer',
-              name: t('nav_mesh_visualizer'),
-            }),
-          iconOnly,
-        });
-      case 'trace':
-        return renderSidebarActionRow({
-          key: 'tool-trace',
-          active: isActive('trace', 'trace'),
-          icon: <Cable className="h-4 w-4" />,
-          label: t('nav_trace'),
-          onClick: () =>
-            handleSelectConversation({ type: 'trace', id: 'trace', name: t('nav_trace') }),
-          iconOnly,
-        });
-      case 'search':
-        return renderSidebarActionRow({
-          key: 'tool-search',
-          active: isActive('search', 'search'),
-          icon: <SearchIcon className="h-4 w-4" />,
-          label: t('nav_message_search'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'search',
-              id: 'search',
-              name: t('nav_message_search'),
-            }),
-          iconOnly,
-        });
-      case 'mentions':
-        return renderSidebarActionRow({
-          key: 'tool-mentions',
-          active: isActive('mentions', 'mentions'),
-          icon: <AtSign className="h-4 w-4" />,
-          label: t('nav_mentions'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'mentions',
-              id: 'mentions',
-              name: t('nav_mentions'),
-            }),
-          iconOnly,
-        });
-      case 'bookmarks':
-        return renderSidebarActionRow({
-          key: 'tool-bookmarks',
-          active: isActive('bookmarks', 'bookmarks'),
-          icon: <Bookmark className="h-4 w-4" />,
-          label: t('nav_bookmarks'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'bookmarks',
-              id: 'bookmarks',
-              name: t('nav_bookmarks'),
-            }),
-          iconOnly,
-        });
-      case 'meshdeck':
-        return renderSidebarActionRow({
-          key: 'tool-meshdeck',
-          active: isActive('meshdeck', 'meshdeck'),
-          icon: <Columns3 className="h-4 w-4" />,
-          label: t('nav_meshdeck'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'meshdeck',
-              id: 'meshdeck',
-              name: t('nav_meshdeck'),
-            }),
-          iconOnly,
-        });
-      case 'channel-registry':
-        return renderSidebarActionRow({
-          key: 'tool-channel-registry',
-          active: isActive('channel-registry', 'channel-registry'),
-          icon: <Library className="h-4 w-4" />,
-          label: t('channel_registry_title'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'channel-registry',
-              id: 'channel-registry',
-              name: t('channel_registry_title'),
-            }),
-          iconOnly,
-        });
-      case 'knowledge-base':
-        return renderSidebarActionRow({
-          key: 'tool-knowledge-base',
-          active: isActive('knowledge-base', 'knowledge-base'),
-          icon: <BookMarked className="h-4 w-4" />,
-          label: t('nav_knowledge_base'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'knowledge-base',
-              id: 'knowledge-base',
-              name: t('nav_knowledge_base'),
-            }),
-          iconOnly,
-        });
-      case 'manual':
-        return renderSidebarActionRow({
-          key: 'tool-manual',
-          active: isActive('manual', 'manual'),
-          icon: <BookOpen className="h-4 w-4" />,
-          label: t('nav_user_guide'),
-          onClick: () =>
-            handleSelectConversation({
-              type: 'manual',
-              id: 'manual',
-              name: t('nav_user_guide'),
-            }),
-          iconOnly,
-        });
-      case 'cracker':
-        return renderSidebarActionRow({
-          key: 'tool-cracker',
-          active: showCracker,
-          icon: <LockOpen className="h-4 w-4" />,
-          iconTitle: t('nav_show_channel_finder'),
-          label: (
-            <>
-              {t(showCracker ? 'nav_hide_channel_finder' : 'nav_show_channel_finder')}
-              <span
-                className={cn(
-                  'ml-1 text-[0.6875rem]',
-                  crackerRunning ? 'text-primary' : 'text-muted-foreground'
-                )}
-              >
-                {t(crackerRunning ? 'chat_cracker_status_running' : 'chat_cracker_status_idle')}
-              </span>
-            </>
-          ),
-          onClick: onToggleCracker,
-          iconOnly,
-        });
-      default:
-        return null;
+    const entry = NAV_ENTRY_BY_KEY[toolKey];
+    if (!entry) return null;
+    if (entry.kind === 'channel-finder') {
+      const FinderIcon = CHANNEL_FINDER_ENTRY.icon;
+      return renderSidebarActionRow({
+        key: 'tool-cracker',
+        active: showCracker,
+        icon: <FinderIcon className="h-4 w-4" />,
+        iconTitle: t(CHANNEL_FINDER_ENTRY.titleKey),
+        label: (
+          <>
+            {t(showCracker ? CHANNEL_FINDER_ENTRY.hideTitleKey : CHANNEL_FINDER_ENTRY.titleKey)}
+            <span
+              className={cn(
+                'ml-1 text-[0.6875rem]',
+                crackerRunning ? 'text-primary' : 'text-muted-foreground'
+              )}
+            >
+              {t(crackerRunning ? 'chat_cracker_status_running' : 'chat_cracker_status_idle')}
+            </span>
+          </>
+        ),
+        onClick: onToggleCracker,
+        iconOnly,
+      });
     }
+    const { page } = entry;
+    const PageIcon = page.icon;
+    const row = renderSidebarActionRow({
+      key: `tool-${toolKey}`,
+      active: isPageActive(page, activeConversation),
+      icon: <PageIcon className="h-4 w-4" />,
+      label: t(page.titleKey),
+      onClick: () => handleSelectConversation(pageConversation(page.type, t)),
+      iconOnly,
+    });
+    if (toolKey !== 'dashboards' || iconOnly) return row;
+    // One indented row per user dashboard (the built-in one is not listed yet).
+    return (
+      <Fragment key="tool-dashboards-group">
+        {row}
+        {dashboardList
+          .filter((d) => d.builtin === null)
+          .map((d) => {
+            const active =
+              activeConversation?.type === 'dashboard' && activeConversation.id === d.id;
+            return (
+              <div
+                key={`tool-dashboard-${d.id}`}
+                data-active={active ? 'true' : undefined}
+                className={cn(
+                  'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  active && 'bg-accent border-l-primary text-foreground'
+                )}
+                role="button"
+                tabIndex={0}
+                aria-current={active ? 'page' : undefined}
+                title={d.name}
+                onKeyDown={handleKeyboardActivate}
+                onClick={() =>
+                  handleSelectConversation({ type: 'dashboard', id: d.id, name: d.name })
+                }
+              >
+                {d.name}
+              </div>
+            );
+          })}
+      </Fragment>
+    );
   };
 
   // Hidden-entry lookups (Customize panel visibility toggles).
@@ -1886,8 +1563,42 @@ export function Sidebar({
     isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
   const visibleToolOrder = availableToolOrder.filter((k) => !hiddenToolSet.has(k));
-  const toolRows = !query ? visibleToolOrder.map((k) => buildToolRow(k, false)) : [];
-  const toolIconRows = visibleToolOrder.map((k) => buildToolRow(k, true));
+  const visibleToolGroups = groupToolKeys(visibleToolOrder);
+  // Tools are shown under their group (page registry); each group folds on its own.
+  const toolRows = !query
+    ? visibleToolGroups.map(({ group, keys }) => {
+        const title = t(NAV_GROUP_TITLE_KEYS[group]);
+        const collapsed = toolGroupCollapsed[group] === true;
+        return (
+          <div key={`tool-group-${group}`} role="group" aria-label={title}>
+            <button
+              type="button"
+              className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-[0.6875rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              aria-expanded={!collapsed}
+              onClick={() => toggleToolGroup(group)}
+              title={t(collapsed ? 'nav_expand_section' : 'nav_collapse_section', {
+                section: title,
+              })}
+            >
+              {collapsed ? (
+                <ChevronRight className="h-3 w-3" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3 w-3" aria-hidden="true" />
+              )}
+              <span className="truncate">{title}</span>
+            </button>
+            {!collapsed && keys.map((k) => buildToolRow(k, false))}
+          </div>
+        );
+      })
+    : [];
+  // The rail has no room for headings: a thin rule between groups instead.
+  const toolIconRows = visibleToolGroups.map(({ group, keys }, i) => (
+    <div key={`tool-icons-${group}`} role="group" aria-label={t(NAV_GROUP_TITLE_KEYS[group])}>
+      {i > 0 && <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />}
+      {keys.map((k) => buildToolRow(k, true))}
+    </div>
+  ));
 
   // Rail chats: favourites, then recent conversations, capped so the rail
   // never holds more than a short list (it also scrolls on its own).
@@ -2336,34 +2047,9 @@ export function Sidebar({
     contacts: t('nav_contacts_heading'),
     ...Object.fromEntries(contactGroups.map((g) => [groupSectionKey(g.id), g.name])),
   };
-  const toolLabels: Record<SidebarToolKey, string> = {
-    'my-node': t('nav_my_node'),
-    dashboards: t('nav_dashboards'),
-    'mesh-health': t('nav_mesh_health'),
-    'mesh-trends': t('nav_mesh_trends'),
-    'mesh-discovery': t('nav_mesh_discovery'),
-    snmp: t('nav_snmp'),
-    'lan-scan': t('nav_lan_scan'),
-    fleet: t('nav_fleet'),
-    'spam-guard': t('nav_spam_guard'),
-    wardrive: t('nav_wardrive'),
-    performance: t('nav_performance'),
-    soundscape: t('nav_soundscape'),
-    raw: t('nav_packet_feed'),
-    'packet-history': t('nav_packet_history'),
-    analyze: t('nav_analyze_packet'),
-    map: t('nav_node_map'),
-    visualizer: t('nav_mesh_visualizer'),
-    trace: t('nav_trace'),
-    search: t('nav_message_search'),
-    mentions: t('nav_mentions'),
-    bookmarks: t('nav_bookmarks'),
-    meshdeck: t('nav_meshdeck'),
-    'channel-registry': t('channel_registry_title'),
-    cracker: t('nav_show_channel_finder'),
-    'knowledge-base': t('nav_knowledge_base'),
-    manual: t('nav_user_guide'),
-  };
+  const toolLabels = Object.fromEntries(
+    ALL_TOOL_KEYS.map((key) => [key, t(navEntryTitleKey(key))])
+  ) as Record<SidebarToolKey, string>;
   const favoriteGroupLabels: Record<FavoriteGroupKey, string> = {
     channels: t('nav_favorite_channels'),
     companions: t('nav_favorite_companions'),
@@ -2494,17 +2180,29 @@ export function Sidebar({
                     <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_tool_order')}
                     </div>
-                    <DragList
-                      items={availableToolOrder}
-                      labels={toolLabels}
-                      onReorder={handleReorderTools}
-                      moveUpLabel={t('nav_move_up')}
-                      moveDownLabel={t('nav_move_down')}
-                      hiddenKeys={hiddenToolSet}
-                      onToggleHidden={(k) => handleToggleHidden('tools', k)}
-                      showLabel={t('nav_show_entry')}
-                      hideLabel={t('nav_hide_entry')}
-                    />
+                    {/* One list per group: tools reorder within their group. */}
+                    <div className="space-y-2">
+                      {groupToolKeys(availableToolOrder).map(({ group, keys }) => (
+                        <div key={group}>
+                          <div className="text-[0.6875rem] text-muted-foreground mb-1">
+                            {t(NAV_GROUP_TITLE_KEYS[group])}
+                          </div>
+                          <DragList
+                            items={keys}
+                            labels={toolLabels}
+                            onReorder={(next) =>
+                              handleReorderTools(replaceGroupOrder(toolOrder, group, next))
+                            }
+                            moveUpLabel={t('nav_move_up')}
+                            moveDownLabel={t('nav_move_down')}
+                            hiddenKeys={hiddenToolSet}
+                            onToggleHidden={(k) => handleToggleHidden('tools', k)}
+                            showLabel={t('nav_show_entry')}
+                            hideLabel={t('nav_hide_entry')}
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">

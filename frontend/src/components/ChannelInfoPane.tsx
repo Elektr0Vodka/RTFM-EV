@@ -13,6 +13,7 @@ import type { AnalyzerSite, Channel, ChannelDetail, ContactGroup } from '../type
 import { PaneSkeleton } from './ui/skeleton';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { copyText } from '../utils/clipboard';
+import { isPublicChannelKey } from '../utils/publicChannel';
 import { Textarea } from './ui/textarea';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
@@ -153,7 +154,11 @@ export function ChannelInfoPane({
               )}
               <div className="flex items-center gap-2 mt-1.5">
                 <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
-                  {channel.is_hashtag ? t('channel_type_hashtag') : t('channel_type_private_key')}
+                  {isPublicChannelKey(channel.key)
+                    ? t('channel_type_public')
+                    : channel.is_hashtag
+                      ? t('channel_type_hashtag')
+                      : t('channel_type_private_key')}
                 </span>
                 {channel.on_radio && (
                   <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">

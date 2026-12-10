@@ -225,8 +225,9 @@ describe('sidebarLayout rail collapse (client-local)', () => {
     ];
     const out = resolveToolOrder(stored);
     expect(out[0]).toBe('map');
-    const at = out.indexOf('spam-guard');
-    expect(out.slice(at, at + 2)).toEqual(['spam-guard', 'wardrive']);
+    // Wardrive's default neighbour is the Mesh Visualizer (both in the Map group).
+    const at = out.indexOf('visualizer');
+    expect(out.slice(at, at + 2)).toEqual(['visualizer', 'wardrive']);
     expect([...out].sort()).toEqual([...ALL_TOOL_KEYS].sort());
   });
 
@@ -234,7 +235,7 @@ describe('sidebarLayout rail collapse (client-local)', () => {
     const stored = ['wardrive-reports', 'map', 'wardrive-map', 'my-node'];
     const out = resolveToolOrder(stored);
     // It takes the place of the first old key; the stored keys keep their order.
-    expect(out[0]).toBe('wardrive');
+    expect(out.indexOf('wardrive')).toBeLessThan(out.indexOf('map'));
     expect(out.indexOf('map')).toBeLessThan(out.indexOf('my-node'));
     expect(out.filter((k) => k === 'wardrive')).toHaveLength(1);
     expect(out).not.toContain('wardrive-map');
@@ -242,8 +243,9 @@ describe('sidebarLayout rail collapse (client-local)', () => {
   });
 
   it('puts a new first tool first in a stored order', () => {
-    const stored = ALL_TOOL_KEYS.filter((k) => k !== 'my-node').reverse();
-    expect(resolveToolOrder(stored)[0]).toBe('my-node');
+    const first = ALL_TOOL_KEYS[0];
+    const stored = ALL_TOOL_KEYS.filter((k) => k !== first).reverse();
+    expect(resolveToolOrder(stored)[0]).toBe(first);
   });
 
   const tk: SidebarToolKey = 'cracker';

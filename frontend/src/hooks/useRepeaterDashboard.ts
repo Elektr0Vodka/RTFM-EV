@@ -361,7 +361,7 @@ export function useRepeaterDashboard(
   const markLoginConfirmedByAction = useCallback(() => {
     const prior = lastLoginAttemptRef.current;
     if (!prior || prior.outcome === 'confirmed') return;
-    setLastLoginAttempt(buildServerLoginAttemptFromAction(prior));
+    setLastLoginAttempt(buildServerLoginAttemptFromAction(tRef.current, prior));
     setLoginError(null);
   }, []);
 
@@ -391,7 +391,9 @@ export function useRepeaterDashboard(
       try {
         const result = await api.repeaterLogin(publicKey, password);
         if (activeIdRef.current !== conversationId) return false;
-        setLastLoginAttempt(buildServerLoginAttemptFromResponse(method, result, 'repeater'));
+        setLastLoginAttempt(
+          buildServerLoginAttemptFromResponse(tRef.current, method, result, 'repeater')
+        );
         setLoggedIn(true);
         if (!result.authenticated) {
           const msg = result.message ?? tRef.current('toast_repeater_login_was_not_confirmed');
@@ -402,7 +404,9 @@ export function useRepeaterDashboard(
       } catch (err) {
         if (activeIdRef.current !== conversationId) return false;
         const msg = err instanceof Error ? err.message : tRef.current('toast_login_failed');
-        setLastLoginAttempt(buildServerLoginAttemptFromError(method, msg, 'repeater'));
+        setLastLoginAttempt(
+          buildServerLoginAttemptFromError(tRef.current, method, msg, 'repeater')
+        );
         setLoggedIn(true);
         setLoginError(msg);
         toast.error(tRef.current('toast_login_request_failed'), {

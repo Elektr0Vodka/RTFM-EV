@@ -101,8 +101,10 @@ frontend/src/
 │   │   ├── VisualizerTooltip.tsx    # Hover/pin node detail overlay
 │   │   └── shared.ts                # Graph node/link types and shared rendering helpers
 │   └── ...
+├── navigation/
+│   └── pageRegistry.ts         # Page registry: every full-page view once (hash routes + aliases, title key, icon, group, gate, lazy view); see "Page registry"
 ├── utils/
-│   ├── urlHash.ts              # Hash parsing and encoding
+│   ├── urlHash.ts              # Hash parsing and encoding (pages via the page registry)
 │   ├── conversationState.ts    # State keys, in-memory + localStorage helpers
 │   ├── messageParser.ts        # Sender/hashtag/mention parsing helpers used by the tokenizer
 │   ├── chatEntities.ts         # tokenizeMessageText: text → ordered mention/url/hashtag/pubkey/coordinate tokens (pubkey/coord/url gated by app_settings.chat_*); coordinates include MGRS (mgrsText.ts)
@@ -138,6 +140,7 @@ frontend/src/
 │   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys). Default order puts the chat sections (and contact groups) before Tools, and Tools starts collapsed (except in the tools-only phone view); stored order and collapse state win
 │   ├── quickConversations.ts     # Favourites + recent lists for the rail and the phone switcher (follows hidden/order/sort settings)
 │   ├── sidebarShortcut.ts        # `[` toggles the sidebar rail; ignored in text fields, dialogs and with Ctrl/Alt/Cmd (AltGr allowed)
+│   ├── shortcutHelp.ts           # `?` opens the keyboard shortcut list (components/ShortcutHelpDialog.tsx)
 │   ├── radioPresets.ts            # LoRa radio preset configurations
 │   ├── publicChannel.ts           # Public-channel resolution helpers for routing/hash defaults
 │   ├── fontScale.ts               # Browser-local relative font scale persistence/application
@@ -230,7 +233,7 @@ frontend/src/
 │   ├── ChannelFloodScopeOverrideModal.tsx # Per-channel flood-scope override editor
 │   ├── ChannelPathHashModeOverrideModal.tsx # Per-channel path hash mode override editor
 │   ├── BulkAddChannelResultModal.tsx # Results dialog for bulk channel creation
-│   ├── CommandPalette.tsx      # Command palette overlay, navigation only (nothing that transmits). Lists every sidebar tool (TOOL_DEFS is a Record over SidebarToolKey, filtered by isToolAvailable) and every settings section; only the chat/node groups are capped
+│   ├── CommandPalette.tsx      # Command palette overlay, navigation only (nothing that transmits). Lists every sidebar tool from the page registry (`NAV_ENTRIES`, filtered by isToolAvailable, under the sidebar's group headings) and every settings section; only the chat/node groups are capped
 │   ├── TapTooltipLayer.tsx     # Shows a native `title` in a bubble on a touch/pen tap (one document listener, mounted in main.tsx); skips interactive elements; `data-no-tap-tooltip` opts a subtree out
 │   ├── shell/                  # Pieces of the app shell shared by the classic and the Atlas layout (AppBrand, ThemeSettingsDialog, AtlasSidebar head/foot)
 │   ├── DirectTraceIcon.tsx     # Shared direct-trace glyph used in header/dashboard
@@ -395,14 +398,14 @@ Skins: `applyPopoutSkin` sets `data-theme` (`mirc`, `mirc-dark`, or the saved th
 
 `BuddyHost` (mounted once in `AppShell`) is a gate: it only tracks the preference and theme. Everything else (sprite download, polling, update checks) lives in the inner `ActiveBuddy` and runs only while a buddy is shown. App code never talks to the buddy directly: realtime handlers call `emitBuddyEvent` (`buddyEvents.ts`), which is a no-op without a listener.
 
-- `buddyCatalog.ts` is the table of line kinds (`LINE_KINDS`: group and mood per kind) plus one builder per kind that returns a `BuddyLine` (`kind`, `group`, `mood`, `anchor`, `text`, `target`, `count`). Every line the buddy says goes through `say(line)` in `BuddyHost`. A new kind needs a row, a builder and a trigger; a new Tools page still needs its tip key in `PAGE_TIP_KEYS` (`buddyLogic.ts`).
+- `buddyCatalog.ts` is the table of line kinds (`LINE_KINDS`: group and mood per kind) plus one builder per kind that returns a `BuddyLine` (`kind`, `group`, `mood`, `anchor`, `text`, `target`, `count`). Every line the buddy says goes through `say(line)` in `BuddyHost`. A new kind needs a row, a builder and a trigger; a new Tools page gets its tip key from its page registry entry (`tipKey`).
 - `say()` order: group switched off = dropped; quiet (mute or quiet hours, `isBuddyQuiet`) = stored in `buddyHistory.ts` as not shown and counted in `HeldBack` by `line.count` (a page tip is dropped instead and not marked as said); otherwise queued, capped at 3 pending lines. When quiet ends (checked every 20 s and on every prefs change) one `quiet-summary` line is said.
 - Expression: `buddyMood.ts` maps a mood to an animation chain and `pickAnimation` takes the first one the character has (characters differ; Gourdy has none). `playBriefly` (`buddyMotion.ts`) plays the mood animation before the text (3 s cap, then 1.5 s grace for the exit frames) and waits up to 4 s for a running idle animation to hand over before it starts that clock. The gesture toward `line.anchor` plays while the text is shown; the queue step completes when both are done.
 - Anchors (`buddyAnchors.ts`): components tag an element with `data-buddy-anchor` (`Sidebar` conversation rows via `conversationAnchor`, and `status-radio` / `status-battery` / `status-update` in `StatusBar`). `findAnchorPoint` runs when the line is said and returns null for an element that is absent, has no size or is off screen; then there is no gesture. clippyjs only knows four directions. The other ids in `BUDDY_ANCHORS`, `toolAnchor` (sidebar Tools rows) and `tabAnchor` (Atlas phone tabs) exist for the guided walkthrough below.
 - Prefs (`buddyPrefs.ts`, localStorage): `rtfm-buddy-groups-off`, `rtfm-buddy-mute-until` (a mute "until reload" is kept in memory only), `rtfm-buddy-quiet-hours`, `rtfm-buddy-battery-warned` (seed for `BatteryWatch`, so a reload does not repeat a warning). `BuddySettings` renders everything in Settings > Appearance and accessibility and only the picker and threshold in the theme dialog (`compact`).
 - Outages (`OutageWatch` in `buddyLogic.ts`, one instance in `ActiveBuddy`, warned keys persisted in `rtfm-buddy-services-warned`): a key warns once after it has been down for the grace period without a break and re-arms when it is seen up. `fanout:<config id>` comes from `health.fanout_statuses` (up = status `connected`, 60 s grace, checked on every health update and every 30 s); `snmp:<public key>` from `api.snmpNodes()` every 5 minutes (stored data only, nodes with `poll_enabled`, down = `last_error` set, no grace). Neither is tracked while the `services` group is switched off, so nothing is marked as warned that was never said. The buddy must never call `api.pollSnmp` or `api.discoverSnmpAddress`.
 - Failed sends: `useRealtimeAppState.onMessageFailed` emits `send-failed` only for a `PRIV` message found in `conversationMessageCache` (`find`) whose chat is not the active conversation. A message this browser has not cached is not announced.
-- Click menu (`BuddyMenu.tsx`, rendered by `ActiveBuddy` through a portal on `<body>`, same z-index as the balloon): a single click on the buddy opens it after the double-click window (250 ms), so the double-click trick is unchanged; a press that ended more than 5 px away was a drag. It closes on Escape, a press elsewhere, a press on the buddy, and when the buddy starts to speak (the balloon uses the same spot). Views: the menu and the recap (`getBuddyHistory()`, newest first). `BuddyTarget` has two kinds for it: `manual` (`requestManualSection` from `utils/manualNavigation.ts`, then the normal `manual` conversation; `ManualView` takes the section on mount or on the `rtfm-manual-section` event) and `recap` (the quiet summary's click target). `pageHelpSection` (`buddyLogic.ts`) maps a page to a User Guide section id; a new page needs an entry there to get "Help for this page". Every item navigates or changes a browser-local setting; none may call an endpoint that transmits.
+- Click menu (`BuddyMenu.tsx`, rendered by `ActiveBuddy` through a portal on `<body>`, same z-index as the balloon): a single click on the buddy opens it after the double-click window (250 ms), so the double-click trick is unchanged; a press that ended more than 5 px away was a drag. It closes on Escape, a press elsewhere, a press on the buddy, and when the buddy starts to speak (the balloon uses the same spot). Views: the menu and the recap (`getBuddyHistory()`, newest first). `BuddyTarget` has two kinds for it: `manual` (`requestManualSection` from `utils/manualNavigation.ts`, then the normal `manual` conversation; `ManualView` takes the section on mount or on the `rtfm-manual-section` event) and `recap` (the quiet summary's click target). `pageHelpSection` (`buddyLogic.ts`) maps a page to a User Guide section id; a full page gets it from `helpSection` in its page registry entry. Every item navigates or changes a browser-local setting; none may call an endpoint that transmits.
 - The buddy relies on clippyjs 0.1.0 private members; recheck them on any clippyjs upgrade: `_addToQueue`, `_balloon._balloon`, `_balloon.speak`, `_balloon.CLOSE_BALLOON_DELAY`, `_onQueueEmpty`, `_animator._data`, `_animator.exitAnimation`, `_animator.currentAnimationName`, `_playInternal`, `_getDirection`, `_el`, and the `Animator.States` values (0 = exited, 1 = waiting). `playBriefly` and `gestureAnimation` guard their calls, so a missing member costs the animation, not the line.
 - Not observable in jsdom: which animation frames play and how long they take. Check those in a browser (frames show as `background-position` on the `[data-buddy]` element).
 
@@ -671,9 +674,21 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - For `raw_packet` events, use `observation_id` as event identity; `id` is a storage reference and may repeat.
 - `raw_packet` carries `relay_reception` / `last_hop_hex` for flood copies stored for Mesh Health "Relay reception". `MeshRelayReceptionPanel` listens through `subscribeRawPackets` (store listener, no render per packet) and re-fetches on short (30m/1h) windows at most every 3 s, with a 30 s poll as fallback.
 
+## Page registry (`navigation/pageRegistry.ts`)
+
+Every full-page view (everything that is not a chat) is declared once in `PAGE_LIST`: type, menu key (`navKey`, the `SidebarToolKey` stored in `sidebar_tool_order` / `sidebar_hidden`), menu id (`defaultId`), primary hash, `aliases` (older exact hashes, mapped to the id they open), `subRoutes` (hashes with a parameter, such as `snmp/<key>` or `map/focus/<key>`), `toHash`, `titleKey` (the one name of the page), icon, group, feature `gate` (`spamGuard`, `wardrive`), `activeOnAnyId` (menu row stays current on sub-pages), `restoreOnReload` ("Reopen last conversation"), buddy `tipKey` and `helpSection`, and the lazy `component`. Readers:
+
+- `utils/urlHash.ts`: `parseHashConversation` and `getConversationHash` go through `parsePageHash` / `pageHash` for every page; only chats, settings and `#add-contact` keep their own code.
+- `useConversationRouter`: names a page conversation with `pageConversation(type, t, id)` and restores only pages with `restoreOnReload`.
+- `Sidebar`: `NAV_ENTRIES` (pages plus the Channel Finder toggle, `CHANNEL_FINDER_ENTRY`) gives each tool row; `groupToolKeys` splits the user's tool order into `NAV_GROUPS` (Chat tools, Map, Monitor, Packets, Network and assets, Protection, Library). Each group heading folds on its own (localStorage `rtfm-sidebar-tool-group-collapse-state`); the rail shows the icons with a rule between groups. Customize shows one reorder list per group and writes back with `replaceGroupOrder`, so `sidebar_tool_order` stays one flat list.
+- `CommandPalette`: the same entries under the same group headings and names.
+- `ConversationPane` takes the lazy views from `PAGE_VIEWS`; `AtlasTabBar` takes the Map and My Node names from `PAGES`; `buddyLogic` builds `PAGE_TIP_KEYS` / `PAGE_HELP_SECTIONS` from the entries.
+
+Adding a page: add its type to `ConversationType` (`types.ts`), add one `PAGE_LIST` entry (the default menu order is the list order, grouped), give `titleKey` (and a group key if new) EN/NL/DE strings, and add its render branch in `ConversationPane` (props differ per view, so that part is not generic). Hashes, sidebar row, rail icon, Customize entry, palette entry, buddy tip and help link follow. `test/pageRegistry.test.ts` checks old hashes, duplicate ids/routes and the three catalogs.
+
 ## URL Hash Navigation (`utils/urlHash.ts`)
 
-A hash that names no route (`isUnknownHash`) shows a "Page not found" toast once and then falls back like an empty hash. Channel and contact hashes are not "unknown": they are resolved, or reported as not found, after their data loads. A new route must be added to `parseHashConversation` (a new settings section to `SETTINGS_SECTION_ORDER`, an old key to `LEGACY_SETTINGS_SECTION_ALIASES`), or it will be reported as unknown. `#main-content` (the skip link) is ignored.
+A hash that names no route (`isUnknownHash`) shows a "Page not found" toast once and then falls back like an empty hash. Channel and contact hashes are not "unknown": they are resolved, or reported as not found, after their data loads. A new page route goes in the page registry (above); a new settings section in `SETTINGS_SECTION_ORDER` (an old key in `LEGACY_SETTINGS_SECTION_ALIASES`). Anything else is reported as unknown. `#main-content` (the skip link) is ignored.
 
 Supported routes:
 - `#raw`
@@ -1301,7 +1316,8 @@ and `recharts-wrapper` (recharts); both must be absent.
 2. If API/WS payloads change, update `types.ts`, handlers, and tests.
 3. If URL/hash behavior changes, update `utils/urlHash.ts` tests.
 4. If read/unread semantics change, update `useUnreadCounts` tests.
-5. Keep this file concise; prefer source links over speculative detail.
+5. A new keyboard shortcut gets a row in `components/ShortcutHelpDialog.tsx` (the `?` list). Single-key shortcuts use `isPlainShortcutKey` (`utils/sidebarShortcut.ts`).
+6. Keep this file concise; prefer source links over speculative detail.
 
 ## Internationalization (i18n)
 
@@ -1323,6 +1339,11 @@ maps are not exported. `src/test/setup.ts` loads NL and DE before every test
 file, so provider tests read Dutch or German text at once;
 `i18nProvider.test.tsx` covers the on-demand path with
 `resetLoadedCatalogsForTests` and `catalogLoaders`.
+
+Wording: labels, headings and buttons use sentence case ("Last heard", "Add
+channel"); page, product and protocol names keep their capitals ("Mesh Health",
+"Spam Guard", "MeshCore"). Say "advert" (not "advertisement"), "favorite" and
+"Sync now", and write an ellipsis as `...`.
 
 Rules for new strings:
 

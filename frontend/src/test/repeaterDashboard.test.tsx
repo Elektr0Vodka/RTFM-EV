@@ -198,16 +198,17 @@ describe('RepeaterDashboard', () => {
     render(<RepeaterDashboard {...defaultProps} />);
 
     expect(screen.getByText('Telemetry')).toBeInTheDocument();
-    expect(screen.getByText('Node Info')).toBeInTheDocument();
+    expect(screen.getByText('Node info')).toBeInTheDocument();
     expect(screen.getByText('Neighbors')).toBeInTheDocument();
     expect(screen.getByText('ACL')).toBeInTheDocument();
-    expect(screen.getByText('Radio Settings')).toBeInTheDocument();
-    expect(screen.getByText('Advert Intervals')).toBeInTheDocument(); // sub-section inside Radio Settings
-    expect(screen.getByText('LPP Sensors')).toBeInTheDocument();
+    expect(screen.getByText('Radio settings')).toBeInTheDocument();
+    expect(screen.getByText('Advert intervals')).toBeInTheDocument(); // sub-section inside Radio Settings
+    expect(screen.getByText('LPP sensors')).toBeInTheDocument();
     // Repeater telemetry push (firmware 1.19+).
     expect(screen.getByText('Live telemetry push')).toBeInTheDocument();
     expect(screen.getByText(/Needs repeater firmware 1.19 or newer/)).toBeInTheDocument();
-    expect(screen.getByText('Owner Info')).toBeInTheDocument();
+    // The pane title and the settings editor entry share the wording.
+    expect(screen.getAllByText('Owner info').length).toBeGreaterThan(0);
     expect(screen.getByText('Actions')).toBeInTheDocument();
     expect(screen.getByText('Console')).toBeInTheDocument();
   });
@@ -227,7 +228,7 @@ describe('RepeaterDashboard', () => {
 
     render(<RepeaterDashboard {...defaultProps} />);
 
-    expect(screen.getByText('Load All')).toBeInTheDocument();
+    expect(screen.getByText('Load all')).toBeInTheDocument();
   });
 
   it('calls loadAll when Load All button is clicked', () => {
@@ -235,7 +236,7 @@ describe('RepeaterDashboard', () => {
 
     render(<RepeaterDashboard {...defaultProps} />);
 
-    fireEvent.click(screen.getByText('Load All'));
+    fireEvent.click(screen.getByText('Load all'));
     expect(mockHook.loadAll).toHaveBeenCalledTimes(1);
   });
 
@@ -248,9 +249,9 @@ describe('RepeaterDashboard', () => {
       />
     );
 
-    fireEvent.click(screen.getByText('Notifications On'));
+    fireEvent.click(screen.getByText('Notifications on'));
 
-    expect(screen.getByText('Notifications On')).toBeInTheDocument();
+    expect(screen.getByText('Notifications on')).toBeInTheDocument();
     expect(defaultProps.onToggleNotifications).toHaveBeenCalledTimes(1);
   });
 
@@ -584,17 +585,17 @@ describe('RepeaterDashboard', () => {
 
     render(<RepeaterDashboard {...defaultProps} />);
 
-    expect(screen.getByText('Zero Hop Advert')).toBeInTheDocument();
-    expect(screen.getByText('Flood Advert')).toBeInTheDocument();
-    expect(screen.getByText('Sync Clock')).toBeInTheDocument();
+    expect(screen.getByText('Zero hop advert')).toBeInTheDocument();
+    expect(screen.getByText('Flood advert')).toBeInTheDocument();
+    expect(screen.getByText('Sync clock')).toBeInTheDocument();
     expect(screen.getByText('Reboot')).toBeInTheDocument();
   });
 
   it('calls onTrace when trace button clicked', () => {
     render(<RepeaterDashboard {...defaultProps} />);
 
-    // The trace button has title "Direct Trace"
-    fireEvent.click(screen.getByTitle('Direct Trace'));
+    // The trace button has title "Direct trace"
+    fireEvent.click(screen.getByTitle('Direct trace'));
     expect(defaultProps.onTrace).toHaveBeenCalledTimes(1);
   });
 
@@ -689,7 +690,7 @@ describe('RepeaterDashboard', () => {
 
       fireEvent.click(screen.getByTitle('Click to edit routing override'));
       expect(await screen.findByRole('dialog')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Force Direct' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Force direct' }));
 
       await waitFor(() => {
         expect(overrideSpy).toHaveBeenCalledWith(REPEATER_KEY, '0');
@@ -743,7 +744,7 @@ describe('RepeaterDashboard', () => {
 
       render(<RepeaterDashboard {...defaultProps} />);
 
-      expect(screen.getByText('Telemetry History')).toBeInTheDocument();
+      expect(screen.getByText('Telemetry history')).toBeInTheDocument();
       expect(screen.getByText(/No history yet/)).toBeInTheDocument();
     });
 

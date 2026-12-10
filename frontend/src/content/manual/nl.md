@@ -123,7 +123,7 @@ Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
 ### Opdrachtenpalet
 
-Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen. Druk op `[` om de zijbalk in of uit te klappen.
+Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen. Druk op `[` om de zijbalk in of uit te klappen. Druk op `?` (of gebruik **Sneltoetsen** bovenaan deze handleiding) voor de lijst met alle sneltoetsen.
 
 ### Uitleg op aanraakschermen
 
@@ -400,7 +400,7 @@ Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op on
 
 ## Hulpmiddelen
 
-De sectie Hulpmiddelen in de zijbalk bevat deze weergaven. Met Zijbalk aanpassen kun je ze herschikken of verbergen.
+De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakketten, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je hulpmiddelen binnen hun groep herschikken of verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen.
 
 ### Mijn node
 

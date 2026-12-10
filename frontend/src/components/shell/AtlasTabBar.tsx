@@ -3,6 +3,7 @@ import { Gauge, Map, Menu, MessagesSquare } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import { tabAnchor } from '../../buddy/buddyAnchors';
+import { PAGES } from '../../navigation/pageRegistry';
 import { cn } from '@/lib/utils';
 
 export type AtlasTab = 'chats' | 'map' | 'node' | 'more';
@@ -22,8 +23,8 @@ export function AtlasTabBar({ active, onSelect }: AtlasTabBarProps) {
   const t = useT();
   const tabs: { id: AtlasTab; label: string; icon: ReactNode }[] = [
     { id: 'chats', label: t('nav_tab_chats'), icon: <MessagesSquare aria-hidden="true" /> },
-    { id: 'map', label: t('nav_tab_map'), icon: <Map aria-hidden="true" /> },
-    { id: 'node', label: t('nav_my_node'), icon: <Gauge aria-hidden="true" /> },
+    { id: 'map', label: t(PAGES.map.titleKey), icon: <Map aria-hidden="true" /> },
+    { id: 'node', label: t(PAGES.node.titleKey), icon: <Gauge aria-hidden="true" /> },
     { id: 'more', label: t('nav_tab_more'), icon: <Menu aria-hidden="true" /> },
   ];
 

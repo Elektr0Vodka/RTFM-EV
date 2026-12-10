@@ -166,7 +166,7 @@ export function PerformanceView() {
     <PageShell>
       <PageHeader
         icon={Cpu}
-        title={t('perf_page_title')}
+        title={t('nav_performance')}
         actions={
           <>
             <span className="hidden text-[10px] text-muted-foreground sm:inline">

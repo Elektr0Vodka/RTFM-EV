@@ -107,14 +107,24 @@ export function WardriveMapPage({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-2 border-b border-border p-3">
-        <p className="text-xs text-muted-foreground">{t('wardrive_map_page_intro')}</p>
+      <div className="flex flex-col gap-2 border-b border-border p-3 max-md:gap-1 max-md:py-2">
+        <p className="hidden text-xs text-muted-foreground md:block">
+          {t('wardrive_map_page_intro')}
+        </p>
         {error && (
           <p className="text-xs text-destructive" role="alert">
             {error}
           </p>
         )}
-        <section aria-label={t('wardrive_live_heading')} className="space-y-1">
+        {/* With nobody on the road a phone gets one line instead of two. */}
+        <section
+          aria-label={t('wardrive_live_heading')}
+          className={
+            live.length === 0
+              ? 'flex flex-col gap-1 max-md:flex-row max-md:items-baseline max-md:gap-2'
+              : 'flex flex-col gap-1'
+          }
+        >
           <h3 className="text-sm font-semibold text-foreground">{t('wardrive_live_heading')}</h3>
           {live.length === 0 ? (
             <p className="text-xs text-muted-foreground">{t('wardrive_live_none')}</p>
