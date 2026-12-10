@@ -54,6 +54,7 @@ import { isConversationSoundMuted, toggleConversationSoundMuted } from './lib/me
 import { getContactDisplayName } from './utils/pubkey';
 import type { SearchNavigateTarget } from './components/SearchView';
 import type {
+  AnalyzerSite,
   BulkCreateHashtagChannelsResult,
   Channel,
   ContactGroup,
@@ -133,6 +134,11 @@ export function resolveUnreadMarkerId(
   }, messages[0]);
   return oldestLoaded.id;
 }
+
+// Fallbacks with one reference, so a missing setting does not defeat a memo boundary.
+const NO_STRINGS: string[] = [];
+const NO_CONTACT_GROUPS: ContactGroup[] = [];
+const NO_ANALYZER_SITES: AnalyzerSite[] = [];
 
 export function App() {
   const quoteSearchOperatorValue = useCallback((value: string) => {
@@ -226,6 +232,15 @@ export function App() {
   // useContactsAndChannels. We break the cycle with a ref-based indirection.
   const setActiveConversationRef = useRef<(conv: Conversation | null) => void>(() => {});
   const removeConversationMessagesRef = useRef<(conversationId: string) => void>(() => {});
+  // Stable wrappers, so the handlers built on them keep one reference.
+  const setActiveConversationViaRef = useCallback(
+    (conv: Conversation | null) => setActiveConversationRef.current(conv),
+    []
+  );
+  const removeConversationMessagesViaRef = useCallback(
+    (conversationId: string) => removeConversationMessagesRef.current(conversationId),
+    []
+  );
 
   // --- Extracted hooks ---
 
@@ -461,11 +476,10 @@ export function App() {
     handleDeleteChannel,
     handleDeleteContact,
   } = useContactsAndChannels({
-    setActiveConversation: (conv) => setActiveConversationRef.current(conv),
+    setActiveConversation: setActiveConversationViaRef,
     pendingDeleteFallbackRef,
     hasSetDefaultConversation,
-    removeConversationMessages: (conversationId) =>
-      removeConversationMessagesRef.current(conversationId),
+    removeConversationMessages: removeConversationMessagesViaRef,
   });
 
   // Keep channels in a ref for WS callback mute filtering
@@ -948,6 +962,72 @@ export function App() {
     [handleBulkCreateHashtagChannels]
   );
 
+  // Sidebar, StatusBar, ChatHeader and MessageList are memo boundaries: the
+  // props below keep their reference while unchanged, so a health update or a
+  // message elsewhere does not redraw them (see frontend/AGENTS.md).
+  const handleMarkAllRead = useCallback(() => {
+    void markAllRead();
+  }, [markAllRead]);
+  const handleOpenChannelImportExport = useCallback(() => setShowChannelImportExport(true), []);
+  const ownedKeysKey = health?.radio_identity?.owned_keys?.join(',');
+  const ownedKeys = useMemo(
+    () => (ownedKeysKey === undefined ? undefined : ownedKeysKey.split(',').filter(Boolean)),
+    [ownedKeysKey]
+  );
+  const handleTargetReached = useCallback(() => setTargetMessageId(null), [setTargetMessageId]);
+  const handleDismissUnreadMarker = useCallback(() => setChannelUnreadMarker(null), []);
+  const handleAskDeleteContact = useCallback(
+    async (publicKey: string) => setPendingDeleteContactKey(publicKey),
+    []
+  );
+  // Inline `<pubkey:type:Name>` share: add with the shared name/type, no
+  // historical decrypt (a local radio command; nothing goes on air).
+  const handleAddSharedContact = useCallback(
+    (publicKey: string, name: string, type: number) =>
+      handleCreateContact(name, publicKey, false, type),
+    [handleCreateContact]
+  );
+  const handleToggleNotifications = useCallback(() => {
+    if (activeConversation?.type === 'contact' || activeConversation?.type === 'channel') {
+      void toggleConversationNotifications(
+        activeConversation.type,
+        activeConversation.id,
+        activeConversation.name
+      );
+    }
+  }, [activeConversation, toggleConversationNotifications]);
+  const handleToggleSoundMute = useCallback(() => {
+    if (activeConversation?.type === 'contact' || activeConversation?.type === 'channel') {
+      toggleConversationSoundMuted(activeConversation.type, activeConversation.id);
+      setSoundMuteVersion((v) => v + 1);
+    }
+  }, [activeConversation]);
+  const handleTogglePush = useCallback(async () => {
+    if (
+      !activeConversation ||
+      (activeConversation.type !== 'contact' && activeConversation.type !== 'channel')
+    )
+      return;
+    const key = getStateKey(activeConversation.type, activeConversation.id);
+    const pushEnabled = pushSubscription.isConversationPushEnabled(key);
+
+    if (!pushEnabled && !pushSubscription.isSubscribed) {
+      const subscriptionId = await pushSubscription.subscribe();
+      if (!subscriptionId) {
+        return;
+      }
+    }
+
+    await pushSubscription.toggleConversation(key);
+  }, [activeConversation, pushSubscription]);
+  const handleOpenPushSettings = useCallback(() => {
+    if (popoutMode !== null) {
+      openMainAppAt(getSettingsHash('notifications'));
+      return;
+    }
+    setSettingsSection('notifications');
+    if (!showSettings) handleToggleSettingsView();
+  }, [popoutMode, setSettingsSection, showSettings, handleToggleSettingsView]);
   const statusProps = {
     health,
     config,
@@ -969,22 +1049,20 @@ export function App() {
     showCracker,
     crackerRunning,
     onToggleCracker: handleToggleCracker,
-    onMarkAllRead: () => {
-      void markAllRead();
-    },
+    onMarkAllRead: handleMarkAllRead,
     onMarkSectionRead: markConversationsRead,
-    onOpenChannelImportExport: () => setShowChannelImportExport(true),
+    onOpenChannelImportExport: handleOpenChannelImportExport,
     isConversationNotificationsEnabled,
-    blockedKeys: appSettings?.blocked_keys ?? [],
-    blockedNames: appSettings?.blocked_names ?? [],
-    sidebarSectionOrder: appSettings?.sidebar_section_order ?? [],
-    sidebarToolOrder: appSettings?.sidebar_tool_order ?? [],
-    sidebarFavoritesOrder: appSettings?.sidebar_favorites_order ?? [],
+    blockedKeys: appSettings?.blocked_keys ?? NO_STRINGS,
+    blockedNames: appSettings?.blocked_names ?? NO_STRINGS,
+    sidebarSectionOrder: appSettings?.sidebar_section_order ?? NO_STRINGS,
+    sidebarToolOrder: appSettings?.sidebar_tool_order ?? NO_STRINGS,
+    sidebarFavoritesOrder: appSettings?.sidebar_favorites_order ?? NO_STRINGS,
     sidebarFavoriteSortOrders: appSettings?.sidebar_favorite_sort_orders,
     sidebarHidden: appSettings?.sidebar_hidden,
-    contactGroups: appSettings?.contact_groups ?? [],
+    contactGroups: appSettings?.contact_groups ?? NO_CONTACT_GROUPS,
     ownPublicKey: config?.public_key ?? null,
-    ownedKeys: health?.radio_identity?.owned_keys,
+    ownedKeys,
     onSaveSidebarOrder: handleSaveAppSettings,
   };
   const bulkAddChannelResultModalProps = {
@@ -1064,8 +1142,8 @@ export function App() {
             messages
           )
         : undefined,
-    onNavigateToUnread: (messageId: number) => setTargetMessageId(messageId),
-    onJumpToMessage: (messageId: number) => setTargetMessageId(messageId),
+    onNavigateToUnread: setTargetMessageId,
+    onJumpToMessage: setTargetMessageId,
     onReactToMessage: handleReactToMessage,
     onRetryDirectMessage: handleRetryDirectMessage,
     onReplyToMessage: handleReplyToMessage,
@@ -1080,7 +1158,7 @@ export function App() {
     onPathDiscovery: handlePathDiscovery,
     onToggleFavorite: handleToggleFavorite,
     onToggleMute: handleToggleMute,
-    onDeleteContact: async (publicKey: string) => setPendingDeleteContactKey(publicKey),
+    onDeleteContact: handleAskDeleteContact,
     onDeleteChannel: handleDeleteChannel,
     onAddRegistryChannels: (channelNames: string[]) => handleBulkAddChannels(channelNames, false),
     onSetChannelFloodScopeOverride: handleSetChannelFloodScopeOverride,
@@ -1090,8 +1168,7 @@ export function App() {
     onOpenContactInfo: handleOpenContactInfo,
     // Inline `<pubkey:type:Name>` share: add with the shared name/type, no
     // historical decrypt (a local radio command; nothing goes on air).
-    onAddSharedContact: (publicKey: string, name: string, type: number) =>
-      handleCreateContact(name, publicKey, false, type),
+    onAddSharedContact: handleAddSharedContact,
     onOpenChannelInfo: handleOpenChannelInfo,
     onSenderClick: handleSenderClick,
     onChannelReferenceClick: handleChannelReferenceClick,
@@ -1134,43 +1211,30 @@ export function App() {
     hideBots,
     onHideBotsChange: handleSetHideBots,
     onSpamFeedback: handleSpamFeedback,
-    analyzerSites: appSettings?.analyzer_sites ?? [],
+    analyzerSites: appSettings?.analyzer_sites ?? NO_ANALYZER_SITES,
     onHashtagAdded: handleHashtagAdded,
     onInsertLocation: handleInsertLocation,
     onCoordinateClick: handleCoordinateClick,
     onLoadOlder: fetchOlderMessages,
     onResendChannelMessage: handleResendChannelMessage,
-    onTargetReached: () => setTargetMessageId(null),
+    onTargetReached: handleTargetReached,
     onLoadNewer: fetchNewerMessages,
     onJumpToBottom: jumpToBottom,
     onSendMessage: handleSendMessage,
-    onDismissUnreadMarker: () => setChannelUnreadMarker(null),
+    onDismissUnreadMarker: handleDismissUnreadMarker,
     notificationsSupported,
     notificationsPermission,
     notificationsEnabled:
       activeConversation?.type === 'contact' || activeConversation?.type === 'channel'
         ? isConversationNotificationsEnabled(activeConversation.type, activeConversation.id)
         : false,
-    onToggleNotifications: () => {
-      if (activeConversation?.type === 'contact' || activeConversation?.type === 'channel') {
-        void toggleConversationNotifications(
-          activeConversation.type,
-          activeConversation.id,
-          activeConversation.name
-        );
-      }
-    },
+    onToggleNotifications: handleToggleNotifications,
     soundMuted:
       (activeConversation?.type === 'contact' || activeConversation?.type === 'channel') &&
       // soundMuteVersion forces recompute after a toggle (localStorage read).
       soundMuteVersion >= 0 &&
       isConversationSoundMuted(activeConversation.type, activeConversation.id),
-    onToggleSoundMute: () => {
-      if (activeConversation?.type === 'contact' || activeConversation?.type === 'channel') {
-        toggleConversationSoundMuted(activeConversation.type, activeConversation.id);
-        setSoundMuteVersion((v) => v + 1);
-      }
-    },
+    onToggleSoundMute: handleToggleSoundMute,
     pushSupported: pushSubscription.isSupported,
     pushSubscribed: pushSubscription.isSubscribed,
     pushEnabledForConversation:
@@ -1179,32 +1243,8 @@ export function App() {
             getStateKey(activeConversation.type, activeConversation.id)
           )
         : false,
-    onTogglePush: async () => {
-      if (
-        !activeConversation ||
-        (activeConversation.type !== 'contact' && activeConversation.type !== 'channel')
-      )
-        return;
-      const key = getStateKey(activeConversation.type, activeConversation.id);
-      const pushEnabled = pushSubscription.isConversationPushEnabled(key);
-
-      if (!pushEnabled && !pushSubscription.isSubscribed) {
-        const subscriptionId = await pushSubscription.subscribe();
-        if (!subscriptionId) {
-          return;
-        }
-      }
-
-      await pushSubscription.toggleConversation(key);
-    },
-    onOpenPushSettings: () => {
-      if (popoutMode !== null) {
-        openMainAppAt(getSettingsHash('notifications'));
-        return;
-      }
-      setSettingsSection('notifications');
-      if (!showSettings) handleToggleSettingsView();
-    },
+    onTogglePush: handleTogglePush,
+    onOpenPushSettings: handleOpenPushSettings,
     trackedTelemetryRepeaters: appSettings?.tracked_telemetry_repeaters ?? [],
     onToggleTrackedTelemetry: handleToggleTrackedTelemetry,
     onSeedKnownRegions: handleSeedKnownRegions,
@@ -1365,12 +1405,14 @@ export function App() {
   // out the raw packet stream it never renders.
   useWebSocket(wsHandlers, popoutMode !== null ? 'chat' : undefined);
 
+  // Reads the refs, so the status bar's button keeps one reference.
   const handleOpenChatWindow = useCallback(() => {
-    const conv = isChatConversation(activeConversation, contacts) ? activeConversation : null;
+    const active = activeConversationRef.current;
+    const conv = isChatConversation(active, contactsRef.current) ? active : null;
     if (!openChatPopout('chat', conv)) {
       toast.error(t('popout_blocked'));
     }
-  }, [activeConversation, contacts, t]);
+  }, [activeConversationRef, t]);
 
   // Initial fetch for config, settings, and data
   useEffect(() => {
@@ -1380,13 +1422,21 @@ export function App() {
 
     // Seed the raw packet feed from the DB so recent history is present on load
     // (and after a full reload), not just packets observed live over the WS.
-    // The chat popup has no packet views, so it skips this.
-    if (popoutMode === null) {
-      api
-        .getRecentPackets({ limit: MAX_RAW_PACKETS })
-        .then((data) => seedRawPacketStore({ packets: Array.isArray(data) ? data : [] }))
-        .catch(console.error);
-    }
+    // The first screen does not need it, so it waits until the contacts are in
+    // and the page is idle. The chat popup has no packet views, so it skips this.
+    const seedRecentPackets = () => {
+      if (popoutMode !== null) return;
+      const load = () =>
+        api
+          .getRecentPackets({ limit: MAX_RAW_PACKETS })
+          .then((data) => seedRawPacketStore({ packets: Array.isArray(data) ? data : [] }))
+          .catch(console.error);
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => void load(), { timeout: 1000 });
+      } else {
+        window.setTimeout(() => void load(), 0);
+      }
+    };
 
     // Fetch contacts and channels via REST (parallel, faster than WS serial push)
     takePrefetchOrFetch('channels', api.getChannels).then(setChannels).catch(console.error);
@@ -1398,7 +1448,8 @@ export function App() {
       .catch((err) => {
         console.error(err);
         setContactsLoaded(true);
-      });
+      })
+      .finally(seedRecentPackets);
   }, [
     fetchConfig,
     fetchAppSettings,

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import {
   BatteryFull,
   BatteryLow,
@@ -89,7 +89,7 @@ function RadioStateIcon({ state }: { state: RadioIconState }) {
   );
 }
 
-export function StatusBar({
+export const StatusBar = memo(function StatusBar({
   health,
   config,
   settingsMode = false,
@@ -455,4 +455,4 @@ export function StatusBar({
       )}
     </header>
   );
-}
+});

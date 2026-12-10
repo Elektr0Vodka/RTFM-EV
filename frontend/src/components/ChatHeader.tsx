@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Antenna,
@@ -122,7 +122,7 @@ interface ChatHeaderProps {
   leading?: ReactNode;
 }
 
-export function ChatHeader({
+export const ChatHeader = memo(function ChatHeader({
   conversation,
   contacts,
   channels,
@@ -1161,4 +1161,4 @@ export function ChatHeader({
       )}
     </header>
   );
-}
+});

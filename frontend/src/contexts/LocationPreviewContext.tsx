@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 
 interface LocationPreviewContextValue {
   showLocationPreview: boolean;
@@ -17,10 +17,13 @@ export function LocationPreviewProvider({
   setShowLocationPreview,
   children,
 }: LocationPreviewContextValue & { children: ReactNode }) {
+  // One value per setting: an inline object would redraw every consumer on each App render.
+  const value = useMemo(
+    () => ({ showLocationPreview, setShowLocationPreview }),
+    [showLocationPreview, setShowLocationPreview]
+  );
   return (
-    <LocationPreviewContext.Provider value={{ showLocationPreview, setShowLocationPreview }}>
-      {children}
-    </LocationPreviewContext.Provider>
+    <LocationPreviewContext.Provider value={value}>{children}</LocationPreviewContext.Provider>
   );
 }
 

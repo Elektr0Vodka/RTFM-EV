@@ -366,9 +366,26 @@ High-level state is delegated to hooks:
 
 `App.tsx` intentionally still does the final `AppShell` prop assembly. That composition layer is considered acceptable here because it keeps the shell contract visible in one place and avoids a prop-bundling hook with little original logic.
 
-**The overheard packet stream is the one piece of app state that deliberately does not live in React.** It is held in `stores/rawPacketStore.ts` and read through `useSyncExternalStore`, because it updates several times a second with every packet the node hears - far more often than anything else - and only a few surfaces consume it (`MapView`, `VisualizerView`, `RawPacketFeedView`, `CrackerPanel`, and `PacketFeedStatsPanel` on the Mesh Trends Live tab). Held in `App` state it re-rendered the entire tree, including `MessageList`, which is neither memoized nor cheap on a long history.
+**The overheard packet stream is the one piece of app state that deliberately does not live in React.** It is held in `stores/rawPacketStore.ts` and read through `useSyncExternalStore`, because it updates several times a second with every packet the node hears - far more often than anything else - and only a few surfaces consume it (`MapView`, `VisualizerView`, `RawPacketFeedView`, `CrackerPanel`, and `PacketFeedStatsPanel` on the Mesh Trends Live tab). Held in `App` state it re-rendered the entire tree, including `MessageList`.
 
 That gives the store a load-bearing invariant: **no ancestor of `MessageList` may call `useRawPackets()` / `useRawPacketStatsSession()`.** Nothing about the prop signatures enforces it - an innocuous-looking subscription added to `App`, `AppShell`, or `ConversationPane` silently restores the original slowdown. `src/test/appPacketIsolation.test.tsx` pins it by mounting the real ancestor chain and asserting `MessageList` does not re-render when packets arrive; it carries a negative control so the assertion cannot pass vacuously. Reach for packets in a new view by subscribing in that view, never by lifting them up.
+
+### Memo boundaries and state in `App.tsx`
+
+Every state change in `App` re-renders `App`, `AppShell` and `ConversationPane`. The heavy children below them are memo boundaries, so they redraw only when their own props change:
+
+- `Sidebar`: unread counts, recency order, contacts, channels and settings. Not on health updates.
+- `StatusBar`: health and config. Not on messages or contact updates.
+- `ChatHeader`: the conversation, contacts, radio connected, the quick-switch button (one element per "other chats unread" value). Not on health or messages.
+- `MessageList`: messages and contacts of the open chat. Not on health or messages in another chat. Inside it, each rendered row is kept with the inputs it was built from (`rowShared` for the list, `rowInputs` for the row) and reused while they are unchanged, so a new message renders one row. A contact change rebuilds the visible rows, which is what keeps names and nicknames current.
+
+`src/test/appRenderBoundaries.test.tsx` mounts the real `App` with a mocked API and replays live events (packets, adverts, messages, typing, health), counting renders of each boundary. `src/test/messageListRowCache.test.tsx` covers row reuse (new message, ack, nickname, unread divider). Set `WHY_RENDER=<file>` when running the first to list the props that broke a boundary, and `RENDER_COUNTS_OUT=<file>` to keep the counts.
+
+Rules for adding state or props:
+- A prop passed to a boundary keeps its reference while unchanged: `useCallback` for handlers, a module-level constant for an empty fallback (`appSettings?.x ?? NO_STRINGS`, never `?? []`), `useMemo` for derived arrays and objects, and a ref when a handler only needs the latest value at call time (`contactsRef`, `activeConversationRef`, the battery ref in `useConversationActions`). One inline arrow or fresh array silently redraws the whole subtree on every App render.
+- A context provider value is memoised (`useMemo`), or every consumer redraws on each App render.
+- State that changes several times a second does not go in `App`: keep it in a store with a subscribing leaf, as `stores/rawPacketStore.ts` does.
+- A new value a row reads in `MessageList` goes in `rowShared` (list-wide) or `rowInputs` (per row); a value missing there leaves rows showing stale content.
 
 `ConversationPane.tsx` owns the main active-conversation surface branching:
 - empty state
@@ -437,7 +454,7 @@ A buddy-led tour of the app. It never blocks the page (no backdrop, no focus tra
 
 ### Initial load + realtime
 
-- Initial data: REST fetches (`api.ts`) for config/settings/channels/contacts/unreads.
+- Initial data: REST fetches (`api.ts`) for config/settings/channels/contacts/unreads. `index.html` starts the first of them before the bundle loads (`window.__prefetch`, read by `prefetch.ts`). The recent raw packets that seed `stores/rawPacketStore.ts` are not needed for the first screen: `App.tsx` requests them after the contacts are in and the page is idle (the chat popup never does).
 - WebSocket: realtime deltas/events.
 - On reconnect, the app refetches channels and contacts, refreshes unread counts, and reconciles the active conversation to recover disconnect-window drift.
 - On WS connect, backend sends `health` only; contacts/channels still come from REST.
@@ -540,6 +557,7 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - Search: the bar at the top of the page filters blocks by section name, block title and the registry `searchKeys` (labels and descriptions), translated with the active `t`, case and accent insensitive, every word must match (`searchSettings`). A hit opens its section (desktop: `onSectionChange`; phone: expands it) and scrolls to `#settings-block-<id>` with a short outline (`.settings-block-flash`). Add the label and description keys of a new control to its block's `searchKeys`.
 - Save feedback: `SettingsModal` wraps `onSaveAppSettings`, `onSave` and `onSetPrivateKey` with `useSettingsSaveTracker().track`, which hands the same promise back, so callers, toasts and `markSettingsSaveErrorHandled` behave as before; the indicator next to the search field reads Saving... / Saved (2.5 s) / Save failed. Saves that do not go through these props (fanout, distress, node watch, SNMP agent, ...) keep their own toasts and do not drive the indicator.
 - Unsaved guard: `AppShell` wraps itself in `SettingsUnsavedProvider` and routes section changes, Back, the status-bar Settings toggle, buddy jumps and the phone drawer's conversation pick through `useSettingsLeaveGuard()`, which asks with `useConfirm()` while any form reported `useSettingsUnsaved(id, true)`. Collapsing a phone accordion section asks too. Every form with its own Save button reports (give a new one a `useSettingsUnsaved` call; controls that save on change need nothing): radio config, private key, messaging/flood and advert interval, radio notes, OpenHop connection, map home point, LOS custom tiles, tile cache limits, the fanout editor, the channel set editor, clock-ahead limit, name filter, team beacon, SNMP agent, analyzer site edit row, wardrive calibration and analyzer region, host repeater (an untouched region pre-fill does not count) and the OpenHop policy, rule, radio, MQTT, plugin settings and CAD forms. Dialogs are modal and do not report. Switching tabs inside the OpenHop section is not guarded. A browser back/forward or a typed hash is not guarded.
+- Loading: `SettingsModal` imports each section component with `lazy`, so opening Settings loads the shell and the sections on screen. Search reads only `settingsRegistry.ts`, which holds no section code. A search hit keeps looking for its block for up to 5 s while the section loads. Tests that read a section synchronously show each section once first (see `settingsModal.test.tsx`).
 - Hash and aliases: `#settings/<section>`; `parseHashSettingsSection` resolves the old keys through `LEGACY_SETTINGS_SECTION_ALIASES` (`local` > `appearance`, `radio-app` > `contacts`, `fanout` > `integrations`, `database` > `data`, `handy-info` > `about`), and `useAppShell` rewrites the hash to the current key.
 
 ### Radio settings behavior
