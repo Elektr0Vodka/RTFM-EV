@@ -186,8 +186,8 @@ export function resolveContactFromHashToken(token: string, contacts: Contact[]):
   return (
     contacts.find(
       (c) =>
-        getContactDisplayName(c.name, c.public_key, c.last_advert) === normalizedToken ||
-        c.public_key.toLowerCase().startsWith(lowerToken)
+        getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname) ===
+          normalizedToken || c.public_key.toLowerCase().startsWith(lowerToken)
     ) || null
   );
 }

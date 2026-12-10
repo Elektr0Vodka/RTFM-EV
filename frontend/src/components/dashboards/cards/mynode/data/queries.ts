@@ -348,7 +348,12 @@ export function useDirectNeighbors(): {
       const prefix = key.toLowerCase().replace('hash1:', '');
       const contact = contacts.find((c) => c.public_key.toLowerCase().startsWith(prefix));
       const label = contact
-        ? getContactDisplayName(contact.name, contact.public_key, contact.last_advert)
+        ? getContactDisplayName(
+            contact.name,
+            contact.public_key,
+            contact.last_advert,
+            contact.nickname
+          )
         : (o.sourceLabel ?? key.slice(0, 12));
       const type = contact?.type ?? 0;
       const existing = map.get(key);

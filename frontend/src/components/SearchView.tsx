@@ -227,7 +227,7 @@ export function SearchView({
       const contact = contacts.find(
         (c) => c.public_key.toLowerCase() === result.conversation_key.toLowerCase()
       );
-      return contact?.name || result.conversation_key.slice(0, 12);
+      return contact?.nickname?.trim() || contact?.name || result.conversation_key.slice(0, 12);
     },
     [contacts, channels]
   );

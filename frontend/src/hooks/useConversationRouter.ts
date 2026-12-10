@@ -61,7 +61,12 @@ function resolveConversationFromHash(
         ? {
             type: hashConv.type,
             id: contact.public_key,
-            name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+            name: getContactDisplayName(
+              contact.name,
+              contact.public_key,
+              contact.last_advert,
+              contact.nickname
+            ),
           }
         : null;
     }
@@ -237,7 +242,12 @@ export function useConversationRouter({
         setActiveConversationState({
           type: hashConv.type,
           id: contact.public_key,
-          name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+          name: getContactDisplayName(
+            contact.name,
+            contact.public_key,
+            contact.last_advert,
+            contact.nickname
+          ),
         });
         hasSetDefaultConversation.current = true;
         return;
@@ -268,7 +278,12 @@ export function useConversationRouter({
         setActiveConversationState({
           type: 'contact',
           id: contact.public_key,
-          name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+          name: getContactDisplayName(
+            contact.name,
+            contact.public_key,
+            contact.last_advert,
+            contact.nickname
+          ),
         });
         hasSetDefaultConversation.current = true;
         return;

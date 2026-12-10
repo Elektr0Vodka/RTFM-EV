@@ -10,6 +10,7 @@ import { useContactInfoData } from '../hooks/useContactInfoData';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactInfoBody, contactTypeLabel } from './ContactInfoBody';
 import { ContactStatusInfo } from './ContactStatusInfo';
+import { ContactRenameButton } from './contacts/ContactRename';
 import { DirectTraceIcon } from './DirectTraceIcon';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 import { RepeaterDashboardBody } from './repeater/RepeaterDashboardBody';
@@ -138,7 +139,12 @@ export function ContactInfoView({
     );
   }
 
-  const displayName = getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  const displayName = getContactDisplayName(
+    contact.name,
+    contact.public_key,
+    contact.last_advert,
+    contact.nickname
+  );
   const isRepeater = contact.type === CONTACT_TYPE_REPEATER;
   const isRoom = contact.type === CONTACT_TYPE_ROOM;
   const isSensor = contact.type === CONTACT_TYPE_SENSOR;
@@ -192,7 +198,15 @@ export function ContactInfoView({
           contactType={contact.type}
         />
         <div className="min-w-0">
-          <h2 className="font-semibold text-base truncate leading-tight">{displayName}</h2>
+          <div className="flex min-w-0 items-center gap-1">
+            <h2 className="font-semibold text-base truncate leading-tight">{displayName}</h2>
+            <ContactRenameButton contact={contact} label={displayName} />
+          </div>
+          {contact.nickname?.trim() && contact.name && (
+            <span className="block truncate text-xs text-muted-foreground">
+              {t('contacts_page_advertised_as', { name: contact.name })}
+            </span>
+          )}
           <span
             className="font-mono text-xs text-muted-foreground cursor-pointer hover:text-primary transition-colors block truncate"
             role="button"

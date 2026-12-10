@@ -482,7 +482,8 @@ export function ConversationPane({
                   name: getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   ),
                 })
               }

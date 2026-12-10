@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { Contact, ContactGroup } from '../types';
 import { runBulkInChunks } from '../utils/contactsBulk';
+import { contactMatchesQuery, getContactDisplayName } from '../utils/pubkey';
 import {
   buildContactRows,
   contactExportRecords,
@@ -203,5 +204,22 @@ describe('runBulkInChunks', () => {
       { key: 'd', error: 'HTTP 500' },
     ]);
     expect(progress.mock.calls.map((c) => c[0].done)).toEqual([0, 2, 4, 5]);
+  });
+});
+
+describe('nickname display helpers', () => {
+  it('prefers the nickname, then the advertised name, then the key prefix', () => {
+    expect(getContactDisplayName('Alice', KEY_A, 1, ' Mum ')).toBe('Mum');
+    expect(getContactDisplayName('Alice', KEY_A, 1, '  ')).toBe('Alice');
+    expect(getContactDisplayName('Alice', KEY_A, 1, null)).toBe('Alice');
+    expect(getContactDisplayName(null, KEY_A, 1)).toBe(KEY_A.slice(0, 12));
+  });
+
+  it('matches a search on nickname, advertised name or key prefix', () => {
+    const c = { name: 'Alice', nickname: 'Mum', public_key: KEY_A };
+    expect(contactMatchesQuery(c, 'mum')).toBe(true);
+    expect(contactMatchesQuery(c, 'ali')).toBe(true);
+    expect(contactMatchesQuery(c, 'aaaa')).toBe(true);
+    expect(contactMatchesQuery(c, 'bob')).toBe(false);
   });
 });

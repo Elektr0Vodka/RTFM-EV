@@ -108,7 +108,13 @@ export function formatWatchNumber(value: number | null, digits = 1): string {
 
 function contactName(contacts: Contact[], publicKey: string, fallback?: string | null): string {
   const contact = contacts.find((c) => c.public_key === publicKey);
-  if (contact) return getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  if (contact)
+    return getContactDisplayName(
+      contact.name,
+      contact.public_key,
+      contact.last_advert,
+      contact.nickname
+    );
   return fallback || publicKey.slice(0, 12);
 }
 

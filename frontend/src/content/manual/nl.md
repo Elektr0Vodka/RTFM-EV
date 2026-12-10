@@ -300,6 +300,20 @@ Klik op een avatar of naam om de info van een contact te openen. Op een computer
 
 Favoriete contacten blijven op de radio geladen, zodat de radio hun directe berichten kan bevestigen.
 
+### Contactenoverzicht
+
+**Bibliotheek > Contactenoverzicht** toont elk contact dat de app kent in een tabel: naam, type, publieke sleutel (ingekort, met een kopieerknop), laatst gehoord, eerst gehoord, hops (**Flood** als er geen route is opgeslagen), op radio (met **Vast** of **Alleen app**), favoriet, geblokkeerd en groepen. Zoek op naam, eigen naam of sleutel, filter op type, status en groep, en klik op een kolomkop om te sorteren; nog een klik draait de volgorde om. Op een telefoon worden de rijen kaarten met een menu **Sorteren op**. Een naam opent de contactinfo.
+
+Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden.
+
+**CSV** en **JSON** exporteren de aangevinkte contacten, of alles wat de filters tonen als er niets is aangevinkt: de velden van de tabel plus eigen naam, notities, eigenaar, sleutel van de eigenaar, posities en stroombron. Contacten hebben alleen publieke sleutels, dus er staat niets geheims in het bestand.
+
+**Contact toevoegen** en **Link importeren** openen het venster Nieuw bericht op de contacttabbladen. **Geblokkeerd en opruimen** bevat de geblokkeerde sleutels en namen met **Deblokkeren**, het verwijderen in bulk op datum en het opzoeken van namen voor naamloze contacten.
+
+### Eigen namen
+
+Geef een contact een eigen naam met het potlood op de rij of naast de naam in de contactinfo. Die naam staat overal in de app (zijbalk, chat, contactinfo, Nodekaart, zoeken, meldingen), de naam die de node adverteert staat eronder als "Adverteert als ..." en blijft vindbaar, en adverts wijzigen hem nooit. **Geadverteerde naam gebruiken** haalt hem weg. Een eigen naam gaat nooit de lucht in: op een afzender klikken en antwoorden in een direct bericht vermelden de geadverteerde naam.
+
 ### Node watch
 
 Node watch laat je weten wanneer een node die je belangrijk vindt stil valt, een bijna lege batterij heeft of met een zwakker signaal wordt gehoord. Het kijkt alleen naar gegevens die RTFM-EV al gehoord en opgeslagen heeft: het pingt niet, doet geen trace en vraagt een node nooit om status of telemetrie.
@@ -706,7 +720,7 @@ Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push
 
 ### Contacten en kanalen
 
-**Gevolgde Repeatertelemetrie** en **Gevolgde Contacttelemetrie**, namen opzoeken voor naamloze contacten, **Contactbeheer** (nieuwe nodetypen blokkeren, geblokkeerde sleutels en namen, verwijderen in bulk), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
+**Gevolgde Repeatertelemetrie** en **Gevolgde Contacttelemetrie**, **Contactbeheer** (nieuwe nodetypen blokkeren; de lijst met geblokkeerde contacten, verwijderen in bulk en namen opzoeken staan op de pagina Contactenoverzicht, met een link vanaf hier), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
 
 ### Bescherming
 

@@ -54,26 +54,18 @@ import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOption
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { useConfirm } from '../ui/confirm-dialog';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '../ui/dialog';
 import { Input } from '../ui/input';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { ContactsMaintenanceDialog } from './ContactsMaintenance';
+import { ContactRenameDialog } from './ContactRename';
 
 const EMPTY_LIST: string[] = [];
 const EMPTY_GROUPS: ContactGroup[] = [];
 /** Keys per request in a bulk run: progress moves, no request gets huge. */
 const BULK_CHUNK = 100;
 const DELETE_CHUNK = 25;
-const NICKNAME_MAX = 64;
 const ROW_HEIGHT = 40;
 const CARD_HEIGHT = 84;
 // Fixed columns, so the virtual rows line up with the header.
@@ -144,86 +136,6 @@ function DeleteConfirmBody({
         }}
       />
     </div>
-  );
-}
-
-function RenameDialog({
-  row,
-  onClose,
-  onSave,
-}: {
-  row: ContactRow | null;
-  onClose: () => void;
-  onSave: (publicKey: string, nickname: string | null) => Promise<void>;
-}) {
-  const t = useT();
-  const [draft, setDraft] = useState('');
-  const [saving, setSaving] = useState(false);
-  useEffect(() => {
-    setDraft(row?.contact.nickname ?? '');
-  }, [row]);
-  if (!row) return null;
-  const save = async (value: string | null) => {
-    setSaving(true);
-    try {
-      await onSave(row.contact.public_key, value);
-      onClose();
-    } catch (err) {
-      toast.error(t('contacts_page_rename_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent size="sm">
-        <DialogHeader>
-          <DialogTitle>{t('contacts_page_rename_title')}</DialogTitle>
-          <DialogDescription>{t('contacts_page_rename_desc')}</DialogDescription>
-        </DialogHeader>
-        <form
-          className="space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void save(draft.trim() || null);
-          }}
-        >
-          <p className="text-sm text-muted-foreground">
-            {t('contacts_page_rename_advertised', {
-              name: row.advertisedName ?? t('contacts_page_no_advertised_name'),
-            })}
-          </p>
-          <Input
-            autoFocus
-            value={draft}
-            maxLength={NICKNAME_MAX}
-            placeholder={row.advertisedName ?? ''}
-            aria-label={t('contacts_page_rename_label')}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              {t('common_cancel')}
-            </Button>
-            {row.contact.nickname && (
-              <Button
-                type="button"
-                variant="outline"
-                disabled={saving}
-                onClick={() => void save(null)}
-              >
-                {t('contacts_page_rename_clear')}
-              </Button>
-            )}
-            <Button type="submit" disabled={saving}>
-              {t('contacts_page_rename_save')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -461,11 +373,6 @@ export function ContactsView({
       onContactsDeleted(chunk);
       return r.radio_failures.map((f) => ({ key: f.public_key, error: f.error }));
     });
-  };
-
-  const saveNickname = async (publicKey: string, nickname: string | null) => {
-    await api.updateContactAnnotations(publicKey, { nickname });
-    await onRefreshContacts();
   };
 
   // --- Export ---
@@ -1108,7 +1015,11 @@ export function ContactsView({
         </div>
       </PageBody>
 
-      <RenameDialog row={renameRow} onClose={() => setRenameRow(null)} onSave={saveNickname} />
+      <ContactRenameDialog
+        contact={renameRow?.contact ?? null}
+        onClose={() => setRenameRow(null)}
+        onSaved={onRefreshContacts}
+      />
       <ContactsMaintenanceDialog
         open={maintenanceOpen}
         onOpenChange={setMaintenanceOpen}

@@ -217,7 +217,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
   const isSensor = type === CONTACT_TYPE_SENSOR;
   const isCompanion = !isRepeater && !isRoom && !isSensor;
   const TypeIcon = TYPE_ICON[type] ?? Smartphone;
-  const displayName = contact.name || contact.public_key.slice(0, 12);
+  const displayName = contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12);
 
   // Same tier and colour as the marker fill, so dot and marker agree.
   const recencyColor = (recencyColors ?? NODE_RECENCY_COLORS)[

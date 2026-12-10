@@ -196,11 +196,12 @@ export function CommandPalette({
     const rp: SearchableContact[] = [];
     const rm: SearchableContact[] = [];
     for (const c of contacts) {
-      const displayName = getContactDisplayName(c.name, c.public_key, c.last_advert);
+      const displayName = getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname);
       const entry: SearchableContact = {
         contact: c,
         displayName,
-        searchText: displayName.toLowerCase(),
+        // The advertised name stays findable when a nickname is shown.
+        searchText: (c.nickname && c.name ? `${displayName} ${c.name}` : displayName).toLowerCase(),
         keyText: c.public_key.toLowerCase(),
       };
       if (c.type === CONTACT_TYPE_REPEATER) {

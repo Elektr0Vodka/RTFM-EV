@@ -92,7 +92,12 @@ export function buildContactRows(
       key,
       label:
         contactNickname(contact) ??
-        getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+        getContactDisplayName(
+          contact.name,
+          contact.public_key,
+          contact.last_advert,
+          contact.nickname
+        ),
       advertisedName: contact.name || null,
       blocked: blockedKeySet.has(key) || (!!contact.name && blockedNameSet.has(contact.name)),
       groupIds: groupsByKey.get(key) ?? [],

@@ -824,6 +824,7 @@ export function App() {
     activeConversation,
     activeConversationRef,
     setContacts,
+    contactsRef,
     setChannels,
     observeMessage,
     removeMessage,
@@ -1219,7 +1220,12 @@ export function App() {
         handleSelectConversationWithTargetReset({
           type: 'contact',
           id: publicKey,
-          name: getContactDisplayName(target?.name ?? null, publicKey, target?.last_advert ?? null),
+          name: getContactDisplayName(
+            target?.name ?? null,
+            publicKey,
+            target?.last_advert ?? null,
+            target?.nickname
+          ),
         });
       },
       onOpenFleetAsset: handleOpenFleetAsset,
@@ -1315,7 +1321,12 @@ export function App() {
       handleSelectConversationWithTargetReset({
         type: 'contact',
         id: publicKey,
-        name: getContactDisplayName(target?.name ?? null, publicKey, target?.last_advert ?? null),
+        name: getContactDisplayName(
+          target?.name ?? null,
+          publicKey,
+          target?.last_advert ?? null,
+          target?.nickname
+        ),
       });
       handleCloseContactInfo();
     },
@@ -1508,7 +1519,8 @@ export function App() {
                   return getContactDisplayName(
                     target?.name ?? null,
                     pendingDeleteContactKey,
-                    target?.last_advert ?? null
+                    target?.last_advert ?? null,
+                    target?.nickname
                   );
                 })()}
                 onCancel={() => setPendingDeleteContactKey(null)}
