@@ -1,0 +1,93 @@
+# Troubleshooting and FAQ
+
+The in-app User Guide has a short troubleshooting section too (**Tools > User Guide**, Troubleshooting). This page covers the server side.
+
+## The page is blank or old after an upgrade
+
+The server serves the built web interface from `frontend/dist`. After `git pull`, run `cd frontend && npm install && npm run build` and reload the page. See [Upgrade](install/source.md#upgrade).
+
+## MQTT does not connect on Windows
+
+Python's default Windows event loop does not work with the MQTT libraries. Add `--loop none` to the uvicorn command. This also applies to Home Assistant MQTT discovery and community MQTT.
+
+## The radio is not found
+
+- Check the port name ([Find your serial port](install/source.md#find-your-serial-port)) and set `MESHCORE_SERIAL_PORT` instead of relying on auto-detection.
+- Only one program can use a serial port. Close other MeshCore clients, serial monitors and the toolbox. A log line saying "possible serial port contention from another process" points at this.
+- A companion radio on TCP takes one client at a time; stop other apps connected to it.
+- In Docker, check the device mapping and use rootful Docker. See [Docker](install/docker.md).
+
+## Messages on the radio never show up
+
+By default the app relies on radio events plus the MeshCore library's automatic message fetch, and runs an hourly check. That check looks for messages left on the radio that never reached the app, and for channel slots that no longer match what the app expects. A mismatch shows as an error in the app and in the log.
+
+If you see that error, or messages stay on the radio, start the server with `MESHCORE_ENABLE_MESSAGE_POLL_FALLBACK=true`. The check then runs every 10 seconds.
+
+## "Some messages may be missing" after a reconnect
+
+While RTFM-EV is not connected the radio keeps only a few messages (16 on most boards) and drops the oldest channel messages first. The warning shows when the radio's queue was full on connect. Keep the app connected to avoid it.
+
+## Channel messages go out on the wrong channel
+
+If channel sends seem to use the wrong channel slot, or another client changes the radio's channel slots underneath the app, start the server with `MESHCORE_FORCE_CHANNEL_SLOT_RECONFIGURE=true`. The app then writes the channel to the radio before every send. This adds about half a second per channel send.
+
+## Contact loading issues
+
+RTFM-EV loads favorite and recently active contacts onto the radio, so the radio can acknowledge incoming direct messages by itself. It first reads the radio's contact table, then adds and removes contacts to match.
+
+- On Bluetooth with many contacts, reading the table can time out. The app then still loads favorites and recent contacts on a best-effort basis; some adds may fail.
+- When the radio's contact table is full (from adverts or another client), you get a warning that automatic DM acknowledgement may not work for all contacts.
+
+To fix it:
+
+- **Clear the radio's contact table** with another MeshCore client, then restart RTFM-EV.
+- **Lower Max Contacts on Radio** under **Settings > Radio**.
+- **Turn on autoevict** (below).
+- Or ignore the warning if you do not need automatic DM acknowledgement. **Sending and receiving messages is not affected.**
+
+### Autoevict mode
+
+`MESHCORE_LOAD_WITH_AUTOEVICT=true` switches on the radio's `AUTO_ADD_OVERWRITE_OLDEST` preference when the app connects: when the contact table is full, the radio evicts its oldest non-favorite contact to make room. Then:
+
+- adding a contact never fails;
+- the app can load contacts even when it cannot read the radio's table (for example on slow Bluetooth);
+- no contacts have to be removed first;
+- when the radio evicts a contact it reports it, and the app loads it again on the next sync or send.
+
+Trade-off: contacts the app loads are not marked as favorites on the radio, so a new advert can evict them while the table is full. Freshly loaded contacts are among the last to go. If you later use the radio without RTFM-EV, its contacts are not protected from eviction.
+
+## Radio clock stuck in the future
+
+`__CLOWNTOWN_DO_CLOCK_WRAPAROUND=true` (no `MESHCORE_` prefix) is a last-resort fix for a radio whose clock is stuck ahead of real time when rescue-mode time setting and GPS time are not available. If the radio clock is ahead, the app sets it to `0xFFFFFFFF`, waits for the 32-bit counter to wrap around, and then tries the normal time sync again before falling back to a reboot. Whether the clock wraps cleanly depends on the board. Treat it as highly experimental.
+
+## Web Push does not work
+
+Push needs HTTPS ([Security](security.md#https)). For iOS and Safari, set `MESHCORE_VAPID_SUBJECT` to a real `mailto:` address; Apple rejects the default.
+
+## The Channel Finder says WebGPU is not available
+
+Use a browser with WebGPU (for example Chrome or Edge 113 or newer), over HTTPS unless you are on `localhost`.
+
+## Windows: "Received empty packet: index out of range"
+
+An intermittent startup problem on Windows, with a failed contact sync. It usually goes away after a restart. The cause is not known.
+
+## Debug logs and bug reports
+
+Start the server with debug logging. It shows much more about radio communication and packet handling:
+
+```bash
+MESHCORE_LOG_LEVEL=DEBUG uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Then open **Settings > About and links** and use **Open debug support snapshot** at the bottom (or go to `/api/debug`). The snapshot holds information about the environment, the expected keys and channels, the radio status and the most recent log lines.
+
+The non-log part reveals no keys or channel names, only the names of your integrations. **The log lines can contain channel names or keys (never your private key).** If you do not want to share those, copy only up to the `STOP COPYING HERE` marker.
+
+Report bugs on [GitHub issues](https://github.com/Elektr0Vodka/RTFM-EV/issues).
+
+## FAQ
+
+**Can I use the radio with another app at the same time?** Not directly: the radio takes one client. The [companion bridge](integrations/companion-bridge.md) lets a MeshCore app connect to RTFM-EV instead, so both work at once.
+
+**Can I swap radios?** Yes, but the app manages the radio: it imports contacts and channels into one shared database and decides which contacts stay on the radio. Only battery, noise floor and airtime history is kept per radio. To keep radios fully apart, use [Multiple radios](multiple-radios.md).

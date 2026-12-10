@@ -1,0 +1,71 @@
+# Interface and settings
+
+How the app is laid out, how to change its look, and where the settings live.
+
+Per-screen detail: User Guide sections The layout and Settings ([English source](../../frontend/src/content/manual/en.md#the-layout)).
+
+## Layout and navigation
+
+- **Sidebar:** Favorites (split by node type), Owned, Channels, Contacts, your own Contact Groups, and **Tools**. Tools are grouped by task: Chat tools, Map, Monitor, Packet tools, Network and assets, Protection and Library. Each group folds on its own and remembers it. **Customize sidebar** reorders sections, groups and tools, and hides what you do not use.
+- **Rail:** the sidebar collapses to a narrow rail with your favourite and recent chats (the button at the top, or the `[` key). Tablets start with the rail.
+- **Command palette:** Ctrl+K (Cmd+K on macOS) jumps to any tool (under the same groups), settings section or conversation.
+- **Keyboard shortcuts:** press `?` for the list.
+- **Bookmarkable views:** the address follows the view (for example `#map`, `#mesh-health/loops` or `#settings/radio`).
+- **Phones:** **Switch chat** in the conversation header jumps between recent chats. In portrait the message actions sit under the message, so the text keeps its width. Tap a badge, icon or shortened value to read the explanation a mouse gets on hover.
+- **Chat window:** a separate, lighter messaging-only window. See [Chat](chat.md#chat-window).
+
+## Themes and accessibility
+
+Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme, CRT effects and accessibility are stored per browser.
+
+- **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and a bottom tab bar on phones) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
+- **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
+- **Accessibility**, on top of every theme: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
+- **Relative font size**, **Date & Time Format** and the **Status bar** (battery display, status dot).
+- **Languages:** English, Dutch and German, per browser. Distance units and coordinate format (decimal, DMS or MGRS) are under Settings > Map and location.
+
+## Desktop buddy
+
+Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
+
+## Guided walkthrough
+
+A buddy shows a new user around in 12 steps, moving next to each part and pointing at it without blocking the page. Start it from the User Guide, the buddy menu, or the one-time offer on a fresh install; pause, resume or end it at any time. It works on every theme and layout, also without a buddy switched on. Two add-on tours show what a MeshCore 1.18 companion and the meshcomod firmware add; each is offered once, the first time such a radio is connected.
+
+## Installed app (PWA)
+
+The app can be installed as a PWA. The installed app shows the unread count on its icon (Windows, macOS, iOS), has a **Reload app** button under Settings > About and links, and offers a reload when the server was updated while it stayed open.
+
+## Branding
+
+Under Settings > Appearance and accessibility, **Branding**: rename the top-bar "RTFM-EV" wordmark, hide it, or upload your own icon (PNG, SVG, ICO or JPEG, up to 128 KB). Branding is stored on the server, so every device sees it. An empty name restores "RTFM-EV"; removing the icon restores the built-in logo.
+
+- The browser tab title and favicon follow the name and icon (the unread badge is drawn over a custom icon too). Hiding the name in the top bar does not hide it from the tab title.
+- The name is also used as the installed app's name and the iOS home screen title; the installed app icon stays the built-in logo. Apps already installed may keep the old name until the browser refreshes the manifest or the app is reinstalled.
+
+## Settings
+
+Open Settings with the button in the top bar. A search field at the top finds any setting by name or description. A badge on each group says where it is kept: **This browser**, **Server** (every browser that opens the app) or **Radio** (the connected radio). Changes that save themselves show **Saving...**, **Saved** or **Save failed**.
+
+| Section | What is in it |
+|---|---|
+| Radio | Identity, Radio Parameters, Messaging (including Max Contacts on Radio and the mention ticker), Advertising & Discovery, firmware features (meshcomod, GPS, command line), OpenHop management |
+| Connection | Connection (reconnect, disconnect), Radios (every radio that fed this install), Sign-in Redirect |
+| Host repeater | The [host repeater](protection.md#host-repeater) |
+| OpenHop | Only with an OpenHop node: its configuration, system, updates, policy and plugins |
+| Messages and chat | Chat display, Chat parsing, Replace as you Type, Unread Channel Summaries (Ollama) |
+| Notifications and sound | Mention & DM sound, Distress alerts, Node watch, New node notifications, Web Push Notifications |
+| Contacts and channels | Tracked Repeater Telemetry, Tracked Contact Telemetry, Contact Management, Loadouts |
+| Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
+| Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), Units and coordinates, External analyzer node overlay |
+| Appearance and accessibility | Language, themes, Branding, Local Label, Date & Time Format, Status bar, Relative Font Size, Accessibility, Desktop buddy |
+| Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
+| Wardrive | Only with the [wardrive plugin](wardrive.md) on |
+| Data and storage | Database Overview, Storage Cleanup, Data retention, DM Decryption, Backup, Channel Registry and Channel Finder Wordlist sync, External Analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
+| About and links | Version, update check, debug support snapshot, Links and external tools |
+
+Older links to the sections from before this grouping (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still open the section that now holds that content.
+
+## Update check
+
+The app checks GitHub for a newer build of this fork and shows a dot on the Settings button when there is one. Switch the outbound check off with `MESHCORE_UPDATE_CHECK_ENABLED=false`.

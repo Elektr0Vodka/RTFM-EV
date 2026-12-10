@@ -1,0 +1,59 @@
+# Security, HTTPS and reverse proxies
+
+## Trusted networks only
+
+RTFM-EV has no user accounts, sessions or per-feature permissions. Anyone who can reach the page can read your messages and use your radio. Do not put it on an untrusted network or open it to the internet.
+
+- **Basic auth is a coarse gate.** `MESHCORE_BASIC_AUTH_USERNAME` and `MESHCORE_BASIC_AUTH_PASSWORD` turn on HTTP Basic auth for the whole app, including the API and `/api/metrics`. Pair it with HTTPS: Basic credentials are not safe over plain HTTP.
+- **Permissive CORS by design.** The backend accepts requests from any origin so any device on your network can reach it. Cross-origin browser JavaScript is therefore not a reliable way through the Basic auth gate.
+- **Ports of their own.** The [companion bridge](integrations/companion-bridge.md), the [TAK Stream](integrations/tak.md) and the [SNMP agent](integrations/snmp-agent.md) listen on their own ports, without Basic auth and without encryption. They are off by default. Keep their ports on a trusted network.
+- **The wardrive plugin is off by default.** With `MESHCORE_WARDRIVE=true`, `/wardrive/` and `/api/wardrive/` skip the Basic auth gate and use wardrive accounts instead. Keep Basic auth on when you use it, or anyone who can open the wardrive page can open the whole app. See [Wardrive](features/wardrive.md#access-and-security).
+- **The fleet key vault is off by default.** With `MESHCORE_FLEET_VAULT_ENABLED=true` the app stores private keys and passwords encrypted under a passphrase. A forgotten passphrase cannot be recovered, and it needs HTTPS. See [Fleet key vault](features/network-and-assets.md#fleet-key-vault).
+- **No server-side bots.** This fork removed the upstream Python bot system, so no feature runs user-supplied code on the server.
+- **Mesh text is untrusted.** Names and messages arrive exactly as sent over the air. If you show them elsewhere (Home Assistant cards, webhooks), never put them into HTML without escaping. See the note in [Home Assistant MQTT discovery](integrations/home-assistant.md#full-monitoring-dashboard-with-message-feed).
+
+For real access control, put the app behind a reverse proxy that handles sign-in (see below). User management is outside the scope of this app.
+
+## HTTPS
+
+Some browser features only work on a secure page when you are not on `localhost`: Web Push notifications, the Channel Finder (WebGPU), USB access for fleet configs, and the wardrive page's Bluetooth and GPS.
+
+**Source install.** Make a certificate and start uvicorn with it:
+
+```bash
+openssl req -x509 -newkey rsa:4096 -keyout key.pem -out cert.pem -days 365 -nodes -subj '/CN=localhost'
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile=key.pem --ssl-certfile=cert.pem
+```
+
+**Docker.** `scripts/setup/install_docker.sh` can generate a self-signed certificate for you (on by default). By hand: mount the certificate into the container and override the command:
+
+```yaml
+services:
+  remoteterm:
+    volumes:
+      - ./data:/app/data
+      - ./cert.pem:/app/cert.pem:ro
+      - ./key.pem:/app/key.pem:ro
+    command: uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --ssl-keyfile=/app/key.pem --ssl-certfile=/app/cert.pem
+```
+
+Accept the browser warning for a self-signed certificate, or use [mkcert](https://github.com/FiloSottile/mkcert) for certificates your devices trust.
+
+**Tailscale.** `tailscale serve --bg 8000` gives the app an HTTPS address on your tailnet (`https://<machine>.<tailnet>.ts.net/`).
+
+## Behind a reverse proxy on a sub-path
+
+RTFM-EV works behind a reverse proxy that serves it under a sub-path, for example `/meshcore/`. All web and API paths are relative, so they work under any prefix.
+
+- The proxy must make sure the sub-path URL ends with a **slash**. At `/meshcore` (no slash) the relative paths break. For Nginx, a `location /meshcore/ { ... }` block does the right thing.
+- For a correct installed app (PWA), forward `X-Forwarded-Prefix` with the sub-path (for example `/meshcore`), so the web manifest gets the right start address and scope. `X-Forwarded-Proto` and `X-Forwarded-Host` are respected too.
+- Home Assistant Ingress sends no prefix header. The RTFM-EV add-on asks the Home Assistant Supervisor for its Ingress path at startup instead. Running RTFM-EV behind Ingress some other way gets no prefix: the app works, but the installed app and the wardrive cookie use `/`.
+
+## Sign-in at a reverse proxy
+
+RTFM-EV has no sign-in page of its own. When a proxy in front of it handles sign-in (Authelia, oauth2-proxy and the like) and that session runs out, the proxy answers the app's requests with `401` or `403`. The app then goes to the address set under **Settings > Connection > Sign-in Redirect**, or reloads the page when that field is empty, so the proxy can show its sign-in page.
+
+- A `401` always counts. A `403` counts only when it is not a backend answer (the backend's own refusals are JSON with a `detail` field).
+- A refused WebSocket handshake has no visible status, so after three failed connections in a row the app asks `/api/health` over HTTP and acts on that answer.
+- At most one automatic redirect or reload per minute, so it cannot loop.
+- The address is stored per browser. Only a path on the same site or an `http(s)` address is accepted, checked again every time it is used.
