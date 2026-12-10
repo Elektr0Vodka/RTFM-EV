@@ -10,6 +10,7 @@ import { isPublicChannelKey } from '../../utils/publicChannel';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Select } from '../ui/select';
 
 const MIN_INTERVAL_SECONDS = 60;
 const MAX_INTERVAL_SECONDS = 3600;
@@ -76,18 +77,14 @@ export function TeamBeaconSettings({
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('settings_team_beacon_channel')}</span>
-        <select
-          className="w-full text-sm rounded border border-border bg-background p-2"
-          value={channelKey}
-          onChange={(e) => setChannelKey(e.target.value)}
-        >
+        <Select className="px-2" value={channelKey} onChange={(e) => setChannelKey(e.target.value)}>
           <option value="">{t('settings_team_beacon_channel_none')}</option>
           {privateChannels.map((c) => (
             <option key={c.key} value={c.key}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('settings_team_beacon_interval')}</span>

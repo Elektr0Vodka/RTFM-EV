@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from '../ui/sonner';
 import { useT } from '../../i18n';
 import type { Channel } from '../../types';
+import { Select } from '../ui/select';
 
 type SortField = 'name' | 'key';
 type SortDir = 'asc' | 'desc';
@@ -152,15 +153,16 @@ export function BulkDeleteChannelsModal({
                 <label className="text-xs text-muted-foreground">
                   {t('bulkdelete_filter_show_label')}
                 </label>
-                <select
+                <Select
+                  fieldSize="xs"
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
-                  className="block h-8 rounded-md border border-input bg-background px-2 text-sm"
+                  className="block text-sm w-auto"
                 >
                   <option value="all">{t('packet_filter_all_label')}</option>
                   <option value="hashtag">{t('bulkdelete_channels_type_hashtag')}</option>
                   <option value="standard">{t('bulkdelete_channels_type_standard')}</option>
-                </select>
+                </Select>
               </div>
               <div className="flex-1 min-w-[160px] space-y-1">
                 <label className="text-xs text-muted-foreground">{t('common_name')}</label>

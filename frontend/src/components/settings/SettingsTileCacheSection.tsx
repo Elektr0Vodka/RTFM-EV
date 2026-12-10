@@ -16,6 +16,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
+import { Select } from '../ui/select';
 
 const DEFAULT_AREA_CENTER: [number, number] = [5.1, 52.1];
 const DEFAULT_MIN_ZOOM = 10;
@@ -330,18 +331,17 @@ function TileAreaDownload({
       </p>
       <div className="space-y-1">
         <Label htmlFor="tile-download-source">{t('settings_tiles_download_source')}</Label>
-        <select
+        <Select
           id="tile-download-source"
           value={source?.id ?? ''}
           onChange={(e) => setSourceId(e.target.value)}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           {sources.map((s) => (
             <option key={s.id} value={s.id}>
               {s.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div
         className="overflow-hidden rounded border border-border"
@@ -353,33 +353,31 @@ function TileAreaDownload({
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1">
           <Label htmlFor="tile-download-min">{t('settings_tiles_download_min_zoom')}</Label>
-          <select
+          <Select
             id="tile-download-min"
             value={minZoom}
             onChange={(e) => setMinZoom(Number(e.target.value))}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             {zoomOptions.map((z) => (
               <option key={z} value={z}>
                 {z}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor="tile-download-max">{t('settings_tiles_download_max_zoom')}</Label>
-          <select
+          <Select
             id="tile-download-max"
             value={maxZoom}
             onChange={(e) => setMaxZoom(Number(e.target.value))}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             {zoomOptions.map((z) => (
               <option key={z} value={z}>
                 {z}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
       {estimate && (

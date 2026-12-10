@@ -11,6 +11,7 @@ import type {
   PartialResolutionApplyItem,
   PartialResolutionProposal,
 } from '../../types';
+import { Select } from '../ui/select';
 
 // A row is pre-selected when its best candidate sits within this many km of the
 // prefix's located path-neighbours (a close, likely-correct match).
@@ -213,7 +214,8 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                           )}
                         </div>
                         {r.candidate_count > 1 ? (
-                          <select
+                          <Select
+                            fieldSize="xs"
                             value={chosen[r.prefix_hex] ?? 0}
                             onChange={(e) =>
                               setChosen((prev) => ({
@@ -221,7 +223,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                                 [r.prefix_hex]: Number(e.target.value),
                               }))
                             }
-                            className="mt-1 block w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
+                            className="mt-1 block text-sm"
                           >
                             {r.candidates.map((c, i) => (
                               <option key={c.pubkey} value={i}>
@@ -231,7 +233,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                                     : '')}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         ) : (
                           candidate && (
                             <div className="mt-0.5 text-sm">

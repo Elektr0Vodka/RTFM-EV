@@ -34,11 +34,7 @@ import {
   type HandyEntryForm,
 } from './handyInfo';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
-  'ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 ' +
-  'focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { Select } from '../ui/select';
 
 const EMPTY_FORM: HandyEntryForm = {
   label: '',
@@ -562,9 +558,9 @@ export function SettingsHandyInfoSection({
             {editingConfigure ? (
               <div className="space-y-1">
                 <Label htmlFor="handy-type">{t('settings_handy_field_type')}</Label>
-                <select
+                <Select
                   id="handy-type"
-                  className={SELECT_CLASS}
+                  className="flex"
                   value={form.applyKind || 'analyzer'}
                   disabled={!!editingId}
                   onChange={(e) => setType(e.target.value as HandyApplyKind)}
@@ -572,7 +568,7 @@ export function SettingsHandyInfoSection({
                   <option value="analyzer">{t('settings_handy_type_analyzer')}</option>
                   <option value="region_sync">{t('settings_handy_type_region_sync')}</option>
                   <option value="registry_sync">{t('settings_handy_type_registry_sync')}</option>
-                </select>
+                </Select>
               </div>
             ) : null}
 
@@ -598,9 +594,9 @@ export function SettingsHandyInfoSection({
             {form.group === 'links' ? (
               <div className="space-y-1">
                 <Label htmlFor="handy-category">{t('settings_handy_field_category')}</Label>
-                <select
+                <Select
                   id="handy-category"
-                  className={SELECT_CLASS}
+                  className="flex"
                   value={form.category}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, category: e.target.value as HandyLinkCategory }))
@@ -611,7 +607,7 @@ export function SettingsHandyInfoSection({
                       {t(`settings_handy_cat_${cat}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
 
