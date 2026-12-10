@@ -407,7 +407,7 @@ function ConfigDetail({
           disabled={busy}
           onClick={() => void saveDetails()}
         >
-          {t('fleet_save')}
+          {t('common_save')}
         </Button>
       </div>
 

@@ -359,7 +359,7 @@ function RadioCard({ radio, onChanged }: { radio: GatewayRadioInfo; onChanged: (
         <div className="mt-3">
           <RadioForm
             initial={formFromRadio(radio)}
-            submitLabel={t('gateway_save_radio')}
+            submitLabel={t('common_save')}
             onCancel={() => setMode('view')}
             onSubmit={async (input) => {
               await gatewayApi.updateRadio(radio.id, input);

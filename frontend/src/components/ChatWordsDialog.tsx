@@ -447,7 +447,7 @@ export function ChatWordsDialog({
                 </p>
                 <p className="text-xs text-muted-foreground">{t('chat_words_live_help')}</p>
                 <Button type="button" disabled={saving} onClick={() => void saveLive()}>
-                  {t('chat_words_save')}
+                  {t('common_save')}
                 </Button>
               </>
             )}

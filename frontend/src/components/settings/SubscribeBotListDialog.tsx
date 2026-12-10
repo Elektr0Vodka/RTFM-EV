@@ -134,7 +134,7 @@ export function SubscribeBotListDialog({ open, onClose }: { open: boolean; onClo
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            {t('bot_lists_cancel')}
+            {t('common_cancel')}
           </Button>
           {preview && (
             <Button type="button" disabled={busy} onClick={() => void subscribe()}>

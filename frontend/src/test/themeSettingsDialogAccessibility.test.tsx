@@ -16,7 +16,7 @@ describe('theme dialog accessibility section', () => {
       </I18nProvider>
     );
     fireEvent.click(screen.getByRole('button', { name: 'Accessibility' }));
-    expect(screen.getByLabelText('Colourblind mode')).toBeInTheDocument();
+    expect(screen.getByLabelText('Colorblind mode')).toBeInTheDocument();
     expect(screen.getByLabelText('Reading font')).toBeInTheDocument();
     // Compact: the dialog's section header is the only 'Accessibility' title.
     expect(screen.queryByRole('heading', { name: 'Accessibility' })).not.toBeInTheDocument();

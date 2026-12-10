@@ -443,7 +443,7 @@ export function FleetView({
                   data-testid="fleet-rule-save"
                   onClick={() => void saveSettings()}
                 >
-                  {t('fleet_save')}
+                  {t('common_save')}
                 </Button>
               </div>
               <p className="mt-2 text-muted-foreground">{t('fleet_attention_rules_hint')}</p>

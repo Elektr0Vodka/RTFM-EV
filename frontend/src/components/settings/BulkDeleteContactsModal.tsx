@@ -39,10 +39,6 @@ function formatDate(ts: number): string {
   });
 }
 
-function formatDateISO(ts: number): string {
-  return new Date(ts * 1000).toISOString().slice(0, 10);
-}
-
 function datetimeToUnix(datetimeStr: string): number {
   const d = new Date(datetimeStr);
   return Math.floor(d.getTime() / 1000);
@@ -239,9 +235,9 @@ export function BulkDeleteContactsModal({
 
   const firstSeenDates = selectedContacts.map((c) => c.first_seen ?? 0).filter((t) => t > 0);
   const minDate =
-    firstSeenDates.length > 0 ? formatDateISO(Math.min(...firstSeenDates)) : t('common_unknown');
+    firstSeenDates.length > 0 ? formatDate(Math.min(...firstSeenDates)) : t('common_unknown');
   const maxDate =
-    firstSeenDates.length > 0 ? formatDateISO(Math.max(...firstSeenDates)) : t('common_unknown');
+    firstSeenDates.length > 0 ? formatDate(Math.max(...firstSeenDates)) : t('common_unknown');
 
   const handleDelete = async () => {
     setDeleting(true);

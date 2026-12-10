@@ -481,7 +481,7 @@ export function FleetAssetView({
                   data-testid="fleet-save"
                   disabled={saving || !dirty}
                 >
-                  {saving ? t('fleet_saving') : isNew ? t('fleet_add') : t('fleet_save')}
+                  {saving ? t('fleet_saving') : isNew ? t('fleet_add') : t('common_save')}
                 </Button>
                 {saved && (
                   <span className="text-xs text-success" data-testid="fleet-saved">

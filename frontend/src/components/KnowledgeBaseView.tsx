@@ -225,10 +225,10 @@ export function KnowledgeBaseView({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
-              {t('settings_handy_cancel')}
+              {t('common_cancel')}
             </Button>
             <Button type="button" onClick={submitAdd}>
-              {t('settings_handy_save')}
+              {t('common_save')}
             </Button>
           </DialogFooter>
         </DialogContent>

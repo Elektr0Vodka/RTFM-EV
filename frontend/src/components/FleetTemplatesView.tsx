@@ -415,7 +415,7 @@ export function FleetTemplatesView({
                   data-testid="fleet-template-save"
                   disabled={busy || editor.name.trim() === ''}
                 >
-                  {t('fleet_save')}
+                  {t('common_save')}
                 </Button>
                 {saved && (
                   <span className="text-success" data-testid="fleet-template-saved">

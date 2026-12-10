@@ -143,7 +143,9 @@ export function BookmarksView({
     try {
       await toggleMessageBookmark({ ...entry.message, bookmarked: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(t('common_action_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -152,7 +154,9 @@ export function BookmarksView({
     try {
       await saveMessageBookmarkNote(entry.message, noteDraft.trim() || null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : String(err));
+      toast.error(t('common_action_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -378,7 +382,7 @@ function NoteEditor({
           {t('common_cancel')}
         </Button>
         <Button type="submit" size="sm">
-          {t('chat_bookmark_note_save')}
+          {t('common_save')}
         </Button>
       </div>
     </form>

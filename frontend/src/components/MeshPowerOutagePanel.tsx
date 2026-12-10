@@ -396,7 +396,8 @@ export function MeshPowerOutagePanel({
         </div>
       ) : (
         <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
-          <Table className="w-full text-xs">
+          {/* Phones drop Role and Island, which pushed the status off screen. */}
+          <Table className="w-full text-xs max-sm:[&_tr>*:nth-child(2)]:hidden max-sm:[&_tr>*:nth-child(5)]:hidden">
             <TableHeader>
               <TableRow className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
                 <SortableTableHead

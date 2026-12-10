@@ -208,7 +208,7 @@ export function SpamProfilesCard({
                     className="h-7 text-xs"
                     onClick={() => setRenaming(null)}
                   >
-                    {t('spam_profiles_rename_cancel')}
+                    {t('common_cancel')}
                   </Button>
                 </span>
               ) : (

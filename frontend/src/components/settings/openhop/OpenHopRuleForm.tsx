@@ -208,7 +208,7 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
           {t('openhop_rule_save')}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
-          {t('openhop_rule_cancel')}
+          {t('common_cancel')}
         </Button>
       </div>
     </div>

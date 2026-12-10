@@ -1084,3 +1084,9 @@
   background-color: transparent;
   padding: 0;
 }
+
+/* Phone portrait chat: a message's actions (all but Reply) show once it is
+   tapped, so they do not double the height of every message. */
+.msg-tap-row:not(:focus-within) .msg-actions-below {
+  display: none;
+}

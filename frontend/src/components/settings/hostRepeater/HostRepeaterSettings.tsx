@@ -461,7 +461,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                         setArmAck(false);
                       }}
                     >
-                      {t('settings_host_repeater_arm_cancel')}
+                      {t('common_cancel')}
                     </Button>
                   </div>
                 </div>

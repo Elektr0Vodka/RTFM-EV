@@ -423,7 +423,7 @@ A buddy-led tour of the app. It never blocks the page (no backdrop, no focus tra
 
 - State (`buddyTour.ts`, `useBuddyTour`): `idle`, `offer`, `running`, `paused`. localStorage `rtfm-buddy-tour` holds `{ status: offer | paused | done | declined | existing, step }`. `running` lives in memory only, and every stop is stored as `paused`, so a reload during a tour comes back paused at that stop.
 - Fresh install (`buddyTourBoot.ts`): the FIRST import of `main.tsx` (also before `gateway/bootstrap`, which writes a marker key on the first load in multi-radio mode), with no imports of its own. It writes `offer` when localStorage holds no app data and `existing` otherwise, once. Other modules write defaults while they load (the theme, the sidebar state), so anything imported before it would make every browser look like an existing user. Keys that can exist before the app ran go in `NOT_APP_DATA`.
-- Stops (`buddyTourSteps.ts`): one row per stop with `page` (opened through the `BuddyHost` navigation props) and `anchors` in order of preference. The first anchor on screen wins, which is how one table serves the classic layout, Atlas, the sidebar rail and both phone layouts (there the sidebar stops fall back to the menu button or an Atlas tab; the drawer is a modal sheet and is not opened). A stop about a sidebar Tools row falls back to the Tools section (`sidebar-tools`), because the row is not rendered while Tools (folded by default) or its group is folded, or the tool is hidden. No anchor on screen: text only, the buddy stays home. `needsChannel` stops are left out when there is no channel. A new stop needs a row and `buddy_tour_<id>_title` / `_text` in every locale.
+- Stops (`buddyTourSteps.ts`): one row per stop with `page` (opened through the `BuddyHost` navigation props) and `anchors` in order of preference. The first anchor on screen wins, which is how one table serves the classic layout, Atlas, the sidebar rail and both phone layouts (there the sidebar stops fall back to the menu button or an Atlas tab; the drawer is a modal sheet and is not opened). A stop about a sidebar Tools row falls back to the Tools section (`sidebar-tools`), because the row is not rendered while Tools (folded by default) or its group is folded, or the tool is hidden. While the sidebar is the collapsed rail, the `sidebar` and `conversations` stops point at its expand button (`sidebar-expand`, set by `Sidebar` only then); a stop's `textVariants` gives an anchor its own text, `buddy_tour_<id>_<variant>_text`. No anchor on screen: text only, the buddy stays home. `needsChannel` stops are left out when there is no channel. A new stop needs a row and `buddy_tour_<id>_title` / `_text` in every locale.
 - Runner (`BuddyTourRunner.tsx`, rendered by `ActiveBuddy` while running): re-reads the target every 300 ms and on resize, scrolls a target that is rendered but out of view into view, and again during the first 10 s if the loading page pushes it away (any wheel, touch, pointer or key input ends that), and waits up to 2.5 s for the target of a page that is still loading. A block taller than half the screen counts as on screen when its top is, even if its middle is not. Placement is pure geometry in `buddyTourPlacement.ts`: the buddy stands beside the target and outside the `nav` / `header` / `aside` / `form` / dialog it is part of; the panel goes next to the buddy, clear of the target. Once the user drags the buddy it stays put for that stop.
 - Movement (`glideTo` in `buddyMotion.ts`): a CSS transition on the buddy element plus the character's own `Move<direction>` animation when it has one, not the library's `moveTo()` (that one is queued behind speech and cannot be redirected). `prefers-reduced-motion` makes it a jump. Clearing the inline transition does not stop a transition that is already running; a later glide retargets it.
 - `BuddyHost` gate: `offer` renders only the card (no sprite is loaded). `running` without an active buddy mounts `ActiveBuddy` with the default buddy and `tourOnly`: `talker` is null, so nothing is said or polled, and the buddy is disposed when the tour stops. The preference and the discovered flag are not written.
@@ -1148,6 +1148,8 @@ Do not rely on old class-only layout assumptions.
 - Phones: `QuickSwitchButton` (`md:hidden`) is passed by `AppShell` to `ConversationPane` as `chatHeaderLeading`, which `ChatHeader` renders before the avatar. It opens `QuickSwitcherSheet` (bottom sheet, state in `AppShell`); "All chats" closes it and opens the drawer (Chats tab under Atlas).
 - Below `md` (`useIsSidebarDrawer`) `ChatHeader` keeps only the bell, the favorite star and a "More actions" button. Every other button is `createPortal`ed into the menu through `overflow(...)`, so a new header button goes inside `overflow(...)` unless it must stay in the row. Menu rows are the same elements, labelled by CSS from their `aria-label` (`.chat-header-menu` in `index.css`). Buddy anchors on those buttons are not in the DOM while the menu is closed.
 - Touch hit areas (40px, same glyph size) use `pointer-coarse:` variants and `.chat-header-actions` in `index.css`; mouse layouts are unchanged. A wide table in a sideways scroll box gets `table-scroll-cue` for the edge shadow on phone widths.
+- On a narrow touch screen a message shows only Reply; the other actions (`.msg-actions-below`) appear while the message has focus, which a tap gives it (`.msg-tap-row` in `index.css`).
+- The sidebar scrolls the open page's row into view when it is off screen (`hooks/useRevealActiveRow.ts`).
 - Not observable in jsdom: the real widths, the scroll split in the rail and the label position. Check those in a browser.
 
 ### Theme-driven layout (Atlas shell)
@@ -1187,6 +1189,7 @@ Every full-page view (anything `ConversationPane` opens that is not a chat) is b
 - `PageBody`: the area under the header; scrolls and pads `p-4` by default. `padded={false}` for content that draws to the edges (lists, tables with their own padding, maps), `scroll={false}` when the content scrolls itself (map, deck columns, Mesh Trends live panel).
 - `PageTabs`: the page-level tab strip, built on Radix Tabs (`role="tablist"`/`tab`, arrow keys and Home/End move and select, a plain click selects too). Give it `value`, `onValueChange`, `items` (`{ value, label, badge? }`) and an `aria-label`. From md up the tabs wrap; below md they are one strip that scrolls sideways and keeps the active tab in view, with `pointer-coarse:min-h-10` touch targets. The page renders the open tab's content itself. Tests select a tab with `getByRole('tab', { name })`.
 - The default `TabsList`/`TabsTrigger` look stays for tabs inside dialogs and panels (New message, Temporary radio settings, the Visualizer's phone pane switch). In-panel view switches inside a page body (Mesh Health panels, time ranges) are not page tabs and are out of scope here.
+- On phones the shell puts "Switch chat" before the title of every page without `onBack` (`PageLeadingContext`, `components/ui/page-leading.ts`, provided by `AppShell`).
 - Not converted on purpose: chats and contact/repeater views (`ChatHeader`, `ContactInfoView`, `RepeaterDashboard`, own header with avatar and conversation actions), the chat popup, Settings (own navigation), and the Wardrive tab bodies (they sit inside the Wardrive page).
 
 ### Form controls
@@ -1429,8 +1432,34 @@ file, so provider tests read Dutch or German text at once;
 
 Wording: labels, headings and buttons use sentence case ("Last heard", "Add
 channel"); page, product and protocol names keep their capitals ("Mesh Health",
-"Spam Guard", "MeshCore"). Say "advert" (not "advertisement"), "favorite" and
-"Sync now", and write an ellipsis as `...`.
+"Spam Guard", "MeshCore"). English strings use American spelling ("color",
+"neighbor", "canceled"), and an ellipsis is written `...`. Buttons that only say
+Cancel or Save use `common_cancel` / `common_save`; do not add another key for
+the same word.
+
+### Glossary (English UI terms)
+
+| Say | Not | Meaning |
+| --- | --- | --- |
+| advert | advertisement | a node's announcement packet |
+| node | device | anything on the mesh |
+| contact | | a node (person or machine) stored in the app |
+| companion | client | the node type a person chats from |
+| repeater | relay | the node type; "relay" only for the act or role of forwarding a packet |
+| room server | room | the node type; "room" only inside its name |
+| channel | group | a shared chat; "group" is a contact group or a sidebar tool group |
+| packet | raw packet | "raw packet" only where it contrasts with a decoded message |
+| favorite | favourite | |
+| Sync now | Sync Now | |
+| settings | configuration, config | the app's own options; "config" for a radio's or repeater's configuration |
+| Remove / Delete / Clear | | Remove takes something off a list and keeps it; Delete destroys it; Clear empties a field or a whole list |
+
+### What lint catches
+
+Besides JSX text (`i18next/no-literal-string`), ESLint fails on a `placeholder`,
+`title`, `aria-label`, `alt` or `label` literal of two or more words, and on an
+error's own `.message` used as a toast title. Write
+`toast.error(t('..._failed'), { description: err instanceof Error ? err.message : undefined })`.
 
 Rules for new strings:
 

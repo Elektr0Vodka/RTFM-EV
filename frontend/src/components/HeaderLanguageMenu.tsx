@@ -53,8 +53,9 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
         ) : (
           <>
             <span aria-hidden="true">{LANG_LABELS[locale].flag}</span>
-            <span className="text-tiny font-medium">{locale.toUpperCase()}</span>
-            <ChevronDown className="h-3 w-3" aria-hidden="true" />
+            {/* Phones show the flag only, which leaves room for the app name. */}
+            <span className="text-tiny font-medium max-sm:hidden">{locale.toUpperCase()}</span>
+            <ChevronDown className="h-3 w-3 max-sm:hidden" aria-hidden="true" />
           </>
         )}
       </DropdownMenuTrigger>

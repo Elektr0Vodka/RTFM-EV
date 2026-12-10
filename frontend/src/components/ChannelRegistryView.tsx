@@ -652,7 +652,7 @@ function EditChannelModal({
             {t('common_cancel')}
           </Button>
           <Button size="sm" onClick={handleSave}>
-            {t('channel_registry_save')}
+            {t('common_save')}
           </Button>
         </DialogFooter>
       </DialogContent>

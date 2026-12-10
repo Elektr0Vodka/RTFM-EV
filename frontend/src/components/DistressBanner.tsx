@@ -91,7 +91,9 @@ export function DistressBanner({ onOpenMessage, onShowOnMap }: Props) {
         markDistressAcknowledged(result.acknowledged);
         sharedSiren().stop();
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : t('distress_ack_failed'));
+        toast.error(t('distress_ack_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]

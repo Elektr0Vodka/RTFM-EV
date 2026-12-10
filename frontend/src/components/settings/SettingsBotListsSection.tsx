@@ -65,8 +65,12 @@ export function SettingsBotListsSection({
 
   useEffect(() => {
     void loadBotLists().catch((err) =>
-      toast.error(err instanceof Error ? err.message : String(err))
+      toast.error(t('common_action_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      })
     );
+    // Load once; `t` is only for the error title.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The status of Block forwards depends on Spam Guard and on the host repeater

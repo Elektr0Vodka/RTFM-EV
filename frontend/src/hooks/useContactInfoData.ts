@@ -88,7 +88,9 @@ export function useContactInfoData(contactKey: string | null): ContactInfoData {
       setTelemetryHistory(result.telemetry_history);
     } catch (err) {
       if (!isAbortError(err)) {
-        toast.error(err instanceof Error ? err.message : t('toast_failed_fetch_telemetry'));
+        toast.error(t('toast_failed_fetch_telemetry'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     } finally {
       setTelemetryLoading(false);

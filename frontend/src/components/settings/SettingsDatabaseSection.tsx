@@ -354,7 +354,9 @@ export function SettingsDatabaseSection({
       // Every source failed (the message names each URL) or none is set; the
       // cached words stay as they were.
       setWordlistSources(null);
-      toast.error(err instanceof Error ? err.message : t('settings_db_wordlist_toast_failed'));
+      toast.error(t('settings_db_wordlist_toast_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setWordlistSyncing(false);
     }
@@ -789,7 +791,7 @@ export function SettingsDatabaseSection({
                         onClick={() => handleSaveEditAnalyzerSite(index)}
                         aria-label={t('settings_db_analyzer_save_aria', { name: site.name })}
                       >
-                        {t('settings_db_analyzer_save_button')}
+                        {t('common_save')}
                       </Button>
                       <Button
                         variant="ghost"

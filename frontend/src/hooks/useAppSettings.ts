@@ -249,11 +249,9 @@ export function useAppSettings() {
       } catch {
         // If refetch also fails, leave optimistic state
       }
-      toast.error(
-        err instanceof ApiError && err.message
-          ? err.message
-          : tRef.current('toast_tracked_telemetry_update_failed')
-      );
+      toast.error(tRef.current('toast_tracked_telemetry_update_failed'), {
+        description: err instanceof ApiError ? err.message : undefined,
+      });
     }
   }, []);
 
@@ -280,11 +278,9 @@ export function useAppSettings() {
       } catch {
         // If refetch also fails, leave optimistic state
       }
-      toast.error(
-        err instanceof ApiError && err.message
-          ? err.message
-          : tRef.current('toast_tracked_contact_telemetry_update_failed')
-      );
+      toast.error(tRef.current('toast_tracked_contact_telemetry_update_failed'), {
+        description: err instanceof ApiError ? err.message : undefined,
+      });
     }
   }, []);
 
