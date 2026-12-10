@@ -1040,19 +1040,19 @@ function MqttHaConfigEditor({
             className="underline cursor-pointer hover:text-primary transition-colors"
             onClick={() =>
               window.open(
-                'https://github.com/Elektr0Vodka/RTFM-EV/blob/main/README_HA.md',
+                'https://github.com/Elektr0Vodka/RTFM-EV/blob/main/docs/integrations/home-assistant.md',
                 '_blank'
               )
             }
             onKeyDown={(e) => {
               if (e.key === 'Enter')
                 window.open(
-                  'https://github.com/Elektr0Vodka/RTFM-EV/blob/main/README_HA.md',
+                  'https://github.com/Elektr0Vodka/RTFM-EV/blob/main/docs/integrations/home-assistant.md',
                   '_blank'
                 );
             }}
           >
-            README_HA.md
+            docs/integrations/home-assistant.md
           </span>
           {/* eslint-enable i18next/no-literal-string */}.
         </p>

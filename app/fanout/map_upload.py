@@ -270,11 +270,15 @@ class MapUploadModule(FanoutModule):
                 else ""
             )
             logger.info(
-                "MapUpload [DRY RUN] %s (%s)%s → would POST to %s\n  payload: %s",
+                "MapUpload [DRY RUN] %s (%s)%s → would POST to %s (signed payload at DEBUG)",
                 pubkey[:12],
                 role_name,
                 geofence_note,
                 api_url,
+            )
+            logger.debug(
+                "MapUpload [DRY RUN] %s payload: %s",
+                pubkey[:12],
                 json.dumps(request_payload, separators=(",", ":")),
             )
             # Still update _seen so rate-limiting works during dry-run testing

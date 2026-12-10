@@ -1,7 +1,7 @@
 name: Docs site
 
-# Builds the GitHub Pages documentation site from README*.md and the in-app User
-# Guide sources (frontend/src/content/manual/*.md). Nothing generated is committed:
+# Builds the GitHub Pages documentation site from README*.md, the user docs in
+# docs/ and the in-app User Guide sources (frontend/src/content/manual/*.md). Nothing generated is committed:
 # scripts/build/stage_pages_site.py stages the pages plus the shell in pages/, then
 # the official Pages actions build them with Jekyll and deploy.
 # Requires Settings > Pages > Source = "GitHub Actions".
@@ -13,6 +13,7 @@ on:
       - "README.md"
       - "README_ADVANCED.md"
       - "README_HA.md"
+      - "docs/**"
       - "frontend/src/content/manual/**"
       - "pages/**"
       - "scripts/build/stage_pages_site.py"
