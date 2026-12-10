@@ -242,6 +242,20 @@ describe('sidebarLayout rail collapse (client-local)', () => {
     expect(resolveHidden({ tools: ['wardrive-map'] }).tools).toEqual(['wardrive']);
   });
 
+  it('turns the pages that became tabs into the page that holds them', () => {
+    const stored = ['analyze', 'map', 'raw', 'mesh-trends', 'packet-history', 'mesh-health'];
+    const out = resolveToolOrder(stored);
+    // Packets takes the place of the first old packet tool, Mesh Health of Mesh Trends.
+    expect(out.indexOf('raw')).toBeLessThan(out.indexOf('map'));
+    expect(out.indexOf('map')).toBeLessThan(out.indexOf('mesh-health'));
+    expect(out.filter((k) => k === 'raw')).toHaveLength(1);
+    expect(out.filter((k) => k === 'mesh-health')).toHaveLength(1);
+    expect(out).not.toContain('analyze');
+    expect([...out].sort()).toEqual([...ALL_TOOL_KEYS].sort());
+    // Hiding one old page never hides the page that now holds several.
+    expect(resolveHidden({ tools: ['analyze', 'mesh-trends', 'snmp'] }).tools).toEqual(['snmp']);
+  });
+
   it('puts a new first tool first in a stored order', () => {
     const first = ALL_TOOL_KEYS[0];
     const stored = ALL_TOOL_KEYS.filter((k) => k !== first).reverse();

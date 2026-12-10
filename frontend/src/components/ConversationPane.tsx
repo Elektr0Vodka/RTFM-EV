@@ -5,7 +5,7 @@ import { ChatHeader } from './ChatHeader';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
 import { MessageInput, type MessageInputHandle } from './MessageInput';
 import { MessageList } from './MessageList';
-import { RawPacketFeedView } from './RawPacketFeedView';
+import { PacketsPage } from './PacketsPage';
 import { RoomServerPanel } from './RoomServerPanel';
 import { TracePane } from './TracePane';
 import type {
@@ -55,7 +55,7 @@ const {
   VisualizerView,
   ChannelRegistryView,
   MeshHealthView,
-  MeshTrendsView,
+  WatchesView,
   SpamGuardView,
   MeshDeckView,
   DashboardsListView,
@@ -69,8 +69,6 @@ const {
   MeshDiscoveryView,
   SnmpView,
   FleetView,
-  AnalyzePacketView,
-  PacketHistoryView,
   ManualView,
   KnowledgeBaseView,
   LinkDetailView,
@@ -503,21 +501,34 @@ export function ConversationPane({
 
   if (activeConversation.type === 'raw') {
     return (
-      <RawPacketFeedView
+      <PacketsPage
+        tab={activeConversation.id}
+        onTab={(tab) => onSelectConversation({ type: 'raw', id: tab, name: t('nav_packets') })}
         channels={channels}
         contacts={contacts}
         analyzerSites={analyzerSites}
         packetFeedSort={packetFeedSort}
+        packetHistorySort={packetHistorySort}
         packetGroupByContent={packetGroupByContent}
         onSaveAppSettings={onSaveAppSettings}
       />
     );
   }
 
-  if (activeConversation.type === 'mesh-trends') {
+  if (activeConversation.type === 'watches') {
     return (
-      <Suspense fallback={<LoadingPane label={t('common_loading_mesh_trends')} />}>
-        <MeshTrendsView contacts={contacts} />
+      <Suspense fallback={<LoadingPane label={t('common_loading_watches')} />}>
+        <WatchesView
+          contacts={contacts}
+          onOpenContactInfo={(publicKey) => onOpenContactInfo(publicKey)}
+          onOpenRouteWatch={() =>
+            onSelectConversation({
+              type: 'mesh-health',
+              id: 'route-watch',
+              name: t('nav_mesh_health'),
+            })
+          }
+        />
       </Suspense>
     );
   }
@@ -651,14 +662,6 @@ export function ConversationPane({
     );
   }
 
-  if (activeConversation.type === 'analyze') {
-    return (
-      <Suspense fallback={<LoadingPane label={t('common_loading_analyze_packet')} />}>
-        <AnalyzePacketView channels={channels} />
-      </Suspense>
-    );
-  }
-
   if (activeConversation.type === 'link') {
     const [a, b] = activeConversation.id.split('~');
     return (
@@ -669,20 +672,6 @@ export function ConversationPane({
           channels={channels}
           onBack={() => window.history.back()}
           onOpenContactInfo={onOpenContactInfo}
-        />
-      </Suspense>
-    );
-  }
-
-  if (activeConversation.type === 'packet-history') {
-    return (
-      <Suspense fallback={<LoadingPane label={t('common_loading_packet_history')} />}>
-        <PacketHistoryView
-          contacts={contacts}
-          channels={channels}
-          packetHistorySort={packetHistorySort}
-          packetGroupByContent={packetGroupByContent}
-          onSaveAppSettings={onSaveAppSettings}
         />
       </Suspense>
     );
@@ -843,6 +832,10 @@ export function ConversationPane({
           }
           pageSize={meshHealthPageSize}
           onSaveAppSettings={onSaveAppSettings}
+          tab={activeConversation.id}
+          onTab={(tab) =>
+            onSelectConversation({ type: 'mesh-health', id: tab, name: t('nav_mesh_health') })
+          }
         />
       </Suspense>
     );

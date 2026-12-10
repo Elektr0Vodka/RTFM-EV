@@ -418,11 +418,9 @@ describe('page help', () => {
       'channel-registry',
       'node',
       'mesh-health',
-      'mesh-trends',
+      'watches',
       'mesh-discovery',
       'snmp',
-      'analyze',
-      'packet-history',
       'knowledge-base',
       'settings',
     ] as const;
