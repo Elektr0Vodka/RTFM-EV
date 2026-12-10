@@ -1125,6 +1125,17 @@ Page heads and panels are CSS only (`themes.css`, the two "MCEU: page head" and 
 
 Not observable in jsdom: the real column layout, the upward language menu, the rail, the drawer and the history race above. Check those in a browser.
 
+### Form controls
+
+New code uses the shared components in `components/ui/`, not raw elements. ESLint fails on a raw `<select>` or `<textarea>` outside `components/ui/`.
+
+- `Select` (`ui/select.tsx`): a styled **native** select, so phones keep their own picker and handlers read `e.target.value`. `fieldSize` is `default` (h-10, like `Input`), `lg` (h-11), `sm` (h-9) or `xs` (h-8, dense tables and toolbars). It is `w-full`; pass `className="w-auto"` for an inline one. The prop is not called `size` because that is a native attribute.
+- `Textarea` (`ui/textarea.tsx`): `fieldSize` is `default`, `sm` or `xs`; height comes from `rows`.
+- `Switch` (`ui/switch.tsx`): `role="switch"` with `checked` and `onCheckedChange`. Name it with a `<label>` or `aria-label`.
+- `Checkbox` (`ui/checkbox.tsx`): `size="sm"` (14px) for dense lists. It reports through `onCheckedChange`, so a handler that needs the native event (shift-click range select) stays a raw input.
+
+Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `select` and `textarea` applies to these components too.
+
 ### Canonical style reference
 
 `SettingsLocalSection.tsx` contains a **ThemePreview** component with a collapsible "Canonical style reference" section. This is the authoritative catalog of text sizes, button variants, badge patterns, and interactive elements used throughout the app. **When adding or modifying UI, match the patterns shown there rather than inventing new ones.**
