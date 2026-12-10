@@ -7,7 +7,9 @@ const { listPartialResolutions } = vi.hoisted(() => ({
   listPartialResolutions: vi.fn(),
 }));
 
-vi.mock('../api', () => ({
+vi.mock('../api', async (importOriginal) => ({
+  // apiFetch stays real: the test stubs the global fetch underneath it.
+  apiFetch: (await importOriginal<typeof import('../api')>()).apiFetch,
   api: { listPartialResolutions },
 }));
 

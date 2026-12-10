@@ -347,6 +347,25 @@ export function plainErrorText(body: string, status: number, statusText: string)
   return `Request failed (${label})`;
 }
 
+/**
+ * The one place the app calls its own backend: `path` starts with "/" and is
+ * appended to the API base. Use `api.*` (fetchJson) where its error text fits;
+ * code that needs the raw `Response` (its own status checks, a blob, a 204)
+ * uses this. A 401, or a 403 from a reverse proxy, goes to the sign-in
+ * redirect like any other API call; the response is returned either way.
+ */
+export async function apiFetch(path: string, init?: RequestInit): Promise<Response> {
+  // Without init, call fetch with the URL alone, as the callers always did.
+  const res =
+    init === undefined
+      ? await fetch(`${API_BASE}${path}`)
+      : await fetch(`${API_BASE}${path}`, init);
+  if (res.status === 401 || res.status === 403) {
+    reportHttpFailure(res.status, await res.clone().text());
+  }
+  return res;
+}
+
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const hasBody = options?.body !== undefined;
   const res = await fetch(`${API_BASE}${url}`, {
@@ -961,7 +980,7 @@ export const api = {
     form.append('file', file);
     // Use fetch directly so the browser sets the multipart/form-data
     // Content-Type (with boundary) rather than fetchJson's application/json.
-    const res = await fetch(`${API_BASE}/channels/import?try_historical=${tryHistorical}`, {
+    const res = await apiFetch(`/channels/import?try_historical=${tryHistorical}`, {
       method: 'POST',
       body: form,
     });
@@ -1488,7 +1507,7 @@ export const api = {
     const form = new FormData();
     form.append('file', file);
     // Raw fetch so the browser sets multipart/form-data (not application/json).
-    const res = await fetch(`${API_BASE}/backup/restore/upload`, { method: 'POST', body: form });
+    const res = await apiFetch(`/backup/restore/upload`, { method: 'POST', body: form });
     if (!res.ok) {
       const text = await res.text();
       let msg = text || res.statusText;
@@ -1656,7 +1675,7 @@ export const api = {
   uploadMentionSound: async (file: File): Promise<MentionSoundMeta> => {
     const form = new FormData();
     form.append('file', file);
-    const res = await fetch(`${API_BASE}/settings/mention-sound`, { method: 'POST', body: form });
+    const res = await apiFetch(`/settings/mention-sound`, { method: 'POST', body: form });
     if (!res.ok) {
       const text = await res.text();
       let msg = text || res.statusText;
@@ -1671,7 +1690,7 @@ export const api = {
     return res.json() as Promise<MentionSoundMeta>;
   },
   deleteMentionSound: async (): Promise<void> => {
-    const res = await fetch(`${API_BASE}/settings/mention-sound`, { method: 'DELETE' });
+    const res = await apiFetch(`/settings/mention-sound`, { method: 'DELETE' });
     if (!res.ok && res.status !== 404) {
       throw new ApiError('Failed to delete mention sound', res.status);
     }
@@ -2526,7 +2545,7 @@ export const api = {
     form.append('name', name);
     form.append('file', file);
     // Raw fetch so the browser sets multipart/form-data (not application/json).
-    const res = await fetch(`${API_BASE}/wordlists`, { method: 'POST', body: form });
+    const res = await apiFetch(`/wordlists`, { method: 'POST', body: form });
     if (!res.ok) {
       const text = await res.text();
       let msg = text || res.statusText;
@@ -2542,7 +2561,7 @@ export const api = {
   },
   deleteWordlist: async (id: number): Promise<void> => {
     // DELETE returns 204 (no body), so avoid fetchJson's res.json().
-    const res = await fetch(`${API_BASE}/wordlists/${id}`, { method: 'DELETE' });
+    const res = await apiFetch(`/wordlists/${id}`, { method: 'DELETE' });
     if (!res.ok) {
       throw new ApiError('Failed to delete wordlist', res.status);
     }

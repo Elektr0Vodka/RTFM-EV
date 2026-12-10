@@ -6,7 +6,7 @@
  * page did. Everything here only reads; nothing talks to the radio.
  */
 import { useMemo } from 'react';
-import { api } from '../../../../../api';
+import { api, apiFetch } from '../../../../../api';
 import { useRawPackets, useRawPacketStatsSession } from '../../../../../stores/rawPacketStore';
 import type {
   AirtimeSample,
@@ -102,13 +102,13 @@ interface MyNodeBaseData {
 }
 
 async function fetchBase(): Promise<MyNodeBaseData> {
-  const cfgRes = await fetch('./api/radio/config');
+  const cfgRes = await apiFetch('/radio/config');
   if (cfgRes.status === 503) throw new Error(DISCONNECTED);
   if (!cfgRes.ok) throw new Error('Could not load radio config');
   const [config, healthRes, statsRes] = await Promise.all([
     cfgRes.json() as Promise<RadioConfig>,
-    fetch('./api/health'),
-    fetch('./api/statistics'),
+    apiFetch('/health'),
+    apiFetch('/statistics'),
   ]);
   const health = healthRes.ok ? ((await healthRes.json()) as HealthStatus) : null;
   const stats = statsRes.ok ? ((await statsRes.json()) as StatisticsResponse) : null;
@@ -167,8 +167,8 @@ interface TimeseriesBin {
 
 async function fetchTimeseries(tr: DashboardTimeRange): Promise<Bin[]> {
   const r = resolveDashboardRange(tr, nowSeconds());
-  const res = await fetch(
-    `./api/packets/timeseries?start_ts=${r.startTs}&end_ts=${r.endTs}&bin_count=${BIN_COUNT}`
+  const res = await apiFetch(
+    `/packets/timeseries?start_ts=${r.startTs}&end_ts=${r.endTs}&bin_count=${BIN_COUNT}`
   );
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
@@ -219,7 +219,7 @@ export function useBins(tr: DashboardTimeRange): BinsState {
 
 async function fetchHistoricalStats(tr: DashboardTimeRange): Promise<HistoricalStatsResponse> {
   const r = resolveDashboardRange(tr, nowSeconds());
-  const res = await fetch(`./api/packets/historical-stats?start_ts=${r.startTs}&end_ts=${r.endTs}`);
+  const res = await apiFetch(`/packets/historical-stats?start_ts=${r.startTs}&end_ts=${r.endTs}`);
   return (await res.json()) as HistoricalStatsResponse;
 }
 

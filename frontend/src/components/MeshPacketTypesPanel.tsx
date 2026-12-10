@@ -16,6 +16,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import { useT, type TFn } from '../i18n';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
@@ -115,7 +116,7 @@ function bucketSizeText(seconds: number, t: TFn): string {
 function trafficUrl(selectedWindow: TimeWindow): string {
   const endTs = Math.floor(Date.now() / 1000);
   const startTs = Math.floor(endTs - selectedWindow.hours * 3600);
-  return `./api/packets/type-traffic?start_ts=${startTs}&end_ts=${endTs}`;
+  return `/packets/type-traffic?start_ts=${startTs}&end_ts=${endTs}`;
 }
 
 /** Chart padding in pixels; the left gutter holds the y labels. */
@@ -369,7 +370,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
         setLoading(true);
         setError(null);
       }
-      fetch(trafficUrl(selectedWindow))
+      apiFetch(trafficUrl(selectedWindow))
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json() as Promise<PacketTypeTrafficReport>;

@@ -11,6 +11,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUpDown, Map } from 'lucide-react';
 import type { AppSettingsUpdate, RadioConfig } from '../types';
 import { useT } from '../i18n';
@@ -491,7 +492,7 @@ export function MeshAdvertsPanel({
       setLoading(true);
       setError(null);
       setNowSec(endTs);
-      fetch(`./api/packets/mesh-health?start_ts=${startTs}&end_ts=${endTs}`)
+      apiFetch(`/packets/mesh-health?start_ts=${startTs}&end_ts=${endTs}`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json() as Promise<MeshHealthResponse>;
@@ -519,22 +520,22 @@ export function MeshAdvertsPanel({
     const endTs = Math.floor(Date.now() / 1000);
     const startTs = endTs - selectedWindow.hours * 3600;
 
-    fetch(`./api/packets/snr-rssi-scatter?start_ts=${startTs}&end_ts=${endTs}&limit=1500`)
+    apiFetch(`/packets/snr-rssi-scatter?start_ts=${startTs}&end_ts=${endTs}&limit=1500`)
       .then((r) => r.json() as Promise<ScatterPoint[]>)
       .then(setScatter)
       .catch(() => {});
 
-    fetch(`./api/packets/hourly-heatmap?start_ts=${startTs}&end_ts=${endTs}`)
+    apiFetch(`/packets/hourly-heatmap?start_ts=${startTs}&end_ts=${endTs}`)
       .then((r) => r.json() as Promise<HeatmapData>)
       .then(setHeatmapData)
       .catch(() => {});
 
-    fetch('./api/packets/relay-pairs?limit=10')
+    apiFetch('/packets/relay-pairs?limit=10')
       .then((r) => r.json() as Promise<RelayPair[]>)
       .then(setRelayPairs)
       .catch(() => {});
 
-    fetch(`./api/packets/reachability-rings?start_ts=${startTs}&end_ts=${endTs}`)
+    apiFetch(`/packets/reachability-rings?start_ts=${startTs}&end_ts=${endTs}`)
       .then((r) => r.json() as Promise<ReachabilityRing[]>)
       .then(setReachability)
       .catch(() => {});

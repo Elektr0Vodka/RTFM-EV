@@ -18,7 +18,7 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { ChevronRight, X } from 'lucide-react';
-import { api } from '../api';
+import { api, apiFetch } from '../api';
 import { useT } from '../i18n';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { StatTile } from './meshHealthShared';
@@ -150,7 +150,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch('./api/packets/prefix-collisions')
+    apiFetch('/packets/prefix-collisions')
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<PrefixCollisionsResponse>;

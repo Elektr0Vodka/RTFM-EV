@@ -4,6 +4,7 @@
  * FUOTA packets are never forwarded, so every sender is a direct neighbour.
  */
 import { useEffect, useMemo, useState } from 'react';
+import { apiFetch } from '../api';
 
 import { useT } from '../i18n';
 import type { Contact } from '../types';
@@ -82,7 +83,7 @@ function fmtAirtime(ms: number | null): string {
 function fetchUrl(window: TimeWindow): string {
   const endTs = Math.floor(Date.now() / 1000);
   const startTs = endTs - Math.round(window.hours * 3600);
-  return `./api/packets/fuota-traffic?start_ts=${startTs}&end_ts=${endTs}`;
+  return `/packets/fuota-traffic?start_ts=${startTs}&end_ts=${endTs}`;
 }
 
 export function MeshFuotaPanel({
@@ -105,7 +106,7 @@ export function MeshFuotaPanel({
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(fetchUrl(selectedWindow))
+    apiFetch(fetchUrl(selectedWindow))
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<FuotaTrafficResponse>;
@@ -129,7 +130,7 @@ export function MeshFuotaPanel({
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
     return setVisibleInterval(() => {
-      fetch(fetchUrl(selectedWindow))
+      apiFetch(fetchUrl(selectedWindow))
         .then((r) => (r.ok ? (r.json() as Promise<FuotaTrafficResponse>) : null))
         .then((d) => {
           if (d) setData(d);

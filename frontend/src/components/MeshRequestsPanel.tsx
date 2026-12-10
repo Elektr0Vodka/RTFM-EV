@@ -16,6 +16,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { apiFetch } from '../api';
 import { useT } from '../i18n';
 import { ZoomableBinChart } from './charts/ZoomableBinChart';
 import { ChartHoverTooltip } from './charts/ChartHoverTooltip';
@@ -235,7 +236,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(`./api/packets/request-traffic?start_ts=${startTs}&end_ts=${endTs}`)
+    apiFetch(`/packets/request-traffic?start_ts=${startTs}&end_ts=${endTs}`)
       .then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json() as Promise<RequestTrafficResponse>;
@@ -261,7 +262,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
     return setVisibleInterval(() => {
       const endTs = Math.floor(Date.now() / 1000);
       const startTs = endTs - selectedWindow.hours * 3600;
-      fetch(`./api/packets/request-traffic?start_ts=${startTs}&end_ts=${endTs}`)
+      apiFetch(`/packets/request-traffic?start_ts=${startTs}&end_ts=${endTs}`)
         .then((r) => (r.ok ? (r.json() as Promise<RequestTrafficResponse>) : null))
         .then((d) => {
           if (d) setData(d);

@@ -3,7 +3,7 @@
  * these sources uses the key and fetcher from here, so the dashboard fetches
  * each source once. All of them are GETs: nothing is sent over the radio.
  */
-import { api } from '../../../../api';
+import { api, apiFetch } from '../../../../api';
 import type { Channel, Contact, NodeWatch, RadioConfig, SnmpNodeOverview } from '../../../../types';
 
 export const CONTACTS_KEY = 'contacts:all';
@@ -37,7 +37,7 @@ export async function fetchRangeReport<T>(
   signal: AbortSignal
 ): Promise<T> {
   if (!range) throw new Error('no time range');
-  const r = await fetch(`./api/${path}?start_ts=${range.startTs}&end_ts=${range.endTs}`, {
+  const r = await apiFetch(`/${path}?start_ts=${range.startTs}&end_ts=${range.endTs}`, {
     signal,
   });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
