@@ -191,12 +191,17 @@ export function ContactsMaintenanceDialog({
           </div>
         </DialogContent>
       </Dialog>
-      <BulkDeleteContactsModal
-        open={bulkDeleteOpen}
-        onClose={() => setBulkDeleteOpen(false)}
-        contacts={contacts}
-        onDeleted={onContactsDeleted}
-      />
+      {/* Mounted only while open: closed, it still cost ~0.6 s per page render
+          with 3000 contacts (measured in jsdom and the browser; cause inside
+          the modal not tracked down), so every filter change was slow. */}
+      {bulkDeleteOpen && (
+        <BulkDeleteContactsModal
+          open
+          onClose={() => setBulkDeleteOpen(false)}
+          contacts={contacts}
+          onDeleted={onContactsDeleted}
+        />
+      )}
     </>
   );
 }

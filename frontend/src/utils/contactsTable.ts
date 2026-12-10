@@ -153,6 +153,12 @@ export function filterContactRows(rows: ContactRow[], filters: ContactFilters): 
 
 const POLICY_ORDER: Record<RadioPolicy, number> = { pinned: 0, auto: 1, excluded: 2 };
 
+// One collator for every name compare: `localeCompare` with options builds a
+// new one per call, which made sorting a few thousand rows take seconds.
+const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base' });
+// Keys are lowercase hex: plain code-unit order.
+const compareKeys = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
 function compareNullable(a: number | null, b: number | null): number {
   // Missing values sort last in both directions (handled by the caller).
   return (a ?? 0) - (b ?? 0);
@@ -195,16 +201,15 @@ export function sortContactRows(
     }
   };
   const byName = (a: ContactRow, b: ContactRow) =>
-    a.label.localeCompare(b.label, undefined, { sensitivity: 'base' }) ||
-    a.key.localeCompare(b.key);
+    nameCollator.compare(a.label, b.label) || compareKeys(a.key, b.key);
   return [...rows].sort((a, b) => {
     if (field === 'name') return sign * byName(a, b);
-    if (field === 'key') return sign * a.key.localeCompare(b.key);
+    if (field === 'key') return sign * compareKeys(a.key, b.key);
     if (field === 'groups') {
       const ga = groupLabel(a);
       const gb = groupLabel(b);
       if (!ga !== !gb) return ga ? -1 : 1;
-      return sign * ga.localeCompare(gb) || byName(a, b);
+      return sign * nameCollator.compare(ga, gb) || byName(a, b);
     }
     const va = numeric(a);
     const vb = numeric(b);

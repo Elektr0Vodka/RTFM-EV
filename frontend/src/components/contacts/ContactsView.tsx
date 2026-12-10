@@ -114,6 +114,8 @@ interface BulkResult {
   label: string;
   total: number;
   failed: BulkFailure[];
+  /** Names at the start of the run: a failed contact may be gone afterwards. */
+  names: Map<string, string>;
 }
 
 /** The delete scope picker inside the confirm question; writes its choice to a ref. */
@@ -231,7 +233,10 @@ export function ContactsView({
 
   const finishRun = async (label: string, total: number, failed: BulkFailure[]) => {
     setProgress(null);
-    setResult({ label, total, failed });
+    const names = new Map(
+      failed.map((f) => [f.key, rowByKey.get(f.key)?.label ?? f.key.slice(0, 12)])
+    );
+    setResult({ label, total, failed, names });
     if (failed.length === 0) {
       toast.success(t('contacts_page_bulk_done', { action: label, count: total }));
     } else {
@@ -657,16 +662,21 @@ export function ContactsView({
         actions={
           <>
             <Button variant="outline" size="sm" onClick={onAddContact}>
-              <UserPlus className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {t('contacts_page_add')}
+              <UserPlus className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
+              {/* Icon only on phones, so the actions fit on one row. */}
+              <span className="sr-only sm:not-sr-only">{t('contacts_page_add')}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={onImportLink}>
-              <Link2 className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {t('contacts_page_import_link')}
+              <Link2 className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
+              {/* Icon only on phones, so the actions fit on one row. */}
+              <span className="sr-only sm:not-sr-only">{t('contacts_page_import_link')}</span>
             </Button>
             <Button variant="outline" size="sm" onClick={() => setMaintenanceOpen(true)}>
-              <Wrench className="mr-1.5 h-4 w-4" aria-hidden="true" />
-              {t('contacts_page_maintenance_button')}
+              <Wrench className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
+              {/* Icon only on phones, so the actions fit on one row. */}
+              <span className="sr-only sm:not-sr-only">
+                {t('contacts_page_maintenance_button')}
+              </span>
             </Button>
           </>
         }
@@ -680,65 +690,68 @@ export function ContactsView({
             aria-label={t('contacts_page_search_placeholder')}
             onChange={(e) => setFilter('search', e.target.value)}
           />
-          <Select
-            fieldSize="sm"
-            className="w-[calc(50%-0.25rem)] sm:w-auto"
-            aria-label={t('contacts_page_filter_type')}
-            value={String(filters.type)}
-            onChange={(e) =>
-              setFilter(
-                'type',
-                (e.target.value === 'all' ? 'all' : Number(e.target.value)) as ContactTypeFilter
-              )
-            }
-          >
-            <option value="all">{t('contacts_page_filter_type_all')}</option>
-            {[1, 2, 3, 4, 0].map((type) => (
-              <option key={type} value={type}>
-                {typeLabel(t, type)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            fieldSize="sm"
-            className="w-[calc(50%-0.25rem)] sm:w-auto"
-            aria-label={t('contacts_page_filter_state')}
-            value={filters.state}
-            onChange={(e) => setFilter('state', e.target.value as ContactStateFilter)}
-          >
-            {(
-              [
-                'all',
-                'favorite',
-                'not-favorite',
-                'blocked',
-                'not-blocked',
-                'on-radio',
-                'not-on-radio',
-                'pinned',
-                'excluded',
-              ] as const
-            ).map((state) => (
-              <option key={state} value={state}>
-                {t(`contacts_page_state_${state.replace(/-/g, '_')}`)}
-              </option>
-            ))}
-          </Select>
-          <Select
-            fieldSize="sm"
-            className="w-full sm:w-auto"
-            aria-label={t('contacts_page_filter_group')}
-            value={filters.group}
-            onChange={(e) => setFilter('group', e.target.value)}
-          >
-            <option value="all">{t('contacts_page_group_all')}</option>
-            <option value="none">{t('contacts_page_group_none')}</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </Select>
+          {/* One row of filters on phones; the wrapper disappears from sm up. */}
+          <div className="flex w-full gap-2 sm:contents">
+            <Select
+              fieldSize="sm"
+              className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+              aria-label={t('contacts_page_filter_type')}
+              value={String(filters.type)}
+              onChange={(e) =>
+                setFilter(
+                  'type',
+                  (e.target.value === 'all' ? 'all' : Number(e.target.value)) as ContactTypeFilter
+                )
+              }
+            >
+              <option value="all">{t('contacts_page_filter_type_all')}</option>
+              {[1, 2, 3, 4, 0].map((type) => (
+                <option key={type} value={type}>
+                  {typeLabel(t, type)}
+                </option>
+              ))}
+            </Select>
+            <Select
+              fieldSize="sm"
+              className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+              aria-label={t('contacts_page_filter_state')}
+              value={filters.state}
+              onChange={(e) => setFilter('state', e.target.value as ContactStateFilter)}
+            >
+              {(
+                [
+                  'all',
+                  'favorite',
+                  'not-favorite',
+                  'blocked',
+                  'not-blocked',
+                  'on-radio',
+                  'not-on-radio',
+                  'pinned',
+                  'excluded',
+                ] as const
+              ).map((state) => (
+                <option key={state} value={state}>
+                  {t(`contacts_page_state_${state.replace(/-/g, '_')}`)}
+                </option>
+              ))}
+            </Select>
+            <Select
+              fieldSize="sm"
+              className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+              aria-label={t('contacts_page_filter_group')}
+              value={filters.group}
+              onChange={(e) => setFilter('group', e.target.value)}
+            >
+              <option value="all">{t('contacts_page_group_all')}</option>
+              <option value="none">{t('contacts_page_group_none')}</option>
+              {groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name}
+                </option>
+              ))}
+            </Select>
+          </div>
           <div className="flex items-center gap-2 sm:ml-auto">
             <span className="text-xs text-muted-foreground">{exportScope}</span>
             <Button
@@ -765,7 +778,7 @@ export function ContactsView({
 
       {selectedCount > 0 && (
         <div
-          className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-4 py-2"
+          className="flex items-center gap-2 overflow-x-auto border-b border-border bg-muted/40 px-4 py-2 *:shrink-0 sm:flex-wrap"
           role="toolbar"
           aria-label={t('contacts_page_bulk_toolbar')}
         >
@@ -895,9 +908,7 @@ export function ContactsView({
           <ul className="mt-1 max-h-32 space-y-0.5 overflow-y-auto text-xs">
             {result.failed.map((f) => (
               <li key={f.key}>
-                <span className="font-medium">
-                  {rowByKey.get(f.key)?.label ?? f.key.slice(0, 12)}
-                </span>
+                <span className="font-medium">{result.names.get(f.key) ?? f.key.slice(0, 12)}</span>
                 {': '}
                 {f.error}
               </li>
