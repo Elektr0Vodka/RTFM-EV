@@ -2,6 +2,7 @@ import { TerminalSquare } from 'lucide-react';
 
 import { useT } from '../i18n';
 import type { Message } from '../types';
+import { formatTime } from '../utils/messageParser';
 
 /** An incoming MeshCore 1.18 CLI command (txt_type 3) from another companion. */
 export function RemoteCliCommandRow({
@@ -12,7 +13,7 @@ export function RemoteCliCommandRow({
   senderName: string | null;
 }) {
   const t = useT();
-  const time = new Date(message.received_at * 1000).toLocaleTimeString();
+  const time = formatTime(message.received_at);
   return (
     <div
       className="my-1 flex flex-wrap items-center gap-2 rounded-md border border-dashed border-muted-foreground/40 px-3 py-1.5 text-xs text-muted-foreground"

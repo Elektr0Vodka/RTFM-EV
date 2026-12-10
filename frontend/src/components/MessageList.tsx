@@ -106,6 +106,7 @@ import {
 import { handleKeyboardActivate } from '../utils/a11y';
 import { classifyHashtag, buildNameSet, type HashtagState } from '../lib/hashtagChannelState';
 import { tokenizeMessageText, type ChatToken, type TokenizeOptions } from '../utils/chatEntities';
+import { MentionPill } from './MentionPill';
 import {
   hasMarkup,
   messageEntities,
@@ -947,20 +948,14 @@ function renderToken(
   switch (tok.kind) {
     case 'text':
       return tok.value;
-    case 'mention': {
-      const isOwn = radioName ? tok.name === radioName : false;
+    case 'mention':
       return (
-        <span
+        <MentionPill
           key={`mention-${i}`}
-          className={cn(
-            'rounded px-0.5',
-            isOwn ? 'bg-primary/30 text-primary font-medium' : 'bg-muted-foreground/20'
-          )}
-        >
-          @[{tok.name}]
-        </span>
+          name={tok.name}
+          isOwn={radioName ? tok.name === radioName : false}
+        />
       );
-    }
     case 'url':
       return (
         <a

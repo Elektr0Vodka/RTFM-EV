@@ -15,6 +15,7 @@ import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select } from './ui/select';
+import { formatTime } from '../utils/messageParser';
 
 const NEW_LIST = 'new';
 
@@ -436,7 +437,7 @@ export function ChatWordsDialog({
                   })}
                   {config.last_run_at !== null &&
                     ` ${t('chat_words_last_run', {
-                      time: new Date(config.last_run_at * 1000).toLocaleString(),
+                      time: formatTime(config.last_run_at),
                     })}`}
                 </p>
                 <p className="text-xs text-muted-foreground">{t('chat_words_live_help')}</p>

@@ -9,6 +9,7 @@ import { toast } from '../ui/sonner';
 import { Switch } from '../ui/switch';
 import { formatLppLabel } from './repeaterPaneShared';
 import { setVisibleInterval } from '../../utils/visibleInterval';
+import { formatTime } from '../../utils/messageParser';
 
 const POLL_MS = 30_000;
 
@@ -228,7 +229,7 @@ export function SensorPushPane({
         {pushState?.granted_until ? (
           <p className="text-xs text-muted-foreground">
             {t('sensor_push_until', {
-              time: new Date(pushState.granted_until * 1000).toLocaleString(),
+              time: formatTime(pushState.granted_until),
             })}
           </p>
         ) : null}
@@ -240,7 +241,7 @@ export function SensorPushPane({
         {pushState?.last_push_at ? (
           <p className="text-xs text-muted-foreground">
             {t('sensor_push_last', {
-              time: new Date(pushState.last_push_at * 1000).toLocaleString(),
+              time: formatTime(pushState.last_push_at),
             })}
           </p>
         ) : null}
