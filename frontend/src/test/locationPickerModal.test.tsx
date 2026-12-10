@@ -107,3 +107,26 @@ describe('LocationPickerModal TEAM beacon', () => {
     expect(screen.getByLabelText(/label/i)).toBeInTheDocument();
   });
 });
+
+describe('LocationPickerModal as a dialog', () => {
+  it('closes on Escape and uses the normal dialog layer', () => {
+    const onClose = vi.fn();
+    render(
+      <I18nProvider>
+        <LocationPickerModal
+          open
+          onClose={onClose}
+          onConfirm={vi.fn()}
+          contacts={[]}
+          initialCenter={[52.1, 4.1]}
+        />
+      </I18nProvider>
+    );
+    const dialog = screen.getByRole('dialog', { name: 'Pick a location' });
+    expect(dialog.className).toContain('z-50');
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
