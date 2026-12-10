@@ -151,6 +151,8 @@
   "nav_show_entry": "Show in sidebar",
   "nav_move_down": "Move down",
   "nav_move_up": "Move up",
+  "nav_move_group_down": "Move group {group} down",
+  "nav_move_group_up": "Move group {group} up",
   "nav_reset_to_defaults": "Reset to defaults",
   "nav_section_order": "Section Order",
   "nav_tool_order": "Tool Order",

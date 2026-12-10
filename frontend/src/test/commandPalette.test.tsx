@@ -181,6 +181,30 @@ describe('CommandPalette tools, settings and repeaters', () => {
     expect(within(group('Library')).getByText('Show Channel Finder')).toBeInTheDocument();
   });
 
+  it('follows the group order stored in the tool order', () => {
+    renderPalette([], [], {
+      spamGuardEnabled: true,
+      isWardrive: true,
+      sidebarToolOrder: [
+        'group:library',
+        'group:packets',
+        'group:chat-tools',
+        'group:map',
+        'group:monitor',
+        'group:network',
+        'group:protect',
+      ],
+    });
+    const headings = TOOL_GROUPS.map(group);
+    const pos = (name: string) => headings.indexOf(group(name));
+    const follows = (a: string, b: string) =>
+      group(a).compareDocumentPosition(group(b)) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(pos('Library')).toBeGreaterThanOrEqual(0);
+    expect(follows('Library', 'Packet tools')).toBeTruthy();
+    expect(follows('Packet tools', 'Chat tools')).toBeTruthy();
+    expect(follows('Chat tools', 'Map')).toBeTruthy();
+  });
+
   it('leaves out the tools of switched-off features', () => {
     renderPalette([]);
 

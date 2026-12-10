@@ -116,7 +116,7 @@ The button at the top left of the sidebar (or the `[` key, when you are not typi
 
 The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
-- Reorder sections, tools and favorite groups (Section Order, Tool Order, Favorites Order).
+- Reorder sections, tools and favorite groups (Section Order, Tool Order, Favorites Order). Under Tool Order, the up and down buttons on a group heading move the whole group (Map, Monitor, Packets and so on); tools move within their group.
 - Hide a section or tool (**Hide from sidebar** / **Show in sidebar**).
 - Create **Contact Groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels.
 - **Reset to defaults**.
@@ -400,7 +400,7 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 ## Tools
 
-The Tools section of the sidebar holds these views, grouped by task: Chat tools, Map, Monitor, Packet tools, Network and assets, Protection and Library. Click a group heading to fold it; the sidebar remembers it. You can reorder tools within their group, or hide them, with Customize sidebar. The command palette (Ctrl+K) lists the same pages under the same groups.
+The Tools section of the sidebar holds these views, grouped by task: Chat tools, Map, Monitor, Packet tools, Network and assets, Protection and Library. Click a group heading to fold it; the sidebar remembers it. With Customize sidebar you can move the groups, reorder tools within their group, or hide tools. The command palette (Ctrl+K) lists the same pages under the same groups, in the same group order.
 
 ### My Node
 

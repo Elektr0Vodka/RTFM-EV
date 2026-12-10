@@ -704,16 +704,19 @@ export function isToolAvailable(key: SidebarToolKey, features: NavFeatures): boo
 }
 
 /**
- * Split an ordered list of tool keys into groups (NAV_GROUPS order), keeping
- * the list's order inside each group. Empty groups are left out.
+ * Split an ordered list of tool keys into groups (`groupOrder`, NAV_GROUPS by
+ * default), keeping the list's order inside each group. Empty groups are left out.
  */
 export function groupToolKeys(
-  keys: readonly SidebarToolKey[]
+  keys: readonly SidebarToolKey[],
+  groupOrder: readonly NavGroupId[] = NAV_GROUPS
 ): { group: NavGroupId; keys: SidebarToolKey[] }[] {
-  return NAV_GROUPS.map((group) => ({
-    group,
-    keys: keys.filter((key) => NAV_ENTRY_BY_KEY[key]?.group === group),
-  })).filter((g) => g.keys.length > 0);
+  return groupOrder
+    .map((group) => ({
+      group,
+      keys: keys.filter((key) => NAV_ENTRY_BY_KEY[key]?.group === group),
+    }))
+    .filter((g) => g.keys.length > 0);
 }
 
 /**

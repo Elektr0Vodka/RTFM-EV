@@ -21,6 +21,7 @@ import type { Channel, Contact, Conversation } from '../types';
 import { CONTACT_TYPE_REPEATER, CONTACT_TYPE_ROOM } from '../types';
 import { useT, type TFn } from '../i18n';
 import { COMMAND_PALETTE_OPEN_EVENT } from '../utils/commandPalette';
+import { resolveToolGroupOrder } from '../utils/sidebarLayout';
 import {
   CHANNEL_FINDER_ENTRY,
   NAV_ENTRIES,
@@ -48,6 +49,8 @@ interface CommandPaletteProps {
   isOpenHop?: boolean;
   isWardrive?: boolean;
   spamGuardEnabled?: boolean;
+  /** Stored `sidebar_tool_order`; its group order is followed here too. */
+  sidebarToolOrder?: string[];
 }
 
 interface Searchable {
@@ -144,8 +147,10 @@ export function CommandPalette({
   isOpenHop = false,
   isWardrive = false,
   spamGuardEnabled = false,
+  sidebarToolOrder,
 }: CommandPaletteProps) {
   const t = useT();
+  const toolGroupOrder = useMemo(() => resolveToolGroupOrder(sidebarToolOrder), [sidebarToolOrder]);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
 
@@ -280,7 +285,10 @@ export function CommandPalette({
           <CommandList>
             {totalResults === 0 && <CommandEmpty>{t('command_no_results')}</CommandEmpty>}
 
-            {groupToolKeys(fTools.map((tool) => tool.key)).map(({ group, keys }) => (
+            {groupToolKeys(
+              fTools.map((tool) => tool.key),
+              toolGroupOrder
+            ).map(({ group, keys }) => (
               <CommandGroup key={group} heading={t(NAV_GROUP_TITLE_KEYS[group])}>
                 {fTools
                   .filter((tool) => keys.includes(tool.key))

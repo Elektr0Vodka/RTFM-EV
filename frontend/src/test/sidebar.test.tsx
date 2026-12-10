@@ -15,6 +15,7 @@ import {
 } from '../types';
 import { getStateKey, type ConversationTimes } from '../utils/conversationState';
 import { PUBLIC_CHANNEL_KEY } from '../utils/publicChannel';
+import { ALL_TOOL_KEYS } from '../utils/sidebarLayout';
 import {
   INACTIVE_TEMP_RADIO,
   setContactSightings,
@@ -1367,6 +1368,117 @@ describe('Sidebar tool groups (page registry)', () => {
     // Tools of other groups keep their places.
     expect(order.indexOf('map')).toBeLessThan(order.indexOf('dashboards'));
     expect(order.indexOf('my-node')).toBeLessThan(order.indexOf('raw'));
+  });
+
+  const lastToolOrder = (save: unknown): string[] => {
+    const calls = (save as ReturnType<typeof vi.fn>).mock.calls;
+    return calls[calls.length - 1][0].sidebar_tool_order;
+  };
+  const groupNames = () =>
+    screen
+      .getAllByRole('button', { expanded: true })
+      .filter((b) => b.classList.contains('sidebar-tool-group'))
+      .map((b) => b.textContent);
+
+  it('renders an order saved before group moving in the default group order', () => {
+    // Saved with tools of several groups mixed; no group markers.
+    renderSidebar({ sidebarToolOrder: ['raw', 'map', 'search', 'my-node'] });
+    expect(groupNames()).toEqual([
+      'Chat tools',
+      'Map',
+      'Monitor',
+      'Packet tools',
+      'Network and assets',
+      'Library',
+    ]);
+  });
+
+  it('renders the stored group order in the sidebar and the rail', () => {
+    renderSidebar({
+      sidebarToolOrder: [
+        'group:library',
+        'group:packets',
+        'group:chat-tools',
+        'group:map',
+        'group:monitor',
+        'group:network',
+        'group:protect',
+      ],
+    });
+    expect(groupNames().slice(0, 3)).toEqual(['Library', 'Packet tools', 'Chat tools']);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
+    const railGroups = screen
+      .getAllByRole('group')
+      .map((g) => g.getAttribute('aria-label'))
+      .filter((n) => n === 'Library' || n === 'Packet tools' || n === 'Chat tools');
+    expect(railGroups).toEqual(['Library', 'Packet tools', 'Chat tools']);
+  });
+
+  it('moves a group in Customize and saves it in the tool order', () => {
+    const { onSaveSidebarOrder } = renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    const panel = screen.getByRole('group', { name: 'Customize sidebar' });
+    // First group cannot move up, last cannot move down.
+    expect(within(panel).getByRole('button', { name: 'Move group Chat tools up' })).toBeDisabled();
+    expect(within(panel).getByRole('button', { name: 'Move group Library down' })).toBeDisabled();
+    fireEvent.click(within(panel).getByRole('button', { name: 'Move group Packet tools up' }));
+    const order = lastToolOrder(onSaveSidebarOrder);
+    expect(order.slice(0, 7)).toEqual([
+      'group:chat-tools',
+      'group:map',
+      'group:packets',
+      'group:monitor',
+      'group:network',
+      'group:protect',
+      'group:library',
+    ]);
+    // The tool order itself is unchanged.
+    expect(order.slice(7)).toEqual(ALL_TOOL_KEYS);
+  });
+
+  it('keeps the group order when a tool moves, and reset clears both', () => {
+    const { onSaveSidebarOrder } = renderSidebar({
+      sidebarToolOrder: [
+        'group:library',
+        'group:chat-tools',
+        'group:map',
+        'group:monitor',
+        'group:packets',
+        'group:network',
+        'group:protect',
+        ...ALL_TOOL_KEYS,
+      ],
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    const panel = screen.getByRole('group', { name: 'Customize sidebar' });
+    const myNodeItem = within(panel)
+      .getAllByRole('listitem')
+      .find((li) => li.textContent === 'My Node')!;
+    fireEvent.click(within(myNodeItem).getByRole('button', { name: 'Move down' }));
+    expect(lastToolOrder(onSaveSidebarOrder).filter((k) => k.startsWith('group:'))[0]).toBe(
+      'group:library'
+    );
+    fireEvent.click(within(panel).getByRole('button', { name: 'Reset to defaults' }));
+    expect(lastToolOrder(onSaveSidebarOrder)).toEqual([]);
+    expect(groupNames()[0]).toBe('Chat tools');
+  });
+
+  it('moves a group past one that is not shown without losing its place', () => {
+    // Spam Guard off: Protection has no tools and is not listed.
+    const { onSaveSidebarOrder } = renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    const panel = screen.getByRole('group', { name: 'Customize sidebar' });
+    fireEvent.click(within(panel).getByRole('button', { name: 'Move group Library up' }));
+    const groups = lastToolOrder(onSaveSidebarOrder).filter((k) => k.startsWith('group:'));
+    expect(groups).toEqual([
+      'group:chat-tools',
+      'group:map',
+      'group:monitor',
+      'group:packets',
+      'group:library',
+      'group:protect',
+      'group:network',
+    ]);
   });
 
   it('opens a page with the name from the registry', () => {
