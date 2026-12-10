@@ -53,7 +53,7 @@ Gute erste Schritte:
 
 Die App merkt sich jedes Funkgerät, das mit ihr verbunden war. Der Verlauf von Akku, Grundrauschen und Sendezeit wird pro Funkgerät gespeichert, damit zwei Funkgeräte nie in einem Diagramm vermischt werden. Kontakte, Kanäle, Pakete und Nachrichten teilen sich alle Funkgeräte.
 
-Verbindet sich ein Funkgerät, das diese Installation noch nicht kennt, fragt ein Dialog **Ein anderes Funkgerät ist verbunden**. Wähle **Das ist ein neues Funkgerät**, oder **Es ersetzt ein früheres Funkgerät** und wähle das alte unter **Ersetzt**. Ein Ersatz kann den **Verlauf von Akku, Grundrauschen und Sendezeit**, die **Eigene Knoten** und die **Notiz** des früheren Funkgeräts übernehmen. Nichts wird verschoben oder gelöscht, und du kannst es später unter Einstellungen > Radio > Funkgeräte ändern oder rückgängig machen. **Später entscheiden** blendet den Dialog für diese Browsersitzung aus. Das Funkgerät funktioniert weiter, während du entscheidest.
+Verbindet sich ein Funkgerät, das diese Installation noch nicht kennt, fragt ein Dialog **Ein anderes Funkgerät ist verbunden**. Wähle **Das ist ein neues Funkgerät**, oder **Es ersetzt ein früheres Funkgerät** und wähle das alte unter **Ersetzt**. Ein Ersatz kann den **Verlauf von Akku, Grundrauschen und Sendezeit**, die **Eigene Knoten** und die **Notiz** des früheren Funkgeräts übernehmen. Nichts wird verschoben oder gelöscht, und du kannst es später unter Einstellungen > Verbindung > Funkgeräte ändern oder rückgängig machen. **Später entscheiden** blendet den Dialog für diese Browsersitzung aus. Das Funkgerät funktioniert weiter, während du entscheidest.
 
 Verlauf aus der Zeit vor der Funkgeräte-Erfassung wird automatisch dem verbundenen Funkgerät zugeordnet, wenn die App erkennt, dass er zu ihm gehört. Sonst fragt sie einmal, **Wem gehört dieser Verlauf?**: **Ja, er gehört zu diesem Funkgerät**, oder **Nein, getrennt halten**. Getrennter Verlauf bleibt auf Mein Knoten als **Vor der Funkgeräte-Erfassung** verfügbar.
 
@@ -63,9 +63,9 @@ Läuft der Server im Multi-Radio-Modus, hat jedes Funkgerät einen eigenen Arbei
 
 ### Sprache und Design
 
-Die Oberfläche gibt es auf Englisch, Niederländisch und Deutsch. Die Sprache wechselst du über das Sprachmenü in der oberen Leiste (Flagge und Sprachkürzel) oder unter **Einstellungen > Lokale Konfiguration**. Die Wahl wird pro Browser gespeichert. Das Sonnen- oder Mondsymbol in der oberen Leiste öffnet die Designauswahl.
+Die Oberfläche gibt es auf Englisch, Niederländisch und Deutsch. Die Sprache wechselst du über das Sprachmenü in der oberen Leiste (Flagge und Sprachkürzel) oder unter **Einstellungen > Darstellung und Barrierefreiheit**. Die Wahl wird pro Browser gespeichert. Das Sonnen- oder Mondsymbol in der oberen Leiste öffnet die Designauswahl.
 
-Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, sobald du dieses Design wählst, bis du unter **Einstellungen > Lokale Konfiguration** (unter der Designauswahl) oder im Designfenster über das Sonnen- oder Mondsymbol einen anderen Assistenten (Merlin, Bonzi, F1, Genie, Genius, Links, Peedy, Rocky, Rover oder einen von 26 weiteren, etwa Mother Nature, Courtney, Earl oder Santa) oder **Aus** wählst. Sobald du Windows 95 einmal benutzt hast, gibt es dieselbe Einstellung in jedem Design; andere Designs starten mit **Aus**, und ein dort gewählter Assistent erscheint in allen Designs. Der Assistent bleibt beim Navigieren sichtbar und informiert dich über neue Knoten, schwache Akkus (dein Funkgerät und Knoten mit Telemetrie aus den letzten 24 Stunden, unter dem eingestellten Schwellenwert; Knoten mit Netzstrom werden übersprungen), Direktnachrichten und @Erwähnungen, eine getrennte Funkverbindung und verfügbare Updates. Er meldet auch, wenn eine Direktnachricht von dir nicht bestätigt wurde (nur wenn dieser Chat nicht sichtbar ist), wenn eine Integration unter **MQTT & Automatisierung** eine Minute lang getrennt ist, und wenn ein per SNMP abgefragter Knoten nicht mehr antwortet. Beim ersten Öffnen einer Seite gibt er außerdem einen kurzen Tipp. Bevor er spricht, spielt er eine passende Animation ab (eine Warnung bei getrennter Funkverbindung, ein Jubel bei einem neuen Knoten), und wenn das, worum es geht, auf dem Bildschirm ist (die Zeile des Absenders in der Seitenleiste, der Funkstatus, die Akkuanzeige oder die Schaltfläche Einstellungen), zeigt er beim Sprechen darauf. Nicht jeder Assistent hat dieselben Animationen; einer ohne passende Animation spricht einfach. Klick auf die Sprechblase, um zu öffnen, worum es geht. Zieh den Assistenten, um ihn zu verschieben (die Stelle wird pro Browser gespeichert), doppelklick für einen Trick und rechtsklick, um ihn bis zum Neuladen der Seite wegzuschicken. Ein einfacher Klick auf den Assistenten öffnet ein kleines Menü: **Was habe ich verpasst?** zeigt die letzten 20 Zeilen, die er gesagt oder in einer stillen Phase zurückgehalten hat (klick auf eine Zeile, um zu öffnen, worum es ging), **Hilfe zu dieser Seite** öffnet dieses Handbuch beim Abschnitt zur aktuellen Seite, und der Rest schaltet ihn stumm, öffnet die Einstellungen zur Wahl eines anderen Assistenten oder blendet ihn bis zum Neuladen aus. Die Zusammenfassung nach einer stillen Phase öffnet dieselbe Liste, wenn du darauf klickst. Escape oder ein Klick an anderer Stelle schließt das Menü. Unter **Einstellungen > Lokale Konfiguration** kannst du außerdem Arten von Meldungen unter **Informiere mich über** abschalten (Direktnachrichten und Erwähnungen, neue Knoten, Funkverbindung, schwache Akkus, beobachtete Knoten, Integrationen und SNMP, Updates, Seitentipps), den Assistenten für 15 Minuten, 1 Stunde oder bis zum Neuladen **Stummschalten** und tägliche **Ruhezeiten** festlegen. Solange er still ist, kommt nichts durch; danach fasst er in einer Zeile zusammen, was er zurückgehalten hat (Seitentipps werden nicht aufgehoben, sie kommen bei einem späteren Besuch wieder). Eine Akkuwarnung wird nach dem Neuladen nicht wiederholt. Mit einem CRT-Design nimmt der Assistent die Phosphorfarbe an und folgt den CRT-Bildschirmeffekten (Scanlinien, Phosphorglühen, Bildschirmkrümmung und Flackern). Die Bilder eines Assistenten werden erst heruntergeladen, wenn du ihn wählst, und er spielt keine Töne ab.
+Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, sobald du dieses Design wählst, bis du unter **Einstellungen > Darstellung und Barrierefreiheit** (unter der Designauswahl) oder im Designfenster über das Sonnen- oder Mondsymbol einen anderen Assistenten (Merlin, Bonzi, F1, Genie, Genius, Links, Peedy, Rocky, Rover oder einen von 26 weiteren, etwa Mother Nature, Courtney, Earl oder Santa) oder **Aus** wählst. Sobald du Windows 95 einmal benutzt hast, gibt es dieselbe Einstellung in jedem Design; andere Designs starten mit **Aus**, und ein dort gewählter Assistent erscheint in allen Designs. Der Assistent bleibt beim Navigieren sichtbar und informiert dich über neue Knoten, schwache Akkus (dein Funkgerät und Knoten mit Telemetrie aus den letzten 24 Stunden, unter dem eingestellten Schwellenwert; Knoten mit Netzstrom werden übersprungen), Direktnachrichten und @Erwähnungen, eine getrennte Funkverbindung und verfügbare Updates. Er meldet auch, wenn eine Direktnachricht von dir nicht bestätigt wurde (nur wenn dieser Chat nicht sichtbar ist), wenn eine Integration unter **Integrationen** eine Minute lang getrennt ist, und wenn ein per SNMP abgefragter Knoten nicht mehr antwortet. Beim ersten Öffnen einer Seite gibt er außerdem einen kurzen Tipp. Bevor er spricht, spielt er eine passende Animation ab (eine Warnung bei getrennter Funkverbindung, ein Jubel bei einem neuen Knoten), und wenn das, worum es geht, auf dem Bildschirm ist (die Zeile des Absenders in der Seitenleiste, der Funkstatus, die Akkuanzeige oder die Schaltfläche Einstellungen), zeigt er beim Sprechen darauf. Nicht jeder Assistent hat dieselben Animationen; einer ohne passende Animation spricht einfach. Klick auf die Sprechblase, um zu öffnen, worum es geht. Zieh den Assistenten, um ihn zu verschieben (die Stelle wird pro Browser gespeichert), doppelklick für einen Trick und rechtsklick, um ihn bis zum Neuladen der Seite wegzuschicken. Ein einfacher Klick auf den Assistenten öffnet ein kleines Menü: **Was habe ich verpasst?** zeigt die letzten 20 Zeilen, die er gesagt oder in einer stillen Phase zurückgehalten hat (klick auf eine Zeile, um zu öffnen, worum es ging), **Hilfe zu dieser Seite** öffnet dieses Handbuch beim Abschnitt zur aktuellen Seite, und der Rest schaltet ihn stumm, öffnet die Einstellungen zur Wahl eines anderen Assistenten oder blendet ihn bis zum Neuladen aus. Die Zusammenfassung nach einer stillen Phase öffnet dieselbe Liste, wenn du darauf klickst. Escape oder ein Klick an anderer Stelle schließt das Menü. Unter **Einstellungen > Darstellung und Barrierefreiheit** kannst du außerdem Arten von Meldungen unter **Informiere mich über** abschalten (Direktnachrichten und Erwähnungen, neue Knoten, Funkverbindung, schwache Akkus, beobachtete Knoten, Integrationen und SNMP, Updates, Seitentipps), den Assistenten für 15 Minuten, 1 Stunde oder bis zum Neuladen **Stummschalten** und tägliche **Ruhezeiten** festlegen. Solange er still ist, kommt nichts durch; danach fasst er in einer Zeile zusammen, was er zurückgehalten hat (Seitentipps werden nicht aufgehoben, sie kommen bei einem späteren Besuch wieder). Eine Akkuwarnung wird nach dem Neuladen nicht wiederholt. Mit einem CRT-Design nimmt der Assistent die Phosphorfarbe an und folgt den CRT-Bildschirmeffekten (Scanlinien, Phosphorglühen, Bildschirmkrümmung und Flackern). Die Bilder eines Assistenten werden erst heruntergeladen, wenn du ihn wählst, und er spielt keine Töne ab.
 
 ### Geführte Tour
 
@@ -89,7 +89,7 @@ Zwei kürzere Touren zeigen, was die Firmware deines Funkgeräts mitbringt. Ihre
 
 ### Obere Leiste
 
-Von links nach rechts zeigt die obere Leiste den App-Namen, den Verbindungsstatus als Punkt, ein Abzeichen **Wiederholt**, solange der Host-Repeater scharf ist, und den Akku des Funkgeräts, wenn du ihn in **Einstellungen > Lokale Konfiguration** einschaltest. Auf breiten Bildschirmen siehst du außerdem ein kleines Diagramm der aktuellen Paketrate, den Verbindungsstatus als Text sowie den Funkgerätenamen mit dem kurzen öffentlichen Schlüssel (klicke auf den Schlüssel, um den vollständigen Schlüssel zu kopieren). Ist das Funkgerät getrennt oder pausiert, erscheint eine Schaltfläche **Erneut verbinden** oder **Verbinden**. Danach folgen die Schaltfläche **Chatfenster** (öffnet das reine Chatfenster, siehe unten), die Schaltfläche **Einstellungen** (ein Punkt darauf bedeutet, dass eine neuere Version verfügbar ist), das Sprachmenü und die Design-Schaltfläche. Die Design-Schaltfläche öffnet ein Fenster mit einklappbaren Abschnitten für das Farbthema, die CRT-Bildschirmeffekte, **Barrierefreiheit** (Farbenblind-Modus und Leseschrift) und den Desktop-Assistenten; die Abschnitte, die du aufklappst, bleiben beim nächsten Mal offen.
+Von links nach rechts zeigt die obere Leiste den App-Namen, den Verbindungsstatus als Punkt, ein Abzeichen **Wiederholt**, solange der Host-Repeater scharf ist, und den Akku des Funkgeräts, wenn du ihn in **Einstellungen > Darstellung und Barrierefreiheit** einschaltest. Auf breiten Bildschirmen siehst du außerdem ein kleines Diagramm der aktuellen Paketrate, den Verbindungsstatus als Text sowie den Funkgerätenamen mit dem kurzen öffentlichen Schlüssel (klicke auf den Schlüssel, um den vollständigen Schlüssel zu kopieren). Ist das Funkgerät getrennt oder pausiert, erscheint eine Schaltfläche **Erneut verbinden** oder **Verbinden**. Danach folgen die Schaltfläche **Chatfenster** (öffnet das reine Chatfenster, siehe unten), die Schaltfläche **Einstellungen** (ein Punkt darauf bedeutet, dass eine neuere Version verfügbar ist), das Sprachmenü und die Design-Schaltfläche. Die Design-Schaltfläche öffnet ein Fenster mit einklappbaren Abschnitten für das Farbthema, die CRT-Bildschirmeffekte, **Barrierefreiheit** (Farbenblind-Modus und Leseschrift) und den Desktop-Assistenten; die Abschnitte, die du aufklappst, bleiben beim nächsten Mal offen.
 
 Auf schmalen Bildschirmen öffnet eine Menü-Schaltfläche ganz links die Seitenleiste. In einer Unterhaltung öffnet die Schaltfläche **Chat wechseln** (zwei Pfeile, links vom Namen) eine kurze Liste deiner Favoriten und letzten Unterhaltungen; ein Punkt darauf bedeutet, dass eine andere Unterhaltung ungelesene Nachrichten hat. Tippe eine an, um sie zu öffnen, oder **Alle Chats** für die vollständige Seitenleiste.
 
@@ -131,7 +131,7 @@ Viele Badges, Symbole und gekürzte Werte haben eine Erklärung, die eine Maus b
 
 ### Unterhaltungsbereich
 
-Die große Fläche rechts zeigt, was du ausgewählt hast: einen Chat, eine Kontaktseite, ein Repeater-Dashboard oder ein Werkzeug. Die Adresse im Browser folgt der Ansicht (zum Beispiel `#map` oder `#settings/radio`), sodass du Ansichten als Lesezeichen speichern kannst. Mit **Letzte Unterhaltung erneut öffnen** (Einstellungen > Lokale Konfiguration) öffnet die reine Adresse deinen letzten Chat wieder.
+Die große Fläche rechts zeigt, was du ausgewählt hast: einen Chat, eine Kontaktseite, ein Repeater-Dashboard oder ein Werkzeug. Die Adresse im Browser folgt der Ansicht (zum Beispiel `#map` oder `#settings/radio`), sodass du Ansichten als Lesezeichen speichern kannst. Mit **Letzte Unterhaltung erneut öffnen** (Einstellungen > Nachrichten und Chat) öffnet die reine Adresse deinen letzten Chat wieder.
 
 ### Chatfenster
 
@@ -156,7 +156,7 @@ Skin und Ansicht werden pro Browser gespeichert. Solange ein Haupt-Tab offen ist
 
 Klicke auf **Kanal/Kontakt hinzufügen**. Das Fenster hat diese Reiter:
 
-- **Kontakt:** gib einen Namen, den öffentlichen Schlüssel aus 64 Hexadezimalzeichen und einen Typ ein. Damit der Schlüssel für dich eingetragen wird, füge unter **Analyzer-Link oder öffentlichen Schlüssel einfügen** einen Node-Link einer deiner Analyzer-Seiten (Einstellungen > Datenbank > Externe Analyzer), einen reinen öffentlichen Schlüssel oder einen `#add-contact`-Link (siehe unten) ein. Ein unbekannter Link ergibt eine Meldung statt einer Vermutung. Das Einfügen füllt nur das Formular aus: Der Kontakt wird hinzugefügt, wenn du auf **Erstellen** klickst.
+- **Kontakt:** gib einen Namen, den öffentlichen Schlüssel aus 64 Hexadezimalzeichen und einen Typ ein. Damit der Schlüssel für dich eingetragen wird, füge unter **Analyzer-Link oder öffentlichen Schlüssel einfügen** einen Node-Link einer deiner Analyzer-Seiten (Einstellungen > Daten und Speicher > Externe Analyzer), einen reinen öffentlichen Schlüssel oder einen `#add-contact`-Link (siehe unten) ein. Ein unbekannter Link ergibt eine Meldung statt einer Vermutung. Das Einfügen füllt nur das Formular aus: Der Kontakt wird hinzugefügt, wenn du auf **Erstellen** klickst.
 - **Add-Contact-Link:** Wenn du `#add-contact?pubkey=<64 hex>&name=<Name>` auf deiner RTFM-EV-Adresse öffnest, öffnet sich dieser Reiter mit Schlüssel und Namen ausgefüllt. Der Link fügt den Kontakt nie selbst hinzu und wird aus der Adresszeile entfernt, damit ein Neuladen das Formular nicht erneut öffnet. Der Name ist reiner Text, höchstens 32 Zeichen. Die Typliste hat Client, Repeater und Room Server; einen Sensor kannst du so nicht hinzufügen.
 - **Kontaktlink:** füge einen `meshcore://`-Link aus einem anderen MeshCore-Client ein. Die Signatur des Adverts wird geprüft, bevor der Kontakt übernommen wird. Es wird nichts gesendet.
 - **Privater Kanal:** gib einen Namen und einen Schlüssel aus 32 Hexadezimalzeichen ein, oder erzeuge einen zufälligen Schlüssel.
@@ -176,8 +176,8 @@ Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / export
 - Nachrichten, die das Funkgerät wahrscheinlich abschneiden würde oder die mehrere Repeater eventuell nicht überstehen, werden unter dem Eingabefeld markiert.
 - Nachrichten zeigen die Anzahl der Hops und mit **Pfad-Hop-Breite anzeigen** die Breite jeder Hop-ID. Klicke auf den Pfad einer Nachricht, um ihre Route und empfangene Echos zu sehen.
 - SMAZ-komprimierte Nachrichten anderer Clients werden entschlüsselt angezeigt. Bilder, die über meshcore-open gesendet wurden, erscheinen als Platzhalter "Bild (nicht unterstützt)".
-- **Geteilte Nachrichten**: Manche Absender teilen einen langen Text in nummerierte Teile, etwa `(1/3) ...` (meshmonitor), `[1/3] ...` (mesh-client) oder `... (1/3)` (meshcore-bot). RTFM-EV zeigt eine solche Reihe als eine Nachricht: der Text der Teile in Reihenfolge zusammengefügt, ohne die Nummern. Teile gehören zusammen, wenn sie vom selben Absender im selben Chat kommen, dieselbe Gesamtzahl haben und innerhalb von 10 Minuten eintreffen; ein einzelner Teil allein oder eine Zahl an anderer Stelle im Text bleibt unverändert. Das Label neben der Uhrzeit zeigt **3 Teile**, oder **2 von 3 empfangen**, wenn ein Teil fehlt (im Text als `…` gezeigt). Ein Klick darauf zeigt jeden Originalteil mit eigener Uhrzeit, Hops und Aktionen (Antworten, Reagieren, Lesezeichen, Löschen). Eine wiederholte Kopie eines Teils steht als **Doppelt** dabei und wird nicht zweimal eingefügt. Das ändert nur die Anzeige; die gespeicherten Nachrichten bleiben wie empfangen. Abschalten mit **Geteilte Nachrichten gruppieren** unter Einstellungen > Lokale Konfiguration. Ein einfaches `1/3` am Ende einer Nachricht wird standardmäßig nicht genutzt, weil auch andere Nachrichten wie Batteriewarnungen so enden; **Auch ein einfaches "1/3" am Ende gruppieren** nimmt es mit auf.
-- **Chat-Formatierung** anderer Apps wie MeshCore Open wird formatiert angezeigt: `**fett**`, `__kursiv__`, `_unterstrichen_`, `~~durchgestrichen~~`, Text zwischen drei Backticks in Monospace und Farbtags wie `[r]rot[/r]` (Schlüssel lb, bk, gr, r, g, b, y, o, p, w; die Farben folgen deinem Theme und dem Farbenblind-Modus). Wörter wie `snake_case` bleiben wie getippt. Eine Zitat-Antwort (`@[Name] >Anfang ihrer Nachricht` in der ersten Zeile) zeigt die zitierte Nachricht über der Antwort: ein Klick springt dorthin. Ist diese Nachricht nicht geladen, steht der zitierte Anfang mit einem Hinweis da. Suche, Lesezeichen, Benachrichtigungen und Push zeigen den Text ohne Zeichen. Schalte **Chat-Formatierung anzeigen** unter Einstellungen > Lokale Konfiguration aus, um Nachrichten genau wie empfangen zu sehen. Eine Antwort aus MCO Advanced (MCMP) nennt genau die Nachricht, auf die sie antwortet: Dieses Zitat erscheint auch, wenn die Nachricht nicht geladen ist, und meldet, dass sie nicht gefunden wurde, sobald sie gelöscht oder abgelaufen ist. RTFM-EV fügt dem, was du sendest, keine Formatierung hinzu. **Antworten** setzt `@[Name] >erste 10 Zeichen...` ins Nachrichtenfeld, damit MeshCore Open und RTFM-EV zeigen, auf welche Nachricht du antwortest; in einem Room nennt es den Verfasser des Beitrags. Das Zitat wird mit deiner Antwort gesendet und zählt im Bytezähler mit. Schalte **Beim Antworten die Nachricht zitieren** unter Einstellungen > Lokale Konfiguration aus, um nur `@[Name]` zu senden.
+- **Geteilte Nachrichten**: Manche Absender teilen einen langen Text in nummerierte Teile, etwa `(1/3) ...` (meshmonitor), `[1/3] ...` (mesh-client) oder `... (1/3)` (meshcore-bot). RTFM-EV zeigt eine solche Reihe als eine Nachricht: der Text der Teile in Reihenfolge zusammengefügt, ohne die Nummern. Teile gehören zusammen, wenn sie vom selben Absender im selben Chat kommen, dieselbe Gesamtzahl haben und innerhalb von 10 Minuten eintreffen; ein einzelner Teil allein oder eine Zahl an anderer Stelle im Text bleibt unverändert. Das Label neben der Uhrzeit zeigt **3 Teile**, oder **2 von 3 empfangen**, wenn ein Teil fehlt (im Text als `…` gezeigt). Ein Klick darauf zeigt jeden Originalteil mit eigener Uhrzeit, Hops und Aktionen (Antworten, Reagieren, Lesezeichen, Löschen). Eine wiederholte Kopie eines Teils steht als **Doppelt** dabei und wird nicht zweimal eingefügt. Das ändert nur die Anzeige; die gespeicherten Nachrichten bleiben wie empfangen. Abschalten mit **Geteilte Nachrichten gruppieren** unter Einstellungen > Nachrichten und Chat. Ein einfaches `1/3` am Ende einer Nachricht wird standardmäßig nicht genutzt, weil auch andere Nachrichten wie Batteriewarnungen so enden; **Auch ein einfaches "1/3" am Ende gruppieren** nimmt es mit auf.
+- **Chat-Formatierung** anderer Apps wie MeshCore Open wird formatiert angezeigt: `**fett**`, `__kursiv__`, `_unterstrichen_`, `~~durchgestrichen~~`, Text zwischen drei Backticks in Monospace und Farbtags wie `[r]rot[/r]` (Schlüssel lb, bk, gr, r, g, b, y, o, p, w; die Farben folgen deinem Theme und dem Farbenblind-Modus). Wörter wie `snake_case` bleiben wie getippt. Eine Zitat-Antwort (`@[Name] >Anfang ihrer Nachricht` in der ersten Zeile) zeigt die zitierte Nachricht über der Antwort: ein Klick springt dorthin. Ist diese Nachricht nicht geladen, steht der zitierte Anfang mit einem Hinweis da. Suche, Lesezeichen, Benachrichtigungen und Push zeigen den Text ohne Zeichen. Schalte **Chat-Formatierung anzeigen** unter Einstellungen > Nachrichten und Chat aus, um Nachrichten genau wie empfangen zu sehen. Eine Antwort aus MCO Advanced (MCMP) nennt genau die Nachricht, auf die sie antwortet: Dieses Zitat erscheint auch, wenn die Nachricht nicht geladen ist, und meldet, dass sie nicht gefunden wurde, sobald sie gelöscht oder abgelaufen ist. RTFM-EV fügt dem, was du sendest, keine Formatierung hinzu. **Antworten** setzt `@[Name] >erste 10 Zeichen...` ins Nachrichtenfeld, damit MeshCore Open und RTFM-EV zeigen, auf welche Nachricht du antwortest; in einem Room nennt es den Verfasser des Beitrags. Das Zitat wird mit deiner Antwort gesendet und zählt im Bytezähler mit. Schalte **Beim Antworten die Nachricht zitieren** unter Einstellungen > Nachrichten und Chat aus, um nur `@[Name]` zu senden.
 - **Verifizierte Absender**: MCO Advanced (MCMP v3) kann eine Kanalnachricht mit dem Schlüssel des Absender-Knotens signieren. RTFM-EV prüft diese Signatur beim Eingang, mit den vollständigen Schlüsseln bekannter Kontakte mit genau diesem Namen. Ein grünes Schild bedeutet, dass einer dieser Schlüssel signiert hat; fahre mit der Maus darüber für den Fingerabdruck des Schlüssels. Eine Signatur belegt, welcher Schlüssel signiert hat, nicht wer einen Namen trägt: Zwei Knoten können denselben Namen nutzen. Ein graues Schild mit Fragezeichen bedeutet, dass die Nachricht signiert ist, aber nicht bestätigt werden konnte: Noch kein bekannter Kontakt mit diesem Namen hat einen vollständigen Schlüssel, oder die Signatur passte nicht (ein umbenannter Knoten oder eine geänderte Nachricht kann die Ursache sein). Unsignierte Nachrichten zeigen nichts. Die Prüfung erfolgt einmal, beim Eingang; RTFM-EV signiert nie, was du sendest.
 - Scope-Abzeichen zeigen, ob eine Kanalnachricht Direkt (0 Hops), Ohne Region (einfacher Flood) oder mit Regions-Scope empfangen wurde.
 
@@ -192,7 +192,7 @@ Fahre mit der Maus über eine Nachricht für **Reagieren**, **Antworten**, **Ab 
 
 ### Übersetzen
 
-**Übersetzen** (das Sprachsymbol bei den Aktionen einer Nachricht) lässt ein Modell auf deinem eigenen Ollama-Server die Nachricht in die Sprache übersetzen, auf die die App eingestellt ist. Es ist nur da, wenn Ollama-Server und Modell unter **Einstellungen > Radio-App-Verwaltung** eingetragen und eingeschaltet sind (dieselben, die die Zusammenfassungen ungelesener Nachrichten schreiben), und nicht bei Bildern oder Reaktionen.
+**Übersetzen** (das Sprachsymbol bei den Aktionen einer Nachricht) lässt ein Modell auf deinem eigenen Ollama-Server die Nachricht in die Sprache übersetzen, auf die die App eingestellt ist. Es ist nur da, wenn Ollama-Server und Modell unter **Einstellungen > Nachrichten und Chat** eingetragen und eingeschaltet sind (dieselben, die die Zusammenfassungen ungelesener Nachrichten schreiben), und nicht bei Bildern oder Reaktionen.
 
 - Eine Nachricht pro Klick, nur wenn du darum bittest. Die Übersetzung steht unter dem Original mit **Maschinelle Übersetzung durch** und dem Namen des Modells; sie kann falsch sein, prüfe also, was wichtig ist. **Übersetzung ausblenden** (dasselbe Symbol oder das Kreuz) klappt sie wieder ein.
 - Findet das Modell die Nachricht bereits in deiner Sprache, steht dort **Bereits in deiner Sprache**.
@@ -262,13 +262,13 @@ RTFM-EV löst einen Alarm aus, wenn eine empfangene Nachricht ein Notruf ist. Es
 
 Ein Alarm zeigt einen roten Balken über dem Chat mit Absender, Kanal, den Codes wie gesendet und dem Text, mit **Nachricht öffnen**, **Auf Karte zeigen** (wenn die Nachricht eine Position hat), **Bestätigen** und **Alle bestätigen**. Die Nachricht bekommt eine rote Markierung im Chat. Der Browser spielt eine Sirene, Web Push sendet eine Benachrichtigung, die auf dem Bildschirm bleibt, und der Desktop-Assistent sagt es an. Ein Alarm ertönt und wird gepusht, auch bei stummgeschalteten Unterhaltungen, bei Unterhaltungen ohne Push und in Ruhezeiten, und Spam Guard und die Ausblendfilter halten ihn nicht auf. Deine eigene Sperrliste schon: Ein gesperrter Absender löst keine Meldung aus. Mehr als drei Alarme eines Absenders in 10 Minuten oder mehr als fünf von irgendwem in einer Minute bleiben ohne Sirene und Push im Balken stehen, weil Namen gefälscht werden können. Bestätigen ist lokal, es wird nichts gesendet.
 
-Die Formate, das Stichwort und Web Push für Alarme schaltest du unter **Einstellungen > Lokale Konfiguration > Notrufe** (gilt für jeden Browser), zusammen mit der Sirene dieses Browsers, ihrer Lautstärke und **Sirene testen**.
+Die Formate, das Stichwort und Web Push für Alarme schaltest du unter **Einstellungen > Benachrichtigungen und Ton > Notrufe** (gilt für jeden Browser), zusammen mit der Sirene dieses Browsers, ihrer Lautstärke und **Sirene testen**.
 
 ### Standorte und Kontakte teilen
 
 - Die Standort-Schaltfläche (Stecknadelsymbol) in der Chat-Kopfzeile fügt den Standort deines Funkgeräts, den Standort dieses Knotens oder einen auf einer Karte gewählten Punkt ein.
 - Ein Kontakt-Tag in einer Nachricht erscheint als Chip mit **Kontakt hinzufügen**. **Teilen-Tag kopieren** in der Info eines Kontakts kopiert ein Tag zum Einfügen.
-- Unter **Chat-Erkennung** in Einstellungen > Lokale Konfiguration schaltest du klickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), die Erkennung öffentlicher Schlüssel und die Erkennung von Koordinaten ein.
+- Unter **Chat-Erkennung** in Einstellungen > Nachrichten und Chat schaltest du klickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), die Erkennung öffentlicher Schlüssel und die Erkennung von Koordinaten ein.
 
 ### Optionen pro Unterhaltung
 
@@ -309,7 +309,7 @@ Node watch meldet dir, wenn ein Knoten, der dir wichtig ist, verstummt, einen sc
 - **Akku bei oder unter**: Der neueste gespeicherte Akkuwert (Telemetrie eines Repeaters oder Kontakts, oder eine SNMP-Abfrage, die als Telemetrie dient) liegt bei oder unter dem Prozentwert oder der Spannung, standardmäßig 20 % oder 3,5 V. Lass ein Feld leer, um es nicht zu nutzen. Der Prozentwert folgt der Akkuchemie des Knotens. Werte älter als 7 Tage werden nicht bewertet. Die Meldung endet, sobald der Akku 5 Punkte und 0,1 V über den Schwellen liegt.
 - **SNR-Abfall**: Der Median-SNR der Pakete, die dieser Knoten in den letzten 24 Stunden zu uns weitergeleitet hat, liegt die eingestellte Zahl an dB (Standard 6) unter dem Median der 7 Tage davor. Beide Zeiträume brauchen mindestens die eingestellte Zahl an Empfängen (Standard 20). Nur für Repeater und Room-Server, deren Präfix kein anderer bekannter Repeater teilt. Die Meldung endet, sobald der Abfall 2 dB kleiner ist als die Schwelle.
 
-Der Server prüft alle 5 Minuten, auch wenn kein Browser offen ist. Ein Zustand meldet sich einmal und bleibt offen, bis er endet; derselbe Zustand, der innerhalb von 6 Stunden erneut auftritt, wird ohne Push und Assistentenzeile gespeichert. Meldungen gehen an Web Push (ein- oder ausschalten unter **Einstellungen > Lokale Konfiguration > Node watch**; der Text ist in der Sprache des Browsers, der die App zuletzt geöffnet hat) und an den Desktop-Assistenten (**Beobachtete Knoten und Routen** unter **Informiere mich über**). Derselbe Einstellungsabschnitt listet die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen.
+Der Server prüft alle 5 Minuten, auch wenn kein Browser offen ist. Ein Zustand meldet sich einmal und bleibt offen, bis er endet; derselbe Zustand, der innerhalb von 6 Stunden erneut auftritt, wird ohne Push und Assistentenzeile gespeichert. Meldungen gehen an Web Push (ein- oder ausschalten unter **Einstellungen > Benachrichtigungen und Ton > Node watch**; der Text ist in der Sprache des Browsers, der die App zuletzt geöffnet hat) und an den Desktop-Assistenten (**Beobachtete Knoten und Routen** unter **Informiere mich über**). Derselbe Einstellungsabschnitt listet die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen.
 
 ### Routing-Override
 
@@ -334,7 +334,7 @@ Ein Room-Server sendet dir die Beiträge, die neuer sind als das, was dein Funkg
 ### Telemetrie
 
 - Bei einem Kontakt, der kein Repeater ist, ruft **Anfordern** die Sensorwerte bei Bedarf ab, mit Verlaufsdiagrammen.
-- Unter **Einstellungen > Radio-App-Verwaltung** kannst du Repeater und bis zu 8 weitere Kontakte für die planmäßige Abfrage verfolgen. Um den Mesh-Verkehr zu begrenzen, teilen sich alle verfolgten Knoten eine Obergrenze von 24 Abfragen pro Tag. Mehr verfolgte Knoten bedeuten also ein längeres Intervall.
+- Unter **Einstellungen > Kontakte und Kanäle** kannst du Repeater und bis zu 8 weitere Kontakte für die planmäßige Abfrage verfolgen. Um den Mesh-Verkehr zu begrenzen, teilen sich alle verfolgten Knoten eine Obergrenze von 24 Abfragen pro Tag. Mehr verfolgte Knoten bedeuten also ein längeres Intervall.
 
 ### Uhren der Nodes
 
@@ -369,14 +369,14 @@ Die Kartenbedienung ist in **Anzeige**, **Größe & Farben**, **Filter** und **O
 - **Telemetrie (Akku/Temp)**.
 - **Geteilte Standorte:** Stecknadeln für im Chat geteilte Standorte. Klicke darauf, um zu sehen, wer sie geteilt hat, und auf **Im Chat öffnen**.
 - **Baken:** Positionen, Wegpunkte und Routen von MeshCore TEAM und signalk-meshcore in Kanälen, denen du folgst. Die neueste Position jedes Absenders ist eine Stecknadel mit einem Symbol für die Art des Absenders (Boot, autonomes Funkgerät oder Person), und Wegpunkte tragen ihr TEAM-Typsymbol; schalte **Spuren** ein, um seine Spur über das Zeitfenster zu zeichnen. Klicke auf eine Stecknadel für Batterien, Status und **Im Chat öffnen**. Ein Kontakt, der solche Baken gesendet hat, bekommt außerdem einen Abschnitt **Baken-Verlauf** in den Kontaktinfos.
-- **Senden im TEAM-Format:** in einem privaten Kanal kann **Share location > Auf Karte auswählen** einen MeshCore-TEAM-Wegpunkt statt einer Standortmarkierung einfügen. **Einstellungen > Radio-App-Verwaltung > MeshCore-TEAM-Bake** kann die Position dieses Funkgeräts als TEAM-Bake auf einem privaten Kanal in einem festen Intervall senden. Das ist standardmäßig aus und sendet jedes Mal über das Funkgerät. Setze **Schiffstyp** in den Kontaktinfos, um einem Boot ein eigenes Kartensymbol zu geben.
+- **Senden im TEAM-Format:** in einem privaten Kanal kann **Share location > Auf Karte auswählen** einen MeshCore-TEAM-Wegpunkt statt einer Standortmarkierung einfügen. **Einstellungen > Integrationen > MeshCore-TEAM-Bake** kann die Position dieses Funkgeräts als TEAM-Bake auf einem privaten Kanal in einem festen Intervall senden. Das ist standardmäßig aus und sendet jedes Mal über das Funkgerät. Setze **Schiffstyp** in den Kontaktinfos, um einem Boot ein eigenes Kartensymbol zu geben.
 - **Tracker:** ATAK-Nutzer mit dem ATAK-Plugin für MeshCore (TAK-MESHCORE) und schnelle GPS-Baken von MeshCore SAR. ATAK-Nutzer erscheinen in ihrer Teamfarbe; schalte **Spuren** ein für ihre Tracks, und Kartenobjekte, die sie teilen, erscheinen als violette Punkte. Für ATAK zuerst den Kanal `ATAK_DATA` mit dem Schlüssel `A3741E6A529CCF31D04B89FE1763B82D` hinzufügen; wenn die ATAK-Nutzer im Plugin ein Verschlüsselungspasswort setzen, ist ihr Verkehr nicht lesbar, und der Tracker-Abschnitt zeigt, wie viele Nachrichten das waren. Ihre GeoChat-Nachrichten erscheinen in diesem Kanal. MeshCore-SAR-`S:`-Markierungen werden Standortkarten im Chat und stehen unter **Geteilte Standorte**. Ein Kontakt, der SAR-Baken gesendet hat, bekommt einen Abschnitt **MeshCore-SAR-Positionen** in den Kontaktinfos.
-- **Companion-Brücke:** die MeshCore-App kann sich per TCP mit RTFM-EV verbinden, als wäre es dein Funkgerät: sie sieht deine Kontakte, Kanäle und neuen Nachrichten und sendet über RTFM-EV. Funkeinstellungen, Schlüssel und CLI bleiben außer Reichweite. Das schaltet der Administrator des Servers ein (eine Umgebungsvariable, siehe README_ADVANCED); **Einstellungen > Radio-App-Verwaltung > Companion-Brücke** zeigt, ob sie läuft und welche Apps verbunden sind.
-- **TAK Stream:** der Server kann ATAK / WinTAK auch mit deinen Knoten und Trackern versorgen. Das schaltet der Administrator des Servers ein (eine Umgebungsvariable, siehe README_ADVANCED); **Einstellungen > Radio-App-Verwaltung > TAK Stream** zeigt, ob es läuft.
+- **Companion-Brücke:** die MeshCore-App kann sich per TCP mit RTFM-EV verbinden, als wäre es dein Funkgerät: sie sieht deine Kontakte, Kanäle und neuen Nachrichten und sendet über RTFM-EV. Funkeinstellungen, Schlüssel und CLI bleiben außer Reichweite. Das schaltet der Administrator des Servers ein (eine Umgebungsvariable, siehe README_ADVANCED); **Einstellungen > Integrationen > Companion-Brücke** zeigt, ob sie läuft und welche Apps verbunden sind.
+- **TAK Stream:** der Server kann ATAK / WinTAK auch mit deinen Knoten und Trackern versorgen. Das schaltet der Administrator des Servers ein (eine Umgebungsvariable, siehe README_ADVANCED); **Einstellungen > Integrationen > TAK Stream** zeigt, ob es läuft.
 - **Geschätzte Standorte:** geschätzte Positionen für Knoten ohne Standort, platziert nahe dem/den lokalisierten Repeater(n) in ihren Advert-Pfaden oder, wenn direkt gehört, nahe deinem eigenen Funkgerät; als hohle Markierungen auf jeder Zoomstufe, beschriftet gemäß der Karteneinstellung Beschriftungen. Werden nie gespeichert oder gesendet.
 - **Relay-Signal:** Ringe um Relays, die Flood-Pakete an dein Funkgerät weitergegeben haben, eingefärbt nach durchschnittlichem SNR.
 
-**Analyzer-Knoten** zeigt Knoten aus einem externen Knotenverzeichnis. Dieses Verzeichnis wird nur gefüllt, wenn **Externe Analyzer-Knotenebene** in Einstellungen > Radio eingeschaltet und synchronisiert ist. **Knotenquelle** legt fest, woher es kommt: **map.meshcore.io** (der Standard, Knoten weltweit, etwa 50 MB pro Synchronisierung) oder **Analyzer**, das von der Analyzer-URL synchronisiert.
+**Analyzer-Knoten** zeigt Knoten aus einem externen Knotenverzeichnis. Dieses Verzeichnis wird nur gefüllt, wenn **Externe Analyzer-Knotenebene** in Einstellungen > Karte und Standort eingeschaltet und synchronisiert ist. **Knotenquelle** legt fest, woher es kommt: **map.meshcore.io** (der Standard, Knoten weltweit, etwa 50 MB pro Synchronisierung) oder **Analyzer**, das von der Analyzer-URL synchronisiert.
 
 ### Pakete visualisieren
 
@@ -384,7 +384,7 @@ Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse
 
 ### Startansicht und Pop-ups
 
-**Einstellungen > Karte** legt fest, wo die Karte öffnet: alle Knoten im Bild, ein fester Heimatstandort mit Zoomstufe oder deine letzte Position. Klicke auf einen Knoten für Details, Telemetrie, einen Link zur Unterhaltung, **Besitzer anschreiben**, **Triangulieren** und **Details**.
+**Einstellungen > Karte und Standort** legt fest, wo die Karte öffnet: alle Knoten im Bild, ein fester Heimatstandort mit Zoomstufe oder deine letzte Position. Klicke auf einen Knoten für Details, Telemetrie, einen Link zur Unterhaltung, **Besitzer anschreiben**, **Triangulieren** und **Details**.
 
 ### Sichtlinie
 
@@ -394,7 +394,7 @@ Stelle an beiden Enden die Antennenhöhe über dem Boden ein (standardmäßig 2 
 
 Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen mit etwa 24 m pro Pixel in den Niederlanden (gröber bei langen Pfaden), ohne Gebäude oder Bäume, ein freies Ergebnis verspricht also keine funktionierende Verbindung. Knotenpositionen sind wie angekündigt. Die Höhenkacheln kommen aus dem Internet (AWS-Open-Data-Geländekacheln, dieselbe Quelle wie die 3D-Ansicht von Wardrive), dieser Server sieht also, welches Gebiet du prüfst. Über das Funkgerät wird nichts gesendet.
 
-**Einstellungen > Karte > Höhe für die Sichtlinie** wählt eine andere Quelle: **AHN Boden** (blanker Boden mit 0,5 m, Niederlande), **AHN Oberfläche** (0,5 m mit Gebäuden und Bäumen), **AHN Boden + 3D-BAG-Gebäude** (blanker Boden plus jedes Gebäude, das der Pfad kreuzt, an seinem höchsten Dachpunkt; keine Bäume) oder **Eigener Kachelserver** (eine XYZ-URL mit {z}, {x} und {y}, Terrarium oder Mapbox Terrain-RGB, bis zum eingestellten Zoom; der Server muss CORS erlauben). AHN kommt von PDOK und 3D BAG von 3dbag.nl; dein Browser holt sie, also sehen diese Server, welches Gebiet du prüfst. Im Ausland und auf Wasser hat AHN keine Daten: Diese Punkte nutzen das weltweite Gelände, und die Hinweise unter dem Diagramm sagen, wie viele. Mit AHN zählen die Antennenhöhen ab dem blanken Boden am Knoten; mit dem Oberflächenmodell oder 3D BAG zählt das eigene Gebäude des Knotens als Hindernis, gib also die echte Antennenhöhe über dem Boden ein.
+**Einstellungen > Karte und Standort > Höhe für die Sichtlinie** wählt eine andere Quelle: **AHN Boden** (blanker Boden mit 0,5 m, Niederlande), **AHN Oberfläche** (0,5 m mit Gebäuden und Bäumen), **AHN Boden + 3D-BAG-Gebäude** (blanker Boden plus jedes Gebäude, das der Pfad kreuzt, an seinem höchsten Dachpunkt; keine Bäume) oder **Eigener Kachelserver** (eine XYZ-URL mit {z}, {x} und {y}, Terrarium oder Mapbox Terrain-RGB, bis zum eingestellten Zoom; der Server muss CORS erlauben). AHN kommt von PDOK und 3D BAG von 3dbag.nl; dein Browser holt sie, also sehen diese Server, welches Gebiet du prüfst. Im Ausland und auf Wasser hat AHN keine Daten: Diese Punkte nutzen das weltweite Gelände, und die Hinweise unter dem Diagramm sagen, wie viele. Mit AHN zählen die Antennenhöhen ab dem blanken Boden am Knoten; mit dem Oberflächenmodell oder 3D BAG zählt das eigene Gebäude des Knotens als Hindernis, gib also die echte Antennenhöhe über dem Boden ein.
 
 <!-- id: tools -->
 
@@ -471,7 +471,7 @@ Die Seite zeigt ein Lichtfeld: Jeder Klang ist ein Licht in der Farbe seines Pak
 
 ### Spam Guard
 
-Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Lokale Konfiguration > Spam Guard** ein; die Seite erscheint dann unter Tools.
+Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Schutz > Spam Guard** ein; die Seite erscheint dann unter Tools.
 
 Es startet im Modus **Beobachten**: Spam wird erkannt und angezeigt, aber nichts wird blockiert. Lass es einen Tag so laufen und prüfe, was es stoppen würde. Mit **Schützen** leitet dein Host-Repeater nicht mehr weiter, was eine Sperre erfasst. Das ändert nur dann etwas auf dem Funkweg, wenn der Host-Repeater scharf ist.
 
@@ -593,7 +593,7 @@ Füge ein Rohpaket als Hex ein, um es Byte für Byte entschlüsselt zu sehen.
 
 ### Wer hat das gehört
 
-Jede Paketaufschlüsselung (aus dem Paket-Feed, dem Paketverlauf, einer Nachricht oder Paket analysieren) hat einen Abschnitt **Wer hat das gehört**. Er zeigt den Paket-Hash, der für jede weitergeleitete Kopie eines Pakets gleich ist, und einen Link zur Seite des Pakets auf jeder Analyzer-Seite, die du mit einer Paketadresse eingerichtet hast (Einstellungen > Datenbank).
+Jede Paketaufschlüsselung (aus dem Paket-Feed, dem Paketverlauf, einer Nachricht oder Paket analysieren) hat einen Abschnitt **Wer hat das gehört**. Er zeigt den Paket-Hash, der für jede weitergeleitete Kopie eines Pakets gleich ist, und einen Link zur Seite des Pakets auf jeder Analyzer-Seite, die du mit einer Paketadresse eingerichtet hast (Einstellungen > Daten und Speicher).
 
 **Fragen** sendet diesen Hash an den Analyzer unter der Analyzer-URL der externen Knotenebene (standardmäßig meshcore-analyzer.eu, unabhängig von der Knotenquelle), und listet die Observer dort auf, die das Paket empfangen haben, mit Region, Zeit, RSSI und SNR. So vergleichst du deinen eigenen Empfang mit dem Rest des Netzes. Es wird nichts gesendet, bis du die Schaltfläche drückst, und der Analyzer erhält den Hash, nicht das Paket. Er kennt nur, was seine eigenen Observer gehört haben; eine leere Antwort heißt also nicht, dass niemand das Paket gehört hat.
 
@@ -650,7 +650,7 @@ Ein lokaler Katalog bekannter Kanäle. Es ist eine Nachschlageliste, nicht die L
 
 ### Wissensdatenbank
 
-Deine eigene Liste nützlicher Links, nach Kategorie gruppiert. **Link hinzufügen** legt einen neuen an; das X entfernt einen Link aus der Wissensdatenbank, lässt ihn aber unter Einstellungen > Praktische Infos > Links stehen. Dort nimmt das Buch-Symbol bei jedem Link (eingebaut oder eigen) ihn in die Wissensdatenbank auf oder entfernt ihn.
+Deine eigene Liste nützlicher Links, nach Kategorie gruppiert. **Link hinzufügen** legt einen neuen an; das X entfernt einen Link aus der Wissensdatenbank, lässt ihn aber unter Einstellungen > Info und Links > Links und externe Werkzeuge > Links stehen. Dort nimmt das Buch-Symbol bei jedem Link (eingebaut oder eigen) ihn in die Wissensdatenbank auf oder entfernt ihn.
 
 ### Benutzerhandbuch
 
@@ -660,34 +660,61 @@ Diese Seite. Öffne sie unter Werkzeuge oder über die Adresse `#manual`. Sie fo
 
 ## Einstellungen
 
-Öffne die Einstellungen mit der Schaltfläche in der oberen Leiste. Auf dem Telefon klappt jeder Abschnitt an Ort und Stelle auf.
+Öffne die Einstellungen mit der Schaltfläche in der oberen Leiste. Die Abschnitte sind nach Aufgaben geordnet; auf dem Telefon klappt jeder Abschnitt an Ort und Stelle auf.
+
+- **Einstellungen durchsuchen** (oben) findet eine Einstellung nach Name oder Beschreibung, in der Sprache, die du benutzt, über alle Abschnitte. Wähle einen Treffer, um seinen Abschnitt an dieser Einstellung zu öffnen.
+- Ein Etikett bei jeder Gruppe sagt, wo sie gespeichert wird: **Dieser Browser** (nur dieser Browser), **Server** (jeder Browser, der die App öffnet) oder **Funkgerät** (das verbundene Funkgerät).
+- Neben dem Suchfeld zeigt **Speichern...**, **Gespeichert** oder **Speichern fehlgeschlagen** den Stand von Änderungen, die sich selbst speichern. Schaltflächen wie **Radiokonfiguration speichern** speichern weiterhin ihre eigene Karte.
+- Wer einen Abschnitt mit noch nicht gespeicherten Änderungen verlässt (die Funkeinstellungen, den Startpunkt der Karte, eine Integration in Bearbeitung), wird zuerst gefragt: **Weiter bearbeiten** oder **Änderungen verwerfen**.
+- Alte Links zu den früheren Abschnitten (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) funktionieren weiter und öffnen den Abschnitt, in dem dieser Inhalt jetzt steht.
 
 ### Radio
 
-- **Verbindung:** Erneut verbinden und **Trennen**, das die automatische Wiederverbindung pausiert, damit ein anderes Gerät das Funkgerät nutzen kann. Hast du Loadouts, bietet Trennen an, vorher eines zu laden.
 - **Identität:** Funkgerätename, privater Schlüssel (nur schreiben) und dein `meshcore://`-Kontaktlink.
-- **Funkgeräte:** jedes Funkgerät, das mit dieser Installation verbunden war, mit erster und letzter Verbindungszeit, auch wenn kein Funkgerät verbunden ist. Das zuletzt verbundene ist mit **Aktuell** markiert. Ein Funkgerät mit **Antwort nötig** kannst du hier beantworten (siehe Funkgerät wechseln). Bei einem ersetzten Funkgerät kannst du ändern, was das neuere übernimmt, oder **Ersetzungsverknüpfung entfernen**. Jedes Funkgerät hat eine eigene Notiz (**Notiz speichern**). Jedes Funkgerät außer dem aktuellen lässt sich mit **Funkgerät entfernen** entfernen. Du musst das bestätigen und kannst ankreuzen, dass auch der Verlauf von Akku, Grundrauschen und Sendezeit dieses Funkgeräts gelöscht wird. Ohne Häkchen bleibt der Verlauf ohne Funkgerät erhalten und erscheint auf Mein Knoten unter "Vor der Funkgeräte-Erfassung". Kontakte, Nachrichten und Pakete bleiben unverändert.
 - **Funkparameter:** Voreinstellung, Frequenz, Bandbreite, Spreading Factor, Coding Rate, Sendeleistung und Pfad-Hash-Modus (1, 2 oder 3 Bytes pro Hop, wenn die Firmware es unterstützt).
 - **Standort**, Telemetrie-Freigabe und **Werbung & Erkennung** (Advert-Intervall und Schaltflächen zum Senden eines Adverts).
 - **Nachrichten:** zusätzliche ACKs, **Unbeantwortete Kanalnachrichten automatisch erneut senden** und der Standard-Flood-Scope.
 - Bekannte Regionen zum Dekodieren von Paketen mit Regions-Scope, einschließlich **Niederländische Bereiche laden**.
 - **Aus dem Community-Katalog** (unter Bekannte Regionen) öffnet den Community-Regionskatalog ([meshcore-regions](https://github.com/marcelverdult/meshcore-regions), CC0-1.0, gemeinfrei). Wähle ein Land, suche nach Code oder Name, klappe Zweige des Baums auf und kreuze die gewünschten Codes an, dann **Zu bekannten Regionen hinzufügen**. Der Code (zum Beispiel `nl-nh-ams`) ist der Regionsname, der in die Liste kommt; der Text daneben ist nur eine Bezeichnung. Codes, die schon in der Liste stehen, sind mit **Bekannt** markiert, und nichts wird entfernt. Der Katalog enthält jeden Code, den jemand eingetragen hat, viele werden also nicht auf Sendung genutzt. Einen Code hinzuzufügen, den niemand nutzt, schadet nicht: Kein Paket passt darauf. Über das Funkgerät wird nichts gesendet. Der Server lädt den Katalog höchstens einmal pro Stunde von GitHub.
 - **Max. Kontakte auf dem Funkgerät**, **Konfiguration exportieren** und **Importieren und neu starten**.
-- **Erwähnungsticker anzeigen**, **Erwaehnte Kanaele automatisch zum Register hinzufuegen** und die **Externe Analyzer-Knotenebene**.
+- **Erwähnungsticker anzeigen** und **Erwaehnte Kanaele automatisch zum Register hinzufuegen**.
 - Auf Meshcomod-Firmware (DMC-EV) ein Bereich **Meshcomod (DMC-EV)** mit CAD- und GPS-Einstellungen. Builds mit dem Empfangsfilter erhalten eine Karte **Companion-Empfangsfilter**: Filtereinstellungen, Absender- und Textregeln, blockierte Pfadpräfixe, Zähler ausgeblendeter Nachrichten mit Verlaufsdiagramm und eine Sicherung pro Funkgerät, die sich nach dem Flashen zurückspielen lässt. Es läuft auf dem Funkgerät und sendet nie.
 - meshcomod zeigt außerdem einen Kontakt **Meshcomod**. Der Chat damit ist die eigene Befehlszeile deines Funkgeräts: Was du dort sendest (`help`, `status`, `wifi scan`, `wifi status`, `tcp on`/`off`, `ble on`/`off`, `ota check` und mehr), läuft auf dem Funkgerät und geht nie über LoRa hinaus, und das Funkgerät antwortet im selben Chat. Knöpfe über dem Chat setzen einen häufigen Befehl ins Nachrichtenfeld. Befehle, die das Funkgerät neu starten oder die App von ihm trennen können (`reboot`, `bootloader`, `ota update`, `wifi off`, `wifi clear`, `tcp off`, `ble off`), fragen vorher nach. Die Befehlszeile unter **Einstellungen > Radio** und unter **Mein Knoten** nimmt diese Befehle auch an: Sie schickt sie an den Meshcomod-Kontakt und zeigt die Antwort, die auch in diesem Chat erscheint. Der Chat geht nicht an MQTT, Home Assistant oder andere Integrationen und löst keine Benachrichtigungen aus; Trace, Pfadsuche, Telemetrie und die Berechtigungsschalter sind für diesen Kontakt ausgeblendet.
+
+### Verbindung
+
+- **Verbindung:** Erneut verbinden und **Trennen**, das die automatische Wiederverbindung pausiert, damit ein anderes Gerät das Funkgerät nutzen kann. Hast du Loadouts, bietet Trennen an, vorher eines zu laden.
+- **Funkgeräte:** jedes Funkgerät, das mit dieser Installation verbunden war, mit erster und letzter Verbindungszeit, auch wenn kein Funkgerät verbunden ist. Das zuletzt verbundene ist mit **Aktuell** markiert. Ein Funkgerät mit **Antwort nötig** kannst du hier beantworten (siehe Funkgerät wechseln). Bei einem ersetzten Funkgerät kannst du ändern, was das neuere übernimmt, oder **Ersetzungsverknüpfung entfernen**. Jedes Funkgerät hat eine eigene Notiz (**Notiz speichern**). Jedes Funkgerät außer dem aktuellen lässt sich mit **Funkgerät entfernen** entfernen. Du musst das bestätigen und kannst ankreuzen, dass auch der Verlauf von Akku, Grundrauschen und Sendezeit dieses Funkgeräts gelöscht wird. Ohne Häkchen bleibt der Verlauf ohne Funkgerät erhalten und erscheint auf Mein Knoten unter "Vor der Funkgeräte-Erfassung". Kontakte, Nachrichten und Pakete bleiben unverändert.
+
+**Weiterleitung zur Anmeldung** (dieser Browser) ist für eine Instanz hinter einem Reverse Proxy, der die Anmeldung übernimmt: Ist die Sitzung abgelaufen, wechselt die App zu der eingetragenen Adresse oder lädt die Seite neu, wenn das Feld leer ist.
 
 ### Host-Repeater
 
 RTFM-EV kann jedes empfangene Paket so beurteilen, wie ein Repeater es tun würde. Der **Schattenmodus** zählt, was weitergeleitet oder verworfen würde, und leitet nie etwas weiter. Regionsfilter, ein Sendezeitbudget, Timing und Richtlinienregeln sind einstellbar, mit Live-Statistiken. Live-Wiederholen (scharfer Modus) braucht die Servereinstellung `MESHCORE_HOST_REPEATER_ENABLED=true`, unterstützte Firmware, ein zulässiges Frequenzband und eine ausdrückliche Bestätigung. **Entschärfen (Notaus)** stoppt es, und nach einem Neustart ist er immer entschärft. Stelle sicher, dass du an deinem Standort einen Repeater betreiben darfst. Der **DMC-Paketfilter** folgt der DMC-Observer-Firmware: Hop- und Ratenlimits, blockierte Kanäle und Pfad-Präfixe, Absender- und Textregeln, ein Advert-Fenster pro Node, ein maximales Nachrichtenalter und ein **Probelauf**-Schalter, der nur zählt. Die optionale **Nachbarabfrage** sendet: alle 12-336 Stunden ein Zero-Hop-Discover und eine Regionsanfrage an jeden benachbarten Repeater.
 
-### Lokale Konfiguration
+### OpenHop
 
-Einstellungen für diesen Browser oder dieses Gerät: Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Entfernungseinheiten**, **Koordinatenformat**, **Datums- und Zeitformat**, relative Schriftgröße, **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme), UI-Anpassungen (etwa letzte Unterhaltung erneut öffnen, Akkuanzeige und **Beim Tippen ersetzen**), der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder aus, beobachtete Knoten und letzte Meldungen), Benachrichtigungen für neue Knoten, **Chat-Erkennung** und **Web-Push-Benachrichtigungen**. **Weiterleitung zur Anmeldung** ist für eine Instanz hinter einem Reverse Proxy, der die Anmeldung übernimmt: Ist die Sitzung abgelaufen, wechselt die App zu der eingetragenen Adresse oder lädt die Seite neu, wenn das Feld leer ist.
+Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse und Token der OpenHop-API fest und verwalte dann Konfiguration, System, Updates, Richtlinien und Plugins. Aktionen mit echten Auswirkungen fragen nach einer Bestätigung.
+
+### Nachrichten und Chat
+
+**Chat-Anzeige** (dieser Browser): letzte Unterhaltung erneut öffnen, Fokus auf das Nachrichtenfeld, reiche Inhalte, Hop-Breite bei Pfaden, Chat-Formatierung, Zitate bei Antworten, das SMAZ-Symbol, geteilte Nachrichten und Kartenvorschauen von Standorten. **Chat-Erkennung** (Server): anklickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), Erkennung öffentlicher Schlüssel und von Koordinaten. **Beim Tippen ersetzen** (dieser Browser), sowie der Ollama-Server und das Modell für **Übersetzen** und Zusammenfassungen ungelesener Nachrichten (Server).
+
+### Benachrichtigungen und Ton
+
+Der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder aus, beobachtete Knoten und letzte Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
+
+### Kontakte und Kanäle
+
+**Verfolgte Repeater-Telemetrie** und **Verfolgte Kontakt-Telemetrie**, Namensauflösung für unbenannte Kontakte, **Kontaktverwaltung** (neue Knotentypen blockieren, blockierte Schlüssel und Namen, Massenlöschen), **Loadouts** und **Teilbekannte Knoten synchronisieren**, das Knoten, die du nur über ein Präfix kennst, mit dem Knotenverzeichnis des Analyzers abgleicht. Du prüfst jeden Treffer, bevor er als umkehrbare weiche Verknüpfung gespeichert wird. Telemetrie wird einmal pro Stunde erfasst, zur **Minute der Stunde**, die du unter Verfolgte Repeater-Telemetrie einstellst. **Automatisch** leitet eine Minute aus dem Schlüssel deines Funkgeräts ab; gib Knoten, die nah beieinander stehen, unterschiedliche Minuten, damit ihre Anfragen nicht gleichzeitig gesendet werden.
+
+### Schutz
+
+Der Schalter für **Spam Guard** und **Spam im Chat ausblenden**, der Link zu den **Botlisten**, **Nach Namensmuster ausblenden** und **Fehlerhaft: Uhr des Absenders geht vor**. Alles wird auf dem Server gespeichert.
 
 ### Botlisten
 
-Eine Botliste nennt bekannte Bots: einen exakten Absendernamen, dazu optional einen öffentlichen Schlüssel und eine Notiz. Die Listen stehen im Tab **Botlisten** der Spam-Guard-Seite (Tools). Sie funktionieren ohne Spam Guard: Bei ausgeschaltetem Spam Guard öffnet **Einstellungen > Lokale Konfiguration > Botlisten > Botlisten öffnen** die Seite mit nur diesem Tab.
+Eine Botliste nennt bekannte Bots: einen exakten Absendernamen, dazu optional einen öffentlichen Schlüssel und eine Notiz. Die Listen stehen im Tab **Botlisten** der Spam-Guard-Seite (Tools). Sie funktionieren ohne Spam Guard: Bei ausgeschaltetem Spam Guard öffnet **Einstellungen > Schutz > Botlisten > Botlisten öffnen** die Seite mit nur diesem Tab.
 
 - **Aktiviere** eine Liste, und ihre Absender bekommen im Chat eine **Bot**-Markierung. Ein Name muss exakt stimmen, Großschreibung eingeschlossen; wer denselben Namen benutzt, wird also ebenfalls markiert. **Nie ein Bot** nimmt einen Namen aus, egal auf welcher Liste er steht.
 - **Bots ausblenden** (dort oder im Filtermenü des Chats) blendet gelistete Absender im Chat aus und hält sie aus Ungelesen-Zählern, Erwähnungen und Benachrichtigungen heraus. Die Suche zeigt sie weiterhin.
@@ -700,41 +727,35 @@ Eine Botliste nennt bekannte Bots: einen exakten Absendernamen, dazu optional ei
 
 Weiterleitung blockieren hält nur deinen eigenen Repeater auf: Andere Repeater leiten die Nachricht weiterhin weiter, und sie kommt weiterhin bei deinem Node an. Es gilt nur für Kanalnachrichten, denn ein Repeater kann nicht sehen, wer eine Direktnachricht geschickt hat. Wer unter einem gelisteten Namen schreibt, wird ebenfalls aufgehalten.
 
-### MQTT & Automatisierung
+### Karte und Standort
 
-Integrationen (siehe Integrationen).
+Die Startansicht der Karte, die Höhenquelle für Sichtlinien, der **Karten-Kachel-Cache** (siehe Sicherung, Wiederherstellung und Datenaufbewahrung), das Antennenregister, **Entfernungseinheiten** und **Koordinatenformat** (dieser Browser) und die **Externe Analyzer-Knotenebene**.
 
-### OpenHop
+### Darstellung und Barrierefreiheit
 
-Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse und Token der OpenHop-API fest und verwalte dann Konfiguration, System, Updates, Richtlinien und Plugins. Aktionen mit echten Auswirkungen fragen nach einer Bestätigung.
+Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Datums- und Zeitformat**, die Statusleiste (Akkuanzeige, Statuspunkt), relative Schriftgröße und **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme).
 
-### Radio-App-Verwaltung
+### Integrationen
 
-**Verfolgte Repeater-Telemetrie** und **Verfolgte Kontakt-Telemetrie**, Namensauflösung für unbenannte Kontakte, **Kontaktverwaltung** (neue Knotentypen blockieren, blockierte Schlüssel und Namen, Massenlöschen), **Loadouts** und **Teilbekannte Knoten synchronisieren**, das Knoten, die du nur über ein Präfix kennst, mit dem Knotenverzeichnis des Analyzers abgleicht. Du prüfst jeden Treffer, bevor er als umkehrbare weiche Verknüpfung gespeichert wird. Telemetrie wird einmal pro Stunde erfasst, zur **Minute der Stunde**, die du unter Verfolgte Repeater-Telemetrie einstellst. **Automatisch** leitet eine Minute aus dem Schlüssel deines Funkgeräts ab; gib Knoten, die nah beieinander stehen, unterschiedliche Minuten, damit ihre Anfragen nicht gleichzeitig gesendet werden.
+**MQTT und Automatisierung** (siehe Integrationen), die **MeshCore-TEAM-Bake**, der Status von **TAK-Stream** und der **Companion-Brücke**, und der SNMP-Agent.
 
 **SNMP-Agent** (standardmäßig aus) lässt ein Monitoring-System wie LibreNMS oder Zabbix diesen Node per SNMP abfragen, mit den 22 Werten der ersten Observer-Firmware-Version. Stelle den UDP-Port und eine eigene Community ein; veröffentliche in Docker auch den Port. Der Agent ist nur lesend und nutzt das Funkgerät nie.
 
-### Karte
-
-Die Startansicht der Karte und der **Kartenkachel-Cache** (siehe Sicherung, Wiederherstellung und Datenaufbewahrung).
-
-### Datenbank
+### Daten und Speicher
 
 Datenbankübersicht, Speicherbereinigung, **Datenaufbewahrung**, Sicherung und Wiederherstellung sowie Synchronisationsadressen für das Kanalregister, die Wortliste des Kanalfinders und externe Analyzer.
 
-### Praktische Infos
-
-**Einrichten** listet externe Knoten-Analyzer und Synchronisationsquellen auf. Die Namensauflösung über einen Analyzer sendet pro Abfrage nur einen öffentlichen Schlüssel, und nur, wenn du auf eine Schaltfläche drückst. **Links** enthält nützliche Nachschlageseiten; mit dem Buch-Symbol bei einem Link erscheint er unter Werkzeuge > Wissensdatenbank.
-
-### Über
+### Info und Links
 
 Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung und **Debug-Support-Snapshot öffnen**.
+
+**Links und externe Werkzeuge** (früher Praktische Infos): **Einrichten** listet externe Knoten-Analyzer und Synchronisationsquellen auf. Die Namensauflösung über einen Analyzer sendet pro Abfrage nur einen öffentlichen Schlüssel, und nur, wenn du auf eine Schaltfläche drückst. **Links** enthält nützliche Nachschlageseiten; mit dem Buch-Symbol bei einem Link erscheint er unter Werkzeuge > Wissensdatenbank.
 
 <!-- id: integrations -->
 
 ## Integrationen
 
-Öffne **Einstellungen > MQTT & Automatisierung** und wähle **Integration hinzufügen**. Arten:
+Öffne **Einstellungen > Integrationen** und wähle **Integration hinzufügen**. Arten:
 
 - **Privates MQTT:** Nachrichten an deinen eigenen Broker weiterleiten, roh und/oder entschlüsselt. Entschlüsselte Nachrichten gehen im Klartext hinaus, nutze also einen Broker, dem du vertraust.
 - **Community MQTT/meshcoretomqtt:** ein Feed roher Pakete für Community-Aggregatoren, sodass dein Funkgerät als Beobachter dienen kann. Regionale Voreinstellungen sind eingebaut. Unter **Pakete veröffentlichen** kannst du die Payload-Typen anhaken, die gesendet werden (nichts angehakt sendet alle). Pakete, die empfangen werden, während der Broker nicht erreichbar ist, werden behalten (bis zur eingestellten Anzahl, standardmäßig 500) und mit ihrer Empfangszeit gesendet, sobald die Verbindung zurück ist. **Ablehnungen des Brokers anzeigen** liest das Fehler-Topic deines Knotens, für Broker, die eines veröffentlichen.
@@ -750,7 +771,7 @@ Jede Integration hat einen **Nachrichtenumfang**: alle Nachrichten, keine, nur d
 
 ## Sicherung, Wiederherstellung und Datenaufbewahrung
 
-Alle Daten liegen in einer SQLite-Datenbank (standardmäßig `data/meshcore.db`). Verwaltet wird sie unter **Einstellungen > Datenbank**.
+Alle Daten liegen in einer SQLite-Datenbank (standardmäßig `data/meshcore.db`). Verwaltet wird sie unter **Einstellungen > Daten und Speicher**.
 
 ### Sicherung
 
@@ -773,8 +794,8 @@ Wähle eine Datei oder drücke **Wiederherstellen** neben einer Datei unter **Si
 
 ### Kartenkachel-Cache und Loadouts
 
-- **Kartenkachel-Cache** (Einstellungen > Karte, standardmäßig aus) lässt den Server angesehene Kartenkacheln zwischenspeichern, sodass diese Gebiete offline funktionieren. Esri-Kacheln werden nie zwischengespeichert.
-- **Loadouts** (Radio-App-Verwaltung) sind benannte Gruppen von Kanälen und Kontakten. **Aufs Funkgerät laden** fügt nur hinzu, entfernt nie etwas und meldet das Ergebnis pro Eintrag. Es wird nichts gesendet. Die App ordnet das Funkgerät bei der nächsten Wiederverbindung oder vollständigen Synchronisierung neu, lade ein Loadout also direkt bevor du trennst.
+- **Kartenkachel-Cache** (Einstellungen > Karte und Standort, standardmäßig aus) lässt den Server angesehene Kartenkacheln zwischenspeichern, sodass diese Gebiete offline funktionieren. Esri-Kacheln werden nie zwischengespeichert.
+- **Loadouts** (Kontakte und Kanäle) sind benannte Gruppen von Kanälen und Kontakten. **Aufs Funkgerät laden** fügt nur hinzu, entfernt nie etwas und meldet das Ergebnis pro Eintrag. Es wird nichts gesendet. Die App ordnet das Funkgerät bei der nächsten Wiederverbindung oder vollständigen Synchronisierung neu, lade ein Loadout also direkt bevor du trennst.
 
 <!-- id: troubleshooting -->
 
@@ -796,4 +817,4 @@ Wähle eine Datei oder drücke **Wiederherstellen** neben einer Datei unter **Si
 
 **Eine Nachricht zeigt Fehlgeschlagen.** Nach allen Versuchen kam keine Bestätigung. Nutze **Erneut versuchen**, um eine neue Kopie zu senden.
 
-**Einen Fehler melden.** Starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen** unter Einstellungen > Über. Logs können Kanalnamen oder Schlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
+**Einen Fehler melden.** Starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen** unter Einstellungen > Info und Links. Logs können Kanalnamen oder Schlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.

@@ -1,4 +1,5 @@
-import { useState, useEffect, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Search, X } from 'lucide-react';
 import type {
   AppSettings,
   AppSettingsUpdate,
@@ -12,11 +13,29 @@ import type {
 import { CONTACT_TYPE_REPEATER } from '../types';
 import type { LocalLabel } from '../utils/localLabel';
 import { useT } from '../i18n';
+import { cn } from '../lib/utils';
+import { Input } from './ui/input';
 import {
   SETTINGS_SECTION_ICONS,
+  SETTINGS_SECTION_ORDER,
+  isSettingsSectionAvailable,
   settingsSectionLabel,
   type SettingsSection,
 } from './settings/settingsConstants';
+import {
+  searchSettings,
+  settingsBlocksFor,
+  settingsHostsFor,
+  type SettingsHost,
+  type SettingsSearchHit,
+} from './settings/settingsRegistry';
+import {
+  SettingsBlock,
+  SettingsBlockFilter,
+  settingsBlockElementId,
+} from './settings/SettingsBlock';
+import { SettingsSaveIndicator, useSettingsSaveTracker } from './settings/settingsSaveStatus';
+import { useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
 
 import { SettingsRadioSection } from './settings/SettingsRadioSection';
 import { RadioIdentitiesSettings } from './settings/RadioIdentitiesSettings';
@@ -75,9 +94,17 @@ interface SettingsModalBaseProps {
 
 export type SettingsModalProps = SettingsModalBaseProps &
   (
-    | { externalSidebarNav: true; desktopSection: SettingsSection }
-    | { externalSidebarNav?: false; desktopSection?: never }
+    | {
+        externalSidebarNav: true;
+        desktopSection: SettingsSection;
+        /** Opens another section (a search hit), through the unsaved-edits guard. */
+        onSectionChange?: (section: SettingsSection) => void;
+      }
+    | { externalSidebarNav?: false; desktopSection?: never; onSectionChange?: never }
   );
+
+/** Sections whose hosts all need the app settings before they can render. */
+const SECTIONS_WITHOUT_APP_SETTINGS: ReadonlySet<SettingsSection> = new Set(['about']);
 
 export function SettingsModal(props: SettingsModalProps) {
   const t = useT();
@@ -121,6 +148,7 @@ export function SettingsModal(props: SettingsModalProps) {
   } = props;
   const externalSidebarNav = props.externalSidebarNav === true;
   const desktopSection = props.externalSidebarNav ? props.desktopSection : undefined;
+  const onSectionChange = props.externalSidebarNav ? props.onSectionChange : undefined;
 
   const getIsMobileLayout = () => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
@@ -129,22 +157,35 @@ export function SettingsModal(props: SettingsModalProps) {
 
   const [isMobileLayout, setIsMobileLayout] = useState(getIsMobileLayout);
   const externalDesktopSidebarMode = externalSidebarNav && !isMobileLayout;
-  const [expandedSections, setExpandedSections] = useState<Record<SettingsSection, boolean>>({
-    radio: false,
-    'host-repeater': false,
-    local: false,
-    'radio-app': false,
-    map: false,
-    fanout: false,
-    wardrive: false,
-    openhop: false,
-    database: false,
-    'handy-info': false,
-    about: false,
-  });
+  const [expandedSections, setExpandedSections] = useState<ReadonlySet<SettingsSection>>(
+    () => new Set()
+  );
+  const [query, setQuery] = useState('');
+  const [scrollTarget, setScrollTarget] = useState<string | null>(null);
+  const leaveGuard = useSettingsLeaveGuard();
 
   const isOpenHop = health?.radio_device_info?.is_openhop === true;
   const isWardrive = health?.wardrive_enabled === true;
+  const isAvailable = useCallback(
+    (section: SettingsSection) => isSettingsSectionAvailable(section, { isOpenHop, isWardrive }),
+    [isOpenHop, isWardrive]
+  );
+
+  // Saves made on this page drive one shared saving / saved / failed line.
+  // The wrappers hand the original promise back, so callers behave as before.
+  const { state: saveState, track } = useSettingsSaveTracker();
+  const trackedSaveAppSettings = useCallback(
+    (update: AppSettingsUpdate) => track(onSaveAppSettings(update)),
+    [onSaveAppSettings, track]
+  );
+  const trackedSave = useCallback(
+    (update: RadioConfigUpdate) => track(onSave(update)),
+    [onSave, track]
+  );
+  const trackedSetPrivateKey = useCallback(
+    (key: string) => track(onSetPrivateKey(key)),
+    [onSetPrivateKey, track]
+  );
 
   // Refresh settings from server when modal opens
   useEffect(() => {
@@ -172,271 +213,343 @@ export function SettingsModal(props: SettingsModalProps) {
     return () => query.removeListener(onChange);
   }, []);
 
-  const toggleSection = (section: SettingsSection) => {
-    setExpandedSections((prev) => ({
-      ...prev,
-      [section]: !prev[section],
-    }));
+  // After a search hit opened its section, bring the block into view.
+  useEffect(() => {
+    if (!scrollTarget) return;
+    const frame = window.requestAnimationFrame(() => {
+      const el = document.getElementById(settingsBlockElementId(scrollTarget));
+      if (!el) return;
+      el.scrollIntoView?.({ block: 'start' });
+      el.classList.add('settings-block-flash');
+      window.setTimeout(() => el.classList.remove('settings-block-flash'), 1600);
+      setScrollTarget(null);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [scrollTarget, desktopSection, expandedSections, query]);
+
+  const toggleSection = async (section: SettingsSection) => {
+    // Collapsing unmounts the section, which drops its unsaved edits.
+    if (expandedSections.has(section) && !(await leaveGuard())) return;
+    setExpandedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
   };
 
-  const isSectionVisible = (section: SettingsSection) =>
-    externalDesktopSidebarMode ? desktopSection === section : expandedSections[section];
+  const hits = useMemo(() => searchSettings(query, t, isAvailable), [query, t, isAvailable]);
 
-  const showSectionButton = !externalDesktopSidebarMode;
-  const shouldRenderSection = (section: SettingsSection) =>
-    !externalDesktopSidebarMode || desktopSection === section;
-
-  const sectionWrapperClass = '';
-
-  const sectionContentClass = externalDesktopSidebarMode
-    ? 'w-full space-y-4 p-4'
-    : 'w-full space-y-4 border-t border-input p-4';
-
-  const settingsContainerClass = externalDesktopSidebarMode
-    ? 'w-full h-full min-w-0 overflow-x-hidden overflow-y-auto contain-[layout_paint]'
-    : 'w-full h-full min-w-0 overflow-x-hidden overflow-y-auto space-y-3 contain-[layout_paint]';
-
-  const sectionButtonClasses =
-    'w-full flex items-center justify-between px-4 py-3 text-left hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset';
-
-  const renderSectionHeader = (section: SettingsSection): ReactNode => {
-    if (!showSectionButton) return null;
-    const Icon = SETTINGS_SECTION_ICONS[section];
-    return (
-      <button
-        type="button"
-        className={sectionButtonClasses}
-        aria-expanded={expandedSections[section]}
-        onClick={() => toggleSection(section)}
-      >
-        <span className="inline-flex items-center gap-2 font-medium" role="heading" aria-level={3}>
-          <Icon className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-          <span>{settingsSectionLabel(section, t)}</span>
-        </span>
-        <span className="text-muted-foreground md:hidden" aria-hidden="true">
-          {expandedSections[section] ? '−' : '+'}
-        </span>
-      </button>
-    );
+  const openHit = (hit: SettingsSearchHit) => {
+    const section = hit.block.section;
+    setQuery('');
+    setScrollTarget(hit.block.id);
+    if (externalDesktopSidebarMode) {
+      if (section !== desktopSection) onSectionChange?.(section);
+    } else {
+      setExpandedSections((prev) => new Set(prev).add(section));
+    }
   };
 
   if (!pageMode && !open) {
     return null;
   }
 
-  return (
-    <div className={settingsContainerClass}>
-      {shouldRenderSection('radio') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('radio')}
-          {isSectionVisible('radio') &&
-            (config && appSettings ? (
-              <SettingsRadioSection
-                config={config}
-                health={health}
-                appSettings={appSettings}
-                pageMode={pageMode}
-                onSave={onSave}
-                onSaveAppSettings={onSaveAppSettings}
-                onSetPrivateKey={onSetPrivateKey}
-                onReboot={onReboot}
-                onDisconnect={onDisconnect}
-                onReconnect={onReconnect}
-                onAdvertise={onAdvertise}
-                onClose={onClose}
-                className={sectionContentClass}
-              />
-            ) : (
-              <div className={sectionContentClass}>
-                <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
-                  {t('settings_radio_unavailable')}
-                </div>
-                {/* Plan 18: earlier radios stay reviewable without a connected radio. */}
-                <RadioIdentitiesSettings health={health} />
-              </div>
-            ))}
-        </section>
-      )}
+  const loading = (
+    <div className="rounded-md border border-input bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
+      {t('settings_loading_app_settings')}
+    </div>
+  );
 
-      {shouldRenderSection('host-repeater') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('host-repeater')}
-          {isSectionVisible('host-repeater') &&
-            (appSettings ? (
-              <div className={sectionContentClass}>
-                <HostRepeaterSettings
-                  health={health}
-                  floodScopeRegions={radioFloodScopeRegions(appSettings.flood_scope, channels)}
-                  repeaters={(contacts ?? [])
-                    .filter((c) => c.type === CONTACT_TYPE_REPEATER)
-                    .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))}
-                />
-              </div>
-            ) : (
-              <div className={sectionContentClass}>
-                <div className="rounded-md border border-input bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                  {t('settings_loading_app_settings')}
-                </div>
-              </div>
-            ))}
-        </section>
-      )}
-
-      {shouldRenderSection('local') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('local')}
-          {isSectionVisible('local') && (
-            <SettingsLocalSection
-              onLocalLabelChange={onLocalLabelChange}
-              contacts={contacts}
-              channels={channels}
-              className={sectionContentClass}
+  const renderHost = (host: SettingsHost, section: SettingsSection): ReactNode => {
+    switch (host) {
+      case 'radio':
+        if (config && appSettings) {
+          return (
+            <SettingsRadioSection
+              config={config}
+              health={health}
               appSettings={appSettings}
-              onSaveAppSettings={onSaveAppSettings}
-              newNodeNotificationsSupported={newNodeNotificationsSupported}
-              newNodeNotificationsPermission={newNodeNotificationsPermission}
-              newNodeNotificationsEnabled={newNodeNotificationsEnabled}
-              newNodeNotificationTypes={newNodeNotificationTypes}
-              onSetNewNodeNotificationsEnabled={onSetNewNodeNotificationsEnabled}
-              onSetNewNodeNotificationType={onSetNewNodeNotificationType}
-              onOpenBotLists={onOpenBotLists}
-              onOpenContactInfo={onOpenContactInfo}
+              pageMode={pageMode}
+              onSave={trackedSave}
+              onSaveAppSettings={trackedSaveAppSettings}
+              onSetPrivateKey={trackedSetPrivateKey}
+              onReboot={onReboot}
+              onDisconnect={onDisconnect}
+              onReconnect={onReconnect}
+              onAdvertise={onAdvertise}
+              onClose={onClose}
+              className="contents"
             />
-          )}
-        </section>
-      )}
-
-      {shouldRenderSection('radio-app') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('radio-app')}
-          {isSectionVisible('radio-app') &&
-            (appSettings ? (
-              <SettingsRadioAppSection
-                appSettings={appSettings}
-                onSaveAppSettings={onSaveAppSettings}
-                blockedKeys={blockedKeys}
-                blockedNames={blockedNames}
-                onToggleBlockedKey={onToggleBlockedKey}
-                onToggleBlockedName={onToggleBlockedName}
-                contacts={contacts}
-                onBulkDeleteContacts={onBulkDeleteContacts}
-                channels={channels}
-                onBulkDeleteChannels={onBulkDeleteChannels}
-                trackedTelemetryRepeaters={trackedTelemetryRepeaters}
-                onToggleTrackedTelemetry={onToggleTrackedTelemetry}
-                trackedTelemetryContacts={trackedTelemetryContacts}
-                onToggleTrackedTelemetryContact={onToggleTrackedTelemetryContact}
-                className={sectionContentClass}
-              />
-            ) : (
-              <div className={sectionContentClass}>
-                <div className="rounded-md border border-input bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                  {t('settings_loading_app_settings')}
-                </div>
-              </div>
-            ))}
-        </section>
-      )}
-
-      {shouldRenderSection('map') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('map')}
-          {isSectionVisible('map') &&
-            (appSettings ? (
-              <SettingsMapSection
-                appSettings={appSettings}
-                onSaveAppSettings={onSaveAppSettings}
-                className={sectionContentClass}
-              />
-            ) : (
-              <div className={sectionContentClass}>
-                <div className="rounded-md border border-input bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                  {t('settings_loading_app_settings')}
-                </div>
-              </div>
-            ))}
-        </section>
-      )}
-
-      {shouldRenderSection('database') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('database')}
-          {isSectionVisible('database') &&
-            (appSettings ? (
-              <SettingsDatabaseSection
-                appSettings={appSettings}
-                health={health}
-                onSaveAppSettings={onSaveAppSettings}
-                onHealthRefresh={onHealthRefresh}
-                className={sectionContentClass}
-              />
-            ) : (
-              <div className={sectionContentClass}>
-                <div className="rounded-md border border-input bg-muted/20 px-4 py-3 text-sm text-muted-foreground">
-                  {t('settings_loading_app_settings')}
-                </div>
-              </div>
-            ))}
-        </section>
-      )}
-
-      {shouldRenderSection('fanout') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('fanout')}
-          {isSectionVisible('fanout') && (
+          );
+        }
+        if (section === 'map') return null;
+        return (
+          <>
+            <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">
+              {t('settings_radio_unavailable')}
+            </div>
+            {/* Plan 18: earlier radios stay reviewable without a connected radio. */}
+            {section === 'connection' && (
+              <SettingsBlock id="radio-identities">
+                <RadioIdentitiesSettings health={health} />
+              </SettingsBlock>
+            )}
+          </>
+        );
+      case 'local':
+        return (
+          <SettingsLocalSection
+            onLocalLabelChange={onLocalLabelChange}
+            contacts={contacts}
+            channels={channels}
+            className="contents"
+            appSettings={appSettings}
+            onSaveAppSettings={trackedSaveAppSettings}
+            newNodeNotificationsSupported={newNodeNotificationsSupported}
+            newNodeNotificationsPermission={newNodeNotificationsPermission}
+            newNodeNotificationsEnabled={newNodeNotificationsEnabled}
+            newNodeNotificationTypes={newNodeNotificationTypes}
+            onSetNewNodeNotificationsEnabled={onSetNewNodeNotificationsEnabled}
+            onSetNewNodeNotificationType={onSetNewNodeNotificationType}
+            onOpenBotLists={onOpenBotLists}
+            onOpenContactInfo={onOpenContactInfo}
+          />
+        );
+      case 'radio-app':
+        return appSettings ? (
+          <SettingsRadioAppSection
+            appSettings={appSettings}
+            onSaveAppSettings={trackedSaveAppSettings}
+            blockedKeys={blockedKeys}
+            blockedNames={blockedNames}
+            onToggleBlockedKey={onToggleBlockedKey}
+            onToggleBlockedName={onToggleBlockedName}
+            contacts={contacts}
+            onBulkDeleteContacts={onBulkDeleteContacts}
+            channels={channels}
+            onBulkDeleteChannels={onBulkDeleteChannels}
+            trackedTelemetryRepeaters={trackedTelemetryRepeaters}
+            onToggleTrackedTelemetry={onToggleTrackedTelemetry}
+            trackedTelemetryContacts={trackedTelemetryContacts}
+            onToggleTrackedTelemetryContact={onToggleTrackedTelemetryContact}
+            className="contents"
+          />
+        ) : null;
+      case 'map':
+        return appSettings ? (
+          <SettingsMapSection
+            appSettings={appSettings}
+            onSaveAppSettings={trackedSaveAppSettings}
+            className="contents"
+          />
+        ) : null;
+      case 'database':
+        return appSettings ? (
+          <SettingsDatabaseSection
+            appSettings={appSettings}
+            health={health}
+            onSaveAppSettings={trackedSaveAppSettings}
+            onHealthRefresh={onHealthRefresh}
+            className="contents"
+          />
+        ) : null;
+      case 'fanout':
+        return (
+          <SettingsBlock id="fanout">
             <SettingsFanoutSection
               health={health}
               onHealthRefresh={onHealthRefresh}
-              className={sectionContentClass}
+              className="space-y-4"
             />
-          )}
-        </section>
-      )}
-
-      {isWardrive && shouldRenderSection('wardrive') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('wardrive')}
-          {isSectionVisible('wardrive') && (
-            <SettingsWardriveSection className={sectionContentClass} />
-          )}
-        </section>
-      )}
-
-      {isOpenHop && shouldRenderSection('openhop') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('openhop')}
-          {isSectionVisible('openhop') && appSettings && (
-            <div className={sectionContentClass}>
-              <SettingsOpenHopSection
-                health={health}
-                appSettings={appSettings}
-                onSaveAppSettings={onSaveAppSettings}
-              />
-            </div>
-          )}
-        </section>
-      )}
-
-      {shouldRenderSection('handy-info') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('handy-info')}
-          {isSectionVisible('handy-info') && (
+          </SettingsBlock>
+        );
+      case 'host-repeater':
+        return appSettings ? (
+          <SettingsBlock id="host-repeater">
+            <HostRepeaterSettings
+              health={health}
+              floodScopeRegions={radioFloodScopeRegions(appSettings.flood_scope, channels)}
+              repeaters={(contacts ?? [])
+                .filter((c) => c.type === CONTACT_TYPE_REPEATER)
+                .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))}
+            />
+          </SettingsBlock>
+        ) : null;
+      case 'openhop':
+        return appSettings ? (
+          <SettingsBlock id="openhop">
+            <SettingsOpenHopSection
+              health={health}
+              appSettings={appSettings}
+              onSaveAppSettings={trackedSaveAppSettings}
+            />
+          </SettingsBlock>
+        ) : null;
+      case 'wardrive':
+        return (
+          <SettingsBlock id="wardrive">
+            <SettingsWardriveSection className="space-y-4" />
+          </SettingsBlock>
+        );
+      case 'handy-info':
+        return (
+          <SettingsBlock id="handy-info">
             <SettingsHandyInfoSection
               appSettings={appSettings}
-              onSaveAppSettings={onSaveAppSettings}
-              className={sectionContentClass}
+              onSaveAppSettings={trackedSaveAppSettings}
+              className="space-y-4"
             />
-          )}
-        </section>
-      )}
+          </SettingsBlock>
+        );
+      case 'about':
+        return (
+          <SettingsBlock id="about">
+            <SettingsAboutSection health={health} className="space-y-4" />
+          </SettingsBlock>
+        );
+    }
+  };
 
-      {shouldRenderSection('about') && (
-        <section className={sectionWrapperClass}>
-          {renderSectionHeader('about')}
-          {isSectionVisible('about') && (
-            <SettingsAboutSection health={health} className={sectionContentClass} />
-          )}
+  const renderSectionBody = (section: SettingsSection): ReactNode => {
+    if (!appSettings && !SECTIONS_WITHOUT_APP_SETTINGS.has(section)) {
+      return <div className="p-4">{loading}</div>;
+    }
+    const blocks = new Set(settingsBlocksFor(section).map((b) => b.id));
+    return (
+      <SettingsBlockFilter blocks={blocks}>
+        <div className="flex min-w-0 flex-col gap-6 p-4" data-settings-section={section}>
+          {settingsHostsFor(section).map((host) => (
+            <Fragment key={host}>{renderHost(host, section)}</Fragment>
+          ))}
+        </div>
+      </SettingsBlockFilter>
+    );
+  };
+
+  const searchBar = (
+    <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background/95 px-4 py-2 backdrop-blur-sm">
+      <div className="relative min-w-0 flex-1">
+        <Search
+          className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden="true"
+        />
+        <Input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape' && query) {
+              e.preventDefault();
+              setQuery('');
+            }
+          }}
+          placeholder={t('settings_search_placeholder')}
+          aria-label={t('settings_search_aria')}
+          // The clear button below replaces the browser's own one.
+          className="h-9 pl-8 pr-8 [&::-webkit-search-cancel-button]:appearance-none"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => setQuery('')}
+            className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={t('settings_search_clear')}
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      <SettingsSaveIndicator state={saveState} className="shrink-0" />
+    </div>
+  );
+
+  const searchResults = (
+    <div className="space-y-2 p-4" data-testid="settings-search-results">
+      <p className="text-xs text-muted-foreground" role="status">
+        {hits.length > 0
+          ? t('settings_search_result_count', { count: hits.length })
+          : t('settings_search_no_results', { query: query.trim() })}
+      </p>
+      <ul className="space-y-2">
+        {hits.map((hit) => {
+          const Icon = SETTINGS_SECTION_ICONS[hit.block.section];
+          const title = t(hit.block.titleKey);
+          return (
+            <li key={hit.block.id}>
+              <button
+                type="button"
+                onClick={() => openHit(hit)}
+                className="w-full min-w-0 rounded-md border border-border px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider text-muted-foreground">
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {settingsSectionLabel(hit.block.section, t)}
+                </span>
+                <span className="block break-words text-sm font-medium">{title}</span>
+                {hit.match !== title && (
+                  <span className="line-clamp-2 block break-words text-xs text-muted-foreground">
+                    {hit.match}
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+
+  const visibleSections = SETTINGS_SECTION_ORDER.filter(isAvailable);
+  const searching = query.trim().length > 0;
+
+  return (
+    <div className="w-full h-full min-w-0 overflow-x-hidden overflow-y-auto contain-[layout_paint]">
+      {searchBar}
+      {searching ? (
+        searchResults
+      ) : externalDesktopSidebarMode && desktopSection ? (
+        <section aria-labelledby="settings-section-title">
+          <h2
+            id="settings-section-title"
+            className="flex items-center gap-2 px-4 pt-4 text-lg font-semibold tracking-tight"
+          >
+            {(() => {
+              const Icon = SETTINGS_SECTION_ICONS[desktopSection];
+              return <Icon className="h-5 w-5 text-muted-foreground" aria-hidden="true" />;
+            })()}
+            {settingsSectionLabel(desktopSection, t)}
+          </h2>
+          {renderSectionBody(desktopSection)}
         </section>
+      ) : (
+        <div className="space-y-1 py-2">
+          {visibleSections.map((section) => {
+            const Icon = SETTINGS_SECTION_ICONS[section];
+            const expanded = expandedSections.has(section);
+            return (
+              <section key={section} className={cn(expanded && 'border-y border-border')}>
+                <h2>
+                  <button
+                    type="button"
+                    className="flex min-h-11 w-full items-center justify-between px-4 py-3 text-left hover:bg-muted/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+                    aria-expanded={expanded}
+                    onClick={() => void toggleSection(section)}
+                  >
+                    <span className="inline-flex min-w-0 items-center gap-2 font-medium">
+                      <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                      <span className="truncate">{settingsSectionLabel(section, t)}</span>
+                    </span>
+                    <span className="text-muted-foreground" aria-hidden="true">
+                      {expanded ? '−' : '+'}
+                    </span>
+                  </button>
+                </h2>
+                {expanded && renderSectionBody(section)}
+              </section>
+            );
+          })}
+        </div>
       )}
     </div>
   );

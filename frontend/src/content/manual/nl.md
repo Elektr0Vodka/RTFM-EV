@@ -53,7 +53,7 @@ Goede eerste stappen:
 
 De app onthoudt elke radio die ermee verbonden is geweest. De geschiedenis van batterij, ruisvloer en zendtijd wordt per radio opgeslagen, zodat twee radio's nooit in één grafiek door elkaar lopen. Contacten, kanalen, pakketten en berichten zijn van alle radio's samen.
 
-Verbindt er een radio die deze installatie nog niet kent, dan vraagt een venster **Er is een andere radio verbonden**. Kies **Dit is een nieuwe radio**, of **Deze vervangt een eerdere radio** en kies de oude onder **Vervangt**. Een vervanging kan de **Geschiedenis van batterij, ruisvloer en zendtijd**, de **Eigen nodes** en de **Notitie** van de eerdere radio overnemen. Er wordt niets verplaatst of verwijderd, en je kunt het later wijzigen of ongedaan maken onder Instellingen > Radio > Radio’s. **Later beslissen** verbergt het venster voor deze browsersessie. De radio blijft werken terwijl je beslist.
+Verbindt er een radio die deze installatie nog niet kent, dan vraagt een venster **Er is een andere radio verbonden**. Kies **Dit is een nieuwe radio**, of **Deze vervangt een eerdere radio** en kies de oude onder **Vervangt**. Een vervanging kan de **Geschiedenis van batterij, ruisvloer en zendtijd**, de **Eigen nodes** en de **Notitie** van de eerdere radio overnemen. Er wordt niets verplaatst of verwijderd, en je kunt het later wijzigen of ongedaan maken onder Instellingen > Verbinding > Radio’s. **Later beslissen** verbergt het venster voor deze browsersessie. De radio blijft werken terwijl je beslist.
 
 Geschiedenis van voordat radio's werden bijgehouden, wordt automatisch aan de verbonden radio toegewezen als de app kan zien dat die van deze radio is. Anders vraagt hij het één keer, **Van wie is deze geschiedenis?**: **Ja, die hoort bij deze radio**, of **Nee, apart houden**. Aparte geschiedenis blijft op Mijn node beschikbaar als **Voor radio-registratie**.
 
@@ -63,9 +63,9 @@ Als de server in multi-radiomodus draait, heeft elke radio een eigen werkruimte 
 
 ### Taal en thema
 
-De interface is beschikbaar in het Engels, Nederlands en Duits. Wissel van taal met het taalmenu in de bovenbalk (vlag en taalcode) of onder **Instellingen > Lokale configuratie**. De keuze wordt per browser bewaard. Het zon- of maanpictogram in de bovenbalk opent de themakiezer.
+De interface is beschikbaar in het Engels, Nederlands en Duits. Wissel van taal met het taalmenu in de bovenbalk (vlag en taalcode) of onder **Instellingen > Weergave en toegankelijkheid**. De keuze wordt per browser bewaard. Het zon- of maanpictogram in de bovenbalk opent de themakiezer.
 
-Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra je dat thema kiest, tot je onder **Instellingen > Lokale configuratie** (onder de themakiezer) of in het themavenster achter het zon- of maanpictogram een ander maatje (Merlin, Bonzi, F1, Genie, Genius, Links, Peedy, Rocky, Rover of een van 26 andere, zoals Mother Nature, Courtney, Earl of Santa) of **Uit** kiest. Heb je Windows 95 eenmaal gebruikt, dan is dezelfde instelling bij elk thema beschikbaar; andere thema's beginnen met **Uit**, en een maatje dat je daar kiest verschijnt bij alle thema's. Het maatje blijft in beeld terwijl je navigeert en vertelt je over nieuwe nodes, bijna lege batterijen (je radio en nodes met telemetrie van de afgelopen 24 uur, onder de drempel die je instelt; nodes op netstroom worden overgeslagen), privéberichten en @vermeldingen, een verbroken radioverbinding en beschikbare updates. Het vertelt je ook wanneer een privébericht van jou niet is bevestigd (alleen als die chat niet in beeld is), wanneer een integratie onder **MQTT en automatisering** een minuut lang geen verbinding heeft, en wanneer een node die je via SNMP uitleest niet meer reageert. De eerste keer dat je een pagina opent, geeft het ook een korte tip. Voordat het iets zegt, speelt het een passende animatie af (een waarschuwing bij een verbroken radio, een juichje bij een nieuwe node), en als datgene waar het over gaat in beeld is (de rij van de afzender in de zijbalk, de radiostatus, de batterij-indicator of de knop Instellingen) wijst het ernaar terwijl het praat. Niet elk maatje heeft dezelfde animaties; een maatje zonder passende animatie zegt het gewoon. Klik op het tekstballonnetje om te openen waar het over gaat. Sleep het maatje om het te verplaatsen (de plek wordt per browser onthouden), dubbelklik voor een kunstje en rechtsklik om het weg te sturen tot je de pagina herlaadt. Eén klik op het maatje opent een klein menu: **Wat heb ik gemist?** toont de laatste 20 regels die het zei of achterhield terwijl het stil was (klik op een regel om te openen waar die over ging), **Hulp bij deze pagina** opent deze handleiding bij het hoofdstuk voor de pagina die in beeld is, en de rest dempt het, opent de instellingen om een ander maatje te kiezen, of verbergt het tot je herlaadt. De samenvatting na een stille periode opent dezelfde lijst als je erop klikt. Escape of een klik ergens anders sluit het menu. Onder **Instellingen > Lokale configuratie** kun je ook soorten meldingen uitzetten onder **Vertel me over** (privéberichten en vermeldingen, nieuwe nodes, radioverbinding, lege batterijen, gevolgde nodes, integraties en SNMP, updates, paginatips), het maatje **Dempen** voor 15 minuten, 1 uur of tot je herlaadt, en dagelijkse **Stille uren** instellen. Zolang het stil is, komt er niets door; daarna vertelt het in één regel wat het heeft achtergehouden (paginatips worden niet bewaard, die komen bij een later bezoek terug). Een waarschuwing voor een bijna lege batterij wordt na herladen niet herhaald. Met een CRT-thema krijgt het maatje de fosforkleur en volgt het de CRT-schermeffecten (scanlijnen, fosforgloed, schermkromming en flikkering). De afbeeldingen van een maatje worden pas gedownload als je het kiest, en het speelt geen geluid af.
+Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra je dat thema kiest, tot je onder **Instellingen > Weergave en toegankelijkheid** (onder de themakiezer) of in het themavenster achter het zon- of maanpictogram een ander maatje (Merlin, Bonzi, F1, Genie, Genius, Links, Peedy, Rocky, Rover of een van 26 andere, zoals Mother Nature, Courtney, Earl of Santa) of **Uit** kiest. Heb je Windows 95 eenmaal gebruikt, dan is dezelfde instelling bij elk thema beschikbaar; andere thema's beginnen met **Uit**, en een maatje dat je daar kiest verschijnt bij alle thema's. Het maatje blijft in beeld terwijl je navigeert en vertelt je over nieuwe nodes, bijna lege batterijen (je radio en nodes met telemetrie van de afgelopen 24 uur, onder de drempel die je instelt; nodes op netstroom worden overgeslagen), privéberichten en @vermeldingen, een verbroken radioverbinding en beschikbare updates. Het vertelt je ook wanneer een privébericht van jou niet is bevestigd (alleen als die chat niet in beeld is), wanneer een integratie onder **Koppelingen** een minuut lang geen verbinding heeft, en wanneer een node die je via SNMP uitleest niet meer reageert. De eerste keer dat je een pagina opent, geeft het ook een korte tip. Voordat het iets zegt, speelt het een passende animatie af (een waarschuwing bij een verbroken radio, een juichje bij een nieuwe node), en als datgene waar het over gaat in beeld is (de rij van de afzender in de zijbalk, de radiostatus, de batterij-indicator of de knop Instellingen) wijst het ernaar terwijl het praat. Niet elk maatje heeft dezelfde animaties; een maatje zonder passende animatie zegt het gewoon. Klik op het tekstballonnetje om te openen waar het over gaat. Sleep het maatje om het te verplaatsen (de plek wordt per browser onthouden), dubbelklik voor een kunstje en rechtsklik om het weg te sturen tot je de pagina herlaadt. Eén klik op het maatje opent een klein menu: **Wat heb ik gemist?** toont de laatste 20 regels die het zei of achterhield terwijl het stil was (klik op een regel om te openen waar die over ging), **Hulp bij deze pagina** opent deze handleiding bij het hoofdstuk voor de pagina die in beeld is, en de rest dempt het, opent de instellingen om een ander maatje te kiezen, of verbergt het tot je herlaadt. De samenvatting na een stille periode opent dezelfde lijst als je erop klikt. Escape of een klik ergens anders sluit het menu. Onder **Instellingen > Weergave en toegankelijkheid** kun je ook soorten meldingen uitzetten onder **Vertel me over** (privéberichten en vermeldingen, nieuwe nodes, radioverbinding, lege batterijen, gevolgde nodes, integraties en SNMP, updates, paginatips), het maatje **Dempen** voor 15 minuten, 1 uur of tot je herlaadt, en dagelijkse **Stille uren** instellen. Zolang het stil is, komt er niets door; daarna vertelt het in één regel wat het heeft achtergehouden (paginatips worden niet bewaard, die komen bij een later bezoek terug). Een waarschuwing voor een bijna lege batterij wordt na herladen niet herhaald. Met een CRT-thema krijgt het maatje de fosforkleur en volgt het de CRT-schermeffecten (scanlijnen, fosforgloed, schermkromming en flikkering). De afbeeldingen van een maatje worden pas gedownload als je het kiest, en het speelt geen geluid af.
 
 ### Rondleiding
 
@@ -89,7 +89,7 @@ Twee kortere rondleidingen laten zien wat de firmware van je radio toevoegt. Hun
 
 ### Bovenbalk
 
-Van links naar rechts toont de bovenbalk de appnaam, het statuslampje van de verbinding, een badge **Herhaalt** zolang de host-repeater gewapend is, en de batterij van de radio als je die inschakelt in **Instellingen > Lokale configuratie**. Op brede schermen zie je ook een grafiekje met het live pakkettempo, de verbindingsstatus in tekst, en de radionaam met de korte publieke sleutel (klik op de sleutel om de volledige sleutel te kopiëren). Als de radio niet verbonden of gepauzeerd is, verschijnt een knop **Opnieuw verbinden** of **Verbinden**. Daarna volgen de knop **Chatvenster** (opent het venster met alleen chat, zie hieronder), de knop **Instellingen** (een stip erop betekent dat er een nieuwere versie is), het taalmenu en de themaknop. De themaknop opent een venster met inklapbare onderdelen voor het kleurthema, de CRT-schermeffecten, **Toegankelijkheid** (kleurenblindmodus en leeslettertype) en het bureaubladmaatje; de onderdelen die je openklapt blijven de volgende keer open.
+Van links naar rechts toont de bovenbalk de appnaam, het statuslampje van de verbinding, een badge **Herhaalt** zolang de host-repeater gewapend is, en de batterij van de radio als je die inschakelt in **Instellingen > Weergave en toegankelijkheid**. Op brede schermen zie je ook een grafiekje met het live pakkettempo, de verbindingsstatus in tekst, en de radionaam met de korte publieke sleutel (klik op de sleutel om de volledige sleutel te kopiëren). Als de radio niet verbonden of gepauzeerd is, verschijnt een knop **Opnieuw verbinden** of **Verbinden**. Daarna volgen de knop **Chatvenster** (opent het venster met alleen chat, zie hieronder), de knop **Instellingen** (een stip erop betekent dat er een nieuwere versie is), het taalmenu en de themaknop. De themaknop opent een venster met inklapbare onderdelen voor het kleurthema, de CRT-schermeffecten, **Toegankelijkheid** (kleurenblindmodus en leeslettertype) en het bureaubladmaatje; de onderdelen die je openklapt blijven de volgende keer open.
 
 Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek opent de knop **Wissel van chat** (twee pijlen, links van de naam) een korte lijst met je favorieten en recente gesprekken; een stip erop betekent dat een ander gesprek ongelezen berichten heeft. Tik er een aan om het te openen, of **Alle chats** voor de volledige zijbalk.
 
@@ -131,7 +131,7 @@ Veel badges, pictogrammen en ingekorte waarden hebben een toelichting die een mu
 
 ### Gespreksvenster
 
-Het grote vlak rechts toont wat je gekozen hebt: een chat, een contactpagina, een repeaterdashboard of een hulpmiddel. Het adres in de browser volgt de weergave (bijvoorbeeld `#map` of `#settings/radio`), zodat je weergaven als bladwijzer kunt opslaan. Met **Laatste gesprek opnieuw openen** aan (Instellingen > Lokale configuratie) opent het kale adres je laatste chat weer.
+Het grote vlak rechts toont wat je gekozen hebt: een chat, een contactpagina, een repeaterdashboard of een hulpmiddel. Het adres in de browser volgt de weergave (bijvoorbeeld `#map` of `#settings/radio`), zodat je weergaven als bladwijzer kunt opslaan. Met **Laatste gesprek opnieuw openen** aan (Instellingen > Berichten en chat) opent het kale adres je laatste chat weer.
 
 ### Chatvenster
 
@@ -156,7 +156,7 @@ Skin en weergave worden per browser bewaard. Zolang er een hoofdtabblad open is,
 
 Klik op **Kanaal/Contact toevoegen**. Het venster heeft deze tabbladen:
 
-- **Contact:** vul een naam, de publieke sleutel van 64 hexadecimale tekens en een type in. Om de sleutel voor je in te laten vullen, plak je in **Plak analyzer-link of publieke sleutel** een node-link van een van je analyzersites (Instellingen > Database > Externe analyzers), een losse publieke sleutel of een `#add-contact`-link (zie hieronder). Een onbekende link geeft een melding in plaats van een gok. Plakken vult alleen het formulier in: het contact wordt toegevoegd als je op **Aanmaken** klikt.
+- **Contact:** vul een naam, de publieke sleutel van 64 hexadecimale tekens en een type in. Om de sleutel voor je in te laten vullen, plak je in **Plak analyzer-link of publieke sleutel** een node-link van een van je analyzersites (Instellingen > Gegevens en opslag > Externe analyzers), een losse publieke sleutel of een `#add-contact`-link (zie hieronder). Een onbekende link geeft een melding in plaats van een gok. Plakken vult alleen het formulier in: het contact wordt toegevoegd als je op **Aanmaken** klikt.
 - **Add-contact-link:** als je `#add-contact?pubkey=<64 hex>&name=<naam>` op je RTFM-EV-adres opent, opent dit tabblad met de sleutel en naam ingevuld. De link voegt het contact nooit zelf toe en verdwijnt uit de adresbalk, zodat herladen het formulier niet opnieuw opent. De naam is platte tekst, maximaal 32 tekens. De typelijst heeft Client, Repeater en Room Server; een sensor kun je zo niet toevoegen.
 - **Contactlink:** plak een `meshcore://`-link uit een andere MeshCore-client. De handtekening van de advert wordt gecontroleerd voordat het contact wordt geïmporteerd. Er wordt niets verzonden.
 - **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel.
@@ -176,8 +176,8 @@ Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Ex
 - Berichten die de radio waarschijnlijk zou afkappen, of die het via meerdere repeaters misschien niet redden, worden onder het invoerveld gemarkeerd.
 - Berichten tonen het aantal hops en, met **Padhopbreedte tonen** aan, de breedte van elke hop-ID. Klik op het pad van een bericht om de route en eventuele gehoorde echo's te zien.
 - SMAZ-gecomprimeerde berichten van andere clients worden gedecodeerd getoond. Afbeeldingen die via meshcore-open zijn verstuurd, verschijnen als plaatshouder "Afbeelding (niet ondersteund)".
-- **Gesplitste berichten**: sommige afzenders knippen een lange tekst in genummerde delen, zoals `(1/3) ...` (meshmonitor), `[1/3] ...` (mesh-client) of `... (1/3)` (meshcore-bot). RTFM-EV toont zo'n reeks als één bericht: de tekst van de delen op volgorde samengevoegd, zonder de nummers. Delen horen bij elkaar als ze van dezelfde afzender in dezelfde chat komen, hetzelfde totaal hebben en binnen 10 minuten binnenkomen; één los deel, of een getal elders in de tekst, blijft zoals het is. Het label naast de tijd zegt **3 delen**, of **2 van 3 ontvangen** als een deel ontbreekt (in de tekst getoond als `…`). Klik erop om elk origineel deel te zien met eigen tijd, hops en acties (beantwoorden, reageren, bladwijzer, verwijderen). Een herhaalde kopie van een deel staat erbij als **Dubbel** en wordt niet twee keer samengevoegd. Dit verandert alleen de weergave; de opgeslagen berichten blijven zoals ontvangen. Zet het uit met **Gesplitste berichten groeperen** in Instellingen > Lokale configuratie. Een losse `1/3` aan het eind van een bericht wordt standaard niet gebruikt, omdat andere berichten zoals batterijwaarschuwingen ook zo eindigen; vink **Ook een losse "1/3" aan het eind groeperen** aan om die mee te nemen.
-- **Chatopmaak** van andere apps zoals MeshCore Open wordt opgemaakt getoond: `**vet**`, `__cursief__`, `_onderstreept_`, `~~doorgehaald~~`, tekst tussen drie backticks in mono, en kleurtags zoals `[r]rood[/r]` (sleutels lb, bk, gr, r, g, b, y, o, p, w; de kleuren volgen je thema en de kleurenblindmodus). Woorden als `snake_case` blijven zoals getypt. Een citaat-antwoord (`@[Naam] >begin van hun bericht` op de eerste regel) toont het geciteerde bericht boven het antwoord: klik erop om ernaartoe te springen. Is dat bericht niet geladen, dan staat het geciteerde begin er met een opmerking. Zoeken, bladwijzers, meldingen en push tonen de tekst zonder tekens. Zet **Chatopmaak weergeven** uit in Instellingen > Lokale configuratie om berichten precies te zien zoals ze binnenkwamen. Een antwoord uit MCO Advanced (MCMP) noemt precies het bericht waarop het reageert: dat citaat verschijnt ook als het bericht niet geladen is, en meldt dat het niet gevonden is als het bericht verwijderd of verlopen is. RTFM-EV voegt geen opmaak toe aan wat je verstuurt. **Antwoorden** zet `@[Naam] >eerste 10 tekens...` in het berichtvak, zodat MeshCore Open en RTFM-EV tonen op welk bericht je reageert; in een room noemt het de schrijver van het bericht. Het citaat gaat mee met je antwoord en telt mee in de byteteller. Zet **Citeer het bericht bij beantwoorden** uit in Instellingen > Lokale configuratie om alleen `@[Naam]` te sturen.
+- **Gesplitste berichten**: sommige afzenders knippen een lange tekst in genummerde delen, zoals `(1/3) ...` (meshmonitor), `[1/3] ...` (mesh-client) of `... (1/3)` (meshcore-bot). RTFM-EV toont zo'n reeks als één bericht: de tekst van de delen op volgorde samengevoegd, zonder de nummers. Delen horen bij elkaar als ze van dezelfde afzender in dezelfde chat komen, hetzelfde totaal hebben en binnen 10 minuten binnenkomen; één los deel, of een getal elders in de tekst, blijft zoals het is. Het label naast de tijd zegt **3 delen**, of **2 van 3 ontvangen** als een deel ontbreekt (in de tekst getoond als `…`). Klik erop om elk origineel deel te zien met eigen tijd, hops en acties (beantwoorden, reageren, bladwijzer, verwijderen). Een herhaalde kopie van een deel staat erbij als **Dubbel** en wordt niet twee keer samengevoegd. Dit verandert alleen de weergave; de opgeslagen berichten blijven zoals ontvangen. Zet het uit met **Gesplitste berichten groeperen** in Instellingen > Berichten en chat. Een losse `1/3` aan het eind van een bericht wordt standaard niet gebruikt, omdat andere berichten zoals batterijwaarschuwingen ook zo eindigen; vink **Ook een losse "1/3" aan het eind groeperen** aan om die mee te nemen.
+- **Chatopmaak** van andere apps zoals MeshCore Open wordt opgemaakt getoond: `**vet**`, `__cursief__`, `_onderstreept_`, `~~doorgehaald~~`, tekst tussen drie backticks in mono, en kleurtags zoals `[r]rood[/r]` (sleutels lb, bk, gr, r, g, b, y, o, p, w; de kleuren volgen je thema en de kleurenblindmodus). Woorden als `snake_case` blijven zoals getypt. Een citaat-antwoord (`@[Naam] >begin van hun bericht` op de eerste regel) toont het geciteerde bericht boven het antwoord: klik erop om ernaartoe te springen. Is dat bericht niet geladen, dan staat het geciteerde begin er met een opmerking. Zoeken, bladwijzers, meldingen en push tonen de tekst zonder tekens. Zet **Chatopmaak weergeven** uit in Instellingen > Berichten en chat om berichten precies te zien zoals ze binnenkwamen. Een antwoord uit MCO Advanced (MCMP) noemt precies het bericht waarop het reageert: dat citaat verschijnt ook als het bericht niet geladen is, en meldt dat het niet gevonden is als het bericht verwijderd of verlopen is. RTFM-EV voegt geen opmaak toe aan wat je verstuurt. **Antwoorden** zet `@[Naam] >eerste 10 tekens...` in het berichtvak, zodat MeshCore Open en RTFM-EV tonen op welk bericht je reageert; in een room noemt het de schrijver van het bericht. Het citaat gaat mee met je antwoord en telt mee in de byteteller. Zet **Citeer het bericht bij beantwoorden** uit in Instellingen > Berichten en chat om alleen `@[Naam]` te sturen.
 - **Geverifieerde afzenders**: MCO Advanced (MCMP v3) kan een kanaalbericht ondertekenen met de sleutel van de node van de afzender. RTFM-EV controleert die handtekening bij binnenkomst, met de volledige sleutels van bekende contacten met precies die naam. Een groen schild betekent dat een van die sleutels het ondertekende; houd de muis erboven voor de vingerafdruk van de sleutel. Een handtekening bewijst welke sleutel ondertekende, niet wie een naam gebruikt: twee nodes kunnen dezelfde naam hebben. Een grijs schild met een vraagteken betekent dat het bericht ondertekend is maar niet bevestigd kon worden: nog geen bekend contact met die naam heeft een volledige sleutel, of de handtekening paste niet (een hernoemde node of een gewijzigd bericht kan dit veroorzaken). Niet-ondertekende berichten tonen niets. De controle gebeurt eenmaal, bij binnenkomst; RTFM-EV ondertekent nooit wat je verstuurt.
 - Scopebadges laten zien of een kanaalbericht Direct (0 hops), Zonder scope (gewone flood) of met een regioscope gehoord is.
 
@@ -192,7 +192,7 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden**, **Markeren als ongele
 
 ### Vertalen
 
-**Vertalen** (het taalicoon bij de acties van een bericht) laat een model op je eigen Ollama-server het bericht vertalen naar de taal waarop de app staat. Het is er alleen als de Ollama-server en het model onder **Instellingen > Radio-app-beheer** zijn ingevuld en aanstaan (dezelfde die de samenvattingen van ongelezen berichten schrijven), en niet bij afbeeldingen of reacties.
+**Vertalen** (het taalicoon bij de acties van een bericht) laat een model op je eigen Ollama-server het bericht vertalen naar de taal waarop de app staat. Het is er alleen als de Ollama-server en het model onder **Instellingen > Berichten en chat** zijn ingevuld en aanstaan (dezelfde die de samenvattingen van ongelezen berichten schrijven), en niet bij afbeeldingen of reacties.
 
 - Eén bericht per klik, alleen als je erom vraagt. De vertaling staat onder het origineel met **Machinevertaling door** en de naam van het model; die kan fout zijn, dus controleer wat ertoe doet. **Vertaling verbergen** (hetzelfde icoon, of het kruisje) klapt hem weer in.
 - Als het model vindt dat het bericht al in jouw taal is, staat er **Al in jouw taal**.
@@ -262,13 +262,13 @@ RTFM-EV geeft een alarm als een ontvangen bericht een noodoproep is. Het luister
 
 Een alarm toont een rode balk boven de chat met de afzender, het kanaal, de codes zoals verstuurd en de tekst, met **Bericht openen**, **Op kaart tonen** (als het bericht een positie heeft), **Bevestigen** en **Alles bevestigen**. Het bericht krijgt een rode markering in de chat. De browser speelt een sirene af, Web Push stuurt een melding die in beeld blijft en het bureaubladmaatje zegt het. Een alarm klinkt en pusht ook bij gedempte gesprekken, gesprekken zonder push en in stille uren, en Spam Guard en de verbergfilters houden het niet tegen. Je eigen blokkeerlijst wel: een geblokkeerde afzender geeft geen melding. Meer dan drie alarmen van een afzender in 10 minuten, of meer dan vijf van wie dan ook in een minuut, blijven in de balk staan zonder sirene of push, omdat namen te vervalsen zijn. Bevestigen is lokaal en er wordt niets verstuurd.
 
-Zet de vormen, het trefwoord en Web Push voor alarmen aan of uit onder **Instellingen > Lokale configuratie > Noodmeldingen** (die gelden voor elke browser), samen met de sirene van deze browser, het volume en **Sirene testen**.
+Zet de vormen, het trefwoord en Web Push voor alarmen aan of uit onder **Instellingen > Meldingen en geluid > Noodmeldingen** (die gelden voor elke browser), samen met de sirene van deze browser, het volume en **Sirene testen**.
 
 ### Locaties en contacten delen
 
 - De locatieknop (speldpictogram) in de chatkop voegt je radiolocatie in, de locatie van deze node, of een plek die je op een kaart kiest.
 - Een contacttag in een bericht verschijnt als label met **Contact toevoegen**. **Deeltag kopiëren** in de info van een contact kopieert een tag die je kunt plakken.
-- Onder **Chatverwerking** in Instellingen > Lokale configuratie zet je klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en herkenning van coördinaten aan.
+- Onder **Chatverwerking** in Instellingen > Berichten en chat zet je klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en herkenning van coördinaten aan.
 
 ### Opties per gesprek
 
@@ -309,7 +309,7 @@ Node watch laat je weten wanneer een node die je belangrijk vindt stil valt, een
 - **Batterij op of onder**: de nieuwste opgeslagen batterijmeting (telemetrie van een repeater of contact, of een SNMP-uitlezing die als telemetrie dient) is op of onder het percentage of de spanning, standaard 20% of 3,5 V. Laat een veld leeg om het niet te gebruiken. Het percentage volgt de batterijchemie van de node. Metingen ouder dan 7 dagen worden niet beoordeeld. De melding is voorbij zodra de batterij 5 punten en 0,1 V boven de drempels zit.
 - **SNR-daling**: de mediaan-SNR van de pakketten die deze node in de laatste 24 uur naar ons doorstuurde ligt het ingestelde aantal dB (standaard 6) onder de mediaan van de 7 dagen daarvoor. Beide periodes hebben minstens het ingestelde aantal ontvangsten nodig (standaard 20). Alleen voor repeaters en room servers waarvan geen andere bekende repeater dezelfde prefix heeft. De melding is voorbij zodra de daling 2 dB kleiner is dan de drempel.
 
-De server controleert elke 5 minuten, ook als er geen browser open is. Een toestand geeft één melding en blijft open tot hij voorbij is; dezelfde toestand die binnen 6 uur opnieuw optreedt wordt opgeslagen zonder push of maatjesregel. Meldingen gaan naar Web Push (aan of uit onder **Instellingen > Lokale configuratie > Node watch**; de tekst is in de taal van de browser die de app het laatst opende) en naar het bureaubladmaatje (**Gevolgde nodes en routes** onder **Vertel me over**). Hetzelfde instellingenonderdeel toont de gevolgde nodes met hun toestand en de recente meldingen.
+De server controleert elke 5 minuten, ook als er geen browser open is. Een toestand geeft één melding en blijft open tot hij voorbij is; dezelfde toestand die binnen 6 uur opnieuw optreedt wordt opgeslagen zonder push of maatjesregel. Meldingen gaan naar Web Push (aan of uit onder **Instellingen > Meldingen en geluid > Node watch**; de tekst is in de taal van de browser die de app het laatst opende) en naar het bureaubladmaatje (**Gevolgde nodes en routes** onder **Vertel me over**). Hetzelfde instellingenonderdeel toont de gevolgde nodes met hun toestand en de recente meldingen.
 
 ### Routing-override
 
@@ -334,7 +334,7 @@ Een roomserver stuurt je de berichten die nieuwer zijn dan wat je radio al heeft
 ### Telemetrie
 
 - Bij een contact dat geen repeater is, haalt **Aanvragen** op verzoek de sensorwaarden op, met grafieken van de geschiedenis.
-- Onder **Instellingen > Radio-app-beheer** kun je repeaters en maximaal 8 andere contacten volgen voor geplande verzameling. Om het meshverkeer te beperken, delen alle gevolgde nodes een maximum van 24 controles per dag. Meer gevolgde nodes betekent dus een langer interval.
+- Onder **Instellingen > Contacten en kanalen** kun je repeaters en maximaal 8 andere contacten volgen voor geplande verzameling. Om het meshverkeer te beperken, delen alle gevolgde nodes een maximum van 24 controles per dag. Meer gevolgde nodes betekent dus een langer interval.
 
 ### Klokken van nodes
 
@@ -369,14 +369,14 @@ De kaartbediening is verdeeld over **Weergave**, **Grootte & kleuren**, **Filter
 - **Telemetrie (accu/temp)**.
 - **Gedeelde locaties:** spelden voor locaties die in chats gedeeld zijn. Klik erop om te zien wie hem deelde, en op **Openen in chat**.
 - **Bakens:** posities, waypoints en routes van MeshCore TEAM en signalk-meshcore in kanalen die je volgt. De nieuwste positie van elke afzender is een speld met een icoon voor het soort afzender (boot, autonome radio of persoon), en waypoints dragen hun TEAM-type-icoon; zet **Sporen** aan om het spoor over het tijdvenster te tekenen. Klik op een speld voor batterijen, status en **Openen in chat**. Een contact dat zulke bakens stuurde krijgt ook een sectie **Bakengeschiedenis** in de contactinfo.
-- **Verzenden in TEAM-formaat:** in een privékanaal kan **Share location > Kies op kaart** een MeshCore TEAM-waypoint invoegen in plaats van een locatiemarkering. **Instellingen > Radio-app-beheer > MeshCore TEAM-baken** kan de positie van deze radio als TEAM-baken op één privékanaal verzenden met een vast interval. Dit staat standaard uit en zendt elke keer via de radio. Stel **Vaartuigtype** in bij de contactinfo om een boot een eigen kaarticoon te geven.
+- **Verzenden in TEAM-formaat:** in een privékanaal kan **Share location > Kies op kaart** een MeshCore TEAM-waypoint invoegen in plaats van een locatiemarkering. **Instellingen > Koppelingen > MeshCore TEAM-baken** kan de positie van deze radio als TEAM-baken op één privékanaal verzenden met een vast interval. Dit staat standaard uit en zendt elke keer via de radio. Stel **Vaartuigtype** in bij de contactinfo om een boot een eigen kaarticoon te geven.
 - **Trackers:** ATAK-gebruikers met de ATAK-plugin voor MeshCore (TAK-MESHCORE) en snelle GPS-bakens van MeshCore SAR. ATAK-gebruikers krijgen hun teamkleur; zet **Sporen** aan voor hun tracks, en kaartobjecten die ze delen verschijnen als paarse stippen. Voeg voor ATAK eerst het kanaal `ATAK_DATA` toe met sleutel `A3741E6A529CCF31D04B89FE1763B82D`; als de ATAK-gebruikers in de plugin een versleutelingswachtwoord instellen, is hun verkeer niet te lezen, en de Trackers-sectie toont hoeveel berichten dat waren. Hun GeoChat-berichten verschijnen in dat kanaal. MeshCore SAR `S:`-markeringen worden locatiekaarten in de chat en staan op **Gedeelde locaties**. Een contact dat SAR-bakens stuurde krijgt een sectie **MeshCore SAR-posities** in de contactinfo.
-- **Companion-brug:** de MeshCore-app kan via TCP met RTFM-EV verbinden alsof het je radio is: hij ziet je contacten, kanalen en nieuwe berichten en RTFM-EV voert zijn opdrachten uit: berichten, adverts, inloggen, telemetrie, CLI, contacten en kanalen wijzigen (dat verandert ook de lijsten van RTFM-EV), radio-instellingen, sleutel exporteren en importeren, herstarten en fabrieksreset. Er is geen wachtwoord, gebruik het dus alleen op een vertrouwd netwerk. De beheerder van de server zet dit aan (een omgevingsvariabele, zie README_ADVANCED); **Instellingen > Radio-app-beheer > Companion-brug** laat zien of het draait en welke apps verbonden zijn.
-- **TAK Stream:** de server kan ATAK / WinTAK ook voeden met je nodes en trackers. De beheerder van de server zet dit aan (een omgevingsvariabele, zie README_ADVANCED); **Instellingen > Radio-app-beheer > TAK Stream** laat zien of het draait.
+- **Companion-brug:** de MeshCore-app kan via TCP met RTFM-EV verbinden alsof het je radio is: hij ziet je contacten, kanalen en nieuwe berichten en RTFM-EV voert zijn opdrachten uit: berichten, adverts, inloggen, telemetrie, CLI, contacten en kanalen wijzigen (dat verandert ook de lijsten van RTFM-EV), radio-instellingen, sleutel exporteren en importeren, herstarten en fabrieksreset. Er is geen wachtwoord, gebruik het dus alleen op een vertrouwd netwerk. De beheerder van de server zet dit aan (een omgevingsvariabele, zie README_ADVANCED); **Instellingen > Koppelingen > Companion-brug** laat zien of het draait en welke apps verbonden zijn.
+- **TAK Stream:** de server kan ATAK / WinTAK ook voeden met je nodes en trackers. De beheerder van de server zet dit aan (een omgevingsvariabele, zie README_ADVANCED); **Instellingen > Koppelingen > TAK Stream** laat zien of het draait.
 - **Geraden locaties:** geschatte posities voor nodes zonder locatie, geplaatst bij de gelokaliseerde repeater(s) in hun advertentiepaden of, als ze direct gehoord zijn, bij je eigen radio; als holle markeringen op elk zoomniveau, met labels volgens de kaartinstelling Labels. Worden nooit opgeslagen of verstuurd.
 - **Relay-signaal:** ringen rond relays die flood-pakketten aan je radio doorgaven, gekleurd naar gemiddelde SNR.
 
-**Analyzer-nodes** toont nodes uit een externe nodelijst. Die lijst wordt alleen gevuld als **Externe analyzer-node-laag** is aangezet en gesynchroniseerd in Instellingen > Radio. **Nodebron** kiest waar die vandaan komt: **map.meshcore.io** (de standaard, nodes wereldwijd, ongeveer 50 MB per sync) of **Analyzer**, dat synchroniseert vanaf de Analyzer-URL.
+**Analyzer-nodes** toont nodes uit een externe nodelijst. Die lijst wordt alleen gevuld als **Externe analyzer-node-laag** is aangezet en gesynchroniseerd in Instellingen > Kaart en locatie. **Nodebron** kiest waar die vandaan komt: **map.meshcore.io** (de standaard, nodes wereldwijd, ongeveer 50 MB per sync) of **Analyzer**, dat synchroniseert vanaf de Analyzer-URL.
 
 ### Pakketten visualiseren
 
@@ -384,7 +384,7 @@ Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen 
 
 ### Startweergave en pop-ups
 
-**Instellingen > Kaart** bepaalt waar de kaart opent: alle nodes in beeld, een vaste thuislocatie met zoomniveau, of je laatste positie. Klik op een node voor details, telemetrie, een link om het gesprek te openen, **Eigenaar berichten**, **Trianguleren** en **Details**.
+**Instellingen > Kaart en locatie** bepaalt waar de kaart opent: alle nodes in beeld, een vaste thuislocatie met zoomniveau, of je laatste positie. Klik op een node voor details, telemetrie, een link om het gesprek te openen, **Eigenaar berichten**, **Trianguleren** en **Details**.
 
 ### Zichtlijn
 
@@ -394,7 +394,7 @@ Stel aan beide kanten de antennehoogte boven de grond in (standaard 2 m) en de f
 
 Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op ongeveer 24 m per pixel in Nederland (grover bij lange paden), zonder gebouwen of bomen, dus een vrij resultaat is geen belofte van een werkende verbinding. Nodeposities zijn zoals geadverteerd. De hoogtetegels komen van internet (AWS Open Data-terreintegels, dezelfde bron als de 3D-weergave van Wardrive), dus die server ziet welk gebied je bekijkt. Er wordt niets via de radio verzonden.
 
-**Instellingen > Kaart > Hoogte voor zichtlijn** kiest een andere bron: **AHN maaiveld** (kale grond op 0,5 m, Nederland), **AHN oppervlak** (0,5 m met gebouwen en bomen), **AHN maaiveld + 3D BAG-gebouwen** (kale grond plus elk gebouw dat het pad kruist, op het hoogste dakpunt; geen bomen) of **Eigen tegelserver** (een XYZ-URL met {z}, {x} en {y}, terrarium of Mapbox Terrain-RGB, tot de zoom die je instelt; de server moet CORS toestaan). AHN komt van PDOK en 3D BAG van 3dbag.nl; je browser haalt ze op, dus die servers zien welk gebied je bekijkt. In het buitenland en op water heeft AHN geen gegevens: die punten gebruiken het wereldwijde terrein, en de opmerkingen onder de grafiek zeggen hoeveel. Met AHN tellen de antennehoogtes vanaf de kale grond bij elke node; met het oppervlaktemodel of 3D BAG telt het eigen gebouw van de node als obstakel, dus vul de echte antennehoogte boven de grond in.
+**Instellingen > Kaart en locatie > Hoogte voor zichtlijn** kiest een andere bron: **AHN maaiveld** (kale grond op 0,5 m, Nederland), **AHN oppervlak** (0,5 m met gebouwen en bomen), **AHN maaiveld + 3D BAG-gebouwen** (kale grond plus elk gebouw dat het pad kruist, op het hoogste dakpunt; geen bomen) of **Eigen tegelserver** (een XYZ-URL met {z}, {x} en {y}, terrarium of Mapbox Terrain-RGB, tot de zoom die je instelt; de server moet CORS toestaan). AHN komt van PDOK en 3D BAG van 3dbag.nl; je browser haalt ze op, dus die servers zien welk gebied je bekijkt. In het buitenland en op water heeft AHN geen gegevens: die punten gebruiken het wereldwijde terrein, en de opmerkingen onder de grafiek zeggen hoeveel. Met AHN tellen de antennehoogtes vanaf de kale grond bij elke node; met het oppervlaktemodel of 3D BAG telt het eigen gebouw van de node als obstakel, dus vul de echte antennehoogte boven de grond in.
 
 <!-- id: tools -->
 
@@ -471,7 +471,7 @@ De pagina toont een lichtveld: elk geluid is een licht in de kleur van zijn pakk
 
 ### Spam Guard
 
-Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Lokale configuratie > Spam Guard**; de pagina verschijnt dan onder Tools.
+Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Bescherming > Spam Guard**; de pagina verschijnt dan onder Tools.
 
 Het start in **Meekijken**: spam wordt herkend en getoond, maar er wordt niets geblokkeerd. Laat het een dag zo staan en bekijk wat het zou tegenhouden. Met **Beschermen** stuurt je host-repeater niet meer door wat een blokkade vangt. Dat verandert alleen iets in de ether zolang de host-repeater actief is.
 
@@ -593,7 +593,7 @@ Plak een ruw pakket als hex om het byte voor byte gedecodeerd te zien.
 
 ### Wie hoorde dit
 
-Elke pakketuitsplitsing (vanuit de Pakketfeed, de Pakketgeschiedenis, een bericht of Pakket analyseren) heeft een onderdeel **Wie hoorde dit**. Het toont de pakkethash, die voor elke doorgestuurde kopie van één pakket gelijk is, en een link naar de pagina van het pakket op elke analyzersite die je met een pakketadres hebt ingesteld (Instellingen > Database).
+Elke pakketuitsplitsing (vanuit de Pakketfeed, de Pakketgeschiedenis, een bericht of Pakket analyseren) heeft een onderdeel **Wie hoorde dit**. Het toont de pakkethash, die voor elke doorgestuurde kopie van één pakket gelijk is, en een link naar de pagina van het pakket op elke analyzersite die je met een pakketadres hebt ingesteld (Instellingen > Gegevens en opslag).
 
 **Vraag** stuurt die hash naar de analyzer op de Analyzer-URL van de externe node-laag (standaard meshcore-analyzer.eu, ongeacht de nodebron) en toont de observers daar die het pakket ontvingen, met regio, tijd, RSSI en SNR. Zo vergelijk je je eigen ontvangst met de rest van het netwerk. Er wordt niets verstuurd tot je op de knop drukt, en de analyzer krijgt de hash, niet het pakket. De analyzer kent alleen wat zijn eigen observers hoorden; een leeg antwoord betekent dus niet dat niemand het pakket hoorde.
 
@@ -650,7 +650,7 @@ Een lokale catalogus van bekende kanalen. Het is een naslaglijst, niet de lijst 
 
 ### Kennisbank
 
-Je eigen lijst met handige links, gegroepeerd per categorie. **Link toevoegen** maakt een nieuwe aan; het kruisje haalt een link uit de Kennisbank maar laat hem staan in Instellingen > Handige Info > Links. Daar zet het boekpictogram bij elke link (ingebouwd of eigen) hem in of uit de Kennisbank.
+Je eigen lijst met handige links, gegroepeerd per categorie. **Link toevoegen** maakt een nieuwe aan; het kruisje haalt een link uit de Kennisbank maar laat hem staan in Instellingen > Over en links > Links en externe tools > Links. Daar zet het boekpictogram bij elke link (ingebouwd of eigen) hem in of uit de Kennisbank.
 
 ### Gebruikershandleiding
 
@@ -660,34 +660,61 @@ Deze pagina. Open hem via Hulpmiddelen of met het adres `#manual`. Hij volgt de 
 
 ## Instellingen
 
-Open Instellingen met de knop in de bovenbalk. Op een telefoon klapt elke sectie ter plekke uit.
+Open Instellingen met de knop in de bovenbalk. De secties zijn ingedeeld naar taak; op een telefoon klapt elke sectie ter plekke uit.
+
+- **Instellingen zoeken** (bovenaan) vindt een instelling op naam of beschrijving, in de taal die je gebruikt, in alle secties. Kies een resultaat om de sectie bij die instelling te openen.
+- Een label bij elke groep zegt waar die bewaard wordt: **Deze browser** (alleen deze browser), **Server** (elke browser die de app opent) of **Radio** (de verbonden radio).
+- Naast het zoekveld toont **Opslaan...**, **Opgeslagen** of **Opslaan mislukt** de stand van wijzigingen die zichzelf opslaan. Knoppen zoals **Radioconfiguratie Opslaan** slaan nog steeds hun eigen kaart op.
+- Een sectie verlaten met wijzigingen die nog niet zijn opgeslagen (de radio-instellingen, het thuispunt van de kaart, een koppeling die je bewerkt) vraagt eerst: **Verder bewerken** of **Wijzigingen weggooien**.
+- Oude links naar de vroegere secties (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) werken nog en openen de sectie waar die inhoud nu staat.
 
 ### Radio
 
-- **Verbinding:** Opnieuw verbinden, en **Verbinding verbreken**, dat automatisch opnieuw verbinden pauzeert zodat een ander apparaat de radio kan gebruiken. Heb je loadouts, dan biedt Verbinding verbreken aan er eerst een te laden.
 - **Identiteit:** radionaam, privésleutel (alleen schrijven) en je `meshcore://`-contactlink.
-- **Radio’s:** elke radio die met deze installatie verbonden is geweest, met de eerste en laatste verbindingstijd, ook als er geen radio verbonden is. De laatst verbonden radio heeft het label **Huidig**. Een radio met **Wacht op antwoord** kun je hier beantwoorden (zie Van radio wisselen). Bij een vervangen radio kun je wijzigen wat de nieuwere radio overneemt, of **Vervangingskoppeling verwijderen**. Elke radio heeft een eigen notitie (**Notitie opslaan**). Elke radio behalve de huidige kun je verwijderen met **Radio verwijderen**. Je moet dit bevestigen en kunt aanvinken dat ook de geschiedenis van batterij, ruisvloer en zendtijd van die radio wordt verwijderd. Niet aangevinkt blijft die geschiedenis bewaard zonder radio en staat ze op Mijn node onder "Voor radio-registratie". Contacten, berichten en pakketten blijven ongewijzigd.
 - **Radioparameters:** voorinstelling, frequentie, bandbreedte, spreading factor, coding rate, zendvermogen en padhashmodus (1, 2 of 3 bytes per hop, als de firmware het ondersteunt).
 - **Locatie**, telemetrie delen, en **Adverteren & Ontdekken** (advertinterval en knoppen om een advert te versturen).
 - **Berichten:** extra ACK's, **Onbeantwoorde Kanaalberichten Automatisch Opnieuw Verzenden** en de standaard floodscope.
 - Bekende regio's voor het decoderen van pakketten met een regioscope, inclusief **Nederlandse scopes laden**.
 - **Uit community-catalogus** (onder Bekende regio's) opent de community-regiocatalogus ([meshcore-regions](https://github.com/marcelverdult/meshcore-regions), CC0-1.0, publiek domein). Kies een land, zoek op code of naam, klap takken van de boom open en vink de codes aan die je wilt, en kies dan **Toevoegen aan bekende regio's**. De code (bijvoorbeeld `nl-nh-ams`) is de regionaam die in de lijst komt; de tekst ernaast is alleen een label. Codes die al in de lijst staan zijn gemarkeerd met **Bekend**, en er wordt niets verwijderd. De catalogus bevat elke code die iemand heeft aangemeld, dus veel codes worden niet in de lucht gebruikt. Een code toevoegen die niemand gebruikt kan geen kwaad: er past geen pakket op. Er wordt niets via de radio verzonden. De server haalt de catalogus hooguit eens per uur op bij GitHub.
 - **Max Contacten op Radio**, **Configuratie Exporteren** en **Importeren en Herstarten**.
-- **Vermeldingsticker Tonen**, **Vermelde kanalen automatisch aan register toevoegen** en de **Externe analyzer-node-laag**.
+- **Vermeldingsticker Tonen** en **Vermelde kanalen automatisch aan register toevoegen**.
 - Op meshcomod-firmware (DMC-EV) een paneel **Meshcomod (DMC-EV)** met CAD- en GPS-instellingen. Builds met het ontvangstfilter krijgen een kaart **Companion-ontvangstfilter**: filterinstellingen, afzender- en tekstregels, geblokkeerde padprefixen, tellers van verborgen berichten met een grafiek, en een back-up per radio die je na het flashen kunt terugzetten. Het draait op de radio en zendt nooit uit.
 - meshcomod toont ook een contact **Meshcomod**. De chat daarmee is de eigen opdrachtregel van je radio: wat je daar stuurt (`help`, `status`, `wifi scan`, `wifi status`, `tcp on`/`off`, `ble on`/`off`, `ota check` en meer) draait op de radio en gaat nooit via LoRa de lucht in, en de radio antwoordt in dezelfde chat. Knoppen boven de chat zetten een veelgebruikte opdracht in het berichtveld. Opdrachten die de radio herstarten of de app van de radio kunnen afsluiten (`reboot`, `bootloader`, `ota update`, `wifi off`, `wifi clear`, `tcp off`, `ble off`) vragen eerst om bevestiging. De opdrachtregel in **Instellingen > Radio** en op **Mijn node** neemt deze opdrachten ook aan: hij stuurt ze naar het Meshcomod-contact en toont het antwoord, dat ook in deze chat verschijnt. De chat gaat niet naar MQTT, Home Assistant of andere koppelingen en geeft geen meldingen; trace, padontdekking, telemetrie en de toestemmingsschakelaars zijn voor dit contact verborgen.
+
+### Verbinding
+
+- **Verbinding:** Opnieuw verbinden, en **Verbinding verbreken**, dat automatisch opnieuw verbinden pauzeert zodat een ander apparaat de radio kan gebruiken. Heb je loadouts, dan biedt Verbinding verbreken aan er eerst een te laden.
+- **Radio’s:** elke radio die met deze installatie verbonden is geweest, met de eerste en laatste verbindingstijd, ook als er geen radio verbonden is. De laatst verbonden radio heeft het label **Huidig**. Een radio met **Wacht op antwoord** kun je hier beantwoorden (zie Van radio wisselen). Bij een vervangen radio kun je wijzigen wat de nieuwere radio overneemt, of **Vervangingskoppeling verwijderen**. Elke radio heeft een eigen notitie (**Notitie opslaan**). Elke radio behalve de huidige kun je verwijderen met **Radio verwijderen**. Je moet dit bevestigen en kunt aanvinken dat ook de geschiedenis van batterij, ruisvloer en zendtijd van die radio wordt verwijderd. Niet aangevinkt blijft die geschiedenis bewaard zonder radio en staat ze op Mijn node onder "Voor radio-registratie". Contacten, berichten en pakketten blijven ongewijzigd.
+
+**Doorsturen naar aanmelden** (deze browser) is voor een installatie achter een reverse proxy die het aanmelden regelt: als de sessie is verlopen gaat de app naar het adres dat je invult, of wordt de pagina opnieuw geladen als het veld leeg is.
 
 ### Host-repeater
 
 RTFM-EV kan elk ontvangen pakket beoordelen zoals een repeater dat zou doen. **Schaduwmodus** telt wat doorgestuurd of weggegooid zou worden en stuurt nooit iets door. Regiofilters, een zendtijdbudget, timing en beleidsregels zijn instelbaar, met live statistieken. Live herhalen (gewapende modus) vereist de serverinstelling `MESHCORE_HOST_REPEATER_ENABLED=true`, ondersteunde firmware, een toegestane frequentieband en een uitdrukkelijke bevestiging. **Ontwapenen (noodstop)** stopt het, en na een herstart is hij altijd ontwapend. Zorg dat je op jouw locatie een repeater mag gebruiken. Het **DMC-pakketfilter** volgt de DMC-observerfirmware: hop- en snelheidslimieten, geblokkeerde kanalen en padprefixen, afzender- en tekstregels, een advertvenster per node, een maximale berichtleeftijd en een **Dry-run**-schakelaar die alleen telt. Het optionele **Buren opvragen** zendt uit: elke 12-336 uur stuurt het één zero-hop discover en vraagt het elke naburige repeater naar zijn regio’s.
 
-### Lokale configuratie
+### OpenHop
 
-Instellingen voor deze browser of dit apparaat: taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Afstandseenheden**, **Coördinaatformaat**, **Datum- en tijdnotatie**, relatieve lettergrootte, **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema), UI-aanpassingen (zoals laatste gesprek opnieuw openen, batterijweergave en **Vervangen tijdens het typen**), het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push aan of uit, gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes, **Chatverwerking** en **Web Push-meldingen**. **Doorsturen naar aanmelden** is voor een installatie achter een reverse proxy die het aanmelden regelt: als de sessie is verlopen gaat de app naar het adres dat je invult, of wordt de pagina opnieuw geladen als het veld leeg is.
+Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de token van de OpenHop-API in en beheer daarna configuratie, systeem, updates, beleid en plugins. Acties met echte gevolgen vragen om bevestiging.
+
+### Berichten en chat
+
+**Chatweergave** (deze browser): laatste gesprek opnieuw openen, focus op het berichtveld, rijke inhoud, hopbreedte bij paden, chatopmaak, citaten bij antwoorden, het SMAZ-pictogram, gesplitste berichten en kaartvoorbeelden van locaties. **Chatverwerking** (server): klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en van coördinaten. **Vervangen tijdens het typen** (deze browser), en de Ollama-server en het model voor **Vertalen** en samenvattingen van ongelezen berichten (server).
+
+### Meldingen en geluid
+
+Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push aan of uit, gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
+
+### Contacten en kanalen
+
+**Gevolgde Repeatertelemetrie** en **Gevolgde Contacttelemetrie**, namen opzoeken voor naamloze contacten, **Contactbeheer** (nieuwe nodetypen blokkeren, geblokkeerde sleutels en namen, verwijderen in bulk), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
+
+### Bescherming
+
+De schakelaar voor **Spam Guard** en **Spam verbergen in chat**, de link naar **Botlijsten**, **Verbergen op naampatroon** en **Misvormd: klok van afzender loopt voor**. Alles wordt op de server bewaard.
 
 ### Botlijsten
 
-Een botlijst noemt bekende bots: een exacte afzendernaam, met optioneel een publieke sleutel en een notitie. De lijsten staan op het tabblad **Botlijsten** van de Spam Guard-pagina (Tools). Ze werken zonder Spam Guard: met Spam Guard uit opent **Instellingen > Lokale configuratie > Botlijsten > Botlijsten openen** de pagina met alleen dat tabblad.
+Een botlijst noemt bekende bots: een exacte afzendernaam, met optioneel een publieke sleutel en een notitie. De lijsten staan op het tabblad **Botlijsten** van de Spam Guard-pagina (Tools). Ze werken zonder Spam Guard: met Spam Guard uit opent **Instellingen > Bescherming > Botlijsten > Botlijsten openen** de pagina met alleen dat tabblad.
 
 - **Schakel** een lijst **in** en de afzenders erop krijgen in de chat een **Bot**-markering. Een naam moet exact overeenkomen, hoofdletters inbegrepen, dus iemand die dezelfde naam gebruikt wordt ook gemarkeerd. **Nooit een bot** haalt een naam eruit, op welke lijst hij ook staat.
 - **Bots verbergen** (daar, of in het filtermenu van de chat) verbergt afzenders van de lijsten in de chat en houdt ze buiten ongelezen-tellers, vermeldingen en meldingen. Zoeken toont ze nog wel.
@@ -700,41 +727,35 @@ Een botlijst noemt bekende bots: een exacte afzendernaam, met optioneel een publ
 
 Doorsturen blokkeren houdt alleen je eigen repeater tegen: andere repeaters sturen het bericht nog door, en het komt nog steeds bij jouw node aan. Het geldt alleen voor kanaalberichten, want een repeater kan niet zien wie een direct bericht stuurde. Wie onder een naam van de lijst schrijft, wordt ook tegengehouden.
 
-### MQTT en automatisering
+### Kaart en locatie
 
-Integraties (zie Integraties).
+De startweergave van de kaart, de hoogtebron voor zichtlijnen, de **Kaarttegelcache** (zie Back-up, herstel en databewaring), het antenneregister, **Afstandseenheden** en **Coördinaatformaat** (deze browser) en de **Externe analyzer-node-laag**.
 
-### OpenHop
+### Weergave en toegankelijkheid
 
-Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de token van de OpenHop-API in en beheer daarna configuratie, systeem, updates, beleid en plugins. Acties met echte gevolgen vragen om bevestiging.
+Taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
 
-### Radio-app-beheer
+### Koppelingen
 
-**Gevolgde Repeatertelemetrie** en **Gevolgde Contacttelemetrie**, namen opzoeken voor naamloze contacten, **Contactbeheer** (nieuwe nodetypen blokkeren, geblokkeerde sleutels en namen, verwijderen in bulk), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
+**MQTT en automatisering** (zie Integraties), het **MeshCore TEAM-baken**, de status van **TAK-stream** en de **Companion-brug**, en de SNMP-agent.
 
 **SNMP-agent** (standaard uit) laat een monitoringsysteem zoals LibreNMS of Zabbix deze node via SNMP uitlezen, met de 22 waarden van de eerste observer-firmwareversie. Stel de UDP-poort en een eigen community in; publiceer in Docker ook de poort. De agent is alleen-lezen en gebruikt de radio nooit.
 
-### Kaart
-
-De startweergave van de kaart en de **Kaarttegelcache** (zie Back-up, herstel en databewaring).
-
-### Database
+### Gegevens en opslag
 
 Databaseoverzicht, opslag opruimen, **Databewaring**, back-up en herstel, en synchronisatieadressen voor het kanaalregister, de woordenlijst van de kanaalzoeker en externe analyzers.
 
-### Handige Info
-
-**Instellen** toont externe node-analyzers en synchronisatiebronnen. Namen opzoeken via een analyzer stuurt per opzoeking maar één publieke sleutel, en alleen als je op een knop drukt. **Links** bevat handige naslagsites; met het boekpictogram bij een link verschijnt hij in Hulpmiddelen > Kennisbank.
-
-### Over
+### Over en links
 
 Versie, links naar de changelog en het melden van bugs, een updatecontrole, en **Debug-ondersteuningssnapshot openen**.
+
+**Links en externe tools** (voorheen Handige Info): **Instellen** toont externe node-analyzers en synchronisatiebronnen. Namen opzoeken via een analyzer stuurt per opzoeking maar één publieke sleutel, en alleen als je op een knop drukt. **Links** bevat handige naslagsites; met het boekpictogram bij een link verschijnt hij in Hulpmiddelen > Kennisbank.
 
 <!-- id: integrations -->
 
 ## Integraties
 
-Open **Instellingen > MQTT en automatisering** en kies **Integratie toevoegen**. Soorten:
+Open **Instellingen > Koppelingen** en kies **Integratie toevoegen**. Soorten:
 
 - **Privé-MQTT:** berichten doorsturen naar je eigen broker, ruw en/of ontsleuteld. Ontsleutelde berichten gaan als platte tekst, dus gebruik een broker die je vertrouwt.
 - **Community MQTT/meshcoretomqtt:** een feed van ruwe pakketten voor community-aggregators, zodat je radio als observer kan dienen. Regionale voorinstellingen zijn ingebouwd. Onder **Pakketten publiceren** kun je de payloadtypes aanvinken die verzonden worden (niets aangevinkt verzendt alles). Pakketten die binnenkomen terwijl de broker onbereikbaar is, worden bewaard (tot het ingestelde aantal, standaard 500) en met de tijd waarop ze zijn gehoord verzonden zodra de verbinding terug is. **Weigeringen van de broker tonen** leest het foutentopic van je node, voor brokers die er een publiceren.
@@ -750,7 +771,7 @@ Elke integratie heeft een **Berichtbereik**: alle berichten, geen, alleen de opg
 
 ## Back-up, herstel en databewaring
 
-Alle gegevens staan in één SQLite-database (standaard `data/meshcore.db`). Beheer die onder **Instellingen > Database**.
+Alle gegevens staan in één SQLite-database (standaard `data/meshcore.db`). Beheer die onder **Instellingen > Gegevens en opslag**.
 
 ### Back-up
 
@@ -773,8 +794,8 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 ### Kaarttegelcache en loadouts
 
-- **Kaarttegelcache** (Instellingen > Kaart, standaard uit) laat de server kaarttegels die je bekeken hebt bewaren, zodat die gebieden offline werken. Esri-tegels worden nooit bewaard.
-- **Loadouts** (Radio-app-beheer) zijn benoemde groepen kanalen en contacten. **Op radio laden** voegt alleen toe, verwijdert nooit, en meldt het resultaat per item. Er wordt niets verstuurd. De app deelt de radio bij de volgende herverbinding of volledige synchronisatie opnieuw in, dus laad een loadout vlak voordat je de verbinding verbreekt.
+- **Kaarttegelcache** (Instellingen > Kaart en locatie, standaard uit) laat de server kaarttegels die je bekeken hebt bewaren, zodat die gebieden offline werken. Esri-tegels worden nooit bewaard.
+- **Loadouts** (Contacten en kanalen) zijn benoemde groepen kanalen en contacten. **Op radio laden** voegt alleen toe, verwijdert nooit, en meldt het resultaat per item. Er wordt niets verstuurd. De app deelt de radio bij de volgende herverbinding of volledige synchronisatie opnieuw in, dus laad een loadout vlak voordat je de verbinding verbreekt.
 
 <!-- id: troubleshooting -->
 
@@ -796,4 +817,4 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 **Een bericht toont Mislukt.** Er kwam na alle pogingen geen bevestiging. Gebruik **Opnieuw proberen** om een nieuwe kopie te versturen.
 
-**Een bug melden.** Start de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik **Debug-ondersteuningssnapshot openen** onder Instellingen > Over. Logs kunnen kanaalnamen of sleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.
+**Een bug melden.** Start de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik **Debug-ondersteuningssnapshot openen** onder Instellingen > Over en links. Logs kunnen kanaalnamen of sleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.

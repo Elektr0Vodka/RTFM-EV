@@ -1150,10 +1150,10 @@ export function App() {
     },
     onOpenPushSettings: () => {
       if (popoutMode !== null) {
-        openMainAppAt(getSettingsHash('local'));
+        openMainAppAt(getSettingsHash('notifications'));
         return;
       }
-      setSettingsSection('local');
+      setSettingsSection('notifications');
       if (!showSettings) handleToggleSettingsView();
     },
     trackedTelemetryRepeaters: appSettings?.tracked_telemetry_repeaters ?? [],

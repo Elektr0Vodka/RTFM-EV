@@ -774,7 +774,7 @@ export function TelemetryHistoryPane({
             <code className="text-[0.6875rem]">POST /api/contacts/&lt;key&gt;/repeater/status</code>
             {t('repeater_history_explanation_after_endpoint')}{' '}
             <a
-              href="#settings/radio-app"
+              href="#settings/contacts"
               className="underline text-primary hover:text-primary/80 transition-colors"
             >
               {t('repeater_history_explanation_link_label')}

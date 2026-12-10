@@ -186,7 +186,7 @@ present, then start the server again.
 
 ## Data retention
 
-Settings > Database > **Data retention** controls how long each kind of stored
+Settings > Data and storage > **Data retention** controls how long each kind of stored
 history is kept. Every value is a number of days, and `0` means keep forever.
 
 | Data | Default | Notes |
@@ -271,7 +271,7 @@ RemoteTerm works behind a reverse proxy that serves it under a sub-path (e.g. `/
 
 ## Sign-In Behind a Reverse Proxy
 
-RemoteTerm has no sign-in page of its own. When a reverse proxy in front of it handles sign-in (Authelia, oauth2-proxy and the like) and that session runs out, the proxy answers the app's requests with `401` or `403` instead of the backend. The app then goes to the address set under **Settings > Local Configuration > Sign-in Redirect**, or reloads the page when that field is empty, so the proxy can show its own sign-in page.
+RemoteTerm has no sign-in page of its own. When a reverse proxy in front of it handles sign-in (Authelia, oauth2-proxy and the like) and that session runs out, the proxy answers the app's requests with `401` or `403` instead of the backend. The app then goes to the address set under **Settings > Connection > Sign-in Redirect**, or reloads the page when that field is empty, so the proxy can show its own sign-in page.
 
 - A `401` always counts. A `403` counts only when its body is not a backend answer (the backend's own refusals are JSON with a `detail` field and are left alone).
 - The WebSocket cannot show the status of a refused handshake, so after three failed connections in a row the app asks `/api/health` over HTTP and acts on that answer.
@@ -469,7 +469,7 @@ On the server side:
   - **View as** (owner only): pick a driver, or a group, and the map shows exactly what that driver (or the group's members together) would see on their page, with a line saying so and **Back to everything**. What lives only in their browser (their ignore list, targets and stored view) is not imitated.
 - **Reports** tab: every driver's drives, with the same rename, notes, split, merge and delete as a driver has for their own, and the same reports, share cards and exports over the picked drives or a filter (user, group, radio, window). Changing a filter clears the picked drives. A refused export shows the server's message. The owner always sees and manages everything.
 - **Drivers** tab: the drivers (visibility per user: **own data only** (default), **my groups**, or **all drivers**; you always see everything), Disabled, Delete, their radios (Remove), the groups and who is in them, when each driver last logged in, **Set password** (RTFM-EV sends no mail, so this is the reset: at least 10 characters, and the driver's sessions end), **View the map as** a driver or a group, and the **audit log**: the newest 100 entries of who did what (logins and refused logins by the username typed, logouts, registrations, radios added and removed, user and group changes, password sets, drive edits). No password, token or packet goes in the log; it keeps its newest 10,000 entries.
-- **Retention**: Settings > Database > Data retention gets a "Wardrive receptions and tracks" row (default 0 = keep forever).
+- **Retention**: Settings > Data and storage > Data retention gets a "Wardrive receptions and tracks" row (default 0 = keep forever).
 
 Access:
 
@@ -490,7 +490,7 @@ You can also rerun the script later to change transport or auth settings. If the
 
 ## SNMP agent
 
-RTFM-EV can answer SNMP requests so a monitoring system can poll it like an observer firmware node. It is off by default. Turn it on in **Settings > Radio-App Management > SNMP agent**, where you also set the UDP port (default 161) and the community (default `public`).
+RTFM-EV can answer SNMP requests so a monitoring system can poll it like an observer firmware node. It is off by default. Turn it on in **Settings > Integrations > SNMP agent**, where you also set the UDP port (default 161) and the community (default `public`).
 
 - Protocol: SNMPv2c, read-only (GET, GETNEXT, GETBULK). SNMPv1 and SNMPv3 are not spoken.
 - OIDs: the same 22 scalars as the firmware, under `1.3.6.1.4.1.99999` (a temporary, unregistered enterprise number that the firmware uses too).
@@ -595,7 +595,7 @@ environment:
   MESHCORE_COMPANION_BRIDGE_HOST: "0.0.0.0"
 ```
 
-Then, in the MeshCore app, connect over TCP / WiFi to the RTFM-EV host and port 5000. **Settings > Radio-App Management > Companion bridge** shows whether it runs and which apps are connected.
+Then, in the MeshCore app, connect over TCP / WiFi to the RTFM-EV host and port 5000. **Settings > Integrations > Companion bridge** shows whether it runs and which apps are connected.
 
 Like the firmware's own TCP interface, the bridge has no password and no encryption, and whoever connects can send through your radio, change its settings, export or replace its key, reboot it or factory reset it. Keep it on a trusted local network or a closed virtual network (VPN or tailnet) and never expose the port to the internet. Use `MESHCORE_COMPANION_BRIDGE_ALLOW_SEND=false` when apps only need to read. At most 4 apps can connect at once. With `MESHCORE_MULTI_RADIO`, `MESHCORE_COMPANION_BRIDGE_ENABLED`, `_HOST` and `_PORT` are not passed on to the radios; set them in a radio's `env` in `data/radios.json`, with its own port.
 
@@ -631,7 +631,7 @@ Set `MESHCORE_TAK_STREAM_ENABLED=true` and restart. RTFM-EV then listens on TCP 
   ```
 
 - In ATAK or WinTAK, add a network input (streaming input) with protocol **TCP**, the RTFM-EV host as address and port 8088. The menu path differs between versions; look for the inputs list in the network settings.
-- **Settings > Radio-App Management > TAK Stream** shows whether it runs and how many clients are connected.
+- **Settings > Integrations > TAK Stream** shows whether it runs and how many clients are connected.
 
 The stream has no password and no encryption, and it carries node and tracker positions. Keep the port on a trusted network and never expose it to the internet. At most 16 clients can connect; a client that stops reading is disconnected.
 
@@ -645,11 +645,11 @@ If you're experiencing issues or opening a bug report, please start the backend 
 MESHCORE_LOG_LEVEL=DEBUG uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-You can also navigate to `/api/debug` (or go to Settings -> About -> "Open debug support snapshot" at the bottom). This debug block contains information about the operating environment, expectations around keys and channels, and radio status. It also includes the most recent logs. **Non-log information reveals no keys, channel names, or other privilege information beyond the names of your integrations. The logs, however, may contain channel names or keys (but never your private key).** If you do not wish to include this information, copy up to the `STOP COPYING HERE` marker in the debug body.
+You can also navigate to `/api/debug` (or go to Settings -> About and links -> "Open debug support snapshot" at the bottom). This debug block contains information about the operating environment, expectations around keys and channels, and radio status. It also includes the most recent logs. **Non-log information reveals no keys, channel names, or other privilege information beyond the names of your integrations. The logs, however, may contain channel names or keys (but never your private key).** If you do not wish to include this information, copy up to the `STOP COPYING HERE` marker in the debug body.
 
 ## Customisation And Branding
 
-The appearance controls live in Settings -> Local Configuration, under the
+The appearance controls live in Settings -> Appearance and accessibility, under the
 Customisation heading and the branding block below it.
 
 - **Themes**: the swatch grid selects the colour theme (per-device). Four CRT

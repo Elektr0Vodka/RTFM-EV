@@ -37,7 +37,7 @@ test.describe('Reopen last conversation (device-local)', () => {
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: /Local Configuration/i }).click();
+    await page.getByRole('button', { name: /Messages and chat/i }).click();
     await page.getByLabel('Reopen Last Conversation').check();
     await page.getByRole('button', { name: 'Back to Chat' }).click();
 
@@ -59,7 +59,7 @@ test.describe('Reopen last conversation (device-local)', () => {
     ).toBeVisible();
 
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('button', { name: /Local Configuration/i }).click();
+    await page.getByRole('button', { name: /Messages and chat/i }).click();
 
     const reopenToggle = page.getByLabel('Reopen Last Conversation');
     await reopenToggle.check();

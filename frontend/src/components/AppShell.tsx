@@ -51,6 +51,7 @@ import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
+import { SettingsUnsavedProvider, useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
 import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
 
@@ -115,7 +116,17 @@ interface AppShellProps {
   onOpenChatWindow?: () => void;
 }
 
-export function AppShell({
+export function AppShell(props: AppShellProps) {
+  // Around the settings navigation and the settings page, so leaving a section
+  // with unsaved edits asks first.
+  return (
+    <SettingsUnsavedProvider>
+      <AppShellInner {...props} />
+    </SettingsUnsavedProvider>
+  );
+}
+
+function AppShellInner({
   localLabel,
   showNewMessage,
   showBulkAddResults,
@@ -124,11 +135,11 @@ export function AppShell({
   sidebarOpen,
   showCracker,
   disabledSettingsSections = [],
-  onSettingsSectionChange,
+  onSettingsSectionChange: changeSettingsSection,
   onSidebarOpenChange,
   onCrackerRunningChange,
-  onToggleSettingsView,
-  onCloseSettingsView,
+  onToggleSettingsView: toggleSettingsView,
+  onCloseSettingsView: closeSettingsView,
   onCloseNewMessage,
   onCloseBulkAddResults,
   onLocalLabelChange,
@@ -149,6 +160,29 @@ export function AppShell({
   distressBanner,
   onOpenChatWindow,
 }: AppShellProps) {
+  // Every way out of a settings section goes through the unsaved-edits guard.
+  const leaveSettingsGuard = useSettingsLeaveGuard();
+  const onSettingsSectionChange = useCallback(
+    (section: SettingsSection) => {
+      if (!showSettings || section === settingsSection) {
+        changeSettingsSection(section);
+        return;
+      }
+      void leaveSettingsGuard().then((ok) => {
+        if (ok) changeSettingsSection(section);
+      });
+    },
+    [changeSettingsSection, leaveSettingsGuard, settingsSection, showSettings]
+  );
+  const onCloseSettingsView = useCallback(() => {
+    void leaveSettingsGuard().then((ok) => {
+      if (ok) closeSettingsView();
+    });
+  }, [closeSettingsView, leaveSettingsGuard]);
+  const onToggleSettingsView = useCallback(() => {
+    if (showSettings) onCloseSettingsView();
+    else toggleSettingsView();
+  }, [onCloseSettingsView, showSettings, toggleSettingsView]);
   const t = useT();
   // Themes with `layout: 'atlas'` get the analyzer's shell on desktop: the
   // brand and the app controls sit in a full-height sidebar and the top bar
@@ -203,17 +237,12 @@ export function AppShell({
   const selectConversation = sidebarProps.onSelectConversation;
   const selectConversationRef = useRef(selectConversation);
   selectConversationRef.current = selectConversation;
-  const selectLeavingSettings = useCallback(
+  // Closing settings steps back in history, and the conversation router then
+  // re-selects the conversation of the entry it lands on. Selecting right away
+  // would lose to that, so wait for the step to arrive. When settings were
+  // reached by back/forward nothing is popped: the timeout covers that case.
+  const selectAfterClosingSettings = useCallback(
     (conv: Conversation) => {
-      if (!showSettings) {
-        selectConversation(conv);
-        return;
-      }
-      // Closing settings steps back in history, and the conversation router
-      // then re-selects the conversation of the entry it lands on. Selecting
-      // right away would lose to that, so wait for the step to arrive. When
-      // settings were reached by back/forward nothing is popped: the timeout
-      // covers that case.
       let done = false;
       const select = () => {
         if (done) return;
@@ -224,16 +253,35 @@ export function AppShell({
       const onPop = () => window.setTimeout(select, 0);
       window.addEventListener('popstate', onPop);
       window.setTimeout(select, 400);
-      onCloseSettingsView();
+      closeSettingsView();
     },
-    [onCloseSettingsView, selectConversation, showSettings]
+    [closeSettingsView]
+  );
+  const selectLeavingSettings = useCallback(
+    (conv: Conversation) => {
+      if (!showSettings) {
+        selectConversation(conv);
+        return;
+      }
+      void leaveSettingsGuard().then((ok) => {
+        if (ok) selectAfterClosingSettings(conv);
+      });
+    },
+    [leaveSettingsGuard, selectAfterClosingSettings, selectConversation, showSettings]
   );
   const handleBuddyMention = useCallback(
     (channelKey: string, messageId: number) => {
-      if (showSettings) onCloseSettingsView();
-      onNavigateMentionToMessage?.(channelKey, messageId);
+      if (!showSettings) {
+        onNavigateMentionToMessage?.(channelKey, messageId);
+        return;
+      }
+      void leaveSettingsGuard().then((ok) => {
+        if (!ok) return;
+        closeSettingsView();
+        onNavigateMentionToMessage?.(channelKey, messageId);
+      });
     },
-    [onCloseSettingsView, onNavigateMentionToMessage, showSettings]
+    [closeSettingsView, leaveSettingsGuard, onNavigateMentionToMessage, showSettings]
   );
 
   // Settings links to the Bot lists tab of the Spam Guard page.
@@ -316,7 +364,7 @@ export function AppShell({
       <TempRadioBanner />
       <HaImportBanner
         haAddon={statusProps.health?.ha_addon === true}
-        onOpen={() => handleOpenSettings('database')}
+        onOpen={() => handleOpenSettings('data')}
       />
       <div data-toast-anchor="statusbar" aria-hidden="true" />
     </>
@@ -575,6 +623,7 @@ export function AppShell({
                       pageMode
                       externalSidebarNav
                       desktopSection={settingsSection}
+                      onSectionChange={onSettingsSectionChange}
                       onClose={onCloseSettingsView}
                       onLocalLabelChange={onLocalLabelChange}
                       onOpenBotLists={openBotLists}

@@ -27,7 +27,7 @@ Notes:
 
 RTFM-EV can take over the contacts, channels and messages of the RemoteTerm add-on. Home Assistant keeps each add-on's data private, so the import goes through a Home Assistant backup:
 
-- **Let RTFM-EV make the backup:** **Settings > Database > Import from RemoteTerm**, **Make a backup now**, then **Import** on the new backup.
+- **Let RTFM-EV make the backup:** **Settings > Data and storage > Import from RemoteTerm**, **Make a backup now**, then **Import** on the new backup.
 - **Make it yourself:** in Home Assistant, **Settings > System > Backups**, make a partial backup of only the RemoteTerm add-on, **without a password**. It then shows up under **Import from RemoteTerm**.
 
 The import replaces RTFM-EV's database when the add-on restarts (**Restart the add-on now**); the current database is saved first. Encrypted backups cannot be imported. A RemoteTerm database newer than RTFM-EV understands (schema above 63) is refused.
@@ -44,7 +44,7 @@ RemoteTerm can publish mesh network data to Home Assistant via MQTT Discovery. D
 
 ## Setup
 
-1. In RemoteTerm, go to **Settings > MQTT & Automation > Add Integration > Home Assistant MQTT Discovery**
+1. In RemoteTerm, go to **Settings > Integrations > Add Integration > Home Assistant MQTT Discovery**
 2. Enter your MQTT broker host and port (same broker HA is connected to)
 3. Optionally enter broker username/password and TLS settings
 4. Select contacts for GPS tracking and repeaters for telemetry (see below)
@@ -100,7 +100,7 @@ Always created. Updates every 60 seconds.
 
 One device per tracked repeater selected in the HA integration. Updates when telemetry is collected (auto-collect cycle (~8 hours or variable in settings), or when you manually fetch from the repeater dashboard).
 
-Repeaters must first be added to the auto-telemetry tracking list in RemoteTerm's **Settings > Radio-App Management** section. Only auto-tracked repeaters appear in the HA integration's repeater picker.
+Repeaters must first be added to the auto-telemetry tracking list in RemoteTerm's **Settings > Contacts and channels** section. Only auto-tracked repeaters appear in the HA integration's repeater picker.
 
 | Entity | Type | Unit | Description |
 |--------|------|------|-------------|

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from 'react';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 import { ChevronDown, Info } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
@@ -3441,6 +3442,15 @@ export function SettingsFanoutSection({
     setInlineEditingId(null);
     setInlineEditName('');
   };
+
+  // Unsaved edits in the editor, for the guard when leaving the section.
+  const editorDirty =
+    draftType !== null ||
+    fanoutDraftHasUnsavedChanges(
+      editingId ? (configs.find((c) => c.id === editingId) ?? null) : null,
+      { name: editName, config: editConfig, scope: editScope }
+    );
+  useSettingsUnsaved('fanout-editor', editorDirty);
 
   const handleBackToList = async () => {
     const shouldConfirm =

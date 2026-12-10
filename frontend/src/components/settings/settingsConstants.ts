@@ -1,59 +1,110 @@
 import {
+  Bell,
   Car,
   Database,
   Info,
-  Lightbulb,
   MapPin,
-  MonitorCog,
+  MessageSquare,
+  Palette,
+  Plug,
   RadioTower,
   Repeat,
   Share2,
   ShieldAlert,
-  SlidersHorizontal,
+  ShieldCheck,
+  Users,
   type LucideIcon,
 } from 'lucide-react';
 import type { TFn } from '../../i18n';
 
+/**
+ * Settings sections, grouped by what the user wants to do. The blocks inside
+ * each section are listed in `settingsRegistry.ts`.
+ */
 export type SettingsSection =
   | 'radio'
+  | 'connection'
   | 'host-repeater'
-  | 'local'
-  | 'radio-app'
-  | 'map'
-  | 'database'
-  | 'fanout'
-  | 'wardrive'
   | 'openhop'
-  | 'handy-info'
+  | 'chat'
+  | 'notifications'
+  | 'contacts'
+  | 'protection'
+  | 'map'
+  | 'appearance'
+  | 'integrations'
+  | 'wardrive'
+  | 'data'
   | 'about';
 
 export const SETTINGS_SECTION_ORDER: SettingsSection[] = [
   'radio',
+  'connection',
   'host-repeater',
-  'local',
-  'fanout',
-  'wardrive',
   'openhop',
-  'radio-app',
+  'chat',
+  'notifications',
+  'contacts',
+  'protection',
   'map',
-  'database',
-  'handy-info',
+  'appearance',
+  'integrations',
+  'wardrive',
+  'data',
   'about',
 ];
 
+/**
+ * Section keys from before the task grouping (2026-12). `#settings/<old>`
+ * links and bookmarks still open the section that now holds that content.
+ */
+export const LEGACY_SETTINGS_SECTION_ALIASES: Readonly<Record<string, SettingsSection>> = {
+  local: 'appearance',
+  'radio-app': 'contacts',
+  fanout: 'integrations',
+  database: 'data',
+  'handy-info': 'about',
+};
+
+/** A current or legacy section key to the current section, or null when unknown. */
+export function resolveSettingsSection(raw: string | null | undefined): SettingsSection | null {
+  if (!raw) return null;
+  if ((SETTINGS_SECTION_ORDER as string[]).includes(raw)) return raw as SettingsSection;
+  return Object.prototype.hasOwnProperty.call(LEGACY_SETTINGS_SECTION_ALIASES, raw)
+    ? LEGACY_SETTINGS_SECTION_ALIASES[raw]
+    : null;
+}
+
+/** Sections that only exist for some radios or server features. */
+export function isSettingsSectionAvailable(
+  section: SettingsSection,
+  features: { isOpenHop: boolean; isWardrive: boolean }
+): boolean {
+  if (section === 'openhop') return features.isOpenHop;
+  if (section === 'wardrive') return features.isWardrive;
+  return true;
+}
+
 const SETTINGS_SECTION_LABEL_KEYS: Record<SettingsSection, string> = {
   radio: 'settings_section_radio',
+  connection: 'settings_section_connection',
   'host-repeater': 'settings_section_host_repeater',
-  local: 'settings_section_local',
-  'radio-app': 'settings_section_radio_app',
-  map: 'settings_section_map',
-  database: 'settings_section_database',
-  fanout: 'settings_section_fanout',
-  wardrive: 'settings_section_wardrive',
   openhop: 'settings_section_openhop',
-  'handy-info': 'settings_section_handy_info',
+  chat: 'settings_section_chat',
+  notifications: 'settings_section_notifications',
+  contacts: 'settings_section_contacts',
+  protection: 'settings_section_protection',
+  map: 'settings_section_map',
+  appearance: 'settings_section_appearance',
+  integrations: 'settings_section_integrations',
+  wardrive: 'settings_section_wardrive',
+  data: 'settings_section_data',
   about: 'settings_section_about',
 };
+
+export function settingsSectionLabelKey(section: SettingsSection): string {
+  return SETTINGS_SECTION_LABEL_KEYS[section];
+}
 
 export function settingsSectionLabel(section: SettingsSection, t: TFn): string {
   return t(SETTINGS_SECTION_LABEL_KEYS[section]);
@@ -61,14 +112,17 @@ export function settingsSectionLabel(section: SettingsSection, t: TFn): string {
 
 export const SETTINGS_SECTION_ICONS: Record<SettingsSection, LucideIcon> = {
   radio: RadioTower,
+  connection: Plug,
   'host-repeater': Repeat,
-  local: MonitorCog,
-  'radio-app': SlidersHorizontal,
-  map: MapPin,
-  database: Database,
-  fanout: Share2,
-  wardrive: Car,
   openhop: ShieldAlert,
-  'handy-info': Lightbulb,
+  chat: MessageSquare,
+  notifications: Bell,
+  contacts: Users,
+  protection: ShieldCheck,
+  map: MapPin,
+  appearance: Palette,
+  integrations: Share2,
+  wardrive: Car,
+  data: Database,
   about: Info,
 };

@@ -20,7 +20,8 @@ import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
-import { Separator } from '../ui/separator';
+import { SettingsBlock } from './SettingsBlock';
+import { SettingsScopeBadge } from './SettingsScopeBadge';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
 import { NodeWatchSettings } from '../nodeWatch/NodeWatchSettings';
@@ -413,173 +414,163 @@ export function SettingsLocalSection({
 
   return (
     <div className={className}>
-      <p className="text-[0.8125rem] text-muted-foreground">
-        {t('settings_local_device_only_note')}
-      </p>
-
-      <div className="space-y-1">
-        <h3 className="text-base font-semibold tracking-tight">{t('settings_language')}</h3>
-        <LanguageSelector />
-      </div>
-
-      <Separator />
-
-      <div className="space-y-1">
-        <h3 className="text-base font-semibold tracking-tight">{t('settings_customisation')}</h3>
-        <ThemeSelector />
-        {/* CRT phosphor colours are themes in the selector above; the CRT screen
-            effects (universal overlay) toggle here. */}
-        <CrtEffects />
-        {/* Desktop buddy: always under Windows 95, elsewhere once Windows 95 was used. */}
-        <BuddySettings />
-        <ThemePreview className="mt-6" />
-      </div>
-
-      <Separator />
-
-      <BrandingSettings
-        appSettings={appSettings ?? null}
-        onSave={(update) => onSaveAppSettings?.(update)}
-      />
-
-      <Separator />
-
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_local_label_heading')}
-        </h3>
-        <div className="flex items-center gap-2">
-          <Input
-            value={localLabelText}
-            onChange={(e) => {
-              const text = e.target.value;
-              setLocalLabelText(text);
-              setLocalLabel(text, localLabelColor);
-              onLocalLabelChange?.({ text, color: localLabelColor });
-            }}
-            placeholder={t('settings_local_label_placeholder')}
-            aria-label={t('settings_local_label_text_aria')}
-            className="flex-1"
-          />
-          <input
-            type="color"
-            value={localLabelColor}
-            onChange={(e) => {
-              const color = e.target.value;
-              setLocalLabelColor(color);
-              setLocalLabel(localLabelText, color);
-              onLocalLabelChange?.({ text: localLabelText, color });
-            }}
-            aria-label={t('settings_local_label_color_aria')}
-            className="w-10 h-9 rounded border border-input cursor-pointer bg-transparent p-0.5"
-          />
+      <SettingsBlock id="language">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold tracking-tight">{t('settings_language')}</h3>
+          <LanguageSelector />
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_local_label_description')}
-        </p>
-      </div>
+      </SettingsBlock>
 
-      <Separator />
+      <SettingsBlock id="theme">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold tracking-tight">{t('settings_customisation')}</h3>
+          <ThemeSelector />
+          {/* CRT phosphor colours are themes in the selector above; the CRT screen
+              effects (universal overlay) toggle here. */}
+          <CrtEffects />
+          {/* Desktop buddy: always under Windows 95, elsewhere once Windows 95 was used. */}
+          <BuddySettings />
+          <ThemePreview className="mt-6" />
+        </div>
+      </SettingsBlock>
 
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_auth_redirect_heading')}
-        </h3>
-        <Input
-          value={authRedirectUrl}
-          onChange={(e) => {
-            const url = e.target.value;
-            setAuthRedirectUrlText(url);
-            setAuthRedirectInvalid(!setAuthRedirectUrl(url));
-          }}
-          placeholder={t('settings_auth_redirect_placeholder')}
-          aria-label={t('settings_auth_redirect_aria')}
-          aria-invalid={authRedirectInvalid}
-          className={authRedirectInvalid ? 'border-destructive' : undefined}
+      <SettingsBlock id="branding">
+        <BrandingSettings
+          appSettings={appSettings ?? null}
+          onSave={(update) => onSaveAppSettings?.(update)}
         />
-        {authRedirectInvalid && (
-          <p role="alert" className="text-xs text-destructive">
-            {t('settings_auth_redirect_invalid')}
+      </SettingsBlock>
+
+      <SettingsBlock id="local-label">
+        <div className="space-y-3">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_local_label_heading')}
+          </h3>
+          <div className="flex items-center gap-2">
+            <Input
+              value={localLabelText}
+              onChange={(e) => {
+                const text = e.target.value;
+                setLocalLabelText(text);
+                setLocalLabel(text, localLabelColor);
+                onLocalLabelChange?.({ text, color: localLabelColor });
+              }}
+              placeholder={t('settings_local_label_placeholder')}
+              aria-label={t('settings_local_label_text_aria')}
+              className="flex-1"
+            />
+            <input
+              type="color"
+              value={localLabelColor}
+              onChange={(e) => {
+                const color = e.target.value;
+                setLocalLabelColor(color);
+                setLocalLabel(localLabelText, color);
+                onLocalLabelChange?.({ text: localLabelText, color });
+              }}
+              aria-label={t('settings_local_label_color_aria')}
+              className="w-10 h-9 rounded border border-input cursor-pointer bg-transparent p-0.5"
+            />
+          </div>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_local_label_description')}
           </p>
-        )}
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_auth_redirect_description')}
-        </p>
-      </div>
+        </div>
+      </SettingsBlock>
 
-      <Separator />
+      <SettingsBlock id="auth-redirect">
+        <div className="space-y-3">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_auth_redirect_heading')}
+          </h3>
+          <Input
+            value={authRedirectUrl}
+            onChange={(e) => {
+              const url = e.target.value;
+              setAuthRedirectUrlText(url);
+              setAuthRedirectInvalid(!setAuthRedirectUrl(url));
+            }}
+            placeholder={t('settings_auth_redirect_placeholder')}
+            aria-label={t('settings_auth_redirect_aria')}
+            aria-invalid={authRedirectInvalid}
+            className={authRedirectInvalid ? 'border-destructive' : undefined}
+          />
+          {authRedirectInvalid && (
+            <p role="alert" className="text-xs text-destructive">
+              {t('settings_auth_redirect_invalid')}
+            </p>
+          )}
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_auth_redirect_description')}
+          </p>
+        </div>
+      </SettingsBlock>
 
-      <div className="space-y-3">
-        <Label htmlFor="distance-units">{t('settings_distance_units_label')}</Label>
-        <Select
-          id="distance-units"
-          value={distanceUnit}
-          onChange={(event) => {
-            const nextUnit = event.target.value as (typeof DISTANCE_UNITS)[number];
-            setSavedDistanceUnit(nextUnit);
-            setDistanceUnit(nextUnit);
-          }}
-        >
-          {DISTANCE_UNITS.map((unit) => (
-            <option key={unit} value={unit}>
-              {DISTANCE_UNIT_LABELS[unit]}
-            </option>
-          ))}
-        </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_distance_units_description')}
-        </p>
-      </div>
+      <SettingsBlock id="units-formats">
+        <div className="space-y-3">
+          <Label htmlFor="distance-units">{t('settings_distance_units_label')}</Label>
+          <Select
+            id="distance-units"
+            value={distanceUnit}
+            onChange={(event) => {
+              const nextUnit = event.target.value as (typeof DISTANCE_UNITS)[number];
+              setSavedDistanceUnit(nextUnit);
+              setDistanceUnit(nextUnit);
+            }}
+          >
+            {DISTANCE_UNITS.map((unit) => (
+              <option key={unit} value={unit}>
+                {DISTANCE_UNIT_LABELS[unit]}
+              </option>
+            ))}
+          </Select>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_distance_units_description')}
+          </p>
+        </div>
 
-      <Separator />
+        <div className="space-y-3">
+          <Label htmlFor="coordinate-format">{t('settings_coordinate_format_label')}</Label>
+          <Select
+            id="coordinate-format"
+            value={coordinateFormat}
+            onChange={(event) => setSavedCoordinateFormat(event.target.value as CoordinateFormat)}
+          >
+            {COORDINATE_FORMATS.map((format) => (
+              <option key={format} value={format}>
+                {t(COORDINATE_FORMAT_LABEL_KEYS[format])}
+              </option>
+            ))}
+          </Select>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_coordinate_format_description')}
+          </p>
+        </div>
+      </SettingsBlock>
 
-      <div className="space-y-3">
-        <Label htmlFor="coordinate-format">{t('settings_coordinate_format_label')}</Label>
-        <Select
-          id="coordinate-format"
-          value={coordinateFormat}
-          onChange={(event) => setSavedCoordinateFormat(event.target.value as CoordinateFormat)}
-        >
-          {COORDINATE_FORMATS.map((format) => (
-            <option key={format} value={format}>
-              {t(COORDINATE_FORMAT_LABEL_KEYS[format])}
-            </option>
-          ))}
-        </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_coordinate_format_description')}
-        </p>
-      </div>
+      <SettingsBlock id="date-time-format">
+        <div className="space-y-3">
+          <Label htmlFor="date-time-format">{t('settings_date_time_format_label')}</Label>
+          <Select
+            id="date-time-format"
+            value={appSettings?.date_time_format ?? 'auto'}
+            onChange={(event) =>
+              onSaveAppSettings?.({
+                date_time_format: event.target.value as 'auto' | '12h_mdy' | '24h_dmy',
+              })
+            }
+          >
+            <option value="auto">{t('settings_date_time_format_auto')}</option>
+            <option value="12h_mdy">{t('settings_date_time_format_12h_mdy')}</option>
+            <option value="24h_dmy">{t('settings_date_time_format_24h_dmy')}</option>
+          </Select>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_date_time_format_description')}
+          </p>
+        </div>
+      </SettingsBlock>
 
-      <Separator />
-
-      <div className="space-y-3">
-        <Label htmlFor="date-time-format">{t('settings_date_time_format_label')}</Label>
-        <Select
-          id="date-time-format"
-          value={appSettings?.date_time_format ?? 'auto'}
-          onChange={(event) =>
-            onSaveAppSettings?.({
-              date_time_format: event.target.value as 'auto' | '12h_mdy' | '24h_dmy',
-            })
-          }
-        >
-          <option value="auto">{t('settings_date_time_format_auto')}</option>
-          <option value="12h_mdy">{t('settings_date_time_format_12h_mdy')}</option>
-          <option value="24h_dmy">{t('settings_date_time_format_24h_dmy')}</option>
-        </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_date_time_format_description')}
-        </p>
-      </div>
-
-      <Separator />
-
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_ui_tweaks_heading')}
-        </h3>
-
+      <SettingsBlock id="chat-display">
         <div className="space-y-2">
           <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
             <Checkbox
@@ -611,87 +602,6 @@ export function SettingsLocalSection({
               <Label htmlFor="auto-focus-input">{t('settings_auto_focus_label')}</Label>
               <p className="text-[0.8125rem] text-muted-foreground">
                 {t('settings_auto_focus_description')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="battery-percent"
-              checked={batteryPercent}
-              onCheckedChange={(checked) => {
-                const v = checked === true;
-                setBatteryPercent(v);
-                saveBatteryPercent(v);
-                window.dispatchEvent(new Event(BATTERY_DISPLAY_CHANGE_EVENT));
-              }}
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="battery-percent">{t('settings_battery_percent_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_battery_percent_description')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="battery-voltage"
-              checked={batteryVoltage}
-              onCheckedChange={(checked) => {
-                const v = checked === true;
-                setBatteryVoltage(v);
-                saveBatteryVoltage(v);
-                window.dispatchEvent(new Event(BATTERY_DISPLAY_CHANGE_EVENT));
-              }}
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="battery-voltage">{t('settings_battery_voltage_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_battery_voltage_description')}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border/60 p-3 space-y-2">
-            <Label htmlFor="battery-chemistry">{t('settings_battery_chemistry_label')}</Label>
-            <Select
-              id="battery-chemistry"
-              value={appSettings?.battery_chemistry ?? 'lipo'}
-              onChange={(event) =>
-                onSaveAppSettings?.({
-                  battery_chemistry: event.target.value as 'lipo' | 'lifepo4' | 'lipo_hv' | 'nmc',
-                })
-              }
-            >
-              <option value="lipo">{t('settings_battery_chemistry_lipo')}</option>
-              <option value="lifepo4">{t('settings_battery_chemistry_lifepo4')}</option>
-              <option value="lipo_hv">{t('settings_battery_chemistry_lipo_hv')}</option>
-              <option value="nmc">{t('settings_battery_chemistry_nmc')}</option>
-            </Select>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_battery_chemistry_description')}
-            </p>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="status-dot-pulse"
-              checked={statusDotPulse}
-              onCheckedChange={(checked) => {
-                const v = checked === true;
-                setStatusDotPulse(v);
-                saveStatusDotPulse(v);
-                window.dispatchEvent(new Event(STATUS_DOT_PULSE_CHANGE_EVENT));
-              }}
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="status-dot-pulse">{t('settings_status_dot_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_status_dot_description')}
               </p>
             </div>
           </div>
@@ -841,11 +751,99 @@ export function SettingsLocalSection({
               </p>
             </div>
           </div>
+        </div>
+      </SettingsBlock>
 
-          <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
-            {t('settings_mention_sound_group_title')}
+      <SettingsBlock id="status-display">
+        <div className="space-y-2">
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="battery-percent"
+              checked={batteryPercent}
+              onCheckedChange={(checked) => {
+                const v = checked === true;
+                setBatteryPercent(v);
+                saveBatteryPercent(v);
+                window.dispatchEvent(new Event(BATTERY_DISPLAY_CHANGE_EVENT));
+              }}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="battery-percent">{t('settings_battery_percent_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_battery_percent_description')}
+              </p>
+            </div>
           </div>
 
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="battery-voltage"
+              checked={batteryVoltage}
+              onCheckedChange={(checked) => {
+                const v = checked === true;
+                setBatteryVoltage(v);
+                saveBatteryVoltage(v);
+                window.dispatchEvent(new Event(BATTERY_DISPLAY_CHANGE_EVENT));
+              }}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="battery-voltage">{t('settings_battery_voltage_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_battery_voltage_description')}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-md border border-border/60 p-3 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Label htmlFor="battery-chemistry">{t('settings_battery_chemistry_label')}</Label>
+              <SettingsScopeBadge scope="server" />
+            </div>
+            <Select
+              id="battery-chemistry"
+              value={appSettings?.battery_chemistry ?? 'lipo'}
+              onChange={(event) =>
+                onSaveAppSettings?.({
+                  battery_chemistry: event.target.value as 'lipo' | 'lifepo4' | 'lipo_hv' | 'nmc',
+                })
+              }
+            >
+              <option value="lipo">{t('settings_battery_chemistry_lipo')}</option>
+              <option value="lifepo4">{t('settings_battery_chemistry_lifepo4')}</option>
+              <option value="lipo_hv">{t('settings_battery_chemistry_lipo_hv')}</option>
+              <option value="nmc">{t('settings_battery_chemistry_nmc')}</option>
+            </Select>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_battery_chemistry_description')}
+            </p>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="status-dot-pulse"
+              checked={statusDotPulse}
+              onCheckedChange={(checked) => {
+                const v = checked === true;
+                setStatusDotPulse(v);
+                saveStatusDotPulse(v);
+                window.dispatchEvent(new Event(STATUS_DOT_PULSE_CHANGE_EVENT));
+              }}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="status-dot-pulse">{t('settings_status_dot_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_status_dot_description')}
+              </p>
+            </div>
+          </div>
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="mention-sound">
+        <div className="space-y-2">
           <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
             <Checkbox
               id="mention-sound-enabled"
@@ -954,15 +952,19 @@ export function SettingsLocalSection({
               </div>
             </div>
           </div>
+        </div>
+      </SettingsBlock>
 
-          <DistressAlertSettings />
+      <SettingsBlock id="distress-alerts">
+        <DistressAlertSettings />
+      </SettingsBlock>
 
-          <NodeWatchSettings onOpenContactInfo={onOpenContactInfo} />
+      <SettingsBlock id="node-watch">
+        <NodeWatchSettings onOpenContactInfo={onOpenContactInfo} />
+      </SettingsBlock>
 
-          <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
-            {t('settings_new_node_notifications_group_title')}
-          </div>
-
+      <SettingsBlock id="new-node-notifications">
+        <div className="space-y-2">
           <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
             <Checkbox
               id="new-node-notifications-enabled"
@@ -1014,11 +1016,11 @@ export function SettingsLocalSection({
               </div>
             </div>
           ) : null}
+        </div>
+      </SettingsBlock>
 
-          <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
-            {t('settings_chat_group_title')}
-          </div>
-
+      <SettingsBlock id="chat-parsing">
+        <div className="space-y-2">
           <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
             <Checkbox
               id="chat-linkify-urls"
@@ -1053,8 +1055,47 @@ export function SettingsLocalSection({
             </div>
           </div>
 
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="chat-parse-pubkeys"
+              checked={appSettings?.chat_parse_pubkeys ?? false}
+              onCheckedChange={(checked) =>
+                onSaveAppSettings?.({ chat_parse_pubkeys: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="chat-parse-pubkeys">{t('settings_chat_parse_pubkeys_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_chat_parse_pubkeys_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="chat-parse-coordinates"
+              checked={appSettings?.chat_parse_coordinates ?? false}
+              onCheckedChange={(checked) =>
+                onSaveAppSettings?.({ chat_parse_coordinates: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="chat-parse-coordinates">
+                {t('settings_chat_parse_coordinates_label')}
+              </Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_chat_parse_coordinates_desc')}
+              </p>
+            </div>
+          </div>
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="spam-guard">
+        <div className="space-y-2">
           <div className="space-y-3 rounded-md border border-border/60 p-3">
-            <div className="text-sm font-semibold">{t('settings_spam_guard_heading')}</div>
             <div className="flex items-start gap-3">
               <Checkbox
                 id="spam-guard-enabled"
@@ -1101,97 +1142,65 @@ export function SettingsLocalSection({
               </Button>
             </div>
           )}
-
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="chat-parse-pubkeys"
-              checked={appSettings?.chat_parse_pubkeys ?? false}
-              onCheckedChange={(checked) =>
-                onSaveAppSettings?.({ chat_parse_pubkeys: checked === true })
-              }
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="chat-parse-pubkeys">{t('settings_chat_parse_pubkeys_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_chat_parse_pubkeys_desc')}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="chat-parse-coordinates"
-              checked={appSettings?.chat_parse_coordinates ?? false}
-              onCheckedChange={(checked) =>
-                onSaveAppSettings?.({ chat_parse_coordinates: checked === true })
-              }
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="chat-parse-coordinates">
-                {t('settings_chat_parse_coordinates_label')}
-              </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_chat_parse_coordinates_desc')}
-              </p>
-            </div>
-          </div>
-
-          <div className="rounded-md border border-border/60 p-3 space-y-2">
-            <div className="flex items-start gap-3">
-              <Checkbox
-                id="text-replace"
-                checked={textReplaceEnabled}
-                onCheckedChange={(checked) => {
-                  const v = checked === true;
-                  setTextReplaceEnabled(v);
-                  saveTextReplaceEnabled(v);
-                }}
-                className="mt-0.5"
-              />
-              <div className="space-y-1">
-                <Label htmlFor="text-replace">{t('settings_text_replace_label')}</Label>
-                <p className="text-[0.8125rem] text-muted-foreground">
-                  {t('settings_text_replace_description')}
-                </p>
-              </div>
-            </div>
-            {textReplaceEnabled && (
-              <div className="space-y-2 pl-7">
-                <Textarea
-                  value={textReplaceJson}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setTextReplaceJson(val);
-                    setTextReplaceError(setTextReplaceMapJson(val));
-                  }}
-                  spellCheck={false}
-                  rows={10}
-                  className={cn('font-mono', textReplaceError && 'border-destructive')}
-                  aria-label={t('settings_text_replace_map_aria')}
-                />
-                {textReplaceError && (
-                  <p className="text-xs text-destructive">
-                    {textReplaceError} {t('settings_text_replace_unsaved_suffix')}
-                  </p>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTextReplaceJson(DEFAULT_MAP_JSON);
-                    setTextReplaceMapJson(DEFAULT_MAP_JSON);
-                    setTextReplaceError(null);
-                  }}
-                  className="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  {t('settings_reset_to_default')}
-                </button>
-              </div>
-            )}
-          </div>
         </div>
+      </SettingsBlock>
 
+      <SettingsBlock id="text-replace">
+        <div className="rounded-md border border-border/60 p-3 space-y-2">
+          <div className="flex items-start gap-3">
+            <Checkbox
+              id="text-replace"
+              checked={textReplaceEnabled}
+              onCheckedChange={(checked) => {
+                const v = checked === true;
+                setTextReplaceEnabled(v);
+                saveTextReplaceEnabled(v);
+              }}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="text-replace">{t('settings_text_replace_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_text_replace_description')}
+              </p>
+            </div>
+          </div>
+          {textReplaceEnabled && (
+            <div className="space-y-2 pl-7">
+              <Textarea
+                value={textReplaceJson}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setTextReplaceJson(val);
+                  setTextReplaceError(setTextReplaceMapJson(val));
+                }}
+                spellCheck={false}
+                rows={10}
+                className={cn('font-mono', textReplaceError && 'border-destructive')}
+                aria-label={t('settings_text_replace_map_aria')}
+              />
+              {textReplaceError && (
+                <p className="text-xs text-destructive">
+                  {textReplaceError} {t('settings_text_replace_unsaved_suffix')}
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setTextReplaceJson(DEFAULT_MAP_JSON);
+                  setTextReplaceMapJson(DEFAULT_MAP_JSON);
+                  setTextReplaceError(null);
+                }}
+                className="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {t('settings_reset_to_default')}
+              </button>
+            </div>
+          )}
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="font-size">
         <div className="space-y-3">
           <Label htmlFor="font-scale-input">{t('settings_font_size_label')}</Label>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -1267,15 +1276,15 @@ export function SettingsLocalSection({
             {t('settings_font_size_description')}
           </p>
         </div>
-      </div>
+      </SettingsBlock>
 
-      <Separator />
+      <SettingsBlock id="accessibility">
+        <AccessibilitySettings />
+      </SettingsBlock>
 
-      <AccessibilitySettings />
-
-      <Separator />
-
-      <PushDeviceManagement contacts={contacts} channels={channels} />
+      <SettingsBlock id="push">
+        <PushDeviceManagement contacts={contacts} channels={channels} />
+      </SettingsBlock>
     </div>
   );
 }

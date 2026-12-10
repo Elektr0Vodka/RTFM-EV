@@ -903,6 +903,12 @@
   }
 }
 
+/* Settings search: the block a hit opened is outlined for a moment. */
+.settings-block-flash {
+  outline: 2px solid hsl(var(--primary) / 0.6);
+  outline-offset: 4px;
+}
+
 /* My Node charts scale with the card, so on a phone their axis labels end up
    around 8px. Draw them larger there. Only the axis sizes: the hover tooltips
    have boxes sized to their text. */
