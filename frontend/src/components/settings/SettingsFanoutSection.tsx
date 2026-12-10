@@ -32,6 +32,8 @@ import {
   CUSTOM_PRESET_ID,
   type CommunityPresetRegion,
 } from './communityMqttPresets';
+import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 function getTypeLabels(t: TFn): Record<string, string> {
   return {
@@ -1726,14 +1728,13 @@ function MqttCommunityConfigEditor({
 
       <div className="space-y-2">
         <Label htmlFor="fanout-comm-preset">{t('settings_fanout_preset_label')}</Label>
-        <select
+        <Select
           id="fanout-comm-preset"
           value={currentPresetId}
           onChange={(e) => {
             const preset = COMMUNITY_MQTT_PRESETS.find((p) => p.id === e.target.value);
             if (preset) onChange(applyPresetToConfig(config, preset));
           }}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           <option value={CUSTOM_PRESET_ID}>{t('settings_fanout_preset_custom')}</option>
           {REGION_ORDER.map((region) => (
@@ -1745,7 +1746,7 @@ function MqttCommunityConfigEditor({
               ))}
             </optgroup>
           ))}
-        </select>
+        </Select>
         {activePreset?.hasEmbeddedCredentials && (
           <p className="text-[0.8125rem] text-muted-foreground">
             {t('settings_fanout_preset_note_embedded_creds')}
@@ -1795,28 +1796,26 @@ function MqttCommunityConfigEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="fanout-comm-transport">{t('settings_fanout_transport_label')}</Label>
-          <select
+          <Select
             id="fanout-comm-transport"
             value={(config.transport as string) || DEFAULT_COMMUNITY_TRANSPORT}
             onChange={(e) => onChange({ ...config, transport: e.target.value })}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="websockets">{t('settings_fanout_transport_websockets')}</option>
             <option value="tcp">{t('settings_fanout_transport_tcp')}</option>
-          </select>
+          </Select>
         </div>
         <div className="space-y-2">
           <Label htmlFor="fanout-comm-auth-mode">{t('settings_fanout_authentication_label')}</Label>
-          <select
+          <Select
             id="fanout-comm-auth-mode"
             value={authMode}
             onChange={(e) => onChange({ ...config, auth_mode: e.target.value })}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="token">{t('settings_fanout_auth_token')}</option>
             <option value="none">{t('settings_fanout_auth_none')}</option>
             <option value="password">{t('settings_fanout_auth_username_password')}</option>
-          </select>
+          </Select>
           <p className="text-[0.8125rem] text-muted-foreground">
             {t('settings_fanout_auth_hint_letsmesh')}{' '}
             {/* eslint-disable-next-line i18next/no-literal-string */}
@@ -2028,15 +2027,14 @@ function ObserverPollConfigEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="fanout-obs-transport">{t('settings_fanout_transport_label')}</Label>
-          <select
+          <Select
             id="fanout-obs-transport"
             value={(config.transport as string) || 'tcp'}
             onChange={(e) => onChange({ ...config, transport: e.target.value })}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="tcp">{t('settings_fanout_transport_tcp')}</option>
             <option value="websockets">{t('settings_fanout_transport_websockets')}</option>
-          </select>
+          </Select>
         </div>
         {config.transport === 'websockets' && (
           <div className="space-y-2">
@@ -2130,13 +2128,13 @@ function ObserverPollConfigEditor({
         <Label htmlFor="fanout-obs-allow">
           {t('settings_fanout_observer_poll_allowlist_label')}
         </Label>
-        <textarea
+        <Textarea
           id="fanout-obs-allow"
           rows={3}
           spellCheck={false}
           value={observersText}
           onChange={(e) => onChange({ ...config, observers: e.target.value })}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+          className="font-mono text-xs"
         />
         <p className="text-xs text-muted-foreground">
           {t('settings_fanout_observer_poll_allowlist_hint')}
@@ -2929,9 +2927,9 @@ function AppriseConfigEditor({
         <Label htmlFor="fanout-apprise-urls">
           {t('settings_fanout_apprise_notification_urls_label')}
         </Label>
-        <textarea
+        <Textarea
           id="fanout-apprise-urls"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono min-h-[80px]"
+          className="font-mono min-h-[80px]"
           placeholder={
             'discord://webhook_id/token\nslack://token_a/token_b/token_c\ntgram://bot_token/chat_id'
           }
@@ -3090,9 +3088,9 @@ function AppriseConfigEditor({
             </button>
           )}
         </div>
-        <textarea
+        <Textarea
           id="fanout-apprise-fmt-dm"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono min-h-[56px]"
+          className="font-mono min-h-[56px]"
           placeholder={defaultDm}
           value={(config.body_format_dm as string) ?? ''}
           onChange={(e) => onChange({ ...config, body_format_dm: e.target.value })}
@@ -3117,9 +3115,9 @@ function AppriseConfigEditor({
             </button>
           )}
         </div>
-        <textarea
+        <Textarea
           id="fanout-apprise-fmt-chan"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono min-h-[56px]"
+          className="font-mono min-h-[56px]"
           placeholder={defaultChan}
           value={(config.body_format_channel as string) ?? ''}
           onChange={(e) => onChange({ ...config, body_format_channel: e.target.value })}
@@ -3184,16 +3182,15 @@ function WebhookConfigEditor({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label htmlFor="fanout-webhook-method">{t('settings_fanout_http_method_label')}</Label>
-          <select
+          <Select
             id="fanout-webhook-method"
             value={(config.method as string) || 'POST'}
             onChange={(e) => onChange({ ...config, method: e.target.value })}
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
           >
             <option value="POST">POST</option>
             <option value="PUT">PUT</option>
             <option value="PATCH">PATCH</option>
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -3243,9 +3240,9 @@ function WebhookConfigEditor({
         <Label htmlFor="fanout-webhook-headers">
           {t('settings_fanout_extra_headers_json_label')}
         </Label>
-        <textarea
+        <Textarea
           id="fanout-webhook-headers"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono min-h-[60px]"
+          className="font-mono min-h-[60px]"
           value={headersText}
           onChange={(e) => handleHeadersChange(e.target.value)}
           placeholder='{"Authorization": "Bearer ..."}'
