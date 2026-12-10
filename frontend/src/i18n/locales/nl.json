@@ -1473,7 +1473,7 @@
   "contact_analyzer_lookup_title": "Opent {name} in een nieuw tabblad en stuurt de publieke sleutel van deze node naar die externe site",
   "a11y_analyzer_lookup": "Opzoeken op analyzer",
   "a11y_analyzer_lookup_unavailable": "Opzoeken op een analyzer kan pas als de volledige contactsleutel bekend is",
-  "chat_analyzer_lookup_choose_title": "Opzoeken op een analyzer: opent het contactinfopaneel, waar elke ingestelde site staat",
+  "chat_analyzer_lookup_choose_title": "Kies een analyzer in de contactinfo",
   "packet_lookup_sender_label": "Afzender opzoeken op {name}",
   "packet_lookup_sender_title": "Opent {name} in een nieuw tabblad en stuurt de publieke sleutel van de afzender naar die externe site",
   "contact_triangulate_label": "Trianguleren op triangulator.dutchmeshcore.nl",
@@ -9041,5 +9041,6 @@
   "shortcuts_key_space": "Spatie",
   "wardrive_cov_more_filters": "Weergave, groep en radio",
   "nav_tool_off_spam_guard": "Spam Guard staat uit. Zet het aan via Instellingen > {section}.",
-  "nav_tool_off_wardrive": "Wardrive staat uit. Zet MESHCORE_WARDRIVE=true op de server en herstart die."
+  "nav_tool_off_wardrive": "Wardrive staat uit. Zet MESHCORE_WARDRIVE=true op de server en herstart die.",
+  "chat_dm_empty_hint": "Typ hieronder een bericht om dit gesprek te beginnen."
 }

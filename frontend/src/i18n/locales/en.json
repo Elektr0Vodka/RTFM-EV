@@ -1471,7 +1471,7 @@
   "contact_analyzer_lookup_title": "Opens {name} in a new tab and sends this node's public key to that external site",
   "a11y_analyzer_lookup": "Look up on analyzer",
   "a11y_analyzer_lookup_unavailable": "Analyzer lookup is not available until the full contact key is known",
-  "chat_analyzer_lookup_choose_title": "Look up on an analyzer: opens the contact info pane, where every configured site is listed",
+  "chat_analyzer_lookup_choose_title": "Choose an analyzer in the contact info",
   "packet_lookup_sender_label": "Look up sender on {name}",
   "packet_lookup_sender_title": "Opens {name} in a new tab and sends the sender's public key to that external site",
   "contact_triangulate_label": "Triangulate on triangulator.dutchmeshcore.nl",
@@ -9036,5 +9036,6 @@
   "shortcuts_key_space": "Space",
   "wardrive_cov_more_filters": "View, group and radio",
   "nav_tool_off_spam_guard": "Spam Guard is off. Switch it on under Settings > {section}.",
-  "nav_tool_off_wardrive": "Wardrive is off. Set MESHCORE_WARDRIVE=true on the server and restart it."
+  "nav_tool_off_wardrive": "Wardrive is off. Set MESHCORE_WARDRIVE=true on the server and restart it.",
+  "chat_dm_empty_hint": "Write a message below to start this conversation."
 }

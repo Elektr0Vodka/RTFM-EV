@@ -143,6 +143,8 @@ interface MessageListProps {
   messages: Message[];
   contacts: Contact[];
   channels?: Channel[];
+  /** Second line under "No messages yet". */
+  emptyHint?: string;
   loading: boolean;
   loadingOlder?: boolean;
   hasOlderMessages?: boolean;
@@ -1381,6 +1383,7 @@ export function MessageList({
   messages,
   contacts,
   channels = [],
+  emptyHint,
   loading,
   loadingOlder = false,
   hasOlderMessages = false,
@@ -2458,6 +2461,7 @@ export function MessageList({
     return (
       <div className="flex-1 overflow-y-auto p-5 text-center text-muted-foreground">
         {t('chat_no_messages_yet')}
+        {emptyHint && <p className="mt-1 text-xs">{emptyHint}</p>}
       </div>
     );
   }

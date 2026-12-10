@@ -1473,7 +1473,7 @@
   "contact_analyzer_lookup_title": "Öffnet {name} in einem neuen Tab und sendet den öffentlichen Schlüssel dieses Knotens an diese externe Website",
   "a11y_analyzer_lookup": "Im Analyzer nachschlagen",
   "a11y_analyzer_lookup_unavailable": "Nachschlagen im Analyzer ist erst möglich, wenn der vollständige Kontaktschlüssel bekannt ist",
-  "chat_analyzer_lookup_choose_title": "Im Analyzer nachschlagen: öffnet die Kontaktinfo, in der jede eingerichtete Website steht",
+  "chat_analyzer_lookup_choose_title": "Analyzer in der Kontaktinfo auswählen",
   "packet_lookup_sender_label": "Absender auf {name} nachschlagen",
   "packet_lookup_sender_title": "Öffnet {name} in einem neuen Tab und sendet den öffentlichen Schlüssel des Absenders an diese externe Website",
   "contact_triangulate_label": "Triangulieren auf triangulator.dutchmeshcore.nl",
@@ -9041,5 +9041,6 @@
   "shortcuts_key_space": "Leertaste",
   "wardrive_cov_more_filters": "Ansicht, Gruppe und Funkgerät",
   "nav_tool_off_spam_guard": "Spam Guard ist aus. Unter Einstellungen > {section} einschalten.",
-  "nav_tool_off_wardrive": "Wardrive ist aus. Auf dem Server MESHCORE_WARDRIVE=true setzen und neu starten."
+  "nav_tool_off_wardrive": "Wardrive ist aus. Auf dem Server MESHCORE_WARDRIVE=true setzen und neu starten.",
+  "chat_dm_empty_hint": "Schreibe unten eine Nachricht, um dieses Gespräch zu beginnen."
 }
