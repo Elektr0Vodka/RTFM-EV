@@ -131,7 +131,10 @@ def tag_end(text: str, start: int) -> int:
 
 def opening_tags(text: str, name: str):
     for m in re.finditer(r"<" + name + r"(?=[\s/>])", text):
-        end = tag_end(text, m.start())
+        try:
+            end = tag_end(text, m.start())
+        except ValueError:
+            continue  # `<input` in a comment or string, not a tag
         yield m.start(), end, text[m.start() : end]
 
 
