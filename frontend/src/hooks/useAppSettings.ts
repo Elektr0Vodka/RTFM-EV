@@ -14,6 +14,8 @@ import type { AppSettings, AppSettingsUpdate } from '../types';
 
 export function useAppSettings() {
   const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [appSettings, setAppSettings] = useState<AppSettings | null>(null);
 
   // One-time migration guards
@@ -196,7 +198,7 @@ export function useAppSettings() {
       } catch {
         // If refetch also fails, leave optimistic state
       }
-      toast.error('Failed to update blocked key');
+      toast.error(tRef.current('toast_blocked_key_update_failed'));
     }
   }, []);
 
@@ -220,7 +222,7 @@ export function useAppSettings() {
       } catch {
         // If refetch also fails, leave optimistic state
       }
-      toast.error('Failed to update blocked name');
+      toast.error(tRef.current('toast_blocked_name_update_failed'));
     }
   }, []);
 
@@ -248,7 +250,9 @@ export function useAppSettings() {
         // If refetch also fails, leave optimistic state
       }
       toast.error(
-        err instanceof ApiError && err.message ? err.message : 'Failed to update tracked telemetry'
+        err instanceof ApiError && err.message
+          ? err.message
+          : tRef.current('toast_tracked_telemetry_update_failed')
       );
     }
   }, []);
@@ -279,7 +283,7 @@ export function useAppSettings() {
       toast.error(
         err instanceof ApiError && err.message
           ? err.message
-          : 'Failed to update tracked contact telemetry'
+          : tRef.current('toast_tracked_contact_telemetry_update_failed')
       );
     }
   }, []);

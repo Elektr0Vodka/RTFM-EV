@@ -74,7 +74,7 @@ Nieuw in de app? Open de **Gebruikershandleiding** en klik op **Rondleiding star
 - **Pauzeren** stopt de rondleiding en onthoudt de stap. Met **Rondleiding hervatten** in de Gebruikershandleiding, of in het menu dat opent als je op je maatje klikt, ga je daar verder. **Beëindigen** stopt de rondleiding; je kunt hem altijd opnieuw starten.
 - Er wordt niets geblokkeerd. Je kunt de app gewoon blijven gebruiken terwijl de rondleiding loopt, en je kunt het maatje opzij slepen.
 - Heb je geen maatje aanstaan, dan komt Clippy alleen voor de rondleiding langs en vertrekt weer zodra die pauzeert of eindigt. Je maatje-instelling verandert niet. Heb je zelf een maatje, dan wordt wat het tijdens de rondleiding had willen zeggen achtergehouden en daarna samengevat.
-- In een browser die de app nog niet eerder heeft gebruikt, biedt een kaartje de rondleiding één keer aan: **Rondleiding starten**, **Nu niet** (bij het volgende bezoek vraagt hij het opnieuw) of **Niet meer vragen**.
+- In een browser die de app nog niet eerder heeft gebruikt, biedt een balk onderaan het venster de rondleiding één keer aan: **Rondleiding starten**, **Nu niet** (bij het volgende bezoek vraagt hij het opnieuw) of **Niet meer vragen**.
 - Zolang je geen kanaal hebt, worden de twee chatstappen overgeslagen.
 
 Twee kortere rondleidingen laten zien wat de firmware van je radio toevoegt. Hun knoppen verschijnen in de Gebruikershandleiding en in het maatjesmenu zodra er een radio met die firmware verbonden is geweest:

@@ -6,6 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { useT } from '../../i18n';
 
 const Sheet = SheetPrimitive.Root;
 
@@ -99,40 +100,43 @@ const SheetContent = React.forwardRef<
   (
     { side = 'right', className, children, hideCloseButton = false, style, container, ...props },
     ref
-  ) => (
-    <SheetPortal container={container ?? undefined}>
-      <SheetOverlay />
-      <SheetPrimitive.Content
-        ref={ref}
-        className={cn(sheetVariants({ side }), className)}
-        style={{ ...sheetSafeAreaStyles[side as SheetSide], ...style }}
-        {...props}
-      >
-        {!hideCloseButton && (
-          <SheetPrimitive.Close
-            // Absolute positioning is measured from the containing block's
-            // padding edge, so the safe-area padding on SheetContent does not
-            // push this button down. We offset `top` by safe-area-top manually
-            // for sheets that pin to the viewport top (top/left/right). Bottom
-            // sheets start mid-viewport, so no adjustment is needed there.
-            style={
-              side === 'bottom'
-                ? undefined
-                : {
-                    top: 'calc(var(--safe-area-top) + 1rem)',
-                    right: 'calc(var(--safe-area-right) + 1rem)',
-                  }
-            }
-            className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
-          >
-            <X className="h-4 w-4" />
-            <span className="sr-only">Close</span>
-          </SheetPrimitive.Close>
-        )}
-        {children}
-      </SheetPrimitive.Content>
-    </SheetPortal>
-  )
+  ) => {
+    const t = useT();
+    return (
+      <SheetPortal container={container ?? undefined}>
+        <SheetOverlay />
+        <SheetPrimitive.Content
+          ref={ref}
+          className={cn(sheetVariants({ side }), className)}
+          style={{ ...sheetSafeAreaStyles[side as SheetSide], ...style }}
+          {...props}
+        >
+          {!hideCloseButton && (
+            <SheetPrimitive.Close
+              // Absolute positioning is measured from the containing block's
+              // padding edge, so the safe-area padding on SheetContent does not
+              // push this button down. We offset `top` by safe-area-top manually
+              // for sheets that pin to the viewport top (top/left/right). Bottom
+              // sheets start mid-viewport, so no adjustment is needed there.
+              style={
+                side === 'bottom'
+                  ? undefined
+                  : {
+                      top: 'calc(var(--safe-area-top) + 1rem)',
+                      right: 'calc(var(--safe-area-right) + 1rem)',
+                    }
+              }
+              className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none data-[state=open]:bg-secondary"
+            >
+              <X className="h-4 w-4" />
+              <span className="sr-only">{t('common_close')}</span>
+            </SheetPrimitive.Close>
+          )}
+          {children}
+        </SheetPrimitive.Content>
+      </SheetPortal>
+    );
+  }
 );
 SheetContent.displayName = SheetPrimitive.Content.displayName;
 

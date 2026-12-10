@@ -3,7 +3,7 @@ import {
   buildTeamWaypointPayload,
   type TeamLocationFormat,
 } from '../utils/teamPayloads';
-import { useCallback, type MutableRefObject, type RefObject } from 'react';
+import { useCallback, useRef, type MutableRefObject, type RefObject } from 'react';
 import { api } from '../api';
 import { toast } from '../components/ui/sonner';
 import type { MessageInputHandle } from '../components/MessageInput';
@@ -77,6 +77,8 @@ export function useConversationActions({
   radioBatteryMv,
 }: UseConversationActionsArgs): UseConversationActionsResult {
   const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const mergeChannelIntoList = useCallback(
     (updated: Channel) => {
       setChannels((prev) => {
@@ -122,10 +124,12 @@ export function useConversationActions({
         ) {
           observeMessage(resentMessage);
         }
-        toast.success(newTimestamp ? 'Message resent with new timestamp' : 'Message resent');
+        toast.success(
+          tRef.current(newTimestamp ? 'toast_message_resent_new_timestamp' : 'toast_message_resent')
+        );
       } catch (err) {
-        toast.error('Failed to resend', {
-          description: err instanceof Error ? err.message : 'Unknown error',
+        toast.error(tRef.current('toast_resend_failed'), {
+          description: err instanceof Error ? err.message : tRef.current('error_unknown'),
         });
       }
     },
@@ -158,12 +162,16 @@ export function useConversationActions({
         const updated = await api.setChannelFloodScopeOverride(channelKey, floodScopeOverride);
         mergeChannelIntoList(updated);
         toast.success(
-          updated.flood_scope_override ? 'Regional override saved' : 'Regional override cleared'
+          tRef.current(
+            updated.flood_scope_override
+              ? 'toast_regional_override_saved'
+              : 'toast_regional_override_cleared'
+          )
         );
         return true;
       } catch (err) {
-        toast.error('Failed to update regional override', {
-          description: err instanceof Error ? err.message : 'Unknown error',
+        toast.error(tRef.current('toast_regional_override_failed'), {
+          description: err instanceof Error ? err.message : tRef.current('error_unknown'),
         });
         return false;
       }
@@ -177,12 +185,16 @@ export function useConversationActions({
         const updated = await api.setContactFloodScopeOverride(publicKey, floodScopeOverride);
         setContacts((prev) => mergeContactIntoList(prev, updated));
         toast.success(
-          updated.flood_scope_override ? 'Regional override saved' : 'Regional override cleared'
+          tRef.current(
+            updated.flood_scope_override
+              ? 'toast_regional_override_saved'
+              : 'toast_regional_override_cleared'
+          )
         );
         return true;
       } catch (err) {
-        toast.error('Failed to update regional override', {
-          description: err instanceof Error ? err.message : 'Unknown error',
+        toast.error(tRef.current('toast_regional_override_failed'), {
+          description: err instanceof Error ? err.message : tRef.current('error_unknown'),
         });
         return false;
       }
@@ -196,14 +208,16 @@ export function useConversationActions({
         const updated = await api.setChannelPathHashModeOverride(channelKey, pathHashModeOverride);
         mergeChannelIntoList(updated);
         toast.success(
-          updated.path_hash_mode_override != null
-            ? 'Path hop width override saved'
-            : 'Path hop width override cleared'
+          tRef.current(
+            updated.path_hash_mode_override != null
+              ? 'toast_hop_width_override_saved'
+              : 'toast_hop_width_override_cleared'
+          )
         );
         return true;
       } catch (err) {
-        toast.error('Failed to update path hop width override', {
-          description: err instanceof Error ? err.message : 'Unknown error',
+        toast.error(tRef.current('toast_hop_width_override_failed'), {
+          description: err instanceof Error ? err.message : tRef.current('error_unknown'),
         });
         return false;
       }
@@ -310,17 +324,21 @@ export function useConversationActions({
 
   const handleTrace = useCallback(async () => {
     if (!activeConversation || activeConversation.type !== 'contact') return;
-    toast('Trace started...');
+    toast(tRef.current('toast_trace_started'));
     try {
       const result = await api.requestTrace(activeConversation.id);
       const parts: string[] = [];
       if (result.remote_snr !== null) parts.push(`Remote SNR: ${result.remote_snr.toFixed(1)} dB`);
       if (result.local_snr !== null) parts.push(`Local SNR: ${result.local_snr.toFixed(1)} dB`);
       const detail = parts.join(', ');
-      toast.success(detail ? `Trace complete! ${detail}` : 'Trace complete!');
+      toast.success(
+        detail
+          ? tRef.current('toast_trace_complete_detail', { detail })
+          : tRef.current('toast_trace_complete')
+      );
     } catch (err) {
-      toast.error('Trace failed', {
-        description: err instanceof Error ? err.message : 'Unknown error',
+      toast.error(tRef.current('toast_trace_failed'), {
+        description: err instanceof Error ? err.message : tRef.current('error_unknown'),
       });
     }
   }, [activeConversation]);

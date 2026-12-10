@@ -34,6 +34,7 @@ import {
   type HandyEntryForm,
 } from './handyInfo';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { copyText } from '../../utils/clipboard';
 import { Select } from '../ui/select';
 
 const EMPTY_FORM: HandyEntryForm = {
@@ -80,8 +81,10 @@ export function SettingsHandyInfoSection({
       .catch(reportSaveFailure);
 
   const copy = (value: string) => {
-    void navigator.clipboard.writeText(value);
-    toast.success(t('settings_handy_toast_copied'));
+    void copyText(value).then(
+      () => toast.success(t('settings_handy_toast_copied')),
+      () => {}
+    );
   };
 
   const isAnalyzerConfigured = (template: string | undefined): boolean =>

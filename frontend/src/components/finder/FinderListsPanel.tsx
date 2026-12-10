@@ -146,12 +146,14 @@ export function FinderListsPanel({
         }}
       >
         <input
+          aria-label={t('cracker_wordlist_upload_name_placeholder')}
           name="wl-name"
           type="text"
           placeholder={t('cracker_wordlist_upload_name_placeholder')}
           className="w-32 px-2 py-1 text-sm bg-muted border border-border rounded"
         />
         <input
+          aria-label={t('cracker_wordlist_file_aria')}
           name="wl-file"
           type="file"
           accept=".txt,text/plain"

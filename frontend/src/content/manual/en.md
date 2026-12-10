@@ -74,7 +74,7 @@ New to the app? Open the **User Guide** and press **Start guided walkthrough**. 
 - **Pause** stops the walkthrough and remembers the step. **Resume walkthrough** in the User Guide, or in the menu that opens when you click your buddy, carries on from there. **End** stops it; you can start it again at any time.
 - Nothing is blocked. You can keep using the app while the walkthrough is on, and you can drag the buddy out of the way.
 - If you have no buddy switched on, Clippy comes along for the walkthrough only and leaves when it pauses or ends. Your buddy setting does not change. With a buddy of your own, what it would have said during the walkthrough is kept back and summed up afterwards.
-- In a browser that has not used the app before, a card offers the walkthrough once: **Start walkthrough**, **Not now** (it asks again on the next visit) or **Don't ask again**.
+- In a browser that has not used the app before, a bar at the bottom of the window offers the walkthrough once: **Start walkthrough**, **Not now** (it asks again on the next visit) or **Don't ask again**.
 - As long as you have no channel, the two chat steps are left out.
 
 Two shorter tours show what your radio's firmware adds. Their buttons appear in the User Guide and in the buddy menu once a radio with that firmware has been connected:

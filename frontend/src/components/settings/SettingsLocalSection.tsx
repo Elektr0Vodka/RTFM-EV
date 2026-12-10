@@ -1281,6 +1281,7 @@ export function SettingsLocalSection({
 }
 
 function ThemePreview({ className }: { className?: string }) {
+  const t = useT();
   const [showStyleRef, setShowStyleRef] = useState(false);
 
   return (
@@ -1477,10 +1478,10 @@ function ThemePreview({ className }: { className?: string }) {
                   <Button size="sm" variant="ghost">
                     Ghost
                   </Button>
-                  <Button size="icon" variant="outline">
+                  <Button aria-label={t('nav_settings_heading')} size="icon" variant="outline">
                     <Settings className="h-4 w-4" />
                   </Button>
-                  <Button size="icon" variant="outline">
+                  <Button aria-label={t('common_send')} size="icon" variant="outline">
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>

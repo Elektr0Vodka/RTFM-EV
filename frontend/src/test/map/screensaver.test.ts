@@ -193,6 +193,21 @@ describe('useMapScreensaver', () => {
     return { m, hook };
   }
 
+  it('does not start by itself when the system asks for reduced motion', () => {
+    const matchMedia = vi
+      .spyOn(window, 'matchMedia')
+      .mockImplementation(
+        (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) as MediaQueryList
+      );
+    const { hook } = setup();
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(hook.result.current.active).toBe(false);
+    // Started by hand it still runs: that is an explicit request.
+    act(() => hook.result.current.startAt('orbit', [5, 52]));
+    expect(hook.result.current.active).toBe(true);
+    matchMedia.mockRestore();
+  });
+
   it('starts after the idle time, lifting 2D lock', () => {
     const { m, hook } = setup();
     act(() => vi.advanceTimersByTime(59_000));

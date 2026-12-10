@@ -54,6 +54,7 @@ const SETTINGS_SECTIONS: SettingsSection[] = [
   'wardrive',
   'openhop',
   'database',
+  'handy-info',
   'about',
 ];
 
@@ -258,6 +259,19 @@ export function parseHashSettingsSection(): SettingsSection | null {
 
   const section = decodeURIComponent(hash.slice('settings/'.length)) as SettingsSection;
   return SETTINGS_SECTIONS.includes(section) ? section : null;
+}
+
+/**
+ * True when the hash names no page of the app, so showing another one needs
+ * saying. A channel or contact hash counts as known even when nothing matches
+ * it: those can only be judged once the data has loaded (useConversationRouter).
+ */
+export function isUnknownHash(): boolean {
+  const hash = window.location.hash.slice(1);
+  // `main-content` is the skip link's target, not a route.
+  if (!hash || hash === 'main-content' || isAddContactHash()) return false;
+  if (hash.startsWith('settings/')) return parseHashSettingsSection() === null;
+  return parseHashConversation() === null;
 }
 
 /** A pre-fill for the New contact form, taken from an `#add-contact?...` link. */

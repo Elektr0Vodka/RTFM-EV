@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { setMapLock2D } from './engine/mapLock2D';
+import { prefersReducedMotion } from '../utils/a11y';
 import {
   readCamera,
   runScreensaver,
@@ -139,6 +140,9 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
     const idleMs = idleMinutes * 60_000;
     const timer = setInterval(() => {
       if (activeRef.current || document.visibilityState !== 'visible') return;
+      // Never by itself for someone who asked for less motion. The popup
+      // buttons (startAt) are an explicit request and still work.
+      if (prefersReducedMotion()) return;
       if (Date.now() - lastActivityRef.current >= idleMs) start();
     }, IDLE_CHECK_MS);
     return () => clearInterval(timer);

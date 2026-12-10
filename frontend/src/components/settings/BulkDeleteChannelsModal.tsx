@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { toast } from '../ui/sonner';
 import { useT } from '../../i18n';
 import type { Channel } from '../../types';
+import { handleKeyboardActivate } from '../../utils/a11y';
 import { Select } from '../ui/select';
 
 type SortField = 'name' | 'key';
@@ -155,6 +156,7 @@ export function BulkDeleteChannelsModal({
                 </label>
                 <Select
                   fieldSize="xs"
+                  aria-label={t('bulkdelete_filter_show_label')}
                   value={typeFilter}
                   onChange={(e) => setTypeFilter(e.target.value as TypeFilter)}
                   className="block text-sm w-auto"
@@ -167,6 +169,7 @@ export function BulkDeleteChannelsModal({
               <div className="flex-1 min-w-[160px] space-y-1">
                 <label className="text-xs text-muted-foreground">{t('common_name')}</label>
                 <Input
+                  aria-label={t('common_name')}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t('bulkdelete_channels_search_placeholder')}
@@ -213,6 +216,8 @@ export function BulkDeleteChannelsModal({
                       <th
                         className="px-3 py-1.5 cursor-pointer select-none"
                         onClick={() => handleSort('name')}
+                        tabIndex={0}
+                        onKeyDown={handleKeyboardActivate}
                       >
                         {t('bulkdelete_col_channel')}{' '}
                         {sortField === 'name' ? (sortDir === 'asc' ? '▲' : '▼') : ''}
@@ -223,6 +228,8 @@ export function BulkDeleteChannelsModal({
                       <th
                         className="px-3 py-1.5 cursor-pointer select-none"
                         onClick={() => handleSort('key')}
+                        tabIndex={0}
+                        onKeyDown={handleKeyboardActivate}
                       >
                         {t('bulkdelete_col_key')}{' '}
                         {sortField === 'key' ? (sortDir === 'asc' ? '▲' : '▼') : ''}
@@ -238,6 +245,7 @@ export function BulkDeleteChannelsModal({
                       >
                         <td className="px-3 py-1.5">
                           <input
+                            aria-label={t('a11y_select_item', { name: c.name })}
                             type="checkbox"
                             checked={selectedKeys.has(c.key)}
                             onChange={(e) =>

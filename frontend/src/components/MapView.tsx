@@ -81,6 +81,7 @@ import {
   type ScreensaverMode,
 } from '../map/screensaver';
 import { useMapScreensaver } from '../map/useMapScreensaver';
+import { prefersReducedMotion } from '../utils/a11y';
 import {
   LINK_MAX_KM_STORAGE_KEY,
   LINK_MAX_KM_UPPER,
@@ -2860,6 +2861,9 @@ export function MapView({
               {t('map_screensaver_idle_minutes')}
             </label>
             <p className="text-xs text-muted-foreground">{t('map_screensaver_help')}</p>
+            {prefersReducedMotion() && (
+              <p className="text-xs text-muted-foreground">{t('map_screensaver_reduced_motion')}</p>
+            )}
           </div>
         ),
       },

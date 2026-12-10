@@ -2,6 +2,7 @@ import { Button } from './ui/button';
 import type { ServerLoginAttemptState } from '../utils/serverLoginState';
 import { getServerLoginAttemptTone } from '../utils/serverLoginState';
 import { cn } from '../lib/utils';
+import { useT } from '../i18n';
 
 interface ServerLoginStatusBannerProps {
   attempt: ServerLoginAttemptState | null;
@@ -20,10 +21,11 @@ export function ServerLoginStatusBanner({
   canRetryPassword,
   onRetryPassword,
   onRetryBlank,
-  passwordRetryLabel = 'Retry Password Login',
-  blankRetryLabel = 'Retry Existing-Access Login',
+  passwordRetryLabel,
+  blankRetryLabel,
   showRetryActions = true,
 }: ServerLoginStatusBannerProps) {
+  const t = useT();
   if (attempt?.outcome === 'confirmed') {
     return null;
   }
@@ -43,9 +45,7 @@ export function ServerLoginStatusBanner({
     <div className={cn('rounded-md border px-4 py-3', toneClassName)}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 space-y-1">
-          <p className="text-sm font-medium">
-            {attempt?.summary ?? 'No server login attempt has been recorded in this view yet.'}
-          </p>
+          <p className="text-sm font-medium">{attempt?.summary ?? t('login_banner_no_attempt')}</p>
           {attempt?.details && <p className="text-xs opacity-90">{attempt.details}</p>}
         </div>
         {shouldShowActions ? (
@@ -57,7 +57,7 @@ export function ServerLoginStatusBanner({
               onClick={() => void onRetryPassword()}
               disabled={loading || !canRetryPassword}
             >
-              {passwordRetryLabel}
+              {passwordRetryLabel ?? t('login_banner_retry_password')}
             </Button>
             <Button
               type="button"
@@ -66,7 +66,7 @@ export function ServerLoginStatusBanner({
               onClick={() => void onRetryBlank()}
               disabled={loading}
             >
-              {blankRetryLabel}
+              {blankRetryLabel ?? t('repeater_retry_existing_access_login')}
             </Button>
           </div>
         ) : null}
