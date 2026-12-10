@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Dashboard } from '../types';
 
@@ -33,6 +33,9 @@ import { myNodeDefaultDoc } from '../components/dashboards/cards/mynode/defaultD
 import { collapseHidden } from '../lib/dashboards/layout';
 import { parseImport } from '../lib/dashboards/shareFormat';
 import { resetRawPacketStore } from '../stores/rawPacketStore';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const NOW = Math.floor(Date.now() / 1000);
 
@@ -201,21 +204,20 @@ describe('built-in My Node dashboard', () => {
   });
 
   it('resets after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     await renderBuiltin();
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reset to default' }));
     await waitFor(() => expect(mocks.api.resetDashboard).toHaveBeenCalledWith('my-node'));
-    confirm.mockRestore();
   });
 
   it('does not reset when the confirmation is declined', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     await renderBuiltin();
     openMenu();
     fireEvent.click(screen.getByRole('menuitem', { name: 'Reset to default' }));
+    await act(async () => {});
     expect(mocks.api.resetDashboard).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it('keeps the time range in the browser, as the My Node page did', async () => {

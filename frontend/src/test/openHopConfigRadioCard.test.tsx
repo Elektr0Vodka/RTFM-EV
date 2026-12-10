@@ -3,6 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ConfigRadioCard } from '../components/settings/openhop/config/ConfigRadioCard';
 import { api } from '../api';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -11,7 +14,7 @@ beforeEach(() => {
 
 describe('ConfigRadioCard', () => {
   it('converts frequency MHz to Hz and posts only filled fields after confirm', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const spy = vi
       .spyOn(api, 'updateOpenHopRadio')
       .mockResolvedValue({ success: true, data: { applied: ['freq'], restart_required: true } });
@@ -23,7 +26,7 @@ describe('ConfigRadioCard', () => {
   });
 
   it('does not post when the confirm is declined', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     const spy = vi.spyOn(api, 'updateOpenHopRadio').mockResolvedValue({ success: true, data: {} });
     render(<ConfigRadioCard />);
     await userEvent.type(screen.getByLabelText(/frequency/i), '869.525');

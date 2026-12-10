@@ -230,7 +230,7 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('temp_radio_title')}</DialogTitle>
           <DialogDescription>{t('temp_radio_description')}</DialogDescription>

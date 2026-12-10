@@ -5,6 +5,7 @@ import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { api } from '../../../api';
 import { useT } from '../../../i18n';
+import { useConfirm } from '../../ui/confirm-dialog';
 import type { Contact, HostRepeaterRegion, HostRepeaterSettings } from '../../../types';
 import { MAX_REGIONS, importRepeaterRegions, regionRows, selfAndDescendants } from './regionTree';
 
@@ -25,6 +26,7 @@ interface Props {
  */
 export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: Props) {
   const t = useT();
+  const confirm = useConfirm();
   const [newRegion, setNewRegion] = useState('');
   const [importKey, setImportKey] = useState('');
   const [importing, setImporting] = useState(false);
@@ -55,7 +57,10 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
     const repeater = repeaters.find((c) => c.public_key === importKey);
     if (!repeater) return;
     const name = repeater.name || repeater.public_key.slice(0, 12);
-    if (!window.confirm(t('settings_host_repeater_import_confirm', { name }))) return;
+    const ok = await confirm({
+      description: t('settings_host_repeater_import_confirm', { name }),
+    });
+    if (!ok) return;
     setImporting(true);
     try {
       const imported = importRepeaterRegions(await api.repeaterRegions(repeater.public_key));

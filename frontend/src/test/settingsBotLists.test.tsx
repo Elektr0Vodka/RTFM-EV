@@ -22,6 +22,9 @@ vi.mock('../api', () => ({ api: mocks }));
 
 import { SettingsBotListsSection } from '../components/settings/SettingsBotListsSection';
 import { setBotListsState } from '../utils/botLists';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function list(over: Partial<BotList>): BotList {
   return {
@@ -117,7 +120,7 @@ describe('SettingsBotListsSection', () => {
 
   it('cannot delete the shipped list and asks before deleting another', async () => {
     mocks.deleteBotList.mockResolvedValue(state([SHIPPED]));
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = confirmMock.mockReset().mockResolvedValue(true);
     render(<SettingsBotListsSection appSettings={null} />);
     await screen.findByText('Mine');
     expect(screen.getAllByRole('button', { name: 'Delete' })).toHaveLength(1);

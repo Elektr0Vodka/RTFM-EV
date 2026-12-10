@@ -8,6 +8,7 @@ import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { loadSyncedWordlist, saveSyncedWordlist } from '../../lib/wordlistSync';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { SettingsBackupRestore } from './SettingsBackupRestore';
 import { HaImportSection } from './HaImportSection';
 import { SettingsRetentionSection } from './SettingsRetentionSection';
@@ -68,6 +69,7 @@ export function SettingsDatabaseSection({
   className?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [retentionDays, setRetentionDays] = useState('14');
   const [cleaning, setCleaning] = useState(false);
   const [purgingDecryptedRaw, setPurgingDecryptedRaw] = useState(false);
@@ -117,7 +119,12 @@ export function SettingsDatabaseSection({
       });
       return;
     }
-    if (!window.confirm(t('settings_db_confirm_delete_undecrypted', { count: days }))) return;
+    const ok = await confirm({
+      description: t('settings_db_confirm_delete_undecrypted', { count: days }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
 
     setCleaning(true);
 
@@ -140,7 +147,12 @@ export function SettingsDatabaseSection({
   };
 
   const handlePurgeDecryptedRawPackets = async () => {
-    if (!window.confirm(t('settings_db_confirm_purge_archival'))) return;
+    const ok = await confirm({
+      description: t('settings_db_confirm_purge_archival'),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     setPurgingDecryptedRaw(true);
 
     try {

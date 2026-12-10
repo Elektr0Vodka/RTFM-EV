@@ -8,6 +8,14 @@ import {
 } from '../utils/teamPayloads';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { Button } from './ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from './ui/dialog';
 import type { Contact } from '../types';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
@@ -46,6 +54,8 @@ export function LocationPickerModal({
   const asTeamBeacon = teamFormatsAllowed && format === 'beacon';
   const mapRef = useRef<MlMap | null>(null);
   const selMarkerRef = useRef<MlMarker | null>(null);
+  // Radix only returns focus to a <DialogTrigger>, and there is none here.
+  const returnFocusRef = useRef<Element | null>(null);
 
   const nodeMarkers = contacts.filter((c) => isValidLocation(c.lat, c.lon));
 
@@ -128,19 +138,26 @@ export function LocationPickerModal({
     []
   );
 
-  if (!open) return null;
-
   return (
-    <div
-      className="fixed inset-0 z-1000 flex items-center justify-center bg-black/50 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('location_picker_title')}
-    >
-      <div className="flex w-full max-w-lg flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xl">
-        <h2 className="text-base font-semibold">{t('location_picker_title')}</h2>
-        <p className="text-xs text-muted-foreground">{t('location_picker_instructions')}</p>
-        <div className="h-64 overflow-hidden rounded border border-border">
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+      <DialogContent
+        className="flex flex-col gap-3 p-4"
+        onOpenAutoFocus={() => {
+          returnFocusRef.current = document.activeElement;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          const target = returnFocusRef.current;
+          if (target instanceof HTMLElement && target.isConnected) target.focus();
+        }}
+      >
+        <DialogHeader>
+          <DialogTitle className="text-base">{t('location_picker_title')}</DialogTitle>
+          <DialogDescription className="text-xs">
+            {t('location_picker_instructions')}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="h-64 shrink-0 overflow-hidden rounded border border-border">
           <MiniMap center={[initialCenter[1], initialCenter[0]]} zoom={13} onReady={handleReady} />
         </div>
         <div className="font-mono text-xs text-muted-foreground">
@@ -188,7 +205,7 @@ export function LocationPickerModal({
             </select>
           </label>
         )}
-        <div className="flex justify-end gap-2">
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button variant="outline" onClick={onClose}>
             {t('common_cancel')}
           </Button>
@@ -202,8 +219,8 @@ export function LocationPickerModal({
           >
             {t('location_picker_insert_button')}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

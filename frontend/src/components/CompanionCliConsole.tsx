@@ -4,6 +4,7 @@ import { api } from '../api';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { useCliConsole } from '../hooks/useCliConsole';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import {
   COMPANION_CLI_COMMANDS,
   MESHCOMOD_CONTACT_CLI_COMMANDS,
@@ -42,6 +43,7 @@ function CompanionCliConsoleForTarget({
   meshcomod?: boolean;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const publicKey = target.kind === 'contact' ? target.publicKey : null;
   const send = useCallback(
     async (command: string) =>
@@ -60,8 +62,9 @@ function CompanionCliConsoleForTarget({
   );
   const confirmCommand = useCallback(
     (command: string) =>
-      !isRiskyCompanionCommand(command) || window.confirm(t('companion_cli_confirm', { command })),
-    [t]
+      !isRiskyCompanionCommand(command) ||
+      confirm({ description: t('companion_cli_confirm', { command }), destructive: true }),
+    [confirm, t]
   );
   const title =
     target.kind === 'radio' ? t('companion_cli_title_radio') : t('companion_cli_title_contact');

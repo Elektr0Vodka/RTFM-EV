@@ -35,7 +35,8 @@ export function isSidebarToggleShortcut(event: KeyboardEvent): boolean {
   // A dialog (command palette, settings dialogs) has the user's attention;
   // the sidebar behind it should not move.
   const target = event.target as Element | null;
-  if (target && typeof target.closest === 'function' && target.closest('[role="dialog"]')) {
+  const inDialog = '[role="dialog"], [role="alertdialog"]';
+  if (target && typeof target.closest === 'function' && target.closest(inDialog)) {
     return false;
   }
   return true;

@@ -22,6 +22,9 @@ vi.mock('../api', () => ({ api: mockApi }));
 import { SettingsTileCacheSection } from '../components/settings/SettingsTileCacheSection';
 import { proxiedUrl } from '../map/engine/tileProxy';
 import type { TileCacheConfig, TileCacheStats } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function config(overrides: Partial<TileCacheConfig> = {}): TileCacheConfig {
   return {
@@ -102,12 +105,11 @@ describe('SettingsTileCacheSection', () => {
 
   it('clears the cache after confirmation', async () => {
     mockApi.clearTileCache.mockResolvedValue({ ...STATS, entries: 0, bytes: 0, per_source: {} });
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<SettingsTileCacheSection />);
     fireEvent.click(await screen.findByRole('button', { name: 'Clear cache' }));
     await waitFor(() => expect(mockApi.clearTileCache).toHaveBeenCalled());
     expect(await screen.findByText(/0 cached files/)).toBeInTheDocument();
-    confirm.mockRestore();
   });
 
   it('offers area download with an estimate only for a policy-allowed source', async () => {

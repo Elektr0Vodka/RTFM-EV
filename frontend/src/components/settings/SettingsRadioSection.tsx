@@ -15,6 +15,7 @@ import { LoadoutDisconnectDialog } from './LoadoutDisconnectDialog';
 import { RadioIdentitiesSettings } from './RadioIdentitiesSettings';
 import { ContactLinkShare } from '../ContactLinkShare';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import {
   Dialog,
   DialogContent,
@@ -218,6 +219,7 @@ export function SettingsRadioSection({
   className?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   // Radio config state
   const [name, setName] = useState('');
   const [lat, setLat] = useState('');
@@ -532,7 +534,11 @@ export function SettingsRadioSection({
     setError(null);
     const update = buildUpdate();
     if (!update) return;
-    if (!window.confirm(t('settings_radio_confirm_save_reboot'))) return;
+    const ok = await confirm({
+      description: t('settings_radio_confirm_save_reboot'),
+      destructive: true,
+    });
+    if (!ok) return;
 
     setBusy(true);
     try {
@@ -556,7 +562,11 @@ export function SettingsRadioSection({
       setIdentityError(t('settings_radio_private_key_required'));
       return;
     }
-    if (!window.confirm(t('settings_radio_confirm_set_private_key'))) return;
+    const ok = await confirm({
+      description: t('settings_radio_confirm_set_private_key'),
+      destructive: true,
+    });
+    if (!ok) return;
     setIdentityError(null);
     setIdentityBusy(true);
 

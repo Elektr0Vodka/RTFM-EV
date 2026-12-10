@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
+import { useConfirm } from '../../../ui/confirm-dialog';
 import { Button } from '../../../ui/button';
 import { Checkbox } from '../../../ui/checkbox';
 import { Label } from '../../../ui/label';
@@ -13,6 +14,7 @@ import { Label } from '../../../ui/label';
  */
 export function ConfigBackupRestoreCard() {
   const t = useT();
+  const confirm = useConfirm();
   const [includeSecrets, setIncludeSecrets] = useState(false);
   const [busy, setBusy] = useState(false);
   const [restartRequired, setRestartRequired] = useState(false);
@@ -45,7 +47,7 @@ export function ConfigBackupRestoreCard() {
     e.target.value = '';
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       let parsed: unknown;
       try {
         parsed = JSON.parse(String(reader.result));
@@ -60,7 +62,11 @@ export function ConfigBackupRestoreCard() {
         toast.error(t('openhop_config_import_bad_file'));
         return;
       }
-      if (!window.confirm(t('openhop_config_import_confirm'))) return;
+      const ok = await confirm({
+        description: t('openhop_config_import_confirm'),
+        destructive: true,
+      });
+      if (!ok) return;
       void doImport(config);
     };
     reader.readAsText(file);
@@ -86,7 +92,10 @@ export function ConfigBackupRestoreCard() {
   };
 
   const restart = async () => {
-    if (!window.confirm(t('openhop_config_restart_confirm'))) return;
+    const ok = await confirm({
+      description: t('openhop_config_restart_confirm'),
+    });
+    if (!ok) return;
     try {
       const res = await api.restartOpenHopService();
       if (res.success) toast.success(t('openhop_config_restart_ok'));

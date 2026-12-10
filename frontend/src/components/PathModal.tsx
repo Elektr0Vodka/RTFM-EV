@@ -133,7 +133,7 @@ export function PathModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl max-h-[85dvh] flex flex-col p-4 sm:p-6">
+      <DialogContent size="xl" className="max-h-[85dvh] flex flex-col p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>
             {hasPaths
@@ -303,7 +303,10 @@ export function PathModal({
               open={mapModalIndex !== null}
               onOpenChange={(open) => !open && setMapModalIndex(null)}
             >
-              <DialogContent className="flex flex-col w-full max-w-[95vw] sm:max-w-2xl md:max-w-4xl h-[85dvh] max-h-[85dvh] p-4 sm:p-6">
+              <DialogContent
+                size="2xl"
+                className="flex flex-col h-[85dvh] max-h-[85dvh] p-4 sm:p-6"
+              >
                 <DialogHeader className="shrink-0">
                   <DialogTitle>
                     {mapModalIndex === 'all'

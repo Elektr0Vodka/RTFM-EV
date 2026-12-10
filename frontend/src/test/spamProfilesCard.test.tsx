@@ -18,6 +18,9 @@ vi.mock('../api', () => ({ api: mocks }));
 vi.mock('../components/ui/sonner', () => ({ toast: { error: toastError } }));
 
 import { SpamProfilesCard } from '../components/spamGuard/SpamProfilesCard';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function profile(over: Partial<FilterProfile>): FilterProfile {
   return {
@@ -342,17 +345,20 @@ describe('SpamProfilesCard', () => {
 
   it('deletes after a yes, and not after a no', async () => {
     mocks.deleteFilterProfile.mockResolvedValue(state([NORMAL]));
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = confirmMock
+      .mockReset()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     renderCard();
     const row = await screen.findByTestId('spam-profile-1');
     const remove = within(row).getByRole('button', { name: 'Delete the profile Spam wave' });
 
     fireEvent.click(remove);
     expect(confirm).toHaveBeenCalledWith(
-      'Delete the profile Spam wave? The current settings stay as they are.'
+      expect.objectContaining({
+        description: 'Delete the profile Spam wave? The current settings stay as they are.',
+        destructive: true,
+      })
     );
     expect(mocks.deleteFilterProfile).not.toHaveBeenCalled();
 

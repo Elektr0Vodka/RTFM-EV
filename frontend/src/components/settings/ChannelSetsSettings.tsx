@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
@@ -77,6 +78,7 @@ export function ChannelSetsSettings({
   contacts?: Contact[];
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [sets, setSets] = useState<ChannelSet[]>([]);
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -206,7 +208,12 @@ export function ChannelSetsSettings({
   };
 
   const remove = async (set: ChannelSet) => {
-    if (!confirm(t('channel_sets_confirm_delete', { name: set.name }))) return;
+    const ok = await confirm({
+      description: t('channel_sets_confirm_delete', { name: set.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteChannelSet(set.id);
       setSets((prev) => prev.filter((s) => s.id !== set.id));
