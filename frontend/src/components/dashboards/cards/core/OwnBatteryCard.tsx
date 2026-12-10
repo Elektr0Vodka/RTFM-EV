@@ -2,6 +2,7 @@ import { api } from '../../../../api';
 import { useT, type TFn } from '../../../../i18n';
 import type { CardRenderProps } from '../../cardTypes';
 import { useSharedQuery } from '../../data/sharedQuery';
+import { Loading } from '../../../ui/loading';
 
 const fetchBattery = () => api.getBatteryHistory();
 
@@ -20,7 +21,7 @@ export function OwnBatteryCard(_props: CardRenderProps<Record<string, never>>) {
     refreshMs: 60000,
   });
 
-  if (loading) return <p className="text-sm text-muted-foreground">{t('common_loading')}</p>;
+  if (loading) return <Loading />;
   if (error && !data) {
     return <p className="text-sm text-destructive">{t('dashboards_card_error')}</p>;
   }

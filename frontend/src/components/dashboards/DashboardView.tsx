@@ -91,6 +91,8 @@ import { CardSettingsDialog } from './CardSettingsDialog';
 import { DashboardNameDialog } from './DashboardNameDialog';
 import { ShareCodeDialog } from './ShareCodeDialog';
 import { UnknownCard } from './UnknownCard';
+import { Loading } from '../ui/loading';
+import { EmptyState } from '../ui/empty-state';
 
 const BREAKPOINTS = { lg: 1024, md: 640, sm: 0 };
 const COLS = { lg: 12, md: 6, sm: 1 };
@@ -234,7 +236,7 @@ export function DashboardView({
     );
   }
   if (!dashboard || dashboard.id !== dashboardId) {
-    return <div className="p-6 text-sm text-muted-foreground">{t('common_loading')}</div>;
+    return <Loading className="p-6" />;
   }
   return (
     <DashboardBody
@@ -651,9 +653,10 @@ function DashboardBody({
           </p>
         )}
         {cards.length === 0 && (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            {editing ? t('dashboards_empty_editing') : t('dashboards_empty')}
-          </div>
+          <EmptyState
+            title={editing ? t('dashboards_empty_editing') : t('dashboards_empty')}
+            className="rounded-lg border border-dashed border-border p-6"
+          />
         )}
         <DashboardContext.Provider value={context}>
           {cards.map((card) => {

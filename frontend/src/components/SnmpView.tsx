@@ -34,6 +34,7 @@ import {
 } from './snmp/snmpNode';
 import { handleRowKeyboardActivate } from '../utils/a11y';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Loading } from './ui/loading';
 
 const NO_VALUE = '-';
 
@@ -294,9 +295,7 @@ export function SnmpView({
           </p>
         )}
 
-        {nodes === null && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {nodes === null && !loadError && <Loading />}
 
         {nodes !== null && !hasNodes && (
           <div

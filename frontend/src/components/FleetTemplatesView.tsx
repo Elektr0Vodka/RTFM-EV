@@ -22,6 +22,7 @@ import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+import { Loading } from './ui/loading';
 
 const PROFILES: FleetConfigProfile[] = ['stock', 'dmc_repeater', 'dmc_observer', 'companion_v1'];
 const VARIABLE_TYPES: FleetConfigVariableType[] = ['text', 'number', 'boolean'];
@@ -202,9 +203,7 @@ export function FleetTemplatesView({
 
       <PageBody>
         <div className="space-y-4" data-testid="fleet-templates">
-          {templates === null && !error && (
-            <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-          )}
+          {templates === null && !error && <Loading />}
           {templates !== null && templates.length === 0 && editor === null && (
             <p
               className="rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground"

@@ -18,6 +18,7 @@ import {
 import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from '../components/ui/select';
+import { Loading } from '../components/ui/loading';
 
 const REFRESH_MS = 3000;
 
@@ -452,9 +453,7 @@ export function GatewayApp() {
             {t('gateway_load_failed')}: {loadError}
           </p>
         )}
-        {radios === null && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {radios === null && !loadError && <Loading />}
         {radios?.length === 0 && (
           <p className="text-sm text-muted-foreground">{t('gateway_no_radios')}</p>
         )}

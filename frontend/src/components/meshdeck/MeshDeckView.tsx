@@ -32,6 +32,7 @@ import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { MeshDeckAddColumnDialog } from './MeshDeckAddColumnDialog';
 import { MeshDeckColumnView } from './MeshDeckColumnView';
+import { EmptyState } from '../ui/empty-state';
 
 /** Column edits are saved this long after the last change (typing in a filter). */
 const SAVE_DELAY_MS = 600;
@@ -325,14 +326,19 @@ export function MeshDeckView({
       )}
 
       {loaded && !loadError && columns.length === 0 && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-          <Columns3 className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          <p className="max-w-md text-sm text-muted-foreground">{t('meshdeck_empty_deck')}</p>
-          <Button type="button" onClick={() => setAddOpen(true)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            {t('meshdeck_add_column')}
-          </Button>
-        </div>
+        <EmptyState
+          icon={Columns3}
+          iconClassName="h-10 w-10 opacity-100"
+          title={t('meshdeck_empty_deck')}
+          textClassName="max-w-md"
+          className="flex-1"
+          action={
+            <Button type="button" onClick={() => setAddOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t('meshdeck_add_column')}
+            </Button>
+          }
+        />
       )}
 
       {columns.length > 0 &&

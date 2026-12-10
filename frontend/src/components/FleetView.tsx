@@ -49,6 +49,7 @@ import {
 } from './fleet/fleetShared';
 import { handleRowKeyboardActivate } from '../utils/a11y';
 import { Select } from './ui/select';
+import { Loading } from './ui/loading';
 
 const NO_VALUE = '-';
 
@@ -340,9 +341,7 @@ export function FleetView({
           </p>
         )}
 
-        {assets === null && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {assets === null && !loadError && <Loading />}
 
         {assets !== null && total === 0 && (
           <div

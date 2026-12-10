@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronDown, ChevronRight, Loader2, Search } from 'lucide-react';
+import { ChevronDown, ChevronRight, Search } from 'lucide-react';
 
 import { api } from '../api';
 import { useLocale, useT } from '../i18n';
@@ -11,6 +11,7 @@ import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 import { Select } from './ui/select';
+import { Loading } from './ui/loading';
 
 export const REGIONS_REPO_URL = 'https://github.com/marcelverdult/meshcore-regions';
 const REGIONS_REPO_NAME = 'meshcore-regions';
@@ -275,10 +276,7 @@ export function CatalogRegionsDialog({
 
         <div className="min-h-[120px] flex-1 overflow-y-auto rounded-md border border-border">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t('catalog_loading')}
-            </div>
+            <Loading spinner label={t('catalog_loading')} className="p-6" />
           ) : !country ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               {t('catalog_regions_pick_country_hint')}
