@@ -153,6 +153,8 @@
   "nav_show_entry": "Tonen in zijbalk",
   "nav_move_down": "Omlaag verplaatsen",
   "nav_move_up": "Omhoog verplaatsen",
+  "nav_move_group_down": "Groep {group} omlaag verplaatsen",
+  "nav_move_group_up": "Groep {group} omhoog verplaatsen",
   "nav_reset_to_defaults": "Standaardwaarden herstellen",
   "nav_section_order": "Sectievolgorde",
   "nav_tool_order": "Gereedschapsvolgorde",

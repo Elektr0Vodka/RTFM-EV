@@ -153,6 +153,8 @@
   "nav_show_entry": "In Seitenleiste anzeigen",
   "nav_move_down": "Nach unten verschieben",
   "nav_move_up": "Nach oben verschieben",
+  "nav_move_group_down": "Gruppe {group} nach unten verschieben",
+  "nav_move_group_up": "Gruppe {group} nach oben verschieben",
   "nav_reset_to_defaults": "Auf Standard zurücksetzen",
   "nav_section_order": "Abschnittsreihenfolge",
   "nav_tool_order": "Werkzeugreihenfolge",

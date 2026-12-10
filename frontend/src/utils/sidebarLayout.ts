@@ -1,5 +1,11 @@
 import type { ContactGroup, FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
-import { ALL_TOOL_KEYS, isToolAvailable, type SidebarToolKey } from '../navigation/pageRegistry';
+import {
+  ALL_TOOL_KEYS,
+  NAV_GROUPS,
+  isToolAvailable,
+  type NavGroupId,
+  type SidebarToolKey,
+} from '../navigation/pageRegistry';
 
 // Sidebar layout preferences (section order, tool order, favorites-group order,
 // favorites-group sort orders, rail collapse).
@@ -142,6 +148,46 @@ function renameTools(keys: unknown[]): unknown[] {
 
 export function resolveToolOrder(serverValue: unknown): SidebarToolKey[] {
   return reconcileInPlace<SidebarToolKey>(serverValue, ALL_TOOL_KEYS);
+}
+
+// Tool group order. It lives in the same `sidebar_tool_order` list as
+// `group:<id>` markers in front of the tool keys, so it needs no setting of
+// its own and syncs the same way. resolveToolOrder ignores the markers (they
+// are not tool keys); a list without markers (every order saved before group
+// moving existed) gives the default NAV_GROUPS order, so it renders as before.
+// Markers are only written while the order differs from the default.
+const TOOL_GROUP_MARKER = 'group:';
+
+export function resolveToolGroupOrder(serverValue: unknown): NavGroupId[] {
+  const stored = Array.isArray(serverValue)
+    ? serverValue
+        .filter((k): k is string => typeof k === 'string' && k.startsWith(TOOL_GROUP_MARKER))
+        .map((k) => k.slice(TOOL_GROUP_MARKER.length))
+    : [];
+  return reconcileInPlace<NavGroupId>(stored, [...NAV_GROUPS]);
+}
+
+/** The value to store for `sidebar_tool_order`: group markers (when not the default) + tools. */
+export function serializeToolOrder(
+  tools: readonly SidebarToolKey[],
+  groups: readonly NavGroupId[]
+): string[] {
+  const isDefault = groups.every((g, i) => g === NAV_GROUPS[i]);
+  return [...(isDefault ? [] : groups.map((g) => `${TOOL_GROUP_MARKER}${g}`)), ...tools];
+}
+
+/**
+ * Put the reordered shown groups back into the full group order: they take
+ * the slots they had, so groups that are not shown (no available tools, such
+ * as Protection with Spam Guard off) keep their places.
+ */
+export function replaceShownGroupOrder(
+  order: readonly NavGroupId[],
+  shownOrder: readonly NavGroupId[]
+): NavGroupId[] {
+  const shown = new Set(shownOrder);
+  const queue = [...shownOrder];
+  return order.map((group) => (shown.has(group) ? (queue.shift() ?? group) : group));
 }
 export function resolveFavoritesOrder(serverValue: unknown): FavoriteGroupKey[] {
   return reconcile<FavoriteGroupKey>(serverValue, ALL_FAVORITE_GROUP_KEYS);

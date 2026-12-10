@@ -116,7 +116,7 @@ De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt)
 
 Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
-- Secties, hulpmiddelen en favorietengroepen herschikken (Sectievolgorde, Gereedschapsvolgorde, Favorietenvolgorde).
+- Secties, hulpmiddelen en favorietengroepen herschikken (Sectievolgorde, Gereedschapsvolgorde, Favorietenvolgorde). Onder Gereedschapsvolgorde verplaatsen de knoppen omhoog en omlaag bij een groepskop de hele groep (Kaart, Bewaking, Pakketten enzovoort); hulpmiddelen verplaats je binnen hun groep.
 - Een sectie of hulpmiddel verbergen (**Verbergen uit zijbalk** / **Tonen in zijbalk**).
 - **Contactgroepen** aanmaken. Een groep wordt een eigen sectie in de zijbalk. Je voegt items aan groepen toe vanuit het infopaneel van een contact of kanaal, en een item kan in meerdere groepen zitten. Als je een groep verwijdert, blijven de contacten en kanalen bestaan.
 - **Standaardwaarden herstellen**.
@@ -400,7 +400,7 @@ Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op on
 
 ## Hulpmiddelen
 
-De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakketten, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je hulpmiddelen binnen hun groep herschikken of verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen.
+De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakketten, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je de groepen verplaatsen, hulpmiddelen binnen hun groep herschikken of hulpmiddelen verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen, in dezelfde groepsvolgorde.
 
 ### Mijn node
 

@@ -715,6 +715,7 @@ function AppShellInner({
         showCracker={sidebarProps.showCracker}
         onToggleCracker={sidebarProps.onToggleCracker}
         spamGuardEnabled={sidebarProps.spamGuardEnabled}
+        sidebarToolOrder={sidebarProps.sidebarToolOrder}
         isOpenHop={statusProps.health?.radio_device_info?.is_openhop === true}
         isWardrive={statusProps.health?.wardrive_enabled === true}
       />

@@ -116,7 +116,7 @@ Die Schaltfläche oben links in der Seitenleiste (oder die Taste `[`, wenn du ni
 
 Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen) kannst du:
 
-- Abschnitte, Werkzeuge und Favoritengruppen umsortieren (Abschnittsreihenfolge, Werkzeugreihenfolge, Favoriten-Reihenfolge).
+- Abschnitte, Werkzeuge und Favoritengruppen umsortieren (Abschnittsreihenfolge, Werkzeugreihenfolge, Favoriten-Reihenfolge). Unter Werkzeugreihenfolge verschieben die Schaltflächen nach oben und nach unten an einer Gruppenüberschrift die ganze Gruppe (Karte, Überwachung, Pakete und so weiter); Werkzeuge verschiebst du innerhalb ihrer Gruppe.
 - Einen Abschnitt oder ein Werkzeug ausblenden (**Aus Seitenleiste ausblenden** / **In Seitenleiste anzeigen**).
 - **Kontaktgruppen** anlegen. Eine Gruppe wird ein eigener Abschnitt der Seitenleiste. Einträge fügst du im Infobereich eines Kontakts oder Kanals zu Gruppen hinzu, und ein Eintrag kann in mehreren Gruppen stehen. Beim Löschen einer Gruppe bleiben ihre Kontakte und Kanäle erhalten.
 - **Auf Standard zurücksetzen**.
@@ -400,7 +400,7 @@ Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen m
 
 ## Werkzeuge
 
-Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten, nach Aufgabe gruppiert: Chat-Werkzeuge, Karte, Überwachung, Pakete, Netzwerk und Geräte, Schutz und Bibliothek. Ein Klick auf eine Gruppenüberschrift klappt die Gruppe ein; die Seitenleiste merkt sich das. Mit Seitenleiste anpassen kannst du Werkzeuge innerhalb ihrer Gruppe umsortieren oder ausblenden. Die Befehlspalette (Strg+K) zeigt dieselben Seiten unter denselben Gruppen.
+Der Abschnitt Werkzeuge in der Seitenleiste enthält diese Ansichten, nach Aufgabe gruppiert: Chat-Werkzeuge, Karte, Überwachung, Pakete, Netzwerk und Geräte, Schutz und Bibliothek. Ein Klick auf eine Gruppenüberschrift klappt die Gruppe ein; die Seitenleiste merkt sich das. Mit Seitenleiste anpassen kannst du die Gruppen verschieben, Werkzeuge innerhalb ihrer Gruppe umsortieren oder Werkzeuge ausblenden. Die Befehlspalette (Strg+K) zeigt dieselben Seiten unter denselben Gruppen, in derselben Gruppenreihenfolge.
 
 ### Mein Knoten
 

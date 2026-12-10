@@ -16,7 +16,7 @@ interface DragListProps<T extends string> {
   hideLabel?: string;
 }
 
-function move<T>(items: T[], from: number, to: number): T[] {
+export function move<T>(items: T[], from: number, to: number): T[] {
   if (to < 0 || to >= items.length || from === to) return items;
   const next = [...items];
   const [m] = next.splice(from, 1);
