@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentProps,
@@ -333,23 +334,32 @@ function AppShellInner({
     return () => window.removeEventListener('resize', measure);
   }, [hasLocalLabel, activeType, activeId, showSettings]);
 
-  const atlasHead = (rail: boolean) => (
-    <AtlasSidebarHead
-      rail={rail}
-      brandName={statusProps.brandName}
-      brandHidden={statusProps.brandHidden}
-      brandIcon={statusProps.brandIcon}
-    />
+  // Stable references: the Sidebar is a memo boundary and takes these as props.
+  const { brandName, brandHidden, brandIcon } = statusProps;
+  const atlasHead = useCallback(
+    (rail: boolean) => (
+      <AtlasSidebarHead
+        rail={rail}
+        brandName={brandName}
+        brandHidden={brandHidden}
+        brandIcon={brandIcon}
+      />
+    ),
+    [brandName, brandHidden, brandIcon]
   );
-  const atlasFoot = (rail: boolean) => (
-    <AtlasSidebarFoot
-      rail={rail}
-      settingsMode={showSettings}
-      onSettingsClick={onToggleSettingsView}
-      onOpenChatWindow={onOpenChatWindow}
-      onOpenThemeSettings={openThemeSettings}
-    />
+  const atlasFoot = useCallback(
+    (rail: boolean) => (
+      <AtlasSidebarFoot
+        rail={rail}
+        settingsMode={showSettings}
+        onSettingsClick={onToggleSettingsView}
+        onOpenChatWindow={onOpenChatWindow}
+        onOpenThemeSettings={openThemeSettings}
+      />
+    ),
+    [showSettings, onToggleSettingsView, onOpenChatWindow, openThemeSettings]
   );
+  const openSidebar = useCallback(() => onSidebarOpenChange(true), [onSidebarOpenChange]);
 
   const statusBar = (
     <>
@@ -362,7 +372,7 @@ function AppShellInner({
         settingsMode={showSettings}
         onSettingsClick={onToggleSettingsView}
         onOpenChatWindow={onOpenChatWindow}
-        onMenuClick={showSettings ? undefined : () => onSidebarOpenChange(true)}
+        onMenuClick={showSettings ? undefined : openSidebar}
         variant={atlasShell ? 'topbar' : atlasPhone ? 'phonebar' : 'bar'}
         onOpenThemeSettings={openThemeSettings}
       />
@@ -420,8 +430,10 @@ function AppShellInner({
   const otherUnread = Object.entries(sidebarProps.unreadCounts).some(
     ([key, count]) => count > 0 && key !== activeStateKey && !mutedChannelKeys.has(key)
   );
-  const quickSwitchButton = (
-    <QuickSwitchButton onClick={() => setQuickSwitchOpen(true)} otherUnread={otherUnread} />
+  // One element per otherUnread value: ChatHeader is a memo boundary and takes it as a prop.
+  const quickSwitchButton = useMemo(
+    () => <QuickSwitchButton onClick={() => setQuickSwitchOpen(true)} otherUnread={otherUnread} />,
+    [otherUnread]
   );
 
   const handleTabSelect = (tab: AtlasTab) => {

@@ -323,6 +323,9 @@ export function useConversationActions({
     [markConversationUnreadFromMessage, t]
   );
 
+  // A ref: the battery changes with every health update, the handler should not.
+  const radioBatteryMvRef = useRef(radioBatteryMv);
+  radioBatteryMvRef.current = radioBatteryMv;
   const handleInsertLocation = useCallback(
     (lat: number, lon: number, label: string, options?: TeamLocationFormat) => {
       // Whatever the format, the text only lands in the composer; the user sends it.
@@ -330,7 +333,7 @@ export function useConversationActions({
       if (!options) {
         payload = buildMarkerPayload(lat, lon, label);
       } else if ('teamBeacon' in options) {
-        payload = buildTeamTelemetryPayload(lat, lon, radioBatteryMv);
+        payload = buildTeamTelemetryPayload(lat, lon, radioBatteryMvRef.current);
       } else {
         payload = buildTeamWaypointPayload({
           name: label,
@@ -341,7 +344,7 @@ export function useConversationActions({
       }
       messageInputRef.current?.appendText(`${payload} `);
     },
-    [messageInputRef, radioBatteryMv]
+    [messageInputRef]
   );
 
   const handleTrace = useCallback(async () => {

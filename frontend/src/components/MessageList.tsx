@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -1377,7 +1378,7 @@ function hasUnexpectedControlChars(text: string): boolean {
   return false;
 }
 
-export function MessageList({
+export const MessageList = memo(function MessageList({
   messages,
   contacts,
   channels = [],
@@ -3757,4 +3758,4 @@ export function MessageList({
       <AddToBotListDialog message={botDialogFor} onClose={() => setBotDialogFor(null)} />
     </div>
   );
-}
+});

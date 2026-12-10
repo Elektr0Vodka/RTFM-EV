@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Bell,
   BellOff,
@@ -331,7 +340,7 @@ function loadInitialSectionSortOrders(): SidebarSectionSortOrders {
   return orders;
 }
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   spamGuardEnabled = false,
   wardriveEnabled = false,
   contacts,
@@ -2375,4 +2384,4 @@ export function Sidebar({
       {shellFoot?.(isRail)}
     </nav>
   );
-}
+});
