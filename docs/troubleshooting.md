@@ -41,7 +41,7 @@ RTFM-EV loads favorite and recently active contacts onto the radio, so the radio
 To fix it:
 
 - **Clear the radio's contact table** with another MeshCore client, then restart RTFM-EV.
-- **Lower Max Contacts on Radio** under **Settings > Radio**.
+- **Lower Max contacts on radio** under **Settings > Radio**.
 - **Turn on autoevict** (below).
 - Or ignore the warning if you do not need automatic DM acknowledgement. **Sending and receiving messages is not affected.**
 

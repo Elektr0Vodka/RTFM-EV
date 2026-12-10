@@ -16,7 +16,7 @@ The server database is the system of record. A radio that stays connected builds
 | Area | Highlights |
 |---|---|
 | **Chat** | Direct messages, private and hashtag channels and room servers; reactions, replies, search, mentions, bookmarks and MeshDeck columns; MeshCore Open, MCO Advanced and SMAZ formats; distress alerts and Web Push |
-| **Contacts and radio** | Contact pages with history, repeater, room server and sensor dashboards with consoles, routing tools, loadouts, temporary radio settings, MeshCore 1.18+ command line, meshcomod and OpenHop support |
+| **Contacts and radio** | A contact manager with bulk actions, export and local names, contact pages with history, repeater, room server and sensor dashboards with consoles, routing tools, loadouts, temporary radio settings, MeshCore 1.18+ command line, meshcomod and OpenHop support |
 | **Map** | MapLibre map in 2D or 3D with packet replay, links, telemetry, trackers and line of sight; Mesh Visualizer |
 | **Monitor** | My Node charts, your own dashboards, Mesh Health (adverts, relays, loops, spam, trends, route watch), node watch alerts, self-monitoring |
 | **Packet tools** | Live packet feed, stored history with pcapng export, packet analyzer, trace with antenna test, mesh discovery |

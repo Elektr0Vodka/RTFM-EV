@@ -6,6 +6,7 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 
 ## Contacts
 
+- **Contact Manager** (Library group): all contacts in one table with bulk actions, export and local names. See [Library](library.md#contact-manager).
 - **Contact pages** with position history, advert paths, previous names, nearest repeaters and scored message routes.
 - **Radio residency** per contact (Auto, Pin, App only), notes, owner, a manual location, battery chemistry and telemetry sharing permissions.
 - **Delete** a contact only, or everything about the node (its history, and optionally its messages) so it counts as new when heard again; useful against fake nodes.
@@ -16,13 +17,13 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 - **Per-contact region** for direct messages: scope flood-routed DMs to a region, force them unscoped, or follow the global setting.
 - **Name resolution** for contacts known only by public key, from the synced analyzer map or opt-in analyzer lookups.
 - **Node clocks:** each contact shows how far its clock is off, read from the time in its adverts (nothing is sent). A tracked repeater can have its clock set automatically when it runs behind (opt-in, checked against the rest of the mesh first).
-- **Scheduled telemetry** for repeaters and up to 8 other contacts: Settings > Contacts and channels, Tracked Repeater Telemetry and Tracked Contact Telemetry.
+- **Scheduled telemetry** for repeaters and up to 8 other contacts: Settings > Contacts and channels, Tracked repeater telemetry and Tracked contact telemetry.
 - **Triangulate** link-out to the DMC triangulator.
 
 ## Repeaters, room servers and sensors
 
 - **Repeater dashboard:** login, status and settings panes, a CLI console with command suggestions (stock MeshCore 1.19, DMC firmware and meshcomod commands), telemetry history, config change history, and a settings editor that confirms and reads back each change. That includes SNMP on and off on observer firmware and the read-only login password (firmware 1.19+). Repeaters on firmware 1.19+ can push live telemetry (needs a read-only or admin login).
-- **Room server dashboard** with telemetry, ACL, sensor data, console and ACL change history. **Sync Now** asks the room server for recent messages again; **Resync history** fetches every post the room still holds.
+- **Room server dashboard** with telemetry, ACL, sensor data, console and ACL change history. **Sync now** asks the room server for recent messages again; **Resync history** fetches every post the room still holds.
 - **Sensor dashboard** above the sensor's chat: login, LPP telemetry, min/max/average, access list, console and live telemetry push (firmware 1.18+: the sensor sends new readings when a watched value changes; from 1.19 also when it moves more than a set distance).
 - **SNMP over your LAN** for observer firmware repeaters and room servers and for meshcomod companions: see [Network and assets](network-and-assets.md#snmp).
 
@@ -31,7 +32,7 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 Settings > Radio and Settings > Connection.
 
 - **Connection:** serial, TCP or BLE, chosen with environment variables ([Configuration](../configuration.md#radio-connection)). Serial is auto-detected when no transport is set.
-- **Radio parameters**, path hash mode (1, 2 or 3 bytes per hop when the firmware supports it), location, adverts, default flood scope and **Known Regions** (with a pick list from the community region catalog).
+- **Radio parameters**, path hash mode (1, 2 or 3 bytes per hop when the firmware supports it), location, adverts, default flood scope and **Known regions** (with a pick list from the community region catalog).
 - **GPS** toggle on any radio that reports one, stock companion firmware included.
 - **Radios:** the app remembers every radio that has connected. Battery, noise floor and airtime history is kept per radio; a different radio connecting brings a prompt (new radio or replacement). Settings > Connection > Radios.
 - **Loadouts:** named sets of channels and contacts to load onto the radio, for example before disconnecting it. Settings > Contacts and channels.
@@ -53,7 +54,7 @@ Older companion firmware, meshcomod before v1.18.0.1 and OpenHop do not have thi
 
 [meshcomod](https://github.com/Elektr0Vodka/meshcomod) is a multi-transport companion firmware for Heltec and Seeed LoRa devices. When the connected radio runs it, a **Meshcomod (DMC-EV)** panel appears under Settings > Radio:
 
-- **CAD (Channel Activity Detection):** check for channel activity before each transmit and wait while the channel is busy (needs CAD-capable firmware).
+- **CAD (channel activity detection):** check for channel activity before each transmit and wait while the channel is busy (needs CAD-capable firmware).
 - **GPS:** switch the on-board GPS on and set its reporting interval (0 to 86400 seconds).
 - **Full capture:** let the radio pass on frames it normally drops: over-long frames (174 to 255 bytes), damaged frames (CRC or header error) and a count of frames lost to a full receive queue. Over-long frames go through the normal packet pipeline. Damaged frames are kept for 7 days apart from the packet history and show in Packets > Live feed only with **Show damaged frames** on; they never reach MQTT or any other integration. Needs a build with Full capture (command `0xE0`). The setting lives in the radio's RAM, so RTFM-EV sends it again on every connect. Nothing extra is transmitted.
 

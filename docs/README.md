@@ -13,7 +13,7 @@ Start with the [project README](../README.md) for what RTFM-EV is. The in-app **
 1. Start the server with your radio's connection set ([Configuration](configuration.md#radio-connection)) and open `http://<host>:8000`. The top bar shows whether the radio is connected.
 2. On the first connection the app imports the radio's contacts and channels and starts storing every packet it hears. Contacts appear as their adverts are heard.
 3. Open **Settings > Radio** and check the name, radio parameters and location.
-4. Add the channels you use with **Add Channel/Contact** in the sidebar.
+4. Add the channels you use with **Add channel/contact** in the sidebar.
 5. Once some traffic has been heard, open the **Node Map** and **Mesh Health**.
 6. New to the app? The User Guide has a **guided walkthrough**.
 
@@ -38,9 +38,9 @@ Grouped like the Tools section of the app's sidebar.
 | [Map](features/map.md) | Node Map with overlays, line of sight and antenna register, Mesh Visualizer |
 | [Monitor](features/monitor.md) | My Node, Dashboards, Mesh Health (with Trends and Route watch), Watches, Performance, Soundscape |
 | [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test, Mesh Discovery |
-| [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network scan |
+| [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan |
 | [Protection](features/protection.md) | Host repeater, Spam Guard, bot lists, hiding by name pattern and malformed messages |
-| [Library](features/library.md) | Channel Registry, Channel Finder, Knowledge base, User Guide |
+| [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, User Guide |
 | [Interface and settings](features/interface-and-settings.md) | Layout, themes and accessibility, desktop buddy, installed app, branding, the Settings sections |
 | [Wardrive](features/wardrive.md) | The opt-in wardrive plugin |
 

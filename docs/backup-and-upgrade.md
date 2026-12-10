@@ -65,7 +65,7 @@ How it runs:
 - The Mesh Health **Packet types** counts are kept a fixed 31 days, whatever the raw packet setting.
 - The Spam Guard evidence log has its own limit, **Keep evidence for** on the Spam Guard page (1 to 30 days, default 7), and is pruned in the same run.
 
-The manual **Storage Cleanup** tools are in the same section. API: `GET /api/retention/stats`, `POST /api/retention/prune`.
+The manual **Storage cleanup** tools are in the same section. API: `GET /api/retention/stats`, `POST /api/retention/prune`.
 
 ## Upgrades
 

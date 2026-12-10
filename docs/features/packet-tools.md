@@ -23,7 +23,7 @@ Decoding of packets from other firmware and apps:
 - With an OpenHop radio, each packet shows the policy rule that decides it; see [Protection](protection.md#spam-guard-on-an-openhop-radio).
 - With meshcomod Full capture on, damaged frames show with **Show damaged frames**; see [meshcomod](contacts-and-radio.md#meshcomod-dmc-ev-firmware).
 
-**Who heard this,** in every packet breakdown: the packet hash, links to its page on your analyzer sites (Settings > Data and storage > External Analyzers), and on request the analyzer's observers that received the same packet, with region, time, RSSI and SNR.
+**Who heard this,** in every packet breakdown: the packet hash, links to its page on your analyzer sites (Settings > Data and storage > External analyzers), and on request the analyzer's observers that received the same packet, with region, time, RSSI and SNR.
 
 ## Trace
 
@@ -31,4 +31,4 @@ Build a loop of repeaters and trace it back to your radio; results show the SNR 
 
 ## Mesh Discovery
 
-**Discover Repeaters**, **Discover Sensors** or **Discover Both** sends a short discovery request over RF and lists the nodes that answer. **Discover Regions** asks nearby repeaters which regions they flood, so you can add them to Known Regions. **Direct (0 hop)** and **Flood** advert buttons send your own advert.
+**Discover repeaters**, **Discover sensors** or **Discover both** sends a short discovery request over RF and lists the nodes that answer. **Discover regions** asks nearby repeaters which regions they flood, so you can add them to Known regions. **Direct (0 hop)** and **Flood** advert buttons send your own advert.

@@ -68,7 +68,7 @@ The community catalogs behind the pick lists. Leave them empty to use the built-
 | Variable | Default | Effect |
 |---|---|---|
 | `MESHCORE_CATALOG_CHANNELS_BASE_URL` | `https://raw.githubusercontent.com/marcelverdult/meshcore-channels/main` | Base URL of the community channel catalog behind Channel Registry > **From catalog**. `channels-by-country.json` is read from it. |
-| `MESHCORE_CATALOG_REGIONS_BASE_URL` | `https://raw.githubusercontent.com/marcelverdult/meshcore-regions/main` | Base URL of the community region catalog behind Settings > Radio > Known Regions > **From community catalog**. `index.json` is read from it. |
+| `MESHCORE_CATALOG_REGIONS_BASE_URL` | `https://raw.githubusercontent.com/marcelverdult/meshcore-regions/main` | Base URL of the community region catalog behind Settings > Radio > Known regions > **From community catalog**. `index.json` is read from it. |
 | `MESHCORE_CATALOG_MCCL_URL` | `https://raw.githubusercontent.com/Elektr0Vodka/MCCL/main/list_nl/channel-rainbow.json` | The MCCL masterlist JSON (`{"#name": "<hex key>"}`) behind the **MCCL masterlist** source of Channel Registry > **From catalog** |
 
 ## Radio workarounds

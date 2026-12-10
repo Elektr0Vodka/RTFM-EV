@@ -31,7 +31,7 @@ Options:
 - A companion radio takes one TCP client at a time. Stop any other RTFM-EV or RemoteTerm that uses the same radio first.
 - The database is stored in the add-on's own storage and is part of Home Assistant backups. The map tile cache is left out of those backups.
 - Home Assistant handles sign-in. The add-on does not use RTFM-EV's Basic auth, and it only answers requests that come through Home Assistant (Ingress) unless `allow_direct_access` is on.
-- **Network scan** and other "my network" features see the add-on's own network, not your LAN. Addresses you type in still work.
+- **Network Scan** and other "my network" features see the add-on's own network, not your LAN. Addresses you type in still work.
 - Environment variables from [Configuration](../configuration.md) are not set through the add-on options; only the options above are offered.
 
 ## Coming from the RemoteTerm add-on

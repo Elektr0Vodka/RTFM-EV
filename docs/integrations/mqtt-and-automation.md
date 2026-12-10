@@ -1,6 +1,6 @@
 # MQTT, webhooks and other integrations
 
-Open **Settings > Integrations**, block **MQTT and automation**, and choose **Add Integration**. Each integration can be switched on and off on its own and has its own **Message Scope**: all messages, none, only listed channels and contacts, or all except listed ones.
+Open **Settings > Integrations**, block **MQTT and automation**, and choose **Add integration**. Each integration can be switched on and off on its own and has its own **Message scope**: all messages, none, only listed channels and contacts, or all except listed ones.
 
 On Windows, start the server with `--loop none` when you use any MQTT integration, or MQTT connections fail ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
@@ -12,7 +12,7 @@ On Windows, start the server with `--loop none` when you use any MQTT integratio
 | **Webhook** | Decrypted messages to a URL, optionally signed. |
 | **Apprise** | Messages to Discord, Telegram, email and many other services. |
 | **Amazon SQS** | Raw or decrypted packets to a queue. |
-| **Map Upload** | Uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry-run mode and an optional geofence. |
+| **Map upload** | Uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry-run mode and an optional geofence. |
 | **Observer poll readings** | Receive only: signed repeater telemetry published by DMC observer poll firmware. See below. |
 
 The Meshcomod contact's chat is never sent to any integration. Mesh text is untrusted: if a receiving system shows names or messages as HTML, it must escape them.
@@ -23,7 +23,7 @@ With [several radios](../multiple-radios.md), integrations are set up per worksp
 
 Observer repeaters running the DMC / agessaman poll firmware (testing channel only) log in to nearby repeaters as a guest, read their battery, temperature and status, and publish each reading over MQTT, signed with the observer's own key. RTFM-EV can read those messages and add them to the repeater telemetry history, so a repeater's charts fill in even when your own radio never polls it. It never transmits for this.
 
-Add it with **Add Integration > Observer poll readings**:
+Add it with **Add integration > Observer poll readings**:
 
 | Field | Meaning |
 |---|---|

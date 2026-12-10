@@ -1,12 +1,21 @@
 # Library
 
-The **Library** group in the sidebar: Channel Registry, Channel Finder, Knowledge base and the User Guide.
+The **Library** group in the sidebar: Contact Manager, Channel Registry, Channel Finder, Knowledge Base and the User Guide.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
+## Contact Manager
+
+Every contact the app knows in one table (`#contacts`): name, type, shortened public key, last and first heard, hops, whether it is on the radio, favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and sort on any column. On a phone the rows become cards with a **Sort by** menu.
+
+- **Bulk actions:** tick contacts to favorite or unfavorite, block or unblock, add to or remove from a group, set radio residency (Auto, Pinned, App only) or delete them, with a progress bar and a list of what failed. These change only your own radio's contact list; nothing is sent over the air.
+- **Export:** **CSV** and **JSON** of the ticked contacts, or of everything the filters show.
+- **Local names:** give a contact a name of your own (the pencil on its row, or next to the name in Contact info). It is shown across the app; the advertised name stays visible and searchable, and only the advertised name ever goes over the air. **Use advertised name** removes it.
+- **Blocked and cleanup:** the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**. These used to be under Settings > Contacts and channels.
+
 ## Channel Registry
 
-A local catalog of known channels: a reference list, not the channels the app follows. Add, edit, filter, import and export entries, sync from a remote list (sync addresses under Settings > Data and storage), and use **Add to Channels** to start following one. Private entries are never exported. In a channel, the registry icon in the header (or **Edit in Channel Registry** in the channel info) opens that channel's entry in edit mode.
+A local catalog of known channels: a reference list, not the channels the app follows. Add, edit, filter, import and export entries, sync from a remote list (sync addresses under Settings > Data and storage), and use **Add to channels** to start following one. Private entries are never exported. In a channel, the registry icon in the header (or **Edit in Channel Registry** in the channel info) opens that channel's entry in edit mode.
 
 **From catalog** adds channels from:
 
@@ -25,7 +34,7 @@ Both sources can be pointed at a fork; see [Catalog sources](../configuration.md
 - **Historical scan** of stored group messages that could not be decrypted.
 - **Pop out** opens the finder in its own window, so it keeps searching when you switch pages or close the main tab.
 
-## Knowledge base
+## Knowledge Base
 
 Your own list of handy links, grouped by category. Pick links from **Settings > About and links > Links and external tools** (the book icon) or add them directly.
 

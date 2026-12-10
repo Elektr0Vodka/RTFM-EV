@@ -1,6 +1,6 @@
 # Network and assets
 
-The **Network and assets** group in the sidebar: Fleet, SNMP and Network scan. These pages work over your LAN or from stored data; the SNMP and Network scan pages never use the radio.
+The **Network and assets** group in the sidebar: Fleet, SNMP and Network Scan. These pages work over your LAN or from stored data; the SNMP and Network Scan pages never use the radio.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
@@ -90,7 +90,7 @@ SNMP polling over your LAN of observer firmware nodes (repeaters and room server
 
 To let a monitoring system poll RTFM-EV itself over SNMP, see [SNMP agent](../integrations/snmp-agent.md).
 
-## Network scan
+## Network Scan
 
 Find MeshCore devices on your local network, from the server, never over RF.
 

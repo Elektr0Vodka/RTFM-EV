@@ -51,7 +51,7 @@ RTFM-EV works behind a reverse proxy that serves it under a sub-path, for exampl
 
 ## Sign-in at a reverse proxy
 
-RTFM-EV has no sign-in page of its own. When a proxy in front of it handles sign-in (Authelia, oauth2-proxy and the like) and that session runs out, the proxy answers the app's requests with `401` or `403`. The app then goes to the address set under **Settings > Connection > Sign-in Redirect**, or reloads the page when that field is empty, so the proxy can show its sign-in page.
+RTFM-EV has no sign-in page of its own. When a proxy in front of it handles sign-in (Authelia, oauth2-proxy and the like) and that session runs out, the proxy answers the app's requests with `401` or `403`. The app then goes to the address set under **Settings > Connection > Sign-in redirect**, or reloads the page when that field is empty, so the proxy can show its sign-in page.
 
 - A `401` always counts. A `403` counts only when it is not a backend answer (the backend's own refusals are JSON with a `detail` field).
 - A refused WebSocket handshake has no visible status, so after three failed connections in a row the app asks `/api/health` over HTTP and acts on that answer.

@@ -21,7 +21,7 @@ Under **Settings > Appearance and accessibility**, or the sun or moon icon in th
 - **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and a bottom tab bar on phones) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
 - **Accessibility**, on top of every theme: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
-- **Relative font size**, **Date & Time Format** and the **Status bar** (battery display, status dot).
+- **Relative font size**, **Date & time format** and the **Status bar** (battery display, status dot).
 - **Languages:** English, Dutch and German, per browser. Distance units and coordinate format (decimal, DMS or MGRS) are under Settings > Map and location.
 
 ## Desktop buddy
@@ -49,19 +49,19 @@ Open Settings with the button in the top bar. A search field at the top finds an
 
 | Section | What is in it |
 |---|---|
-| Radio | Identity, Radio Parameters, Messaging (including Max Contacts on Radio and the mention ticker), Advertising & Discovery, firmware features (meshcomod, GPS, command line), OpenHop management |
-| Connection | Connection (reconnect, disconnect), Radios (every radio that fed this install), Sign-in Redirect |
+| Radio | Identity, Radio parameters, Messaging (including Max contacts on radio and the mention ticker), Advertising & discovery, firmware features (meshcomod, GPS, command line), OpenHop management |
+| Connection | Connection (reconnect, disconnect), Radios (every radio that fed this install), Sign-in redirect |
 | Host repeater | The [host repeater](protection.md#host-repeater) |
 | OpenHop | Only with an OpenHop node: its configuration, system, updates, policy and plugins |
-| Messages and chat | Chat display, Chat parsing, Replace as you Type, Unread Channel Summaries (Ollama) |
-| Notifications and sound | Mention & DM sound, Distress alerts, Node watch, New node notifications, Web Push Notifications |
-| Contacts and channels | Tracked Repeater Telemetry, Tracked Contact Telemetry, Contact Management, Loadouts |
+| Messages and chat | Chat display, Chat parsing, Replace as you type, Unread channel summaries (Ollama) |
+| Notifications and sound | Mention & DM sound, Distress alerts, Node watch, New node notifications, Web Push notifications |
+| Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), Units and coordinates, External analyzer node overlay |
-| Appearance and accessibility | Language, themes, Branding, Local Label, Date & Time Format, Status bar, Relative Font Size, Accessibility, Desktop buddy |
+| Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Relative font size, Accessibility, Desktop buddy |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
-| Data and storage | Database Overview, Storage Cleanup, Data retention, DM Decryption, Backup, Channel Registry and Channel Finder Wordlist sync, External Analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
+| Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
 | About and links | Version, update check, debug support snapshot, Links and external tools |
 
 Older links to the sections from before this grouping (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still open the section that now holds that content.

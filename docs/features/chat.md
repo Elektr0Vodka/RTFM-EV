@@ -6,7 +6,7 @@ Step-by-step use of every screen is in the in-app User Guide, section Messaging 
 
 ## Conversations
 
-- **Direct messages, private channels and hashtag channels.** Add them with **Add Channel/Contact** in the sidebar. A hashtag channel's key follows from its name, so everyone who types the same name gets the same channel.
+- **Direct messages, private channels and hashtag channels.** Add them with **Add channel/contact** in the sidebar. A hashtag channel's key follows from its name, so everyone who types the same name gets the same channel.
 - **More than the radio holds.** Packets are stored and decrypted on the server, so you can follow more contacts and channels than the radio can hold. Adding a key later also decrypts older stored packets.
 - **Reactions and replies** use the plain-text format other MeshCore clients use. Your own replies quote the start of the message you answer (`@[Name] >first 10 characters...`), with a setting under Settings > Messages and chat to send only the mention.
 - **Emoji picker** with search, recent emoji, skin tones and the byte cost of each emoji.
