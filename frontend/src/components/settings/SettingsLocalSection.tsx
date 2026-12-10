@@ -98,6 +98,7 @@ import {
   setStatusDotPulseEnabled as saveStatusDotPulse,
 } from '../../utils/statusDotPulse';
 import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 /** Resolve a state key like "contact-abc123" or "channel-def456" to a display name. */
 const COORDINATE_FORMAT_LABEL_KEYS: Record<CoordinateFormat, string> = {
@@ -1158,7 +1159,7 @@ export function SettingsLocalSection({
             </div>
             {textReplaceEnabled && (
               <div className="space-y-2 pl-7">
-                <textarea
+                <Textarea
                   value={textReplaceJson}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -1167,10 +1168,7 @@ export function SettingsLocalSection({
                   }}
                   spellCheck={false}
                   rows={10}
-                  className={cn(
-                    'w-full rounded-md border bg-background px-3 py-2 text-sm font-mono',
-                    textReplaceError ? 'border-destructive' : 'border-input'
-                  )}
+                  className={cn('font-mono', textReplaceError && 'border-destructive')}
                   aria-label={t('settings_text_replace_map_aria')}
                 />
                 {textReplaceError && (
