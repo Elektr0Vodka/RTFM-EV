@@ -7,6 +7,7 @@ import { gatewayApi, radioHref, radiosPageHref, type GatewayRadioInfo } from './
 import { getGatewayContext } from './context';
 import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
 import { useRadioUnreads } from './unreads';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const REFRESH_MS = 5000;
 
@@ -51,7 +52,7 @@ export function HeaderRadioMenu() {
         });
     };
     load();
-    const timer = window.setInterval(load, REFRESH_MS);
+    const stopPoll = setVisibleInterval(load, REFRESH_MS);
 
     const handlePointer = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
@@ -63,7 +64,7 @@ export function HeaderRadioMenu() {
     document.addEventListener('keydown', handleKey);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopPoll();
       document.removeEventListener('mousedown', handlePointer);
       document.removeEventListener('keydown', handleKey);
     };

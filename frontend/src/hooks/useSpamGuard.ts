@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { toast } from '../components/ui/sonner';
 import type { SpamGuardSettings, SpamGuardState } from '../types';
 import { subscribeSpamGuardEvents } from '../utils/spamGuardEvents';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 /** Refetch this often while the page is open: counters move without a WS event. */
 const POLL_MS = 30_000;
@@ -40,10 +41,10 @@ export function useSpamGuard(active = true) {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(() => void reload(), EVENT_DEBOUNCE_MS);
     });
-    const poll = setInterval(() => void reload(), POLL_MS);
+    const stopPoll = setVisibleInterval(() => void reload(), POLL_MS);
     return () => {
       unsubscribe();
-      clearInterval(poll);
+      stopPoll();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [active, reload]);

@@ -693,3 +693,39 @@ export function buildRawPacketStatsSnapshot(
     timeline,
   };
 }
+
+export interface RawPacketRateSummary {
+  packetCount: number;
+  packetsPerMinute: number;
+  /** Packets per timeline bin, same bins as the snapshot's `timeline`. */
+  binTotals: number[];
+}
+
+/**
+ * The count, rate and per-bin totals of buildRawPacketStatsSnapshot for a fixed
+ * window, in one pass and without the breakdowns, neighbours, RSSI or labels.
+ * For small always-on widgets that only draw a rate and a sparkline.
+ */
+export function buildRawPacketRateSummary(
+  session: RawPacketStatsSessionState,
+  window: Exclude<RawPacketStatsWindow, 'session'>,
+  nowSec: number = Math.floor(Date.now() / 1000)
+): RawPacketRateSummary {
+  const windowSeconds = RAW_PACKET_STATS_WINDOW_SECONDS[window];
+  const windowStart = nowSec - windowSeconds;
+  const timelineBinCount = 10;
+  const binWidth = Math.max(1, Math.max(windowSeconds, 60) / timelineBinCount);
+  const binTotals = new Array<number>(timelineBinCount).fill(0);
+  let packetCount = 0;
+  for (const packet of session.observations) {
+    if (packet.timestamp < windowStart) continue;
+    packetCount += 1;
+    const rawIndex = Math.floor((packet.timestamp - windowStart) / binWidth);
+    binTotals[Math.max(0, Math.min(timelineBinCount - 1, rawIndex))] += 1;
+  }
+  return {
+    packetCount,
+    packetsPerMinute: packetCount / Math.max(windowSeconds / 60, 1 / 60),
+    binTotals,
+  };
+}

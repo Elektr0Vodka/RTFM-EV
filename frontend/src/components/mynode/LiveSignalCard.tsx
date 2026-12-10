@@ -15,6 +15,7 @@ import { cn } from '@/lib/utils';
 import type { NoiseFloorSample, RawPacket } from '../../types';
 import { typeColor } from './packetTypeColors';
 import { ExpandableChart } from '../charts/ChartExpand';
+import { setVisibleInterval } from '../../utils/visibleInterval';
 
 const WINDOW_MINUTES = [2, 5, 15] as const;
 const DEFAULT_WINDOW_MINUTES = 5;
@@ -134,10 +135,10 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
       );
     };
     load();
-    const timer = window.setInterval(load, NOISE_REFRESH_MS);
+    const stopPoll = setVisibleInterval(load, NOISE_REFRESH_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [windowSec]);
 

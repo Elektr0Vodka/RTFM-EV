@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
 import type { HostRepeaterSettings, HostRepeaterState, HostRepeaterStats } from '../types';
 import { subscribeHostRepeaterEvents } from '../utils/hostRepeaterEvents';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const STATS_POLL_MS = 5000;
 
@@ -84,10 +85,10 @@ export function useHostRepeater(enabled: boolean) {
       }
     };
     void tick();
-    const id = window.setInterval(() => void tick(), STATS_POLL_MS);
+    const stopPoll = setVisibleInterval(() => void tick(), STATS_POLL_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      stopPoll();
     };
   }, [enabled, engineOn, mode]);
 

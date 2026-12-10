@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { api } from '../api';
 import type { ContactAdvertPathSummary } from '../types';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const ADVERT_PATHS_REFRESH_MS = 60_000;
 
@@ -30,10 +31,10 @@ export function useAdvertPathSummaries(enabled: boolean): ContactAdvertPathSumma
         });
     };
     load();
-    const timer = window.setInterval(load, ADVERT_PATHS_REFRESH_MS);
+    const stopPoll = setVisibleInterval(load, ADVERT_PATHS_REFRESH_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [enabled]);
 
