@@ -338,6 +338,7 @@ Settings are environment variables with the `MESHCORE_` prefix. Only one transpo
 | `MESHCORE_BLE_ADDRESS`           |                                 | BLE device address                                                                                                                       |
 | `MESHCORE_BLE_PIN`               |                                 | BLE PIN (required when `MESHCORE_BLE_ADDRESS` is set)                                                                                    |
 | `MESHCORE_LOG_LEVEL`             | `INFO`                          | `DEBUG`, `INFO`, `WARNING` or `ERROR`                                                                                                    |
+| `MESHCORE_ACCESS_LOG`            | `all`                           | Per-request access log lines: `all`, `quiet` (leave out successful GET lines, mostly the browser's polling) or `off`                     |
 | `MESHCORE_DATABASE_PATH`         | `data/meshcore.db`              | SQLite database path                                                                                                                     |
 | `MESHCORE_BASIC_AUTH_USERNAME`   |                                 | Optional app-wide HTTP Basic auth username; set together with the password                                                               |
 | `MESHCORE_BASIC_AUTH_PASSWORD`   |                                 | Optional app-wide HTTP Basic auth password; set together with the username                                                               |
