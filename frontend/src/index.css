@@ -903,6 +903,12 @@
   }
 }
 
+/* Settings search: the block a hit opened is outlined for a moment. */
+.settings-block-flash {
+  outline: 2px solid hsl(var(--primary) / 0.6);
+  outline-offset: 4px;
+}
+
 /* Chat markup colour tags ([r]..[/r] etc., MeshCore Open markup). Each key maps
    to a theme token, pulled toward the text colour (more on light surfaces) so it
    stays readable on every theme, CRT included: at least 4.5:1 against the message

@@ -176,9 +176,34 @@ describe('settings URL hashes', () => {
   });
 
   it('parses a valid settings section hash', () => {
-    window.location.hash = '#settings/database';
+    window.location.hash = '#settings/data';
 
-    expect(parseHashSettingsSection()).toBe('database');
+    expect(parseHashSettingsSection()).toBe('data');
+  });
+
+  it.each([
+    ['local', 'appearance'],
+    ['radio-app', 'contacts'],
+    ['fanout', 'integrations'],
+    ['database', 'data'],
+    ['handy-info', 'about'],
+  ])('maps the old settings hash #settings/%s to %s', (oldKey, section) => {
+    window.location.hash = `#settings/${oldKey}`;
+
+    expect(parseHashSettingsSection()).toBe(section);
+  });
+
+  it('keeps section keys that did not change', () => {
+    for (const key of ['radio', 'host-repeater', 'map', 'wardrive', 'openhop', 'about']) {
+      window.location.hash = `#settings/${key}`;
+      expect(parseHashSettingsSection()).toBe(key);
+    }
+  });
+
+  it('returns null for a malformed settings hash', () => {
+    window.location.hash = '#settings/%E0%A4%A';
+
+    expect(parseHashSettingsSection()).toBeNull();
   });
 
   it('parses the wardrive settings section hash', () => {
@@ -194,7 +219,7 @@ describe('settings URL hashes', () => {
   });
 
   it('builds a stable settings hash', () => {
-    expect(getSettingsHash('local')).toBe('#settings/local');
+    expect(getSettingsHash('appearance')).toBe('#settings/appearance');
   });
 });
 

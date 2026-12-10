@@ -26,6 +26,8 @@ import {
   MIN_FONT_SCALE,
 } from '../utils/fontScale';
 import { confirmMock } from './confirmMock';
+import { SettingsUnsavedProvider } from '../components/settings/settingsUnsavedGuard';
+import { SettingsAppShellGuardProbe } from './settingsGuardProbe';
 
 vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
@@ -170,7 +172,9 @@ function renderModal(overrides?: {
   pageMode?: boolean;
   externalSidebarNav?: boolean;
   desktopSection?: SettingsSection;
+  onSectionChange?: (section: SettingsSection) => void;
   mobile?: boolean;
+  wrapper?: React.JSXElementConstructor<{ children: React.ReactNode }>;
 }) {
   setMatchMedia(overrides?.mobile ?? false);
 
@@ -210,9 +214,11 @@ function renderModal(overrides?: {
           {...commonProps}
           externalSidebarNav
           desktopSection={overrides.desktopSection ?? 'radio'}
-        />
+          onSectionChange={overrides.onSectionChange}
+        />,
+        { wrapper: overrides.wrapper }
       )
-    : render(<SettingsModal {...commonProps} />);
+    : render(<SettingsModal {...commonProps} />, { wrapper: overrides?.wrapper });
 
   return {
     onSaveAppSettings,
@@ -244,19 +250,29 @@ function setMatchMedia(matches: boolean) {
   });
 }
 
-function openRadioSection() {
-  const radioToggle = screen.getByRole('button', { name: /^Radio$/i });
-  fireEvent.click(radioToggle);
+function openSection(name: RegExp) {
+  fireEvent.click(screen.getByRole('button', { name }));
 }
 
+// The old Radio section now spans Radio, Connection and (external map) Map.
+function openRadioSection() {
+  openSection(/^Radio$/i);
+  openSection(/^Connection$/i);
+  openSection(/^Map and location$/i);
+}
+
+// The old Local Configuration section is now spread over these task sections.
 function openLocalSection() {
-  const localToggle = screen.getByRole('button', { name: /Local Configuration/i });
-  fireEvent.click(localToggle);
+  openSection(/^Connection$/i);
+  openSection(/^Messages and chat$/i);
+  openSection(/^Notifications and sound$/i);
+  openSection(/^Protection$/i);
+  openSection(/^Map and location$/i);
+  openSection(/^Appearance and accessibility$/i);
 }
 
 function openDatabaseSection() {
-  const databaseToggle = screen.getByRole('button', { name: /Database/i });
-  fireEvent.click(databaseToggle);
+  openSection(/^Data and storage$/i);
 }
 
 const NEVER_SYNCED_PRESETS = {
@@ -527,21 +543,23 @@ describe('SettingsModal', () => {
   it('renders selected section from external sidebar nav on desktop mode', async () => {
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'fanout',
+      desktopSection: 'integrations',
     });
 
     await waitFor(() => {
       expect(api.getFanoutConfigs).toHaveBeenCalled();
     });
     expect(screen.getByRole('button', { name: 'Add Integration' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Local Configuration/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Appearance and accessibility/i })
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Preset')).not.toBeInTheDocument();
   });
 
   it('does not clip the fanout add-integration menu in external desktop mode', async () => {
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'fanout',
+      desktopSection: 'integrations',
     });
 
     const addIntegrationButton = await screen.findByRole('button', { name: 'Add Integration' });
@@ -552,19 +570,18 @@ describe('SettingsModal', () => {
   it('lets non-fanout settings content use the full width', () => {
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'local',
+      desktopSection: 'appearance',
     });
 
-    const localSettingsText = screen.getByText('These settings apply only to this device/browser.');
-    const column = localSettingsText.closest('div');
+    const column = screen.getByText('Local Label', { selector: 'h3' }).closest('.w-full');
     expect(column).toHaveClass('w-full');
     expect(column).not.toHaveClass('mx-auto');
     expect(column).not.toHaveClass('max-w-[800px]');
   });
 
-  it('toggles sections in mobile accordion mode', () => {
+  it('toggles sections in mobile accordion mode', async () => {
     renderModal({ mobile: true });
-    const localToggle = screen.getAllByRole('button', { name: /Local Configuration/i })[0];
+    const localToggle = screen.getByRole('button', { name: /Appearance and accessibility/i });
 
     expect(screen.queryByLabelText('Preset')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Local label text')).not.toBeInTheDocument();
@@ -572,8 +589,11 @@ describe('SettingsModal', () => {
     fireEvent.click(localToggle);
     expect(screen.getByLabelText('Local label text')).toBeInTheDocument();
 
+    // Collapsing goes through the unsaved-edits guard, which answers async.
     fireEvent.click(localToggle);
-    expect(screen.queryByLabelText('Local label text')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByLabelText('Local label text')).not.toBeInTheDocument()
+    );
   });
 
   it('lists the new Windows 95 and iPhone themes', () => {
@@ -604,24 +624,17 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('button', { name: 'Test' })).toBeInTheDocument();
   });
 
-  it('renders the Handy Info section above About', () => {
+  it('shows Handy Info (links and external tools) inside About and links', () => {
     renderModal({ mobile: true });
 
-    const handyToggle = screen.getByRole('button', { name: /Handy Info/i });
-    const aboutToggle = screen.getByRole('button', { name: /^About$/i });
-
-    // Both section toggles exist, and Handy Info comes before About in the DOM.
-    expect(handyToggle).toBeInTheDocument();
-    expect(aboutToggle).toBeInTheDocument();
-    expect(
-      handyToggle.compareDocumentPosition(aboutToggle) & Node.DOCUMENT_POSITION_FOLLOWING
-    ).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^About and links$/i }));
+    expect(screen.getByRole('heading', { name: 'Links and external tools' })).toBeInTheDocument();
   });
 
   it('applies an analyzer preset from the Handy Info section', async () => {
     const { onSaveAppSettings } = renderModal({ mobile: true });
 
-    fireEvent.click(screen.getByRole('button', { name: /Handy Info/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^About and links$/i }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply Cornmeister' }));
 
     await waitFor(() => {
@@ -651,7 +664,7 @@ describe('SettingsModal', () => {
 
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'database',
+      desktopSection: 'data',
       onSaveAppSettings,
     });
 
@@ -690,7 +703,7 @@ describe('SettingsModal', () => {
 
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'radio-app',
+      desktopSection: 'contacts',
       onSaveAppSettings,
     });
 
@@ -726,7 +739,7 @@ describe('SettingsModal', () => {
     const onSaveAppSettings = vi.fn(async (_update: unknown) => {});
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'radio-app',
+      desktopSection: 'contacts',
       onSaveAppSettings,
     });
 
@@ -1046,7 +1059,7 @@ describe('SettingsModal', () => {
 
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'radio-app',
+      desktopSection: 'contacts',
       onSaveAppSettings,
     });
 
@@ -1071,7 +1084,7 @@ describe('SettingsModal', () => {
 
     renderModal({
       externalSidebarNav: true,
-      desktopSection: 'radio-app',
+      desktopSection: 'contacts',
       appSettings: {
         ...baseSettings,
         tracked_telemetry_repeaters: [directKey],
@@ -1195,5 +1208,140 @@ describe('SettingsModal', () => {
     });
     // The built-in list is untouched.
     expect(screen.getByRole('option', { name: 'USA/Canada' })).toBeInTheDocument();
+  });
+
+  describe('task sections, search, scope and save feedback', () => {
+    it('shows where each block is stored with a scope badge', () => {
+      renderModal({ externalSidebarNav: true, desktopSection: 'appearance' });
+
+      const language = document.querySelector('[data-settings-block="language"]');
+      expect(language?.querySelector('[data-settings-scope="browser"]')).toHaveTextContent(
+        'This browser'
+      );
+      const branding = document.querySelector('[data-settings-block="branding"]');
+      expect(branding?.querySelector('[data-settings-scope="server"]')).toHaveTextContent('Server');
+    });
+
+    it('marks radio-stored blocks as Radio', () => {
+      renderModal({ externalSidebarNav: true, desktopSection: 'radio' });
+
+      const identity = document.querySelector('[data-settings-block="radio-identity"]');
+      expect(identity?.querySelector('[data-settings-scope="radio"]')).toHaveTextContent('Radio');
+    });
+
+    it('filters settings by label across sections and opens the hit', async () => {
+      renderModal({ mobile: true });
+
+      fireEvent.change(screen.getByRole('searchbox', { name: /Search settings/i }), {
+        target: { value: 'font size' },
+      });
+      const results = screen.getByTestId('settings-search-results');
+      expect(results).toHaveTextContent('Relative Font Size');
+      expect(results).toHaveTextContent('Appearance and accessibility');
+      // Sections are hidden while searching.
+      expect(screen.queryByRole('button', { name: /^Radio$/i })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: /Relative Font Size/i }));
+      expect(screen.queryByTestId('settings-search-results')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Relative font size percentage')).toBeInTheDocument();
+    });
+
+    it('says when nothing matches', () => {
+      renderModal({ mobile: true });
+
+      fireEvent.change(screen.getByRole('searchbox', { name: /Search settings/i }), {
+        target: { value: 'zzqqxx' },
+      });
+      expect(screen.getByText('No settings match "zzqqxx".')).toBeInTheDocument();
+    });
+
+    it('asks the page to switch section for a hit in another section (desktop)', () => {
+      const onSectionChange = vi.fn();
+      renderModal({ externalSidebarNav: true, desktopSection: 'radio', onSectionChange });
+
+      fireEvent.change(screen.getByRole('searchbox', { name: /Search settings/i }), {
+        target: { value: 'mention' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: /Mention & DM sound/i }));
+      expect(onSectionChange).toHaveBeenCalledWith('notifications');
+    });
+
+    it('shows Saving, then Saved, for an auto-saved setting', async () => {
+      let resolveSave: () => void = () => {};
+      const onSaveAppSettings = vi.fn(
+        () =>
+          new Promise<void>((resolve) => {
+            resolveSave = resolve;
+          })
+      );
+      renderModal({ externalSidebarNav: true, desktopSection: 'chat', onSaveAppSettings });
+
+      fireEvent.click(screen.getByLabelText('Link previews'));
+      expect(onSaveAppSettings).toHaveBeenCalledWith({ chat_url_previews: true });
+      await waitFor(() =>
+        expect(document.querySelector('[data-save-state]')).toHaveAttribute(
+          'data-save-state',
+          'saving'
+        )
+      );
+      await act(async () => resolveSave());
+      await waitFor(() => expect(screen.getByText('Saved')).toBeInTheDocument());
+    });
+
+    it('shows Save failed when the save is rejected, and still rejects to the caller', async () => {
+      const onSaveAppSettings = vi.fn(async () => {
+        throw new Error('nope');
+      });
+      renderModal({ externalSidebarNav: true, desktopSection: 'chat', onSaveAppSettings });
+
+      fireEvent.click(screen.getByLabelText('Link previews'));
+      await waitFor(() => expect(screen.getByText('Save failed')).toBeInTheDocument());
+    });
+
+    it('asks before collapsing a section with unsaved radio edits', async () => {
+      confirmMock.mockReset().mockResolvedValue(false);
+      renderModal({ mobile: true, wrapper: SettingsUnsavedProvider });
+
+      fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+      fireEvent.change(screen.getByLabelText('Radio Name'), { target: { value: 'Changed name' } });
+
+      // Stay: the section stays open with the edit.
+      fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+      await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+      expect(confirmMock.mock.calls[0][0]).toMatchObject({ title: 'Unsaved changes' });
+      expect(screen.getByLabelText('Radio Name')).toHaveValue('Changed name');
+
+      // Discard: the section closes.
+      confirmMock.mockResolvedValue(true);
+      fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+      await waitFor(() => expect(screen.queryByLabelText('Radio Name')).not.toBeInTheDocument());
+    });
+
+    it('does not ask when nothing is unsaved', async () => {
+      confirmMock.mockReset().mockResolvedValue(false);
+      renderModal({ mobile: true, wrapper: SettingsUnsavedProvider });
+
+      fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+      fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+      await waitFor(() => expect(screen.queryByLabelText('Radio Name')).not.toBeInTheDocument());
+      expect(confirmMock).not.toHaveBeenCalled();
+    });
+
+    it('leave guard: asks while a form is dirty and lets go after discard', async () => {
+      confirmMock.mockReset().mockResolvedValue(false);
+      const onLeave = vi.fn();
+      render(
+        <SettingsUnsavedProvider>
+          <SettingsAppShellGuardProbe dirty onLeave={onLeave} />
+        </SettingsUnsavedProvider>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'leave' }));
+      await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
+      expect(onLeave).not.toHaveBeenCalled();
+
+      confirmMock.mockResolvedValue(true);
+      fireEvent.click(screen.getByRole('button', { name: 'leave' }));
+      await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
+    });
   });
 });

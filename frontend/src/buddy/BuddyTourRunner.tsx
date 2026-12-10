@@ -243,7 +243,7 @@ export function BuddyTourRunner({
         now.onSelectConversation({ type: 'manual', id: 'manual', name: now.t('nav_user_guide') });
         break;
       case 'settings':
-        now.onOpenSettings('local');
+        now.onOpenSettings('appearance');
         break;
       case 'radio-settings':
         now.onOpenSettings('radio');

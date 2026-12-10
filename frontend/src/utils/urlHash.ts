@@ -1,7 +1,10 @@
 import type { Channel, Contact, Conversation } from '../types';
 import { findPublicChannel, PUBLIC_CHANNEL_NAME } from './publicChannel';
 import { getContactDisplayName } from './pubkey';
-import type { SettingsSection } from '../components/settings/settingsConstants';
+import {
+  resolveSettingsSection,
+  type SettingsSection,
+} from '../components/settings/settingsConstants';
 
 interface ParsedHashConversation {
   type:
@@ -43,20 +46,6 @@ interface ParsedHashConversation {
   /** For map view: an arbitrary point to focus on */
   mapFocusLatLon?: [number, number];
 }
-
-const SETTINGS_SECTIONS: SettingsSection[] = [
-  'radio',
-  'host-repeater',
-  'local',
-  'radio-app',
-  'map',
-  'fanout',
-  'wardrive',
-  'openhop',
-  'database',
-  'handy-info',
-  'about',
-];
 
 // Parse URL hash to get conversation
 // (e.g., #channel/ABCDEF0123456789ABCDEF0123456789 or #contact/<64-char-pubkey>).
@@ -257,8 +246,15 @@ export function parseHashSettingsSection(): SettingsSection | null {
     return null;
   }
 
-  const section = decodeURIComponent(hash.slice('settings/'.length)) as SettingsSection;
-  return SETTINGS_SECTIONS.includes(section) ? section : null;
+  // Old section keys (`#settings/local`, ...) map to the section that holds
+  // their content now, so existing links and bookmarks keep working.
+  let raw: string;
+  try {
+    raw = decodeURIComponent(hash.slice('settings/'.length));
+  } catch {
+    return null;
+  }
+  return resolveSettingsSection(raw);
 }
 
 /**

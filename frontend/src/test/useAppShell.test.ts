@@ -45,12 +45,24 @@ describe('useAppShell', () => {
   });
 
   it('initializes settings mode from the URL hash', () => {
+    window.location.hash = '#settings/data';
+
+    const { result } = renderHook(() => useAppShell());
+
+    expect(result.current.showSettings).toBe(true);
+    expect(result.current.settingsSection).toBe('data');
+  });
+
+  it('opens the new section for an old settings link and rewrites the hash', async () => {
     window.location.hash = '#settings/database';
 
     const { result } = renderHook(() => useAppShell());
 
     expect(result.current.showSettings).toBe(true);
-    expect(result.current.settingsSection).toBe('database');
+    expect(result.current.settingsSection).toBe('data');
+    await waitFor(() => {
+      expect(window.location.hash).toBe('#settings/data');
+    });
   });
 
   it('syncs the selected settings section into the URL hash', async () => {
@@ -65,11 +77,11 @@ describe('useAppShell', () => {
     });
 
     act(() => {
-      result.current.setSettingsSection('fanout');
+      result.current.setSettingsSection('integrations');
     });
 
     await waitFor(() => {
-      expect(window.location.hash).toBe('#settings/fanout');
+      expect(window.location.hash).toBe('#settings/integrations');
     });
   });
 

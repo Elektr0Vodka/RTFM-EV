@@ -332,7 +332,13 @@ export function servicesDownLine(t: TFn, names: string[]): BuddyLine | null {
     names.length === 1
       ? t('buddy_service_down', { name: names[0] })
       : t('buddy_services_down', { count: names.length, names: names.slice(0, 3).join(', ') });
-  return line('service-down', text, { kind: 'settings', section: 'fanout' }, null, names.length);
+  return line(
+    'service-down',
+    text,
+    { kind: 'settings', section: 'integrations' },
+    null,
+    names.length
+  );
 }
 
 /** One line for the SNMP nodes that stopped answering; null for none. */

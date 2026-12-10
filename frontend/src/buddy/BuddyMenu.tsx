@@ -181,7 +181,7 @@ export function BuddyMenu({
             type="button"
             role="menuitem"
             className={ITEM_CLASS}
-            onClick={run(() => onOpenTarget({ kind: 'settings', section: 'local' }))}
+            onClick={run(() => onOpenTarget({ kind: 'settings', section: 'appearance' }))}
           >
             {t('buddy_menu_switch')}
           </button>

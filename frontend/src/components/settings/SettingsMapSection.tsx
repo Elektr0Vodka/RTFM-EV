@@ -11,6 +11,8 @@ import { SettingsTileCacheSection } from './SettingsTileCacheSection';
 import { AntennaRegisterSyncCard } from './AntennaRegisterSyncCard';
 import { LosElevationSettings } from './LosElevationSettings';
 import { Select } from '../ui/select';
+import { SettingsBlock } from './SettingsBlock';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 /** Fallback centre for the picker when no home location has been set yet. */
 const DEFAULT_PICKER_CENTER: [number, number] = [5.1, 52.1];
@@ -127,6 +129,12 @@ export function SettingsMapSection({
   };
 
   const canSaveHome = isValidLat(lat) && isValidLon(lon);
+  // A placed but unsaved home point, for the guard when leaving the section.
+  // Zoom is left out: the mini-map reports its own zoom on every move.
+  useSettingsUnsaved(
+    'map-home',
+    lat !== (appSettings.map_home_lat ?? null) || lon !== (appSettings.map_home_lon ?? null)
+  );
 
   const saveHome = () => {
     if (!canSaveHome) return;
@@ -140,113 +148,117 @@ export function SettingsMapSection({
 
   return (
     <div className={className}>
-      <div className="space-y-1">
-        <h3 className="text-base font-semibold tracking-tight">{t('settings_map_home_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_map_home_description')}
-        </p>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="map-home-mode">{t('settings_map_mode_label')}</Label>
-        <Select
-          id="map-home-mode"
-          value={mode}
-          onChange={(e) => onSaveAppSettings({ map_home_mode: e.target.value as MapHomeMode })}
-        >
-          <option value="auto">{t('settings_map_mode_auto')}</option>
-          <option value="home">{t('settings_map_mode_home')}</option>
-          <option value="last">{t('settings_map_mode_last')}</option>
-        </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {mode === 'auto' && t('settings_map_mode_auto_desc')}
-          {mode === 'home' && t('settings_map_mode_home_desc')}
-          {mode === 'last' && t('settings_map_mode_last_desc')}
-        </p>
-      </div>
-
-      {mode === 'home' && (
-        <div className="space-y-3">
+      <SettingsBlock id="map-home">
+        <div className="space-y-1">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_map_home_heading')}
+          </h3>
           <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_map_home_pick_hint')}
+            {t('settings_map_home_description')}
           </p>
-          <div
-            className="overflow-hidden rounded border border-border"
-            style={{ height: 240 }}
-            aria-label={t('settings_map_picker_aria')}
-          >
-            <MiniMap
-              center={isValidLon(lon) && isValidLat(lat) ? [lon, lat] : DEFAULT_PICKER_CENTER}
-              zoom={zoom}
-              onReady={handleReady}
-              onBasemapReapply={() => {
-                if (isValidLon(lon) && isValidLat(lat)) placeMarker([lon, lat]);
-              }}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="space-y-1">
-              <Label htmlFor="map-home-lat">{t('settings_map_lat_label')}</Label>
-              <Input
-                id="map-home-lat"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                value={lat ?? ''}
-                onChange={(e) => handleLatInput(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="map-home-lon">{t('settings_map_lon_label')}</Label>
-              <Input
-                id="map-home-lon"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                value={lon ?? ''}
-                onChange={(e) => handleLonInput(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="map-home-zoom">{t('settings_map_zoom_label')}</Label>
-              <Input
-                id="map-home-zoom"
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min={0}
-                max={22}
-                value={Number.isFinite(zoom) ? zoom : ''}
-                onChange={(e) => handleZoomInput(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Button type="button" size="sm" onClick={saveHome} disabled={!canSaveHome}>
-              {t('settings_map_home_save')}
-            </Button>
-            {!canSaveHome && (
-              <span className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_map_home_unset')}
-              </span>
-            )}
-          </div>
         </div>
-      )}
 
-      <div className="border-t border-border/60 pt-4">
+        <div className="space-y-2">
+          <Label htmlFor="map-home-mode">{t('settings_map_mode_label')}</Label>
+          <Select
+            id="map-home-mode"
+            value={mode}
+            onChange={(e) => onSaveAppSettings({ map_home_mode: e.target.value as MapHomeMode })}
+          >
+            <option value="auto">{t('settings_map_mode_auto')}</option>
+            <option value="home">{t('settings_map_mode_home')}</option>
+            <option value="last">{t('settings_map_mode_last')}</option>
+          </Select>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {mode === 'auto' && t('settings_map_mode_auto_desc')}
+            {mode === 'home' && t('settings_map_mode_home_desc')}
+            {mode === 'last' && t('settings_map_mode_last_desc')}
+          </p>
+        </div>
+
+        {mode === 'home' && (
+          <div className="space-y-3">
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_map_home_pick_hint')}
+            </p>
+            <div
+              className="overflow-hidden rounded border border-border"
+              style={{ height: 240 }}
+              aria-label={t('settings_map_picker_aria')}
+            >
+              <MiniMap
+                center={isValidLon(lon) && isValidLat(lat) ? [lon, lat] : DEFAULT_PICKER_CENTER}
+                zoom={zoom}
+                onReady={handleReady}
+                onBasemapReapply={() => {
+                  if (isValidLon(lon) && isValidLat(lat)) placeMarker([lon, lat]);
+                }}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="space-y-1">
+                <Label htmlFor="map-home-lat">{t('settings_map_lat_label')}</Label>
+                <Input
+                  id="map-home-lat"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  value={lat ?? ''}
+                  onChange={(e) => handleLatInput(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="map-home-lon">{t('settings_map_lon_label')}</Label>
+                <Input
+                  id="map-home-lon"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  value={lon ?? ''}
+                  onChange={(e) => handleLonInput(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="map-home-zoom">{t('settings_map_zoom_label')}</Label>
+                <Input
+                  id="map-home-zoom"
+                  type="number"
+                  inputMode="decimal"
+                  step="any"
+                  min={0}
+                  max={22}
+                  value={Number.isFinite(zoom) ? zoom : ''}
+                  onChange={(e) => handleZoomInput(e.target.value)}
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button type="button" size="sm" onClick={saveHome} disabled={!canSaveHome}>
+                {t('settings_map_home_save')}
+              </Button>
+              {!canSaveHome && (
+                <span className="text-[0.8125rem] text-muted-foreground">
+                  {t('settings_map_home_unset')}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
+      </SettingsBlock>
+
+      <SettingsBlock id="los-elevation">
         <LosElevationSettings appSettings={appSettings} onSaveAppSettings={onSaveAppSettings} />
-      </div>
+      </SettingsBlock>
 
-      <div className="border-t border-border/60 pt-4">
+      <SettingsBlock id="tile-cache">
         <SettingsTileCacheSection />
-      </div>
+      </SettingsBlock>
 
-      <div className="border-t border-border/60 pt-4">
+      <SettingsBlock id="antenna-register">
         <AntennaRegisterSyncCard />
-      </div>
+      </SettingsBlock>
     </div>
   );
 }

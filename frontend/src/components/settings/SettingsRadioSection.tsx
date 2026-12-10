@@ -3,6 +3,9 @@ import { ChevronDown, Download, MapPinned, Upload } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Button } from '../ui/button';
+import { SettingsBlock } from './SettingsBlock';
+import { SettingsScopeBadge } from './SettingsScopeBadge';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 import { Separator } from '../ui/separator';
 import { toast } from '../ui/sonner';
 import { Checkbox } from '../ui/checkbox';
@@ -1092,667 +1095,777 @@ export function SettingsRadioSection({
     await runConnectionAction('disconnect');
   };
 
+  // Unsaved edits, for the guard when leaving the section. The send gap and the
+  // blur-saved URLs are left out: they save as soon as the field is left.
+  const configDirty =
+    name !== config.name ||
+    lat !== String(config.lat) ||
+    lon !== String(config.lon) ||
+    txPower !== String(config.tx_power) ||
+    freq !== String(config.radio.freq) ||
+    bw !== String(config.radio.bw) ||
+    sf !== String(config.radio.sf) ||
+    cr !== String(config.radio.cr) ||
+    pathHashMode !== String(config.path_hash_mode) ||
+    advertLocationSource !== (config.advert_location_source ?? 'current') ||
+    multiAcksEnabled !== (config.multi_acks_enabled ?? false) ||
+    telemetryModeBase !== (config.telemetry_mode_base ?? 0) ||
+    telemetryModeLoc !== (config.telemetry_mode_loc ?? 0) ||
+    telemetryModeEnv !== (config.telemetry_mode_env ?? 0);
+  const messagingDirty =
+    floodScope !== stripRegionScopePrefix(appSettings.flood_scope) ||
+    knownRegions !== (appSettings.known_regions ?? []).join('\n') ||
+    maxRadioContacts !== String(appSettings.max_radio_contacts);
+  const advertIntervalDirty =
+    advertIntervalHours !== String(Math.round(appSettings.advert_interval / 3600));
+  useSettingsUnsaved('radio-config', configDirty && !busy && !rebooting);
+  useSettingsUnsaved('radio-private-key', privateKey.trim() !== '');
+  useSettingsUnsaved('radio-messaging', messagingDirty && !floodBusy);
+  useSettingsUnsaved('radio-advert-interval', advertIntervalDirty && !advertIntervalBusy);
+
   return (
     <div className={className}>
-      {/* ── Connection ── */}
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_connection_heading')}
-        </h3>
-        <div className="flex items-center gap-2">
-          <div
-            className={`w-2 h-2 rounded-full ${
-              radioState === 'connected'
-                ? 'bg-status-connected'
-                : radioState === 'initializing' || radioState === 'connecting'
-                  ? 'bg-warning'
-                  : 'bg-status-disconnected'
-            }`}
-          />
-          <span
-            className={
-              radioState === 'paused' || radioState === 'disconnected'
-                ? 'text-muted-foreground'
-                : ''
-            }
-          >
-            {connectionStatusLabel}
-          </span>
-        </div>
-        {deviceInfoLabel && <p className="text-sm text-muted-foreground">{deviceInfoLabel}</p>}
-
-        {health?.radio_stats && <RadioDetailsCollapsible stats={health.radio_stats} />}
-
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleConnectionAction}
-          disabled={connectionBusy}
-          className="w-full"
-        >
-          {connectionBusy ? `${connectionActionLabel}...` : connectionActionLabel}
-        </Button>
-        <LoadoutDisconnectDialog
-          sets={disconnectLoadouts}
-          onCancel={() => setDisconnectLoadouts(null)}
-          onDisconnect={() => {
-            setDisconnectLoadouts(null);
-            void runConnectionAction('disconnect');
-          }}
-        />
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_radio_disconnect_note')}
-        </p>
-      </div>
-
-      <Separator />
-
-      {/* ── Identity ── */}
-      <div className="space-y-2">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_identity_heading')}
-        </h3>
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="name">{t('settings_radio_name_label')}</Label>
-        <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="public-key">{t('common_public_key')}</Label>
-        <Input id="public-key" value={config.public_key} disabled className="font-mono text-xs" />
-      </div>
-
-      <ContactLinkShare
-        key={config.public_key}
-        load={() => api.getOwnContactUri()}
-        shareTag={formatContactShare(
-          config.public_key,
-          1,
-          config.name || config.public_key.slice(0, 8)
-        )}
-      />
-
-      <div className="space-y-2">
-        <Label htmlFor="private-key">{t('settings_radio_private_key_label')}</Label>
-        <Input
-          id="private-key"
-          type="password"
-          autoComplete="off"
-          value={privateKey}
-          onChange={(e) => setPrivateKey(e.target.value)}
-          placeholder={t('settings_radio_private_key_placeholder')}
-        />
-        <Button
-          onClick={handleSetPrivateKey}
-          disabled={identityBusy || identityRebooting || !privateKey.trim()}
-          className="w-full border-destructive/50 text-destructive hover:bg-destructive/10"
-          variant="outline"
-        >
-          {identityBusy || identityRebooting
-            ? t('settings_radio_setting_rebooting')
-            : t('settings_radio_set_private_key_reboot')}
-        </Button>
-      </div>
-
-      {identityError && (
-        <div className="text-sm text-destructive" role="alert">
-          {identityError}
-        </div>
-      )}
-
-      <Separator />
-
-      {/* ── Radios (plan 18) ── */}
-      <RadioIdentitiesSettings health={health} />
-
-      <Separator />
-
-      {/* ── Radio Parameters ── */}
-      <div className="space-y-2">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_parameters_heading')}
-        </h3>
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <Label htmlFor="preset">{t('settings_radio_preset_label')}</Label>
-          <div className="flex items-center gap-2">
-            {presetSyncedAt !== null && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={handleResetPresets}
-                disabled={presetSyncing}
-              >
-                {t('settings_radio_preset_reset_builtin')}
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSyncPresets}
-              disabled={presetSyncing}
-            >
-              {presetSyncing ? t('settings_radio_preset_syncing') : t('settings_radio_preset_sync')}
-            </Button>
-          </div>
-        </div>
-        <Select
-          id="preset"
-          value={currentPreset}
-          onChange={(e) => handlePresetChange(e.target.value)}
-        >
-          <option value="custom">{t('settings_radio_preset_custom')}</option>
-          {presetList.map((preset) => (
-            <option key={preset.name} value={preset.name}>
-              {preset.name}
-            </option>
-          ))}
-        </Select>
-        {presetError && (
-          <p className="text-sm text-destructive" role="alert">
-            {presetError}
-          </p>
-        )}
-        {presetSyncedAt !== null && (
-          <p className="text-xs text-muted-foreground">
-            {presetInfo ? `${presetInfo} ` : ''}
-            {t('settings_radio_presets_synced_count', {
-              count: presetList.length,
-              date: formatDateTime(new Date(presetSyncedAt * 1000), {
-                year: 'numeric',
-                month: 'numeric',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-                second: '2-digit',
-              }),
-            })}
-          </p>
-        )}
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="freq">{t('settings_radio_frequency_label')}</Label>
-          <Input
-            id="freq"
-            type="number"
-            step="any"
-            value={freq}
-            onChange={(e) => setFreq(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="bw">{t('settings_radio_bandwidth_label')}</Label>
-          <Input
-            id="bw"
-            type="number"
-            step="any"
-            value={bw}
-            onChange={(e) => setBw(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="sf">{t('settings_radio_spreading_factor_label')}</Label>
-          <Input
-            id="sf"
-            type="number"
-            min="7"
-            max="12"
-            value={sf}
-            onChange={(e) => setSf(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="cr">{t('settings_radio_coding_rate_label')}</Label>
-          <Input
-            id="cr"
-            type="number"
-            min="5"
-            max="8"
-            value={cr}
-            onChange={(e) => setCr(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="tx-power">{t('settings_radio_tx_power_label')}</Label>
-          <Input
-            id="tx-power"
-            type="number"
-            value={txPower}
-            onChange={(e) => setTxPower(e.target.value)}
-          />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="max-tx">{t('settings_radio_max_tx_power_label')}</Label>
-          <Input id="max-tx" type="number" value={config.max_tx_power} disabled />
-        </div>
-      </div>
-
-      {config.path_hash_mode_supported && (
-        <div className="space-y-2">
-          <Label htmlFor="path-hash-mode">{t('settings_radio_path_hash_mode_label')}</Label>
-          <Select
-            id="path-hash-mode"
-            value={pathHashMode}
-            onChange={(e) => setPathHashMode(e.target.value)}
-          >
-            <option value="0">{t('settings_radio_path_hash_1byte')}</option>
-            <option value="1">{t('settings_radio_path_hash_2byte')}</option>
-            <option value="2">{t('settings_radio_path_hash_3byte')}</option>
-          </Select>
-          <div className="rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-warning">
-            <p className="font-semibold mb-1">{t('settings_radio_compat_warning_heading')}</p>
-            <p>{t('settings_radio_compat_warning_desc')}</p>
-          </div>
-        </div>
-      )}
-
-      <Separator />
-
-      {/* ── Location ── */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
+      <SettingsBlock id="radio-connection">
+        {/* ── Connection ── */}
+        <div className="space-y-3">
           <h3 className="text-base font-semibold tracking-tight">
-            {t('settings_radio_location_heading')}
+            {t('settings_radio_connection_heading')}
           </h3>
+          <div className="flex items-center gap-2">
+            <div
+              className={`w-2 h-2 rounded-full ${
+                radioState === 'connected'
+                  ? 'bg-status-connected'
+                  : radioState === 'initializing' || radioState === 'connecting'
+                    ? 'bg-warning'
+                    : 'bg-status-disconnected'
+              }`}
+            />
+            <span
+              className={
+                radioState === 'paused' || radioState === 'disconnected'
+                  ? 'text-muted-foreground'
+                  : ''
+              }
+            >
+              {connectionStatusLabel}
+            </span>
+          </div>
+          {deviceInfoLabel && <p className="text-sm text-muted-foreground">{deviceInfoLabel}</p>}
+
+          {health?.radio_stats && <RadioDetailsCollapsible stats={health.radio_stats} />}
+
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            onClick={handleGetLocation}
-            disabled={gettingLocation}
+            onClick={handleConnectionAction}
+            disabled={connectionBusy}
+            className="w-full"
           >
-            {gettingLocation ? (
-              t('settings_radio_getting_location')
-            ) : (
-              <>
-                <MapPinned className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                {t('settings_radio_use_my_location')}
-              </>
-            )}
+            {connectionBusy ? `${connectionActionLabel}...` : connectionActionLabel}
           </Button>
-        </div>
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <Label htmlFor="lat" className="text-xs text-muted-foreground">
-              {t('settings_radio_latitude_label')}
-            </Label>
-            <Input
-              id="lat"
-              type="number"
-              step="any"
-              value={lat}
-              onChange={(e) => setLat(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="lon" className="text-xs text-muted-foreground">
-              {t('settings_radio_longitude_label')}
-            </Label>
-            <Input
-              id="lon"
-              type="number"
-              step="any"
-              value={lon}
-              onChange={(e) => setLon(e.target.value)}
-            />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="advert-location-source">
-            {t('settings_radio_advert_location_source_label')}
-          </Label>
-          <Select
-            id="advert-location-source"
-            value={advertLocationSource}
-            onChange={(e) => setAdvertLocationSource(e.target.value as 'off' | 'current')}
-          >
-            <option value="off">{t('settings_radio_location_off')}</option>
-            <option value="current">{t('settings_radio_location_include')}</option>
-          </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_advert_location_desc')}
-          </p>
-        </div>
-      </div>
-
-      <Separator />
-
-      {/* ── Telemetry Sharing ── */}
-      <div className="space-y-3">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_telemetry_heading')}
-        </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_radio_telemetry_desc', {
-            deny: t('settings_radio_telemetry_deny'),
-            perContact: t('settings_radio_telemetry_per_contact'),
-            allowAll: t('settings_radio_telemetry_allow_all'),
-          })}
-        </p>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="telemetry-mode-base" className="text-sm">
-              {t('settings_radio_telemetry_base_label')}
-            </Label>
-            <Select
-              fieldSize="sm"
-              id="telemetry-mode-base"
-              value={telemetryModeBase}
-              onChange={(e) => setTelemetryModeBase(Number(e.target.value))}
-              className="px-3"
-            >
-              <option value={0}>{t('settings_radio_telemetry_deny')}</option>
-              <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
-              <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="telemetry-mode-loc" className="text-sm">
-              {t('settings_radio_telemetry_location_label')}
-            </Label>
-            <Select
-              fieldSize="sm"
-              id="telemetry-mode-loc"
-              value={telemetryModeLoc}
-              onChange={(e) => setTelemetryModeLoc(Number(e.target.value))}
-              className="px-3"
-            >
-              <option value={0}>{t('settings_radio_telemetry_deny')}</option>
-              <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
-              <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="telemetry-mode-env" className="text-sm">
-              {t('settings_radio_telemetry_env_label')}
-            </Label>
-            <Select
-              fieldSize="sm"
-              id="telemetry-mode-env"
-              value={telemetryModeEnv}
-              onChange={(e) => setTelemetryModeEnv(Number(e.target.value))}
-              className="px-3"
-            >
-              <option value={0}>{t('settings_radio_telemetry_deny')}</option>
-              <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
-              <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
-            </Select>
-          </div>
-        </div>
-      </div>
-
-      {error && (
-        <div className="text-sm text-destructive" role="alert">
-          {error}
-        </div>
-      )}
-
-      <div className="flex gap-2">
-        <Button
-          onClick={handleSave}
-          disabled={busy || rebooting}
-          variant="outline"
-          className="flex-1"
-        >
-          {busy && !rebooting ? t('settings_radio_saving') : t('settings_radio_save_config_button')}
-        </Button>
-        <Button onClick={handleSaveAndReboot} disabled={busy || rebooting} className="flex-1">
-          {rebooting
-            ? t('settings_radio_rebooting')
-            : t('settings_radio_save_config_reboot_button')}
-        </Button>
-      </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_radio_reboot_note')}</p>
-
-      <div className="flex gap-2">
-        <Button variant="outline" size="sm" onClick={handleExportConfig} className="flex-1">
-          <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {t('settings_radio_export_config_button')}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => importInputRef.current?.click()}
-          disabled={busy || rebooting}
-          className="flex-1"
-        >
-          <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
-          {t('settings_radio_import_reboot_button')}
-        </Button>
-        <input
-          ref={importInputRef}
-          type="file"
-          accept=".json"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) handleImportConfig(file);
-          }}
-        />
-      </div>
-      <p className="text-[0.8125rem] text-muted-foreground">
-        {t('settings_radio_export_import_note')}
-      </p>
-
-      <Separator />
-
-      {/* ── Messaging ── */}
-      <div className="space-y-2">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_messaging_heading')}
-        </h3>
-      </div>
-
-      <div className="space-y-2">
-        <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-          <Checkbox
-            id="multi-acks-enabled"
-            checked={multiAcksEnabled}
-            onCheckedChange={(checked) => setMultiAcksEnabled(checked === true)}
-            className="mt-0.5"
-          />
-          <div className="space-y-1">
-            <Label htmlFor="multi-acks-enabled">{t('settings_radio_extra_ack_label')}</Label>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radio_extra_ack_desc')}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-          <Checkbox
-            id="auto-resend-channel"
-            checked={appSettings.auto_resend_channel}
-            onCheckedChange={(checked) =>
-              onSaveAppSettings({ auto_resend_channel: checked === true })
-            }
-            className="mt-0.5"
-          />
-          <div className="space-y-1">
-            <Label htmlFor="auto-resend-channel">{t('settings_radio_auto_resend_label')}</Label>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radio_auto_resend_desc')}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-1 rounded-md border border-border/60 p-3">
-          <Label htmlFor="send-gap-seconds">{t('settings_radio_send_gap_label')}</Label>
-          <Input
-            id="send-gap-seconds"
-            type="number"
-            min={0}
-            max={30}
-            step={1}
-            className="w-24"
-            value={sendGapDraft}
-            onChange={(event) => setSendGapDraft(event.target.value)}
-            onBlur={commitSendGap}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') commitSendGap();
+          <LoadoutDisconnectDialog
+            sets={disconnectLoadouts}
+            onCancel={() => setDisconnectLoadouts(null)}
+            onDisconnect={() => {
+              setDisconnectLoadouts(null);
+              void runConnectionAction('disconnect');
             }}
           />
           <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_send_gap_desc')}
+            {t('settings_radio_disconnect_note')}
           </p>
         </div>
+      </SettingsBlock>
 
-        <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-          <Checkbox
-            id="show-mention-ticker"
-            checked={appSettings.show_mention_ticker}
-            onCheckedChange={(checked) =>
-              onSaveAppSettings({ show_mention_ticker: checked === true })
-            }
-            className="mt-0.5"
-          />
-          <div className="space-y-1">
-            <Label htmlFor="show-mention-ticker">
-              {t('settings_radio_show_mention_ticker_label')}
-            </Label>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radio_show_mention_ticker_desc')}
-            </p>
-          </div>
+      <SettingsBlock id="radio-identity">
+        {/* ── Identity ── */}
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_radio_identity_heading')}
+          </h3>
         </div>
 
-        <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-          <Checkbox
-            id="auto-add-mentioned-channels"
-            checked={appSettings.auto_add_mentioned_channels}
-            onCheckedChange={(checked) =>
-              onSaveAppSettings({ auto_add_mentioned_channels: checked === true })
-            }
-            className="mt-0.5"
-          />
-          <div className="space-y-1">
-            <Label htmlFor="auto-add-mentioned-channels">
-              {t('settings_radio_auto_add_mentioned_label')}
-            </Label>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radio_auto_add_mentioned_desc')}
-            </p>
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="name">{t('settings_radio_name_label')}</Label>
+          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
-      </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="flood-scope">{t('settings_radio_flood_scope_label')}</Label>
-        <Input
-          id="flood-scope"
-          value={floodScope}
-          onChange={(e) => setFloodScope(e.target.value)}
-          placeholder={t('settings_radio_flood_scope_placeholder')}
-        />
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_radio_flood_scope_desc')}
-        </p>
-        <RadioDefaultScope
-          connected={health?.radio_connected ?? false}
-          appFloodScope={floodScope}
-        />
-      </div>
+        <div className="space-y-2">
+          <Label htmlFor="public-key">{t('common_public_key')}</Label>
+          <Input id="public-key" value={config.public_key} disabled className="font-mono text-xs" />
+        </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="known-regions">{t('settings_radio_known_regions_label')}</Label>
-        <Textarea
-          id="known-regions"
-          value={knownRegions}
-          onChange={(e) => setKnownRegions(e.target.value)}
-          rows={4}
-          placeholder={t('settings_radio_known_regions_placeholder')}
-          spellCheck={false}
-          className="flex font-mono"
+        <ContactLinkShare
+          key={config.public_key}
+          load={() => api.getOwnContactUri()}
+          shareTag={formatContactShare(
+            config.public_key,
+            1,
+            config.name || config.public_key.slice(0, 8)
+          )}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_radio_known_regions_desc')}
-        </p>
 
-        <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
-              {t('settings_radio_region_sync_label')}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSyncRegions}
-              disabled={regionSyncing || !regionSyncUrl.trim()}
-            >
-              {regionSyncing
-                ? t('settings_radio_region_sync_button_loading')
-                : t('settings_radio_region_sync_button')}
-            </Button>
-          </div>
+        <div className="space-y-2">
+          <Label htmlFor="private-key">{t('settings_radio_private_key_label')}</Label>
           <Input
-            aria-label={t('settings_radio_region_sync_label')}
-            id="region-sync-url"
-            type="url"
-            value={regionSyncUrl}
-            placeholder="https://meshcore-analyzer.eu/api/regions/scopes"
-            onChange={(e) => setRegionSyncUrl(e.target.value)}
-            onBlur={handleSaveRegionSyncUrl}
-            className="font-mono text-xs"
+            id="private-key"
+            type="password"
+            autoComplete="off"
+            value={privateKey}
+            onChange={(e) => setPrivateKey(e.target.value)}
+            placeholder={t('settings_radio_private_key_placeholder')}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_region_sync_desc_prefix')}{' '}
-            <code className="text-xs">{'{code, name}'}</code>{' '}
-            {t('settings_radio_region_sync_desc_suffix')}
-          </p>
+          <Button
+            onClick={handleSetPrivateKey}
+            disabled={identityBusy || identityRebooting || !privateKey.trim()}
+            className="w-full border-destructive/50 text-destructive hover:bg-destructive/10"
+            variant="outline"
+          >
+            {identityBusy || identityRebooting
+              ? t('settings_radio_setting_rebooting')
+              : t('settings_radio_set_private_key_reboot')}
+          </Button>
         </div>
 
-        <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
-              {t('catalog_regions_label')}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setCatalogRegionsOpen(true)}
-            >
-              {t('catalog_regions_open_button')}
-            </Button>
+        {identityError && (
+          <div className="text-sm text-destructive" role="alert">
+            {identityError}
           </div>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('catalog_regions_desc')}</p>
-          {catalogRegionsOpen && (
-            <CatalogRegionsDialog
-              onClose={() => setCatalogRegionsOpen(false)}
-              knownRegions={
-                new Set(
-                  knownRegions
-                    .split(/[\n,]/)
-                    .map((s) => s.trim().toLowerCase())
-                    .filter(Boolean)
-                )
-              }
-              onAdd={handleAddCatalogRegions}
-            />
+        )}
+      </SettingsBlock>
+
+      <SettingsBlock id="radio-identities">
+        {/* ── Radios (plan 18) ── */}
+        <RadioIdentitiesSettings health={health} />
+      </SettingsBlock>
+
+      <SettingsBlock id="radio-config">
+        {/* ── Radio Parameters ── */}
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_radio_parameters_heading')}
+          </h3>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <Label htmlFor="preset">{t('settings_radio_preset_label')}</Label>
+            <div className="flex items-center gap-2">
+              {presetSyncedAt !== null && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleResetPresets}
+                  disabled={presetSyncing}
+                >
+                  {t('settings_radio_preset_reset_builtin')}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSyncPresets}
+                disabled={presetSyncing}
+              >
+                {presetSyncing
+                  ? t('settings_radio_preset_syncing')
+                  : t('settings_radio_preset_sync')}
+              </Button>
+            </div>
+          </div>
+          <Select
+            id="preset"
+            value={currentPreset}
+            onChange={(e) => handlePresetChange(e.target.value)}
+          >
+            <option value="custom">{t('settings_radio_preset_custom')}</option>
+            {presetList.map((preset) => (
+              <option key={preset.name} value={preset.name}>
+                {preset.name}
+              </option>
+            ))}
+          </Select>
+          {presetError && (
+            <p className="text-sm text-destructive" role="alert">
+              {presetError}
+            </p>
+          )}
+          {presetSyncedAt !== null && (
+            <p className="text-xs text-muted-foreground">
+              {presetInfo ? `${presetInfo} ` : ''}
+              {t('settings_radio_presets_synced_count', {
+                count: presetList.length,
+                date: formatDateTime(new Date(presetSyncedAt * 1000), {
+                  year: 'numeric',
+                  month: 'numeric',
+                  day: 'numeric',
+                  hour: 'numeric',
+                  minute: '2-digit',
+                  second: '2-digit',
+                }),
+              })}
+            </p>
           )}
         </div>
 
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="freq">{t('settings_radio_frequency_label')}</Label>
+            <Input
+              id="freq"
+              type="number"
+              step="any"
+              value={freq}
+              onChange={(e) => setFreq(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="bw">{t('settings_radio_bandwidth_label')}</Label>
+            <Input
+              id="bw"
+              type="number"
+              step="any"
+              value={bw}
+              onChange={(e) => setBw(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="sf">{t('settings_radio_spreading_factor_label')}</Label>
+            <Input
+              id="sf"
+              type="number"
+              min="7"
+              max="12"
+              value={sf}
+              onChange={(e) => setSf(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="cr">{t('settings_radio_coding_rate_label')}</Label>
+            <Input
+              id="cr"
+              type="number"
+              min="5"
+              max="8"
+              value={cr}
+              onChange={(e) => setCr(e.target.value)}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label htmlFor="tx-power">{t('settings_radio_tx_power_label')}</Label>
+            <Input
+              id="tx-power"
+              type="number"
+              value={txPower}
+              onChange={(e) => setTxPower(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="max-tx">{t('settings_radio_max_tx_power_label')}</Label>
+            <Input id="max-tx" type="number" value={config.max_tx_power} disabled />
+          </div>
+        </div>
+
+        {config.path_hash_mode_supported && (
+          <div className="space-y-2">
+            <Label htmlFor="path-hash-mode">{t('settings_radio_path_hash_mode_label')}</Label>
+            <Select
+              id="path-hash-mode"
+              value={pathHashMode}
+              onChange={(e) => setPathHashMode(e.target.value)}
+            >
+              <option value="0">{t('settings_radio_path_hash_1byte')}</option>
+              <option value="1">{t('settings_radio_path_hash_2byte')}</option>
+              <option value="2">{t('settings_radio_path_hash_3byte')}</option>
+            </Select>
+            <div className="rounded-md border border-warning/50 bg-warning/10 p-3 text-xs text-warning">
+              <p className="font-semibold mb-1">{t('settings_radio_compat_warning_heading')}</p>
+              <p>{t('settings_radio_compat_warning_desc')}</p>
+            </div>
+          </div>
+        )}
+
+        <Separator />
+
+        {/* ── Location ── */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-semibold tracking-tight">
+              {t('settings_radio_location_heading')}
+            </h3>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleGetLocation}
+              disabled={gettingLocation}
+            >
+              {gettingLocation ? (
+                t('settings_radio_getting_location')
+              ) : (
+                <>
+                  <MapPinned className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  {t('settings_radio_use_my_location')}
+                </>
+              )}
+            </Button>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="lat" className="text-xs text-muted-foreground">
+                {t('settings_radio_latitude_label')}
+              </Label>
+              <Input
+                id="lat"
+                type="number"
+                step="any"
+                value={lat}
+                onChange={(e) => setLat(e.target.value)}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="lon" className="text-xs text-muted-foreground">
+                {t('settings_radio_longitude_label')}
+              </Label>
+              <Input
+                id="lon"
+                type="number"
+                step="any"
+                value={lon}
+                onChange={(e) => setLon(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="advert-location-source">
+              {t('settings_radio_advert_location_source_label')}
+            </Label>
+            <Select
+              id="advert-location-source"
+              value={advertLocationSource}
+              onChange={(e) => setAdvertLocationSource(e.target.value as 'off' | 'current')}
+            >
+              <option value="off">{t('settings_radio_location_off')}</option>
+              <option value="current">{t('settings_radio_location_include')}</option>
+            </Select>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_advert_location_desc')}
+            </p>
+          </div>
+        </div>
+
+        <Separator />
+
+        {/* ── Telemetry Sharing ── */}
+        <div className="space-y-3">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_radio_telemetry_heading')}
+          </h3>
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_radio_telemetry_desc', {
+              deny: t('settings_radio_telemetry_deny'),
+              perContact: t('settings_radio_telemetry_per_contact'),
+              allowAll: t('settings_radio_telemetry_allow_all'),
+            })}
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="telemetry-mode-base" className="text-sm">
+                {t('settings_radio_telemetry_base_label')}
+              </Label>
+              <Select
+                fieldSize="sm"
+                id="telemetry-mode-base"
+                value={telemetryModeBase}
+                onChange={(e) => setTelemetryModeBase(Number(e.target.value))}
+                className="px-3"
+              >
+                <option value={0}>{t('settings_radio_telemetry_deny')}</option>
+                <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
+                <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="telemetry-mode-loc" className="text-sm">
+                {t('settings_radio_telemetry_location_label')}
+              </Label>
+              <Select
+                fieldSize="sm"
+                id="telemetry-mode-loc"
+                value={telemetryModeLoc}
+                onChange={(e) => setTelemetryModeLoc(Number(e.target.value))}
+                className="px-3"
+              >
+                <option value={0}>{t('settings_radio_telemetry_deny')}</option>
+                <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
+                <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="telemetry-mode-env" className="text-sm">
+                {t('settings_radio_telemetry_env_label')}
+              </Label>
+              <Select
+                fieldSize="sm"
+                id="telemetry-mode-env"
+                value={telemetryModeEnv}
+                onChange={(e) => setTelemetryModeEnv(Number(e.target.value))}
+                className="px-3"
+              >
+                <option value={0}>{t('settings_radio_telemetry_deny')}</option>
+                <option value={1}>{t('settings_radio_telemetry_per_contact')}</option>
+                <option value={2}>{t('settings_radio_telemetry_allow_all')}</option>
+              </Select>
+            </div>
+          </div>
+        </div>
+
+        {error && (
+          <div className="text-sm text-destructive" role="alert">
+            {error}
+          </div>
+        )}
+
+        <div className="flex gap-2">
+          <Button
+            onClick={handleSave}
+            disabled={busy || rebooting}
+            variant="outline"
+            className="flex-1"
+          >
+            {busy && !rebooting
+              ? t('settings_radio_saving')
+              : t('settings_radio_save_config_button')}
+          </Button>
+          <Button onClick={handleSaveAndReboot} disabled={busy || rebooting} className="flex-1">
+            {rebooting
+              ? t('settings_radio_rebooting')
+              : t('settings_radio_save_config_reboot_button')}
+          </Button>
+        </div>
+        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_radio_reboot_note')}</p>
+
+        <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={handleExportConfig} className="flex-1">
+            <Download className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('settings_radio_export_config_button')}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => importInputRef.current?.click()}
+            disabled={busy || rebooting}
+            className="flex-1"
+          >
+            <Upload className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('settings_radio_import_reboot_button')}
+          </Button>
+          <input
+            ref={importInputRef}
+            type="file"
+            accept=".json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) handleImportConfig(file);
+            }}
+          />
+        </div>
+        <p className="text-[0.8125rem] text-muted-foreground">
+          {t('settings_radio_export_import_note')}
+        </p>
+      </SettingsBlock>
+
+      <SettingsBlock id="radio-messaging">
+        {/* ── Messaging ── */}
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_radio_messaging_heading')}
+          </h3>
+        </div>
+
+        <div className="space-y-2">
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="multi-acks-enabled"
+              checked={multiAcksEnabled}
+              onCheckedChange={(checked) => setMultiAcksEnabled(checked === true)}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Label htmlFor="multi-acks-enabled">{t('settings_radio_extra_ack_label')}</Label>
+                <SettingsScopeBadge scope="radio" />
+              </div>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_radio_extra_ack_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="auto-resend-channel"
+              checked={appSettings.auto_resend_channel}
+              onCheckedChange={(checked) =>
+                onSaveAppSettings({ auto_resend_channel: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="auto-resend-channel">{t('settings_radio_auto_resend_label')}</Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_radio_auto_resend_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1 rounded-md border border-border/60 p-3">
+            <Label htmlFor="send-gap-seconds">{t('settings_radio_send_gap_label')}</Label>
+            <Input
+              id="send-gap-seconds"
+              type="number"
+              min={0}
+              max={30}
+              step={1}
+              className="w-24"
+              value={sendGapDraft}
+              onChange={(event) => setSendGapDraft(event.target.value)}
+              onBlur={commitSendGap}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') commitSendGap();
+              }}
+            />
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_send_gap_desc')}
+            </p>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="show-mention-ticker"
+              checked={appSettings.show_mention_ticker}
+              onCheckedChange={(checked) =>
+                onSaveAppSettings({ show_mention_ticker: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="show-mention-ticker">
+                {t('settings_radio_show_mention_ticker_label')}
+              </Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_radio_show_mention_ticker_desc')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="auto-add-mentioned-channels"
+              checked={appSettings.auto_add_mentioned_channels}
+              onCheckedChange={(checked) =>
+                onSaveAppSettings({ auto_add_mentioned_channels: checked === true })
+              }
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="auto-add-mentioned-channels">
+                {t('settings_radio_auto_add_mentioned_label')}
+              </Label>
+              <p className="text-[0.8125rem] text-muted-foreground">
+                {t('settings_radio_auto_add_mentioned_desc')}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="flood-scope">{t('settings_radio_flood_scope_label')}</Label>
+          <Input
+            id="flood-scope"
+            value={floodScope}
+            onChange={(e) => setFloodScope(e.target.value)}
+            placeholder={t('settings_radio_flood_scope_placeholder')}
+          />
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_radio_flood_scope_desc')}
+          </p>
+          <RadioDefaultScope
+            connected={health?.radio_connected ?? false}
+            appFloodScope={floodScope}
+          />
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="known-regions">{t('settings_radio_known_regions_label')}</Label>
+          <Textarea
+            id="known-regions"
+            value={knownRegions}
+            onChange={(e) => setKnownRegions(e.target.value)}
+            rows={4}
+            placeholder={t('settings_radio_known_regions_placeholder')}
+            spellCheck={false}
+            className="flex font-mono"
+          />
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_radio_known_regions_desc')}
+          </p>
+
+          <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                {t('settings_radio_region_sync_label')}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSyncRegions}
+                disabled={regionSyncing || !regionSyncUrl.trim()}
+              >
+                {regionSyncing
+                  ? t('settings_radio_region_sync_button_loading')
+                  : t('settings_radio_region_sync_button')}
+              </Button>
+            </div>
+            <Input
+              aria-label={t('settings_radio_region_sync_label')}
+              id="region-sync-url"
+              type="url"
+              value={regionSyncUrl}
+              placeholder="https://meshcore-analyzer.eu/api/regions/scopes"
+              onChange={(e) => setRegionSyncUrl(e.target.value)}
+              onBlur={handleSaveRegionSyncUrl}
+              className="font-mono text-xs"
+            />
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_region_sync_desc_prefix')}{' '}
+              <code className="text-xs">{'{code, name}'}</code>{' '}
+              {t('settings_radio_region_sync_desc_suffix')}
+            </p>
+          </div>
+
+          <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                {t('catalog_regions_label')}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setCatalogRegionsOpen(true)}
+              >
+                {t('catalog_regions_open_button')}
+              </Button>
+            </div>
+            <p className="text-[0.8125rem] text-muted-foreground">{t('catalog_regions_desc')}</p>
+            {catalogRegionsOpen && (
+              <CatalogRegionsDialog
+                onClose={() => setCatalogRegionsOpen(false)}
+                knownRegions={
+                  new Set(
+                    knownRegions
+                      .split(/[\n,]/)
+                      .map((s) => s.trim().toLowerCase())
+                      .filter(Boolean)
+                  )
+                }
+                onAdd={handleAddCatalogRegions}
+              />
+            )}
+          </div>
+
+          <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                {t('settings_radio_dutch_scopes_label')}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleSeedDutchScopes}
+                disabled={dutchSeeding}
+              >
+                {dutchSeeding
+                  ? t('settings_radio_dutch_scopes_button_loading')
+                  : t('settings_radio_dutch_scopes_button')}
+              </Button>
+            </div>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_dutch_scopes_desc')}
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="max-contacts">{t('settings_radio_max_contacts_label')}</Label>
+          <Input
+            id="max-contacts"
+            type="number"
+            min="1"
+            max="1000"
+            value={maxRadioContacts}
+            onChange={(e) => setMaxRadioContacts(e.target.value)}
+          />
+          <p className="text-[0.8125rem] text-muted-foreground">
+            {t('settings_radio_max_contacts_desc')}
+          </p>
+          {health?.radio_device_info?.max_contacts != null &&
+            Number(maxRadioContacts) > health.radio_device_info.max_contacts && (
+              <p className="text-xs text-warning">
+                {t('settings_radio_max_contacts_warning', {
+                  n: health.radio_device_info.max_contacts,
+                })}
+              </p>
+            )}
+          {contactOccupancy && (
+            <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-[0.8125rem]">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">{t('settings_radio_occupancy_label')}</span>
+                <span className="font-medium tabular-nums">
+                  {t('settings_radio_occupancy_count', {
+                    used: contactOccupancy.selected_count,
+                    total: contactOccupancy.effective_capacity,
+                  })}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t('settings_radio_occupancy_desc', {
+                  refill: contactOccupancy.refill_target,
+                  offload: contactOccupancy.full_sync_trigger,
+                })}
+              </p>
+            </div>
+          )}
+        </div>
+
+        {floodError && (
+          <div className="text-sm text-destructive" role="alert">
+            {floodError}
+          </div>
+        )}
+
+        <Button onClick={handleSaveFloodSettings} disabled={floodBusy} className="w-full">
+          {floodBusy ? t('settings_radio_saving') : t('settings_radio_save_messaging_button')}
+        </Button>
+      </SettingsBlock>
+
+      <SettingsBlock id="external-map">
         <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
-              {t('settings_external_map_label')}
-            </span>
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -1838,154 +1951,82 @@ export function SettingsRadioSection({
             {t('settings_external_map_desc')}
           </p>
         </div>
+      </SettingsBlock>
 
-        <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
-              {t('settings_radio_dutch_scopes_label')}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSeedDutchScopes}
-              disabled={dutchSeeding}
-            >
-              {dutchSeeding
-                ? t('settings_radio_dutch_scopes_button_loading')
-                : t('settings_radio_dutch_scopes_button')}
-            </Button>
-          </div>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_dutch_scopes_desc')}
-          </p>
-        </div>
-      </div>
+      <SettingsBlock id="radio-advertising">
+        {/* ── Advertising & Discovery ── */}
+        <div className="space-y-5">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_radio_advertising_heading')}
+          </h3>
 
-      <div className="space-y-2">
-        <Label htmlFor="max-contacts">{t('settings_radio_max_contacts_label')}</Label>
-        <Input
-          id="max-contacts"
-          type="number"
-          min="1"
-          max="1000"
-          value={maxRadioContacts}
-          onChange={(e) => setMaxRadioContacts(e.target.value)}
-        />
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_radio_max_contacts_desc')}
-        </p>
-        {health?.radio_device_info?.max_contacts != null &&
-          Number(maxRadioContacts) > health.radio_device_info.max_contacts && (
-            <p className="text-xs text-warning">
-              {t('settings_radio_max_contacts_warning', {
-                n: health.radio_device_info.max_contacts,
-              })}
-            </p>
-          )}
-        {contactOccupancy && (
-          <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-[0.8125rem]">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">{t('settings_radio_occupancy_label')}</span>
-              <span className="font-medium tabular-nums">
-                {t('settings_radio_occupancy_count', {
-                  used: contactOccupancy.selected_count,
-                  total: contactOccupancy.effective_capacity,
-                })}
+          <div className="space-y-2">
+            <Label htmlFor="advert-interval">{t('settings_radio_advert_interval_label')}</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="advert-interval"
+                type="number"
+                min="0"
+                value={advertIntervalHours}
+                onChange={(e) => setAdvertIntervalHours(e.target.value)}
+                className="w-28"
+              />
+              <span className="text-sm text-muted-foreground">
+                {t('settings_radio_hours_off_suffix')}
               </span>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t('settings_radio_occupancy_desc', {
-                refill: contactOccupancy.refill_target,
-                offload: contactOccupancy.full_sync_trigger,
-              })}
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_advert_interval_desc')}
             </p>
-          </div>
-        )}
-      </div>
-
-      {floodError && (
-        <div className="text-sm text-destructive" role="alert">
-          {floodError}
-        </div>
-      )}
-
-      <Button onClick={handleSaveFloodSettings} disabled={floodBusy} className="w-full">
-        {floodBusy ? t('settings_radio_saving') : t('settings_radio_save_messaging_button')}
-      </Button>
-
-      <Separator />
-
-      {/* ── Advertising & Discovery ── */}
-      <div className="space-y-5">
-        <h3 className="text-base font-semibold tracking-tight">
-          {t('settings_radio_advertising_heading')}
-        </h3>
-
-        <div className="space-y-2">
-          <Label htmlFor="advert-interval">{t('settings_radio_advert_interval_label')}</Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id="advert-interval"
-              type="number"
-              min="0"
-              value={advertIntervalHours}
-              onChange={(e) => setAdvertIntervalHours(e.target.value)}
-              className="w-28"
-            />
-            <span className="text-sm text-muted-foreground">
-              {t('settings_radio_hours_off_suffix')}
-            </span>
-          </div>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_advert_interval_desc')}
-          </p>
-          {advertIntervalError && (
-            <div className="text-sm text-destructive" role="alert">
-              {advertIntervalError}
-            </div>
-          )}
-          <Button
-            onClick={handleSaveAdvertInterval}
-            disabled={advertIntervalBusy}
-            className="w-full"
-          >
-            {advertIntervalBusy
-              ? t('settings_radio_saving')
-              : t('settings_radio_save_advert_interval_button')}
-          </Button>
-        </div>
-
-        <div className="space-y-2">
-          <h4 className="text-sm font-semibold">{t('settings_radio_send_advert_heading')}</h4>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_radio_send_advert_desc')}
-          </p>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {advertIntervalError && (
+              <div className="text-sm text-destructive" role="alert">
+                {advertIntervalError}
+              </div>
+            )}
             <Button
-              onClick={() => handleAdvertise('flood')}
-              disabled={advertisingMode !== null || !health?.radio_connected}
-              className="w-full bg-warning hover:bg-warning/90 text-warning-foreground"
-            >
-              {advertisingMode === 'flood'
-                ? t('common_sending')
-                : t('settings_radio_send_flood_button')}
-            </Button>
-            <Button
-              onClick={() => handleAdvertise('zero_hop')}
-              disabled={advertisingMode !== null || !health?.radio_connected}
+              onClick={handleSaveAdvertInterval}
+              disabled={advertIntervalBusy}
               className="w-full"
             >
-              {advertisingMode === 'zero_hop'
-                ? t('common_sending')
-                : t('settings_radio_send_zerohop_button')}
+              {advertIntervalBusy
+                ? t('settings_radio_saving')
+                : t('settings_radio_save_advert_interval_button')}
             </Button>
           </div>
-          {!health?.radio_connected && (
-            <p className="text-sm text-destructive">{t('settings_radio_not_connected')}</p>
-          )}
-        </div>
 
+          <div className="space-y-2">
+            <h4 className="text-sm font-semibold">{t('settings_radio_send_advert_heading')}</h4>
+            <p className="text-[0.8125rem] text-muted-foreground">
+              {t('settings_radio_send_advert_desc')}
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <Button
+                onClick={() => handleAdvertise('flood')}
+                disabled={advertisingMode !== null || !health?.radio_connected}
+                className="w-full bg-warning hover:bg-warning/90 text-warning-foreground"
+              >
+                {advertisingMode === 'flood'
+                  ? t('common_sending')
+                  : t('settings_radio_send_flood_button')}
+              </Button>
+              <Button
+                onClick={() => handleAdvertise('zero_hop')}
+                disabled={advertisingMode !== null || !health?.radio_connected}
+                className="w-full"
+              >
+                {advertisingMode === 'zero_hop'
+                  ? t('common_sending')
+                  : t('settings_radio_send_zerohop_button')}
+              </Button>
+            </div>
+            {!health?.radio_connected && (
+              <p className="text-sm text-destructive">{t('settings_radio_not_connected')}</p>
+            )}
+          </div>
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="radio-firmware">
         <MeshcomodSettings health={health} />
         <CompanionFilterSettings health={health} />
         {health?.radio_connected && (
@@ -2000,13 +2041,15 @@ export function SettingsRadioSection({
           </div>
         )}
         <GpsSettings health={health} />
+      </SettingsBlock>
 
+      <SettingsBlock id="radio-openhop-link">
         <OpenHopSettings
           health={health}
           appSettings={appSettings}
           onSaveAppSettings={onSaveAppSettings}
         />
-      </div>
+      </SettingsBlock>
 
       {/* ── Private Key Import Warning ── */}
       <Dialog
