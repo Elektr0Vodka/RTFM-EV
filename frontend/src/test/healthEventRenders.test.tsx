@@ -78,7 +78,7 @@ describe('health events and renders', () => {
     const ownerBefore = renders.count;
     for (let i = 0; i < 10; i++) send(structuredClone(baseHealth));
     const afterRepeats = renders.child;
-     
+
     console.log(
       `[health renders] first=${afterFirst - start} ten-identical-repeats: children=${afterRepeats - afterFirst} owner=${renders.count - ownerBefore}`
     );

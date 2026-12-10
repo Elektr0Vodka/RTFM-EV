@@ -845,7 +845,6 @@ describe('useUnreadCounts', () => {
         await new Promise((r) => setTimeout(r, 20));
       });
 
-       
       console.log(`[boot unreads] requests=${mocks.getUnreads.mock.calls.length}`);
       expect(mocks.getUnreads).toHaveBeenCalledTimes(1);
       // The open conversation's count is stripped from the snapshot; others apply.

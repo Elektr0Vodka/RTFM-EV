@@ -28,7 +28,7 @@ describe('setVisibleInterval', () => {
 
     setHidden(true);
     vi.advanceTimersByTime(60_000);
-     
+
     console.log(
       `[visible interval] calls during 60 s hidden at 1 s cadence: ${fn.mock.calls.length - 3}`
     );
