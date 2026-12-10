@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import {
+  Fragment,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { Search, X } from 'lucide-react';
 import type {
   AppSettings,
@@ -37,18 +46,58 @@ import {
 import { SettingsSaveIndicator, useSettingsSaveTracker } from './settings/settingsSaveStatus';
 import { useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
 
-import { SettingsRadioSection } from './settings/SettingsRadioSection';
-import { RadioIdentitiesSettings } from './settings/RadioIdentitiesSettings';
-import { SettingsLocalSection } from './settings/SettingsLocalSection';
-import { SettingsRadioAppSection } from './settings/SettingsRadioAppSection';
-import { SettingsMapSection } from './settings/SettingsMapSection';
-import { SettingsFanoutSection } from './settings/SettingsFanoutSection';
-import { SettingsWardriveSection } from './settings/SettingsWardriveSection';
-import { SettingsDatabaseSection } from './settings/SettingsDatabaseSection';
-import { SettingsAboutSection } from './settings/SettingsAboutSection';
-import { SettingsHandyInfoSection } from './settings/SettingsHandyInfoSection';
-import { SettingsOpenHopSection } from './settings/openhop/SettingsOpenHopSection';
-import { HostRepeaterSettings } from './settings/hostRepeater/HostRepeaterSettings';
+// Each section loads when it is shown. Search reads settingsRegistry, which
+// holds no section code, so it covers every section without loading them.
+const SettingsRadioSection = lazy(() =>
+  import('./settings/SettingsRadioSection').then((m) => ({ default: m.SettingsRadioSection }))
+);
+const RadioIdentitiesSettings = lazy(() =>
+  import('./settings/RadioIdentitiesSettings').then((m) => ({
+    default: m.RadioIdentitiesSettings,
+  }))
+);
+const SettingsLocalSection = lazy(() =>
+  import('./settings/SettingsLocalSection').then((m) => ({ default: m.SettingsLocalSection }))
+);
+const SettingsRadioAppSection = lazy(() =>
+  import('./settings/SettingsRadioAppSection').then((m) => ({
+    default: m.SettingsRadioAppSection,
+  }))
+);
+const SettingsMapSection = lazy(() =>
+  import('./settings/SettingsMapSection').then((m) => ({ default: m.SettingsMapSection }))
+);
+const SettingsFanoutSection = lazy(() =>
+  import('./settings/SettingsFanoutSection').then((m) => ({ default: m.SettingsFanoutSection }))
+);
+const SettingsWardriveSection = lazy(() =>
+  import('./settings/SettingsWardriveSection').then((m) => ({
+    default: m.SettingsWardriveSection,
+  }))
+);
+const SettingsDatabaseSection = lazy(() =>
+  import('./settings/SettingsDatabaseSection').then((m) => ({
+    default: m.SettingsDatabaseSection,
+  }))
+);
+const SettingsAboutSection = lazy(() =>
+  import('./settings/SettingsAboutSection').then((m) => ({ default: m.SettingsAboutSection }))
+);
+const SettingsHandyInfoSection = lazy(() =>
+  import('./settings/SettingsHandyInfoSection').then((m) => ({
+    default: m.SettingsHandyInfoSection,
+  }))
+);
+const SettingsOpenHopSection = lazy(() =>
+  import('./settings/openhop/SettingsOpenHopSection').then((m) => ({
+    default: m.SettingsOpenHopSection,
+  }))
+);
+const HostRepeaterSettings = lazy(() =>
+  import('./settings/hostRepeater/HostRepeaterSettings').then((m) => ({
+    default: m.HostRepeaterSettings,
+  }))
+);
 import { radioFloodScopeRegions } from './settings/hostRepeater/floodScopeRegions';
 
 interface SettingsModalBaseProps {
@@ -209,17 +258,24 @@ export function SettingsModal(props: SettingsModalProps) {
     return () => query.removeListener(onChange);
   }, []);
 
-  // After a search hit opened its section, bring the block into view.
+  // After a search hit opened its section, bring the block into view. The
+  // section's code may still be loading, so look again on later frames.
   useEffect(() => {
     if (!scrollTarget) return;
-    const frame = window.requestAnimationFrame(() => {
+    const giveUpAt = Date.now() + 5000;
+    let frame = 0;
+    const tryScroll = () => {
       const el = document.getElementById(settingsBlockElementId(scrollTarget));
-      if (!el) return;
+      if (!el) {
+        if (Date.now() < giveUpAt) frame = window.requestAnimationFrame(tryScroll);
+        return;
+      }
       el.scrollIntoView?.({ block: 'start' });
       el.classList.add('settings-block-flash');
       window.setTimeout(() => el.classList.remove('settings-block-flash'), 1600);
       setScrollTarget(null);
-    });
+    };
+    frame = window.requestAnimationFrame(tryScroll);
     return () => window.cancelAnimationFrame(frame);
   }, [scrollTarget, desktopSection, expandedSections, query]);
 
@@ -412,9 +468,11 @@ export function SettingsModal(props: SettingsModalProps) {
     return (
       <SettingsBlockFilter blocks={blocks}>
         <div className="flex min-w-0 flex-col gap-6 p-4" data-settings-section={section}>
-          {settingsHostsFor(section).map((host) => (
-            <Fragment key={host}>{renderHost(host, section)}</Fragment>
-          ))}
+          <Suspense fallback={loading}>
+            {settingsHostsFor(section).map((host) => (
+              <Fragment key={host}>{renderHost(host, section)}</Fragment>
+            ))}
+          </Suspense>
         </div>
       </SettingsBlockFilter>
     );
