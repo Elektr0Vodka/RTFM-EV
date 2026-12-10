@@ -526,7 +526,7 @@ describe('buddy catalog: spec 3 lines', () => {
       group: 'services',
       mood: 'alert',
       text: 'buddy_service_down{"name":"Home MQTT"}',
-      target: { kind: 'settings', section: 'fanout' },
+      target: { kind: 'settings', section: 'integrations' },
       count: 1,
     });
     expect(servicesDownLine(t, ['A', 'B'])).toMatchObject({

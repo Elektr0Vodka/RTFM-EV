@@ -840,7 +840,7 @@ describe('BuddyHost', () => {
 
     clickBuddy(fake);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Choose another buddy' }));
-    expect(props.onOpenSettings).toHaveBeenCalledWith('local');
+    expect(props.onOpenSettings).toHaveBeenCalledWith('appearance');
 
     clickBuddy(fake);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Hide until reload' }));
@@ -876,7 +876,7 @@ describe('BuddyHost', () => {
     expect(getWarnedServices()).toEqual(['fanout:m1']);
 
     fireEvent.click(fake.balloonEl);
-    expect(props.onOpenSettings).toHaveBeenCalledWith('fanout');
+    expect(props.onOpenSettings).toHaveBeenCalledWith('integrations');
 
     // Still down: said once.
     act(() => {

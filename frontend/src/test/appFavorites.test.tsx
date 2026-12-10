@@ -347,10 +347,10 @@ describe('App favorite toggle flow', () => {
     expect(section).toHaveTextContent('radio');
     expect(screen.getByRole('button', { name: 'Back to Chat' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: /Local Configuration/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /Appearance and accessibility/i })[0]);
 
     await waitFor(() => {
-      expect(screen.getByTestId('settings-modal-section')).toHaveTextContent('local');
+      expect(screen.getByTestId('settings-modal-section')).toHaveTextContent('appearance');
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Back to Chat' }));

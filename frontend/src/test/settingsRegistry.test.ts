@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
 import en from '../i18n/locales/en.json';
@@ -22,18 +25,20 @@ const tFor = (locale: Locale) => (key: string, params?: Params) =>
   translate(catalogs, locale, key, params);
 
 // Every `<SettingsBlock id="...">` in the settings components and the page.
-const sources = import.meta.glob(
-  ['../components/settings/**/*.tsx', '../components/SettingsModal.tsx'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  }
-) as Record<string, string>;
+function settingsSources(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return settingsSources(path);
+    return name.endsWith('.tsx') ? [readFileSync(path, 'utf8')] : [];
+  });
+}
+const componentsDir = resolve(__dirname, '../components');
+const sources = [
+  ...settingsSources(join(componentsDir, 'settings')),
+  readFileSync(join(componentsDir, 'SettingsModal.tsx'), 'utf8'),
+];
 const blockIdsInSource = new Set(
-  Object.values(sources).flatMap((src) =>
-    [...src.matchAll(/<SettingsBlock id="([a-z0-9-]+)"/g)].map((m) => m[1])
-  )
+  sources.flatMap((src) => [...src.matchAll(/<SettingsBlock id="([a-z0-9-]+)"/g)].map((m) => m[1]))
 );
 
 describe('settings section aliases', () => {

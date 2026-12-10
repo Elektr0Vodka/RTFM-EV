@@ -525,7 +525,7 @@ describe('BuddyHost with the walkthrough', () => {
       for (let i = 0; i < 5; i += 1) moveBuddyTour(ALL_STEPS, 1);
     });
     expect(getBuddyTourState().stepId).toBe('settings');
-    expect(props.onOpenSettings).toHaveBeenLastCalledWith('local');
+    expect(props.onOpenSettings).toHaveBeenLastCalledWith('appearance');
   });
 
   it('counts fewer stops when there is no channel', async () => {

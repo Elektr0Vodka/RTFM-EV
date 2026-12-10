@@ -446,7 +446,8 @@ export function SettingsModal(props: SettingsModalProps) {
           }}
           placeholder={t('settings_search_placeholder')}
           aria-label={t('settings_search_aria')}
-          className="h-9 pl-8 pr-8"
+          // The clear button below replaces the browser's own one.
+          className="h-9 pl-8 pr-8 [&::-webkit-search-cancel-button]:appearance-none"
         />
         {query && (
           <button
