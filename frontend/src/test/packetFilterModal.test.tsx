@@ -52,7 +52,7 @@ describe('PacketFilterModal', () => {
     render(<PacketFilterModal {...props} />);
     const row = screen
       .getByLabelText(KNOWN_PAYLOAD_TYPES[0])
-      .closest('span:not([data-slot="checkbox"])')!;
+      .closest<HTMLElement>('span:not([data-slot="checkbox"])')!;
     fireEvent.click(within(row).getByRole('button', { name: /only/i }));
     expect(props.onOnlyType).toHaveBeenCalledWith(KNOWN_PAYLOAD_TYPES[0]);
   });
@@ -65,7 +65,9 @@ describe('PacketFilterModal', () => {
     }
     fireEvent.click(screen.getByLabelText('TransportFlood'));
     expect(props.onToggleRoute).toHaveBeenCalledWith('TransportFlood');
-    const row = screen.getByLabelText('Flood').closest('span:not([data-slot="checkbox"])')!;
+    const row = screen
+      .getByLabelText('Flood')
+      .closest<HTMLElement>('span:not([data-slot="checkbox"])')!;
     fireEvent.click(within(row).getByRole('button', { name: /only/i }));
     expect(props.onOnlyRoute).toHaveBeenCalledWith('Flood');
     fireEvent.click(screen.getByLabelText('All routes'));
