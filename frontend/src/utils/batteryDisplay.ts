@@ -1,6 +1,8 @@
+import type { BatteryChemistry } from '../types';
+
 export const BATTERY_DISPLAY_CHANGE_EVENT = 'remoteterm-battery-display-change';
 
-export type BatteryChemistry = 'lipo' | 'lifepo4' | 'lipo_hv' | 'nmc';
+export type { BatteryChemistry };
 
 export const BATTERY_CHEMISTRIES: readonly BatteryChemistry[] = [
   'lipo',
