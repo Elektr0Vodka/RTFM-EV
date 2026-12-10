@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Loader2 } from 'lucide-react';
 import { Map as MlMap, setWorkerUrl, type StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import './maplibreTheme.css';
@@ -40,6 +41,9 @@ import {
 } from './controls/MapControls';
 
 setWorkerUrl(maplibreWorkerUrl);
+
+/** The loading indicator gives up after this long. */
+const MAP_LOADING_MAX_MS = 30000;
 
 export interface MapSurfaceProps {
   fabs: FabConfig;
@@ -184,6 +188,16 @@ export function MapSurface(props: MapSurfaceProps) {
     request.catch((err: unknown) => console.warn('Map fullscreen toggle failed', err));
   }, []);
 
+  // Until the first full render there is only a blank or half-drawn canvas, which
+  // on a slow link looks broken. The timer covers a style that never loads, where
+  // `load` is never fired and the indicator would stay forever.
+  const [mapLoading, setMapLoading] = useState(true);
+  useEffect(() => {
+    if (!mapLoading) return;
+    const timer = setTimeout(() => setMapLoading(false), MAP_LOADING_MAX_MS);
+    return () => clearTimeout(timer);
+  }, [mapLoading]);
+
   // Create the map once.
   useEffect(() => {
     if (!webglOk || !containerRef.current) return;
@@ -202,6 +216,7 @@ export function MapSurface(props: MapSurfaceProps) {
     else markBasemapApplied(map, entry);
 
     map.on('load', () => {
+      setMapLoading(false);
       setMapLock2D(map, !tilt3D);
       if (entry.kind === 'vector-recolor') {
         applyBasemap(map, entry, {
@@ -290,6 +305,16 @@ export function MapSurface(props: MapSurfaceProps) {
           and collapses its height to 0. Use h-full/w-full so the height
           resolves against the relative parent instead. */}
       <div ref={containerRef} className="h-full w-full" />
+      {mapLoading && webglOk && (
+        <div
+          role="status"
+          data-testid="map-loading"
+          className="pointer-events-none absolute left-1/2 top-3 z-10 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs text-foreground shadow-md"
+        >
+          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          {t('map_loading')}
+        </div>
+      )}
       {children}
       <MapControls
         fabs={fabs}

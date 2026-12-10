@@ -1,3 +1,4 @@
+import type { TFn } from '../../i18n';
 import * as THREE from 'three';
 import type { SimulationLinkDatum } from 'd3-force';
 import type { SimulationNodeDatum3D } from 'd3-force-3d';
@@ -68,13 +69,15 @@ export function arraysEqual(a: string[], b: string[]): boolean {
   return true;
 }
 
-export function formatRelativeTime(timestamp: number): string {
+export function formatRelativeTime(t: TFn, timestamp: number): string {
   const seconds = Math.floor((Date.now() - timestamp) / 1000);
-  if (seconds < 5) return 'just now';
-  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 5) return t('visualizer_time_just_now');
+  if (seconds < 60) return t('visualizer_time_seconds_ago', { s: seconds });
   const minutes = Math.floor(seconds / 60);
   const secs = seconds % 60;
-  return secs > 0 ? `${minutes}m ${secs}s ago` : `${minutes}m ago`;
+  return secs > 0
+    ? t('visualizer_time_minutes_seconds_ago', { m: minutes, s: secs })
+    : t('visualizer_time_minutes_ago', { m: minutes });
 }
 
 export function getSceneNodeLabel(node: Pick<GraphNode, 'id' | 'name' | 'type' | 'isAmbiguous'>) {

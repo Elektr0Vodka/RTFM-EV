@@ -69,7 +69,7 @@ describe('RoomServerPanel', () => {
       expect(mockApi.roomLogin).toHaveBeenCalledWith(roomContact.public_key, 'remembered-pw');
     });
     await waitFor(() => {
-      expect(screen.getByText('Show Tools')).toBeInTheDocument();
+      expect(screen.getByText('Show tools')).toBeInTheDocument();
     });
     // No manual click was needed and it fires exactly once.
     expect(mockApi.roomLogin).toHaveBeenCalledTimes(1);
@@ -140,11 +140,11 @@ describe('RoomServerPanel', () => {
     fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
 
     await waitFor(() => {
-      expect(screen.getByText('Sync Now')).toBeInTheDocument();
+      expect(screen.getByText('Sync now')).toBeInTheDocument();
     });
 
     const before = mockApi.roomLogin.mock.calls.length;
-    fireEvent.click(screen.getByText('Sync Now'));
+    fireEvent.click(screen.getByText('Sync now'));
 
     await waitFor(() => {
       expect(mockApi.roomLogin.mock.calls.length).toBe(before + 1);
@@ -165,10 +165,10 @@ describe('RoomServerPanel', () => {
     fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
 
     await waitFor(() => {
-      expect(screen.getByText('Show Tools')).toBeInTheDocument();
+      expect(screen.getByText('Show tools')).toBeInTheDocument();
     });
-    expect(screen.getByText('Show Tools')).toBeInTheDocument();
-    expect(screen.getByText('Retry Existing-Access Login')).toBeInTheDocument();
+    expect(screen.getByText('Show tools')).toBeInTheDocument();
+    expect(screen.getByText('Retry existing-access login')).toBeInTheDocument();
     expect(mockToast.warning).toHaveBeenCalledWith("Couldn't confirm room login", {
       description:
         "No login confirmation was heard from the room server. You're free to try sending messages; try logging in again if authenticated actions fail.",
@@ -197,10 +197,10 @@ describe('RoomServerPanel', () => {
     fireEvent.click(screen.getByText('Login with Password'));
 
     await waitFor(() => {
-      expect(screen.getByText('Retry Password Login')).toBeInTheDocument();
+      expect(screen.getByText('Retry password login')).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByText('Retry Password Login'));
+    fireEvent.click(screen.getByText('Retry password login'));
 
     await waitFor(() => {
       expect(mockApi.roomLogin).toHaveBeenNthCalledWith(
@@ -228,12 +228,12 @@ describe('RoomServerPanel', () => {
     fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
 
     await waitFor(() => {
-      expect(screen.getByText('Show Tools')).toBeInTheDocument();
+      expect(screen.getByText('Show tools')).toBeInTheDocument();
     });
 
     expect(screen.queryByText('Login confirmed by the room server.')).not.toBeInTheDocument();
-    expect(screen.queryByText('Retry Password Login')).not.toBeInTheDocument();
-    expect(screen.queryByText('Retry Existing-Access Login')).not.toBeInTheDocument();
+    expect(screen.queryByText('Retry password login')).not.toBeInTheDocument();
+    expect(screen.queryByText('Retry existing-access login')).not.toBeInTheDocument();
     expect(mockToast.success).toHaveBeenCalledWith('Login confirmed by the room server.');
   });
 
@@ -245,7 +245,7 @@ describe('RoomServerPanel', () => {
 
     render(<RoomServerPanel contact={roomContact} />);
     fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
-    fireEvent.click(await screen.findByText('Show Tools'));
+    fireEvent.click(await screen.findByText('Show tools'));
 
     expect(await screen.findByTestId('config-history-acl')).toBeInTheDocument();
     expect(mockApi.roomConfigHistory).toHaveBeenCalledWith(roomContact.public_key);
@@ -256,7 +256,7 @@ describe('RoomServerPanel', () => {
     mockApi.roomConfigHistory.mockResolvedValue([]);
     render(<RoomServerPanel contact={roomContact} />);
     fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
-    fireEvent.click(await screen.findByText('Show Tools'));
+    fireEvent.click(await screen.findByText('Show tools'));
     return screen.findByRole('button', { name: 'Resync history' });
   }
 
@@ -291,7 +291,7 @@ describe('RoomServerPanel', () => {
   it('a normal login and Sync Now never send the resync flag', async () => {
     await openTools();
 
-    fireEvent.click(screen.getByText('Sync Now'));
+    fireEvent.click(screen.getByText('Sync now'));
 
     await waitFor(() => expect(mockApi.roomLogin.mock.calls.length).toBeGreaterThanOrEqual(2));
     for (const call of mockApi.roomLogin.mock.calls) {

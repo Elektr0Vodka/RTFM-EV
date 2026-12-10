@@ -238,7 +238,7 @@ export function RoomServerPanel({
         const result = resyncHistory
           ? await api.roomLogin(contact.public_key, nextPassword, true)
           : await api.roomLogin(contact.public_key, nextPassword);
-        setLastLoginAttempt(buildServerLoginAttemptFromResponse(method, result, 'room server'));
+        setLastLoginAttempt(buildServerLoginAttemptFromResponse(t, method, result, 'room'));
         setAuthenticated(true);
         if (result.authenticated) {
           toast.success(
@@ -252,7 +252,7 @@ export function RoomServerPanel({
         return result.authenticated;
       } catch (err) {
         const message = err instanceof Error ? err.message : t('error_unknown');
-        setLastLoginAttempt(buildServerLoginAttemptFromError(method, message, 'room server'));
+        setLastLoginAttempt(buildServerLoginAttemptFromError(t, method, message, 'room'));
         setAuthenticated(true);
         setLoginError(message);
         toast.error(t('room_login_failed_toast_title'), {

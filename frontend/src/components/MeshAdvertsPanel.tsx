@@ -355,7 +355,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
         {Array.from({ length: 24 }, (_, h) => (
           <div
             key={h}
-            className="text-center text-[8px] text-muted-foreground pb-0.5"
+            className="text-center text-[0.625rem] text-muted-foreground pb-0.5"
             style={{ lineHeight: 1 }}
           >
             {h % 6 === 0 ? t('mesh_health_heatmap_hour_label', { hour: h }) : ''}
@@ -365,7 +365,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
         {Array.from({ length: 7 }, (_, dow) => (
           <div key={dow} style={{ display: 'contents' }}>
             <div
-              className="text-[8px] text-muted-foreground flex items-center pr-1"
+              className="text-[0.625rem] text-muted-foreground flex items-center pr-1"
               style={{ justifyContent: 'flex-end' }}
             >
               {dowLabels[dow]}
@@ -388,7 +388,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2 mt-1.5 text-[8px] text-muted-foreground">
+      <div className="flex items-center gap-2 mt-1.5 text-[0.625rem] text-muted-foreground">
         <span>{t('mesh_health_heatmap_low')}</span>
         <div className="flex gap-px">
           {['#1e40af', '#2563eb', '#f59e0b', '#ef4444'].map((c) => (
@@ -416,7 +416,7 @@ function RelayPairBars({ pairs }: { pairs: RelayPair[] }) {
       {pairs.slice(0, 10).map((p, i) => (
         <div key={i} className="flex items-center gap-2">
           <span
-            className="w-32 shrink-0 font-mono text-[9px] text-muted-foreground truncate"
+            className="w-32 shrink-0 font-mono text-[0.625rem] text-muted-foreground truncate"
             title={`${p.hop_a} → ${p.hop_b}`}
           >
             {p.hop_a}→{p.hop_b}
@@ -427,7 +427,7 @@ function RelayPairBars({ pairs }: { pairs: RelayPair[] }) {
               style={{ width: `${(p.count / max) * 100}%`, background: 'hsl(var(--primary))' }}
             />
           </div>
-          <span className="w-6 shrink-0 text-right text-[9px] tabular-nums text-muted-foreground">
+          <span className="w-6 shrink-0 text-right text-[0.625rem] tabular-nums text-muted-foreground">
             {p.count}
           </span>
         </div>

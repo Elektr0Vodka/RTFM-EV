@@ -490,7 +490,7 @@ describe('useConversationActions reactions and replies', () => {
 
   it('mentions the author of a room post, not the room', () => {
     const appendText = vi.fn();
-    const room: Conversation = { type: 'contact', id: 'cd'.repeat(32), name: 'Room Server' };
+    const room: Conversation = { type: 'contact', id: 'cd'.repeat(32), name: 'Room server' };
     const args = createArgs({
       activeConversation: room,
       activeConversationRef: { current: room },

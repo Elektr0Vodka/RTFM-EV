@@ -4,7 +4,9 @@ import { AtSign, RefreshCw } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
 import type { Channel, Contact, Message } from '../types';
+import { tokenizeMessageTextWithRanges } from '../utils/chatEntities';
 import { formatTime } from '../utils/messageParser';
+import { MentionPill } from './MentionPill';
 import type { SearchNavigateTarget } from './SearchView';
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
@@ -20,26 +22,22 @@ export interface MentionsViewProps {
   onNavigateToMessage: (target: SearchNavigateTarget) => void;
 }
 
-/** Splits text around every `@[name]` (case-insensitive) so the mention can be marked. */
-function markMentions(text: string, name: string): React.ReactNode[] {
-  const token = `@[${name}]`;
-  const lower = text.toLowerCase();
-  const needle = token.toLowerCase();
-  const parts: React.ReactNode[] = [];
-  let from = 0;
-  let at = lower.indexOf(needle);
-  while (at !== -1) {
-    if (at > from) parts.push(text.slice(from, at));
-    parts.push(
-      <mark key={at} className="bg-primary/30 text-foreground rounded-sm px-0.5">
-        {text.slice(at, at + token.length)}
-      </mark>
-    );
-    from = at + token.length;
-    at = lower.indexOf(needle, from);
-  }
-  if (from < text.length) parts.push(text.slice(from));
-  return parts;
+/** Draws every `@[name]` in the text as chat does; your own name stands out. */
+function renderMentions(text: string, radioName: string | null): React.ReactNode[] {
+  const own = radioName?.toLowerCase();
+  const tokens = tokenizeMessageTextWithRanges(text, {
+    linkifyUrls: false,
+    parseCoordinates: false,
+    parsePubkeys: false,
+  });
+  return tokens.map(({ token, start, end }) =>
+    token.kind === 'mention' ? (
+      <MentionPill key={start} name={token.name} isOwn={token.name.toLowerCase() === own} />
+    ) : (
+      // The row is a button, so nothing else in the preview becomes a link.
+      text.slice(start, end)
+    )
+  );
 }
 
 /** Every stored message that mentions you, newest first, across channels and DMs. */
@@ -195,7 +193,7 @@ export function MentionsView({
                 {message.sender_name && (
                   <span className="text-muted-foreground">{message.sender_name}: </span>
                 )}
-                {radioName ? markMentions(body, radioName) : body}
+                {renderMentions(body, radioName)}
               </div>
             </button>
           );

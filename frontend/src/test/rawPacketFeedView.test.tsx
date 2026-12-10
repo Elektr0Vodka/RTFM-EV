@@ -77,7 +77,7 @@ describe('RawPacketFeedView', () => {
 
     expect(screen.getByText('Packet Feed')).toBeInTheDocument();
     // Stats moved to Mesh Trends; Analyze Packet is now its own Tools view.
-    expect(screen.queryByText('Packet Types')).not.toBeInTheDocument();
+    expect(screen.queryByText('Packet types')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /show stats/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Analyze Packet' })).not.toBeInTheDocument();
   });
@@ -371,7 +371,7 @@ describe('RawPacketFeedView', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /gt from flightless/i }));
 
-    expect(screen.getByText('Packet Details')).toBeInTheDocument();
+    expect(screen.getByText('Packet details')).toBeInTheDocument();
     expect(screen.getByText('Payload fields')).toBeInTheDocument();
     expect(screen.getByText('Full packet hex')).toBeInTheDocument();
     expect(screen.getByText('#six77')).toBeInTheDocument();

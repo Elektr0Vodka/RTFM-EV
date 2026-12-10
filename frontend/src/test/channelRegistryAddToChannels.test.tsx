@@ -43,7 +43,7 @@ afterEach(() => {
   for (const k of Object.keys(store)) delete store[k];
 });
 
-describe('ChannelRegistryView "Add to Channels"', () => {
+describe('ChannelRegistryView "Add to channels"', () => {
   it('disables the button when nothing is selected', () => {
     store[STORAGE_KEY] = JSON.stringify([entry({ channel: '#amsterdam' })]);
     const onAddToChannels = vi.fn().mockResolvedValue(undefined);

@@ -140,6 +140,7 @@ frontend/src/
 │   ├── sidebarLayout.ts           # Sidebar order reconcilers (section/tool/favorites-group orders + per-favorite-group sort orders + hidden-entry overlay persist server-side in app_settings, reversing migration _051; rail-collapse and per-group collapse stay localStorage) + one-time legacy-order migration helpers + contact-group pure helpers (create/rename/delete/toggle membership, `group:<id>` section keys). Default order puts the chat sections (and contact groups) before Tools, and Tools starts collapsed (except in the tools-only phone view); stored order and collapse state win
 │   ├── quickConversations.ts     # Favourites + recent lists for the rail and the phone switcher (follows hidden/order/sort settings)
 │   ├── sidebarShortcut.ts        # `[` toggles the sidebar rail; ignored in text fields, dialogs and with Ctrl/Alt/Cmd (AltGr allowed)
+│   ├── shortcutHelp.ts           # `?` opens the keyboard shortcut list (components/ShortcutHelpDialog.tsx)
 │   ├── radioPresets.ts            # LoRa radio preset configurations
 │   ├── publicChannel.ts           # Public-channel resolution helpers for routing/hash defaults
 │   ├── fontScale.ts               # Browser-local relative font scale persistence/application
@@ -1299,7 +1300,8 @@ and `recharts-wrapper` (recharts); both must be absent.
 2. If API/WS payloads change, update `types.ts`, handlers, and tests.
 3. If URL/hash behavior changes, update `utils/urlHash.ts` tests.
 4. If read/unread semantics change, update `useUnreadCounts` tests.
-5. Keep this file concise; prefer source links over speculative detail.
+5. A new keyboard shortcut gets a row in `components/ShortcutHelpDialog.tsx` (the `?` list). Single-key shortcuts use `isPlainShortcutKey` (`utils/sidebarShortcut.ts`).
+6. Keep this file concise; prefer source links over speculative detail.
 
 ## Internationalization (i18n)
 
@@ -1321,6 +1323,11 @@ maps are not exported. `src/test/setup.ts` loads NL and DE before every test
 file, so provider tests read Dutch or German text at once;
 `i18nProvider.test.tsx` covers the on-demand path with
 `resetLoadedCatalogsForTests` and `catalogLoaders`.
+
+Wording: labels, headings and buttons use sentence case ("Last heard", "Add
+channel"); page, product and protocol names keep their capitals ("Mesh Health",
+"Spam Guard", "MeshCore"). Say "advert" (not "advertisement"), "favorite" and
+"Sync now", and write an ellipsis as `...`.
 
 Rules for new strings:
 

@@ -8,6 +8,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select } from './ui/select';
+import { formatTime } from '../utils/messageParser';
 
 const VISIBILITIES: WardriveVisibility[] = ['own', 'groups', 'all'];
 const MIN_PASSWORD = 10;
@@ -17,7 +18,7 @@ function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
-const when = (sec: number) => new Date(sec * 1000).toLocaleString();
+const when = (sec: number) => formatTime(sec);
 
 export interface ViewAsChoice {
   asUser?: number;

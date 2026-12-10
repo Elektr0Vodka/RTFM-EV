@@ -113,10 +113,10 @@ describe('PacketFeedStatsPanel', () => {
     renderPanel();
 
     expect(screen.getByText('30d')).toBeInTheDocument();
-    expect(screen.getByText('Packet Types')).toBeInTheDocument();
-    expect(screen.getByText('Hop Byte Width')).toBeInTheDocument();
-    expect(screen.getByText('Most-Heard Neighbors')).toBeInTheDocument();
-    expect(screen.getByText('Traffic Timeline')).toBeInTheDocument();
+    expect(screen.getByText('Packet types')).toBeInTheDocument();
+    expect(screen.getByText('Hop byte width')).toBeInTheDocument();
+    expect(screen.getByText('Most-heard neighbors')).toBeInTheDocument();
+    expect(screen.getByText('Traffic timeline')).toBeInTheDocument();
   });
 
   it('refreshes coverage when the session snapshot updates without counter deltas', () => {
@@ -181,7 +181,7 @@ describe('PacketFeedStatsPanel', () => {
 
     fireEvent.click(screen.getByText('session'));
     expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);
-    expect(screen.getByText('Strongest Neighbor')).toBeInTheDocument();
+    expect(screen.getByText('Strongest neighbor')).toBeInTheDocument();
     expect(screen.getByText('-70 dBm best heard')).toBeInTheDocument();
   });
 
@@ -333,7 +333,7 @@ describe('PacketFeedStatsPanel', () => {
     expect(await screen.findByText('37')).toBeInTheDocument();
     expect(screen.getByText('-81 dBm')).toBeInTheDocument();
     expect(screen.getAllByText('FarNode').length).toBeGreaterThan(0);
-    expect(screen.getByText('Traffic Timeline')).toBeInTheDocument();
+    expect(screen.getByText('Traffic timeline')).toBeInTheDocument();
     getRawFeedStats.mockRestore();
   });
 });

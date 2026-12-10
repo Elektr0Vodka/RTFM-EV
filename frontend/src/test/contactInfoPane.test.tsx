@@ -409,7 +409,7 @@ describe('ContactInfoPane', () => {
 
     await screen.findByText(contact.public_key);
     await waitFor(() => {
-      expect(screen.getByText('Hop Width')).toBeInTheDocument();
+      expect(screen.getByText('Hop width')).toBeInTheDocument();
       expect(screen.getByText('2-byte IDs')).toBeInTheDocument();
     });
   });
@@ -492,7 +492,7 @@ describe('ContactInfoPane', () => {
 
     await screen.findByText('Alice');
     await waitFor(() => {
-      expect(screen.queryByText('Hop Width')).not.toBeInTheDocument();
+      expect(screen.queryByText('Hop width')).not.toBeInTheDocument();
       expect(screen.getByText('Flood')).toBeInTheDocument();
     });
   });
@@ -513,7 +513,7 @@ describe('ContactInfoPane', () => {
     await waitFor(() => {
       expect(screen.getByText('Routing')).toBeInTheDocument();
       expect(screen.getByText('(forced)')).toBeInTheDocument();
-      expect(screen.getByText('Learned Route')).toBeInTheDocument();
+      expect(screen.getByText('Learned route')).toBeInTheDocument();
       expect(screen.getByText('1 hop')).toBeInTheDocument();
     });
   });
@@ -554,12 +554,12 @@ describe('ContactInfoPane', () => {
         expect.any(AbortSignal)
       );
       expect(screen.getByText('Messages')).toBeInTheDocument();
-      expect(screen.getByText('Channel Messages')).toBeInTheDocument();
+      expect(screen.getByText('Channel messages')).toBeInTheDocument();
       expect(screen.getByText('4', { selector: 'p' })).toBeInTheDocument();
-      expect(screen.getByText('Name First In Use')).toBeInTheDocument();
-      expect(screen.getByText('Messages Per Hour')).toBeInTheDocument();
-      expect(screen.getByText('Messages Per Week')).toBeInTheDocument();
-      expect(screen.getByText('Most Active Channels')).toBeInTheDocument();
+      expect(screen.getByText('Name first in use')).toBeInTheDocument();
+      expect(screen.getByText('Messages per hour')).toBeInTheDocument();
+      expect(screen.getByText('Messages per week')).toBeInTheDocument();
+      expect(screen.getByText('Most active channels')).toBeInTheDocument();
       expect(screen.getByText('#ops')).toBeInTheDocument();
       expect(
         screen.getByText(/Name-only analytics include channel messages only/i)
@@ -597,7 +597,7 @@ describe('ContactInfoPane', () => {
 
     await screen.findByText(contact.public_key);
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Also Known As' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Also known as' })).toBeInTheDocument();
       expect(
         screen.getByText(
           /may include messages previously attributed under names shown in Also Known As/i

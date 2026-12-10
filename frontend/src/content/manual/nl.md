@@ -123,7 +123,7 @@ Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
 ### Opdrachtenpalet
 
-Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen. Druk op `[` om de zijbalk in of uit te klappen.
+Druk op Ctrl+K (Cmd+K op macOS) om het opdrachtenpalet te openen en typ om naar gesprekken, instellingen en hulpmiddelen te springen. Druk op `[` om de zijbalk in of uit te klappen. Druk op `?` (of gebruik **Sneltoetsen** bovenaan deze handleiding) voor de lijst met alle sneltoetsen.
 
 ### Uitleg op aanraakschermen
 

@@ -104,12 +104,12 @@ describe('ChatHeader with the Meshcomod contact', () => {
 
   it('hides path discovery and trace', () => {
     render(<ChatHeader {...makeContactChatHeaderProps({ onInsertLocation: vi.fn() })} />);
-    expect(screen.getByRole('button', { name: 'Path Discovery' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Direct Trace' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Path discovery' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Direct trace' })).toBeInTheDocument();
     cleanup();
 
     render(<ChatHeader {...meshcomodProps()} onInsertLocation={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Path Discovery' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Direct Trace' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Path discovery' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Direct trace' })).toBeNull();
   });
 });

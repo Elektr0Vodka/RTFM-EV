@@ -6,6 +6,7 @@ import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { formatDistance } from '../../utils/pathUtils';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '../../utils/dateTimeFormat';
 
 export function formatSnr(snr: number | null | undefined): string {
   if (typeof snr !== 'number' || Number.isNaN(snr)) return '-';
@@ -17,7 +18,13 @@ export function formatRate(rate: number): string {
 }
 
 export function formatRunDate(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleString();
+  return formatDateTime(unixSeconds * 1000, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
 }
 
 function SnrCell({ stats }: { stats: AntennaTestNodeStats['remote_snr'] }) {

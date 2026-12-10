@@ -121,7 +121,7 @@ describe('NodeMapPopup', () => {
     expect(screen.getByText(/% · 4\.00 V$/)).toBeInTheDocument();
     expect(screen.getByText('14.2 °C')).toBeInTheDocument();
     expect(screen.getByText('7 nodes')).toBeInTheDocument();
-    expect(screen.getByLabelText('Favourite')).toBeInTheDocument();
+    expect(screen.getByLabelText('Favorite')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText('~2.3 per hour')).toBeInTheDocument());
     expect(loadAdvertRate).toHaveBeenCalledTimes(1);
   });

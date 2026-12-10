@@ -129,7 +129,13 @@ export function TelemetryPopupChart({ publicKey }: { publicKey: string }) {
             />
             <RechartsTooltip
               labelFormatter={(v) => formatTime(Number(v))}
-              contentStyle={{ fontSize: 11 }}
+              contentStyle={{
+                backgroundColor: 'hsl(var(--popover))',
+                border: '1px solid hsl(var(--border))',
+                borderRadius: '6px',
+                color: 'hsl(var(--popover-foreground))',
+                fontSize: 11,
+              }}
             />
             <Area
               type="monotone"

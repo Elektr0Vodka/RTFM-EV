@@ -177,7 +177,7 @@ describe('built-in My Node dashboard', () => {
   it('shows the default My Node cards when nothing is stored', async () => {
     await renderBuiltin();
     expect(await screen.findByText('Test node')).toBeInTheDocument();
-    expect(screen.getByText('Bytes Received')).toBeInTheDocument();
+    expect(screen.getByText('Bytes received')).toBeInTheDocument();
   });
 
   it('offers Reset but not Rename or Delete', async () => {

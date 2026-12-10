@@ -51,7 +51,7 @@ describe('MentionsView', () => {
   });
 
   it('lists mentions, marks the mention and opens the message on click', async () => {
-    mockGetMentions.mockResolvedValue([mention()]);
+    mockGetMentions.mockResolvedValue([mention({ text: 'Bob: hi @[MyNode] ask @[Alice] too' })]);
     const onNavigateToMessage = vi.fn();
     render(
       <MentionsView
@@ -63,7 +63,9 @@ describe('MentionsView', () => {
     );
 
     const marked = await screen.findByText('@[MyNode]');
-    expect(marked.tagName).toBe('MARK');
+    // Same pill as in chat: every mention is marked, your own one stands out.
+    expect(marked).toHaveClass('bg-primary/30');
+    expect(screen.getByText('@[Alice]')).toHaveClass('bg-muted-foreground/20');
     expect(screen.getByText('#ops')).toBeInTheDocument();
 
     fireEvent.click(marked.closest('button')!);
