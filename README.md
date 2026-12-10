@@ -91,7 +91,7 @@ Per-screen detail is in the in-app **User Guide** (sidebar **Tools > User Guide*
 - TAK Stream (off by default): a plaintext CoT feed that ATAK / WinTAK can add as a network input, with your positioned nodes and trackers ([setup](README_ADVANCED.md#tak-stream-atak--wintak)).
 - Line of sight between two points (map clicks or nodes, from a contact's info to your radio, or per hop in a message's path view): an elevation profile with the straight line, the first Fresnel zone, the 60 % line and the earth bulge, a verdict (clear, Fresnel zone obstructed or blocked) with the worst point, distance and free-space path loss. Bare-ground elevation from the AWS Open Data terrain tiles by default; for the Netherlands AHN (0.5 m ground or surface, from PDOK) optionally with 3D BAG buildings, or your own XYZ elevation tiles (Settings > Map). The browser fetches the data; nothing is transmitted. Share saves the result as an image.
 - GPX export of the nodes currently shown, a configurable start view, and a server-side tile cache for offline use (off by default).
-- Screensaver (off by default): after a set idle time the map tilts and either orbits the selected node or map centre, or flies between heard nodes. Any input restores your view. A node's map popup has Orbit and Flyover buttons to start it from that node right away.
+- Screensaver (off by default): after a set idle time the map tilts and either orbits the selected node or map centre, or flies between heard nodes. Any input restores your view. A node's map popup has Orbit and Flyover buttons to start it from that node right away. It does not start by itself when your system asks for reduced motion.
 
 ### Tools and diagnostics
 

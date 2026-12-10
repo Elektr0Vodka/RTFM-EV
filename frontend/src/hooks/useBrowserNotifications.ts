@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from '../components/ui/sonner';
 import type { Message } from '../types';
 import { getStateKey } from '../utils/conversationState';
@@ -7,6 +7,7 @@ import { showPageNotification } from '../utils/pageNotification';
 import { plainMessageText } from '../utils/chatMarkup';
 import { getSavedChatMarkup } from '../utils/chatMarkupPreference';
 import { parseSenderFromText } from '../utils/messageParser';
+import { useT, type TFn } from '../i18n';
 
 // Message text for a notification: chat markup markers removed (unless the
 // user turned chat formatting off), the "Sender: " prefix of a channel message kept.
@@ -101,8 +102,10 @@ function buildNotificationTitle(message: Message): string {
   return `New message in ${roomName}`;
 }
 
-function buildPreviewNotificationTitle(type: 'channel' | 'contact', label: string): string {
-  return type === 'contact' ? `New message from ${label}` : `New message in ${label}`;
+function buildPreviewNotificationTitle(t: TFn, type: 'channel' | 'contact', label: string): string {
+  return type === 'contact'
+    ? t('notifications_preview_title_contact', { label })
+    : t('notifications_preview_title_channel', { label });
 }
 
 function buildMessageNotificationHash(message: Message): string | null {
@@ -118,10 +121,11 @@ function buildMessageNotificationHash(message: Message): string | null {
 }
 
 export function getNotificationEnableToastInfo(
+  t: TFn,
   environment?: Partial<NotificationEnvironment>
 ): NotificationEnableToastInfo {
   if (typeof window === 'undefined') {
-    return { level: 'success', title: 'Notifications enabled' };
+    return { level: 'success', title: t('toast_notifications_enabled_title') };
   }
 
   const protocol = environment?.protocol ?? window.location.protocol;
@@ -130,9 +134,8 @@ export function getNotificationEnableToastInfo(
   if (protocol === 'http:') {
     return {
       level: 'warning',
-      title: 'Notifications enabled with warning',
-      description:
-        'Desktop notifications are on for this conversation, but you are using HTTP instead of HTTPS. Notifications will likely not work reliably.',
+      title: t('toast_notifications_enabled_warning_title'),
+      description: t('toast_notifications_http_desc'),
     };
   }
 
@@ -142,16 +145,18 @@ export function getNotificationEnableToastInfo(
   if (protocol === 'https:' && !isSecureContext) {
     return {
       level: 'warning',
-      title: 'Notifications enabled with warning',
-      description:
-        'Desktop notifications are on for this conversation, but your HTTPS connection is untrusted, such as a self-signed certificate. Notification delivery may be inconsistent depending on your browser.',
+      title: t('toast_notifications_enabled_warning_title'),
+      description: t('toast_notifications_untrusted_desc'),
     };
   }
 
-  return { level: 'success', title: 'Notifications enabled' };
+  return { level: 'success', title: t('toast_notifications_enabled_title') };
 }
 
 export function useBrowserNotifications() {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [permission, setPermission] = useState<NotificationPermissionState>(getInitialPermission);
   const [enabledByConversation, setEnabledByConversation] =
     useState<ConversationNotificationMap>(readStoredEnabledMap);
@@ -177,23 +182,22 @@ export function useBrowserNotifications() {
           writeStoredEnabledMap(next);
           return next;
         });
-        toast.success('Notifications disabled', {
-          description: `Desktop notifications are off for ${label}.`,
+        toast.success(tRef.current('toast_notifications_disabled_title'), {
+          description: tRef.current('toast_notifications_disabled_desc', { label }),
         });
         return;
       }
 
       if (permission === 'unsupported') {
-        toast.error('Notifications unavailable', {
-          description: 'This browser does not support desktop notifications.',
+        toast.error(tRef.current('toast_new_node_notifications_unsupported_title'), {
+          description: tRef.current('toast_new_node_notifications_unsupported_desc'),
         });
         return;
       }
 
       if (permission === 'denied') {
-        toast.error('Notifications blocked', {
-          description:
-            'Desktop notifications are blocked by your browser. Allow notifications in browser settings, then try again. Non-HTTPS or untrusted HTTPS origins may also prevent notifications from working reliably.',
+        toast.error(tRef.current('toast_new_node_notifications_denied_title'), {
+          description: tRef.current('toast_notifications_blocked_desc'),
         });
         return;
       }
@@ -210,29 +214,29 @@ export function useBrowserNotifications() {
           writeStoredEnabledMap(next);
           return next;
         });
-        showPageNotification(buildPreviewNotificationTitle(type, label), {
-          body: 'Notifications will look like this. These require the tab to stay open, and will not be reliable on mobile.',
+        showPageNotification(buildPreviewNotificationTitle(tRef.current, type, label), {
+          body: tRef.current('notifications_preview_body'),
           icon: NOTIFICATION_ICON_PATH,
           tag: radioTag(`meshcore-notification-preview-${conversationKey}`),
         });
-        const toastInfo = getNotificationEnableToastInfo();
+        const toastInfo = getNotificationEnableToastInfo(tRef.current);
         if (toastInfo.level === 'warning') {
           toast.warning(toastInfo.title, {
             description: toastInfo.description,
           });
         } else {
           toast.success(toastInfo.title, {
-            description: `Desktop notifications are on for ${label}.`,
+            description: tRef.current('toast_notifications_enabled_desc', { label }),
           });
         }
         return;
       }
 
-      toast.error('Notifications not enabled', {
+      toast.error(tRef.current('toast_new_node_notifications_not_enabled_title'), {
         description:
           nextPermission === 'denied'
-            ? 'Desktop notifications were denied by your browser. Allow notifications in browser settings, then try again.'
-            : 'The browser permission request was dismissed.',
+            ? tRef.current('toast_notifications_denied_desc')
+            : tRef.current('toast_new_node_notifications_dismissed_desc'),
       });
     },
     [enabledByConversation, permission]

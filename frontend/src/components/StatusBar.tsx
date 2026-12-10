@@ -42,6 +42,7 @@ import {
   type StatusDotPulseKind,
 } from '../utils/statusDotPulse';
 import { cn } from '@/lib/utils';
+import { copyText } from '../utils/clipboard';
 
 interface StatusBarProps {
   health: HealthStatus | null;
@@ -343,8 +344,12 @@ export function StatusBar({
             tabIndex={0}
             onKeyDown={handleKeyboardActivate}
             onClick={() => {
-              navigator.clipboard.writeText(config.public_key);
-              toast.success(t('toast_public_key_copied'));
+              void copyText(config.public_key).then(
+                () => {
+                  toast.success(t('toast_public_key_copied'));
+                },
+                () => {}
+              );
             }}
             title={config.public_key.toLowerCase()}
             aria-label={t('a11y_copy_public_key')}

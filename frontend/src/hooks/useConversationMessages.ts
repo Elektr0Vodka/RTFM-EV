@@ -4,6 +4,7 @@ import { api, isAbortError } from '../api';
 import type { Conversation, Message, MessagePath } from '../types';
 import { subscribeBookmarkEvents } from '../utils/bookmarkEvents';
 import { getMessageContentKey } from '../utils/messageIdentity';
+import { useT } from '../i18n';
 
 const MAX_PENDING_ACKS = 500;
 const MESSAGE_PAGE_SIZE = 200;
@@ -455,6 +456,9 @@ export function useConversationMessages(
   activeConversation: Conversation | null,
   targetMessageId?: number | null
 ): UseConversationMessagesResult {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   // Track seen message content for deduplication
   const seenMessageContent = useRef<Set<string>>(new Set());
 
@@ -598,8 +602,8 @@ export function useConversationMessages(
           return;
         }
         console.error('Failed to fetch messages:', err);
-        toast.error('Failed to load messages', {
-          description: err instanceof Error ? err.message : 'Check your connection',
+        toast.error(tRef.current('toast_messages_load_failed'), {
+          description: err instanceof Error ? err.message : tRef.current('toast_check_connection'),
         });
       } finally {
         if (showLoading) {
@@ -709,8 +713,8 @@ export function useConversationMessages(
         return;
       }
       console.error('Failed to fetch older messages:', err);
-      toast.error('Failed to load older messages', {
-        description: err instanceof Error ? err.message : 'Check your connection',
+      toast.error(tRef.current('toast_messages_load_older_failed'), {
+        description: err instanceof Error ? err.message : tRef.current('toast_check_connection'),
       });
     } finally {
       if (olderAbortControllerRef.current === controller) {
@@ -785,8 +789,8 @@ export function useConversationMessages(
         return;
       }
       console.error('Failed to fetch newer messages:', err);
-      toast.error('Failed to load newer messages', {
-        description: err instanceof Error ? err.message : 'Check your connection',
+      toast.error(tRef.current('toast_messages_load_newer_failed'), {
+        description: err instanceof Error ? err.message : tRef.current('toast_check_connection'),
       });
     } finally {
       if (newerAbortControllerRef.current === controller) {
@@ -912,7 +916,7 @@ export function useConversationMessages(
         .catch((err) => {
           if (isAbortError(err)) return;
           console.error('Failed to fetch messages around target:', err);
-          toast.error('Failed to jump to message');
+          toast.error(tRef.current('toast_message_jump_failed'));
         })
         .finally(() => {
           setMessagesLoading(false);

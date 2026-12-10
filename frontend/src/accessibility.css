@@ -39,3 +39,30 @@ html[data-reading-font] .theme-grid {
 html[data-reading-font] .theme-name {
   white-space: normal;
 }
+
+/* Reduced motion, as set in the operating system. Animations and transitions
+   still run, but finish at once, so code waiting for their end events keeps
+   working. Nothing changes for anyone who has not asked for it. Canvas and map
+   animations are not CSS: they check the setting themselves where they do. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Two exceptions that carry information: the loading spinner (frozen, it
+     reads as a hang) and the fading outline on a message that was jumped to
+     (a colour fade, nothing moves; cut short, it would not be seen). */
+  .animate-spin {
+    animation-duration: 1.5s !important;
+    animation-iteration-count: infinite !important;
+  }
+
+  .message-highlight {
+    animation-duration: 2s !important;
+  }
+}

@@ -19,6 +19,7 @@ import {
   isAddContactHash,
   clearAddContactHash,
   ADD_CONTACT_NAME_MAX,
+  isUnknownHash,
 } from '../utils/urlHash';
 import type { Channel, Contact } from '../types';
 import { PUBLIC_CHANNEL_KEY } from '../utils/publicChannel';
@@ -736,4 +737,43 @@ describe('meshdeck (Tools > MeshDeck) route', () => {
       '#meshdeck'
     );
   });
+});
+
+describe('isUnknownHash', () => {
+  afterEach(() => {
+    window.history.replaceState(null, '', window.location.pathname);
+  });
+
+  const check = (hash: string) => {
+    window.history.replaceState(null, '', hash || window.location.pathname);
+    return isUnknownHash();
+  };
+
+  it.each([
+    '',
+    '#raw',
+    '#map',
+    '#map/focus/abcd',
+    '#dashboard/some-id',
+    '#wardrive/reports',
+    '#fleet/3',
+    // A channel or contact that does not exist (yet) is the router's own
+    // "not found" case, not an unknown page.
+    '#channel/nope',
+    '#contact/Someone',
+    '#settings/radio',
+    '#settings/handy-info',
+    '#add-contact?pubkey=abc',
+    // The skip link.
+    '#main-content',
+  ])('accepts %s', (hash) => {
+    expect(check(hash)).toBe(false);
+  });
+
+  it.each(['#nonsense-xyz', '#guide', '#spam', '#registry', '#settings/nope', '#channel/'])(
+    'rejects %s',
+    (hash) => {
+      expect(check(hash)).toBe(true);
+    }
+  );
 });
