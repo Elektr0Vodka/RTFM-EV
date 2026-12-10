@@ -45,6 +45,7 @@ import {
   type FleetSortDir,
   type FleetSortKey,
 } from './fleet/fleetShared';
+import { handleRowKeyboardActivate } from '../utils/a11y';
 
 const NO_VALUE = '-';
 
@@ -484,6 +485,8 @@ export function FleetView({
                         <tr
                           key={asset.id}
                           data-testid={`fleet-asset-${asset.id}`}
+                          tabIndex={0}
+                          onKeyDown={handleRowKeyboardActivate}
                           onClick={() => onOpenAsset(asset.id)}
                           className={cn(
                             'cursor-pointer border-b border-border transition-colors last:border-0',

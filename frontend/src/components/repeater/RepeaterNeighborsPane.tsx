@@ -16,6 +16,8 @@ import type {
   NeighborInfo,
   RepeaterNodeInfoResponse,
 } from '../../types';
+import { handleRowKeyboardActivate } from '../../utils/a11y';
+import { handleKeyboardActivate } from '../../utils/a11y';
 
 const NeighborsMiniMap = lazy(() =>
   import('../NeighborsMiniMap').then((m) => ({ default: m.NeighborsMiniMap }))
@@ -57,6 +59,8 @@ function SortableHeader({
         className
       )}
       onClick={() => onSort(field)}
+      tabIndex={0}
+      onKeyDown={handleKeyboardActivate}
       aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
     >
       {label} {active ? (sortDir === 'asc' ? '▲' : '▼') : ''}
@@ -359,6 +363,8 @@ export function NeighborsPane({
                     <tr
                       key={i}
                       className="border-t border-border/50 cursor-pointer hover:bg-accent/40"
+                      tabIndex={0}
+                      onKeyDown={handleRowKeyboardActivate}
                       onClick={() =>
                         setSelectedNeighbor((cur) =>
                           cur === n.pubkey_prefix ? null : n.pubkey_prefix

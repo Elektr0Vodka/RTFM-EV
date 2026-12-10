@@ -8810,5 +8810,9 @@
   "toast_repeater_login_not_confirmed": "Inloggen op repeater niet bevestigd",
   "toast_repeater_login_was_not_confirmed": "Inloggen op de repeater is niet bevestigd",
   "toast_fetch_pane_failed": "{pane} ophalen mislukt",
-  "toast_page_not_found": "Pagina niet gevonden: {name}"
+  "toast_page_not_found": "Pagina niet gevonden: {name}",
+  "a11y_select_item": "{name} selecteren",
+  "cracker_wordlist_file_aria": "Woordenlijstbestand",
+  "openhop_plugin_settings_json_aria": "Plugin-instellingen (JSON)",
+  "partial_sync_candidate_aria": "Overeenkomst voor {prefix}"
 }

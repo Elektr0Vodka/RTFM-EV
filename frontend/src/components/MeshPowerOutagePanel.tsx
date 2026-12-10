@@ -33,6 +33,7 @@ import {
 import { computeResilience } from '../utils/powerResilience';
 import { contactTypeLabel } from './ContactInfoBody';
 import { DistBars, StatTile, relTime } from './meshHealthShared';
+import { handleKeyboardActivate } from '../utils/a11y';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -399,6 +400,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('name')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -409,6 +412,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('role')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'role' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -419,6 +424,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('power')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'power' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -429,6 +436,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('status')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -439,6 +448,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('island')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'island' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }
@@ -449,6 +460,8 @@ export function MeshPowerOutagePanel({
                 <th
                   className={thClass}
                   onClick={() => handleSort('heard')}
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
                   aria-sort={
                     sortKey === 'heard' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
                   }

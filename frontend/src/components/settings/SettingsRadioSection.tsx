@@ -1689,6 +1689,7 @@ export function SettingsRadioSection({
             </Button>
           </div>
           <Input
+            aria-label={t('settings_radio_region_sync_label')}
             id="region-sync-url"
             type="url"
             value={regionSyncUrl}

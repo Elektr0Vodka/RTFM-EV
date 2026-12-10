@@ -20,6 +20,7 @@ import { ExpandableChart, useChartExpanded, useChartPanelReport } from './charts
 import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import type { ChartBox } from '../lib/chartZoom2d';
 import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared';
+import { handleKeyboardActivate } from '../utils/a11y';
 
 // ─── Extra analytics types ───────────────────────────────────────────────────
 
@@ -883,34 +884,55 @@ export function MeshAdvertsPanel({
                   <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground w-8">
                     {t('mesh_health_col_id')}
                   </th>
-                  <th className={`${thClass} text-left`} onClick={() => handleSort('name')}>
+                  <th
+                    className={`${thClass} text-left`}
+                    onClick={() => handleSort('name')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
+                  >
                     {t('common_name')} <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} />
                   </th>
                   <th
                     className={`${thClass} text-right`}
                     onClick={() => handleSort('direct_count')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                   >
                     {t('mesh_health_col_direct')}{' '}
                     <SortIcon col="direct_count" sortKey={sortKey} sortDir={sortDir} />
                   </th>
-                  <th className={`${thClass} text-right`} onClick={() => handleSort('flood_count')}>
+                  <th
+                    className={`${thClass} text-right`}
+                    onClick={() => handleSort('flood_count')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
+                  >
                     {t('mesh_health_col_flood')}{' '}
                     <SortIcon col="flood_count" sortKey={sortKey} sortDir={sortDir} />
                   </th>
                   <th
                     className={`${thClass} text-right`}
                     onClick={() => handleSort('advert_count')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                   >
                     {t('mesh_health_col_total')}{' '}
                     <SortIcon col="advert_count" sortKey={sortKey} sortDir={sortDir} />
                   </th>
-                  <th className={`${thClass} text-right`} onClick={() => handleSort('last_seen')}>
+                  <th
+                    className={`${thClass} text-right`}
+                    onClick={() => handleSort('last_seen')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
+                  >
                     {t('mesh_health_col_last_heard')}{' '}
                     <SortIcon col="last_seen" sortKey={sortKey} sortDir={sortDir} />
                   </th>
                   <th
                     className={`${thClass} text-right hidden sm:table-cell`}
                     onClick={() => handleSort('first_seen')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                   >
                     {t('mesh_health_col_first_heard')}{' '}
                     <SortIcon col="first_seen" sortKey={sortKey} sortDir={sortDir} />
@@ -918,6 +940,8 @@ export function MeshAdvertsPanel({
                   <th
                     className={`${thClass} text-right hidden md:table-cell`}
                     onClick={() => handleSort('min_path_len')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                   >
                     {t('mesh_health_col_hops')}{' '}
                     <SortIcon col="min_path_len" sortKey={sortKey} sortDir={sortDir} />
@@ -925,6 +949,8 @@ export function MeshAdvertsPanel({
                   <th
                     className={`${thClass} text-right hidden md:table-cell`}
                     onClick={() => handleSort('hash_mode')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                     title={t('mesh_health_col_mode_title')}
                   >
                     {t('mesh_health_col_mode')}{' '}
@@ -933,11 +959,18 @@ export function MeshAdvertsPanel({
                   <th
                     className={`${thClass} text-right hidden md:table-cell`}
                     onClick={() => handleSort('distance')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
                   >
                     {t('contact_distance')}{' '}
                     <SortIcon col="distance" sortKey={sortKey} sortDir={sortDir} />
                   </th>
-                  <th className={`${thClass} text-right`} onClick={() => handleSort('status')}>
+                  <th
+                    className={`${thClass} text-right`}
+                    onClick={() => handleSort('status')}
+                    tabIndex={0}
+                    onKeyDown={handleKeyboardActivate}
+                  >
                     {t('channel_registry_status_label')}{' '}
                     <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} />
                   </th>

@@ -1751,6 +1751,7 @@ function ContactAnnotations({
           <span className="text-sm font-mono break-all">{ownerKey}</span>
         ) : null}
         <input
+          aria-label={t('contact_owner_placeholder')}
           type="text"
           placeholder={t('contact_owner_placeholder')}
           className="w-full text-sm rounded border border-border bg-background p-2 mt-1 font-mono"
@@ -1808,6 +1809,7 @@ function ContactAnnotations({
         </label>
         <div className="flex gap-2">
           <input
+            aria-label={t('contact_manual_lat')}
             type="number"
             step="any"
             placeholder={t('contact_manual_lat')}
@@ -1816,6 +1818,7 @@ function ContactAnnotations({
             onChange={(e) => setManualLat(e.target.value)}
           />
           <input
+            aria-label={t('contact_manual_lon')}
             type="number"
             step="any"
             placeholder={t('contact_manual_lon')}

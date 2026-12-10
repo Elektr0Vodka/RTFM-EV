@@ -8805,5 +8805,9 @@
   "toast_repeater_login_not_confirmed": "Repeater login not confirmed",
   "toast_repeater_login_was_not_confirmed": "Repeater login was not confirmed",
   "toast_fetch_pane_failed": "Failed to fetch {pane}",
-  "toast_page_not_found": "Page not found: {name}"
+  "toast_page_not_found": "Page not found: {name}",
+  "a11y_select_item": "Select {name}",
+  "cracker_wordlist_file_aria": "Wordlist file",
+  "openhop_plugin_settings_json_aria": "Plugin settings (JSON)",
+  "partial_sync_candidate_aria": "Match for {prefix}"
 }

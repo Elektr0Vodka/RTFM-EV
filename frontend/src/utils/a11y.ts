@@ -7,3 +7,11 @@ export function handleKeyboardActivate(e: KeyboardEvent) {
     (e.currentTarget as HTMLElement).click();
   }
 }
+
+/**
+ * Same for a clickable table row: keys pressed on a button or link inside the
+ * row are left to that control.
+ */
+export function handleRowKeyboardActivate(e: KeyboardEvent) {
+  if (e.target === e.currentTarget) handleKeyboardActivate(e);
+}

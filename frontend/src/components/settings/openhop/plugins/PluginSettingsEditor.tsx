@@ -63,6 +63,7 @@ export function PluginSettingsEditor({ id }: Props) {
   return (
     <div className="space-y-2">
       <textarea
+        aria-label={t('openhop_plugin_settings_json_aria')}
         value={text}
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}

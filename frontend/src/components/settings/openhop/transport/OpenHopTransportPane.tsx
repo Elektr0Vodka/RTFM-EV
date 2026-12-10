@@ -115,6 +115,7 @@ export function OpenHopTransportPane() {
         })}
         <div className="flex gap-2 pt-1">
           <input
+            aria-label={t('openhop_tk_name')}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t('openhop_tk_name')}
@@ -149,6 +150,7 @@ export function OpenHopTransportPane() {
         )}
         <div className="flex gap-2 pt-1">
           <input
+            aria-label={t('openhop_scopes_pubkey')}
             value={pubkey}
             onChange={(e) => setPubkey(e.target.value)}
             placeholder={t('openhop_scopes_pubkey')}
