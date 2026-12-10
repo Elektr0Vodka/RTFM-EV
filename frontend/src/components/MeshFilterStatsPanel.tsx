@@ -239,7 +239,7 @@ function BarList({ items }: { items: { label: string; count: number; color: stri
       {items.map((item) => (
         <div key={item.label} className="flex items-center gap-2">
           <span
-            className="w-36 shrink-0 truncate text-[10px] text-muted-foreground"
+            className="w-36 shrink-0 truncate text-micro text-muted-foreground"
             title={item.label}
           >
             {item.label}
@@ -250,7 +250,7 @@ function BarList({ items }: { items: { label: string; count: number; color: stri
               style={{ width: `${(item.count / max) * 100}%`, background: item.color }}
             />
           </div>
-          <span className="w-10 shrink-0 text-right text-[10px] tabular-nums text-muted-foreground">
+          <span className="w-10 shrink-0 text-right text-micro tabular-nums text-muted-foreground">
             {item.count}
           </span>
         </div>
@@ -272,7 +272,7 @@ function Card({
   return (
     <div className="rounded border border-border bg-background p-2.5">
       <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
           {heading}
         </div>
         {action}
@@ -574,7 +574,7 @@ export function MeshFilterStatsPanel({
       )}
 
       {report && totals && hasData && totals.bot_listed_later + totals.bot_no_longer_listed > 0 && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-micro text-muted-foreground">
           {t('mesh_filter_bots_difference', {
             later: totals.bot_listed_later,
             gone: totals.bot_no_longer_listed,
@@ -585,14 +585,14 @@ export function MeshFilterStatsPanel({
       {report && hasData && (
         <div className="rounded border border-border bg-background p-2.5">
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <div className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
               {t('mesh_filter_trend_heading')}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {SERIES.map((s, index) => (
                 <span
                   key={s.key}
-                  className="flex items-center gap-1 text-[10px] text-muted-foreground"
+                  className="flex items-center gap-1 text-micro text-muted-foreground"
                 >
                   <span
                     className="inline-block h-2 w-2 rounded-sm"
@@ -608,7 +608,7 @@ export function MeshFilterStatsPanel({
                     type="button"
                     aria-pressed={trendMode === mode}
                     onClick={() => setTrendMode(mode)}
-                    className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                    className={`rounded px-1.5 py-0.5 text-micro font-medium ${
                       trendMode === mode
                         ? 'bg-primary text-primary-foreground'
                         : 'text-muted-foreground hover:text-foreground'
@@ -708,12 +708,12 @@ export function MeshFilterStatsPanel({
                   ]}
                 />
                 {filters.stop_rate !== null && (
-                  <p className="mt-2 text-[10px] text-muted-foreground">
+                  <p className="mt-2 text-micro text-muted-foreground">
                     {t('mesh_filter_stop_rate', { percent: filters.stop_rate })}
                   </p>
                 )}
                 {filters.flagged_later > 0 && (
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-micro text-muted-foreground">
                     {t('mesh_filter_flagged_later', { count: filters.flagged_later })}
                   </p>
                 )}
@@ -778,7 +778,7 @@ export function MeshFilterStatsPanel({
                 <button
                   type="button"
                   onClick={() => void copyPolicyRules()}
-                  className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                  className="rounded border border-border px-1.5 py-0.5 text-micro text-muted-foreground hover:bg-accent hover:text-foreground"
                 >
                   {t('mesh_filter_policy_copy')}
                 </button>
@@ -797,7 +797,7 @@ export function MeshFilterStatsPanel({
                 <tbody>
                   {report.policy_rules.map((rule) => (
                     <tr key={`${rule.action}-${rule.rule ?? ''}`}>
-                      <td className="py-0.5 font-mono text-[11px] text-foreground">
+                      <td className="py-0.5 font-mono text-tiny text-foreground">
                         {rule.rule ?? t('mesh_filter_policy_default')}
                       </td>
                       <td className="py-0.5 text-muted-foreground">{actionLabel(rule.action)}</td>
@@ -809,14 +809,14 @@ export function MeshFilterStatsPanel({
                 </tbody>
               </table>
               {channel !== '' && (
-                <p className="mt-2 text-[10px] text-muted-foreground">
+                <p className="mt-2 text-micro text-muted-foreground">
                   {t('mesh_filter_policy_all_channels')}
                 </p>
               )}
             </Card>
           )}
           {filters.not_recorded > 0 && (
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-micro text-muted-foreground">
               {t('mesh_filter_not_recorded', { count: filters.not_recorded })}
             </p>
           )}

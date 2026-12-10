@@ -69,9 +69,7 @@ export function GroupDragList<T extends string>({
                 className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 cursor-grab active:cursor-grabbing"
                 aria-hidden="true"
               />
-              <span className="text-[0.6875rem] text-muted-foreground flex-1 truncate">
-                {title}
-              </span>
+              <span className="text-tiny text-muted-foreground flex-1 truncate">{title}</span>
               <button
                 type="button"
                 className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"

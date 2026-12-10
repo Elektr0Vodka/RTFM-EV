@@ -169,7 +169,7 @@ export function PerformanceView() {
         title={t('nav_performance')}
         actions={
           <>
-            <span className="hidden text-[10px] text-muted-foreground sm:inline">
+            <span className="hidden text-micro text-muted-foreground sm:inline">
               {t('perf_auto_refresh')}
             </span>
             <button
@@ -193,7 +193,7 @@ export function PerformanceView() {
               label: t(`perf_tab_${key}`),
               badge:
                 key === 'tasks' && overdue > 0 ? (
-                  <span className="ml-1.5 rounded-full bg-warning px-1.5 text-[10px] font-bold text-warning-foreground">
+                  <span className="ml-1.5 rounded-full bg-warning px-1.5 text-micro font-bold text-warning-foreground">
                     {overdue}
                   </span>
                 ) : null,
@@ -223,7 +223,7 @@ export function PerformanceView() {
               {t(r.labelKey)}
             </button>
           ))}
-          <span className="ml-auto text-[10px] text-muted-foreground">
+          <span className="ml-auto text-micro text-muted-foreground">
             {t('perf_sampling_note')}
           </span>
         </div>

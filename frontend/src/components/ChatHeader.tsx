@@ -38,7 +38,7 @@ import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
 import { isPublicChannelKey } from '../utils/publicChannel';
 import { stripRegionScopePrefix, floodScopeOverrideLabel } from '../utils/regionScope';
-import { isPrefixOnlyContact } from '../utils/pubkey';
+import { getContactDisplayName, isPrefixOnlyContact } from '../utils/pubkey';
 import { buildNodeLookupUrl } from '../utils/analyzerLink';
 import { isValidLocation } from '../utils/pathUtils';
 import type { TeamLocationFormat } from '../utils/teamPayloads';
@@ -314,6 +314,16 @@ export function ChatHeader({
     conversation.type === 'contact'
       ? contacts.find((contact) => contact.public_key === conversation.id)
       : null;
+  // The live contact's name, so a rename (local nickname) or a new advertised
+  // name shows here at once; the conversation keeps the name it was opened with.
+  const headerTitle = activeContact
+    ? getContactDisplayName(
+        activeContact.name,
+        activeContact.public_key,
+        activeContact.last_advert,
+        activeContact.nickname
+      )
+    : conversation.name;
   const activeContactIsRoomServer = activeContact?.type === CONTACT_TYPE_ROOM;
   // meshcomod's command contact runs on the radio: no route, trace, scope or location.
   const isMeshcomodChat = !!activeContact && isMeshcomodCommandContact(activeContact.public_key);
@@ -441,10 +451,10 @@ export function ChatHeader({
             className="avatar-action-button shrink-0 cursor-pointer rounded-full border-none bg-transparent p-0 pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             onClick={() => onOpenContactInfo(conversation.id)}
             title={t('a11y_view_contact_info_title')}
-            aria-label={t('a11y_view_info_for', { name: conversation.name })}
+            aria-label={t('a11y_view_info_for', { name: headerTitle })}
           >
             <ContactAvatar
-              name={conversation.name}
+              name={headerTitle}
               publicKey={conversation.id}
               size={28}
               contactType={contacts.find((c) => c.public_key === conversation.id)?.type}
@@ -460,7 +470,7 @@ export function ChatHeader({
                   <button
                     type="button"
                     className="flex max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm text-left pointer-coarse:min-h-10 transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                    aria-label={t('a11y_view_info_for', { name: conversation.name })}
+                    aria-label={t('a11y_view_info_for', { name: headerTitle })}
                     onClick={handleOpenConversationInfo}
                   >
                     <span className="truncate">
@@ -469,7 +479,7 @@ export function ChatHeader({
                       activeChannel?.is_hashtag
                         ? '#'
                         : ''}
-                      {conversation.name}
+                      {headerTitle}
                     </span>
                     <Info
                       className="h-3.5 w-3.5 shrink-0 text-muted-foreground/80"
@@ -483,7 +493,7 @@ export function ChatHeader({
                     activeChannel?.is_hashtag
                       ? '#'
                       : ''}
-                    {conversation.name}
+                    {headerTitle}
                   </span>
                 )}
               </h2>
@@ -499,7 +509,7 @@ export function ChatHeader({
                   className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--region-override))]"
                   aria-hidden="true"
                 />
-                <span className="min-w-0 truncate text-[0.6875rem] font-medium text-[hsl(var(--region-override))]">
+                <span className="min-w-0 truncate text-tiny font-medium text-[hsl(var(--region-override))]">
                   {activeFloodScopeBadge}
                 </span>
               </button>
@@ -508,7 +518,7 @@ export function ChatHeader({
           {/* Key on its own row, below the name (see darkdutch chevron in themes.css). */}
           {isPrivateChannel && !showKey ? (
             <button
-              className="min-w-0 max-w-full self-start truncate text-left text-[0.6875rem] font-mono text-muted-foreground transition-colors hover:text-primary"
+              className="min-w-0 max-w-full self-start truncate text-left text-tiny font-mono text-muted-foreground transition-colors hover:text-primary"
               onClick={(e) => {
                 e.stopPropagation();
                 setShowKey(true);
@@ -519,7 +529,7 @@ export function ChatHeader({
             </button>
           ) : (
             <span
-              className="min-w-0 max-w-full self-start truncate font-mono text-[0.6875rem] text-muted-foreground transition-colors hover:text-primary"
+              className="min-w-0 max-w-full self-start truncate font-mono text-tiny text-muted-foreground transition-colors hover:text-primary"
               role="button"
               tabIndex={0}
               onKeyDown={handleKeyboardActivate}
@@ -549,7 +559,7 @@ export function ChatHeader({
         </span>
       </span>
       {conversation.type === 'contact' && activeContact && (
-        <div className="col-span-2 row-start-2 min-w-0 text-[0.6875rem] text-muted-foreground pointer-fine:min-[1100px]:col-span-1 pointer-fine:min-[1100px]:col-start-2 pointer-fine:min-[1100px]:row-start-1">
+        <div className="col-span-2 row-start-2 min-w-0 text-tiny text-muted-foreground pointer-fine:min-[1100px]:col-span-1 pointer-fine:min-[1100px]:col-start-2 pointer-fine:min-[1100px]:row-start-1">
           <ContactStatusInfo
             contact={activeContact}
             ourLat={config?.lat ?? null}
@@ -604,7 +614,7 @@ export function ChatHeader({
               // pane has the same switch and toggle.
               <span className="hidden sm:inline-flex items-center gap-0.5">
                 <button
-                  className="p-1 rounded hover:bg-accent text-[0.6875rem] font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-primary"
+                  className="p-1 rounded hover:bg-accent text-tiny font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-primary"
                   onClick={switchToContactRadio}
                   title={t('chat_contact_radio_switch', { name: conversation.name })}
                   aria-label={t('chat_contact_radio_switch', { name: conversation.name })}
@@ -848,7 +858,7 @@ export function ChatHeader({
                 aria-hidden="true"
               />
               {activeFloodScopeBadge && (
-                <span className="hidden text-[0.6875rem] font-medium text-[hsl(var(--region-override))] sm:inline">
+                <span className="hidden text-tiny font-medium text-[hsl(var(--region-override))] sm:inline">
                   {activeFloodScopeBadge}
                 </span>
               )}
@@ -891,7 +901,7 @@ export function ChatHeader({
                       : t('chat_cad_title_off')
                 }
                 className={cn(
-                  'flex shrink-0 items-center rounded px-1.5 py-1 text-[0.6875rem] font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex shrink-0 items-center rounded px-1.5 py-1 text-tiny font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   cadEnabled === true
                     ? 'text-status-connected'
                     : cadEnabled === false
@@ -995,7 +1005,7 @@ export function ChatHeader({
                     {teamFormatsAllowed && (
                       <>
                         <div className="my-1 border-t border-border" role="separator" />
-                        <div className="px-2 py-1 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
+                        <div className="px-2 py-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
                           {t('chat_team_beacon_heading')}
                         </div>
                         {radioLocationAvailable && (

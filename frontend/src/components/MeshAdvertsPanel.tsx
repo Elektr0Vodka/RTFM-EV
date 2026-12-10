@@ -342,7 +342,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
         {Array.from({ length: 24 }, (_, h) => (
           <div
             key={h}
-            className="text-center text-[0.625rem] text-muted-foreground pb-0.5"
+            className="text-center text-micro text-muted-foreground pb-0.5"
             style={{ lineHeight: 1 }}
           >
             {h % 6 === 0 ? t('mesh_health_heatmap_hour_label', { hour: h }) : ''}
@@ -352,7 +352,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
         {Array.from({ length: 7 }, (_, dow) => (
           <div key={dow} style={{ display: 'contents' }}>
             <div
-              className="text-[0.625rem] text-muted-foreground flex items-center pr-1"
+              className="text-micro text-muted-foreground flex items-center pr-1"
               style={{ justifyContent: 'flex-end' }}
             >
               {dowLabels[dow]}
@@ -375,7 +375,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2 mt-1.5 text-[0.625rem] text-muted-foreground">
+      <div className="flex items-center gap-2 mt-1.5 text-micro text-muted-foreground">
         <span>{t('mesh_health_heatmap_low')}</span>
         <div className="flex gap-px">
           {['#1e40af', '#2563eb', '#f59e0b', '#ef4444'].map((c) => (
@@ -403,7 +403,7 @@ function RelayPairBars({ pairs }: { pairs: RelayPair[] }) {
       {pairs.slice(0, 10).map((p, i) => (
         <div key={i} className="flex items-center gap-2">
           <span
-            className="w-32 shrink-0 font-mono text-[0.625rem] text-muted-foreground truncate"
+            className="w-32 shrink-0 font-mono text-micro text-muted-foreground truncate"
             title={`${p.hop_a} → ${p.hop_b}`}
           >
             {p.hop_a}→{p.hop_b}
@@ -414,7 +414,7 @@ function RelayPairBars({ pairs }: { pairs: RelayPair[] }) {
               style={{ width: `${(p.count / max) * 100}%`, background: 'hsl(var(--primary))' }}
             />
           </div>
-          <span className="w-6 shrink-0 text-right text-[0.625rem] tabular-nums text-muted-foreground">
+          <span className="w-6 shrink-0 text-right text-micro tabular-nums text-muted-foreground">
             {p.count}
           </span>
         </div>
@@ -737,7 +737,7 @@ export function MeshAdvertsPanel({
       {/* Direct vs flood advert split */}
       {directFloodDist.length > 0 && (
         <div className="rounded border border-border bg-background p-2.5">
-          <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
             {t('mesh_health_direct_flood_heading')}
           </div>
           <DistBars items={directFloodDist} />
@@ -749,7 +749,7 @@ export function MeshAdvertsPanel({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {hopDist.length > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_hop_distance_heading')}
               </div>
               <DistBars items={hopDist} />
@@ -757,7 +757,7 @@ export function MeshAdvertsPanel({
           )}
           {hashModeDist.length > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_hash_mode_heading')}
               </div>
               <DistBars items={hashModeDist} />
@@ -785,7 +785,7 @@ export function MeshAdvertsPanel({
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
           {scatter.length > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_scatter_heading', {
                   count: scatter.length,
                   n: scatter.length.toLocaleString(),
@@ -803,7 +803,7 @@ export function MeshAdvertsPanel({
           )}
           {heatmapData && heatmapData.total > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-1.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_heatmap_heading')}
               </div>
               <HourlyHeatmap data={heatmapData} />
@@ -815,7 +815,7 @@ export function MeshAdvertsPanel({
       {/* Relay pairs */}
       {relayPairs.length > 0 && (
         <div className="rounded border border-border bg-background p-2.5">
-          <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+          <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
             {t('mesh_health_relay_pairs_heading')}
           </div>
           <RelayPairBars pairs={relayPairs} />
@@ -837,9 +837,9 @@ export function MeshAdvertsPanel({
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('mesh_health_contacts_search_placeholder')}
                 aria-label={t('mesh_health_contacts_search_placeholder')}
-                className="h-7 w-40 rounded-md border border-input bg-background px-2 text-[11px] text-foreground placeholder:text-muted-foreground"
+                className="h-7 w-40 rounded-md border border-input bg-background px-2 text-tiny text-foreground placeholder:text-muted-foreground"
               />
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-micro text-muted-foreground">
                 {t('mesh_health_contacts_summary', {
                   count: filtered.length,
                   window: selectedWindow.label,
@@ -855,7 +855,7 @@ export function MeshAdvertsPanel({
                 }
                 aria-label={t('mesh_health_page_size_label')}
                 title={t('mesh_health_page_size_label')}
-                className="text-foreground h-7 px-1.5 text-[11px] w-auto"
+                className="text-foreground h-7 px-1.5 text-tiny w-auto"
               >
                 {PAGE_SIZE_OPTIONS.map((n) => (
                   <option key={n} value={n}>
@@ -981,7 +981,7 @@ export function MeshAdvertsPanel({
                         isFocused ? 'bg-primary/10 outline-solid outline-1 outline-primary' : ''
                       }`}
                     >
-                      <td className="px-2 py-1.5 font-mono text-[10px] text-muted-foreground">
+                      <td className="px-2 py-1.5 font-mono text-micro text-muted-foreground">
                         {shortId}
                       </td>
                       <td className="px-2 py-1.5 font-medium max-w-[180px] truncate">
@@ -1048,7 +1048,7 @@ export function MeshAdvertsPanel({
                       </td>
                       <td className="px-2 py-1.5 text-right">
                         <span
-                          className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                          className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${
                             n.isActive
                               ? 'bg-green-500/15 text-green-600 dark:text-green-400 cvd:bg-success/15 cvd:text-success'
                               : 'bg-muted text-muted-foreground'
@@ -1079,7 +1079,7 @@ export function MeshAdvertsPanel({
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="border-t border-border px-3 py-2 flex items-center justify-between gap-2">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-micro text-muted-foreground">
                 {t('mesh_health_pagination_range', {
                   start: page * effectivePageSize + 1,
                   end: Math.min((page + 1) * effectivePageSize, filtered.length),
@@ -1144,10 +1144,10 @@ export function MeshAdvertsPanel({
             <span className="text-sm font-semibold text-destructive">
               {t('mesh_health_high_alert_heading')}
             </span>
-            <span className="text-[10px] text-destructive/70">
+            <span className="text-micro text-destructive/70">
               · {t('mesh_health_stat_sub_last_window', { window: selectedWindow.label })}
             </span>
-            <span className="ml-auto text-[10px] text-destructive/70">
+            <span className="ml-auto text-micro text-destructive/70">
               {t('mesh_health_alert_node_count', { count: highAlerts.length })}
             </span>
           </div>
@@ -1176,10 +1176,10 @@ export function MeshAdvertsPanel({
             <span className="text-sm font-semibold text-yellow-700 dark:text-yellow-300 cvd:text-warning">
               {t('mesh_health_medium_alert_heading')}
             </span>
-            <span className="text-[10px] text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
+            <span className="text-micro text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
               · {t('mesh_health_stat_sub_last_window', { window: selectedWindow.label })}
             </span>
-            <span className="ml-auto text-[10px] text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
+            <span className="ml-auto text-micro text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
               {t('mesh_health_alert_node_count', { count: mediumAlerts.length })}
             </span>
           </div>
@@ -1235,7 +1235,7 @@ function AlertRow({
 
   return (
     <div className="flex items-center gap-3 px-3 py-2">
-      <span className="font-mono text-[10px] text-muted-foreground w-8 shrink-0">{shortId}</span>
+      <span className="font-mono text-micro text-muted-foreground w-8 shrink-0">{shortId}</span>
       <span className="flex-1 truncate font-medium text-foreground text-xs">
         {alert.name ?? alert.public_key.slice(0, 12)}
       </span>
@@ -1249,14 +1249,14 @@ function AlertRow({
         <button
           onClick={() => onNavigateToMap(alert.public_key)}
           title={t('mesh_health_show_on_map_title')}
-          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+          className="flex items-center gap-1 rounded px-1.5 py-0.5 text-micro text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
         >
           <Map className="h-3 w-3" />
           <span className="hidden sm:inline">{t('mesh_health_map_button_label')}</span>
         </button>
       )}
       <span
-        className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+        className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${
           isHigh
             ? 'bg-destructive/15 text-destructive'
             : 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 cvd:bg-warning/15 cvd:text-warning'

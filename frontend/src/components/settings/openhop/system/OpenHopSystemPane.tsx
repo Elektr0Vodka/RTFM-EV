@@ -31,7 +31,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub?: strin
     <div className="rounded-md border border-border p-3">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className="font-mono text-lg">{value}</div>
-      {sub && <div className="text-[11px] text-muted-foreground">{sub}</div>}
+      {sub && <div className="text-tiny text-muted-foreground">{sub}</div>}
     </div>
   );
 }
@@ -40,7 +40,7 @@ function KvRows({ obj }: { obj: Record<string, unknown> }) {
   return (
     <div className="space-y-0.5">
       {Object.entries(obj).map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-4 text-[11px]">
+        <div key={k} className="flex justify-between gap-4 text-tiny">
           <span className="text-muted-foreground">{k}</span>
           <span className="font-mono">{typeof v === 'object' ? JSON.stringify(v) : String(v)}</span>
         </div>

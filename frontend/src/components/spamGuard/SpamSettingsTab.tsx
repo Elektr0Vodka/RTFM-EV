@@ -80,13 +80,13 @@ export function SpamSettingsTab({
 
       <section className="space-y-2 rounded-md border border-border/60 p-3">
         <h3 className="text-sm font-semibold text-foreground">{t('spam_rules_title')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('spam_rules_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('spam_rules_desc')}</p>
         <Button size="sm" variant="outline" onClick={() => void showRules()}>
           {t('spam_rules_show')}
         </Button>
         {rules && (
           <>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('spam_rules_count', {
                 before: rules.before.length,
                 after: rules.after.length,
@@ -94,7 +94,7 @@ export function SpamSettingsTab({
               })}
               {rules.truncated ? ` ${t('spam_rules_truncated')}` : ''}
             </p>
-            <pre className="max-h-80 overflow-auto rounded bg-muted p-2 text-[0.6875rem]">
+            <pre className="max-h-80 overflow-auto rounded bg-muted p-2 text-tiny">
               {JSON.stringify(
                 rulesForDisplay([...rules.before, ...rules.after], (count) =>
                   t('spam_rules_same_names', { count })
@@ -109,12 +109,12 @@ export function SpamSettingsTab({
 
       <section className="space-y-3 rounded-md border border-destructive/40 p-3">
         <h3 className="text-sm font-semibold text-foreground">{t('spam_reset_title')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('spam_reset_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('spam_reset_desc')}</p>
         <div className="space-y-1">
           <Button size="sm" variant="destructive" disabled={disabled} onClick={resetLearned}>
             {t('spam_reset_learned')}
           </Button>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_reset_learned_help')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_reset_learned_help')}</p>
         </div>
         <div className="space-y-1">
           <Button
@@ -125,7 +125,7 @@ export function SpamSettingsTab({
           >
             {t('spam_reset_settings')}
           </Button>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_reset_settings_help')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_reset_settings_help')}</p>
         </div>
       </section>
     </div>

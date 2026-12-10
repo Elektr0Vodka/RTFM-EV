@@ -164,11 +164,11 @@ describe('SettingsHandyInfoSection', () => {
     expect(screen.getByText('Zweerbericht')).toBeInTheDocument();
   });
 
-  it('flags a built-in link for the Knowledge base', async () => {
+  it('flags a built-in link for the Knowledge Base', async () => {
     const { onSave } = renderSection(makeSettings());
     await userEvent.click(screen.getByRole('tab', { name: 'Links' }));
     await userEvent.click(
-      screen.getByRole('button', { name: 'Add Triangulator to the Knowledge base' })
+      screen.getByRole('button', { name: 'Add Triangulator to the Knowledge Base' })
     );
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
@@ -177,7 +177,7 @@ describe('SettingsHandyInfoSection', () => {
     );
   });
 
-  it('keeps the Knowledge base flag when a custom link is edited', async () => {
+  it('keeps the Knowledge Base flag when a custom link is edited', async () => {
     const { onSave } = renderSection(
       makeSettings({
         handy_info: {
@@ -197,7 +197,7 @@ describe('SettingsHandyInfoSection', () => {
     );
     await userEvent.click(screen.getByRole('tab', { name: 'Links' }));
     expect(
-      screen.getByRole('button', { name: 'Remove My KB from the Knowledge base' })
+      screen.getByRole('button', { name: 'Remove My KB from the Knowledge Base' })
     ).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(screen.getByRole('button', { name: 'Edit My KB' }));
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));

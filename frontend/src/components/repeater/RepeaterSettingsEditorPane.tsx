@@ -129,7 +129,7 @@ function StatusBadge({ status }: { status: RepeaterSettingSetResponse['status'] 
   const t = useT();
   return (
     <span
-      className={cn('rounded border px-1 text-[0.625rem] leading-4', STATUS_TONE[status])}
+      className={cn('rounded border px-1 text-micro leading-4', STATUS_TONE[status])}
       data-testid="setting-status"
     >
       {t(`repeater_settings_status_${status}`)}
@@ -531,9 +531,7 @@ export function SettingsEditorPane({
       <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-muted/50 border-b border-border">
         <div className="min-w-0">
           <h3 className="text-sm font-medium">{t('repeater_settings_editor_title')}</h3>
-          <p className="text-[0.6875rem] text-muted-foreground">
-            {t('repeater_settings_editor_note')}
-          </p>
+          <p className="text-tiny text-muted-foreground">{t('repeater_settings_editor_note')}</p>
         </div>
         <Button
           type="button"
@@ -566,9 +564,7 @@ export function SettingsEditorPane({
                   </button>
                 )}
               </div>
-              {noteKey && (
-                <p className="mb-1 text-[0.6875rem] text-muted-foreground">{t(noteKey)}</p>
-              )}
+              {noteKey && <p className="mb-1 text-tiny text-muted-foreground">{t(noteKey)}</p>}
               <div className="divide-y divide-border/50">
                 {defs.map((def) => {
                   const result = results[def.key];

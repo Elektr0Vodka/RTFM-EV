@@ -26,7 +26,7 @@ export function SpamManualHopBlock({
   return (
     <section className="space-y-3 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_manual_hop_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_manual_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_manual_desc')}</p>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
@@ -37,7 +37,7 @@ export function SpamManualHopBlock({
         }}
       >
         <div className="space-y-1">
-          <label htmlFor="spam-block-hop" className="text-[0.8125rem] text-foreground">
+          <label htmlFor="spam-block-hop" className="text-compact text-foreground">
             {t('spam_manual_hop_label')}
           </label>
           <Input
@@ -88,7 +88,7 @@ export function SpamManualTextBlock({
   return (
     <section className="space-y-3 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_manual_text_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_manual_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_manual_desc')}</p>
       <form
         className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
@@ -99,7 +99,7 @@ export function SpamManualTextBlock({
         }}
       >
         <div className="min-w-0 flex-1 space-y-1">
-          <label htmlFor="spam-block-text" className="text-[0.8125rem] text-foreground">
+          <label htmlFor="spam-block-text" className="text-compact text-foreground">
             {t('spam_manual_text_label')}
           </label>
           <Input

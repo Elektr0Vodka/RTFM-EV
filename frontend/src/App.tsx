@@ -73,6 +73,7 @@ import { DEFAULT_BATTERY_CHEMISTRY, setActiveBatteryChemistry } from './utils/ba
 import { loadBotLists, subscribeBotLists } from './utils/botLists';
 import { loadTempRadio, setCurrentRadioStamp, setTempRadioSupported } from './utils/tempRadio';
 import { setSoundscapeContacts } from './soundscape/controller';
+import { pageConversation } from './navigation/pageRegistry';
 
 interface ChannelUnreadMarker {
   channelId: string;
@@ -97,6 +98,11 @@ type NewMessagePrefillRequest =
       publicKey: string;
       name: string;
       fromLink: boolean;
+      nonce: number;
+    }
+  | {
+      /** Contacts page "Import link": open on the Contact link tab, empty. */
+      tab: 'contact-link';
       nonce: number;
     };
 
@@ -818,6 +824,7 @@ export function App() {
     activeConversation,
     activeConversationRef,
     setContacts,
+    contactsRef,
     setChannels,
     observeMessage,
     removeMessage,
@@ -983,8 +990,43 @@ export function App() {
       name: t('nav_fleet'),
     });
   };
+  // Contacts page buttons: the New message dialog on its contact tabs, empty.
+  const openContactDialog = useCallback(
+    (tab: 'new-contact' | 'contact-link') => {
+      setNewMessagePrefillRequest((previous) =>
+        tab === 'new-contact'
+          ? {
+              tab,
+              publicKey: '',
+              name: '',
+              fromLink: false,
+              nonce: (previous?.nonce ?? 0) + 1,
+            }
+          : { tab, nonce: (previous?.nonce ?? 0) + 1 }
+      );
+      setShowBulkAddChannelTab(false);
+      openNewMessageModal();
+    },
+    [openNewMessageModal]
+  );
+  const contactsPageProps = {
+    appSettings,
+    onSaveAppSettings: handleSaveAppSettings,
+    onToggleBlockedKey: handleBlockKey,
+    onToggleBlockedName: handleBlockName,
+    onVisibilityPolicyChanged: handleVisibilityPolicyChanged,
+    onContactsDeleted: (deletedKeys: string[]) => {
+      const keySet = new Set(deletedKeys.map((k) => k.toLowerCase()));
+      setContacts((prev) => prev.filter((c) => !keySet.has(c.public_key.toLowerCase())));
+    },
+    onRefreshContacts: () => fetchAllContacts().then(setContacts),
+    onOpenContact: (publicKey: string) => handleOpenContactInfo(publicKey),
+    onAddContact: () => openContactDialog('new-contact'),
+    onImportLink: () => openContactDialog('contact-link'),
+  };
   const conversationPaneProps = {
     activeConversation,
+    contactsPageProps,
     onNavigateToMessage: handleNavigateToMessage,
     contacts,
     channels,
@@ -1178,7 +1220,12 @@ export function App() {
         handleSelectConversationWithTargetReset({
           type: 'contact',
           id: publicKey,
-          name: getContactDisplayName(target?.name ?? null, publicKey, target?.last_advert ?? null),
+          name: getContactDisplayName(
+            target?.name ?? null,
+            publicKey,
+            target?.last_advert ?? null,
+            target?.nickname
+          ),
         });
       },
       onOpenFleetAsset: handleOpenFleetAsset,
@@ -1204,16 +1251,12 @@ export function App() {
     onAdvertise: handleAdvertise,
     onHealthRefresh: handleHealthRefresh,
     onRefreshAppSettings: fetchAppSettings,
-    blockedKeys: appSettings?.blocked_keys,
-    blockedNames: appSettings?.blocked_names,
-    onToggleBlockedKey: handleBlockKey,
-    onToggleBlockedName: handleBlockName,
+    onOpenContactsPage: () => {
+      handleCloseSettingsView();
+      handleSelectConversation(pageConversation('contacts', t));
+    },
     contacts,
     channels,
-    onBulkDeleteContacts: (deletedKeys: string[]) => {
-      const keySet = new Set(deletedKeys.map((k) => k.toLowerCase()));
-      setContacts((prev) => prev.filter((c) => !keySet.has(c.public_key.toLowerCase())));
-    },
     onBulkDeleteChannels: (deletedKeys: string[]) => {
       const keySet = new Set(deletedKeys.map((k) => k.toLowerCase()));
       setChannels((prev) => prev.filter((c) => !keySet.has(c.key.toLowerCase())));
@@ -1278,7 +1321,12 @@ export function App() {
       handleSelectConversationWithTargetReset({
         type: 'contact',
         id: publicKey,
-        name: getContactDisplayName(target?.name ?? null, publicKey, target?.last_advert ?? null),
+        name: getContactDisplayName(
+          target?.name ?? null,
+          publicKey,
+          target?.last_advert ?? null,
+          target?.nickname
+        ),
       });
       handleCloseContactInfo();
     },
@@ -1471,7 +1519,8 @@ export function App() {
                   return getContactDisplayName(
                     target?.name ?? null,
                     pendingDeleteContactKey,
-                    target?.last_advert ?? null
+                    target?.last_advert ?? null,
+                    target?.nickname
                   );
                 })()}
                 onCancel={() => setPendingDeleteContactKey(null)}

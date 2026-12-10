@@ -57,7 +57,7 @@ export function statusLines(watch: NodeWatch, t: TFn): string[] {
 export function OpenEventBadges({ watch, t }: { watch: NodeWatch; t: TFn }) {
   if (watch.open_events.length === 0) {
     return (
-      <span className="rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">
+      <span className="rounded bg-muted px-1.5 py-0.5 text-tiny text-muted-foreground">
         {t('node_watch_ok')}
       </span>
     );
@@ -67,7 +67,7 @@ export function OpenEventBadges({ watch, t }: { watch: NodeWatch; t: TFn }) {
       {watch.open_events.map((event) => (
         <span
           key={event.id}
-          className="rounded bg-destructive/15 px-1.5 py-0.5 text-[0.6875rem] text-destructive"
+          className="rounded bg-destructive/15 px-1.5 py-0.5 text-tiny text-destructive"
           data-testid={`node-watch-open-${event.kind}`}
         >
           {openEventLabel(event, t)}

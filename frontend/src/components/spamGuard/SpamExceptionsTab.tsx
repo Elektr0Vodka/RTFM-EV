@@ -41,16 +41,16 @@ function ExceptionList({
   return (
     <div className="space-y-1.5">
       <div className="text-sm font-medium text-foreground">{title}</div>
-      <p className="text-[0.8125rem] text-muted-foreground">{help}</p>
+      <p className="text-compact text-muted-foreground">{help}</p>
       {children}
       {items.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground">{t('spam_exceptions_none')}</p>
+        <p className="text-compact text-muted-foreground">{t('spam_exceptions_none')}</p>
       ) : (
         <ul className="flex flex-wrap gap-1.5">
           {items.map((item) => (
             <li
               key={item}
-              className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-[0.8125rem] text-foreground"
+              className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-compact text-foreground"
             >
               {item}
               <button
@@ -120,7 +120,7 @@ export function SpamExceptionsTab({
           onAdd={(sender) => guard.action('allow_sender', { sender })}
           onRemove={(sender) => void guard.action('unallow_sender', { sender })}
         >
-          <label className="flex items-center gap-2 text-[0.8125rem] text-foreground">
+          <label className="flex items-center gap-2 text-compact text-foreground">
             <input
               type="checkbox"
               checked={state.settings.trust_allow_senders}
@@ -132,7 +132,7 @@ export function SpamExceptionsTab({
             {t('spam_senders_switch')}
           </label>
           {!state.settings.trust_allow_senders && (
-            <p className="text-[0.8125rem] text-warning" data-testid="spam-senders-off">
+            <p className="text-compact text-warning" data-testid="spam-senders-off">
               {t('spam_senders_off')}
             </p>
           )}
@@ -170,7 +170,7 @@ export function SpamExceptionsTab({
           onRemove={(text) => void guard.action('unallow_text', { text })}
         />
         {Object.keys(state.suppressed).length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-2 text-compact text-muted-foreground">
             {t('spam_suppressed_count', { count: Object.keys(state.suppressed).length })}
             <Button
               size="sm"

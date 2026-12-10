@@ -227,7 +227,7 @@ export function SearchView({
       const contact = contacts.find(
         (c) => c.public_key.toLowerCase() === result.conversation_key.toLowerCase()
       );
-      return contact?.name || result.conversation_key.slice(0, 12);
+      return contact?.nickname?.trim() || contact?.name || result.conversation_key.slice(0, 12);
     },
     [contacts, channels]
   );
@@ -314,7 +314,7 @@ export function SearchView({
               <div className="flex items-center gap-2 mb-1">
                 <span
                   className={cn(
-                    'text-[0.625rem] font-medium px-1.5 py-0.5 rounded',
+                    'text-micro font-medium px-1.5 py-0.5 rounded',
                     result.type === 'CHAN'
                       ? 'bg-primary/20 text-primary'
                       : 'bg-secondary text-secondary-foreground'
@@ -323,11 +323,11 @@ export function SearchView({
                   {typeBadge}
                 </span>
                 <span className="text-xs font-medium text-foreground truncate">{convName}</span>
-                <span className="text-[0.6875rem] text-muted-foreground ml-auto shrink-0">
+                <span className="text-tiny text-muted-foreground ml-auto shrink-0">
                   {formatTime(result.received_at)}
                 </span>
               </div>
-              <div className="text-[0.8125rem] text-foreground/80 line-clamp-2 wrap-break-word">
+              <div className="text-compact text-foreground/80 line-clamp-2 wrap-break-word">
                 {result.sender_name && !result.outgoing && (
                   <span className="text-muted-foreground">{result.sender_name}: </span>
                 )}

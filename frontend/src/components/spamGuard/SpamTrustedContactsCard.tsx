@@ -67,7 +67,7 @@ export function SpamTrustedContactsCard({
   return (
     <div className="space-y-1.5" data-testid="spam-trusted-contacts">
       <div className="text-sm font-medium text-foreground">{t('spam_contacts_title')}</div>
-      <label className="flex items-center gap-2 text-[0.8125rem] text-foreground">
+      <label className="flex items-center gap-2 text-compact text-foreground">
         <input
           type="checkbox"
           checked={on}
@@ -76,17 +76,17 @@ export function SpamTrustedContactsCard({
         />
         {t('spam_contacts_switch')}
       </label>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('spam_contacts_help', { count: state.contact_names })}
       </p>
-      <p className="text-[0.8125rem] text-warning">{t('spam_contacts_risk')}</p>
+      <p className="text-compact text-warning">{t('spam_contacts_risk')}</p>
       {on && (
         <details>
-          <summary className="cursor-pointer text-[0.8125rem] text-muted-foreground">
+          <summary className="cursor-pointer text-compact text-muted-foreground">
             {t('spam_contacts_show', { count: state.contact_names })}
           </summary>
           <div className="mt-2 space-y-2">
-            <label className="block max-w-xs space-y-1 text-[0.8125rem] text-muted-foreground">
+            <label className="block max-w-xs space-y-1 text-compact text-muted-foreground">
               <span>{t('spam_contacts_search')}</span>
               <Input
                 value={query}
@@ -97,11 +97,9 @@ export function SpamTrustedContactsCard({
                 }}
               />
             </label>
-            {failed && (
-              <p className="text-[0.8125rem] text-destructive">{t('spam_known_failed')}</p>
-            )}
+            {failed && <p className="text-compact text-destructive">{t('spam_known_failed')}</p>}
             {list && list.names.length === 0 && (
-              <p className="text-[0.8125rem] text-muted-foreground">{t('spam_known_empty')}</p>
+              <p className="text-compact text-muted-foreground">{t('spam_known_empty')}</p>
             )}
             {list && list.names.length > 0 && (
               <ul className="divide-y divide-border/60">

@@ -63,7 +63,7 @@ export function RadioDefaultScope({ connected, appFloodScope }: Props) {
 
   return (
     <div className="space-y-1" data-testid="radio-default-scope">
-      <div className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-2 text-compact text-muted-foreground">
         <span>{t('settings_radio_default_scope_label')}</span>
         <span className="font-mono text-foreground" data-testid="radio-default-scope-value">
           {value}
@@ -79,7 +79,7 @@ export function RadioDefaultScope({ connected, appFloodScope }: Props) {
           {t('settings_radio_default_scope_refresh')}
         </Button>
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_radio_default_scope_desc')}
         {differs ? ` ${t('settings_radio_default_scope_differs')}` : ''}
       </p>

@@ -86,13 +86,11 @@ export function HopWidthChart({
         {data.map((d) => (
           <div key={d.name} className="flex items-center gap-1.5">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: d.color }} />
-            <span className="text-[0.6875rem] text-muted-foreground flex-1">{d.name}</span>
-            <span className="text-[0.6875rem] font-medium tabular-nums">
-              {d.value.toLocaleString()}
-            </span>
+            <span className="text-tiny text-muted-foreground flex-1">{d.name}</span>
+            <span className="text-tiny font-medium tabular-nums">{d.value.toLocaleString()}</span>
           </div>
         ))}
-        <p className="text-[0.625rem] text-muted-foreground pt-0.5">
+        <p className="text-micro text-muted-foreground pt-0.5">
           {t('channel_total_count', { n: stats.total_packets.toLocaleString() })}
         </p>
       </div>

@@ -255,8 +255,8 @@ export function PacketHistoryView({
           <span
             className={
               isLive
-                ? 'shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected'
-                : 'shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground'
+                ? 'shrink-0 text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected'
+                : 'shrink-0 text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground'
             }
           >
             {isLive ? t('packet_history_live') : t('packet_history_historical')}
@@ -322,7 +322,7 @@ export function PacketHistoryView({
             )}
           </div>
           {filters.hexFilter.trim() !== '' && filters.hexInvalid && (
-            <span className="text-[0.6875rem] text-warning">{t('packet_hex_filter_invalid')}</span>
+            <span className="text-tiny text-warning">{t('packet_hex_filter_invalid')}</span>
           )}
           <Button
             type="button"
@@ -333,7 +333,7 @@ export function PacketHistoryView({
           >
             {t('packet_filters_button')}
             {filters.activeFilterCount > 0 && (
-              <span className="ml-1 rounded-full bg-primary px-1.5 text-[0.625rem] font-semibold text-primary-foreground tabular-nums">
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-micro font-semibold text-primary-foreground tabular-nums">
                 {filters.activeFilterCount}
               </span>
             )}

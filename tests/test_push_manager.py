@@ -1,5 +1,6 @@
 """Web Push dispatch must honour the block lists like the live UI does."""
 
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -106,6 +107,37 @@ async def test_blocked_channel_sender_name_gets_no_push():
         _settings(blocked_names=["Spammer"]),
     )
     send.assert_not_called()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("contact", "expected_title"),
+    [
+        (SimpleNamespace(type=1, nickname="Mum"), "Message from Mum"),
+        (SimpleNamespace(type=1, nickname=None), "Message from Alice"),
+        # A room post names its author, not the room.
+        (SimpleNamespace(type=3, nickname="Club"), "Message from Alice"),
+    ],
+)
+async def test_dm_title_uses_local_nickname(contact, expected_title):
+    with patch(
+        "app.push.manager.ContactRepository.get_by_key",
+        new_callable=AsyncMock,
+        return_value=contact,
+    ):
+        send = await _dispatch(
+            {
+                "type": "PRIV",
+                "conversation_key": OTHER_KEY,
+                "sender_name": "Alice",
+                "text": "hi",
+                "outgoing": False,
+            },
+            _settings(),
+        )
+    send.assert_called_once()
+    payload = json.loads(send.call_args.args[1])
+    assert payload["title"] == expected_title
 
 
 @pytest.mark.asyncio

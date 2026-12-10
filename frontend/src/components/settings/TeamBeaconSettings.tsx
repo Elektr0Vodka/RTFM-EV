@@ -12,6 +12,7 @@ import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Select } from '../ui/select';
 import { Checkbox } from '../ui/checkbox';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const MIN_INTERVAL_SECONDS = 60;
 const MAX_INTERVAL_SECONDS = 3600;
@@ -42,6 +43,14 @@ export function TeamBeaconSettings({
     setIntervalText(String(config.interval_seconds));
   }, [config.enabled, config.channel_key, config.interval_seconds]);
 
+  useSettingsUnsaved(
+    'team-beacon',
+    !saving &&
+      (enabled !== config.enabled ||
+        channelKey !== config.channel_key ||
+        intervalText !== String(config.interval_seconds))
+  );
+
   // TEAM keeps tracking traffic off public and hashtag channels; so do we.
   const privateChannels = channels.filter((c) => !c.is_hashtag && !isPublicChannelKey(c.key));
 
@@ -71,7 +80,7 @@ export function TeamBeaconSettings({
       <h3 className="text-base font-semibold tracking-tight">
         {t('settings_team_beacon_heading')}
       </h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_team_beacon_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_team_beacon_desc')}</p>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
           size="sm"

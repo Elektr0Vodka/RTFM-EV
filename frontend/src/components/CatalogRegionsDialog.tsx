@@ -353,12 +353,12 @@ export function CatalogRegionsDialog({
                           </span>
                         )}
                         {hasChildren && (
-                          <span className="text-[0.6875rem] text-muted-foreground">
+                          <span className="text-tiny text-muted-foreground">
                             ({node.regions.length})
                           </span>
                         )}
                         {known && (
-                          <span className="rounded bg-muted px-1 text-[0.6875rem] text-muted-foreground">
+                          <span className="rounded bg-muted px-1 text-tiny text-muted-foreground">
                             {t('catalog_regions_known')}
                           </span>
                         )}

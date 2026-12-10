@@ -127,7 +127,7 @@ export function buildAntennaSitePopup(
     formatCoordinates(site.lat, site.lon, deps.coordinateFormat, 5),
     'text-xs text-muted-foreground/80 mt-1 font-mono select-all'
   );
-  line(t('map_antennas_source'), 'text-[0.6875rem] text-muted-foreground mt-1');
+  line(t('map_antennas_source'), 'text-tiny text-muted-foreground mt-1');
   return el;
 }
 

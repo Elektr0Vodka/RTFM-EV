@@ -47,7 +47,7 @@ export function FleetStatusBadge({ status }: { status: FleetAssetStatus }) {
     <span
       data-status={status}
       className={cn(
-        'inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-medium',
+        'inline-block whitespace-nowrap rounded-full border px-2 py-0.5 text-micro font-medium',
         STATUS_CLASS[status]
       )}
     >

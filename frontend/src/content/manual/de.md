@@ -300,6 +300,20 @@ Klicke auf einen Avatar oder Namen, um die Info eines Kontakts zu öffnen. Am Co
 
 Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktnachrichten bestätigen kann.
 
+### Kontaktübersicht
+
+**Bibliothek > Kontaktübersicht** zeigt jeden Kontakt, den die App kennt, in einer Tabelle: Name, Typ, öffentlicher Schlüssel (gekürzt, mit Kopierknopf), zuletzt gehört, zuerst gehört, Hops (**Flood**, wenn keine Route gespeichert ist), auf dem Funkgerät (mit **Fest** oder **Nur App**), Favorit, blockiert und Gruppen. Suche nach Name, eigenem Namen oder Schlüssel, filtere nach Typ, Status und Gruppe, und klicke auf eine Spaltenüberschrift zum Sortieren; ein weiterer Klick dreht die Reihenfolge um. Auf einem Telefon werden die Zeilen zu Karten mit einem Menü **Sortieren nach**. Ein Name öffnet die Kontaktinfo.
+
+Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste.
+
+**CSV** und **JSON** exportieren die angehakten Kontakte, oder alles, was die Filter zeigen, wenn nichts angehakt ist: die Felder der Tabelle plus eigener Name, Notizen, Besitzer, Besitzerschlüssel, Positionen und Stromquelle. Kontakte haben nur öffentliche Schlüssel, die Datei enthält also nichts Geheimes.
+
+**Kontakt hinzufügen** und **Link importieren** öffnen den Dialog Neue Nachricht auf den Kontakt-Tabs. **Blockiert und Aufräumen** enthält die blockierten Schlüssel und Namen mit **Entsperren**, das Massenlöschen nach Datum und die Namenssuche für unbenannte Kontakte.
+
+### Eigene Namen
+
+Gib einem Kontakt mit dem Stift in seiner Zeile oder neben dem Namen in der Kontaktinfo einen eigenen Namen. Er erscheint überall in der App (Seitenleiste, Chat, Kontaktinfo, Knotenkarte, Suche, Benachrichtigungen), der Name, den der Knoten sendet, steht darunter als "Sendet Advert als ..." und bleibt auffindbar, und Adverts ändern ihn nie. **Gesendeten Namen verwenden** entfernt ihn. Ein eigener Name wird nie gesendet: ein Klick auf einen Absender und eine Antwort in einer Direktnachricht erwähnen den gesendeten Namen.
+
 ### Node watch
 
 Node watch meldet dir, wenn ein Knoten, der dir wichtig ist, verstummt, einen schwachen Akku hat oder mit einem schwächeren Signal gehört wird. Es wertet nur Daten aus, die RTFM-EV schon gehört und gespeichert hat: Es pingt nicht, macht keinen Trace und fragt einen Knoten nie nach Status oder Telemetrie.
@@ -676,7 +690,7 @@ Diese Seite. Öffne sie unter Werkzeuge oder über die Adresse `#manual`. Sie fo
 - **Einstellungen durchsuchen** (oben) findet eine Einstellung nach Name oder Beschreibung, in der Sprache, die du benutzt, über alle Abschnitte. Wähle einen Treffer, um seinen Abschnitt an dieser Einstellung zu öffnen.
 - Ein Etikett bei jeder Gruppe sagt, wo sie gespeichert wird: **Dieser Browser** (nur dieser Browser), **Server** (jeder Browser, der die App öffnet) oder **Funkgerät** (das verbundene Funkgerät).
 - Neben dem Suchfeld zeigt **Speichern...**, **Gespeichert** oder **Speichern fehlgeschlagen** den Stand von Änderungen, die sich selbst speichern. Schaltflächen wie **Radiokonfiguration speichern** speichern weiterhin ihre eigene Karte.
-- Wer einen Abschnitt mit noch nicht gespeicherten Änderungen verlässt (die Funkeinstellungen, den Startpunkt der Karte, eine Integration in Bearbeitung), wird zuerst gefragt: **Weiter bearbeiten** oder **Änderungen verwerfen**.
+- Wer einen Abschnitt mit noch nicht gespeicherten Änderungen verlässt (jedes Einstellungsformular mit eigener Speichern-Schaltfläche, das geändert, aber nicht gespeichert wurde), wird zuerst gefragt: **Weiter bearbeiten** oder **Änderungen verwerfen**.
 - Alte Links zu den früheren Abschnitten (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) funktionieren weiter und öffnen den Abschnitt, in dem dieser Inhalt jetzt steht.
 
 ### Radio
@@ -717,7 +731,7 @@ Der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder
 
 ### Kontakte und Kanäle
 
-**Verfolgte Repeater-Telemetrie** und **Verfolgte Kontakt-Telemetrie**, Namensauflösung für unbenannte Kontakte, **Kontaktverwaltung** (neue Knotentypen blockieren, blockierte Schlüssel und Namen, Massenlöschen), **Loadouts** und **Teilbekannte Knoten synchronisieren**, das Knoten, die du nur über ein Präfix kennst, mit dem Knotenverzeichnis des Analyzers abgleicht. Du prüfst jeden Treffer, bevor er als umkehrbare weiche Verknüpfung gespeichert wird. Telemetrie wird einmal pro Stunde erfasst, zur **Minute der Stunde**, die du unter Verfolgte Repeater-Telemetrie einstellst. **Automatisch** leitet eine Minute aus dem Schlüssel deines Funkgeräts ab; gib Knoten, die nah beieinander stehen, unterschiedliche Minuten, damit ihre Anfragen nicht gleichzeitig gesendet werden.
+**Verfolgte Repeater-Telemetrie** und **Verfolgte Kontakt-Telemetrie**, **Kontaktverwaltung** (neue Knotentypen blockieren; Sperrliste, Massenlöschen und Namenssuche sind auf der Seite Kontaktübersicht, mit einem Link von hier), **Loadouts** und **Teilbekannte Knoten synchronisieren**, das Knoten, die du nur über ein Präfix kennst, mit dem Knotenverzeichnis des Analyzers abgleicht. Du prüfst jeden Treffer, bevor er als umkehrbare weiche Verknüpfung gespeichert wird. Telemetrie wird einmal pro Stunde erfasst, zur **Minute der Stunde**, die du unter Verfolgte Repeater-Telemetrie einstellst. **Automatisch** leitet eine Minute aus dem Schlüssel deines Funkgeräts ab; gib Knoten, die nah beieinander stehen, unterschiedliche Minuten, damit ihre Anfragen nicht gleichzeitig gesendet werden.
 
 ### Schutz
 

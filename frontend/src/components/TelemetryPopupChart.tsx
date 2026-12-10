@@ -97,7 +97,7 @@ export function TelemetryPopupChart({ publicKey }: { publicKey: string }) {
             key={s.key}
             type="button"
             onClick={() => setSelected(s.key)}
-            className={`rounded px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider transition-colors ${
+            className={`rounded px-1.5 py-0.5 text-micro uppercase tracking-wider transition-colors ${
               active === s.key
                 ? 'bg-primary/10 text-primary'
                 : 'bg-muted text-muted-foreground hover:text-foreground'

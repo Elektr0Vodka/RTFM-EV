@@ -83,7 +83,7 @@ export function DragList<T extends string>({
             />
             <span
               className={cn(
-                'text-[13px] flex-1 truncate',
+                'text-compact flex-1 truncate',
                 isHidden ? 'text-muted-foreground/50 line-through' : 'text-foreground'
               )}
             >

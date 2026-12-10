@@ -103,11 +103,11 @@ function Meter({
       title={title}
       data-testid={testId}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <span className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </span>
       <span className="text-base font-semibold tabular-nums text-foreground">{value}</span>
-      {sub && <span className="text-[10px] text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-micro text-muted-foreground">{sub}</span>}
     </div>
   );
 }
@@ -323,7 +323,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
           </ExpandableChart>
         )}
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-micro text-muted-foreground">
           {types.map((type) => (
             <span key={type} className="flex items-center gap-1">
               <span

@@ -161,7 +161,7 @@ function SecretList({
               {secret.id in revealed && (
                 <code
                   data-testid={`fleet-secret-value-${secret.id}`}
-                  className="block select-all break-all rounded bg-background px-2 py-1 font-mono text-[11px]"
+                  className="block select-all break-all rounded bg-background px-2 py-1 font-mono text-tiny"
                 >
                   {revealed[secret.id]}
                 </code>

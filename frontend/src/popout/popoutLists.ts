@@ -172,7 +172,12 @@ export function buildPopoutSections({
       continue;
     }
 
-    const name = getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+    const name = getContactDisplayName(
+      contact.name,
+      contact.public_key,
+      contact.last_advert,
+      contact.nickname
+    );
     const { unread, mention, time } = stats('contact', contact.public_key);
     const isRoom = contact.type === CONTACT_TYPE_ROOM;
     const active = isActive('contact', contact.public_key);

@@ -227,13 +227,13 @@ export function SettingsBackupRestore({
               </div>
             </div>
           )}
-          <p className="text-[0.8125rem] text-muted-foreground">{t('settings_db_schedule_desc')}</p>
+          <p className="text-compact text-muted-foreground">{t('settings_db_schedule_desc')}</p>
         </div>
       )}
 
       <div className="space-y-2">
         <h4 className="text-sm font-semibold">{t('settings_db_restore_heading')}</h4>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_db_restore_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_db_restore_desc')}</p>
 
         {pending && (
           <div className="rounded-md border border-warning/50 bg-warning/10 p-3 space-y-2">
@@ -308,9 +308,9 @@ export function SettingsBackupRestore({
               </Button>
             </div>
             {filesError ? (
-              <p className="text-[0.8125rem] text-destructive">{filesError}</p>
+              <p className="text-compact text-destructive">{filesError}</p>
             ) : files.length === 0 ? (
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_db_restore_server_empty')}
               </p>
             ) : (

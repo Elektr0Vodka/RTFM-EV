@@ -539,7 +539,7 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - Scope: each registry entry lists `scopes` (`browser` = localStorage, `server` = app settings or another server API, `radio` = a radio command), checked against the code that saves it. `SettingsBlock` shows them with `SettingsScopeBadge`; a row whose scope differs from its block (battery chemistry, extra ACKs) carries its own badge.
 - Search: the bar at the top of the page filters blocks by section name, block title and the registry `searchKeys` (labels and descriptions), translated with the active `t`, case and accent insensitive, every word must match (`searchSettings`). A hit opens its section (desktop: `onSectionChange`; phone: expands it) and scrolls to `#settings-block-<id>` with a short outline (`.settings-block-flash`). Add the label and description keys of a new control to its block's `searchKeys`.
 - Save feedback: `SettingsModal` wraps `onSaveAppSettings`, `onSave` and `onSetPrivateKey` with `useSettingsSaveTracker().track`, which hands the same promise back, so callers, toasts and `markSettingsSaveErrorHandled` behave as before; the indicator next to the search field reads Saving... / Saved (2.5 s) / Save failed. Saves that do not go through these props (fanout, distress, node watch, SNMP agent, ...) keep their own toasts and do not drive the indicator.
-- Unsaved guard: `AppShell` wraps itself in `SettingsUnsavedProvider` and routes section changes, Back, the status-bar Settings toggle, buddy jumps and the phone drawer's conversation pick through `useSettingsLeaveGuard()`, which asks with `useConfirm()` while any form reported `useSettingsUnsaved(id, true)`. Collapsing a phone accordion section asks too. Reported today: the radio config form, the private key field, the messaging/flood form and the advert interval (`SettingsRadioSection`), the map home point (`SettingsMapSection`) and the fanout editor. A browser back/forward or a typed hash is not guarded.
+- Unsaved guard: `AppShell` wraps itself in `SettingsUnsavedProvider` and routes section changes, Back, the status-bar Settings toggle, buddy jumps and the phone drawer's conversation pick through `useSettingsLeaveGuard()`, which asks with `useConfirm()` while any form reported `useSettingsUnsaved(id, true)`. Collapsing a phone accordion section asks too. Every form with its own Save button reports (give a new one a `useSettingsUnsaved` call; controls that save on change need nothing): radio config, private key, messaging/flood and advert interval, radio notes, OpenHop connection, map home point, LOS custom tiles, tile cache limits, the fanout editor, the channel set editor, clock-ahead limit, name filter, team beacon, SNMP agent, analyzer site edit row, wardrive calibration and analyzer region, host repeater (an untouched region pre-fill does not count) and the OpenHop policy, rule, radio, MQTT, plugin settings and CAD forms. Dialogs are modal and do not report. Switching tabs inside the OpenHop section is not guarded. A browser back/forward or a typed hash is not guarded.
 - Hash and aliases: `#settings/<section>`; `parseHashSettingsSection` resolves the old keys through `LEGACY_SETTINGS_SECTION_ALIASES` (`local` > `appearance`, `radio-app` > `contacts`, `fanout` > `integrations`, `database` > `data`, `handy-info` > `about`), and `useAppShell` rewrites the hash to the current key.
 
 ### Radio settings behavior
@@ -733,10 +733,11 @@ Canonical persistence for unread and sort metadata is server-side (`app_settings
 
 ### `utils/pubkey.ts`
 
-Current public export:
-- `getContactDisplayName(name, pubkey)`
+Exports:
+- `getContactDisplayName(name, pubkey, lastAdvert?, nickname?)`: the local nickname when set, else `name`, else `[unknown sender]` (full key never advertised) or a 12-char prefix. Call sites pass `contact.nickname`.
+- `contactMatchesQuery(contact, query)`: search on nickname, advertised name or key prefix (Sidebar, Node Map search).
 
-It falls back to a 12-char prefix when `name` is missing.
+**Local nickname (`contact.nickname`, migration `_189`) is display only.** The sidebar, chat header (`ChatHeader` `headerTitle` reads the live contact, so a rename shows in an open chat) and conversation names, the DM sender in chat, Contact info, Node Map labels and popups, Message Search, the command palette and Web Push DM titles show it. Anything sent over the air keeps the advertised `name`: a click on a sender mentions `mentionSender` (`MessageList`), a DM reply mentions the contact's `name` (`useConversationActions` `dmMentionName`, through `contactsRef`; the conversation name may be the nickname), and contact shares, reactions and fanout use `name`. Matching received text to a contact (`getContactByName`, channel senders) also stays on `name`. Not converted: fleet, packet graph, power-outage and filter-stats tables still show `name`.
 
 ### `utils/pathUtils.ts`
 
@@ -1005,6 +1006,14 @@ Bookmarks are stored server-side (`message_bookmarks`, see `app/AGENTS.md`); `Me
 
 Each `MeshDeckColumnView` loads 50 messages (`MESHDECK_PAGE_SIZE`) on mount and when its target changes, with **Load older** paging on the last server row; history is filtered through `deckColumnMatches` too, because the server's search reads `user:`, `channel:` and `region:` as operators. Live updates come from `utils/messageEvents.ts`: `useRealtimeAppState` emits `message` (after its blocked-sender check), `acked`, `deleted` and `spam` events on `window`, and each column matches them in memory, so nothing queries the database per message. Messages stay newest first in state and are put in the column's order when rendering. A column scrolled more than 24 px from its live edge (the top, or the bottom when oldest first, which also stays pinned there and has **Load older** at the top) holds new matches in `pending` behind the **N new** pill (counted after the filter) and takes them in when the pill is clicked or the user scrolls back to the edge; in heard or hops order a match takes its place at once and there are no date separators. The column menu holds the sort choice; each column reports its newest loaded message (`onLatest`) for **Sort columns** by latest message. Cards (`MeshDeckCard`) render the body with `MessageCardBody`, exported from `MessageList.tsx` (rich payloads, reply quote without jump, chat markup, entities; hashtags not clickable), plus `DistressBadge`, `SignatureBadge`, hop count, heard count (`paths.length`, `acked` for your own sends) and time. A click on a card (not on a link or button inside it) calls `onNavigateToMessage`. The filter popover and the column menu (Move left / Move right / Remove column) are plain popovers in the column; columns also reorder by dragging the header (`MESHDECK_DRAG_TYPE`). Below `MOBILE_QUERY` the page shows one column with a switcher. A new column starts with the chat's hide filters (`hideSpam`/`hideDuplicates` only while Spam Guard is on). No composer: the page never sends.
 
+## Contact Manager
+
+`ContactsView` (`components/contacts/`, Library > Contact Manager, `#contacts`, conversation type and sidebar tool key `contacts`, lazy in `ConversationPane` through the `contactsPageProps` bundle App builds) lists every contact. Pure logic is in `utils/contactsTable.ts`: `buildContactRows` (label = nickname or display name, `blocked` by key or advertised name, group ids from `contact_groups`, hops from `direct_path_len`, last heard = `last_seen` or `last_advert`), `filterContactRows` (search on nickname, advertised name and key; type; state; group or "none"), `sortContactRows` (every column; missing values last in both directions; ties by label then key) and the export (`contactExportRecords`, `contactsToCsv`, `contactsToJson`: table fields plus nickname, notes, owner, owner key, positions and power source; contacts hold no secret). Rows are windowed with `@tanstack/react-virtual` (fixed 40 px rows, 84 px cards below `MOBILE_QUERY`, where the table becomes cards with a sort select so the page never scrolls sideways; the wide table scrolls inside its own container). On phones the header buttons are icon only, the three filters share one row and the bulk toolbar is one row that scrolls sideways, so the list keeps most of the screen. Name compares use one module-level `Intl.Collator` (`localeCompare` with options built a collator per call: seconds per sort with 3000 rows). `BulkDeleteContactsModal` is mounted only while open: closed, it still cost about 0.6 s per page render with 3000 contacts.
+
+Bulk actions run through `utils/contactsBulk.ts` `runBulkInChunks` (chunks of 100, delete 25; a chunk that throws marks its keys failed and the run goes on) with a progress bar and a failure list: favorite/unfavorite (`POST /contacts/bulk-favorite`), radio residency (`POST /contacts/bulk-radio-policy`), delete (`POST /contacts/bulk-delete`, the `DeleteScopeOptions` picker inside the confirm, radio failures listed). Block/unblock and group add/remove are one settings PATCH each (`blocked_keys`, unblock also drops the contacts' advertised names from `blocked_names`; `contact_groups`), then `onVisibilityPolicyChanged`. Favorite, radio residency, block and delete ask through `useConfirm()`, and the text says when the radio's contact list changes. After a run the list is refetched. Nothing on the page transmits: trace, path discovery, telemetry and login stay on Contact info. **Add contact** and **Import link** open `NewMessageModal` on its contact tabs (prefill `{ tab: 'new-contact' }` with empty fields, or `{ tab: 'contact-link' }`). **Blocked and cleanup** (`ContactsMaintenance.tsx`) holds the blocked keys/names with unblock, `BulkDeleteContactsModal` and the bulk name lookup, which moved here from Settings > Contacts and channels; Settings keeps the discovery rules and links here (`onOpenContactsPage`).
+
+Rename: `ContactRename.tsx` (`ContactRenameDialog`, and `ContactRenameButton` in the Contact info headers) saves `nickname` through `POST /contacts/{key}/annotations`; blank clears it.
+
 ## Dashboards
 
 User-built pages (Tools > Dashboards; sidebar tool key `dashboards`, right after `my-node`, with one indented row per user dashboard from `lib/dashboards/useDashboardList`). Local only: everything goes through `/api/dashboards` (`api.listDashboards`, `getDashboard`, `createDashboard`, `saveDashboard`, `orderDashboards`, `deleteDashboard`, `resetDashboard`); nothing transmits. Types (`Dashboard`, `DashboardSummary`, `DashboardDoc`, `DashboardCard`, `DashboardTimeRange`) are in `types.ts`.
@@ -1192,7 +1201,7 @@ New code uses the shared components in `components/ui/`, not raw elements. ESLin
 Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `select` and `textarea` applies to these components too.
 
 - `StatTile` (`ui/stat-tile.tsx`): a figure with an uppercase caption and an optional line under it, in the Mesh Health look. `meshHealthShared.tsx` re-exports it for the Mesh Health panels. The My Node, Live stats, Performance, Antenna test, Spam Guard and OpenHop tiles have other classes and keep their own.
-- `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
+- `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-micro font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
 
 ### Calling the backend (`api.ts`)
 
@@ -1216,18 +1225,37 @@ One implementation each; use these instead of a local copy:
 - `CHART_COLORS` (`grid`, `axisText`, `tooltipBg`, `tooltipText`, `primary`, all `hsl(var(--...))` so every theme applies), `CHART_TOOLTIP_STYLE` (spread onto a Recharts `<Tooltip>`), `CHART_TOOLTIP_CONTENT_STYLE` (the box alone, also for a custom tooltip), `CHART_AXIS_TICK` (10 px ticks), `CHART_GRID_PROPS` (dashed horizontal grid).
 - New charts use these instead of writing the values out. Recharts charts and the hand-written SVG charts in `mynode/charts.tsx`, `mynode/LiveSignalCard.tsx` and `MeshAdvertsPanel.tsx` already do. Left with their own values: `TelemetryPopupChart` (tooltip with only a font size), `EntityGraphCard` (12 px tooltip), and the 11 px and 9 px ticks.
 
+### Font sizes
+
+One scale, in `rem` so every step follows the user's font-size setting (`utils/fontScale.ts` sets the root size). Sizes below are at the default 100%.
+
+| Class | Size | Use for |
+| --- | --- | --- |
+| `text-micro` | 0.625rem, 10px | badges, chips, uppercase captions, stat-tile labels, the smallest meta |
+| `text-tiny` | 0.6875rem, 11px | secondary meta: timestamps, counts, hints under a row, table cells in dense panels |
+| `text-xs` | 0.75rem, 12px | small UI text, alerts, metadata lines |
+| `text-compact` | 0.8125rem, 13px | dense body text: helper text under settings, list rows, message details |
+| `text-sm` | 0.875rem, 14px | body text (the page default) |
+| `text-base` and up | Tailwind scale | titles |
+
+- `text-micro`, `text-tiny` and `text-compact` are defined in `src/index.css` (`@theme static`). They set only the font size, no line height, like the `text-[..]` values they replaced. `text-xs` and up are Tailwind's own and also set a line height. In an inline style use `var(--text-micro)` and so on.
+- `cn()` (`lib/utils.ts`) knows the three tokens. Without that, tailwind-merge reads `text-tiny` as a colour and drops the text colour next to it (`cnFontTokens.test.ts`).
+- ESLint rule `local/no-arbitrary-font-size` (in `eslint.config.js`) fails on `text-[<n>px|rem|em]`, a literal `fontSize` (style object, SVG attribute, `.style.fontSize =`) and `font-size: <n>` in strings. Not checked: tests and `src/wardrive/`.
+- Exceptions live in `frontend/font-size-tokens.json`, read by the lint rule and the codemod: `classExceptions` (a value allowed in one file: glyphs in px boxes, the rail avatar badge, the hex dump, inline code in `em`) and `inlineExceptions` (files whose chart or SVG text keeps literal sizes: Recharts ticks and legends, the hand-written SVG charts sized in viewBox units, map marker HTML, the 3D scene labels). `mynode/charts.tsx` must keep `fontSize` 7, 8 and 9: the phone rule in `index.css` (`.mynode-chart text[font-size=..]`) matches those. A new exception gets an entry with its reason.
+- Codemod: `python scripts/font_size_tokens.py` rewrites mapped `text-[..]` classes (keeping `sm:`, `hover:`, `!`) and mapped inline sizes, then runs prettier on the files it changed. `--dry-run` lists changes, `--check` lists what is left and exits 1 outside the exceptions, `--stats` counts per value. It is idempotent and keeps line endings. The mapping: 10px and 0.625rem to `text-micro`, 11px and 0.6875rem to `text-tiny`, 12px and 0.75rem to `text-xs`, 13px and 0.8125rem to `text-compact`; folded: 0.65rem to `text-micro` (-0.4px), 0.7rem to `text-tiny` (-0.2px).
+
 ### Canonical style reference
 
 `SettingsLocalSection.tsx` contains a **ThemePreview** component with a collapsible "Canonical style reference" section. This is the authoritative catalog of text sizes, button variants, badge patterns, and interactive elements used throughout the app. **When adding or modifying UI, match the patterns shown there rather than inventing new ones.**
 
 Key conventions documented in the reference:
 
-- **Text sizes** use `rem`-based Tailwind values so they scale with the user's font-size slider. Do not use hard-locked `px` values (e.g., `text-[10px]`). The canonical sizes are `text-[0.625rem]` (10px), `text-[0.6875rem]` (11px), `text-[0.8125rem]` (13px), plus standard Tailwind `text-xs`/`text-sm`/`text-base`/`text-lg`/`text-xl`.
+- **Text sizes** come from the font-size scale (see Font sizes above): `text-micro` (10px), `text-tiny` (11px), `text-xs`, `text-compact` (13px), `text-sm`, `text-base`, `text-lg`, `text-xl`. No `text-[..]` values: ESLint fails on them.
 - **Group titles** (sub-section headings within settings tabs) use `<h3 className="text-base font-semibold tracking-tight">`. These separate major groups like "Connection", "Identity", "MQTT Broker". When a group contains named sub-items (e.g. "Contact Management" → "Blocked Contacts", "Bulk Delete"), use `<h4 className="text-sm font-semibold">` for the children and nest them inside the parent group's `div` instead of separating with `<Separator />`.
-- **Helper / description text** uses `text-[0.8125rem] text-muted-foreground` (13px). This is for explanatory paragraphs under inputs or sections - not for metadata, timestamps, or alert text which stay at `text-xs`.
-- **Metadata labels** use `text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium` for compact category tags like "Push-enabled conversations" or "Registered Devices".
+- **Helper / description text** uses `text-compact text-muted-foreground` (13px). This is for explanatory paragraphs under inputs or sections - not for metadata, timestamps, or alert text which stay at `text-xs`.
+- **Metadata labels** use `text-micro uppercase tracking-wider text-muted-foreground font-medium` for compact category tags like "Push-enabled conversations" or "Registered Devices".
 - **Buttons** use the shadcn `<Button>` component. Semantic color overrides (danger, warning, success) use `variant="outline"` with `className="border-{color}/50 text-{color} hover:bg-{color}/10"`.
-- **Badges/tags** use `text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded` with `bg-muted` (neutral) or `bg-primary/10` (active).
+- **Badges/tags** use `text-micro uppercase tracking-wider px-1.5 py-0.5 rounded` with `bg-muted` (neutral) or `bg-primary/10` (active).
 - **Clickable text** (copy-to-clipboard, navigational links) uses `role="button" tabIndex={0}` with `cursor-pointer hover:text-primary transition-colors`.
 
 ### Region-scope adoption panel

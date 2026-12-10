@@ -278,7 +278,7 @@ export function RawPacketFeedView({
               <button
                 type="button"
                 onClick={resumeSignalAudio}
-                className="text-[0.6875rem] text-warning whitespace-nowrap underline underline-offset-2 hover:text-warning/80"
+                className="text-tiny text-warning whitespace-nowrap underline underline-offset-2 hover:text-warning/80"
                 title={t('packet_sound_needs_gesture_tip')}
               >
                 {t('packet_sound_needs_gesture')}
@@ -310,11 +310,9 @@ export function RawPacketFeedView({
           </div>
           {filters.hexFilter.trim() !== '' &&
             (filters.hexInvalid ? (
-              <span className="text-[0.6875rem] text-warning">
-                {t('packet_hex_filter_invalid')}
-              </span>
+              <span className="text-tiny text-warning">{t('packet_hex_filter_invalid')}</span>
             ) : (
-              <span className="text-[0.6875rem] text-muted-foreground tabular-nums">
+              <span className="text-tiny text-muted-foreground tabular-nums">
                 {filteredPackets.length.toLocaleString()} / {packets.length.toLocaleString()}
               </span>
             ))}
@@ -327,7 +325,7 @@ export function RawPacketFeedView({
           >
             {t('packet_filters_button')}
             {filters.activeFilterCount > 0 && (
-              <span className="ml-1 rounded-full bg-primary px-1.5 text-[0.625rem] font-semibold text-primary-foreground tabular-nums">
+              <span className="ml-1 rounded-full bg-primary px-1.5 text-micro font-semibold text-primary-foreground tabular-nums">
                 {filters.activeFilterCount}
               </span>
             )}
@@ -357,7 +355,7 @@ export function RawPacketFeedView({
               {paused ? t('packet_resume') : t('packet_pause')}
             </Button>
             {paused && pausedNewCount > 0 && (
-              <span className="rounded-full bg-primary px-1.5 text-[0.625rem] font-semibold text-primary-foreground tabular-nums">
+              <span className="rounded-full bg-primary px-1.5 text-micro font-semibold text-primary-foreground tabular-nums">
                 {t('packet_paused_new', { count: pausedNewCount })}
               </span>
             )}

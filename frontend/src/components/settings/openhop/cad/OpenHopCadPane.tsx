@@ -5,6 +5,7 @@ import { useT } from '../../../../i18n';
 import { CadStreamLog } from './CadStreamLog';
 import { Select } from '../../../ui/select';
 import { Checkbox } from '../../../ui/checkbox';
+import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
 
 const SYMBOL_OPTIONS = [1, 2, 4, 8, 16];
 
@@ -25,6 +26,8 @@ export function OpenHopCadPane() {
   const [streaming, setStreaming] = useState(false);
   const [savePeak, setSavePeak] = useState(127);
   const [saveMin, setSaveMin] = useState(64);
+  const [sent, setSent] = useState({ peak: 127, min: 64 });
+  useSettingsUnsaved('openhop-cad', savePeak !== sent.peak || saveMin !== sent.min);
   const [confirmingSave, setConfirmingSave] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,6 +65,7 @@ export function OpenHopCadPane() {
     setError(null);
     try {
       await api.openHopCadSave(savePeak, saveMin, symbols);
+      setSent({ peak: savePeak, min: saveMin });
     } catch (e) {
       setError(String(e));
     }

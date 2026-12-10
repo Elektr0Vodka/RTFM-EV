@@ -173,7 +173,7 @@ export function SpamGuardView({
           )}
           {shown === 'policy' && (
             <div className="space-y-4">
-              <p className="text-[0.8125rem] text-muted-foreground">{t('spam_policy_desc')}</p>
+              <p className="text-compact text-muted-foreground">{t('spam_policy_desc')}</p>
               <OpenHopPolicyPane health={health} />
             </div>
           )}

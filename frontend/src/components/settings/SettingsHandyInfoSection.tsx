@@ -479,7 +479,7 @@ export function SettingsHandyInfoSection({
 
   return (
     <div className={className}>
-      <p className="text-[0.8125rem] text-muted-foreground mb-3">{t('settings_handy_intro')}</p>
+      <p className="text-compact text-muted-foreground mb-3">{t('settings_handy_intro')}</p>
 
       <Tabs defaultValue="configure">
         <TabsList className="w-full sm:w-auto">
@@ -494,7 +494,7 @@ export function SettingsHandyInfoSection({
         {/* Configure: apply-capable entries */}
         <TabsContent value="configure" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_handy_analyzers_desc')}
             </p>
             <Button
@@ -525,9 +525,7 @@ export function SettingsHandyInfoSection({
             <h3 className="text-base font-semibold tracking-tight">
               {t('settings_handy_sync_heading')}
             </h3>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_handy_sync_desc')}
-            </p>
+            <p className="text-compact text-muted-foreground">{t('settings_handy_sync_desc')}</p>
             {syncEntries.length ? (
               <ul className="space-y-2">{syncEntries.map(syncRow)}</ul>
             ) : (
@@ -539,9 +537,7 @@ export function SettingsHandyInfoSection({
         {/* Links: open-only, grouped by category */}
         <TabsContent value="links" className="space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_handy_links_desc')}
-            </p>
+            <p className="text-compact text-muted-foreground">{t('settings_handy_links_desc')}</p>
             <Button
               variant="outline"
               size="sm"

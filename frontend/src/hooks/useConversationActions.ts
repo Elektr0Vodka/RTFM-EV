@@ -9,6 +9,7 @@ import { toast } from '../components/ui/sonner';
 import type { MessageInputHandle } from '../components/MessageInput';
 import type { Channel, Contact, Conversation, Message, PathDiscoveryResponse } from '../types';
 import { useT } from '../i18n';
+import { getContactDisplayName } from '../utils/pubkey';
 import { useConfirm } from '../components/ui/confirm-dialog';
 import { mergeContactIntoList } from '../utils/contactMerge';
 import { buildMarkerPayload } from '../utils/meshcoreOpenPayloads';
@@ -20,6 +21,8 @@ interface UseConversationActionsArgs {
   activeConversation: Conversation | null;
   activeConversationRef: MutableRefObject<Conversation | null>;
   setContacts: React.Dispatch<React.SetStateAction<Contact[]>>;
+  /** Current contacts, read when a DM reply needs the contact's advertised name. */
+  contactsRef?: MutableRefObject<Contact[]>;
   setChannels: React.Dispatch<React.SetStateAction<Channel[]>>;
   observeMessage: (msg: Message) => { added: boolean; activeConversation: boolean };
   /** Drop a message locally: a local delete, or a failed DM replaced by its retry. */
@@ -70,6 +73,7 @@ export function useConversationActions({
   activeConversation,
   activeConversationRef,
   setContacts,
+  contactsRef,
   setChannels,
   observeMessage,
   removeMessage,
@@ -250,6 +254,17 @@ export function useConversationActions({
     [activeConversationRef, observeMessage, t]
   );
 
+  // The name a DM reply mentions: the contact's advertised name. The
+  // conversation's name can be a local nickname, which must not go on air.
+  const dmMentionName = useCallback((): string | undefined => {
+    const conv = activeConversationRef.current;
+    if (!conv) return undefined;
+    const contact = contactsRef?.current.find((c) => c.public_key === conv.id);
+    if (!contact) return conv.name;
+    // No nickname here: unnamed contacts keep the key prefix as before.
+    return getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  }, [activeConversationRef, contactsRef]);
+
   const handleReplyToMessage = useCallback(
     (message: Message) => {
       // Channels mention the original sender; DMs mention the contact, as other
@@ -259,12 +274,12 @@ export function useConversationActions({
       const isChannel = message.type === 'CHAN';
       const mentionName = isChannel
         ? parsed.sender
-        : (!message.outgoing && message.sender_name) || activeConversationRef.current?.name;
+        : (!message.outgoing && message.sender_name) || dmMentionName();
       if (!mentionName) return;
       const body = isChannel ? parsed.content : message.text;
       messageInputRef.current?.appendText(buildReplyText(mentionName, body, getSavedReplyQuote()));
     },
-    [activeConversationRef, messageInputRef]
+    [dmMentionName, messageInputRef]
   );
 
   const handleDeleteMessage = useCallback(

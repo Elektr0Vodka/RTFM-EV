@@ -188,7 +188,12 @@ function resolveContactLabel(sourceKey: string | null, contacts: Contact[]): str
   if (!contact) {
     return null;
   }
-  return getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  return getContactDisplayName(
+    contact.name,
+    contact.public_key,
+    contact.last_advert,
+    contact.nickname
+  );
 }
 
 function resolveNeighbor(item: NeighborStat, contacts: Contact[]): NeighborStat {
@@ -206,7 +211,12 @@ function mergeResolvedNeighbors(items: NeighborStat[], contacts: Contact[]): Nei
     const canonicalKey = contact?.public_key ?? item.key;
     const resolvedLabel =
       contact != null
-        ? getContactDisplayName(contact.name, contact.public_key, contact.last_advert)
+        ? getContactDisplayName(
+            contact.name,
+            contact.public_key,
+            contact.last_advert,
+            contact.nickname
+          )
         : item.label;
     const existing = merged.get(canonicalKey);
 
@@ -289,7 +299,7 @@ function getCoverageMessage(
 function StatTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="break-inside-avoid rounded-lg border border-border/70 bg-card/80 p-3">
-      <div className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+      <div className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 text-xl font-semibold tabular-nums text-foreground">{value}</div>
@@ -422,7 +432,7 @@ function NeighborList({
                         })}
                 </div>
                 {!isNeighborIdentityResolvable(item, contacts) ? (
-                  <div className="text-[0.6875rem] text-warning">
+                  <div className="text-tiny text-warning">
                     {t('packet_identity_not_resolvable')}
                   </div>
                 ) : null}
@@ -465,7 +475,7 @@ function TimelineChart({
     <section className="mb-4 break-inside-avoid rounded-lg border border-border/70 bg-card/70 p-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-foreground">{t('packet_traffic_timeline')}</h3>
-        <div className="flex flex-wrap justify-end gap-2 text-[0.6875rem] text-muted-foreground">
+        <div className="flex flex-wrap justify-end gap-2 text-tiny text-muted-foreground">
           {typeOrder.map((type) => (
             <span key={type} className="inline-flex items-center gap-1">
               <span
@@ -664,7 +674,7 @@ export function PacketFeedStatsPanel({ contacts }: { contacts: Contact[] }) {
       <div className="break-inside-avoid rounded-lg border border-border/70 bg-card/70 p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <div className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+            <div className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
               {t('packet_coverage_label')}
             </div>
             <div
@@ -696,7 +706,7 @@ export function PacketFeedStatsPanel({ contacts }: { contacts: Contact[] }) {
           })}
         </div>
         {!isLiveWindow && (
-          <div className="mt-1 text-[0.7rem] italic text-muted-foreground">
+          <div className="mt-1 text-tiny italic text-muted-foreground">
             {t('packet_stats_historical_note')}
           </div>
         )}

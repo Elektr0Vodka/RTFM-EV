@@ -16,6 +16,7 @@ import {
 } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { toast } from '../ui/sonner';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const DATE_OPTS: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -71,7 +72,7 @@ function RemoveRadioDialog({
           <DialogDescription>{t('radio_identity_remove_desc')}</DialogDescription>
         </DialogHeader>
         {predecessor && (
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('radio_identity_remove_link_note', { radio: radioLabel(predecessor) })}
           </p>
         )}
@@ -83,7 +84,7 @@ function RemoveRadioDialog({
             label={t('radio_identity_remove_stats')}
             onChange={setDeleteStats}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('radio_identity_remove_stats_help')}
           </p>
         </div>
@@ -120,6 +121,7 @@ function RadioRow({
   useEffect(() => {
     setNotes(radio.notes ?? '');
   }, [radio.notes]);
+  useSettingsUnsaved('radio-notes', !busy && notes !== (radio.notes ?? ''));
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);
@@ -141,12 +143,12 @@ function RadioRow({
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{radioLabel(radio)}</span>
         {radio.is_active && (
-          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider">
+          <span className="rounded bg-primary/10 px-1.5 py-0.5 text-micro uppercase tracking-wider">
             {t('radio_identity_badge_active')}
           </span>
         )}
         {radio.status === 'pending' && (
-          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider text-warning">
+          <span className="rounded bg-warning/15 px-1.5 py-0.5 text-micro uppercase tracking-wider text-warning">
             {t('radio_identity_badge_pending')}
           </span>
         )}
@@ -164,7 +166,7 @@ function RadioRow({
 
       {successor && (
         <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('radio_identity_replaced_by', { radio: radioLabel(successor) })}
           </p>
           <CarryCheckbox
@@ -278,7 +280,7 @@ export function RadioIdentitiesSettings({ health }: { health: HealthStatus | nul
   return (
     <div className="space-y-3">
       <h3 className="text-base font-semibold tracking-tight">{t('radio_identity_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('radio_identity_settings_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('radio_identity_settings_desc')}</p>
       {error && (
         <div className="text-sm text-destructive" role="alert">
           {error}
@@ -295,9 +297,7 @@ export function RadioIdentitiesSettings({ health }: { health: HealthStatus | nul
         </ul>
       )}
       {data?.has_unassigned_history && (
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('radio_identity_unassigned_note')}
-        </p>
+        <p className="text-compact text-muted-foreground">{t('radio_identity_unassigned_note')}</p>
       )}
     </div>
   );

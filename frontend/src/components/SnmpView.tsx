@@ -317,7 +317,7 @@ export function SnmpView({
           <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-border text-left text-[10px] text-muted-foreground">
+                <tr className="border-b border-border text-left text-micro text-muted-foreground">
                   <th scope="col" className="w-8 px-2 py-1.5">
                     <span className="sr-only">{t('snmp_page_col_details')}</span>
                   </th>
@@ -379,7 +379,8 @@ export function SnmpView({
                       <td className="whitespace-nowrap px-2 py-1.5">
                         <SnmpStatusBadge status={status} />
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      {/* A phone wraps the name, so the sticky button does not cover it. */}
+                      <td className="whitespace-nowrap px-2 py-1.5 max-md:min-w-[8.5rem] max-md:whitespace-normal max-md:break-words">
                         <button
                           type="button"
                           title={t('snmp_page_open_contact', { name })}
@@ -392,7 +393,7 @@ export function SnmpView({
                           {name}
                         </button>
                         {node.type !== null && (
-                          <span className="ml-1.5 text-muted-foreground">
+                          <span className="ml-1.5 text-muted-foreground max-md:ml-0 max-md:block">
                             {contactTypeLabel(node.type, t)}
                           </span>
                         )}
@@ -417,7 +418,7 @@ export function SnmpView({
                               {node.last_error}
                             </span>
                             {node.last_error_at && (
-                              <span className="text-[10px] opacity-80">
+                              <span className="text-micro opacity-80">
                                 {formatSnmpTime(node.last_error_at)}
                               </span>
                             )}

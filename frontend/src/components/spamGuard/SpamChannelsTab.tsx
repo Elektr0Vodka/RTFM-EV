@@ -92,9 +92,9 @@ export function SpamChannelsTab({
   return (
     <section className="space-y-2 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_channels_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_channels_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_channels_desc')}</p>
       {draft.channels.length === 0 ? (
-        <p className="text-[0.8125rem] text-warning">{t('spam_channels_none')}</p>
+        <p className="text-compact text-warning">{t('spam_channels_none')}</p>
       ) : (
         <ul className="space-y-1" data-testid="spam-protected-channels">
           {draft.channels.map((selected) => {
@@ -111,7 +111,7 @@ export function SpamChannelsTab({
                   </span>
                   <button
                     type="button"
-                    className="text-[0.8125rem] text-muted-foreground underline hover:text-destructive"
+                    className="text-compact text-muted-foreground underline hover:text-destructive"
                     aria-label={t('spam_channels_remove_label', { name })}
                     disabled={disabled}
                     onClick={() => removeChannel(selected.key)}
@@ -119,7 +119,7 @@ export function SpamChannelsTab({
                     {t('spam_channels_remove')}
                   </button>
                 </div>
-                <div className="mt-1 flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+                <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
                   <input
                     id={`${id}-drop-bots`}
                     type="checkbox"
@@ -130,7 +130,7 @@ export function SpamChannelsTab({
                   />
                   <label htmlFor={`${id}-drop-bots`}>{t('spam_channels_drop_bots')}</label>
                 </div>
-                <div className="mt-1 flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+                <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
                   <input
                     id={`${id}-detect`}
                     type="checkbox"
@@ -142,7 +142,7 @@ export function SpamChannelsTab({
                   <label htmlFor={`${id}-detect`}>{t('spam_channels_detect')}</label>
                 </div>
                 {askForKey && channel && (
-                  <div className="mt-1 flex items-start gap-2 text-[0.8125rem] text-muted-foreground">
+                  <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
                     <input
                       id={`${id}-share-key`}
                       type="checkbox"
@@ -170,7 +170,7 @@ export function SpamChannelsTab({
       />
       {query !== '' &&
         (matches.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_channels_no_match')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_channels_no_match')}</p>
         ) : (
           <ul className="space-y-1" data-testid="spam-channel-matches">
             {matches.slice(0, MAX_CHANNEL_MATCHES).map((channel) => (
@@ -188,7 +188,7 @@ export function SpamChannelsTab({
               </li>
             ))}
             {matches.length > MAX_CHANNEL_MATCHES && (
-              <li className="text-[0.8125rem] text-muted-foreground">
+              <li className="text-compact text-muted-foreground">
                 {t('spam_channels_more', { count: matches.length - MAX_CHANNEL_MATCHES })}
               </li>
             )}

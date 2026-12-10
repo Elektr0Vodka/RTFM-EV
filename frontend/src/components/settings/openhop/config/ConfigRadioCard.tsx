@@ -8,6 +8,7 @@ import { Input } from '../../../ui/input';
 import { Label } from '../../../ui/label';
 import type { OpenHopRadioPreset } from '../../../../types';
 import { Select } from '../../../ui/select';
+import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
 
 interface Fields {
   frequency: string; // MHz
@@ -36,6 +37,10 @@ export function ConfigRadioCard() {
   const confirm = useConfirm();
   const [presets, setPresets] = useState<OpenHopRadioPreset[]>([]);
   const [f, setF] = useState<Fields>(EMPTY);
+  // The form is not filled from the node: it is unsaved once it differs from
+  // what was last sent.
+  const [sent, setSent] = useState<Fields>(EMPTY);
+  useSettingsUnsaved('openhop-radio', JSON.stringify(f) !== JSON.stringify(sent));
   const [busy, setBusy] = useState(false);
   const [restartRequired, setRestartRequired] = useState(false);
 
@@ -81,6 +86,7 @@ export function ConfigRadioCard() {
     try {
       const res = await api.updateOpenHopRadio(params);
       if (res.success) {
+        setSent(f);
         toast.success(t('openhop_config_radio_saved'));
         setRestartRequired(Boolean(res.data?.restart_required));
       } else {

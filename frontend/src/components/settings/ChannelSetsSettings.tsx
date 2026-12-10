@@ -15,6 +15,7 @@ import type {
   ChannelSetContactApplyItem,
   Contact,
 } from '../../types';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 /** Contacts shown in the editor list at once; filtering finds the rest. */
 const CONTACT_LIST_LIMIT = 100;
@@ -25,6 +26,10 @@ interface EditorState {
   selected: Set<string>;
   selectedContacts: Set<string>;
 }
+
+/** The editor's content as one string, to tell whether it was changed. */
+const editorSnapshot = (editor: EditorState) =>
+  JSON.stringify([editor.name, [...editor.selected].sort(), [...editor.selectedContacts].sort()]);
 
 /** Per-channel and per-contact outcome of loading a loadout onto the radio. */
 export function ApplyResultList({ result }: { result: ChannelSetApplyResult }) {
@@ -83,6 +88,9 @@ export function ChannelSetsSettings({
   const [loading, setLoading] = useState(true);
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [query, setQuery] = useState('');
+  // editorSnapshot() of the editor as it was opened.
+  const [openedSnapshot, setOpenedSnapshot] = useState('');
+  useSettingsUnsaved('channel-set', editor !== null && editorSnapshot(editor) !== openedSnapshot);
   const [contactQuery, setContactQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [results, setResults] = useState<Record<string, ChannelSetApplyResult>>({});
@@ -143,12 +151,14 @@ export function ChannelSetsSettings({
   const openEditor = (set: ChannelSet | null) => {
     setQuery('');
     setContactQuery('');
-    setEditor({
+    const opened: EditorState = {
       setId: set?.id ?? null,
       name: set?.name ?? '',
       selected: new Set(set?.channels.map((c) => c.key.toUpperCase()) ?? []),
       selectedContacts: new Set(set?.contacts.map((c) => c.public_key.toLowerCase()) ?? []),
-    });
+    };
+    setOpenedSnapshot(editorSnapshot(opened));
+    setEditor(opened);
   };
 
   const toggleChannel = (key: string) => {
@@ -271,7 +281,7 @@ export function ChannelSetsSettings({
   return (
     <div className="space-y-3">
       <h3 className="text-base font-semibold tracking-tight">{t('channel_sets_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('channel_sets_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('channel_sets_desc')}</p>
 
       {loading ? null : sets.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">{t('channel_sets_empty')}</p>

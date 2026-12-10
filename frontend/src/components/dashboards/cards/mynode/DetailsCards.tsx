@@ -178,9 +178,9 @@ export function NodesHeardCard(_props: Props) {
       <div className="grid grid-cols-3 gap-2 p-3">
         {rows.map(({ label, c, r }) => (
           <div key={label} className="rounded border border-border bg-background p-2 text-center">
-            <div className="mb-1 text-[10px] text-muted-foreground">{label}</div>
+            <div className="mb-1 text-micro text-muted-foreground">{label}</div>
             <div className="text-lg font-semibold tabular-nums text-foreground">{c + r}</div>
-            <div className="text-[0.625rem] text-muted-foreground">
+            <div className="text-micro text-muted-foreground">
               {t('bulkdelete_summary_repeaters', { count: r })}
             </div>
           </div>
@@ -214,7 +214,7 @@ export function BusiestChannelsCard(_props: Props) {
                   style={{ width: `${pct}%` }}
                 />
               </div>
-              <span className="w-14 shrink-0 text-right tabular-nums text-[10px] text-muted-foreground">
+              <span className="w-14 shrink-0 text-right tabular-nums text-micro text-muted-foreground">
                 {t('common_msg_count', {
                   count: ch.message_count,
                   n: ch.message_count.toLocaleString(),

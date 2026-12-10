@@ -321,7 +321,7 @@ export function MessageRowActions({
         >
           <Textarea
             fieldSize="xs"
-            className="min-h-16 resize-y text-[0.8125rem]"
+            className="min-h-16 resize-y text-compact"
             aria-label={t('chat_bookmark_note_label')}
             placeholder={t('chat_bookmark_note_placeholder')}
             maxLength={BOOKMARK_NOTE_MAX_LENGTH}

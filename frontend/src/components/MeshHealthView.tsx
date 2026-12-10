@@ -217,7 +217,7 @@ export function MeshHealthView({
         actions={
           <>
             {usesTimeWindow && (
-              <span className="whitespace-nowrap text-[10px] text-muted-foreground hidden sm:inline">
+              <span className="whitespace-nowrap text-micro text-muted-foreground hidden sm:inline">
                 {t(
                   selectedWindow.autoRefresh
                     ? 'mesh_health_auto_refresh_label'

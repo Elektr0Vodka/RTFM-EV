@@ -573,7 +573,7 @@ export function LineOfSightPanel({
                 )}
               </ComposedChart>
             </ResponsiveContainer>
-            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
+            <ul className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-tiny text-muted-foreground">
               <LegendItem color={COLORS.ground} label={groundLabel} swatch="area" />
               <LegendItem color={COLORS.los} label={t('los_series_line')} />
               <LegendItem
@@ -590,16 +590,16 @@ export function LineOfSightPanel({
             </ul>
           </div>
 
-          <p className="text-[0.6875rem] text-muted-foreground">{assumptionsText}</p>
+          <p className="text-tiny text-muted-foreground">{assumptionsText}</p>
           {sourceNotes.map((note) => (
-            <p key={note} className="text-[0.6875rem] text-muted-foreground">
+            <p key={note} className="text-tiny text-muted-foreground">
               {note}
             </p>
           ))}
         </>
       )}
 
-      <p className="text-[0.6875rem] text-muted-foreground">{limitsText}</p>
+      <p className="text-tiny text-muted-foreground">{limitsText}</p>
       {share && (
         <ShareCardDialog
           open

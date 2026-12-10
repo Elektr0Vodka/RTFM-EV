@@ -25,6 +25,10 @@ from app.models import (
     ContactAdvertPathSummary,
     ContactAnalytics,
     ContactAnnotationsUpdate,
+    ContactBulkFailure,
+    ContactBulkFavoriteRequest,
+    ContactBulkRadioPolicyRequest,
+    ContactBulkResult,
     ContactClockReading,
     ContactFloodScopeOverrideRequest,
     ContactLocationHistory,
@@ -859,6 +863,83 @@ async def bulk_delete_contacts(request: BulkDeleteRequest) -> dict:
     }
 
 
+_CONTACT_NOT_FOUND = "Contact not found"
+
+
+async def _load_favorites_to_radio(public_keys: list[str]) -> None:
+    """Load newly favorited contacts onto the radio, one at a time.
+
+    A local radio-list change (add contact), the same one the single favorite
+    toggle makes. Nothing is transmitted.
+    """
+    from app.radio_sync import ensure_contact_on_radio
+
+    for key in public_keys:
+        try:
+            await ensure_contact_on_radio(key, force=True)
+        except Exception as exc:
+            logger.warning("Loading favorite %s onto the radio failed: %s", key[:12], exc)
+
+
+@router.post("/bulk-favorite", response_model=ContactBulkResult)
+async def bulk_set_favorite(request: ContactBulkFavoriteRequest) -> ContactBulkResult:
+    """Set (not toggle) the favorite flag on many contacts.
+
+    Database first. Like ``POST /settings/favorites/toggle``, contacts that
+    become favorites are then loaded onto the radio in the background;
+    clearing the flag never removes a contact from the radio. No WebSocket
+    event per contact: the caller refetches the list (the single toggle sends
+    none either).
+    """
+    result = ContactBulkResult()
+    newly_favorited: list[str] = []
+    for key in dict.fromkeys(k.lower() for k in request.public_keys):
+        contact = await ContactRepository.get_by_key(key)
+        if contact is None:
+            result.failed.append(ContactBulkFailure(public_key=key, error=_CONTACT_NOT_FOUND))
+            continue
+        if contact.favorite != request.favorite:
+            await ContactRepository.set_favorite(key, request.favorite)
+            if request.favorite:
+                newly_favorited.append(key)
+        result.updated.append(key)
+    if newly_favorited:
+        asyncio.create_task(_load_favorites_to_radio(newly_favorited))
+    logger.info(
+        "Bulk favorite=%s: %d updated, %d failed",
+        request.favorite,
+        len(result.updated),
+        len(result.failed),
+    )
+    return result
+
+
+@router.post("/bulk-radio-policy", response_model=ContactBulkResult)
+async def bulk_set_radio_policy(request: ContactBulkRadioPolicyRequest) -> ContactBulkResult:
+    """Set the radio residency policy on many contacts.
+
+    Persistence only, like ``POST /{public_key}/radio-policy``: the radio-sync
+    selection applies it on its own schedule. No WebSocket event per contact;
+    the caller refetches the list.
+    """
+    result = ContactBulkResult()
+    for key in dict.fromkeys(k.lower() for k in request.public_keys):
+        contact = await ContactRepository.get_by_key(key)
+        if contact is None:
+            result.failed.append(ContactBulkFailure(public_key=key, error=_CONTACT_NOT_FOUND))
+            continue
+        if contact.radio_policy != request.policy:
+            await ContactRepository.set_radio_policy(key, request.policy)
+        result.updated.append(key)
+    logger.info(
+        "Bulk radio policy %s: %d updated, %d failed",
+        request.policy,
+        len(result.updated),
+        len(result.failed),
+    )
+    return result
+
+
 @router.post("/bulk-contact-uris", response_model=ContactUriBatchResponse)
 async def get_bulk_contact_uris(request: ContactUriBatchRequest) -> ContactUriBatchResponse:
     """Build meshcore:// links for several contacts from stored raw adverts.
@@ -1237,8 +1318,9 @@ def _own_radio_public_key() -> str | None:
 
 @router.post("/{public_key}/annotations")
 async def set_contact_annotations(public_key: str, request: ContactAnnotationsUpdate) -> dict:
-    """Update user-editable annotations (notes, owner info, owner pubkey, manual GPS,
-    battery chemistry override, power source override, vessel type).
+    """Update user-editable annotations (local nickname, notes, owner info, owner
+    pubkey, manual GPS, battery chemistry override, power source override, vessel
+    type).
 
     Only fields explicitly present in the request body are changed; a field sent
     as ``null`` clears it. ``owner_key`` must reference an existing contact or be
@@ -1254,6 +1336,10 @@ async def set_contact_annotations(public_key: str, request: ContactAnnotationsUp
     contact = await _resolve_contact_or_404(public_key)
 
     provided = request.model_dump(include=request.model_fields_set)
+
+    if "nickname" in provided:
+        # Blank clears it, so the advertised name shows again.
+        provided["nickname"] = (provided["nickname"] or "").strip() or None
 
     if "owner_key" in provided:
         raw = provided["owner_key"]

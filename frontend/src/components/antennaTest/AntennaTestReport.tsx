@@ -32,7 +32,7 @@ function SnrCell({ stats }: { stats: AntennaTestNodeStats['remote_snr'] }) {
   return (
     <span>
       {formatSnr(stats.avg)}
-      <span className="ml-1 text-[11px] text-muted-foreground">
+      <span className="ml-1 text-tiny text-muted-foreground">
         ({formatSnr(stats.min)} .. {formatSnr(stats.max)})
       </span>
     </span>
@@ -42,7 +42,7 @@ function SnrCell({ stats }: { stats: AntennaTestNodeStats['remote_snr'] }) {
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-md border border-border bg-background px-3 py-2">
-      <div className="text-[11px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="text-tiny uppercase tracking-wide text-muted-foreground">{label}</div>
       <div className="mt-0.5 text-base font-semibold tabular-nums">{value}</div>
     </div>
   );
@@ -117,7 +117,7 @@ export function AntennaTestReportView({
               <tr key={node.public_key} className="border-b border-border/60 last:border-0">
                 <td className="py-1.5 pr-3">
                   <div className="font-medium">{node.name || node.public_key.slice(0, 12)}</div>
-                  <div className="font-mono text-[11px] text-muted-foreground">
+                  <div className="font-mono text-tiny text-muted-foreground">
                     {node.public_key.slice(0, 12)}
                   </div>
                 </td>

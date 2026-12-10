@@ -69,11 +69,11 @@ export function PluginCard({ plugin, onReload, onOperate, setError }: Props) {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-medium">{plugin.name || plugin.id}</span>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] text-muted-foreground">
+            <span className="rounded-full bg-muted px-2 py-0.5 text-micro text-muted-foreground">
               {badge}
             </span>
             {plugin.update_available && (
-              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] text-primary">
+              <span className="rounded-full bg-primary/15 px-2 py-0.5 text-micro text-primary">
                 {t('openhop_plugin_update_available')}
               </span>
             )}

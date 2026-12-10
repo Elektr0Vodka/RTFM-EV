@@ -138,7 +138,12 @@ const timeseriesBins = Array.from({ length: 40 }, (_, i) => ({
 
 // The live signal card reads the same noise floor mock and shows -111 dBm too
 // once its own request lands, so read the value from the window's chart only.
-const noiseFloorChart = () => within(screen.getByText('Noise Floor').parentElement!);
+const noiseFloorChart = () =>
+  within(
+    screen
+      .getAllByText('Noise floor')
+      .find((title) => !title.closest('[data-testid="live-signal"]'))!.parentElement!
+  );
 
 const json = (body: unknown, ok = true) =>
   Promise.resolve({ ok, status: ok ? 200 : 500, json: () => Promise.resolve(body) } as Response);

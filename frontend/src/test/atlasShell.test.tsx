@@ -89,7 +89,7 @@ describe('AtlasSidebarFoot', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Chat window' }));
     expect(handlers.onOpenChatWindow).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Color Scheme' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Color scheme' }));
     expect(handlers.onOpenThemeSettings).toHaveBeenCalledTimes(1);
 
     expect(screen.getByRole('button', { name: 'Language' })).toHaveTextContent('English');
@@ -113,7 +113,7 @@ describe('AtlasSidebarFoot', () => {
 
     expect(screen.getByRole('button', { name: 'Settings' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Chat window' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Color Scheme' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Color scheme' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Language' })).not.toBeInTheDocument();
     expect(screen.queryByText('Settings')).not.toBeInTheDocument();
   });

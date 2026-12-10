@@ -103,14 +103,14 @@ The sidebar is the main navigation. Its sections, in default order:
 - **Owned:** contacts whose owner is your own radio, or a radio it replaced when that link carries **Owned nodes**. Only shown when there is at least one.
 - **Channels:** your channels. An icon next to the heading opens channel import and export.
 - **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers.
-- Any **Contact Groups** you create.
+- Any **Contact groups** you create.
 - **Tools:** the analysis and utility views (see Tools). It starts collapsed; click the heading to open it.
 
 Each section collapses and expands. Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. The search box filters channels and contacts by name.
 
 The button at the top left of the sidebar (or the `[` key, when you are not typing in a field) collapses it to a narrow rail and back. The rail keeps the tool icons and, below them, your favorites and then your most recent conversations as small avatars with their unread counts (red for a direct message or a mention). Point at an avatar, or move to it with Tab, to see the name; click it to open the conversation. The rail follows your sidebar settings: hidden sections and favorite groups stay hidden, and blocked contacts and muted channels are left out of the recent list. On tablet widths (768 to 1099 pixels) the sidebar starts as the rail; once you expand or collapse it yourself, that choice is kept on every width until **Reset to defaults**.
 
-**Add Channel/Contact** at the top opens the New Conversation dialog.
+**Add channel/contact** at the top opens the New Conversation dialog.
 
 ### Customize the sidebar
 
@@ -118,7 +118,7 @@ The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
 - Reorder sections, tools and favorite groups (Section Order, Tool Order, Favorites Order). Under Tool Order, the up and down buttons on a group heading move the whole group (Map, Monitor, Packets and so on); tools move within their group.
 - Hide a section or tool (**Hide from sidebar** / **Show in sidebar**).
-- Create **Contact Groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels.
+- Create **Contact groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels.
 - **Reset to defaults**.
 
 ### Command palette
@@ -131,7 +131,7 @@ Many badges, icons and shortened values carry an explanation that a mouse shows 
 
 ### Conversation pane
 
-The large area on the right shows what you selected: a chat, a contact page, a repeater dashboard or a tool. The browser address follows the view (for example `#map` or `#settings/radio`), so you can bookmark views. With **Reopen Last Conversation** on (Settings > Messages and chat), loading the bare address reopens your last chat.
+The large area on the right shows what you selected: a chat, a contact page, a repeater dashboard or a tool. The browser address follows the view (for example `#map` or `#settings/radio`), so you can bookmark views. With **Reopen last conversation** on (Settings > Messages and chat), loading the bare address reopens your last chat.
 
 ### Chat window
 
@@ -154,7 +154,7 @@ Skin and layout are saved per browser. While a main tab is open, the chat window
 
 ### Starting conversations
 
-Click **Add Channel/Contact**. The dialog has these tabs:
+Click **Add channel/contact**. The dialog has these tabs:
 
 - **Contact:** enter a name, the 64-character hex public key, and a type. To fill the key in for you, paste into **Paste analyzer link or public key** a node link of one of your analyzer sites (Settings > Data and storage > External Analyzers), a bare public key, or an `#add-contact` link (below). An unknown link gives a message instead of a guess. Pasting only fills in the form: the contact is added when you click **Create**.
 - **Add-contact link:** opening `#add-contact?pubkey=<64 hex>&name=<name>` on your RTFM-EV address opens this tab with the key and name filled in. The link never adds the contact by itself, and it is removed from the address bar, so a reload does not open the form again. The name is plain text, up to 32 characters. The type list has Client, Repeater and Room Server; a Sensor cannot be added this way.
@@ -174,7 +174,7 @@ The icon next to the Channels heading opens **Channel Import / Export**. Export 
 - Type in the message box and send. For 30 seconds after sending a channel message you can resend it. Direct messages that get no acknowledgement after all retries show **Failed**.
 - The **Emoji picker** has search, recent emoji and skin tones. It shows each emoji's byte cost, since messages are size limited.
 - Messages the radio would likely truncate, or that may not survive several repeaters, are flagged under the input.
-- Messages show their hop count, and with **Show Path Hop Width** on, the width of each hop identifier. Click a message's path to see its route and any echoes that were heard.
+- Messages show their hop count, and with **Show path hop width** on, the width of each hop identifier. Click a message's path to see its route and any echoes that were heard.
 - SMAZ-compressed messages from other clients are shown decoded. Images sent by meshcore-open appear as an "Image (not supported)" placeholder.
 - **Split messages**: some senders cut a long text into numbered parts, such as `(1/3) ...` (meshmonitor), `[1/3] ...` (mesh-client) or `... (1/3)` (meshcore-bot). RTFM-EV shows such a series as one message: the parts' text joined in order, the numbers removed. Parts belong together when they come from the same sender in the same chat, have the same total and arrive within 10 minutes; a single part on its own, or a number elsewhere in the text, stays as it is. The badge next to the time says **3 parts**, or **2 of 3 received** when a part is missing (shown as `…` in the text). Click it to see each original part with its own time, hops and actions (reply, react, bookmark, delete). A repeated copy of a part is listed as **Duplicate** and not joined twice. This only changes how the chat looks; the stored messages stay as received. Turn it off with **Group split messages** in Settings > Messages and chat. A bare `1/3` at the end of a message is not used by default, since other messages such as battery alerts end like that too; tick **Also group a bare "1/3" at the end** to include it.
 - **Chat formatting** from other apps such as MeshCore Open is shown styled: `**bold**`, `__italic__`, `_underline_`, `~~strike~~`, text between three backticks in mono, and colour tags like `[r]red[/r]` (keys lb, bk, gr, r, g, b, y, o, p, w; the colours follow your theme and the colourblind mode). Words like `snake_case` stay as typed. A quote reply (`@[Name] >start of their message` on the first line) shows the quoted message above the reply: click it to jump there. When that message is not loaded, the quoted start is shown with a note. Search, bookmarks, notifications and push show the text without markers. Turn off **Render chat formatting** in Settings > Messages and chat to see messages exactly as received. A reply from MCO Advanced (MCMP) names the exact message it answers: that quote shows even when the message is not loaded, and says it is not found once the message was deleted or aged out. RTFM-EV adds no formatting to what you send. **Reply** puts `@[Name] >first 10 characters...` in the message box, so MeshCore Open and RTFM-EV show which message you answered; in a room it names the post's author. The quote is sent with your reply and counts in the byte counter. Turn off **Quote the message when replying** in Settings > Messages and chat to send only `@[Name]`.
@@ -202,7 +202,7 @@ Hover a message for **React**, **Reply**, **Mark unread from here** (stored on t
 
 ### Mentions
 
-When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show Mention Ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.
+When someone mentions your name in a channel you are not viewing, it appears in the mention ticker (turn it on with **Show mention ticker** in Settings > Radio). Click an entry to jump to the message. Hashtag channels named in messages can be added to the Channel Registry automatically with **Auto-add mentioned channels to registry**.
 
 ### MeshDeck
 
@@ -299,6 +299,20 @@ Click an avatar or name to open a contact's info. On desktop it is a full page i
 - Look-up links for configured analyzers, **Triangulate**, and blocking the key or name. The chat header of a contact has the same look-up as an icon, and the packet detail view has **Look up sender on** a site when the packet resolved to a full sender key.
 
 Favorite contacts stay loaded on the radio so it can acknowledge their direct messages.
+
+### Contact Manager
+
+**Library > Contact Manager** lists every contact the app knows in one table: name, type, public key (shortened, with a copy button), last heard, first heard, hops (**Flood** when there is no stored route), on radio (with **Pinned** or **App only**), favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and click a column heading to sort; click it again to reverse. On a phone the rows become cards with a **Sort by** menu. A name opens Contact info.
+
+Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason.
+
+**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file.
+
+**Add contact** and **Import link** open the New message dialog on its contact tabs. **Blocked and cleanup** has the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**.
+
+### Local names
+
+Give a contact a name of your own with the pencil on its row or next to the name in Contact info. It is shown across the app (sidebar, chat, Contact info, Node Map, search, notifications), the name the node advertises is shown under it as "Advertises as ..." and stays searchable, and adverts never change it. **Use advertised name** removes it. A local name never goes over the air: clicking a sender and replying in a DM mention the advertised name.
 
 ### Node watch
 
@@ -421,7 +435,7 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 - **Power Outage:** which nodes would stay online when the grid goes down, based on each node's power source (the contact override, else the power icon in the name; DTIS nodes are solar + battery). Battery and solar nodes stay online; mains and unknown nodes go dark (unknown counts as mains). Shows the share that survives, the power source mix, and the islands the surviving nodes form over heard advert-path links (only between nodes with a location), so you can see where the mesh would split. Choose repeaters + rooms or all nodes, and how recently they were heard. Click a column header to sort the node table; the table is paged by the same **Show max rows** setting as the Adverts table, and a go-to-top button appears once you scroll down.
 - **Spam & bots:** statistics about channel messages flagged as spam, malformed or duplicate, and messages from senders on a bot list, for the chosen time range and optionally one channel. Tiles show each count and its share of channel traffic. **Bots** counts messages from senders that are on an enabled bot list today; the number flagged on arrival next to it does not change when the lists change. The chart shows the trend as counts or as a share. **Offenders** has three tables (senders, channels, source repeaters) that sort on a click on a column header and download as CSV; **Show max rows** sets how many rows a page shows (10, 25, 50, 100 or All), the same setting as on Adverts and Power Outage. **Filters** shows what Spam Guard did with the messages it analysed (stopped, would have stopped while nothing was being withheld, as in Monitor mode, let through, held, clean), which kind of block caught them, your own This is spam and Not spam answers, the cause of malformed messages, and packets per OpenHop rule. Outcomes are recorded from the version that added this tab; older messages count as having no recorded outcome. **Copy summary** puts a short text report on the clipboard and **JSON** downloads the whole report. **Scramble names** replaces sender names, private channel names and OpenHop rule names you wrote with codes, on the page and in every export, so the numbers can be shared. Nothing on this tab is sent over the radio.
 - **Loops:** packets whose path passes the same relay id more than once, found in the copies your radio stored (the same copies as Relay reception, kept 2 days by default). Each repeated id gets a kind. **Loop**: the id is 2 bytes or longer and exactly one known node has it. **Probable**: several known nodes have the id, and one is left after dropping every node with a location that is farther than the **Longest radio hop** from all of its neighbours in the path (neighbours count when exactly one located node has their id). **Possible**: a 1-byte id, an id no known node has, or more than one candidate left; it may be two different nodes. A packet takes its strongest kind. The packet table marks the repeated ids in the path, pages by 50 and filters by kind; click the packet type to open the stored packet. Below it, **Looped packets per node** counts each packet once per node; ids that no node resolves have their own row. **Smallest hop id** (default 2 bytes; 1-byte ids are mostly noise) and **Longest radio hop** (default 80 km) are kept in this browser. Only what your own radio heard counts, and nothing is sent.
-- **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover Regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
+- **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
 - **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
 
@@ -447,7 +461,7 @@ The home of **Node watch** (see above), in the Monitor group: the Web Push switc
 
 ### Mesh Discovery
 
-**Discover Repeaters**, **Discover Sensors** or **Discover Both** sends a short discovery request over RF and lists the nodes that answer. **Discover Regions** asks nearby repeaters which regions they flood, so you can add them to your known regions.
+**Discover repeaters**, **Discover sensors** or **Discover both** sends a short discovery request over RF and lists the nodes that answer. **Discover regions** asks nearby repeaters which regions they flood, so you can add them to your known regions.
 
 ### Performance
 
@@ -522,7 +536,7 @@ The node page shows one node in full. At the top are its status, address, last g
 
 Packets, errors, air time and skipped publishes are counters that only go up since the node started. With **Counters** set to **Rates** the graphs show the increase between two polls, per minute, and air time as a percentage of the time; a reboot is left out instead of drawn as a drop. **Totals** shows the counters themselves. The graphs need at least two stored polls in the range, so turn on **Poll on a schedule** for a node you want to follow.
 
-### Network scan
+### Network Scan
 
 Looks for MeshCore devices on your local network (WiFi or wired), checked by the server, never over the radio. Enter one or more addresses or networks, such as `192.168.1.0/24`; networks the app already knows (the address of your radio and of nodes with SNMP set up) are offered under the field. Only local network addresses can be scanned, at most 1024 per scan.
 
@@ -659,9 +673,9 @@ A local catalog of known channels. It is a reference list, not the channels the 
 
 **Hide words the finder already has** also leaves out the English and Dutch lists, which live in the browser. The live learner cannot check those, so with **add straight to the wordlist** common words can end up in the list too.
 
-### Knowledge base
+### Knowledge Base
 
-Your own list of handy links, grouped by category. **Add link** creates a new one; the X removes a link from the Knowledge base but keeps it in Settings > About and links > Links and external tools > Links. There, the book icon on any link (built-in or your own) adds it to or removes it from the Knowledge base.
+Your own list of handy links, grouped by category. **Add link** creates a new one; the X removes a link from the Knowledge Base but keeps it in Settings > About and links > Links and external tools > Links. There, the book icon on any link (built-in or your own) adds it to or removes it from the Knowledge Base.
 
 ### User Guide
 
@@ -675,20 +689,20 @@ Open Settings with the button in the top bar. The sections are grouped by task; 
 
 - **Search settings** (at the top) finds a setting by its name or description, in the language you use, across all sections. Pick a result to open its section at that setting.
 - A badge next to each group says where it is kept: **This browser** (only this browser), **Server** (every browser that opens the app) or **Radio** (the connected radio).
-- Next to the search field, **Saving...**, **Saved** or **Save failed** shows the state of changes that save themselves. Buttons such as **Save Radio Config** still save their own card.
-- Leaving a section with edits that are not saved yet (the radio settings, the map home point, an integration being edited) asks first: **Keep editing** or **Discard changes**.
+- Next to the search field, **Saving...**, **Saved** or **Save failed** shows the state of changes that save themselves. Buttons such as **Save radio config** still save their own card.
+- Leaving a section with edits that are not saved yet (any settings form with its own **Save** button that you changed but did not save) asks first: **Keep editing** or **Discard changes**.
 - Old links to the earlier sections (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still work and open the section that holds that content now.
 
 ### Radio
 
 - **Identity:** radio name, private key (write only) and your `meshcore://` contact link.
-- **Radio Parameters:** preset, frequency, bandwidth, spreading factor, coding rate, TX power and path hash mode (1, 2 or 3 bytes per hop, when the firmware supports it).
-- **Location**, telemetry sharing, and **Advertising & Discovery** (advert interval and buttons to send an advert).
-- **Messaging:** extra ACKs, **Auto-Resend Unheard Channel Messages** and the default flood scope.
+- **Radio parameters:** preset, frequency, bandwidth, spreading factor, coding rate, TX power and path hash mode (1, 2 or 3 bytes per hop, when the firmware supports it).
+- **Location**, telemetry sharing, and **Advertising & discovery** (advert interval and buttons to send an advert).
+- **Messaging:** extra ACKs, **Auto-resend unheard channel messages** and the default flood scope.
 - Known regions for decoding region-scoped packets, including **Load Dutch scopes**.
 - **From community catalog** (under Known Regions) opens the community region catalog ([meshcore-regions](https://github.com/marcelverdult/meshcore-regions), CC0-1.0, public domain). Pick a country, search on code or name, open branches of the tree and tick the codes you want, then choose **Add to known regions**. The code (for example `nl-nh-ams`) is the region name that goes into the list; the text next to it is only a label. Codes already in the list are marked **Known**, and nothing is removed. The catalog lists every code anyone registered, so many are not used on air. Adding one that nobody uses is harmless: no packet matches it. Nothing is sent over the radio. The server loads the catalog from GitHub at most once an hour.
-- **Max Contacts on Radio**, **Export Config** and **Import & Reboot**.
-- **Show Mention Ticker** and **Auto-add mentioned channels to registry**.
+- **Max contacts on radio**, **Export config** and **Import & reboot**.
+- **Show mention ticker** and **Auto-add mentioned channels to registry**.
 - On meshcomod (DMC-EV) firmware, a **Meshcomod (DMC-EV)** panel with CAD and GPS controls. Builds with the receive filter add a **Companion receive filter** card: filter settings, sender and text rules, blocked path prefixes, hidden-message counters with a history chart, and a per-radio backup you can restore after a flash. It runs on the radio and never transmits.
 - meshcomod also lists a **Meshcomod** contact. Its chat is your radio's own command line: what you send there (`help`, `status`, `wifi scan`, `wifi status`, `tcp on`/`off`, `ble on`/`off`, `ota check` and more) runs on the radio and never goes out over LoRa, and the radio answers in the same chat. Buttons above the chat put a common command in the message box. Commands that restart the radio or can cut the app off from it (`reboot`, `bootloader`, `ota update`, `wifi off`, `wifi clear`, `tcp off`, `ble off`) ask first. The command line in **Settings > Radio** and on **My Node** takes these commands too: it sends them to the Meshcomod contact and shows the answer, which also lands in this chat. The chat is not sent to MQTT, Home Assistant or other integrations, and gives no notifications; trace, path discovery, telemetry and the permission switches are hidden for this contact.
 
@@ -697,7 +711,7 @@ Open Settings with the button in the top bar. The sections are grouped by task; 
 - **Connection:** Reconnect, and **Disconnect**, which pauses automatic reconnects so another device can use the radio. If you have loadouts, Disconnect offers to load one first.
 - **Radios:** every radio that has fed this install, with first and last connect times, also when no radio is connected. The most recently connected one is marked **Current**. A radio marked **Needs an answer** can be answered here (see Swapping radios). For a replaced radio you can change what the newer radio inherits or **Remove replacement link**. Each radio has its own note (**Save note**). Every radio except the current one can be removed with **Remove radio**. You are asked to confirm, and you can tick a box to also delete that radio's battery, noise floor and airtime history. Left unticked, the history is kept without a radio and shows as "Before radio tracking" on My Node. Contacts, messages and packets are not affected.
 
-**Sign-in Redirect** (this browser) is for an instance behind a reverse proxy that handles sign-in: when the session has run out, the app goes to the address you enter, or reloads the page when the field is empty.
+**Sign-in redirect** (this browser) is for an instance behind a reverse proxy that handles sign-in: when the session has run out, the app goes to the address you enter, or reloads the page when the field is empty.
 
 ### Host repeater
 
@@ -709,15 +723,15 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Messages and chat
 
-**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you Type** (this browser), and the Ollama server and model used for **Translate** and unread summaries (server).
+**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you type** (this browser), and the Ollama server and model used for **Translate** and unread summaries (server).
 
 ### Notifications and sound
 
-The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push Notifications** with the devices that receive them.
+The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push notifications** with the devices that receive them.
 
 ### Contacts and channels
 
-**Tracked Repeater Telemetry** and **Tracked Contact Telemetry**, name resolution for unnamed contacts, **Contact Management** (block new node types, blocked keys and names, bulk delete), **Loadouts**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
+**Tracked repeater telemetry** and **Tracked contact telemetry**, **Contact management** (block new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page, linked from here), **Loadouts**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
 
 ### Protection
 
@@ -740,11 +754,11 @@ Block forwards only stops your own repeater: other repeaters still relay the mes
 
 ### Map and location
 
-The map start view, the line of sight elevation source, the **Map tile cache** (see Backup, restore and data retention), the antenna register, **Distance Units** and **Coordinate format** (this browser) and the **External analyzer node overlay**.
+The map start view, the line of sight elevation source, the **Map tile cache** (see Backup, restore and data retention), the antenna register, **Distance units** and **Coordinate format** (this browser) and the **External analyzer node overlay**.
 
 ### Appearance and accessibility
 
-Language, color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), branding (app name and icon, shared by all devices), a local label banner, **Date & Time Format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
+Language, color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
 
 ### Integrations
 
@@ -760,13 +774,13 @@ Database overview, storage cleanup, **Data retention**, backup and restore, and 
 
 Version, links to the changelog and bug reports, an update check, and **Open debug support snapshot**.
 
-**Links and external tools** (formerly Handy Info): **Configure** lists external node analyzers and sync sources. Name resolution for an analyzer only sends one public key per lookup, and only when you press a button. **Links** holds useful reference sites; the book icon on a link shows it in Tools > Knowledge base.
+**Links and external tools** (formerly Handy Info): **Configure** lists external node analyzers and sync sources. Name resolution for an analyzer only sends one public key per lookup, and only when you press a button. **Links** holds useful reference sites; the book icon on a link shows it in Tools > Knowledge Base.
 
 <!-- id: integrations -->
 
 ## Integrations
 
-Open **Settings > Integrations** and choose **Add Integration**. Types:
+Open **Settings > Integrations** and choose **Add integration**. Types:
 
 - **Private MQTT:** forward messages to your own broker, raw and/or decrypted. Decrypted messages are sent in plain text, so use a broker you trust.
 - **Community MQTT/meshcoretomqtt:** a raw packet feed for community aggregators, so your radio can act as an observer. Regional presets are built in. Under **Publish packets** you can tick the payload types to send (none ticked sends all). Packets heard while the broker cannot be reached are kept (up to the number you set, 500 by default) and sent with the time they were heard once the connection is back. **Show the broker's refusal messages** reads the broker's error topic for your node, for brokers that publish one.
@@ -774,9 +788,9 @@ Open **Settings > Integrations** and choose **Add Integration**. Types:
 - **Webhook:** decrypted messages to a URL, optionally signed.
 - **Apprise:** forwards messages to Discord, Telegram, email and many other services.
 - **Amazon SQS:** raw or decrypted packets to a queue.
-- **Map Upload:** uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry run mode and an optional geofence.
+- **Map upload:** uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry run mode and an optional geofence.
 
-Every integration has a **Message Scope**: all messages, none, only listed channels and contacts, or all except listed ones.
+Every integration has a **Message scope**: all messages, none, only listed channels and contacts, or all except listed ones.
 
 <!-- id: backup-retention -->
 
@@ -818,7 +832,7 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 
 **"Some messages may be missing" after a reconnect.** While RTFM-EV is not connected the radio keeps only a few messages (16 on most boards) and drops the oldest channel messages first. The warning shows when the radio's queue was full on connect, so channel messages heard in that time may be lost. Keep the app connected to avoid it.
 
-**Warning that automatic DM acknowledgement may not work for all contacts.** The radio contact table is full or could not be read. Sending and receiving still work. Lower **Max Contacts on Radio**, or clear the radio's contact table with another MeshCore client and restart.
+**Warning that automatic DM acknowledgement may not work for all contacts.** The radio contact table is full or could not be read. Sending and receiving still work. Lower **Max contacts on radio**, or clear the radio's contact table with another MeshCore client and restart.
 
 **MQTT does not connect on Windows.** Start the server with `--loop none`.
 

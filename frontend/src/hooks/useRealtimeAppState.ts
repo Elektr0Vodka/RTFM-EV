@@ -398,7 +398,12 @@ export function useRealtimeAppState({
           setActiveConversation({
             type: 'contact',
             id: contact.public_key,
-            name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+            name: getContactDisplayName(
+              contact.name,
+              contact.public_key,
+              contact.last_advert,
+              contact.nickname
+            ),
           });
         }
       },

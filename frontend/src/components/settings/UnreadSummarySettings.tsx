@@ -37,7 +37,7 @@ export function UnreadSummarySettings({
   return (
     <div className="space-y-3">
       <h3 className="text-base font-semibold tracking-tight">{t('settings_ollama_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_ollama_description')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_ollama_description')}</p>
 
       <div className="flex items-start gap-3">
         <Checkbox
@@ -81,7 +81,7 @@ export function UnreadSummarySettings({
             save({ ollama_model: next }, () => setModelDraft(appSettings.ollama_model));
           }}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_ollama_model_help')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_ollama_model_help')}</p>
       </div>
     </div>
   );

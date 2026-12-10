@@ -140,6 +140,20 @@
   }
 }
 
+/* Font-size tokens for the small steps the Tailwind scale lacks: `text-micro`
+   (10px), `text-tiny` (11px) and `text-compact` (13px) at the default font size,
+   between and beside `text-xs` (12px) and `text-sm` (14px). rem, so they follow
+   the user's font-size setting. No line-height of their own: like the
+   `text-[..]` values they replace they only set the font size. `static` keeps
+   the variables in the CSS so inline styles can use `var(--text-micro)`.
+   Mapping, folds and exceptions: font-size-tokens.json; codemod and check:
+   scripts/font_size_tokens.py. */
+@theme static {
+  --text-micro: 0.625rem;
+  --text-tiny: 0.6875rem;
+  --text-compact: 0.8125rem;
+}
+
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still

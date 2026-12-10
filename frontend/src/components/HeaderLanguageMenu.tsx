@@ -63,7 +63,7 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
         className={cn(
           'flex items-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
           row
-            ? 'atlas-foot-row w-full gap-2 border-l-2 border-transparent px-3 py-2 text-left text-[0.8125rem] hover:bg-accent focus-visible:ring-inset'
+            ? 'atlas-foot-row w-full gap-2 border-l-2 border-transparent px-3 py-2 text-left text-compact hover:bg-accent focus-visible:ring-inset'
             : 'gap-1 px-1.5 py-1 pointer-coarse:min-h-10 rounded-sm text-muted-foreground hover:text-foreground'
         )}
       >
@@ -78,7 +78,7 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
         ) : (
           <>
             <span aria-hidden="true">{LANG_LABELS[locale].flag}</span>
-            <span className="text-[0.6875rem] font-medium">{locale.toUpperCase()}</span>
+            <span className="text-tiny font-medium">{locale.toUpperCase()}</span>
             <ChevronDown className="h-3 w-3" aria-hidden="true" />
           </>
         )}

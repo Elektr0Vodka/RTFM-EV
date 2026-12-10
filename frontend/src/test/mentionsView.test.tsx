@@ -62,10 +62,10 @@ describe('MentionsView', () => {
       />
     );
 
-    const marked = await screen.findByText('@[MyNode]');
+    const marked = await screen.findByText('@MyNode');
     // Same pill as in chat: every mention is marked, your own one stands out.
     expect(marked).toHaveClass('bg-primary/30');
-    expect(screen.getByText('@[Alice]')).toHaveClass('bg-muted-foreground/20');
+    expect(screen.getByText('@Alice')).toHaveClass('bg-muted-foreground/20');
     expect(screen.getByText('#ops')).toBeInTheDocument();
 
     fireEvent.click(marked.closest('button')!);

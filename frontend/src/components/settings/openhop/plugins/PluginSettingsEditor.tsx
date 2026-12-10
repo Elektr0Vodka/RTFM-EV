@@ -3,6 +3,7 @@ import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
 import { Button } from '../../../ui/button';
 import { Textarea } from '../../../ui/textarea';
+import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
 
 interface Props {
   id: string;
@@ -15,6 +16,8 @@ export function PluginSettingsEditor({ id }: Props) {
   const [invalid, setInvalid] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [storedText, setStoredText] = useState('');
+  useSettingsUnsaved(`openhop-plugin-${id}`, text !== storedText);
 
   useEffect(() => {
     let active = true;
@@ -24,6 +27,7 @@ export function PluginSettingsEditor({ id }: Props) {
         if (!active) return;
         const config = res.config ?? {};
         setText(JSON.stringify(config, null, 2));
+        setStoredText(JSON.stringify(config, null, 2));
       })
       .catch(() => {
         if (active) setError(t('openhop_plugin_settings_load_failed'));
@@ -55,6 +59,7 @@ export function PluginSettingsEditor({ id }: Props) {
     }
     const res = await api.setOpenHopPluginConfig(id, parsed, restart);
     if (res.success) {
+      setStoredText(text);
       setSaved(true);
     } else {
       setError(res.error ?? t('openhop_plugin_settings_invalid_json'));
@@ -69,7 +74,7 @@ export function PluginSettingsEditor({ id }: Props) {
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
         rows={10}
-        className="bg-muted/40 font-mono leading-snug px-2 text-[11px]"
+        className="bg-muted/40 font-mono leading-snug px-2 text-tiny"
       />
       {invalid && (
         <p className="text-xs text-destructive">{t('openhop_plugin_settings_invalid_json')}</p>

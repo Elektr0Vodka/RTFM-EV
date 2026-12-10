@@ -278,7 +278,7 @@ export function RouteWatchEditor({
             {t('route_watch_add_node')}
           </button>
         )}
-        <p className="text-[0.6875rem] text-muted-foreground">{t('route_watch_nodes_hint')}</p>
+        <p className="text-tiny text-muted-foreground">{t('route_watch_nodes_hint')}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -302,7 +302,7 @@ export function RouteWatchEditor({
           {t('route_watch_field_reversible')}
         </Label>
       </div>
-      <p className="text-[0.6875rem] text-muted-foreground">{t('route_watch_knobs_hint')}</p>
+      <p className="text-tiny text-muted-foreground">{t('route_watch_knobs_hint')}</p>
 
       {(problem || serverError) && (
         <p className="text-xs text-destructive" role="alert">

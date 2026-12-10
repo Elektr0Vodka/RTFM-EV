@@ -1,6 +1,9 @@
 import { cn } from '@/lib/utils';
 
-/** An `@[name]` mention, drawn the same way in chat and on the Mentions page. */
+/**
+ * An `@[name]` mention, drawn the same way in chat and on the Mentions page.
+ * The brackets are wire syntax: the pill shows `@name`.
+ */
 export function MentionPill({ name, isOwn }: { name: string; isOwn: boolean }) {
   return (
     <span
@@ -9,7 +12,7 @@ export function MentionPill({ name, isOwn }: { name: string; isOwn: boolean }) {
         isOwn ? 'bg-primary/30 text-primary font-medium' : 'bg-muted-foreground/20'
       )}
     >
-      @[{name}]
+      @{name}
     </span>
   );
 }

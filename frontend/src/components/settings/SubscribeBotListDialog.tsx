@@ -114,7 +114,7 @@ export function SubscribeBotListDialog({ open, onClose }: { open: boolean; onClo
                 })}
               </div>
               {preview.description && (
-                <p className="text-[0.8125rem] text-muted-foreground">{preview.description}</p>
+                <p className="text-compact text-muted-foreground">{preview.description}</p>
               )}
               <div className="max-h-[40vh] space-y-1 overflow-y-auto">
                 {preview.entries.map((entry) => (
@@ -126,7 +126,7 @@ export function SubscribeBotListDialog({ open, onClose }: { open: boolean; onClo
                   </div>
                 ))}
               </div>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('bot_list_subscribe_off_note')}
               </p>
             </div>

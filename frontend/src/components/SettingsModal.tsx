@@ -69,13 +69,10 @@ interface SettingsModalBaseProps {
   onHealthRefresh: () => Promise<void>;
   onRefreshAppSettings: () => Promise<void>;
   onLocalLabelChange?: (label: LocalLabel) => void;
-  blockedKeys?: string[];
-  blockedNames?: string[];
-  onToggleBlockedKey?: (key: string) => void;
-  onToggleBlockedName?: (name: string) => void;
+  /** Leave Settings and open the Contacts page. */
+  onOpenContactsPage?: () => void;
   contacts?: Contact[];
   channels?: Channel[];
-  onBulkDeleteContacts?: (deletedKeys: string[]) => void;
   onBulkDeleteChannels?: (deletedKeys: string[]) => void;
   trackedTelemetryRepeaters?: string[];
   onToggleTrackedTelemetry?: (publicKey: string) => Promise<void>;
@@ -128,13 +125,9 @@ export function SettingsModal(props: SettingsModalProps) {
     onHealthRefresh,
     onRefreshAppSettings,
     onLocalLabelChange,
-    blockedKeys,
-    blockedNames,
-    onToggleBlockedKey,
-    onToggleBlockedName,
+    onOpenContactsPage,
     contacts,
     channels,
-    onBulkDeleteContacts,
     onBulkDeleteChannels,
     trackedTelemetryRepeaters,
     onToggleTrackedTelemetry,
@@ -338,12 +331,8 @@ export function SettingsModal(props: SettingsModalProps) {
           <SettingsRadioAppSection
             appSettings={appSettings}
             onSaveAppSettings={trackedSaveAppSettings}
-            blockedKeys={blockedKeys}
-            blockedNames={blockedNames}
-            onToggleBlockedKey={onToggleBlockedKey}
-            onToggleBlockedName={onToggleBlockedName}
+            onOpenContactsPage={onOpenContactsPage}
             contacts={contacts}
-            onBulkDeleteContacts={onBulkDeleteContacts}
             channels={channels}
             onBulkDeleteChannels={onBulkDeleteChannels}
             trackedTelemetryRepeaters={trackedTelemetryRepeaters}
@@ -499,7 +488,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 onClick={() => openHit(hit)}
                 className="w-full min-w-0 rounded-md border border-border px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-tiny uppercase tracking-wider text-muted-foreground">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {settingsSectionLabel(hit.block.section, t)}
                 </span>

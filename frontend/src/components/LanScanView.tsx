@@ -436,7 +436,7 @@ export function LanScanView({
               <div className="overflow-x-auto rounded-lg border border-border bg-card">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-border text-left text-[10px] uppercase tracking-wide text-muted-foreground">
+                    <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
                       <th scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_address')}
                       </th>

@@ -1,0 +1,67 @@
+{
+  "_about": "Font-size tokens. Read by scripts/font_size_tokens.py (codemod and --check) and by eslint.config.js (rule local/no-arbitrary-font-size). The token values themselves live in src/index.css (@theme static). See frontend/AGENTS.md, 'Font sizes'.",
+  "tokens": {
+    "micro": "0.625rem",
+    "tiny": "0.6875rem",
+    "xs": "0.75rem",
+    "compact": "0.8125rem"
+  },
+  "map": {
+    "0.625rem": "micro",
+    "10px": "micro",
+    "0.6875rem": "tiny",
+    "11px": "tiny",
+    "0.75rem": "xs",
+    "12px": "xs",
+    "0.8125rem": "compact",
+    "13px": "compact",
+    "0.65rem": "micro",
+    "0.7rem": "tiny"
+  },
+  "folds": {
+    "0.65rem": "10.4px to 10px (-0.4px)",
+    "0.7rem": "11.2px to 11px (-0.2px)"
+  },
+  "skipDirs": {
+    "src/vendor/": "third-party code",
+    "src/wardrive/": "Wardrive page bundle, kept as is",
+    "src/test/": "tests: rewritten with the code they assert on, never reported"
+  },
+  "classExceptions": {
+    "src/components/MeshPrefixCollisionsPanel.tsx": {
+      "8px": "glyph inside a fixed-size px grid cell"
+    },
+    "src/components/visualizer/VisualizerControls.tsx": {
+      "0.5rem": "letter inside a 20px colour dot"
+    },
+    "src/components/sidebar/QuickConversationAvatar.tsx": {
+      "0.5625rem": "unread count on the rail avatar"
+    },
+    "src/components/RawPacketDetailModal.tsx": {
+      "0.9375rem": "hex dump with its own leading"
+    },
+    "src/components/ManualView.tsx": {
+      "0.85em": "inline code, relative to the surrounding text"
+    },
+    "src/components/MessageList.tsx": {
+      "0.9em": "inline code, relative to the message text"
+    }
+  },
+  "inlineExceptions": {
+    "src/components/charts/chartTheme.ts": "shared Recharts tick and tooltip sizes",
+    "src/components/dashboards/cards/entity/EntityGraphCard.tsx": "Recharts tick and tooltip",
+    "src/components/LinkDetailView.tsx": "Recharts legend",
+    "src/components/MeshAdvertsPanel.tsx": "SVG chart text in viewBox units",
+    "src/components/meshHealthShared.tsx": "SVG chart text in viewBox units",
+    "src/components/MeshRelayDetail.tsx": "Recharts legend",
+    "src/components/MeshTrendsHistoricalPanel.tsx": "Recharts ticks",
+    "src/components/mynode/LiveSignalCard.tsx": "SVG chart text in viewBox units",
+    "src/components/mynode/charts.tsx": "SVG chart text in viewBox units; the phone rule in index.css matches font-size 7, 8 and 9",
+    "src/components/PacketFeedStatsPanel.tsx": "Recharts ticks",
+    "src/components/repeater/NeighborSignalDetailChart.tsx": "Recharts legend",
+    "src/components/settings/CompanionFilterSettings.tsx": "SVG chart text in viewBox units",
+    "src/components/TelemetryPopupChart.tsx": "Recharts ticks and tooltip",
+    "src/components/visualizer/useVisualizer3DScene.ts": "label element in the 3D scene",
+    "src/map/routeMapVisuals.ts": "map marker HTML in px boxes"
+  }
+}

@@ -154,13 +154,13 @@ export function SoundscapeMenu() {
           </button>
           <SoundscapeBedToggle className="px-1 text-muted-foreground" />
           <div className="border-t border-border pt-2">
-            <div className="px-1 pb-1 text-[0.6875rem] font-medium text-muted-foreground">
+            <div className="px-1 pb-1 text-tiny font-medium text-muted-foreground">
               {t('soundscape_mood')}
             </div>
             <SoundscapeMoodPicker />
           </div>
           <div className="border-t border-border pt-2 px-1">
-            <div className="pb-1 text-[0.6875rem] font-medium text-muted-foreground">
+            <div className="pb-1 text-tiny font-medium text-muted-foreground">
               {t('soundscape_volume')}
             </div>
             <SoundscapeVolume />
