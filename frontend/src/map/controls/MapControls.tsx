@@ -217,7 +217,7 @@ function PinnedPanel({
   return (
     <div
       ref={cardRef}
-      className="pointer-events-auto absolute z-1300 w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
+      className="pointer-events-auto absolute z-map-popover w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
       style={{ left: pos.x, top: pos.y }}
     >
       <div
@@ -832,7 +832,7 @@ export function MapControls(props: MapControlsProps) {
       <div
         data-testid="map-fab-stack"
         className={
-          'pointer-events-none absolute top-3 z-1200 flex items-start gap-2 transition-[left] duration-200 ' +
+          'pointer-events-none absolute top-3 z-map-chrome flex items-start gap-2 transition-[left] duration-200 ' +
           (isMobile && sidebarOpen ? 'left-[288px]' : 'left-3') +
           // The round buttons sit above the bottom sheet, so hide them while it is open.
           (compact && activePanel ? ' invisible' : '')
