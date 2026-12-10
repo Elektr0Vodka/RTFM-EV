@@ -9,7 +9,7 @@ import {
 import { Button } from '../components/ui/button';
 import { toast } from '../components/ui/sonner';
 import { useT } from '../i18n';
-import { BasemapLoadError } from './basemapCapture';
+import { BasemapLoadError } from './basemapLoadError';
 import { getHidePosition, setHidePosition } from './hidePosition';
 import { copyPng, downloadBlob, getShareCapabilities, shareFile } from './shareActions';
 import type { LatLon } from './geo';

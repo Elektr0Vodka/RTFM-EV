@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, beforeAll } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import type { ElevationProfile } from '../los/elevation';
@@ -37,6 +37,14 @@ vi.mock('../share/cards/chartCapture', async (orig) => ({
 
 import { LineOfSightDialog } from '../los/LineOfSightDialog';
 import type { LosCardText } from '../share/cards/lineOfSightRender';
+
+// The component loads LineOfSightPanel lazily (it brings maplibre/recharts).
+// Load it once here, under the hook's own timeout: the first test to render it
+// would otherwise spend its own time on the module, which under the full
+// parallel suite ran past the test timeout.
+beforeAll(async () => {
+  await import('../los/LineOfSightPanel');
+}, 60_000);
 
 class StubURL extends URL {
   static createObjectURL = () => 'blob:x';

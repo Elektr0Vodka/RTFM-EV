@@ -127,7 +127,8 @@ describe('TracePane', () => {
       ]);
     });
 
-    expect(screen.getByRole('heading', { name: 'Results (6.0s)' })).toBeInTheDocument();
+    // The call happens before the answer is applied; wait for the results themselves.
+    expect(await screen.findByRole('heading', { name: 'Results (6.0s)' })).toBeInTheDocument();
     expect(screen.getByText('+7.5 dB')).toBeInTheDocument();
     expect(screen.getByText('+5.0 dB')).toBeInTheDocument();
 

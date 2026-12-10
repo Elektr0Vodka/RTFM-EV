@@ -23,6 +23,7 @@ import {
 import { ResponsiveContainer } from './charts/ResponsiveContainer';
 import { Marker as MlMarker, Popup as MlPopup, type Map as MlMap } from 'maplibre-gl';
 import { MiniMap } from '../map/MiniMap';
+import { contactTypeLabel } from '../utils/contactTypeLabel';
 import { api } from '../api';
 import { formatTime } from '../utils/messageParser';
 import {
@@ -120,20 +121,8 @@ function ContactGpsMap({ lat, lon, label }: { lat: number; lon: number; label: s
   return <MiniMap center={[lon, lat]} zoom={13} onReady={onReady} />;
 }
 
-export function contactTypeLabel(type: number, t: TFn): string {
-  switch (type) {
-    case 1:
-      return t('common_client');
-    case 2:
-      return t('common_repeater');
-    case 3:
-      return t('common_room');
-    case 4:
-      return t('common_sensor');
-    default:
-      return t('common_unknown');
-  }
-}
+// Lives in utils so code on the app's first load can use it without this module.
+export { contactTypeLabel };
 
 function formatPathHashMode(mode: number, t: TFn): string | null {
   if (mode < 0 || mode > 2) {

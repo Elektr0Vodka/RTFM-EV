@@ -87,7 +87,7 @@ app/
 ├── region_scope.py      # Normalize/validate regional flood-scope values
 ├── region_resolver.py   # Recompute transport codes per known region to name a packet's region
 ├── keystore.py          # Ephemeral private/public key storage for DM decryption
-├── frontend_static.py   # Mount/serve built frontend (production); applies brand_name to index.html title + site.webmanifest
+├── frontend_static.py   # Mount/serve built frontend (production); applies brand_name to index.html title + site.webmanifest; serves the build's .br/.gz copies by Accept-Encoding (br first, then gzip, else the file; Vary: Accept-Encoding), so GZipMiddleware only compresses API responses and files without a copy
 ├── web_manifest.py      # The PWA manifest body + request base URL (proxy headers); no database imports, the gateway uses it too
 └── routers/
     ├── health.py

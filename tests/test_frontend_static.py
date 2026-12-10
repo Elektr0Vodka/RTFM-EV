@@ -1,3 +1,4 @@
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -266,3 +267,210 @@ async def test_get_brand_name_reads_settings(test_db):
     assert await frontend_static._get_brand_name() == ""
     await AppSettingsRepository.update(brand_name="  MeshHQ  ")
     assert await frontend_static._get_brand_name() == "MeshHQ"
+
+
+# Precompressed assets (frontend/src/bundling/precompress.ts writes .br and .gz
+# copies at build time). The copies hold marker bytes instead of real
+# compressed data, and the bodies are read raw (no client-side decoding), so
+# each assertion shows which file on disk was sent.
+_ASSET_KINDS = {
+    "app.js": "text/javascript",
+    "style.css": "text/css",
+    "data.json": "application/json",
+    "icon.svg": "image/svg+xml",
+}
+
+
+def _precompressed_dist(tmp_path):
+    dist_dir = tmp_path / "frontend" / "dist"
+    assets_dir = dist_dir / "assets"
+    assets_dir.mkdir(parents=True)
+    (dist_dir / "index.html").write_text("<html><body>index page</body></html>")
+    for name in _ASSET_KINDS:
+        (assets_dir / name).write_bytes(b"plain:" + name.encode())
+        (assets_dir / f"{name}.br").write_bytes(b"br:" + name.encode())
+        (assets_dir / f"{name}.gz").write_bytes(b"gz:" + name.encode())
+    # Only a gzip copy, and one file with no copies at all.
+    (assets_dir / "gz-only.js").write_bytes(b"plain:gz-only")
+    (assets_dir / "gz-only.js.gz").write_bytes(b"gz:gz-only")
+    (assets_dir / "small.js").write_bytes(b"plain:small")
+    # Files outside /assets (second build, emoji data) go through the catch-all route.
+    wardrive_assets = dist_dir / "wardrive" / "assets"
+    wardrive_assets.mkdir(parents=True)
+    (wardrive_assets / "page.js").write_bytes(b"plain:page")
+    (wardrive_assets / "page.js.br").write_bytes(b"br:page")
+    (wardrive_assets / "page.js.gz").write_bytes(b"gz:page")
+    return dist_dir
+
+
+def _raw_get(client, url, accept_encoding, **headers):
+    with client.stream("GET", url, headers={"Accept-Encoding": accept_encoding, **headers}) as r:
+        return r, b"".join(r.iter_raw())
+
+
+def _media_type(response):
+    return response.headers["content-type"].split(";")[0].strip()
+
+
+@pytest.mark.parametrize("name", sorted(_ASSET_KINDS))
+def test_asset_prefers_brotli_copy(tmp_path, name):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        resp, body = _raw_get(client, f"/assets/{name}", "gzip, deflate, br, zstd")
+
+    assert resp.status_code == 200
+    assert body == b"br:" + name.encode()
+    assert resp.headers["content-encoding"] == "br"
+    assert _media_type(resp) == _ASSET_KINDS[name]
+    assert resp.headers["vary"] == "Accept-Encoding"
+    assert resp.headers["cache-control"] == ASSET_CACHE_CONTROL
+    assert resp.headers["content-length"] == str(len(body))
+
+
+@pytest.mark.parametrize("name", sorted(_ASSET_KINDS))
+def test_asset_serves_gzip_copy_without_brotli(tmp_path, name):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        resp, body = _raw_get(client, f"/assets/{name}", "gzip, deflate")
+
+    assert resp.status_code == 200
+    assert body == b"gz:" + name.encode()
+    assert resp.headers["content-encoding"] == "gzip"
+    assert _media_type(resp) == _ASSET_KINDS[name]
+    assert resp.headers["vary"] == "Accept-Encoding"
+    assert resp.headers["cache-control"] == ASSET_CACHE_CONTROL
+
+
+@pytest.mark.parametrize("accept_encoding", ["identity", "", "br;q=0, gzip;q=0", "deflate"])
+def test_asset_identity_when_no_accepted_copy(tmp_path, accept_encoding):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        resp, body = _raw_get(client, "/assets/app.js", accept_encoding)
+
+    assert resp.status_code == 200
+    assert body == b"plain:app.js"
+    assert "content-encoding" not in resp.headers
+    assert _media_type(resp) == "text/javascript"
+    # A cache must still keep the encodings apart.
+    assert resp.headers["vary"] == "Accept-Encoding"
+    assert resp.headers["cache-control"] == ASSET_CACHE_CONTROL
+
+
+def test_asset_quality_values_and_wildcard(tmp_path):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        _, refused_br = _raw_get(client, "/assets/app.js", "br;q=0, gzip;q=0.5")
+        _, wildcard = _raw_get(client, "/assets/app.js", "*")
+        _, wildcard_without_br = _raw_get(client, "/assets/app.js", "*, br;q=0")
+        _, upper_case = _raw_get(client, "/assets/app.js", "GZIP, BR")
+
+    assert refused_br == b"gz:app.js"
+    assert wildcard == b"br:app.js"
+    assert wildcard_without_br == b"gz:app.js"
+    assert upper_case == b"br:app.js"
+
+
+def test_asset_missing_copy_falls_back(tmp_path):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        gz_only, gz_only_body = _raw_get(client, "/assets/gz-only.js", "br")
+        gz_only_gzip, gz_only_gzip_body = _raw_get(client, "/assets/gz-only.js", "br, gzip")
+        small, small_body = _raw_get(client, "/assets/small.js", "br, gzip")
+
+    # br wanted, only a gzip copy: the file itself.
+    assert gz_only_body == b"plain:gz-only"
+    assert "content-encoding" not in gz_only.headers
+    assert gz_only.headers["vary"] == "Accept-Encoding"
+    # br or gzip wanted: the gzip copy.
+    assert gz_only_gzip_body == b"gz:gz-only"
+    assert gz_only_gzip.headers["content-encoding"] == "gzip"
+    # No copies at all: the file, as before.
+    assert small_body == b"plain:small"
+    assert "content-encoding" not in small.headers
+    assert "vary" not in small.headers
+    assert small.headers["cache-control"] == ASSET_CACHE_CONTROL
+
+
+def test_asset_copy_answers_conditional_request(tmp_path):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        first, _ = _raw_get(client, "/assets/app.js", "br")
+        plain, _ = _raw_get(client, "/assets/app.js", "identity")
+        again, again_body = _raw_get(
+            client, "/assets/app.js", "br", **{"If-None-Match": first.headers["etag"]}
+        )
+
+    # Each encoding has its own validator.
+    assert first.headers["etag"] != plain.headers["etag"]
+    assert again.status_code == 304
+    assert again_body == b""
+    assert again.headers["cache-control"] == ASSET_CACHE_CONTROL
+    assert again.headers["vary"] == "Accept-Encoding"
+
+
+def test_files_outside_assets_use_copies(tmp_path):
+    app = FastAPI()
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        br, br_body = _raw_get(client, "/wardrive/assets/page.js", "gzip, br")
+        gz, gz_body = _raw_get(client, "/wardrive/assets/page.js", "gzip")
+        plain, plain_body = _raw_get(client, "/wardrive/assets/page.js", "identity")
+        index, index_body = _raw_get(client, "/", "gzip, br")
+
+    assert br_body == b"br:page"
+    assert br.headers["content-encoding"] == "br"
+    assert _media_type(br) == "text/javascript"
+    assert br.headers["cache-control"] == STATIC_FILE_CACHE_CONTROL
+    assert br.headers["vary"] == "Accept-Encoding"
+    assert gz_body == b"gz:page"
+    assert gz.headers["content-encoding"] == "gzip"
+    assert plain_body == b"plain:page"
+    assert "content-encoding" not in plain.headers
+    # index.html has no copies and is served as before.
+    assert b"index page" in index_body
+    assert "content-encoding" not in index.headers
+    assert index.headers["cache-control"] == INDEX_CACHE_CONTROL
+
+
+def test_gzip_middleware_leaves_copies_alone_and_still_compresses_the_rest(tmp_path):
+    """The app runs GZipMiddleware (app/main.py) for API responses; it must not
+    compress a precompressed copy again, and still handles files without one."""
+    from fastapi.middleware.gzip import GZipMiddleware
+
+    app = FastAPI()
+    app.add_middleware(GZipMiddleware, minimum_size=10)
+
+    @app.get("/api/thing")
+    async def thing():
+        return {"value": "x" * 2000}
+
+    assert register_frontend_static_routes(app, _precompressed_dist(tmp_path))
+
+    with TestClient(app) as client:
+        br, br_body = _raw_get(client, "/assets/app.js", "gzip, br")
+        gz, gz_body = _raw_get(client, "/assets/app.js", "gzip")
+        small = client.get("/assets/small.js", headers={"Accept-Encoding": "gzip"})
+        api = client.get("/api/thing", headers={"Accept-Encoding": "gzip"})
+
+    assert br_body == b"br:app.js"
+    assert br.headers["content-encoding"] == "br"
+    assert gz_body == b"gz:app.js"
+    assert gz.headers["content-encoding"] == "gzip"
+    # No copy on disk: the middleware gzips it on the fly, as before this change.
+    assert small.headers["content-encoding"] == "gzip"
+    assert small.content == b"plain:small"
+    assert api.headers["content-encoding"] == "gzip"
+    assert api.json() == {"value": "x" * 2000}

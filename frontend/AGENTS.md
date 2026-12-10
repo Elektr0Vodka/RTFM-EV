@@ -37,6 +37,7 @@ frontend/src/
 ├── useWebSocket.ts         # WS lifecycle + event dispatch
 ├── wsEvents.ts             # Typed WS event parsing / discriminated union
 ├── prefetch.ts             # Consumes prefetched API promises started in index.html
+├── bundling/precompress.ts # Build plugin (both Vite configs): .gz + .br copies of js/css/json/svg/wasm/txt >= 1 KB, served by app/frontend_static.py
 ├── index.css               # Global styles/utilities
 ├── styles.css              # Additional global app styles
 ├── themes.css              # Color theme definitions
@@ -1225,6 +1226,22 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 
 `MeshAdvertsPanel`'s "All Advertised Contacts Heard" table has a "Show max rows" `<select>` (10/25/50/100/All) in the block header. It drives the existing client-side pager; `All` (value `0`) renders every row and hides the pager. The choice is persisted server-side in `app_settings.mesh_health_page_size` (`int`, `0` = all, default `50`) and threaded from `App.tsx` via `conversationPaneProps` (`meshHealthPageSize` + `onSaveAppSettings`) → `MeshHealthView` (`pageSize`) → `MeshAdvertsPanel`. Same convention as `packet_feed_sort` above.
 
+### Initial bundle
+
+The entry chunk carries no map engine (maplibre-gl) and no charts (recharts):
+both arrive with the first view that needs them. Keep it that way: a module on
+the boot path (App, AppShell, Sidebar, ConversationPane, MessageList,
+ChatHeader, the info panes and what they import) loads such a view with
+`lazy()` + `Suspense` (inside a `PageErrorBoundary`), or the library with
+`import()` at the point of use (`share/cardView.ts` for `basemapCapture`).
+Small helpers that boot code needs from a heavy module live apart from it
+(`utils/contactTypeLabel.ts`, `share/basemapLoadError.ts`). `ContactInfoPane`
+loads `ContactInfoBody` on first open, `ChannelInfoPane` loads
+`ChannelHopWidthChart`, `ChatHeader` mounts `LocationPickerModal` from its
+first open on, `LineOfSightDialog` loads `LineOfSightPanel`. To check, build
+and search the `index-*.js` chunk for `Style is not done loading` (maplibre)
+and `recharts-wrapper` (recharts); both must be absent.
+
 ## Editing Checklist
 
 1. Run `npm run format` (Prettier) before committing; `format:check` is a CI gate. See Testing for the Windows CRLF caveat.
@@ -1237,6 +1254,22 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 
 User-facing strings are localized (EN default, plus NL and DE). See the spec at
 `docs/superpowers/specs/2026-09-10-i18n-en-nl-de-design.md`.
+
+Catalog loading (`src/i18n/catalogs.ts`): `en.json` is in the main bundle (it
+is the fallback for every missing key); `nl.json` and `de.json` are chunks of
+their own, loaded with `loadCatalog(locale)`. `I18nProvider` holds its first
+render (renders nothing) until a saved NL/DE catalog is in, up to 3 s, then
+starts in English and switches when it arrives; a failed boot load shows
+English and keeps the saved choice. A runtime switch applies once the catalog
+is loaded; a failed load keeps the current language and shows an error toast
+(a later pick retries). `localePreload()` in `vite.config.ts` writes a short
+script into `index.html` that adds a `modulepreload` for the saved language's
+chunk, so it downloads alongside the main bundle. Anything that needs a
+catalog synchronously imports the JSON file itself (tests do); the provider's
+maps are not exported. `src/test/setup.ts` loads NL and DE before every test
+file, so provider tests read Dutch or German text at once;
+`i18nProvider.test.tsx` covers the on-demand path with
+`resetLoadedCatalogsForTests` and `catalogLoaders`.
 
 Rules for new strings:
 

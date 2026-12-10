@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Antenna,
   Bell,
@@ -39,7 +39,6 @@ import { isPrefixOnlyContact } from '../utils/pubkey';
 import { buildNodeLookupUrl } from '../utils/analyzerLink';
 import { isValidLocation } from '../utils/pathUtils';
 import type { TeamLocationFormat } from '../utils/teamPayloads';
-import { LocationPickerModal } from './LocationPickerModal';
 import { cn } from '../lib/utils';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactStatusInfo } from './ContactStatusInfo';
@@ -52,6 +51,11 @@ import type {
   RadioConfig,
 } from '../types';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_ROOM } from '../types';
+
+// The picker brings the map engine (maplibre); loaded on its first open, not with the app.
+const LocationPickerModal = lazy(() =>
+  import('./LocationPickerModal').then((m) => ({ default: m.LocationPickerModal }))
+);
 
 interface ChatHeaderProps {
   conversation: Conversation;
@@ -203,6 +207,9 @@ export function ChatHeader({
   const [locationMenuOpen, setLocationMenuOpen] = useState(false);
   const [gettingLocation, setGettingLocation] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Mounted from the first open on, so later opens and closes animate as before.
+  const [pickerMounted, setPickerMounted] = useState(false);
+  if (pickerOpen && !pickerMounted) setPickerMounted(true);
   const locationMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -1017,19 +1024,21 @@ export function ChatHeader({
           onSetOverride={(value) => onSetChannelPathHashModeOverride(conversation.id, value)}
         />
       )}
-      {onInsertLocation && (
-        <LocationPickerModal
-          open={pickerOpen}
-          onClose={() => setPickerOpen(false)}
-          onConfirm={(lat, lon, label, options) => {
-            setPickerOpen(false);
-            onInsertLocation(lat, lon, label, options);
-          }}
-          teamFormatsAllowed={teamFormatsAllowed}
-          contacts={contacts}
-          initialCenter={pickerCenter}
-          initialLabel={contactLocationAvailable ? contactLabel : ''}
-        />
+      {onInsertLocation && pickerMounted && (
+        <Suspense fallback={null}>
+          <LocationPickerModal
+            open={pickerOpen}
+            onClose={() => setPickerOpen(false)}
+            onConfirm={(lat, lon, label, options) => {
+              setPickerOpen(false);
+              onInsertLocation(lat, lon, label, options);
+            }}
+            teamFormatsAllowed={teamFormatsAllowed}
+            contacts={contacts}
+            initialCenter={pickerCenter}
+            initialLabel={contactLocationAvailable ? contactLabel : ''}
+          />
+        </Suspense>
       )}
     </header>
   );

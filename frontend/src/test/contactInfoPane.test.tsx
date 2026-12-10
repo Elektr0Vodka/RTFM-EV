@@ -1,11 +1,19 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach, beforeAll } from 'vitest';
 
 import { ContactInfoPane } from '../components/ContactInfoPane';
 import { api } from '../api';
 import { toast } from '../components/ui/sonner';
 import type { Contact, ContactAnalytics, ContactGroup, RadioConfig } from '../types';
+
+// The component loads ContactInfoBody lazily (it brings maplibre/recharts).
+// Load it once here, under the hook's own timeout: the first test to render it
+// would otherwise spend its own time on the module, which under the full
+// parallel suite ran past the test timeout.
+beforeAll(async () => {
+  await import('../components/ContactInfoBody');
+}, 60_000);
 
 const { getContactAnalytics, contactTelemetryHistory, updateContactAnnotations } = vi.hoisted(
   () => ({

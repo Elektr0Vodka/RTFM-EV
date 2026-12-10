@@ -1,10 +1,18 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi, beforeAll } from 'vitest';
 
 import { PathModal } from '../components/PathModal';
 import { nextLosPoints } from '../los/LineOfSightMapPanel';
 import type { Contact } from '../types';
+
+// The component loads LineOfSightPanel lazily (it brings maplibre/recharts).
+// Load it once here, under the hook's own timeout: the first test to render it
+// would otherwise spend its own time on the module, which under the full
+// parallel suite ran past the test timeout.
+beforeAll(async () => {
+  await import('../los/LineOfSightPanel');
+}, 60_000);
 
 vi.mock('../api', () => ({ api: { listPartialResolutions: vi.fn().mockResolvedValue([]) } }));
 // No network in tests: every elevation tile fails, so the dialog shows its error line.
@@ -89,7 +97,7 @@ describe('PathModal line of sight per hop', () => {
     ]);
     await user.click(screen.getAllByRole('button', { name: 'Line of sight' })[1]);
     expect(await screen.findByText('From Alpha to Bravo')).toBeInTheDocument();
-    expect(screen.getByLabelText('Antenna A (m)')).toHaveValue('2');
+    expect(await screen.findByLabelText('Antenna A (m)')).toHaveValue('2');
     expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the elevation data');
   });
 });
