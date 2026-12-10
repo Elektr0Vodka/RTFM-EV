@@ -68,13 +68,10 @@ interface SettingsModalBaseProps {
   onHealthRefresh: () => Promise<void>;
   onRefreshAppSettings: () => Promise<void>;
   onLocalLabelChange?: (label: LocalLabel) => void;
-  blockedKeys?: string[];
-  blockedNames?: string[];
-  onToggleBlockedKey?: (key: string) => void;
-  onToggleBlockedName?: (name: string) => void;
+  /** Leave Settings and open the Contacts page. */
+  onOpenContactsPage?: () => void;
   contacts?: Contact[];
   channels?: Channel[];
-  onBulkDeleteContacts?: (deletedKeys: string[]) => void;
   onBulkDeleteChannels?: (deletedKeys: string[]) => void;
   trackedTelemetryRepeaters?: string[];
   onToggleTrackedTelemetry?: (publicKey: string) => Promise<void>;
@@ -125,13 +122,9 @@ export function SettingsModal(props: SettingsModalProps) {
     onHealthRefresh,
     onRefreshAppSettings,
     onLocalLabelChange,
-    blockedKeys,
-    blockedNames,
-    onToggleBlockedKey,
-    onToggleBlockedName,
+    onOpenContactsPage,
     contacts,
     channels,
-    onBulkDeleteContacts,
     onBulkDeleteChannels,
     trackedTelemetryRepeaters,
     onToggleTrackedTelemetry,
@@ -321,12 +314,8 @@ export function SettingsModal(props: SettingsModalProps) {
           <SettingsRadioAppSection
             appSettings={appSettings}
             onSaveAppSettings={trackedSaveAppSettings}
-            blockedKeys={blockedKeys}
-            blockedNames={blockedNames}
-            onToggleBlockedKey={onToggleBlockedKey}
-            onToggleBlockedName={onToggleBlockedName}
+            onOpenContactsPage={onOpenContactsPage}
             contacts={contacts}
-            onBulkDeleteContacts={onBulkDeleteContacts}
             channels={channels}
             onBulkDeleteChannels={onBulkDeleteChannels}
             trackedTelemetryRepeaters={trackedTelemetryRepeaters}

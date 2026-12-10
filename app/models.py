@@ -328,6 +328,8 @@ class Contact(BaseModel):
             "Only affects flood-routed DMs."
         ),
     )
+    # Local name set in this app; never sent over the air. None = use ``name``.
+    nickname: str | None = None
     notes: str | None = None
     owner_info: str | None = None
     owner_key: str | None = None
@@ -495,6 +497,14 @@ class ContactAnnotationsUpdate(BaseModel):
     set to ``null`` clears it. Use ``model_fields_set`` to tell the two apart.
     """
 
+    nickname: str | None = Field(
+        default=None,
+        max_length=64,
+        description=(
+            "Local name shown in this app instead of the advertised name; never sent "
+            "over the air and never overwritten by adverts. Blank or null clears it."
+        ),
+    )
     notes: str | None = Field(default=None, max_length=2000)
     owner_info: str | None = Field(default=None, max_length=2000)
     owner_key: str | None = Field(default=None, description="64-char hex of an existing contact")
@@ -572,6 +582,34 @@ class ContactRadioPolicyRequest(BaseModel):
     policy: Literal["auto", "pinned", "excluded"] = Field(
         description="Radio residency policy: 'auto', 'pinned', or 'excluded'"
     )
+
+
+class ContactBulkFavoriteRequest(BaseModel):
+    """Set (not toggle) the favorite flag on many contacts at once."""
+
+    public_keys: list[str] = Field(max_length=5000, description="Full public keys")
+    favorite: bool = Field(description="True marks them favorite, false clears it")
+
+
+class ContactBulkRadioPolicyRequest(BaseModel):
+    """Set the radio residency policy on many contacts at once."""
+
+    public_keys: list[str] = Field(max_length=5000, description="Full public keys")
+    policy: Literal["auto", "pinned", "excluded"] = Field(
+        description="Radio residency policy: 'auto', 'pinned', or 'excluded'"
+    )
+
+
+class ContactBulkFailure(BaseModel):
+    public_key: str
+    error: str
+
+
+class ContactBulkResult(BaseModel):
+    """Outcome of a bulk contact update: the keys changed and the ones that were not."""
+
+    updated: list[str] = Field(default_factory=list)
+    failed: list[ContactBulkFailure] = Field(default_factory=list)
 
 
 class ContactRadioResidency(BaseModel):

@@ -8,6 +8,7 @@ import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performa
 import type {
   AdvertLinkEdge,
   AntennaRegisterSite,
+  ContactBulkResult,
   AntennaRegisterSiteSummary,
   AntennaRegisterStatus,
   ContactLocationHistoryEntry,
@@ -838,6 +839,18 @@ export const api = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ public_keys: publicKeys, ...opts }),
+    }),
+  // Contacts page bulk actions: database (and, for new favorites, the radio's
+  // contact list). Nothing is transmitted.
+  bulkSetFavorite: (publicKeys: string[], favorite: boolean) =>
+    fetchJson<ContactBulkResult>('/contacts/bulk-favorite', {
+      method: 'POST',
+      body: JSON.stringify({ public_keys: publicKeys, favorite }),
+    }),
+  bulkSetRadioPolicy: (publicKeys: string[], policy: RadioPolicy) =>
+    fetchJson<ContactBulkResult>('/contacts/bulk-radio-policy', {
+      method: 'POST',
+      body: JSON.stringify({ public_keys: publicKeys, policy }),
     }),
   createContact: (publicKey: string, name?: string, tryHistorical?: boolean, type?: number) =>
     fetchJson<Contact>('/contacts', {
