@@ -71,6 +71,12 @@ import { TimeRangeSelector } from '../TimeRangeSelector';
 import { RadioStatPicker } from '../mynode/RadioStatPicker';
 import { relTime } from '../mynode/parts';
 import { Button } from '../ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { CARD_DRAG_HANDLE, CardFrame } from './CardFrame';
@@ -285,7 +291,6 @@ function DashboardBody({
   const initialRange = dashboard.doc?.time_range ?? localTimeRange;
   const [customStart, setCustomStart] = useState(() => toLocalInput(initialRange.start));
   const [customEnd, setCustomEnd] = useState(() => toLocalInput(initialRange.end));
-  const menuRef = useRef<HTMLDivElement>(null);
   const [radioFilter, setRadioFilter] = useState<RadioStatFilter>(null);
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const [measuredRows, setMeasuredRows] = useState<ReadonlyMap<string, number>>(() => new Map());
@@ -314,24 +319,6 @@ function DashboardBody({
   const { width, containerRef, mounted } = useContainerWidth();
   const narrow = breakpointFor(width) !== 'lg';
   const editing = draft !== null;
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: MouseEvent | TouchEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMenuOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('touchstart', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
 
   const name = dashboard.name;
   const isBuiltin = dashboard.builtin !== null;
@@ -604,39 +591,33 @@ function DashboardBody({
                   <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
                   {t('dashboards_edit')}
                 </Button>
-                <div className="relative" ref={menuRef}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    aria-haspopup="menu"
-                    aria-expanded={menuOpen}
-                    aria-label={t('dashboards_more_actions')}
-                    title={t('dashboards_more_actions')}
-                    onClick={() => setMenuOpen((open) => !open)}
-                  >
-                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-                  </Button>
-                  {menuOpen && (
-                    <div
-                      role="menu"
+                <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
                       aria-label={t('dashboards_more_actions')}
-                      className="absolute right-0 top-9 z-30 w-48 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
+                      title={t('dashboards_more_actions')}
                     >
-                      {menuItems.map((item) => (
-                        <button
-                          key={item.key}
-                          type="button"
-                          role="menuitem"
-                          className={`block w-full px-3 py-1.5 text-left hover:bg-accent ${item.danger ? 'text-destructive' : ''}`}
-                          onClick={() => void item.onClick()}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                      <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    aria-label={t('dashboards_more_actions')}
+                    className="right-0 top-9 z-30 w-48 p-0 py-1 text-sm"
+                  >
+                    {menuItems.map((item) => (
+                      <DropdownMenuItem
+                        key={item.key}
+                        className={`block rounded-none px-3 py-1.5 text-sm hover:bg-accent ${item.danger ? 'text-destructive' : ''}`}
+                        onClick={() => void item.onClick()}
+                      >
+                        {item.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </>
             )}
           </>

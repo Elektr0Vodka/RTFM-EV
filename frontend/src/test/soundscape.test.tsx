@@ -239,7 +239,7 @@ describe('soundscape controls', () => {
       </I18nProvider>
     );
     fireEvent.click(screen.getByRole('button', { name: /Soundscape: off/ }));
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Play' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Play' }));
     await waitFor(() => expect(soundscapeDebug()?.state).toBe('running'));
     expect(getSoundscapeState().on).toBe(true);
     expect(screen.getByRole('button', { name: /Soundscape: playing/ })).toBeInTheDocument();
@@ -249,7 +249,7 @@ describe('soundscape controls', () => {
     expect(JSON.parse(localStorage.getItem(SOUNDSCAPE_STORAGE_KEY) ?? '{}').mood).toBe('air');
     expect(screen.getByRole('radio', { name: 'Air' })).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Stop' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }));
     expect(getSoundscapeState().on).toBe(false);
     expect(soundscapeDebug()?.state).toBe('none');
   });
