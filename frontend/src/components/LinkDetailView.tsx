@@ -12,7 +12,7 @@ import {
   YAxis,
 } from 'recharts';
 import { ResponsiveContainer } from './charts/ResponsiveContainer';
-import { ArrowLeft } from 'lucide-react';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
 import { formatDateTime } from '../utils/dateTimeFormat';
@@ -222,27 +222,30 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
   );
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto">
-      <h2 className="flex items-center gap-2 border-b border-border px-4 py-2.5 text-base font-semibold">
-        <button type="button" onClick={onBack} aria-label={t('link_detail_back')}>
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        {summary
-          ? t('link_detail_title', { a: nameOf(summary.a), b: nameOf(summary.b) })
-          : t('common_loading_link_detail')}
-        {canWatch && (
-          <button
-            type="button"
-            className="ml-auto text-xs font-normal text-primary hover:underline"
-            title={t('link_detail_watch_route_title')}
-            onClick={watchAsRoute}
-          >
-            {t('path_modal_watch_route_button')}
-          </button>
-        )}
-      </h2>
+    <PageShell>
+      <PageHeader
+        onBack={onBack}
+        backLabel={t('link_detail_back')}
+        title={
+          summary
+            ? t('link_detail_title', { a: nameOf(summary.a), b: nameOf(summary.b) })
+            : t('common_loading_link_detail')
+        }
+        actions={
+          canWatch && (
+            <button
+              type="button"
+              className="text-xs font-normal text-primary hover:underline"
+              title={t('link_detail_watch_route_title')}
+              onClick={watchAsRoute}
+            >
+              {t('path_modal_watch_route_button')}
+            </button>
+          )
+        }
+      />
 
-      <div className="space-y-4 p-4">
+      <PageBody className="space-y-4">
         <TimeRangeSelector
           value={rangeId}
           onChange={setRangeId}
@@ -479,13 +482,13 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
             </button>
           )}
         </section>
-      </div>
+      </PageBody>
 
       <RawPacketDetailModal
         packet={openPacket}
         channels={channels}
         onClose={() => setOpenPacket(null)}
       />
-    </div>
+    </PageShell>
   );
 }

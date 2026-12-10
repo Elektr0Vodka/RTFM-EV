@@ -6,7 +6,6 @@
  * with the same public key and is read-only here.
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
 import type {
@@ -21,6 +20,7 @@ import { isValidLocation } from '../utils/pathUtils';
 import { contactTypeLabel } from './ContactInfoBody';
 import { relTime } from './meshHealthShared';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
 import { FleetAssetConfigs } from './fleet/FleetAssetConfigs';
 import { FleetAssetSecrets } from './fleet/FleetAssetSecrets';
@@ -273,22 +273,15 @@ export function FleetAssetView({
     asset && settings ? fleetAttention(asset, settings, Math.floor(Date.now() / 1000)) : [];
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label={t('fleet_asset_back')}
-          title={t('fleet_asset_back')}
-          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden />
-        </button>
-        <h2 className="min-w-0 truncate text-base font-semibold text-foreground">{title}</h2>
-        {asset && <FleetStatusBadge status={asset.status} />}
-      </div>
+    <PageShell>
+      <PageHeader
+        onBack={onBack}
+        backLabel={t('fleet_asset_back')}
+        title={title}
+        titleAddon={asset && <FleetStatusBadge status={asset.status} />}
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <PageBody>
         {loadError && (
           <p className="text-sm text-destructive" role="alert">
             {t('fleet_asset_load_failed', { error: loadError })}
@@ -548,7 +541,7 @@ export function FleetAssetView({
             )}
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }
