@@ -53,9 +53,7 @@ def test_cgroup_v2_max_means_no_limit(monkeypatch, tmp_path):
 
 
 def test_cgroup_v1_unlimited_sentinel_ignored(monkeypatch, tmp_path):
-    _point_sources(
-        monkeypatch, tmp_path, v1="9223372036854771712\n", meminfo=_meminfo(948_304)
-    )
+    _point_sources(monkeypatch, tmp_path, v1="9223372036854771712\n", meminfo=_meminfo(948_304))
     assert total_memory_bytes() == 948_304 * 1024
 
 
