@@ -63,7 +63,7 @@ function RemoveRadioDialog({
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && !busy && onClose()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>
             {t('radio_identity_remove_title', { radio: radioLabel(radio) })}

@@ -252,7 +252,7 @@ export function ChannelImportExportModal({
 
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="sm:max-w-[560px] max-h-[85vh] flex flex-col">
+      <DialogContent size="lg" className="max-h-[85vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('channel_io_title')}</DialogTitle>
           <DialogDescription>{t('channel_io_description')}</DialogDescription>

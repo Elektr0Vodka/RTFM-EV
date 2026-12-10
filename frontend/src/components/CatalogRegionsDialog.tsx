@@ -216,7 +216,7 @@ export function CatalogRegionsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[640px] max-h-[90vh] flex flex-col">
+      <DialogContent size="lg" className="max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('catalog_regions_title')}</DialogTitle>
         </DialogHeader>

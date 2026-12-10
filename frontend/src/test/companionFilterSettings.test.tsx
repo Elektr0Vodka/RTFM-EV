@@ -4,6 +4,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CompanionFilterSettings } from '../components/settings/CompanionFilterSettings';
 import { api } from '../api';
 import type { CompanionFilterState, HealthStatus } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function health(supported: boolean): HealthStatus {
   return {
@@ -129,7 +132,7 @@ describe('CompanionFilterSettings', () => {
     });
     vi.spyOn(api, 'getCompanionFilter').mockResolvedValue(withBackup);
     const restore = vi.spyOn(api, 'restoreCompanionFilter').mockResolvedValue(withBackup);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<CompanionFilterSettings health={health(true)} />);
 
     expect(

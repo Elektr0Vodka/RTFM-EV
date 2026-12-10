@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { api } from '../../api';
 import { useFilterProfiles } from '../../hooks/useFilterProfiles';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { FilterProfile, FilterProfilesState } from '../../types';
 import { filterProfileErrorText } from '../../utils/filterProfileErrors';
 import { Button } from '../ui/button';
@@ -44,6 +45,7 @@ export function SpamProfilesCard({
   onApplied: () => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const profiles = useFilterProfiles('spam_guard', version);
   const fileRef = useRef<HTMLInputElement>(null);
   const [newName, setNewName] = useState('');
@@ -103,8 +105,13 @@ export function SpamProfilesCard({
     if (await run(() => api.updateFilterProfile(renaming.id, { name }))) setRenaming(null);
   };
 
-  const remove = (profile: FilterProfile) => {
-    if (!window.confirm(t('spam_profiles_delete_confirm', { name: profile.name }))) return;
+  const remove = async (profile: FilterProfile) => {
+    const ok = await confirm({
+      description: t('spam_profiles_delete_confirm', { name: profile.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteFilterProfile(profile.id));
   };
 

@@ -6,6 +6,7 @@ import { toast } from '../ui/sonner';
 import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type {
   AppSettings,
   AppSettingsUpdate,
@@ -34,6 +35,7 @@ export function SettingsBackupRestore({
   refreshToken?: number;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const serverEnabled = appSettings.backup_to_path_enabled ?? false;
   const [status, setStatus] = useState<RestoreStatus>({ pending: null, last_result: null });
   const [files, setFiles] = useState<BackupFile[]>([]);
@@ -77,7 +79,11 @@ export function SettingsBackupRestore({
   }, [serverEnabled, appSettings.backup_destination_path, refreshToken, refreshFiles]);
 
   const stage = async (name: string, action: () => Promise<RestoreStatus>) => {
-    if (!window.confirm(t('settings_db_restore_confirm', { name }))) return;
+    const ok = await confirm({
+      description: t('settings_db_restore_confirm', { name }),
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       setStatus(await action());

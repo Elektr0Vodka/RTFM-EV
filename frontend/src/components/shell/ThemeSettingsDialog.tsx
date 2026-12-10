@@ -92,7 +92,7 @@ export function ThemeSettingsDialog({ open, onOpenChange }: ThemeSettingsDialogP
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+      <DialogContent size="sm" className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('settings_color_scheme')}</DialogTitle>
         </DialogHeader>

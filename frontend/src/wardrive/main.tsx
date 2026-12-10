@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import '../index.css';
 import '../app-layers.css';
 import '../accessibility.css';
+import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { bootWardriveTheme } from './theme';
 import { WardriveApp } from './WardriveApp';
 import { WardrivePageI18n } from './pageI18n';
@@ -28,7 +29,9 @@ void registerServiceWorker();
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <WardrivePageI18n>
-      <WardriveApp />
+      <ConfirmProvider>
+        <WardriveApp />
+      </ConfirmProvider>
     </WardrivePageI18n>
   </StrictMode>
 );

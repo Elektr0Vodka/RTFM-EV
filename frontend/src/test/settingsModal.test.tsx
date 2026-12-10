@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsModal } from '../components/SettingsModal';
@@ -25,6 +25,9 @@ import {
   MAX_FONT_SCALE,
   MIN_FONT_SCALE,
 } from '../utils/fontScale';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const baseConfig: RadioConfig = {
   public_key: 'aa'.repeat(32),
@@ -739,7 +742,7 @@ describe('SettingsModal', () => {
     const onSave = vi.fn(async () => {});
     const onSetPrivateKey = vi.fn(async () => {});
     const onReboot = vi.fn(async () => {});
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
 
     renderModal({
       pageMode: true,
@@ -775,7 +778,7 @@ describe('SettingsModal', () => {
     const onSave = vi.fn(async () => {});
     const onSetPrivateKey = vi.fn(async () => {});
     const onReboot = vi.fn(async () => {});
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(false);
 
     renderModal({ pageMode: true, onSave, onSetPrivateKey, onReboot });
     openRadioSection();
@@ -787,10 +790,10 @@ describe('SettingsModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Set Private Key & Reboot' }));
 
     expect(confirmSpy).toHaveBeenCalledTimes(2);
+    await act(async () => {});
     expect(onSave).not.toHaveBeenCalled();
     expect(onSetPrivateKey).not.toHaveBeenCalled();
     expect(onReboot).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('offers a loadout before disconnecting when one exists', async () => {
@@ -922,7 +925,7 @@ describe('SettingsModal', () => {
   });
 
   it('purges decrypted raw packets via maintenance endpoint action', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const runMaintenanceSpy = vi.spyOn(api, 'runMaintenance').mockResolvedValue({
       packets_deleted: 12,
       vacuumed: true,

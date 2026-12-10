@@ -4,6 +4,7 @@ import { TerminalSquare } from 'lucide-react';
 import { api } from '../api';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import type { Contact } from '../types';
 import { toast } from './ui/sonner';
 import { Switch } from './ui/switch';
@@ -18,6 +19,7 @@ function effective(contact: Contact): boolean {
 /** Whether this contact may run commands on our radio over the mesh (firmware 1.18+). */
 export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
   const t = useT();
+  const confirm = useConfirm();
   const serverValue = effective(contact);
   const [enabled, setEnabled] = useState(serverValue);
   const [saving, setSaving] = useState(false);
@@ -29,7 +31,11 @@ export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
   const toggle = useCallback(async () => {
     if (saving) return;
     const next = !enabled;
-    if (next && !window.confirm(t('contact_remote_cli_confirm'))) return;
+    if (
+      next &&
+      !(await confirm({ description: t('contact_remote_cli_confirm'), destructive: true }))
+    )
+      return;
     setEnabled(next);
     setSaving(true);
     try {
@@ -41,7 +47,7 @@ export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
     } finally {
       setSaving(false);
     }
-  }, [contact.public_key, enabled, saving, t]);
+  }, [confirm, contact.public_key, enabled, saving, t]);
 
   return (
     <div

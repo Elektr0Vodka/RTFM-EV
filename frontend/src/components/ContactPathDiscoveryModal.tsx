@@ -140,7 +140,7 @@ export function ContactPathDiscoveryModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{t('a11y_path_discovery')}</DialogTitle>
           <DialogDescription>{t('path_discovery_description')}</DialogDescription>

@@ -159,7 +159,7 @@ export function PictureSendDialog({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t('picture_send_title')}</DialogTitle>
           <DialogDescription>

@@ -1046,7 +1046,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
       </div>
 
       <Dialog open={customDialogOpen} onOpenChange={setCustomDialogOpen}>
-        <DialogContent className="sm:max-w-[440px]">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>{t('trace_custom_dialog_title')}</DialogTitle>
             <DialogDescription>{t('trace_custom_dialog_description')}</DialogDescription>

@@ -3,6 +3,7 @@ import { Camera, Copy, Download, ImageUp, Plus, QrCode, Trash2, Users } from 'lu
 import type { Community, CommunityExport } from '../types';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { toast } from './ui/sonner';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -374,6 +375,7 @@ function CommunityDetail({
   onDeleted: (id: string) => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [hashtag, setHashtag] = useState('');
   const [tryHistorical, setTryHistorical] = useState(true);
   const [adding, setAdding] = useState(false);
@@ -400,7 +402,11 @@ function CommunityDetail({
   };
 
   const handleDelete = async () => {
-    if (!confirm(t('community_confirm_forget', { name: community.name }))) return;
+    const ok = await confirm({
+      description: t('community_confirm_forget', { name: community.name }),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteCommunity(community.id);
       toast.success(t('community_toast_forgotten', { name: community.name }));

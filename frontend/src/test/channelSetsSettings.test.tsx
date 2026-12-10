@@ -4,6 +4,9 @@ import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { ChannelSetsSettings } from '../components/settings/ChannelSetsSettings';
 import { api } from '../api';
 import type { Channel, ChannelSet, Contact } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 vi.mock('../api', () => ({
   api: {
@@ -180,13 +183,12 @@ describe('ChannelSetsSettings', () => {
   it('deletes a set after confirmation', async () => {
     vi.mocked(api.getChannelSets).mockResolvedValue([fieldKit]);
     vi.mocked(api.deleteChannelSet).mockResolvedValue({ deleted: 'set1' });
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<ChannelSetsSettings channels={channels} />);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
 
     await waitFor(() => expect(api.deleteChannelSet).toHaveBeenCalledWith('set1'));
     expect(await screen.findByText('No loadouts yet.')).toBeInTheDocument();
-    confirmSpy.mockRestore();
   });
 });

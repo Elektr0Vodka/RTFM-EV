@@ -16,6 +16,7 @@ import { toast } from '../ui/sonner';
 import { cn } from '@/lib/utils';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFormat';
 import type {
   Channel,
@@ -517,7 +518,8 @@ function CreateIntegrationDialog({
       <DialogContent
         aria-describedby={undefined}
         hideCloseButton
-        className="flex max-h-[calc(100dvh-2rem)] w-[96vw] max-w-[960px] flex-col overflow-hidden p-0 sm:rounded-xl"
+        size="2xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0 sm:rounded-xl"
       >
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle>{t('settings_fanout_create_integration_title')}</DialogTitle>
@@ -3346,6 +3348,7 @@ export function SettingsFanoutSection({
   className?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [configs, setConfigs] = useState<FanoutConfig[]>([]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftType, setDraftType] = useState<DraftType | null>(null);
@@ -3439,7 +3442,7 @@ export function SettingsFanoutSection({
     setInlineEditName('');
   };
 
-  const handleBackToList = () => {
+  const handleBackToList = async () => {
     const shouldConfirm =
       draftType !== null ||
       fanoutDraftHasUnsavedChanges(
@@ -3450,7 +3453,14 @@ export function SettingsFanoutSection({
           scope: editScope,
         }
       );
-    if (shouldConfirm && !confirm(t('settings_fanout_confirm_leave_without_saving'))) return;
+    if (
+      shouldConfirm &&
+      !(await confirm({
+        description: t('settings_fanout_confirm_leave_without_saving'),
+        destructive: true,
+      }))
+    )
+      return;
     setEditingId(null);
     setDraftType(null);
   };
@@ -3553,8 +3563,12 @@ export function SettingsFanoutSection({
 
   const handleDelete = async (id: string) => {
     const cfg = configs.find((c) => c.id === id);
-    if (!confirm(t('settings_fanout_confirm_delete_integration', { name: cfg?.name ?? '' })))
-      return;
+    const ok = await confirm({
+      description: t('settings_fanout_confirm_delete_integration', { name: cfg?.name ?? '' }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteFanoutConfig(id);
       if (editingId === id) setEditingId(null);
@@ -3743,7 +3757,7 @@ export function SettingsFanoutSection({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="sm">
           <DialogHeader className="border-b border-border px-5 py-4">
             <DialogTitle>
               {errorDialogState

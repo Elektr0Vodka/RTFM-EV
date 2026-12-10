@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
+import { useConfirm } from '../../../ui/confirm-dialog';
 import { Button } from '../../../ui/button';
 import { Input } from '../../../ui/input';
 import { Label } from '../../../ui/label';
@@ -32,6 +33,7 @@ const EMPTY: Fields = {
  */
 export function ConfigRadioCard() {
   const t = useT();
+  const confirm = useConfirm();
   const [presets, setPresets] = useState<OpenHopRadioPreset[]>([]);
   const [f, setF] = useState<Fields>(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -70,7 +72,11 @@ export function ConfigRadioCard() {
   const save = async () => {
     const params = buildParams();
     if (Object.keys(params).length === 0) return;
-    if (!window.confirm(t('openhop_config_radio_confirm'))) return;
+    const ok = await confirm({
+      description: t('openhop_config_radio_confirm'),
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const res = await api.updateOpenHopRadio(params);
@@ -88,7 +94,10 @@ export function ConfigRadioCard() {
   };
 
   const restart = async () => {
-    if (!window.confirm(t('openhop_config_restart_confirm'))) return;
+    const ok = await confirm({
+      description: t('openhop_config_restart_confirm'),
+    });
+    if (!ok) return;
     try {
       const res = await api.restartOpenHopService();
       if (res.success) toast.success(t('openhop_config_restart_ok'));

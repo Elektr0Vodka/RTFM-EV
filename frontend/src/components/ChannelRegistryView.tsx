@@ -38,6 +38,7 @@ import {
 import { api } from '../api';
 import { buildAutoFillFromGeo, isVeiligheidsregio, matchDutchChannel } from '../lib/dutchGeo';
 import { useT, type TFn } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import type { CatalogChannel, Channel } from '../types';
 import { CatalogChannelsDialog, countryDisplayName } from './CatalogChannelsDialog';
@@ -363,7 +364,7 @@ function EditChannelModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Hash className="h-4 w-4" />
@@ -710,6 +711,7 @@ export default function ChannelRegistryView({
   editChannelKey?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [registry, setRegistry] = useState<RegistryChannel[]>(() => {
     const stored = loadRegistry();
     if (!channels?.length) return stored;
@@ -912,6 +914,9 @@ export default function ChannelRegistryView({
   }
 
   // ── Mutations ───────────────────────────────────────────────────────────────
+  const registryRef = useRef(registry);
+  registryRef.current = registry;
+
   const persist = useCallback((next: RegistryChannel[]) => {
     setRegistry(next);
     saveRegistry(next);
@@ -936,9 +941,15 @@ export default function ChannelRegistryView({
     persist(updateChannel(channelName, patch, registry));
   }
 
-  function handleDelete(channelName: string) {
-    if (!confirm(t('channel_registry_confirm_delete', { name: channelName }))) return;
-    persist(registry.filter((e) => e.channel !== channelName));
+  async function handleDelete(channelName: string) {
+    const ok = await confirm({
+      description: t('channel_registry_confirm_delete', { name: channelName }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    // The registry can change while the question is open (a sync, an import).
+    persist(registryRef.current.filter((e) => e.channel !== channelName));
   }
 
   function handleAdd() {
@@ -1578,7 +1589,7 @@ export default function ChannelRegistryView({
       {/* ── Add channel dialog ────────────────────────────────────────────────── */}
       {showAddForm && (
         <Dialog open onOpenChange={(open) => !open && setShowAddForm(false)}>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_channel_title')}</DialogTitle>
             </DialogHeader>
@@ -1724,7 +1735,7 @@ export default function ChannelRegistryView({
       {/* ── Add-to-Channels confirm dialog ─────────────────────────────────── */}
       {addConfirmNames && (
         <Dialog open onOpenChange={(open) => !open && setAddConfirmNames(null)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_to_channels_confirm_title')}</DialogTitle>
             </DialogHeader>
@@ -1757,7 +1768,7 @@ export default function ChannelRegistryView({
       {/* ── Delete-selection confirm dialog ──────────────────────────────────── */}
       {showDeleteConfirm && (
         <Dialog open onOpenChange={(open) => !open && setShowDeleteConfirm(false)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_delete_confirm_title')}</DialogTitle>
             </DialogHeader>

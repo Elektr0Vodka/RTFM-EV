@@ -1388,7 +1388,8 @@
   border-radius: 1.25rem;
 }
 @media (min-width: 640px) {
-  [data-theme^='mceu-'] [role='dialog'].sm\:rounded-lg {
+  [data-theme^='mceu-'] [role='dialog'].sm\:rounded-lg,
+  [data-theme^='mceu-'] [role='alertdialog'].sm\:rounded-lg {
     border-radius: 1.25rem;
   }
 }

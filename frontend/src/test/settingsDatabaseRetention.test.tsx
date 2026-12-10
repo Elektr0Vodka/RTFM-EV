@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import { api } from '../api';
 import { SettingsDatabaseSection } from '../components/settings/SettingsDatabaseSection';
@@ -7,6 +7,9 @@ import {
   RETENTION_DEFAULT_VALUES,
 } from '../components/settings/SettingsRetentionSection';
 import type { HealthStatus, RetentionStats } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function makeSettings(overrides = {}) {
   return {
@@ -143,21 +146,21 @@ describe('Database settings: data retention', () => {
 
   it('asks before enabling message retention and reverts on cancel', async () => {
     vi.mocked(api.getRetentionStats).mockResolvedValue(makeStats({ messages_would_delete: 12 }));
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(false);
     const onSave = renderSection();
     const input = screen.getByLabelText('Messages (days)') as HTMLInputElement;
     fireEvent.change(input, { target: { value: '30' } });
     fireEvent.blur(input);
 
     await waitFor(() => expect(confirmSpy).toHaveBeenCalled());
-    expect(confirmSpy.mock.calls[0][0]).toContain('12 messages older than 30 days');
+    expect(confirmSpy.mock.calls[0][0].description).toContain('12 messages older than 30 days');
     expect(api.getRetentionStats).toHaveBeenCalledWith(30);
     await waitFor(() => expect(input.value).toBe('0'));
     expect(onSave).not.toHaveBeenCalled();
   });
 
   it('saves message retention after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const onSave = renderSection();
     const input = screen.getByLabelText('Messages (days)');
     fireEvent.change(input, { target: { value: '365' } });
@@ -166,7 +169,7 @@ describe('Database settings: data retention', () => {
   });
 
   it('does not ask when message retention is loosened', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(true);
     const onSave = renderSection(
       vi.fn().mockResolvedValue(undefined),
       makeSettings({ message_retention_days: 30 })
@@ -179,14 +182,14 @@ describe('Database settings: data retention', () => {
   });
 
   it('applies the analyzer preset after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const onSave = renderSection();
     fireEvent.click(screen.getByRole('button', { name: 'Keep everything (analyzer)' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(RETENTION_ANALYZER_VALUES));
   });
 
   it('restores defaults after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const onSave = renderSection(
       vi.fn().mockResolvedValue(undefined),
       makeSettings(RETENTION_ANALYZER_VALUES)
@@ -196,10 +199,10 @@ describe('Database settings: data retention', () => {
   });
 
   it('does nothing when a preset is cancelled', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     const onSave = renderSection();
     fireEvent.click(screen.getByRole('button', { name: 'Keep everything (analyzer)' }));
-    await Promise.resolve();
+    await act(async () => {});
     expect(onSave).not.toHaveBeenCalled();
   });
 
@@ -246,8 +249,8 @@ describe('Database settings: destructive actions ask first', () => {
       .querySelector('button')!;
   const purgeButton = () => screen.getByRole('button', { name: 'Purge Archival Packets' });
 
-  it('does nothing when the confirmation is declined', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does nothing when the confirmation is declined', async () => {
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(false);
     const run = vi.spyOn(api, 'runMaintenance').mockResolvedValue({ packets_deleted: 0 } as never);
     renderSection();
 
@@ -255,12 +258,13 @@ describe('Database settings: destructive actions ask first', () => {
     fireEvent.click(purgeButton());
 
     expect(confirmSpy).toHaveBeenCalledTimes(2);
-    expect(confirmSpy.mock.calls[0][0]).toContain('older than 14 days');
+    expect(confirmSpy.mock.calls[0][0].description).toContain('older than 14 days');
+    await act(async () => {});
     expect(run).not.toHaveBeenCalled();
   });
 
   it('deletes and purges after confirmation', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const run = vi.spyOn(api, 'runMaintenance').mockResolvedValue({ packets_deleted: 0 } as never);
     renderSection();
 

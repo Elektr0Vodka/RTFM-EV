@@ -133,7 +133,7 @@ export function BulkDeleteChannelsModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && resetAndClose()}>
-      <DialogContent className="sm:max-w-2xl max-h-[85dvh] flex flex-col">
+      <DialogContent size="xl" className="max-h-[85dvh] flex flex-col">
         <DialogHeader>
           <DialogTitle>
             {step === 'select'

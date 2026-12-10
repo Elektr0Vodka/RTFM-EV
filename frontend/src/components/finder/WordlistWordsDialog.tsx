@@ -124,7 +124,7 @@ export function WordlistWordsDialog({
 
   return (
     <Dialog open={view !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent size="xl" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{view?.title ?? ''}</DialogTitle>
           <DialogDescription>

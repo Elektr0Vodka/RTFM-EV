@@ -350,7 +350,7 @@ export function NewMessageModal({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{t('chat_new_conversation')}</DialogTitle>
           <DialogDescription className="sr-only">

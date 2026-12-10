@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { Channel, SpamGuardState } from '../../types';
 import { isPublicChannelKey } from '../../utils/publicChannel';
 import { Button } from '../ui/button';
@@ -21,6 +22,7 @@ export function SpamChannelsTab({
   channels: Channel[];
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [channelQuery, setChannelQuery] = useState('');
   const { draft, disabled } = form;
 
@@ -46,8 +48,14 @@ export function SpamChannelsTab({
     return !(isPublicChannelKey(key) || channel.is_hashtag || channel.name.startsWith('#'));
   };
 
-  const setShareKey = (channel: Channel, on: boolean) => {
-    if (on && !window.confirm(t('spam_channels_share_key_confirm', { name: channel.name }))) {
+  const setShareKey = async (channel: Channel, on: boolean) => {
+    if (
+      on &&
+      !(await confirm({
+        description: t('spam_channels_share_key_confirm', { name: channel.name }),
+        destructive: true,
+      }))
+    ) {
       return;
     }
     form.edit((prev) => ({

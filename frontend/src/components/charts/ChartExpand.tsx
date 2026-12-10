@@ -165,7 +165,8 @@ export function ChartPanelDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
       <DialogContent
-        className="w-full max-w-[95vw] sm:max-w-5xl max-h-[90dvh] flex flex-col gap-3 overflow-y-auto p-4 sm:p-6"
+        size="2xl"
+        className="max-h-[90dvh] flex flex-col gap-3 overflow-y-auto p-4 sm:p-6"
         // Portalled, but React events still bubble to the inline chart (pan, reset).
         onMouseDown={stop}
         onPointerDown={stop}

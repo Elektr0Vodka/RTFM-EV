@@ -31,7 +31,7 @@ export function LineOfSightDialog({ open, onClose, a, b, radioFreqMhz }: LineOfS
   const name = (p: LosEndpoint, fallback: string) => p.label || fallback;
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="w-full max-w-[95vw] sm:max-w-xl md:max-w-2xl max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
+      <DialogContent size="xl" className="max-h-[90dvh] overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{t('los_title')}</DialogTitle>
           <DialogDescription>

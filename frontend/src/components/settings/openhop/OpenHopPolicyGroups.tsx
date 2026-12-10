@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { OpenHopGroup, OpenHopGroupKind, OpenHopPolicyDoc } from '../../../types';
 import { api } from '../../../api';
 import { useT, type TFn } from '../../../i18n';
+import { useConfirm } from '../../ui/confirm-dialog';
 import { Button } from '../../ui/button';
 
 interface Props {
@@ -30,6 +31,7 @@ function GroupKind({
   const [newId, setNewId] = useState('');
   const [newName, setNewName] = useState('');
   const [entryValue, setEntryValue] = useState<Record<string, string>>({});
+  const confirm = useConfirm();
 
   return (
     <div className="space-y-2">
@@ -45,10 +47,13 @@ function GroupKind({
             <button
               type="button"
               className="ml-auto text-xs text-destructive underline"
-              onClick={() => {
-                if (window.confirm(`${t('openhop_group_delete')}?`)) {
-                  void run(() => api.deleteOpenHopGroup(kind, g.id));
-                }
+              onClick={async () => {
+                const ok = await confirm({
+                  description: t('openhop_group_delete_confirm'),
+                  confirmLabel: t('common_delete'),
+                  destructive: true,
+                });
+                if (ok) void run(() => api.deleteOpenHopGroup(kind, g.id));
               }}
             >
               {t('openhop_group_delete')}

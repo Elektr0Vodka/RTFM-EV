@@ -319,7 +319,7 @@ export function RadioIdentityPrompt({ health }: RadioIdentityPromptProps) {
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && later()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent size="sm">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <RadioTower className="h-5 w-5 text-primary" aria-hidden="true" />

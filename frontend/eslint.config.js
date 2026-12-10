@@ -56,6 +56,26 @@ export default tseslint.config(
     },
   },
   {
+    // The browser's own confirm box ignores the theme and the language. Ask with
+    // useConfirm() from components/ui/confirm-dialog instead.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        { name: 'confirm', message: 'Use useConfirm() from components/ui/confirm-dialog.' },
+      ],
+      'no-restricted-properties': [
+        'error',
+        ...['window', 'globalThis', 'self'].map((object) => ({
+          object,
+          property: 'confirm',
+          message: 'Use useConfirm() from components/ui/confirm-dialog.',
+        })),
+      ],
+    },
+  },
+  {
     ignores: ['dist/', 'node_modules/', '*.config.js', '*.config.ts', 'src/vendor/'],
   }
 );

@@ -127,6 +127,7 @@ import { buildQuickConversations } from '../utils/quickConversations';
 import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarShortcut';
 import { SIDEBAR_DRAWER_QUERY, useIsSidebarAutoRail } from '../map/controls/breakpoints';
 import { useT, type TFn } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { useSeenItems } from '../hooks/useSeenItems';
 import { useDashboardList } from '../lib/dashboards/useDashboardList';
 import { ContactAvatar } from './ContactAvatar';
@@ -370,6 +371,7 @@ export function Sidebar({
   sectionFilter,
 }: SidebarProps) {
   const t = useT();
+  const confirm = useConfirm();
   const isContactBlocked = useCallback(
     (c: Contact) =>
       blockedKeys.includes(c.public_key.toLowerCase()) ||
@@ -563,9 +565,17 @@ export function Sidebar({
     );
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
-  const handleDeleteGroup = (id: string, name: string) => {
-    if (!window.confirm(t('nav_group_delete_confirm', { name }))) return;
-    const next = deleteContactGroup(contactGroups, id);
+  // Read after the answer: the groups can change while the question is open.
+  const contactGroupsRef = useRef(contactGroups);
+  contactGroupsRef.current = contactGroups;
+  const handleDeleteGroup = async (id: string, name: string) => {
+    const ok = await confirm({
+      description: t('nav_group_delete_confirm', { name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const next = deleteContactGroup(contactGroupsRef.current, id);
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
   const handleToggleGroupCollapse = (id: string) => {
