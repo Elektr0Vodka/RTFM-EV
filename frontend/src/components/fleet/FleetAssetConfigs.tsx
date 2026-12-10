@@ -40,11 +40,9 @@ import {
 import { downloadFleetFile } from './fleetShared';
 import { FleetLanDevice } from './FleetLanDevice';
 import { FleetUsbDevice } from './FleetUsbDevice';
+import { Select } from '../ui/select';
 
 type VaultState = 'off' | 'locked' | 'open';
-
-const SELECT_CLASS =
-  'h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground';
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -337,19 +335,20 @@ function ConfigDetail({
   return (
     <div className="space-y-3 rounded border border-border bg-background p-3">
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[auto_1fr_1fr_1fr_auto]">
-        <select
+        <Select
+          fieldSize="sm"
           data-testid="fleet-config-detail-profile"
           value={profile}
           onChange={(e) => setProfile(e.target.value as FleetConfigProfile)}
           aria-label={t('fleet_config_profile')}
-          className={SELECT_CLASS}
+          className="text-foreground text-xs w-auto"
         >
           {fittingProfiles(config.document).map((option) => (
             <option key={option} value={option}>
               {t(`fleet_config_profile_${option}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <Input
           data-testid="fleet-config-detail-role"
           value={role}
@@ -391,12 +390,13 @@ function ConfigDetail({
 
       <div className="flex flex-wrap items-center gap-2">
         {others.length > 0 && (
-          <select
+          <Select
+            fieldSize="sm"
             data-testid="fleet-config-compare"
             value={compareId ?? ''}
             onChange={(e) => setCompareId(e.target.value === '' ? null : Number(e.target.value))}
             aria-label={t('fleet_config_compare')}
-            className={SELECT_CLASS}
+            className="text-foreground text-xs w-auto"
           >
             <option value="">{t('fleet_config_compare_none')}</option>
             {others.map((other) => (
@@ -411,7 +411,7 @@ function ConfigDetail({
                 })}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <Input
           data-testid="fleet-config-template-name"
@@ -528,22 +528,24 @@ function ConfigImportForm({
           onChange={(e) => void chooseFile(e.target.files?.[0])}
           className="max-w-xs text-xs text-muted-foreground"
         />
-        <select
+        <Select
+          fieldSize="sm"
           data-testid="fleet-config-kind"
           value={kind}
           onChange={(e) => setKind(e.target.value as FleetConfigKind)}
           aria-label={t('fleet_config_kind')}
-          className={SELECT_CLASS}
+          className="text-foreground text-xs w-auto"
         >
           <option value="snapshot">{t('fleet_config_kind_snapshot')}</option>
           <option value="desired">{t('fleet_config_kind_desired')}</option>
-        </select>
-        <select
+        </Select>
+        <Select
+          fieldSize="sm"
           data-testid="fleet-config-profile"
           value={profile}
           onChange={(e) => setProfile(e.target.value as FleetConfigProfile | 'auto')}
           aria-label={t('fleet_config_profile')}
-          className={SELECT_CLASS}
+          className="text-foreground text-xs w-auto"
         >
           <option value="auto">{t('fleet_config_profile_auto')}</option>
           {(parsed ? fittingProfiles(parsed) : []).map((option) => (
@@ -551,7 +553,7 @@ function ConfigImportForm({
               {t(`fleet_config_profile_${option}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
         <Input
@@ -659,12 +661,13 @@ function ConfigFromTemplateForm({
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <select
+            <Select
+              fieldSize="sm"
               data-testid="fleet-config-template"
               value={templateId ?? ''}
               onChange={(e) => choose(e.target.value === '' ? null : Number(e.target.value))}
               aria-label={t('fleet_config_template_pick')}
-              className={SELECT_CLASS}
+              className="text-foreground text-xs w-auto"
             >
               <option value="">{t('fleet_config_template_pick')}</option>
               {templates.map((option) => (
@@ -672,7 +675,7 @@ function ConfigFromTemplateForm({
                   {option.name}
                 </option>
               ))}
-            </select>
+            </Select>
             {template && (
               <span className="text-xs text-muted-foreground">
                 {t(`fleet_config_profile_${template.profile}`)}
@@ -692,18 +695,19 @@ function ConfigFromTemplateForm({
                       <span className="ml-2 text-muted-foreground">{variable.description}</span>
                     )}
                     {variable.type === 'boolean' ? (
-                      <select
+                      <Select
+                        fieldSize="sm"
                         data-testid={`fleet-config-var-${variable.name}`}
                         value={values[variable.name] ?? ''}
                         onChange={(e) =>
                           setValues((prev) => ({ ...prev, [variable.name]: e.target.value }))
                         }
-                        className={`${SELECT_CLASS} block w-full`}
+                        className="text-foreground block text-xs"
                       >
                         <option value="">{t('fleet_config_bool_unset')}</option>
                         <option value="true">{t('fleet_config_bool_true')}</option>
                         <option value="false">{t('fleet_config_bool_false')}</option>
-                      </select>
+                      </Select>
                     ) : (
                       <Input
                         data-testid={`fleet-config-var-${variable.name}`}
