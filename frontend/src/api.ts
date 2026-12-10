@@ -171,11 +171,9 @@ import type {
   OpenHopRadioResult,
   OpenHopImportResult,
   OpenHopRestartResult,
-  OpenHopHardwareOption,
   OpenHopRadioPreset,
   OpenHopUpdateStatus,
   OpenHopUpdateChannels,
-  OpenHopChangelog,
   OpenHopCadResult,
   OpenHopCadManualCheckParams,
   OpenHopHardwareStats,
@@ -1723,10 +1721,6 @@ export const api = {
     fetchJson<OpenHopEnvelope<never> & { plugins: OpenHopPlugin[] }>('/openhop/plugins'),
   // OpenHop's plugin endpoints use a FLAT envelope ({success, <fields>...}), unlike
   // the policy endpoints which nest under {data}. Read fields at the top level.
-  getOpenHopPluginStatus: (id: string) =>
-    fetchJson<OpenHopEnvelope<never> & OpenHopPlugin>(
-      `/openhop/plugins/status?id=${encodeURIComponent(id)}`
-    ),
   getOpenHopPluginCatalogue: (refresh = false) =>
     fetchJson<OpenHopEnvelope<never> & { plugins: OpenHopCatalogueEntry[] }>(
       `/openhop/plugins/catalogue${refresh ? '?refresh=true' : ''}`
@@ -1738,10 +1732,6 @@ export const api = {
   getOpenHopPluginConfig: (id: string) =>
     fetchJson<OpenHopEnvelope<never> & { config?: Record<string, unknown> }>(
       `/openhop/plugins/settings?id=${encodeURIComponent(id)}`
-    ),
-  checkOpenHopPluginUpdate: (id: string, refresh = false) =>
-    fetchJson<OpenHopEnvelope<never> & { updateAvailable?: boolean; latestVersion?: string }>(
-      `/openhop/plugins/updates?id=${encodeURIComponent(id)}${refresh ? '&refresh=true' : ''}`
     ),
   openHopPluginLifecycle: (verb: 'enable' | 'disable' | 'start' | 'stop' | 'restart', id: string) =>
     fetchJson<OpenHopEnvelope>(`/openhop/plugins/${verb}`, {
@@ -1777,8 +1767,6 @@ export const api = {
       `/openhop/config/export${includeSecrets ? '?include_secrets=true' : ''}`
     ),
   validateOpenHopConfig: () => fetchJson<OpenHopValidateResult>('/openhop/config/validate'),
-  getOpenHopHardwareOptions: () =>
-    fetchJson<{ hardware: OpenHopHardwareOption[] }>('/openhop/config/hardware_options'),
   getOpenHopPresets: () =>
     fetchJson<{ presets: OpenHopRadioPreset[]; source?: string }>('/openhop/config/presets'),
   setOpenHopMode: (mode: string) =>
@@ -1817,10 +1805,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ channel }),
     }),
-  getOpenHopUpdateChangelog: (channel?: string, max = 40) =>
-    fetchJson<OpenHopChangelog>(
-      `/openhop/update/changelog?max=${max}${channel ? `&channel=${encodeURIComponent(channel)}` : ''}`
-    ),
   openHopUpdateProgressUrl: () => `./api/openhop/update/progress`,
 
   // OpenHop CAD calibration (Surface B; real metrics need RF hardware)
@@ -1844,10 +1828,6 @@ export const api = {
 
   // OpenHop system / hardware + read-only analytics (Surface B)
   getOpenHopHardware: () => fetchJson<OpenHopHardwareStats>('/openhop/system/hardware'),
-  getOpenHopProcesses: () => fetchJson<OpenHopAnalyticsResult>('/openhop/system/processes'),
-  getOpenHopNodeStats: () => fetchJson<Record<string, unknown>>('/openhop/system/stats'),
-  getOpenHopSiteInfo: () =>
-    fetchJson<OpenHopEnvelope & { site_name?: string }>('/openhop/system/site_info'),
   getOpenHopPacketStats: (hours = 24) =>
     fetchJson<OpenHopAnalyticsResult>(`/openhop/analytics/packet_stats?hours=${hours}`),
   getOpenHopPacketTypeStats: (hours = 24) =>
@@ -1875,7 +1855,6 @@ export const api = {
 
   // OpenHop MQTT config (Surface B)
   getOpenHopMqttStatus: () => fetchJson<OpenHopMqttStatus>('/openhop/mqtt/status'),
-  getOpenHopMqttPresets: () => fetchJson<OpenHopMqttStatus>('/openhop/mqtt/presets'),
   openHopUpdateMqttConfig: (body: OpenHopMqttConfigBody) =>
     fetchJson<OpenHopEnvelope>('/openhop/mqtt/config', {
       method: 'POST',
@@ -1918,9 +1897,6 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ public_key: publicKey }),
     }),
-
-  getContactTelemetrySchedule: () =>
-    fetchJson<TelemetrySchedule>('/settings/tracked-telemetry-contacts/schedule'),
 
   // Favorites
   toggleFavorite: (type: 'channel' | 'contact', id: string) =>
