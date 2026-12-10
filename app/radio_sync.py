@@ -688,7 +688,7 @@ async def audit_channel_send_cache(mc: MeshCore) -> bool:
         return True
 
     logger.error(
-        "[RADIO SYNC ERROR] A periodic radio audit discovered that the channel send-slot cache fell out of sync with radio state. This indicates that some other system, internal or external to the radio, has updated the channel slots on the radio (which the app assumes it has exclusive rights to, except on TCP-linked devices). The cache is resetting now, but you should review the README.md and consider using the environment variable MESHCORE_FORCE_CHANNEL_SLOT_RECONFIGURE=true to make the radio use non-optimistic channel management and force-write the channel to radio before each send. This is a minor performance hit, but guarantees consistency. Mismatches found: %s",
+        "[RADIO SYNC ERROR] A periodic radio audit discovered that the channel send-slot cache fell out of sync with radio state. This indicates that some other system, internal or external to the radio, has updated the channel slots on the radio (which the app assumes it has exclusive rights to, except on TCP-linked devices). The cache is resetting now, but you should review docs/troubleshooting.md and consider using the environment variable MESHCORE_FORCE_CHANNEL_SLOT_RECONFIGURE=true to make the radio use non-optimistic channel management and force-write the channel to radio before each send. This is a minor performance hit, but guarantees consistency. Mismatches found: %s",
         "; ".join(mismatches),
     )
     radio_manager.reset_channel_send_cache()
@@ -731,7 +731,7 @@ async def _message_poll_loop():
                                 else:
                                     logger.error(
                                         "[RADIO SYNC ERROR] Periodic radio audit caught %d message(s) that were not "
-                                        "surfaced via event subscription. This means that the method of event (new contacts, messages, etc.) awareness we want isn't giving us everything. There is a fallback method available; see README.md and consider "
+                                        "surfaced via event subscription. This means that the method of event (new contacts, messages, etc.) awareness we want isn't giving us everything. There is a fallback method available; see docs/troubleshooting.md and consider "
                                         "setting MESHCORE_ENABLE_MESSAGE_POLL_FALLBACK=true to "
                                         "enable active radio polling every few seconds.",
                                         count,
@@ -1584,8 +1584,8 @@ async def _reconcile_radio_contacts_in_background(
                         "The radio's contact table is full. Clearing your radio contacts "
                         "using another client, lowering your contact fill target in "
                         "settings, or setting MESHCORE_LOAD_WITH_AUTOEVICT=true may "
-                        "relieve this. See 'Contact Loading Issues' in the Advanced "
-                        "README.md"
+                        "relieve this. See 'Contact loading issues' in "
+                        "docs/troubleshooting.md"
                     )
                     logger.error(
                         "Contact reconcile hit TABLE_FULL. %s",

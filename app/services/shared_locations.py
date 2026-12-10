@@ -12,8 +12,8 @@ from app.reaction_payloads import channel_sender, message_body
 from app.repository import AppSettingsRepository, MessageRepository
 from app.services.bot_lists import bot_lists
 
-# Newest messages examined per request. Parsing is a few regexes per row, so
-# this bounds the cost of an "All time" window on a large database.
+# Newest messages examined per request. This bounds the cost of an "All time"
+# window on a large database.
 SCAN_LIMIT = 20000
 
 
@@ -70,18 +70,28 @@ async def collect_shared_locations(
     """
     settings = await AppSettingsRepository.get()
     hidden_keys, hidden_names = await bot_lists.hidden_senders(settings)
-    rows = await MessageRepository.get_received_window(
+    window = await MessageRepository.count_received_window(
         since=since,
         until=until,
         limit=scan_limit + 1,
         blocked_keys=hidden_keys,
         blocked_names=hidden_names,
     )
-    truncated = len(rows) > scan_limit
-    rows = rows[:scan_limit]
+    rows = await MessageRepository.get_received_window(
+        since=since,
+        until=until,
+        limit=scan_limit,
+        blocked_keys=hidden_keys,
+        blocked_names=hidden_names,
+        location_candidates_only=True,
+    )
     # The regex parsing is pure CPU work on plain data: run it off the event loop.
     locations = await asyncio.to_thread(_collect, rows, latest_per_sender)
-    return SharedLocationsResponse(locations=locations, scanned=len(rows), truncated=truncated)
+    return SharedLocationsResponse(
+        locations=locations,
+        scanned=min(window, scan_limit),
+        truncated=window > scan_limit,
+    )
 
 
 def _collect(

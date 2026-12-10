@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 import time
@@ -1275,6 +1276,50 @@ class MessageRepository:
         return [MessageRepository._row_to_message(row) for row in rows]
 
     @staticmethod
+    def _received_window_where(
+        since: int | None,
+        until: int | None,
+        blocked_keys: list[str] | None,
+        blocked_names: list[str] | None,
+    ) -> tuple[str, list[Any]]:
+        """WHERE clause shared by the received-window reads. Table name ``messages``."""
+        where = "WHERE 1=1"
+        params: list[Any] = []
+        blocked_clause, blocked_params = MessageRepository._build_blocked_incoming_clause(
+            "messages", blocked_keys, blocked_names
+        )
+        if blocked_clause:
+            where += f" AND {blocked_clause}"
+            params.extend(blocked_params)
+        if since is not None:
+            where += " AND messages.received_at > ?"
+            params.append(since)
+        if until is not None:
+            where += " AND messages.received_at <= ?"
+            params.append(until)
+        return where, params
+
+    @staticmethod
+    async def count_received_window(
+        since: int | None,
+        until: int | None,
+        limit: int,
+        blocked_keys: list[str] | None = None,
+        blocked_names: list[str] | None = None,
+    ) -> int:
+        """Number of messages in the window of ``get_received_window``, at most ``limit``."""
+        where, params = MessageRepository._received_window_where(
+            since, until, blocked_keys, blocked_names
+        )
+        async with db.heavy_readonly() as conn:
+            async with conn.execute(
+                f"SELECT COUNT(*) FROM (SELECT 1 FROM messages {where} LIMIT ?)",
+                [*params, limit],
+            ) as cursor:
+                row = await cursor.fetchone()
+        return row[0] if row else 0
+
+    @staticmethod
     async def get_received_window(
         since: int | None,
         until: int | None,
@@ -1283,49 +1328,57 @@ class MessageRepository:
         blocked_names: list[str] | None = None,
         msg_type: str | None = None,
         text_contains_any: Sequence[str] | None = None,
+        location_candidates_only: bool = False,
     ) -> list[tuple["Message", str | None]]:
         """Messages of every conversation received in (since, until], newest first.
 
         Each comes with its conversation's name (channel name or contact name,
         None when unknown). Lower bound exclusive, upper inclusive (the map's
         window convention). ``packet_id`` is not looked up. ``msg_type`` and
-        ``text_contains_any`` (case-sensitive substrings, any one) narrow the rows.
+        ``text_contains_any`` (case-sensitive substrings, any one) narrow the rows
+        before ``limit``. ``location_candidates_only`` filters after it: of the
+        newest ``limit`` rows, only those that may hold a location share.
         """
+        where, params = MessageRepository._received_window_where(
+            since, until, blocked_keys, blocked_names
+        )
+        if msg_type is not None:
+            where += " AND messages.type = ?"
+            params.append(msg_type)
+        if text_contains_any:
+            matchers = " OR ".join("instr(messages.text, ?) > 0" for _ in text_contains_any)
+            where += f" AND ({matchers})"
+            params.extend(text_contains_any)
+        newest = "ORDER BY messages.received_at DESC, messages.id DESC"
+        source = "messages"
+        if location_candidates_only:
+            # A subquery with a LIMIT is not flattened, so the outer filter
+            # cannot widen the window past ``limit`` rows.
+            source = f"(SELECT * FROM messages {where} {newest} LIMIT ?) AS messages"
+            where = "WHERE may_contain_location(messages.text)"
         query = (
             "SELECT messages.*, COALESCE(channels.name, contacts.name) AS conversation_name "
-            "FROM messages "
+            f"FROM {source} "
             "LEFT JOIN contacts ON messages.type = 'PRIV' "
             "AND messages.conversation_key = contacts.public_key "
             "LEFT JOIN channels ON messages.type = 'CHAN' "
             "AND messages.conversation_key = channels.key "
-            "WHERE 1=1"
+            f"{where} {newest}"
         )
-        params: list[Any] = []
-        blocked_clause, blocked_params = MessageRepository._build_blocked_incoming_clause(
-            "messages", blocked_keys, blocked_names
-        )
-        if blocked_clause:
-            query += f" AND {blocked_clause}"
-            params.extend(blocked_params)
-        if msg_type is not None:
-            query += " AND messages.type = ?"
-            params.append(msg_type)
-        if text_contains_any:
-            matchers = " OR ".join("instr(messages.text, ?) > 0" for _ in text_contains_any)
-            query += f" AND ({matchers})"
-            params.extend(text_contains_any)
-        if since is not None:
-            query += " AND messages.received_at > ?"
-            params.append(since)
-        if until is not None:
-            query += " AND messages.received_at <= ?"
-            params.append(until)
-        query += " ORDER BY messages.received_at DESC, messages.id DESC LIMIT ?"
-        params.append(limit)
+        if location_candidates_only:
+            params.append(limit)
+        else:
+            query += " LIMIT ?"
+            params.append(limit)
         async with db.heavy_readonly() as conn:
             async with conn.execute(query, params) as cursor:
                 rows = await cursor.fetchall()
-        return [(MessageRepository._row_to_message(row), row["conversation_name"]) for row in rows]
+        # Up to 20,000 rows: building the models took over a second on the loop.
+        return await asyncio.to_thread(
+            lambda: [
+                (MessageRepository._row_to_message(row), row["conversation_name"]) for row in rows
+            ]
+        )
 
     @staticmethod
     async def delete_by_id(message_id: int) -> None:

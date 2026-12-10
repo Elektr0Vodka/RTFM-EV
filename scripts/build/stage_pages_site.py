@@ -3,12 +3,14 @@
 
 Sources (single source of truth, nothing generated is committed):
   README.md, README_ADVANCED.md, README_HA.md   -> /, /advanced/, /home-assistant/
+  docs/README.md, docs/<path>.md                -> /docs/, /docs/<path>/
   frontend/src/content/manual/<lang>.md         -> /guide/<lang>/ (+ /guide/ chooser)
   pages/                                        -> site shell (layout, CSS, JS, _config.yml)
 
-Only the files above are published. Everything else in the repo (docs/, AGENTS.md,
-CONTRIBUTING.md, ...) is linked on GitHub instead of copied. Images a page links
-with a relative path are copied next to it.
+Only the files above are published. Of docs/, the user documentation is
+published; the contributor material (DOCS_NOT_PUBLISHED) is not. Everything
+else in the repo (AGENTS.md, CONTRIBUTING.md, ...) is linked on GitHub instead
+of copied. Images a page links with a relative path are copied next to it.
 
 What the staging does to the markdown:
   - adds Jekyll front matter (title, language, table of contents, nav state)
@@ -43,11 +45,41 @@ DEFAULT_REPO_URL = "https://github.com/Elektr0Vodka/RTFM-EV"
 DEFAULT_REF = "main"
 
 # Repo markdown file -> (site directory, nav key). README.md is the landing page.
-DOC_PAGES = {
+# README_ADVANCED.md and README_HA.md are pointer pages to docs/ now; they stay
+# published so old site addresses keep working.
+ROOT_PAGES = {
     "README.md": ("", "home"),
-    "README_ADVANCED.md": ("advanced/", "advanced"),
-    "README_HA.md": ("home-assistant/", "ha"),
+    "README_ADVANCED.md": ("advanced/", "docs"),
+    "README_HA.md": ("home-assistant/", "docs"),
 }
+
+# docs/ material for contributors, not published (linked on GitHub instead).
+# docs/audit/ and docs/plans/ are untracked working folders.
+DOCS_NOT_PUBLISHED = (
+    "docs/agents/",
+    "docs/audit/",
+    "docs/design/",
+    "docs/plans/",
+    "docs/images/",
+    "docs/parity-audit.md",
+    "docs/sources-of-truth.md",
+)
+
+
+def collect_doc_pages() -> dict[str, tuple[str, str]]:
+    """Every published page: the root READMEs plus the user documentation in docs/."""
+    pages = dict(ROOT_PAGES)
+    for path in sorted((REPO_ROOT / "docs").rglob("*.md")):
+        rel = path.relative_to(REPO_ROOT).as_posix()
+        if rel.startswith(DOCS_NOT_PUBLISHED):
+            continue
+        stem = rel[: -len(".md")]
+        site_dir = "docs/" if rel == "docs/README.md" else f"{stem}/"
+        pages[rel] = (site_dir, "docs")
+    return pages
+
+
+DOC_PAGES = collect_doc_pages()
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
 

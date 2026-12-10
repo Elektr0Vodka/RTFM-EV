@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from unittest.mock import AsyncMock, MagicMock, PropertyMock, patch
 
 import pytest
@@ -396,6 +397,34 @@ class TestDryRun:
             post_mock.assert_not_called()
 
         await mod.stop()
+
+    @pytest.mark.asyncio
+    async def test_dry_run_signed_payload_is_debug_only(self, caplog):
+        """INFO gets one short line; the signed payload needs DEBUG."""
+        mod = _make_module({"dry_run": True})
+        await mod.start()
+
+        with (
+            patch("app.fanout.map_upload.get_private_key", return_value=bytes(range(64))),
+            patch("app.fanout.map_upload.get_public_key", return_value=bytes(range(32))),
+            patch(
+                "app.fanout.map_upload._get_radio_params",
+                return_value={"freq": 915, "cr": 5, "sf": 10, "bw": 125},
+            ),
+            caplog.at_level(logging.DEBUG, logger="app.fanout.map_upload"),
+        ):
+            await mod._upload("ab" * 32, 1000, 2, "aabbccdd", 0.0, 0.0)
+
+        await mod.stop()
+        dry = [r for r in caplog.records if "[DRY RUN]" in r.getMessage()]
+        info = [r.getMessage() for r in dry if r.levelno == logging.INFO]
+        debug = [r.getMessage() for r in dry if r.levelno == logging.DEBUG]
+        assert len(info) == 1
+        assert "abababababab" in info[0]
+        assert "would POST to" in info[0]
+        assert "signature" not in info[0] and len(info[0].splitlines()) == 1
+        assert len(debug) == 1
+        assert '"signature"' in debug[0] and "meshcore://aabbccdd" in debug[0]
 
     @pytest.mark.asyncio
     async def test_dry_run_updates_seen_table(self):
