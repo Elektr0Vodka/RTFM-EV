@@ -3866,7 +3866,7 @@ export function SettingsFanoutSection({
                           }
                           aria-hidden="true"
                         />
-                        <span className="text-xs text-muted-foreground hidden sm:inline">
+                        <span className="text-xs text-muted-foreground">
                           {cfg.enabled
                             ? getStatusLabel(status, cfg.type, t)
                             : t('settings_fanout_status_disabled')}
