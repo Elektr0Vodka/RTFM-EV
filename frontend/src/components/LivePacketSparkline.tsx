@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { getRawPacketStatsSession } from '../stores/rawPacketStore';
-import { buildRawPacketStatsSnapshot } from '../utils/rawPacketStats';
+import { buildRawPacketRateSummary } from '../utils/rawPacketStats';
 import { useT } from '../i18n';
 
 // Refresh cadence for the navbar widget. Reading the store via its non-reactive
@@ -24,11 +24,12 @@ export function LivePacketSparkline({ className }: { className?: string }) {
     return () => window.clearInterval(id);
   }, []);
 
-  // Recomputed on each tick (and on any parent re-render); cheap over the buffer.
-  const snapshot = buildRawPacketStatsSnapshot(getRawPacketStatsSession(), WINDOW);
+  // Recomputed on each tick (and on any parent re-render): only the count, rate
+  // and bin totals, not the full stats snapshot the stats panel builds.
+  const snapshot = buildRawPacketRateSummary(getRawPacketStatsSession(), WINDOW);
 
-  const bins = snapshot.timeline;
-  const max = bins.reduce((m, b) => Math.max(m, b.total), 0);
+  const bins = snapshot.binTotals;
+  const max = bins.reduce((m, total) => Math.max(m, total), 0);
   const perMinute = Math.round(snapshot.packetsPerMinute);
 
   // Tiny bar sparkline. viewBox units; the SVG scales to the CSS box.
@@ -52,8 +53,8 @@ export function LivePacketSparkline({ className }: { className?: string }) {
         className="overflow-visible"
         aria-hidden="true"
       >
-        {bins.map((b, i) => {
-          const h = max > 0 ? Math.max(1, Math.round((b.total / max) * vbHeight)) : 1;
+        {bins.map((total, i) => {
+          const h = max > 0 ? Math.max(1, Math.round((total / max) * vbHeight)) : 1;
           return (
             <rect
               key={i}
@@ -63,7 +64,7 @@ export function LivePacketSparkline({ className }: { className?: string }) {
               height={h}
               rx={0.5}
               fill="hsl(var(--primary))"
-              opacity={b.total > 0 ? 0.9 : 0.25}
+              opacity={total > 0 ? 0.9 : 0.25}
             />
           );
         })}

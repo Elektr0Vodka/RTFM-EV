@@ -288,6 +288,54 @@ describe('rawPacketStore', () => {
     expect(session.observations[0].observationKey).not.toBe('seeded-0');
   });
 
+  it('keeps the stats snapshot identity until the stats change, and never mutates it', () => {
+    recordRawPacket(createPacket({ id: 1, observation_id: 1 }));
+    const first = getRawPacketStatsSession();
+    expect(getRawPacketStatsSession()).toBe(first);
+
+    recordRawPacket(createPacket({ id: 1, observation_id: 1 }));
+    expect(getRawPacketStatsSession()).toBe(first);
+
+    recordRawPacket(createPacket({ id: 2, observation_id: 2 }));
+    const second = getRawPacketStatsSession();
+    expect(second).not.toBe(first);
+    expect(first.observations).toHaveLength(1);
+    expect(first.totalObservedPackets).toBe(1);
+    expect(second.observations.map((o) => o.observationKey)).toEqual(['obs-1', 'obs-2']);
+  });
+
+  it('keeps trimming past the cap in order and forgets evicted keys', () => {
+    seedRawPacketStore({
+      statsSession: sessionAtObservationCap(MAX_RAW_PACKET_STATS_OBSERVATIONS),
+    });
+    const extra = MAX_RAW_PACKET_STATS_OBSERVATIONS + 5;
+    for (let i = 0; i < extra; i++) {
+      recordRawPacket(createPacket({ id: 500000 + i, observation_id: 500000 + i }));
+    }
+    const session = getRawPacketStatsSession();
+    expect(session.observations).toHaveLength(MAX_RAW_PACKET_STATS_OBSERVATIONS);
+    expect(session.trimmedObservationCount).toBe(extra);
+    expect(session.totalObservedPackets).toBe(MAX_RAW_PACKET_STATS_OBSERVATIONS + extra);
+    expect(session.observations[0].observationKey).toBe('obs-500005');
+    expect(session.observations[session.observations.length - 1].observationKey).toBe(
+      `obs-${500000 + extra - 1}`
+    );
+
+    // A key that left the window counts as new again, as before.
+    recordRawPacket(createPacket({ id: 500000, observation_id: 500000 }));
+    expect(getRawPacketStatsSession().totalObservedPackets).toBe(
+      MAX_RAW_PACKET_STATS_OBSERVATIONS + extra + 1
+    );
+  });
+
+  it('lets a packet evicted from the rolling buffer be recorded again', () => {
+    for (let i = 1; i <= 4; i++) {
+      recordRawPacket(createPacket({ id: i, observation_id: i }), 3);
+    }
+    recordRawPacket(createPacket({ id: 1, observation_id: 1 }), 3);
+    expect(getRawPackets().map((p) => p.id)).toEqual([3, 4, 1]);
+  });
+
   /**
    * The reason this store exists: overheard traffic used to live in App state, so every
    * packet re-rendered the whole message list. That cost scales with history length and
