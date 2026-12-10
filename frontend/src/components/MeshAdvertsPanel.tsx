@@ -26,6 +26,15 @@ import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared
 import { handleKeyboardActivate } from '../utils/a11y';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from './ui/table';
 
 // ─── Extra analytics types ───────────────────────────────────────────────────
 
@@ -866,13 +875,13 @@ export function MeshAdvertsPanel({
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border bg-background">
-                  <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground w-8">
+          <TableScroll>
+            <Table className="w-full text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border bg-background">
+                  <TableHead className="px-2 py-1.5 text-left font-semibold text-muted-foreground w-8">
                     {t('mesh_health_col_id')}
-                  </th>
+                  </TableHead>
                   <th
                     className={`${thClass} text-left`}
                     onClick={() => handleSort('name')}
@@ -963,9 +972,9 @@ export function MeshAdvertsPanel({
                     {t('channel_registry_status_label')}{' '}
                     <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} />
                   </th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {paginated.map((n) => {
                   const shortId = n.public_key.slice(0, 4).toUpperCase();
                   // Only flood-routed adverts drive the warning highlight; direct
@@ -974,17 +983,17 @@ export function MeshAdvertsPanel({
                   const isMedAlert = !isHighAlert && n.flood_count > 2;
                   const isFocused = focusKey === n.public_key;
                   return (
-                    <tr
+                    <TableRow
                       key={n.public_key}
                       ref={isFocused ? focusRowRef : undefined}
                       className={`border-b border-border last:border-0 hover:bg-background transition-colors ${
                         isFocused ? 'bg-primary/10 outline-solid outline-1 outline-primary' : ''
                       }`}
                     >
-                      <td className="px-2 py-1.5 font-mono text-micro text-muted-foreground">
+                      <TableCell className="px-2 py-1.5 font-mono text-micro text-muted-foreground">
                         {shortId}
-                      </td>
-                      <td className="px-2 py-1.5 font-medium max-w-[180px] truncate">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 font-medium max-w-[180px] truncate">
                         {onOpenNode ? (
                           <button
                             onClick={() => onOpenNode(n.public_key, n.name)}
@@ -998,11 +1007,11 @@ export function MeshAdvertsPanel({
                             {n.name ?? n.public_key.slice(0, 12)}
                           </span>
                         )}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
                         {n.direct_count}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums">
                         <span
                           className={
                             isHighAlert
@@ -1014,20 +1023,20 @@ export function MeshAdvertsPanel({
                         >
                           {n.flood_count}
                         </span>
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
                         {n.advert_count}
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-muted-foreground tabular-nums">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right text-muted-foreground tabular-nums">
                         {n.last_seen != null ? relTime(n.last_seen, t) : '-'}
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden sm:table-cell">
                         {n.first_seen != null ? relTime(n.first_seen, t) : '-'}
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden md:table-cell">
                         {n.min_path_len != null ? n.min_path_len : '-'}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums hidden md:table-cell">
                         <span
                           className="font-mono text-muted-foreground"
                           title={
@@ -1040,13 +1049,13 @@ export function MeshAdvertsPanel({
                         >
                           {n.hash_mode != null ? n.hash_mode + 1 : '?'}
                         </span>
-                      </td>
-                      <td className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right text-muted-foreground tabular-nums hidden md:table-cell">
                         {n.distKm != null
                           ? t('mesh_health_distance_km', { km: n.distKm.toFixed(0) })
                           : '-'}
-                      </td>
-                      <td className="px-2 py-1.5 text-right">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right">
                         <span
                           className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${
                             n.isActive
@@ -1058,23 +1067,23 @@ export function MeshAdvertsPanel({
                             ? t('mesh_health_status_active')
                             : t('mesh_health_status_inactive')}
                         </span>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
                 {paginated.length === 0 && (
-                  <tr>
-                    <td
+                  <TableRow>
+                    <TableCell
                       colSpan={10}
                       className="px-3 py-6 text-center text-sm text-muted-foreground"
                     >
                       {t('mesh_health_contacts_no_matches', { query: search.trim() })}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 )}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
 
           {/* Pagination */}
           {totalPages > 1 && (

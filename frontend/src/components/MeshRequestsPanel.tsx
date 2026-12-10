@@ -31,6 +31,15 @@ import {
   ChartTimeAxis,
 } from './meshHealthShared';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from './ui/table';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -396,53 +405,53 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
             </p>
           </div>
           {data.pairs.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="border-b border-border bg-background">
-                    <th className="px-2 py-1.5 text-left font-semibold text-muted-foreground">
+            <TableScroll>
+              <Table className="w-full text-xs">
+                <TableHeader>
+                  <TableRow className="border-b border-border bg-background">
+                    <TableHead className="px-2 py-1.5 text-left font-semibold text-muted-foreground">
                       {t('mesh_health_req_col_pair')}
-                    </th>
-                    <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground">
+                    </TableHead>
+                    <TableHead className="px-2 py-1.5 text-right font-semibold text-muted-foreground">
                       {t('mesh_health_req_col_requests')}
-                    </th>
-                    <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground hidden sm:table-cell">
+                    </TableHead>
+                    <TableHead className="px-2 py-1.5 text-right font-semibold text-muted-foreground hidden sm:table-cell">
                       {t('mesh_health_col_flood')}
-                    </th>
-                    <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground hidden sm:table-cell">
+                    </TableHead>
+                    <TableHead className="px-2 py-1.5 text-right font-semibold text-muted-foreground hidden sm:table-cell">
                       {t('mesh_health_col_direct')}
-                    </th>
-                    <th className="px-2 py-1.5 text-right font-semibold text-muted-foreground">
+                    </TableHead>
+                    <TableHead className="px-2 py-1.5 text-right font-semibold text-muted-foreground">
                       {t('mesh_health_col_last_heard')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.pairs.map((p) => (
-                    <tr
+                    <TableRow
                       key={`${p.src_hash}-${p.dest_hash}`}
                       className="border-b border-border last:border-0 hover:bg-background transition-colors"
                     >
-                      <td className="px-2 py-1.5 font-mono text-tiny text-foreground">
+                      <TableCell className="px-2 py-1.5 font-mono text-tiny text-foreground">
                         {p.src_hash} → {p.dest_hash}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-foreground">
                         {p.requests}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground hidden sm:table-cell">
                         {p.flood}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground hidden sm:table-cell">
                         {p.direct}
-                      </td>
-                      <td className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
                         {relTime(p.last_ts, t)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableScroll>
           ) : (
             <div className="px-4 py-5 text-center text-sm text-muted-foreground">
               {t('mesh_health_req_no_pairs')}

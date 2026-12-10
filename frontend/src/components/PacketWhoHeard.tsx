@@ -5,6 +5,7 @@ import type { PacketObserver, PacketWhoHeard as PacketWhoHeardData } from '../ty
 import { formatDateTime } from '../utils/dateTimeFormat';
 import { Button } from './ui/button';
 import { useT } from '../i18n';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './ui/table';
 
 function hostOf(url: string): string {
   try {
@@ -138,31 +139,39 @@ export function PacketWhoHeard({ packetHex }: { packetHex: string }) {
           </p>
           {data.observers.length > 0 ? (
             <div className="mt-2 max-h-72 overflow-y-auto rounded-md border border-border/60">
-              <table className="w-full text-left text-xs">
-                <thead className="sticky top-0 bg-card text-muted-foreground">
-                  <tr>
-                    <th className="px-2 py-1 font-medium">{t('packet_who_heard_col_observer')}</th>
-                    <th className="px-2 py-1 font-medium">{t('packet_who_heard_col_region')}</th>
-                    <th className="px-2 py-1 font-medium">{t('packet_who_heard_col_heard')}</th>
-                    <th className="px-2 py-1 text-right font-medium">
+              <Table className="w-full text-left text-xs">
+                <TableHeader className="sticky top-0 bg-card text-muted-foreground">
+                  <TableRow>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('packet_who_heard_col_observer')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('packet_who_heard_col_region')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('packet_who_heard_col_heard')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 text-right font-medium">
                       {t('relay_detail_col_rssi')}
-                    </th>
-                    <th className="px-2 py-1 text-right font-medium">
+                    </TableHead>
+                    <TableHead className="px-2 py-1 text-right font-medium">
                       {t('relay_detail_col_snr')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {data.observers.map((observer, index) => (
-                    <tr
+                    <TableRow
                       key={`${observer.observer_id ?? observer.observer_name}-${observer.heard_at}-${index}`}
                       className="border-t border-border/60"
                     >
-                      <td className="px-2 py-1 text-foreground">
+                      <TableCell className="px-2 py-1 text-foreground">
                         {observerLabel(observer, t('packet_who_heard_unknown_observer'))}
-                      </td>
-                      <td className="px-2 py-1 text-muted-foreground">{observer.region ?? ''}</td>
-                      <td className="px-2 py-1 font-mono text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1 text-muted-foreground">
+                        {observer.region ?? ''}
+                      </TableCell>
+                      <TableCell className="px-2 py-1 font-mono text-muted-foreground">
                         {observer.heard_at === null
                           ? ''
                           : `${formatDateTime(observer.heard_at * 1000, {
@@ -174,17 +183,17 @@ export function PacketWhoHeard({ packetHex }: { packetHex: string }) {
                                 ? ` (+${(observer.heard_at - firstHeard).toFixed(1)} s)`
                                 : ''
                             }`}
-                      </td>
-                      <td className="px-2 py-1 text-right font-mono text-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1 text-right font-mono text-foreground">
                         {observer.rssi ?? ''}
-                      </td>
-                      <td className="px-2 py-1 text-right font-mono text-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1 text-right font-mono text-foreground">
                         {observer.snr === null ? '' : observer.snr.toFixed(1)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           ) : null}
         </>

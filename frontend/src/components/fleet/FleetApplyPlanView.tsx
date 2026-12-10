@@ -22,6 +22,15 @@ import {
   type CommandSender,
 } from '../../utils/fleetUsb';
 import { Button } from '../ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from '../ui/table';
 
 function pathText(path: (string | number)[]): string {
   return path.join('/');
@@ -94,32 +103,41 @@ export function FleetApplyPlanView({
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto rounded border border-border">
-            <table className="w-full text-tiny">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>
-                  <th className="px-2 py-1 font-medium">{t('fleet_usb_configured')}</th>
-                  <th className="px-2 py-1 font-medium">{t('fleet_usb_on_device')}</th>
-                </tr>
-              </thead>
-              <tbody>
+          <TableScroll className="rounded border border-border">
+            <Table className="w-full text-tiny">
+              <TableHeader>
+                <TableRow className="border-b border-border text-left text-muted-foreground">
+                  <TableHead className="px-2 py-1 font-medium">
+                    {t('fleet_config_diff_key')}
+                  </TableHead>
+                  <TableHead className="px-2 py-1 font-medium">
+                    {t('fleet_usb_configured')}
+                  </TableHead>
+                  <TableHead className="px-2 py-1 font-medium">
+                    {t('fleet_usb_on_device')}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {changes.map((row) => (
-                  <tr key={pathText(row.path)} className="border-b border-border last:border-0">
-                    <td className="break-all px-2 py-1 font-mono text-muted-foreground">
+                  <TableRow
+                    key={pathText(row.path)}
+                    className="border-b border-border last:border-0"
+                  >
+                    <TableCell className="break-all px-2 py-1 font-mono text-muted-foreground">
                       {pathText(row.path)}
-                    </td>
-                    <td className="whitespace-pre-wrap break-all px-2 py-1 font-mono">
+                    </TableCell>
+                    <TableCell className="whitespace-pre-wrap break-all px-2 py-1 font-mono">
                       {row.configured}
-                    </td>
-                    <td className="whitespace-pre-wrap break-all px-2 py-1 font-mono">
+                    </TableCell>
+                    <TableCell className="whitespace-pre-wrap break-all px-2 py-1 font-mono">
                       {row.device}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
           <p className="font-medium text-foreground">
             {t('fleet_usb_commands', { count: plan.steps.length })}
           </p>

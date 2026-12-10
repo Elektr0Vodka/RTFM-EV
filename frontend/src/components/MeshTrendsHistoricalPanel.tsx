@@ -20,6 +20,7 @@ import { api } from '../api';
 import { useT } from '../i18n';
 import { formatDateTime as formatDateTimePref } from '../utils/dateTimeFormat';
 import type { RegionScopeStats, StatisticsResponse } from '../types';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
 
 const INDEX_MIN_SPAN = 2; // smallest zoom window, in buckets
 
@@ -400,38 +401,38 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
             <h3 className="text-base font-semibold tracking-tight mb-2">
               {t('settings_statistics_activity_heading')}
             </h3>
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-muted-foreground">
+            <Table className="w-full text-sm">
+              <TableHeader>
+                <TableRow className="text-muted-foreground">
                   <th className="text-left font-normal pb-1"></th>
                   <th className="text-right font-normal pb-1">{t('settings_statistics_col_1h')}</th>
                   <th className="text-right font-normal pb-1">
                     {t('settings_statistics_col_24h')}
                   </th>
                   <th className="text-right font-normal pb-1">{t('settings_statistics_col_7d')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
                   <td className="py-1">{t('settings_statistics_contacts_heard_label')}</td>
                   <td className="text-right py-1">{stats.contacts_heard.last_hour}</td>
                   <td className="text-right py-1">{stats.contacts_heard.last_24_hours}</td>
                   <td className="text-right py-1">{stats.contacts_heard.last_week}</td>
-                </tr>
-                <tr>
+                </TableRow>
+                <TableRow>
                   <td className="py-1">{t('settings_statistics_repeaters_heard_label')}</td>
                   <td className="text-right py-1">{stats.repeaters_heard.last_hour}</td>
                   <td className="text-right py-1">{stats.repeaters_heard.last_24_hours}</td>
                   <td className="text-right py-1">{stats.repeaters_heard.last_week}</td>
-                </tr>
-                <tr>
+                </TableRow>
+                <TableRow>
                   <td className="py-1">{t('settings_statistics_known_channels_active_label')}</td>
                   <td className="text-right py-1">{stats.known_channels_active.last_hour}</td>
                   <td className="text-right py-1">{stats.known_channels_active.last_24_hours}</td>
                   <td className="text-right py-1">{stats.known_channels_active.last_week}</td>
-                </tr>
-              </tbody>
-            </table>
+                </TableRow>
+              </TableBody>
+            </Table>
           </div>
 
           <Separator />
@@ -471,10 +472,10 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                 <h3 className="text-base font-semibold tracking-tight mb-2">
                   {t('settings_statistics_mqtt_title')}
                 </h3>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-muted-foreground">
+                <TableScroll>
+                  <Table className="w-full text-sm">
+                    <TableHeader>
+                      <TableRow className="text-muted-foreground">
                         <th className="text-left font-normal pb-1">
                           {t('settings_statistics_mqtt_broker')}
                         </th>
@@ -490,9 +491,9 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                         <th className="text-right font-normal pb-1">
                           {t('settings_statistics_mqtt_reconnects')}
                         </th>
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {stats.mqtt_brokers.map((b) => {
                         const dot =
                           b.status === 'connected'
@@ -507,7 +508,7 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                               ? t('settings_statistics_mqtt_status_error')
                               : t('settings_statistics_mqtt_status_disconnected');
                         return (
-                          <tr key={b.config_id} className="align-top">
+                          <TableRow key={b.config_id} className="align-top">
                             <td className="py-1 pr-2">
                               <div>{b.name}</div>
                               <div className="text-xs text-muted-foreground">{b.type}</div>
@@ -537,12 +538,12 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                             <td className="text-right py-1">{b.messages_published}</td>
                             <td className="text-right py-1">{b.publish_failures}</td>
                             <td className="text-right py-1">{b.reconnects}</td>
-                          </tr>
+                          </TableRow>
                         );
                       })}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
+                </TableScroll>
               </div>
             </>
           )}

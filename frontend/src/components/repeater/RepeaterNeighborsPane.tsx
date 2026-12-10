@@ -17,7 +17,14 @@ import type {
   RepeaterNodeInfoResponse,
 } from '../../types';
 import { handleRowKeyboardActivate } from '../../utils/a11y';
-import { handleKeyboardActivate } from '../../utils/a11y';
+import {
+  SortableTableHead,
+  Table,
+  TableBody,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from '../ui/table';
 
 const NeighborsMiniMap = lazy(() =>
   import('../NeighborsMiniMap').then((m) => ({ default: m.NeighborsMiniMap }))
@@ -53,18 +60,16 @@ function SortableHeader({
 }) {
   const active = sortField === field;
   return (
-    <th
+    <SortableTableHead
       className={cn(
-        'pb-1 font-medium cursor-pointer select-none hover:text-foreground transition-colors',
+        'px-0 py-0 pb-1 font-medium hover:text-foreground transition-colors',
         className
       )}
-      onClick={() => onSort(field)}
-      tabIndex={0}
-      onKeyDown={handleKeyboardActivate}
-      aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
+      sort={active ? sortDir : null}
+      onSort={() => onSort(field)}
     >
       {label} {active ? (sortDir === 'asc' ? '▲' : '▼') : ''}
-    </th>
+    </SortableTableHead>
   );
 }
 
@@ -311,10 +316,10 @@ export function NeighborsPane({
               {t('repeater_neighbors_from_stored')}
             </p>
           )}
-          <div className="shrink-0 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-muted-foreground text-xs">
+          <TableScroll outerClassName="shrink-0">
+            <Table className="w-full text-sm">
+              <TableHeader>
+                <TableRow className="text-left text-muted-foreground text-xs">
                   <SortableHeader
                     label={t('common_name')}
                     field="name"
@@ -351,16 +356,16 @@ export function NeighborsPane({
                     onSort={handleSort}
                     className="text-right"
                   />
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sorted.map((n, i) => {
                   const dist = n.distance;
                   const snrStr = n.snr >= 0 ? `+${n.snr.toFixed(1)}` : n.snr.toFixed(1);
                   const snrColor =
                     n.snr >= 6 ? 'text-success' : n.snr >= 0 ? 'text-warning' : 'text-destructive';
                   return (
-                    <tr
+                    <TableRow
                       key={i}
                       className="border-t border-border/50 cursor-pointer hover:bg-accent/40"
                       tabIndex={0}
@@ -397,12 +402,12 @@ export function NeighborsPane({
                       <td className="py-1 text-right text-muted-foreground">
                         {t('repeater_time_ago', { duration: formatDuration(n.last_heard_seconds) })}
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
           {selectedNeighbor &&
             (() => {
               const h = historyByPrefix.get(selectedNeighbor);

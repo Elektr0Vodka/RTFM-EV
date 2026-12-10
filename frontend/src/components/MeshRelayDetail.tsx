@@ -36,6 +36,7 @@ import { ExpandableChart } from './charts/ChartExpand';
 import type { ChartWindow } from '../lib/chartZoom';
 import { DistBars, StatTile } from './meshHealthShared';
 import type { RelayDetailResponse } from './MeshRelayReceptionPanel';
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 
 interface Props {
   startTs: number;
@@ -292,21 +293,21 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
       {data.recent.length > 0 && (
         <section>
           <h4 className="mb-1 text-xs font-medium">{t('relay_detail_recent_title')}</h4>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs" data-testid="relay-detail-recent">
-              <thead>
-                <tr className="text-left text-muted-foreground">
+          <TableScroll>
+            <Table className="w-full text-xs" data-testid="relay-detail-recent">
+              <TableHeader>
+                <TableRow className="text-left text-muted-foreground">
                   <th className="py-1 pr-2">{t('relay_detail_col_time')}</th>
                   <th className="py-1 pr-2">{t('relay_detail_col_type')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_hops')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_snr')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_rssi')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_detail_col_relays')}</th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.recent.map((r) => (
-                  <tr
+                  <TableRow
                     key={`${r.payload_hash}-${r.observed_at}-${r.snr}`}
                     className="border-t border-border/60 align-top"
                   >
@@ -333,17 +334,21 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                         <div className="text-muted-foreground wrap-break-word">{r.preview}</div>
                       )}
                     </td>
-                    <td className="py-1 px-2 text-right tabular-nums">{r.hop_count}</td>
-                    <td className="py-1 px-2 text-right tabular-nums">{formatSNR(r.snr) ?? '-'}</td>
-                    <td className="py-1 px-2 text-right tabular-nums">
+                    <TableCell className="py-1 px-2 text-right tabular-nums">
+                      {r.hop_count}
+                    </TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">
+                      {formatSNR(r.snr) ?? '-'}
+                    </TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">
                       {r.rssi === null ? '-' : r.rssi}
-                    </td>
-                    <td className="py-1 px-2 text-right tabular-nums">{r.relays}</td>
-                  </tr>
+                    </TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">{r.relays}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
         </section>
       )}
 

@@ -21,6 +21,7 @@ import { useT, type TFn } from '../i18n';
 import { api } from '../api';
 import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { fmtLoopStamp } from './MeshLoopsPanel';
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
 
@@ -316,21 +317,21 @@ export function MeshScopeAuditPanel({
           {data.declared_repeaters === 0 ? t('scope_audit_empty_no_lists') : t('scope_audit_empty')}
         </div>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs" data-testid="scope-audit-table">
-            <thead>
-              <tr className="text-left text-muted-foreground">
+        <TableScroll>
+          <Table className="w-full text-xs" data-testid="scope-audit-table">
+            <TableHeader>
+              <TableRow className="text-left text-muted-foreground">
                 <th className="py-1 pr-2">{t('scope_audit_col_repeater')}</th>
                 <th className="py-1 pr-2">{t('scope_audit_col_status')}</th>
                 <th className="py-1 pr-2">{t('scope_audit_col_declared')}</th>
                 <th className="py-1 pr-2">{t('scope_audit_col_heard')}</th>
                 <th className="py-1 px-2 text-right">{t('scope_audit_col_unknown')}</th>
                 <th className="py-1 pl-2 text-right">{t('scope_audit_col_last_heard')}</th>
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {listed.map((r) => (
-                <tr key={r.public_key} className="border-t border-border/60 align-top">
+                <TableRow key={r.public_key} className="border-t border-border/60 align-top">
                   <td className="py-1 pr-2">
                     {onOpenNode ? (
                       <button
@@ -361,15 +362,17 @@ export function MeshScopeAuditPanel({
                   <td className="py-1 pr-2">
                     <ObservedChips audit={r} />
                   </td>
-                  <td className="py-1 px-2 text-right tabular-nums">{fmtShare(r.unknown_share)}</td>
+                  <TableCell className="py-1 px-2 text-right tabular-nums">
+                    {fmtShare(r.unknown_share)}
+                  </TableCell>
                   <td className="py-1 pl-2 text-right">
                     {r.last_seen != null ? relTime(r.last_seen, t) : '-'}
                   </td>
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableScroll>
       )}
       <p className="text-tiny text-muted-foreground">{t('scope_audit_legend')}</p>
     </div>

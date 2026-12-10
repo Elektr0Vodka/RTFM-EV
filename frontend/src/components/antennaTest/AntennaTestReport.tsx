@@ -7,6 +7,7 @@ import { formatDistance } from '../../utils/pathUtils';
 import { Button } from '../ui/button';
 import { cn } from '@/lib/utils';
 import { formatDateTime } from '../../utils/dateTimeFormat';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../ui/table';
 
 export function formatSnr(snr: number | null | undefined): string {
   if (typeof snr !== 'number' || Number.isNaN(snr)) return '-';
@@ -101,20 +102,20 @@ export function AntennaTestReportView({
         <Tile label={t('antenna_test_tile_rx')} value={formatSnr(summary.local_snr_avg)} />
       </div>
 
-      <div className="overflow-x-auto px-4 pb-4">
-        <table className="w-full min-w-[34rem] text-left text-xs">
-          <thead className="text-muted-foreground">
-            <tr className="border-b border-border">
+      <TableScroll className="px-4 pb-4">
+        <Table className="w-full min-w-[34rem] text-left text-xs">
+          <TableHeader className="text-muted-foreground">
+            <TableRow className="border-b border-border">
               <th className="py-1.5 pr-3 font-medium">{t('antenna_test_col_node')}</th>
               <th className="py-1.5 pr-3 font-medium">{t('antenna_test_col_distance')}</th>
               <th className="py-1.5 pr-3 font-medium">{t('antenna_test_col_replies')}</th>
               <th className="py-1.5 pr-3 font-medium">{t('antenna_test_col_tx')}</th>
               <th className="py-1.5 font-medium">{t('antenna_test_col_rx')}</th>
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {run.nodes.map((node) => (
-              <tr key={node.public_key} className="border-b border-border/60 last:border-0">
+              <TableRow key={node.public_key} className="border-b border-border/60 last:border-0">
                 <td className="py-1.5 pr-3">
                   <div className="font-medium">{node.name || node.public_key.slice(0, 12)}</div>
                   <div className="font-mono text-tiny text-muted-foreground">
@@ -141,11 +142,11 @@ export function AntennaTestReportView({
                 <td className="py-1.5 tabular-nums">
                   <SnrCell stats={node.local_snr} />
                 </td>
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableScroll>
     </section>
   );
 }
@@ -241,10 +242,10 @@ export function AntennaTestCompareView({ runs }: { runs: AntennaTestRunDetail[] 
         <h3 className="text-sm font-semibold">{t('antenna_test_compare_heading')}</h3>
         <p className="mt-1 text-xs text-muted-foreground">{t('antenna_test_compare_note')}</p>
       </div>
-      <div className="overflow-x-auto p-4">
-        <table className="w-full text-left text-xs">
-          <thead className="text-muted-foreground">
-            <tr className="border-b border-border">
+      <TableScroll className="p-4">
+        <Table className="w-full text-left text-xs">
+          <TableHeader className="text-muted-foreground">
+            <TableRow className="border-b border-border">
               <th className="py-1.5 pr-3 font-medium">{t('antenna_test_col_node')}</th>
               <th className="py-1.5 pr-3 font-medium" />
               {runs.map((run) => (
@@ -253,14 +254,14 @@ export function AntennaTestCompareView({ runs }: { runs: AntennaTestRunDetail[] 
                   <div className="font-normal">{formatRunDate(run.started_at)}</div>
                 </th>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {metrics.map((metric, metricIndex) => {
               const values = summaryValues[metric.key];
               const best = bestIndex(values);
               return (
-                <tr
+                <TableRow
                   key={`summary-${metric.key}`}
                   className={cn(metricIndex === metrics.length - 1 && 'border-b border-border')}
                 >
@@ -281,14 +282,14 @@ export function AntennaTestCompareView({ runs }: { runs: AntennaTestRunDetail[] 
                       }
                     />
                   ))}
-                </tr>
+                </TableRow>
               );
             })}
             {rows.map((row) =>
               metrics.map((metric, metricIndex) => {
                 const best = bestIndex(row.perRun.map(metric.value));
                 return (
-                  <tr
+                  <TableRow
                     key={`${row.publicKey}-${metric.key}`}
                     className={cn(
                       metricIndex === metrics.length - 1 && 'border-b border-border/60'
@@ -308,13 +309,13 @@ export function AntennaTestCompareView({ runs }: { runs: AntennaTestRunDetail[] 
                         value={metric.format(node)}
                       />
                     ))}
-                  </tr>
+                  </TableRow>
                 );
               })
             )}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableScroll>
     </section>
   );
 }

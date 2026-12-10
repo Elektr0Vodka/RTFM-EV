@@ -50,6 +50,15 @@ import {
 import { handleRowKeyboardActivate } from '../utils/a11y';
 import { Select } from './ui/select';
 import { Loading } from './ui/loading';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from './ui/table';
 
 const NO_VALUE = '-';
 
@@ -445,12 +454,15 @@ export function FleetView({
                 {t('fleet_no_match')}
               </p>
             ) : (
-              <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-border text-left text-micro text-muted-foreground">
+              <TableScroll
+                className="table-scroll-cue rounded-lg border border-border bg-card"
+                shadow={false}
+              >
+                <Table className="w-full text-xs">
+                  <TableHeader>
+                    <TableRow className="border-b border-border text-left text-micro text-muted-foreground">
                       {COLUMNS.map((column) => (
-                        <th
+                        <TableHead
                           key={column.key}
                           scope="col"
                           aria-sort={
@@ -470,17 +482,17 @@ export function FleetView({
                             {t(column.labelKey)}
                             <SortIcon active={sortKey === column.key} dir={sortDir} />
                           </button>
-                        </th>
+                        </TableHead>
                       ))}
-                      <th
+                      <TableHead
                         scope="col"
                         className="px-2 py-1.5 align-bottom font-medium uppercase tracking-wide"
                       >
                         {t('fleet_field_public_key')}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                      </TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {shown.map((asset) => {
                       const name = fleetAssetName(asset);
                       const reasons = attention.get(asset.id) ?? [];
@@ -493,7 +505,7 @@ export function FleetView({
                       return (
                         // A click anywhere on the row opens the asset; the node
                         // name stops the click so it can open the contact.
-                        <tr
+                        <TableRow
                           key={asset.id}
                           data-testid={`fleet-asset-${asset.id}`}
                           tabIndex={0}
@@ -504,7 +516,7 @@ export function FleetView({
                             alarm ? 'bg-destructive/10' : 'hover:bg-background'
                           )}
                         >
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             <FleetStatusBadge status={asset.status} />
                             {reasons.length > 0 && (
                               <span
@@ -523,8 +535,8 @@ export function FleetView({
                                 </span>
                               </span>
                             )}
-                          </td>
-                          <td className="px-2 py-1.5 max-md:min-w-[12rem]">
+                          </TableCell>
+                          <TableCell className="px-2 py-1.5 max-md:min-w-[12rem]">
                             <button
                               type="button"
                               title={t('fleet_open_asset', { name })}
@@ -554,33 +566,33 @@ export function FleetView({
                                     : t('fleet_open_contact')}
                               </button>
                             )}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5 font-mono">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
                             {asset.org_serial ?? NO_VALUE}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.model ?? NO_VALUE}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.assigned_to ?? NO_VALUE}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.site_name ?? NO_VALUE}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.contact
                               ? relTime(asset.contact.last_seen, t)
                               : asset.public_key
                                 ? t('fleet_not_heard')
                                 : NO_VALUE}
-                          </td>
-                          <td className="whitespace-nowrap px-2 py-1.5 font-mono">
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
                             {asset.health && asset.health.battery_volts !== null
                               ? t('fleet_health_volts', {
                                   volts: asset.health.battery_volts.toFixed(2),
                                 })
                               : NO_VALUE}
-                          </td>
+                          </TableCell>
                           <td
                             className={cn(
                               'whitespace-nowrap px-2 py-1.5',
@@ -589,25 +601,25 @@ export function FleetView({
                           >
                             {firmware ?? NO_VALUE}
                           </td>
-                          <td className="whitespace-nowrap px-2 py-1.5">
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.last_maintenance
                               ? formatDateTime(asset.last_maintenance * 1000, {
                                   dateStyle: 'medium',
                                 })
                               : NO_VALUE}
-                          </td>
-                          <td
+                          </TableCell>
+                          <TableCell
                             className="whitespace-nowrap px-2 py-1.5 font-mono text-muted-foreground"
                             title={asset.public_key ?? undefined}
                           >
                             {asset.public_key ? asset.public_key.slice(0, 12) : NO_VALUE}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       );
                     })}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </TableScroll>
             )}
           </>
         )}

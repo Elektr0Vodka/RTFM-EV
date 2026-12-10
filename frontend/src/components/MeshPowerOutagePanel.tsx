@@ -33,8 +33,8 @@ import {
 import { computeResilience } from '../utils/powerResilience';
 import { contactTypeLabel } from './ContactInfoBody';
 import { DistBars, StatTile, relTime } from './meshHealthShared';
-import { handleKeyboardActivate } from '../utils/a11y';
 import { Select } from './ui/select';
+import { SortableTableHead, Table, TableBody, TableCell, TableHeader, TableRow } from './ui/table';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -396,95 +396,71 @@ export function MeshPowerOutagePanel({
         </div>
       ) : (
         <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
-                <th
+          <Table className="w-full text-xs">
+            <TableHeader>
+              <TableRow className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('name')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'name' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'name' ? sortDir : null}
+                  onSort={() => handleSort('name')}
                 >
                   {t('mesh_health_po_col_node')}
                   <SortIcon col="name" sortKey={sortKey} sortDir={sortDir} />
-                </th>
-                <th
+                </SortableTableHead>
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('role')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'role' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'role' ? sortDir : null}
+                  onSort={() => handleSort('role')}
                 >
                   {t('mesh_health_po_col_role')}
                   <SortIcon col="role" sortKey={sortKey} sortDir={sortDir} />
-                </th>
-                <th
+                </SortableTableHead>
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('power')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'power' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'power' ? sortDir : null}
+                  onSort={() => handleSort('power')}
                 >
                   {t('mesh_health_po_col_power')}
                   <SortIcon col="power" sortKey={sortKey} sortDir={sortDir} />
-                </th>
-                <th
+                </SortableTableHead>
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('status')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'status' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'status' ? sortDir : null}
+                  onSort={() => handleSort('status')}
                 >
                   {t('mesh_health_po_col_status')}
                   <SortIcon col="status" sortKey={sortKey} sortDir={sortDir} />
-                </th>
-                <th
+                </SortableTableHead>
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('island')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'island' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'island' ? sortDir : null}
+                  onSort={() => handleSort('island')}
                 >
                   {t('mesh_health_po_col_island')}
                   <SortIcon col="island" sortKey={sortKey} sortDir={sortDir} />
-                </th>
-                <th
+                </SortableTableHead>
+                <SortableTableHead
                   className={thClass}
-                  onClick={() => handleSort('heard')}
-                  tabIndex={0}
-                  onKeyDown={handleKeyboardActivate}
-                  aria-sort={
-                    sortKey === 'heard' ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'
-                  }
+                  sort={sortKey === 'heard' ? sortDir : null}
+                  onSort={() => handleSort('heard')}
                 >
                   {t('mesh_health_po_col_heard')}
                   <SortIcon col="heard" sortKey={sortKey} sortDir={sortDir} />
-                </th>
+                </SortableTableHead>
                 {onNavigateToMap && <th className="px-3 py-1.5" />}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {pageRows.map((n) => {
                 const online = survivesOutage(n.power);
                 const island = result.islandOf.get(n.key);
                 const islandSize = island ? result.islandSizes[island - 1] : 0;
                 return (
-                  <tr
+                  <TableRow
                     key={n.key}
                     className="border-b border-border transition-colors last:border-0 hover:bg-background"
                   >
-                    <td className="px-3 py-1.5">
+                    <TableCell className="px-3 py-1.5">
                       {onOpenNode ? (
                         <button
                           type="button"
@@ -496,11 +472,11 @@ export function MeshPowerOutagePanel({
                       ) : (
                         <span className="text-foreground">{n.contact.name}</span>
                       )}
-                    </td>
-                    <td className="px-3 py-1.5 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-3 py-1.5 text-muted-foreground">
                       {contactTypeLabel(n.contact.type, t)}
-                    </td>
-                    <td className="px-3 py-1.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-1.5">
                       <span className="flex items-center gap-1.5">
                         <span
                           className="inline-block h-2 w-2 rounded-full"
@@ -508,8 +484,8 @@ export function MeshPowerOutagePanel({
                         />
                         {t(POWER_SOURCE_LABEL_KEY[n.power])}
                       </span>
-                    </td>
-                    <td className="px-3 py-1.5">
+                    </TableCell>
+                    <TableCell className="px-3 py-1.5">
                       <span
                         className={`rounded px-1.5 py-0.5 text-micro font-medium ${
                           online
@@ -521,20 +497,20 @@ export function MeshPowerOutagePanel({
                           ? t('mesh_health_po_status_online')
                           : t('mesh_health_po_status_dark')}
                       </span>
-                    </td>
-                    <td
+                    </TableCell>
+                    <TableCell
                       className="px-3 py-1.5 tabular-nums text-muted-foreground"
                       title={
                         island ? t('mesh_health_po_island_title', { count: islandSize }) : undefined
                       }
                     >
                       {island ? `#${island} (${islandSize})` : '-'}
-                    </td>
-                    <td className="px-3 py-1.5 text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-3 py-1.5 text-muted-foreground">
                       {relTime(n.contact.last_seen, t)}
-                    </td>
+                    </TableCell>
                     {onNavigateToMap && (
-                      <td className="px-2 py-1.5 text-right">
+                      <TableCell className="px-2 py-1.5 text-right">
                         <button
                           type="button"
                           onClick={() => onNavigateToMap(n.contact.public_key)}
@@ -544,13 +520,13 @@ export function MeshPowerOutagePanel({
                         >
                           <MapPin className="h-3.5 w-3.5" />
                         </button>
-                      </td>
+                      </TableCell>
                     )}
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {totalPages > 1 && (
             <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
               <span className="text-micro text-muted-foreground">

@@ -22,6 +22,7 @@ import { api, apiFetch } from '../api';
 import { useT } from '../i18n';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { StatTile } from './meshHealthShared';
+import { Table, TableBody, TableCell, TableRow } from './ui/table';
 
 // ─── Types (mirror the backend PrefixCollisions* models) ──────────────────────
 
@@ -358,14 +359,14 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
                   </span>
                 </button>
                 {open && (
-                  <table className="w-full border-t border-border text-xs">
-                    <tbody>
+                  <Table className="w-full border-t border-border text-xs">
+                    <TableBody>
                       {g.nodes.map((n) => (
-                        <tr
+                        <TableRow
                           key={n.public_key}
                           className="border-b border-border transition-colors last:border-0 hover:bg-background"
                         >
-                          <td className="px-3 py-1.5">
+                          <TableCell className="px-3 py-1.5">
                             {onOpenNode ? (
                               <button
                                 onClick={() => onOpenNode(n.public_key, n.name)}
@@ -381,14 +382,14 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
                                 ({formatCoordinates(n.lat, n.lon, coordinateFormat, 2)})
                               </span>
                             )}
-                          </td>
-                          <td className="break-all px-3 py-1.5 text-right font-mono text-micro text-muted-foreground">
+                          </TableCell>
+                          <TableCell className="break-all px-3 py-1.5 text-right font-mono text-micro text-muted-foreground">
                             {n.public_key}
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </TableBody>
+                  </Table>
                 )}
               </div>
             );
