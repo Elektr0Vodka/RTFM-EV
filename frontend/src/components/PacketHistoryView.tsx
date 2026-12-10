@@ -1,3 +1,4 @@
+import { downloadBlob } from '../utils/download';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Download, History, RefreshCw, Search, X } from 'lucide-react';
 
@@ -136,24 +137,14 @@ export function PacketHistoryView({
     ) as Record<PacketCsvColumnKey, string>;
     const csv = buildPacketCsv(selectedPackets, headers, { channels, contacts });
     const blob = new Blob(['﻿', csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = packetCsvFilename(new Date());
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, packetCsvFilename(new Date()));
   }, [selectedPackets, channels, contacts, t]);
 
   const exportPcapng = useCallback(() => {
     if (selectedPackets.length === 0) return;
     const bytes = buildPacketPcapng(selectedPackets);
     const blob = new Blob([bytes], { type: 'application/vnd.tcpdump.pcap' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = packetCsvFilename(new Date(), 'pcapng');
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, packetCsvFilename(new Date(), 'pcapng'));
   }, [selectedPackets]);
 
   const renderBody = () => {

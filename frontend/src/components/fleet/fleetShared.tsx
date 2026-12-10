@@ -2,6 +2,8 @@
  * Shared pieces of the fleet asset register (Tools > Fleet): the status list,
  * the name shown for an asset, and the pure filter, sort and export helpers.
  */
+import { fileStamp } from '../../utils/timeStamp';
+import { downloadBlob } from '../../utils/download';
 import { useT } from '../../i18n';
 import { cn } from '@/lib/utils';
 import type { Contact, FleetAsset, FleetAssetStatus, FleetSettings } from '../../types';
@@ -282,23 +284,12 @@ export function buildFleetCsv(
   return lines.join('\r\n');
 }
 
-function pad2(value: number): string {
-  return String(value).padStart(2, '0');
-}
-
 /** `fleet_YYYYMMDD_HHMMSS.<ext>`. */
 export function fleetExportFilename(extension: 'csv' | 'json', at: Date): string {
-  const stamp =
-    `${at.getFullYear()}${pad2(at.getMonth() + 1)}${pad2(at.getDate())}` +
-    `_${pad2(at.getHours())}${pad2(at.getMinutes())}${pad2(at.getSeconds())}`;
+  const stamp = fileStamp(at);
   return `fleet_${stamp}.${extension}`;
 }
 
 export function downloadFleetFile(filename: string, type: string, parts: BlobPart[]): void {
-  const url = URL.createObjectURL(new Blob(parts, { type }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob(parts, { type }), filename);
 }

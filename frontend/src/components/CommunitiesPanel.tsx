@@ -1,3 +1,4 @@
+import { downloadBlob } from '../utils/download';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Copy, Download, ImageUp, Plus, QrCode, Trash2, Users } from 'lucide-react';
 import type { Community, CommunityExport } from '../types';
@@ -19,15 +20,6 @@ import { Textarea } from './ui/textarea';
  * Channels are created in the database only (like every other channel here);
  * they are loaded onto the radio at send time. Nothing is transmitted.
  */
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
-}
 
 function safeFilename(name: string): string {
   return name.replace(/[^a-z0-9_-]+/gi, '_').replace(/^_+|_+$/g, '') || 'community';

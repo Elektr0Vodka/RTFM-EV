@@ -1,3 +1,4 @@
+import { downloadBlob } from '../utils/download';
 import { useCallback, useRef, useState } from 'react';
 import {
   Upload,
@@ -60,13 +61,7 @@ function formatExportContent(channels: Channel[], _label: string): string {
 }
 
 function triggerDownload(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'text/plain; charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([content], { type: 'text/plain; charset=utf-8' }), filename);
 }
 
 interface ParsedImportLine {

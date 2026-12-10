@@ -4,6 +4,7 @@
  * touch buttons. Every step ends with the same vertical compaction the grid
  * uses, so the stored layout never has overlapping cards.
  */
+import { bytesToHex } from '../../utils/hex';
 import type { Layout, LayoutItem } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
 import type { CardDefinition } from '../../components/dashboards/cardTypes';
@@ -141,7 +142,7 @@ export function resizeCard(
 function newCardId(taken: Set<string>): string {
   for (;;) {
     const bytes = crypto.getRandomValues(new Uint8Array(4));
-    const id = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    const id = bytesToHex(bytes);
     if (!taken.has(id)) return id;
   }
 }

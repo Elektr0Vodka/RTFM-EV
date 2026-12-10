@@ -1,3 +1,4 @@
+import { pad2 } from './timeStamp';
 import { getEffectiveLocation, isValidLocation } from './pathUtils';
 
 /** The subset of Contact fields a GPX waypoint needs. */
@@ -83,8 +84,6 @@ export function buildNodesGpx(contacts: GpxExportContact[], options: GpxExportOp
     '</gpx>\n'
   );
 }
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** `rtfm-ev-nodes-YYYY-MM-DD.gpx`. */
 export function gpxExportFilename(at: Date): string {

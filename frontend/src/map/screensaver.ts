@@ -1,3 +1,4 @@
+import { haversineKm } from '../utils/geo';
 import type { Map as MlMap } from 'maplibre-gl';
 
 // Map screensaver: after a user-set idle time the camera tilts and moves on its
@@ -56,13 +57,9 @@ export function flyoverPoints(nodes: readonly PositionedNode[]): LngLat[] {
 const toRad = (d: number) => (d * Math.PI) / 180;
 const toDeg = (r: number) => (r * 180) / Math.PI;
 
+/** Great-circle distance in km between two [lng, lat] points. */
 export function distanceKm(a: LngLat, b: LngLat): number {
-  const dLat = toRad(b[1] - a[1]);
-  const dLon = toRad(b[0] - a[0]);
-  const s =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(a[1])) * Math.cos(toRad(b[1])) * Math.sin(dLon / 2) ** 2;
-  return 6371 * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+  return haversineKm(a[1], a[0], b[1], b[0]);
 }
 
 /** Initial great-circle bearing from a to b, in degrees [0, 360). */

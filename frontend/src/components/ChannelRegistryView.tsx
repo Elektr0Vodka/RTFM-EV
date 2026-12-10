@@ -1,3 +1,4 @@
+import { downloadBlob } from '../utils/download';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
@@ -141,13 +142,7 @@ function statusBadge(status: RegistryChannel['status'], t: TFn) {
 }
 
 function triggerDownload(content: string, filename: string): void {
-  const blob = new Blob([content], { type: 'application/json; charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(new Blob([content], { type: 'application/json; charset=utf-8' }), filename);
 }
 
 function parseCSV(s: string): string[] {

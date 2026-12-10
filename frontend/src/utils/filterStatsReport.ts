@@ -5,6 +5,9 @@
  * one loaded report, so they cannot disagree.
  */
 
+import { bytesToHex } from './hex';
+import { fileStamp } from './timeStamp';
+import { downloadBlob } from './download';
 import type { TFn } from '../i18n';
 import { escapeCsvValue, toLocalIsoString } from './packetCsv';
 
@@ -118,7 +121,7 @@ function randomCode(): string {
   // http:// LAN address, which is how this app is usually opened.
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return bytesToHex(bytes);
 }
 
 /** Codes from a random table: the same name gives the same code until it is thrown away. */
@@ -406,23 +409,14 @@ export function buildJsonReport(
 
 // ─── Download ───────────────────────────────────────────────────────────────
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
 /** `spam-bots-<kind>_YYYYMMDD_HHMMSS.<ext>` in local time. */
 export function filterStatsFilename(kind: string, ext: string, at: Date): string {
-  const stamp =
-    `${at.getFullYear()}${pad2(at.getMonth() + 1)}${pad2(at.getDate())}` +
-    `_${pad2(at.getHours())}${pad2(at.getMinutes())}${pad2(at.getSeconds())}`;
+  const stamp = fileStamp(at);
   return `spam-bots-${kind}_${stamp}.${ext}`;
 }
 
 /** Hand a text file to the browser. `bom` is for CSV, so a spreadsheet reads UTF-8. */
 export function downloadText(filename: string, text: string, mime: string, bom = false): void {
   const blob = new Blob(bom ? ['﻿', text] : [text], { type: `${mime};charset=utf-8;` });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadBlob(blob, filename);
 }

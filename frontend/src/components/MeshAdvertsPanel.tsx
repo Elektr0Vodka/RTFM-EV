@@ -10,6 +10,7 @@
  * control. This panel returns only its content blocks.
  */
 
+import { haversineKm } from '../utils/geo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../api';
 import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUpDown, Map } from 'lucide-react';
@@ -126,16 +127,6 @@ interface Props {
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 0] as const;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
 
 // ─── SNR vs RSSI scatter plot ─────────────────────────────────────────────────
 

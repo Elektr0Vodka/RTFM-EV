@@ -22,6 +22,7 @@
  * encoder never sends 0 there, and signalk-meshcore always does.
  */
 
+import { bytesToHex } from './hex';
 import type { VesselType } from '../types';
 import { isValidLocation } from './pathUtils';
 
@@ -467,7 +468,7 @@ export function formatTeamBatteryVolts(millivolts: number): string {
 function randomMeshId(): string {
   const bytes = new Uint8Array(4);
   crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return bytesToHex(bytes);
 }
 
 /**
