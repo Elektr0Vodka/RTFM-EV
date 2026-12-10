@@ -54,6 +54,8 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
     return () => {
       cancelled = true;
     };
+    // Not on `t`: a language switch must not reset the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listId]);
 
   const trimmed = name.trim();

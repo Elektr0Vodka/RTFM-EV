@@ -93,7 +93,7 @@ Van links naar rechts toont de bovenbalk de appnaam, het statuslampje van de ver
 
 Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek opent de knop **Wissel van chat** (twee pijlen, links van de naam) een korte lijst met je favorieten en recente gesprekken; een stip erop betekent dat een ander gesprek ongelezen berichten heeft. Tik er een aan om het te openen, of **Alle chats** voor de volledige zijbalk.
 
-Op een telefoon staan in de chatkop alleen de meldingenbel en de favorietster naast de naam. Alle andere knoppen (zoals padontdekking, directe trace, locatie delen en verwijderen) staan in het menu **Meer acties** (drie puntjes). Rechtop gehouden toont een bericht de knop **Antwoorden**; tik op het bericht voor de andere acties.
+Op een telefoon staan in de chatkop alleen de meldingenbel en de favorietster naast de naam. Alle andere knoppen (zoals padontdekking, directe trace, locatie delen en verwijderen) staan in het menu **Meer acties** (drie puntjes). Rechtop gehouden toont een bericht de knop **Antwoorden**; tik op het bericht voor de andere acties. Op de toolpagina's staat voor de titel een knop om van chat te wisselen.
 
 ### Zijbalk
 

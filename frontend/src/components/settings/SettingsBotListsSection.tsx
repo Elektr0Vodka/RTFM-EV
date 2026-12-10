@@ -69,6 +69,8 @@ export function SettingsBotListsSection({
         description: err instanceof Error ? err.message : undefined,
       })
     );
+    // Load once; `t` is only for the error title.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The status of Block forwards depends on Spam Guard and on the host repeater

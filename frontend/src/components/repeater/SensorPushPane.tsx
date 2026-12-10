@@ -105,18 +105,21 @@ export function SensorPushPane({
       return { ...prev, [key]: '' };
     });
 
-  const run = useCallback(async (action: () => Promise<SensorPushState>) => {
-    setBusy(true);
-    try {
-      setPushState(await action());
-    } catch (err) {
-      toast.error(t('common_action_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    } finally {
-      setBusy(false);
-    }
-  }, []);
+  const run = useCallback(
+    async (action: () => Promise<SensorPushState>) => {
+      setBusy(true);
+      try {
+        setPushState(await action());
+      } catch (err) {
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
+      } finally {
+        setBusy(false);
+      }
+    },
+    [t]
+  );
 
   // While push is on the sensor keeps its old thresholds until it is
   // subscribed again, so saving also re-subscribes (one transmission).
