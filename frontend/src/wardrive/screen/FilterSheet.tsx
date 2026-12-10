@@ -18,6 +18,7 @@ import {
   type IdClass,
 } from '../filters';
 import { BOTTOM_SHEET_STYLE } from './sheetStyle';
+import { Select } from '../../components/ui/select';
 
 export interface FilterSheetProps {
   open: boolean;
@@ -98,11 +99,12 @@ export function FilterSheet({
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2 text-sm">
             <span>{t('wardrive_page_filters_window')}</span>
-            <select
+            <Select
+              fieldSize="sm"
               aria-label={t('wardrive_page_filters_window')}
               value={String(filter.windowMs)}
               onChange={(e) => onChange({ ...filter, windowMs: Number(e.target.value) })}
-              className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              className="w-auto"
             >
               {TIME_WINDOWS.map((token) => (
                 <option key={token} value={String(windowMs(token))}>
@@ -110,7 +112,7 @@ export function FilterSheet({
                 </option>
               ))}
               <option value={String(ALL_TIME)}>{t('wardrive_page_window_all')}</option>
-            </select>
+            </Select>
           </label>
           {active > 0 && (
             <Button

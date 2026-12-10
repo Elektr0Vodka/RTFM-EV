@@ -22,11 +22,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
-  'ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 ' +
-  'focus-visible:ring-ring focus-visible:ring-offset-2';
+import { Select } from './ui/select';
 
 interface AddForm {
   label: string;
@@ -213,9 +209,9 @@ export function KnowledgeBaseView({
             </div>
             <div className="space-y-1">
               <Label htmlFor="kb-category">{t('settings_handy_field_category')}</Label>
-              <select
+              <Select
                 id="kb-category"
-                className={SELECT_CLASS}
+                className="flex"
                 value={form.category}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, category: e.target.value as HandyLinkCategory }))
@@ -226,7 +222,7 @@ export function KnowledgeBaseView({
                     {t(`settings_handy_cat_${cat}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           </div>
           <DialogFooter>

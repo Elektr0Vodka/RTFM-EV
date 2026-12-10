@@ -32,6 +32,8 @@ import {
   fleetAssetName,
   fleetStatusLabelKey,
 } from './fleet/fleetShared';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 
 type TextField = Exclude<keyof FleetAssetFields, 'status'>;
 type FormState = Record<TextField, string> & { status: FleetAssetStatus };
@@ -346,18 +348,19 @@ export function FleetAssetView({
                         <span className="text-xs font-medium text-foreground">
                           {t('fleet_field_status')}
                         </span>
-                        <select
+                        <Select
+                          fieldSize="sm"
                           data-testid="fleet-field-status"
                           value={form.status}
                           onChange={(e) => setField('status', e.target.value as FleetAssetStatus)}
-                          className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
+                          className="text-foreground"
                         >
                           {FLEET_STATUSES.map((status) => (
                             <option key={status} value={status}>
                               {t(fleetStatusLabelKey(status))}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </label>
                     )}
                   </div>
@@ -368,13 +371,13 @@ export function FleetAssetView({
                 <span className="text-xs font-medium text-foreground">
                   {t('fleet_field_notes')}
                 </span>
-                <textarea
+                <Textarea
                   data-testid="fleet-field-notes"
                   value={form.notes}
                   onChange={(e) => setField('notes', e.target.value)}
                   maxLength={MAX_LENGTH.notes}
                   rows={4}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                  className="text-foreground"
                 />
               </label>
 

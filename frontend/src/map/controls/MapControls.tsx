@@ -42,6 +42,7 @@ import {
   CONTACT_TYPE_ROOM,
   CONTACT_TYPE_SENSOR,
 } from '../../types';
+import { Select } from '../../components/ui/select';
 
 export type MapLinkMode = 'liveness' | 'advert' | 'traffic';
 
@@ -343,9 +344,10 @@ export function MapControls(props: MapControlsProps) {
       id: 'layers',
       title: t('map_basemap_label'),
       body: (
-        <select
+        <Select
+          fieldSize="sm"
           aria-label={t('map_basemap_label')}
-          className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+
           value={selectedBasemapId}
           onChange={(e) => onSelectBasemap?.(e.target.value)}
         >
@@ -354,7 +356,7 @@ export function MapControls(props: MapControlsProps) {
               {t(b.label)}
             </option>
           ))}
-        </select>
+        </Select>
       ),
     };
   }

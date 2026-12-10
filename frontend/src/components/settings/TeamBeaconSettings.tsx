@@ -10,6 +10,8 @@ import { isPublicChannelKey } from '../../utils/publicChannel';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const MIN_INTERVAL_SECONDS = 60;
 const MAX_INTERVAL_SECONDS = 3600;
@@ -71,23 +73,23 @@ export function TeamBeaconSettings({
       </h3>
       <p className="text-[0.8125rem] text-muted-foreground">{t('settings_team_beacon_desc')}</p>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <Checkbox
+          size="sm"
+          checked={enabled}
+          onCheckedChange={(checked) => setEnabled(checked === true)}
+        />
         {t('settings_team_beacon_enable')}
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('settings_team_beacon_channel')}</span>
-        <select
-          className="w-full text-sm rounded border border-border bg-background p-2"
-          value={channelKey}
-          onChange={(e) => setChannelKey(e.target.value)}
-        >
+        <Select className="px-2" value={channelKey} onChange={(e) => setChannelKey(e.target.value)}>
           <option value="">{t('settings_team_beacon_channel_none')}</option>
           {privateChannels.map((c) => (
             <option key={c.key} value={c.key}>
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       <label className="flex flex-col gap-1 text-sm">
         <span>{t('settings_team_beacon_interval')}</span>

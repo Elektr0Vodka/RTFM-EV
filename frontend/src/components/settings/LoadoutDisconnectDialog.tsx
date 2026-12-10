@@ -13,6 +13,7 @@ import {
 } from '../ui/dialog';
 import { Label } from '../ui/label';
 import { ApplyResultList } from './ChannelSetsSettings';
+import { Select } from '../ui/select';
 
 interface LoadoutDisconnectDialogProps {
   /** Loadouts to choose from; the dialog is open while this is non-null. */
@@ -102,19 +103,20 @@ export function LoadoutDisconnectDialog({
             <Label htmlFor="loadout-disconnect-select">
               {t('loadout_disconnect_select_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="sm"
               id="loadout-disconnect-select"
               value={selectedId}
               disabled={busy}
               onChange={(e) => setSelectedId(e.target.value)}
-              className="block h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="block"
             >
               {(sets ?? []).map((set) => (
                 <option key={set.id} value={set.id}>
                   {set.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

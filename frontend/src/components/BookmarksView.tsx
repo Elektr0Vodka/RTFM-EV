@@ -15,6 +15,7 @@ import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
+import { Textarea } from './ui/textarea';
 
 const PAGE_SIZE = 50;
 
@@ -363,8 +364,9 @@ function NoteEditor({
         onSave();
       }}
     >
-      <textarea
-        className="min-h-16 w-full resize-y rounded border border-input bg-background px-2 py-1 text-[0.8125rem]"
+      <Textarea
+        fieldSize="xs"
+        className="min-h-16 resize-y text-[0.8125rem]"
         aria-label={t('chat_bookmark_note_label')}
         placeholder={t('chat_bookmark_note_placeholder')}
         maxLength={BOOKMARK_NOTE_MAX_LENGTH}

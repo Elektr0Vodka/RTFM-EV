@@ -5,6 +5,7 @@ import { useConfirm } from '../../ui/confirm-dialog';
 import { Button } from '../../ui/button';
 import { OpenHopRuleForm } from './OpenHopRuleForm';
 import { formatConditionValue, type ConditionVocabulary } from './OpenHopConditionBuilder';
+import { Checkbox } from '../../ui/checkbox';
 
 /** Per-rule counters shown next to each rule (host repeater shadow / armed stats). */
 export interface RuleStats {
@@ -105,13 +106,13 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
               />
             ) : (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   aria-label={t('openhop_rule_enabled')}
                   checked={rule.enabled}
-                  onChange={(e) => {
+                  onCheckedChange={(checked) => {
                     const next = [...rules];
-                    next[i] = { ...rule, enabled: e.target.checked };
+                    next[i] = { ...rule, enabled: checked === true };
                     setRules(next);
                   }}
                 />

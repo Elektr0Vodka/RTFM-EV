@@ -1,6 +1,7 @@
 import type { RadioIdentityList, RadioStatFilter } from '../../types';
 import { useT } from '../../i18n';
 import { useRadioLabel } from '../RadioIdentityPrompt';
+import { Select } from '../ui/select';
 
 /** Plan 18: pick whose samples the battery, noise-floor and airtime charts read. */
 export function RadioStatPicker({
@@ -19,7 +20,8 @@ export function RadioStatPicker({
   return (
     <label className="flex items-center gap-2 text-xs text-muted-foreground">
       {t('node_radio_picker_label')}
-      <select
+      <Select
+        fieldSize="xs"
         value={selected}
         onChange={(e) => {
           const v = e.target.value;
@@ -27,7 +29,7 @@ export function RadioStatPicker({
             v === '' ? null : v === 'unassigned' ? { unassigned: true } : { radioId: Number(v) }
           );
         }}
-        className="h-7 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+        className="text-foreground h-7 w-auto"
       >
         <option value="">{t('node_radio_picker_current')}</option>
         {list.radios.map((r) => (
@@ -38,7 +40,7 @@ export function RadioStatPicker({
         {list.has_unassigned_history && (
           <option value="unassigned">{t('node_radio_picker_unassigned')}</option>
         )}
-      </select>
+      </Select>
     </label>
   );
 }

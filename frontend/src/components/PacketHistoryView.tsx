@@ -21,6 +21,7 @@ import {
 import { buildPacketPcapng } from '../utils/packetPcapng';
 import type { AppSettingsUpdate, Channel, Contact, RawPacket } from '../types';
 import { useT } from '../i18n';
+import { Select } from './ui/select';
 
 const WINDOW_KEY = 'rtfm-packet-history-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -342,7 +343,8 @@ export function PacketHistoryView({
               </span>
             )}
           </Button>
-          <select
+          <Select
+            fieldSize="xs"
             value={packetHistorySort}
             onChange={(event) =>
               onSaveAppSettings?.({
@@ -350,11 +352,11 @@ export function PacketHistoryView({
               })
             }
             aria-label={t('packet_sort_label')}
-            className="ml-auto h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+            className="ml-auto text-foreground w-auto"
           >
             <option value="oldest">{t('packet_sort_oldest')}</option>
             <option value="newest">{t('packet_sort_newest')}</option>
-          </select>
+          </Select>
           <Button
             type="button"
             variant="outline"

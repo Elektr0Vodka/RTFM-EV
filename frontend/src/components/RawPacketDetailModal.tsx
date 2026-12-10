@@ -19,6 +19,7 @@ import { PacketWhoHeard } from './PacketWhoHeard';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { useT, type TFn } from '../i18n';
 import { copyText } from '../utils/clipboard';
+import { Textarea } from './ui/textarea';
 
 interface RawPacketDetailModalProps {
   packet: RawPacket | null;
@@ -886,12 +887,12 @@ export function RawPacketPasteInspector({ channels }: { channels: Channel[] }) {
           <label className="text-sm font-medium text-foreground" htmlFor="raw-packet-input">
             {t('packet_hex_input_label')}
           </label>
-          <textarea
+          <Textarea
             id="raw-packet-input"
             value={packetInput}
             onChange={(event) => setPacketInput(event.target.value)}
             placeholder={t('packet_hex_input_placeholder')}
-            className="min-h-14 w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-sm text-foreground outline-hidden transition-colors focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-14 font-mono text-foreground outline-hidden transition-colors"
             spellCheck={false}
           />
           {packetInputError ? (

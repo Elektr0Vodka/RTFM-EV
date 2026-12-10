@@ -26,12 +26,11 @@ import { SerialCli, webSerial, webSerialStatus } from '../../utils/serialCli';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FleetApplyPlanView } from './FleetApplyPlanView';
+import { Select } from '../ui/select';
 
 type VaultState = 'off' | 'locked' | 'open';
 type Busy = 'connect' | 'read' | 'store' | 'plan' | 'apply' | null;
 
-const SELECT_CLASS =
-  'h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground';
 const TOOLBOX_PROFILES = ['stock', 'dmc_repeater', 'dmc_observer'];
 
 function errorMessage(err: unknown): string {
@@ -337,7 +336,8 @@ export function FleetUsbDevice({
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <select
+                <Select
+                  fieldSize="sm"
                   data-testid="fleet-usb-apply-config"
                   value={chosen ?? ''}
                   onChange={(e) => {
@@ -345,7 +345,7 @@ export function FleetUsbDevice({
                     forgetPlan();
                   }}
                   aria-label={t('fleet_usb_apply_config')}
-                  className={SELECT_CLASS}
+                  className="text-foreground text-xs w-auto"
                 >
                   {applicable.map((config) => (
                     <option key={config.id} value={config.id}>
@@ -361,7 +361,7 @@ export function FleetUsbDevice({
                         .join(' · ')}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"

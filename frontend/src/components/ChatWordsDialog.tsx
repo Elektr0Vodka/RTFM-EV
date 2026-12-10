@@ -14,6 +14,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { Select } from './ui/select';
 
 const NEW_LIST = 'new';
 
@@ -23,8 +24,6 @@ const SCAN_RANGES: { value: string; hours: number | null; key: string }[] = [
   { value: '720', hours: 720, key: 'chat_words_range_30d' },
   { value: 'all', hours: null, key: 'chat_words_range_all' },
 ];
-
-const selectClass = 'rounded-md border border-input bg-background px-2 py-1.5 text-sm';
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -50,9 +49,10 @@ function TargetPicker({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Label htmlFor={id}>{t('chat_words_target_label')}</Label>
-      <select
+      <Select
+        fieldSize="sm"
         id={id}
-        className={selectClass}
+        className="w-auto"
         value={target}
         onChange={(event) => onTarget(event.target.value)}
       >
@@ -62,7 +62,7 @@ function TargetPicker({
           </option>
         ))}
         <option value={NEW_LIST}>{t('chat_words_target_new')}</option>
-      </select>
+      </Select>
       {target === NEW_LIST && (
         <Input
           aria-label={t('chat_words_new_list_name')}
@@ -394,9 +394,10 @@ export function ChatWordsDialog({
                 </fieldset>
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <Label htmlFor="chat-words-live-target">{t('chat_words_live_target')}</Label>
-                  <select
+                  <Select
+                    fieldSize="sm"
                     id="chat-words-live-target"
-                    className={selectClass}
+                    className="w-auto"
                     value={liveTarget}
                     onChange={(event) => setLiveTarget(event.target.value)}
                   >
@@ -406,7 +407,7 @@ export function ChatWordsDialog({
                       </option>
                     ))}
                     <option value={NEW_LIST}>{t('chat_words_live_target_new')}</option>
-                  </select>
+                  </Select>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="chat-words-exclude">{t('chat_words_exclude_label')}</Label>
@@ -490,9 +491,10 @@ export function ChatWordsDialog({
           <TabsContent value="scan" className="space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-sm">
               <Label htmlFor="chat-words-scan-range">{t('chat_words_scan_range')}</Label>
-              <select
+              <Select
+                fieldSize="sm"
                 id="chat-words-scan-range"
-                className={selectClass}
+                className="w-auto"
                 value={scanRange}
                 onChange={(event) => setScanRange(event.target.value)}
               >
@@ -501,7 +503,7 @@ export function ChatWordsDialog({
                     {t(range.key)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button type="button" disabled={scanning} onClick={() => void runScan()}>
                 {scanning ? t('chat_words_scanning') : t('chat_words_scan')}
               </Button>

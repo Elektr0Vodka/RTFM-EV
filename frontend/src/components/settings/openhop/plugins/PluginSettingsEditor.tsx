@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../../api';
 import { useT } from '../../../../i18n';
 import { Button } from '../../../ui/button';
+import { Textarea } from '../../../ui/textarea';
 
 interface Props {
   id: string;
@@ -62,13 +63,13 @@ export function PluginSettingsEditor({ id }: Props) {
 
   return (
     <div className="space-y-2">
-      <textarea
+      <Textarea
         aria-label={t('openhop_plugin_settings_json_aria')}
         value={text}
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
         rows={10}
-        className="w-full rounded-md border border-border bg-muted/40 p-2 font-mono text-[11px] leading-snug"
+        className="bg-muted/40 font-mono leading-snug px-2 text-[11px]"
       />
       {invalid && (
         <p className="text-xs text-destructive">{t('openhop_plugin_settings_invalid_json')}</p>

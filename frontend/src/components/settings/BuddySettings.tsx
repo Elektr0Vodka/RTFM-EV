@@ -31,6 +31,7 @@ import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Select } from '../ui/select';
 
 const GROUP_LABEL_KEYS: Record<BuddyGroup, string> = {
   messages: 'settings_buddy_group_messages',
@@ -117,14 +118,13 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
     <section className="mt-4 space-y-3" data-testid="buddy-settings">
       <div className="space-y-2">
         <Label htmlFor={selectId}>{t('settings_buddy_label')}</Label>
-        <select
+        <Select
           id={selectId}
           value={agent ?? 'off'}
           onChange={(event) => {
             const value = event.target.value;
             setBuddyAgent(isBuddyAgentId(value) ? value : null);
           }}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="off">{t('settings_buddy_off')}</option>
           {BUDDY_AGENT_IDS.map((id) => (
@@ -132,7 +132,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
               {BUDDY_AGENT_NAMES[id]}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">{t('settings_buddy_description')}</p>
       </div>
 

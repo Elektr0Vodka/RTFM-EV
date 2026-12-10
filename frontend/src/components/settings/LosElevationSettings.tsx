@@ -4,6 +4,7 @@ import { useT } from '../../i18n';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { Select } from '../ui/select';
 
 const SOURCES: LosElevationSource[] = ['global', 'ahn_dtm', 'ahn_dsm', 'ahn_dtm_3dbag', 'custom'];
 
@@ -43,20 +44,19 @@ export function LosElevationSettings({
 
       <div className="space-y-2">
         <Label htmlFor="los-elevation-source">{t('settings_los_source_label')}</Label>
-        <select
+        <Select
           id="los-elevation-source"
           value={source}
           onChange={(e) =>
             onSaveAppSettings({ los_elevation_source: e.target.value as LosElevationSource })
           }
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           {SOURCES.map((s) => (
             <option key={s} value={s}>
               {t(`settings_los_source_${s}`)}
             </option>
           ))}
-        </select>
+        </Select>
         {isAhn && (
           <p className="text-[0.8125rem] text-muted-foreground">{t('settings_los_ahn_note')}</p>
         )}
@@ -86,15 +86,14 @@ export function LosElevationSettings({
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="los-custom-encoding">{t('settings_los_custom_encoding_label')}</Label>
-              <select
+              <Select
                 id="los-custom-encoding"
                 value={encoding}
                 onChange={(e) => setEncoding(e.target.value as 'terrarium' | 'mapbox')}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
               >
                 <option value="terrarium">{t('settings_los_custom_encoding_terrarium')}</option>
                 <option value="mapbox">{t('settings_los_custom_encoding_mapbox')}</option>
-              </select>
+              </Select>
             </div>
             <div className="space-y-1">
               <Label htmlFor="los-custom-max-zoom">{t('settings_los_custom_max_zoom_label')}</Label>

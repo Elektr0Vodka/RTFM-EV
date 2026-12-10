@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import type { SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { formatDuration } from './spamGuardText';
+import { Select } from '../ui/select';
 
 const LOCKDOWN_MINUTES = [30, 60, 120];
 
@@ -45,9 +46,10 @@ export function SpamLockdownSection({
           <label htmlFor="spam-lockdown-minutes" className="text-sm text-foreground">
             {t('spam_lockdown_duration')}
           </label>
-          <select
+          <Select
+            fieldSize="sm"
             id="spam-lockdown-minutes"
-            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+            className="w-auto"
             value={minutes}
             onChange={(e) => setMinutes(Number(e.target.value))}
           >
@@ -56,7 +58,7 @@ export function SpamLockdownSection({
                 {formatDuration(value * 60, t)}
               </option>
             ))}
-          </select>
+          </Select>
           <Button
             size="sm"
             variant="destructive"

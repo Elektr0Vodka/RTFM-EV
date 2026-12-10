@@ -20,11 +20,11 @@ import type {
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 
 const PROFILES: FleetConfigProfile[] = ['stock', 'dmc_repeater', 'dmc_observer', 'companion_v1'];
 const VARIABLE_TYPES: FleetConfigVariableType[] = ['text', 'number', 'boolean'];
-const SELECT_CLASS =
-  'h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground';
 
 interface EditorState {
   /** Null while the template is new and not stored yet. */
@@ -273,18 +273,19 @@ export function FleetTemplatesView({
                 </label>
                 <label className="block space-y-1">
                   <span className="font-medium text-foreground">{t('fleet_config_profile')}</span>
-                  <select
+                  <Select
+                    fieldSize="sm"
                     data-testid="fleet-template-profile"
                     value={editor.profile}
                     onChange={(e) => change({ profile: e.target.value as FleetConfigProfile })}
-                    className={`${SELECT_CLASS} block w-full`}
+                    className="text-foreground block text-xs"
                   >
                     {PROFILES.map((profile) => (
                       <option key={profile} value={profile}>
                         {t(`fleet_config_profile_${profile}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
                 <label className="block space-y-1">
                   <span className="font-medium text-foreground">
@@ -302,14 +303,14 @@ export function FleetTemplatesView({
 
               <label className="block space-y-1">
                 <span className="font-medium text-foreground">{t('fleet_template_document')}</span>
-                <textarea
+                <Textarea
                   data-testid="fleet-template-document"
                   value={editor.document}
                   onChange={(e) => change({ document: e.target.value })}
                   rows={16}
                   spellCheck={false}
                   autoCapitalize="none"
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 font-mono text-[11px] text-foreground"
+                  className="font-mono text-foreground text-[11px]"
                 />
                 <span className="block text-muted-foreground">
                   {t('fleet_template_document_hint')}
@@ -338,21 +339,22 @@ export function FleetTemplatesView({
                       spellCheck={false}
                       className="h-9 font-mono text-xs"
                     />
-                    <select
+                    <Select
+                      fieldSize="sm"
                       data-testid={`fleet-template-var-type-${index}`}
                       value={variable.type}
                       onChange={(e) =>
                         changeVariable(index, { type: e.target.value as FleetConfigVariableType })
                       }
                       aria-label={t('fleet_template_var_type')}
-                      className={SELECT_CLASS}
+                      className="text-foreground text-xs w-auto"
                     >
                       {VARIABLE_TYPES.map((type) => (
                         <option key={type} value={type}>
                           {t(`fleet_template_var_type_${type}`)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     <Input
                       data-testid={`fleet-template-var-default-${index}`}
                       value={variable.default}

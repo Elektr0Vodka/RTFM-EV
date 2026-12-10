@@ -17,9 +17,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
-
-const SELECT_CLASS =
-  'h-9 rounded-md border border-input bg-background px-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-ring';
+import { Select } from './ui/select';
 
 /**
  * A contact's radio settings (spec 4.6): every settings set it was heard on,
@@ -212,15 +210,16 @@ export function ContactRadioProfileSection({ publicKey }: { publicKey: string })
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
-            <select
+            <Select
+              fieldSize="sm"
               aria-label={t('temp_radio_duration_unit_label')}
-              className={SELECT_CLASS}
+              className="w-auto"
               value={unit}
               onChange={(e) => setUnit(e.target.value as 'minutes' | 'hours')}
             >
               <option value="minutes">{t('temp_radio_unit_minutes')}</option>
               <option value="hours">{t('temp_radio_unit_hours')}</option>
-            </select>
+            </Select>
           </div>
         </div>
       </div>

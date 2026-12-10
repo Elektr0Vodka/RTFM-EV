@@ -38,6 +38,24 @@ export default tseslint.config(
     },
   },
   {
+    // Form controls come from components/ui so they look the same in every theme.
+    files: ['src/**/*.tsx'],
+    ignores: ['src/test/**', 'src/components/ui/**'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXOpeningElement[name.name='select']",
+          message: 'Use <Select> from components/ui/select.',
+        },
+        {
+          selector: "JSXOpeningElement[name.name='textarea']",
+          message: 'Use <Textarea> from components/ui/textarea.',
+        },
+      ],
+    },
+  },
+  {
     // The browser's own confirm box ignores the theme and the language. Ask with
     // useConfirm() from components/ui/confirm-dialog instead.
     files: ['src/**/*.{ts,tsx}'],

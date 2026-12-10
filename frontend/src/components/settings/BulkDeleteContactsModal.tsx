@@ -10,6 +10,7 @@ import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOption
 import { useT, type TFn } from '../../i18n';
 import type { Contact, ContactDeleteOptions } from '../../types';
 import { handleKeyboardActivate } from '../../utils/a11y';
+import { Select } from '../ui/select';
 
 function contactTypeLabel(t: TFn, type: number): string {
   switch (type) {
@@ -291,20 +292,21 @@ export function BulkDeleteContactsModal({
                   <label className="text-xs text-muted-foreground">
                     {t('bulkdelete_filter_show_label')}
                   </label>
-                  <select
+                  <Select
+                    fieldSize="xs"
                     aria-label={t('bulkdelete_filter_show_label')}
                     value={typeFilter === 'all' ? 'all' : String(typeFilter)}
                     onChange={(e) =>
                       setTypeFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
                     }
-                    className="block h-8 rounded-md border border-input bg-background px-2 text-sm"
+                    className="block text-sm w-auto"
                   >
                     <option value="all">{t('packet_filter_all_label')}</option>
                     <option value="1">{t('bulkdelete_type_clients')}</option>
                     <option value="2">{t('nav_repeaters_heading')}</option>
                     <option value="3">{t('nav_room_servers_heading')}</option>
                     <option value="4">{t('bulkdelete_type_sensors')}</option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className="flex flex-wrap items-end gap-3">

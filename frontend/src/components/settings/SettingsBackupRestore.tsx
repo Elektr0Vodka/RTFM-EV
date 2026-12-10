@@ -14,6 +14,7 @@ import type {
   BackupFileKind,
   RestoreStatus,
 } from '../../types';
+import { Checkbox } from '../ui/checkbox';
 
 /**
  * Scheduled backups + restore, rendered inside the Settings > Database backup block.
@@ -171,16 +172,14 @@ export function SettingsBackupRestore({
       {serverEnabled && (
         <div className="space-y-2">
           <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={scheduleEnabled}
-              onChange={(e) => {
-                const next = e.target.checked;
+              onCheckedChange={(checked) => {
+                const next = checked === true;
                 const prev = scheduleEnabled;
                 setScheduleEnabled(next);
                 void persist({ backup_schedule_enabled: next }, () => setScheduleEnabled(prev));
               }}
-              className="w-4 h-4 rounded border-input accent-primary"
             />
             <span className="text-sm">{t('settings_db_schedule_toggle')}</span>
           </label>

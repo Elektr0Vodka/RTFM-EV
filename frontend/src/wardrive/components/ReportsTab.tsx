@@ -10,11 +10,11 @@ import { loadCardBrand } from '../../share/brand';
 import { ReportPanel } from '../reports/ReportPanel';
 import { ReportShare } from '../reports/ReportShare';
 import type { DrivesApi } from '../reports/types';
+import { Select } from '../../components/ui/select';
 
 const WINDOW_DAYS = [7, 30, 365] as const;
 const DEFAULT_DAYS = 30;
 const DAY_S = 86400;
-const SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 
 export function ReportsTab({ api, picked }: { api: DrivesApi; picked: number[] }) {
   const t = useT();
@@ -55,9 +55,10 @@ export function ReportsTab({ api, picked }: { api: DrivesApi; picked: number[] }
             <span className="text-xs text-muted-foreground">
               {t('wardrive_page_report_window')}
             </span>
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('wardrive_page_report_window')}
-              className={SELECT}
+              className="text-sm w-auto"
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
             >
@@ -66,14 +67,15 @@ export function ReportsTab({ api, picked }: { api: DrivesApi; picked: number[] }
                   {t('wardrive_page_report_days', { count: d })}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           {groups.length > 0 && (
             <label className="flex items-center gap-2 text-sm">
               <span className="text-xs text-muted-foreground">{t('wardrive_map_group')}</span>
-              <select
+              <Select
+                fieldSize="xs"
                 aria-label={t('wardrive_map_group')}
-                className={SELECT}
+                className="text-sm w-auto"
                 value={group}
                 onChange={(e) => setGroup(e.target.value)}
               >
@@ -83,7 +85,7 @@ export function ReportsTab({ api, picked }: { api: DrivesApi; picked: number[] }
                     {g.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
         </div>

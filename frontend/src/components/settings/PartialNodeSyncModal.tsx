@@ -11,6 +11,8 @@ import type {
   PartialResolutionApplyItem,
   PartialResolutionProposal,
 } from '../../types';
+import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 // A row is pre-selected when its best candidate sits within this many km of the
 // prefix's located path-neighbours (a close, likely-correct match).
@@ -190,12 +192,12 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                   const candidate = r.candidates[chosen[r.prefix_hex] ?? 0];
                   return (
                     <div key={r.prefix_hex} className="flex items-start gap-3 p-3">
-                      <input
+                      <Checkbox
+                        size="sm"
                         aria-label={t('a11y_select_item', { name: r.prefix_hex })}
-                        type="checkbox"
-                        className="mt-1 rounded border-input"
+                        className="mt-1"
                         checked={checked.has(r.prefix_hex)}
-                        onChange={() => toggle(r.prefix_hex)}
+                        onCheckedChange={() => toggle(r.prefix_hex)}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -214,7 +216,8 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                           )}
                         </div>
                         {r.candidate_count > 1 ? (
-                          <select
+                          <Select
+                            fieldSize="xs"
                             aria-label={t('partial_sync_candidate_aria', { prefix: r.prefix_hex })}
                             value={chosen[r.prefix_hex] ?? 0}
                             onChange={(e) =>
@@ -223,7 +226,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                                 [r.prefix_hex]: Number(e.target.value),
                               }))
                             }
-                            className="mt-1 block w-full rounded-md border border-input bg-background px-2 py-1 text-sm"
+                            className="mt-1 block text-sm"
                           >
                             {r.candidates.map((c, i) => (
                               <option key={c.pubkey} value={i}>
@@ -233,7 +236,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                                     : '')}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         ) : (
                           candidate && (
                             <div className="mt-0.5 text-sm">

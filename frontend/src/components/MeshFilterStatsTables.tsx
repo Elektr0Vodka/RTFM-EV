@@ -25,6 +25,7 @@ import {
   type FilterStatsReport,
   type FilterStatsSender,
 } from '../utils/filterStatsReport';
+import { Select } from './ui/select';
 
 type TableKey = 'senders' | 'channels' | 'sources';
 
@@ -392,19 +393,20 @@ export function MeshFilterStatsTables({
             </label>
           )}
           {onPageSizeChange && (
-            <select
+            <Select
+              fieldSize="xs"
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               aria-label={t('mesh_health_page_size_label')}
               title={t('mesh_health_page_size_label')}
-              className="h-6 rounded-md border border-input bg-background px-1.5 text-[11px] text-foreground"
+              className="text-foreground h-6 px-1.5 text-[11px] w-auto"
             >
               {PAGE_SIZE_OPTIONS.map((n) => (
                 <option key={n} value={n}>
                   {n === 0 ? t('mesh_health_page_size_all') : n}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           <button
             type="button"

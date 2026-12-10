@@ -34,6 +34,7 @@ import { computeResilience } from '../utils/powerResilience';
 import { contactTypeLabel } from './ContactInfoBody';
 import { DistBars, StatTile, relTime } from './meshHealthShared';
 import { handleKeyboardActivate } from '../utils/a11y';
+import { Select } from './ui/select';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -372,19 +373,20 @@ export function MeshPowerOutagePanel({
             {totalPages > 1 &&
               t('mesh_health_page_indicator', { page: currentPage + 1, total: totalPages })}
           </span>
-          <select
+          <Select
+            fieldSize="xs"
             value={pageSize}
             onChange={(e) => onSaveAppSettings?.({ mesh_health_page_size: Number(e.target.value) })}
             aria-label={t('mesh_health_page_size_label')}
             title={t('mesh_health_page_size_label')}
-            className="h-7 rounded-md border border-input bg-background px-1.5 text-[11px] text-foreground"
+            className="text-foreground h-7 px-1.5 text-[11px] w-auto"
           >
             {PAGE_SIZE_OPTIONS.map((n) => (
               <option key={n} value={n}>
                 {n === 0 ? t('mesh_health_page_size_all') : n}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 

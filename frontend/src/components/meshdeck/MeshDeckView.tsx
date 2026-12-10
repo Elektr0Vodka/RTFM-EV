@@ -22,6 +22,7 @@ import {
 import type { SearchNavigateTarget } from '../SearchView';
 import { Button } from '../ui/button';
 import { PageHeader, PageShell } from '../ui/page';
+import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { MeshDeckAddColumnDialog } from './MeshDeckAddColumnDialog';
 import { MeshDeckColumnView } from './MeshDeckColumnView';
@@ -270,9 +271,10 @@ export function MeshDeckView({
         actions={
           <>
             {isMobile && columns.length > 0 && (
-              <select
+              <Select
+                fieldSize="xs"
                 aria-label={t('meshdeck_switch_column')}
-                className="max-w-[11rem] rounded-md border border-input bg-background px-2 py-1 text-sm"
+                className="max-w-[11rem] text-sm w-auto"
                 value={active?.id ?? ''}
                 onChange={(e) => setActiveId(e.target.value)}
               >
@@ -281,7 +283,7 @@ export function MeshDeckView({
                     {columnTitle(column)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
             {columns.length > 1 && (
               <div className="relative" ref={sortMenuRef}>

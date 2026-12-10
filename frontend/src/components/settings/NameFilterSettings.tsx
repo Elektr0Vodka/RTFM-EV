@@ -7,6 +7,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Textarea } from '../ui/textarea';
 
 const PLACEHOLDER = 'Adriaan\\d{2,4}\nB2-\\d{2,4}';
 
@@ -81,9 +82,9 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
 
       <div className="space-y-2">
         <Label htmlFor="name-filter-patterns">{t('settings_name_filter_patterns_label')}</Label>
-        <textarea
+        <Textarea
           id="name-filter-patterns"
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono min-h-[80px]"
+          className="font-mono min-h-[80px]"
           placeholder={PLACEHOLDER}
           spellCheck={false}
           value={draft}

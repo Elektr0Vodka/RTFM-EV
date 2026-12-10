@@ -75,6 +75,7 @@ import {
   watchPopoutAppearance,
   type PopoutSkin,
 } from './popoutSkin';
+import { Select } from '../components/ui/select';
 
 const SearchView = lazy(() =>
   import('../components/SearchView').then((m) => ({ default: m.SearchView }))
@@ -200,9 +201,10 @@ function SortSelect<T extends PopoutSortOrder | PopoutSenderSort>({
   const t = useT();
   const distanceOff = !hasOrigin && options.some(isDistanceSort);
   return (
-    <select
+    <Select
+      fieldSize="xs"
       className={cn(
-        'popout-tool h-5 min-w-0 border border-border bg-background px-0.5 text-[0.6875rem] text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring',
+        'popout-tool h-5 w-auto min-w-0 rounded-none px-0.5 text-[0.6875rem] text-foreground focus-visible:ring-1 focus-visible:ring-offset-0',
         className
       )}
       aria-label={label}
@@ -215,7 +217,7 @@ function SortSelect<T extends PopoutSortOrder | PopoutSenderSort>({
           {t(labelKeys[option])}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -678,8 +680,9 @@ export function ChatPopoutShell({
               }}
             />
           </div>
-          <select
-            className="popout-tool rounded border border-border bg-background px-1 py-1 text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          <Select
+            fieldSize="xs"
+            className="popout-tool text-foreground h-7 px-1 w-auto"
             aria-label={t('popout_skin_label')}
             title={t('popout_skin_label')}
             value={skin}
@@ -694,7 +697,7 @@ export function ChatPopoutShell({
                 {t(SKIN_LABEL_KEYS[option])}
               </option>
             ))}
-          </select>
+          </Select>
           {mode === 'chat' && (
             <ToolButton
               icon={<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />}

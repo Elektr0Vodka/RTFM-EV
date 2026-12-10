@@ -17,6 +17,7 @@ import {
 } from './api';
 import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Select } from '../components/ui/select';
 
 const REFRESH_MS = 3000;
 
@@ -144,18 +145,18 @@ function RadioForm({
 
       <div className="space-y-1">
         <Label htmlFor="gateway-radio-transport">{t('gateway_field_connection')}</Label>
-        <select
+        <Select
+          fieldSize="sm"
           id="gateway-radio-transport"
           value={form.type}
           onChange={(e) => set({ type: e.target.value as TransportType })}
-          className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {transportOptions.map((option) => (
             <option key={option.type} value={option.type}>
               {option.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {form.type === 'serial' && (

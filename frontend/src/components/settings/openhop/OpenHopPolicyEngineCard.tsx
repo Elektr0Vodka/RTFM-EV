@@ -3,13 +3,12 @@ import { useT } from '../../../i18n';
 import { Label } from '../../ui/label';
 import { Checkbox } from '../../ui/checkbox';
 import { OPENHOP_ACTIONS } from './OpenHopConditionBuilder';
+import { Select } from '../../ui/select';
 
 interface Props {
   engine: OpenHopPolicyEngine;
   onChange: (e: OpenHopPolicyEngine) => void;
 }
-
-const selectClass = 'rounded border border-input bg-background px-2 py-1 text-sm';
 
 export function OpenHopPolicyEngineCard({ engine, onChange }: Props) {
   const t = useT();
@@ -26,9 +25,10 @@ export function OpenHopPolicyEngineCard({ engine, onChange }: Props) {
       </div>
       <div className="space-y-1">
         <Label htmlFor="oh-engine-default">{t('openhop_policy_default_action')}</Label>
-        <select
+        <Select
+          fieldSize="xs"
           id="oh-engine-default"
-          className={selectClass}
+          className="text-sm w-auto"
           value={engine.default_action}
           onChange={(e) => onChange({ ...engine, default_action: e.target.value as OpenHopAction })}
         >
@@ -37,7 +37,7 @@ export function OpenHopPolicyEngineCard({ engine, onChange }: Props) {
               {a}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   );
