@@ -804,6 +804,105 @@
   }
 }
 
+/* Chat header on touch screens: 40px hit areas, same icon size. Unlayered on
+   purpose so it beats the buttons' padding utilities. */
+@media (pointer: coarse) {
+  .chat-header-actions > button,
+  .chat-header-actions > div > button,
+  .chat-header-actions > span > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+}
+
+/* Chat header overflow menu (phone widths): the header's own icon buttons shown
+   as full-width rows, labelled with their aria-label. */
+.chat-header-menu > span {
+  display: contents;
+}
+
+.chat-header-menu > button,
+.chat-header-menu > span > button,
+.chat-header-menu > div > button {
+  display: flex;
+  width: 100%;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.chat-header-menu > button::after,
+.chat-header-menu > span > button::after,
+.chat-header-menu > div > button::after {
+  content: attr(aria-label);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.chat-header-menu > div > div > button {
+  min-height: 2.5rem;
+}
+
+/* Delete: set apart from the other rows. */
+.chat-header-menu > [data-menu-danger] {
+  margin-top: 0.5rem;
+  border-top: 1px solid hsl(var(--border));
+  border-radius: 0;
+  color: hsl(var(--destructive));
+}
+
+/* Wide table in a sideways scroll box, phone widths: a shadow on the edge that
+   has more columns behind it. The two "cover" layers scroll with the content
+   and hide the shadow once that end is reached. --scroll-cue-bg must match the
+   box background. */
+@media (max-width: 767.98px) {
+  .table-scroll-cue {
+    --scroll-cue-bg: hsl(var(--background));
+    background-image:
+      linear-gradient(to right, var(--scroll-cue-bg) 40%, transparent),
+      linear-gradient(to left, var(--scroll-cue-bg) 40%, transparent),
+      linear-gradient(to right, hsl(var(--foreground) / 0.25), transparent),
+      linear-gradient(to left, hsl(var(--foreground) / 0.25), transparent);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-size:
+      2.5rem 100%,
+      2.5rem 100%,
+      1.25rem 100%,
+      1.25rem 100%;
+    background-repeat: no-repeat;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  .table-scroll-cue.bg-card {
+    --scroll-cue-bg: hsl(var(--card));
+  }
+
+  /* A column pinned to the right covers the box's shadow, so it casts its own.
+     (A box-shadow would not draw: these tables collapse their borders.) */
+  .table-scroll-cue :is(th, td).sticky::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 100%;
+    width: 0.75rem;
+    pointer-events: none;
+    background-image: linear-gradient(to left, hsl(var(--foreground) / 0.25), transparent);
+  }
+}
+
 /* Chat markup colour tags ([r]..[/r] etc., MeshCore Open markup). Each key maps
    to a theme token, pulled toward the text colour (more on light surfaces) so it
    stays readable on every theme, CRT included: at least 4.5:1 against the message

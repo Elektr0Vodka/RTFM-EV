@@ -93,6 +93,8 @@ From left to right the top bar shows the app name, the connection status dot, a 
 
 On narrow screens a menu button at the far left opens the sidebar. In a conversation the **Switch chat** button (two arrows, left of the name) opens a short list of your favorites and recent conversations; a dot on it means another conversation has unread messages. Tap one to open it, or **All chats** for the full sidebar.
 
+On a phone the chat header keeps the notification bell and the favorite star next to the name. Every other header button (such as Path Discovery, Direct Trace, share location and delete) is in the **More actions** menu (three dots).
+
 ### Sidebar
 
 The sidebar is the main navigation. Its sections, in default order:

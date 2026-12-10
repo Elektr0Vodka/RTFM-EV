@@ -126,7 +126,7 @@ export function AtlasSidebarFoot({
             <Settings className="h-4 w-4" aria-hidden="true" />
           )
         }
-        label={settingsMode ? t('nav_back_to_chat') : t('nav_settings_heading')}
+        label={settingsMode ? t('common_back') : t('nav_settings_heading')}
         onClick={onSettingsClick}
         buddyAnchor={BUDDY_ANCHORS.update}
       >

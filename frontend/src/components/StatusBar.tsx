@@ -248,14 +248,17 @@ export function StatusBar({
     <header
       className={cn(
         'app-statusbar flex items-center gap-2 text-xs sm:gap-3',
-        topbar ? 'app-topbar h-14 px-6' : 'px-4 py-2.5 bg-card border-b border-border'
+        topbar
+          ? 'app-topbar h-14 px-6'
+          : // Touch: the buttons' own 40px hit areas replace the gaps and side padding.
+            'px-4 py-2.5 bg-card border-b border-border pointer-coarse:gap-0 pointer-coarse:px-0.5 pointer-coarse:py-[5px]'
       )}
     >
       {/* Mobile menu button - only visible on small screens */}
       {showControls && onMenuClick && (
         <button
           onClick={onMenuClick}
-          className="md:hidden p-0.5 bg-transparent border-none text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+          className="md:hidden p-0.5 bg-transparent border-none text-muted-foreground hover:text-foreground cursor-pointer transition-colors pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:md:hidden"
           aria-label={t('a11y_open_menu')}
           data-buddy-anchor={BUDDY_ANCHORS.menu}
         >
@@ -360,7 +363,7 @@ export function StatusBar({
         <button
           onClick={handleReconnect}
           disabled={reconnecting}
-          className="px-3 py-1 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="px-3 py-1 pointer-coarse:min-h-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           {reconnecting
             ? t('status_reconnecting')
@@ -379,7 +382,7 @@ export function StatusBar({
             <button
               type="button"
               onClick={onOpenChatWindow}
-              className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+              className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
               title={t('popout_open_chat_window_title')}
               aria-label={t('popout_open_chat_window')}
             >
@@ -390,13 +393,13 @@ export function StatusBar({
             onClick={onSettingsClick}
             data-buddy-anchor={BUDDY_ANCHORS.update}
             className={cn(
-              'relative px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              'relative px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
               settingsMode
                 ? 'bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25'
                 : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
             )}
           >
-            {settingsMode ? t('nav_back_to_chat') : t('nav_settings_heading')}
+            {settingsMode ? t('common_back') : t('nav_settings_heading')}
             {updateStatus?.update_available ? (
               <span
                 aria-label={t('a11y_update_available')}
@@ -407,7 +410,7 @@ export function StatusBar({
           <HeaderLanguageMenu />
           <button
             onClick={onOpenThemeSettings ?? (() => setThemeModalOpen(true))}
-            className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+            className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
             title={t('a11y_open_theme_settings')}
             aria-label={t('a11y_open_theme_settings')}
             data-buddy-anchor={BUDDY_ANCHORS.theme}

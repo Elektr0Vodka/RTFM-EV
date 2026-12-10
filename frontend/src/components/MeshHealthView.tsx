@@ -153,6 +153,20 @@ export function MeshHealthView({
       /* ignore unavailable storage */
     }
   }, [activeTab]);
+
+  // Scroll the tab strip sideways so the active tab is never off screen.
+  const tabStripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const tab = strip?.querySelector<HTMLElement>('[data-active]');
+    if (!strip || !tab) return;
+    const margin = 24; // leaves a bit of the neighbouring tab in view
+    if (tab.offsetLeft - margin < strip.scrollLeft) {
+      strip.scrollLeft = tab.offsetLeft - margin;
+    } else if (tab.offsetLeft + tab.offsetWidth + margin > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = tab.offsetLeft + tab.offsetWidth + margin - strip.clientWidth;
+    }
+  }, [activeTab]);
   const [loading, setLoading] = useState(false);
 
   // Panels report their own loading so the shared refresh spinner reflects it.
@@ -197,20 +211,58 @@ export function MeshHealthView({
 
   return (
     <div className="flex h-full flex-col overflow-hidden mesh-health">
-      {/* Page header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Activity className="h-4 w-4 text-muted-foreground" />
-            <h2 className="font-semibold text-base">{t('mesh_health_page_title')}</h2>
-          </div>
-          {/* Adverts / Requests pill */}
-          <div className="flex flex-wrap gap-1 rounded-md bg-muted p-0.5">
+      {/* Page header: title and actions on one row, the tabs on their own row below.
+          On a phone the tabs are one strip that scrolls sideways. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border px-4 py-2.5">
+        <div className="flex items-center gap-2">
+          <Activity className="h-4 w-4 text-muted-foreground" />
+          <h2 className="whitespace-nowrap font-semibold text-base">
+            {t('mesh_health_page_title')}
+          </h2>
+        </div>
+        <div className="flex items-center gap-2">
+          {selectedWindow.autoRefresh ? (
+            <span className="whitespace-nowrap text-[10px] text-muted-foreground hidden sm:inline">
+              {t('mesh_health_auto_refresh_label')}
+            </span>
+          ) : (
+            <span className="whitespace-nowrap text-[10px] text-muted-foreground hidden sm:inline">
+              {t('mesh_health_manual_refresh_label')}
+            </span>
+          )}
+          {canShareSummary ? (
+            <button
+              type="button"
+              onClick={() => setSummaryShareOpen(true)}
+              title={t('share_summary_button_title')}
+              className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+            >
+              <Share2 className="h-3 w-3" aria-hidden="true" />
+              {t('share_action')}
+            </button>
+          ) : null}
+          <button
+            onClick={() => setRefreshKey((k) => k + 1)}
+            disabled={loading}
+            className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-40"
+          >
+            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+            {t('repeater_refresh')}
+          </button>
+        </div>
+        {/* Adverts / Requests pill */}
+        <div className="w-full">
+          <div
+            ref={tabStripRef}
+            data-testid="mesh-health-tabs"
+            className="relative flex gap-1 overflow-x-auto rounded-md bg-muted p-0.5 md:w-fit md:flex-wrap md:overflow-x-visible"
+          >
             {tabs.map((tab) => (
               <button
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
-                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                data-active={activeTab === tab.key || undefined}
+                className={`shrink-0 whitespace-nowrap rounded px-2.5 py-1 pointer-coarse:min-h-10 pointer-coarse:px-3 text-xs font-medium transition-colors ${
                   activeTab === tab.key
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -220,36 +272,6 @@ export function MeshHealthView({
               </button>
             ))}
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          {selectedWindow.autoRefresh ? (
-            <span className="text-[10px] text-muted-foreground hidden sm:inline">
-              {t('mesh_health_auto_refresh_label')}
-            </span>
-          ) : (
-            <span className="text-[10px] text-muted-foreground hidden sm:inline">
-              {t('mesh_health_manual_refresh_label')}
-            </span>
-          )}
-          {canShareSummary ? (
-            <button
-              type="button"
-              onClick={() => setSummaryShareOpen(true)}
-              title={t('share_summary_button_title')}
-              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
-            >
-              <Share2 className="h-3 w-3" aria-hidden="true" />
-              {t('share_action')}
-            </button>
-          ) : null}
-          <button
-            onClick={() => setRefreshKey((k) => k + 1)}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-40"
-          >
-            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {t('repeater_refresh')}
-          </button>
         </div>
       </div>
 
