@@ -25,6 +25,7 @@ import { HostRepeaterRegions } from './HostRepeaterRegions';
 import { HostRepeaterFilterExtras } from './HostRepeaterFilterExtras';
 import { Select } from '../../ui/select';
 import { useSettingsUnsaved } from '../settingsUnsavedGuard';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
 
 /** Policy fields the host evaluates (app/services/host_repeater_settings.py POLICY_FIELDS). */
 const POLICY_VOCABULARY: ConditionVocabulary = {
@@ -824,10 +825,10 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             checked={draft.filter_malformed}
             onChange={(v) => set({ filter_malformed: v })}
           />
-          <div className="table-scroll-cue overflow-x-auto">
-            <table className="text-sm">
-              <thead>
-                <tr className="text-left text-xs text-muted-foreground">
+          <TableScroll className="table-scroll-cue" shadow={false}>
+            <Table className="w-auto text-sm">
+              <TableHeader>
+                <TableRow className="text-left text-xs text-muted-foreground">
                   <th className="pr-3 align-bottom max-sm:pr-1">
                     {t('settings_host_repeater_col_type')}
                   </th>
@@ -843,11 +844,11 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                   <th className="pr-3 align-bottom max-sm:pr-1">
                     {t('settings_host_repeater_col_soft')}
                   </th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {Object.entries(draft.filter_types).map(([name, limits]) => (
-                  <tr key={name}>
+                  <TableRow key={name}>
                     <td className="pr-3 font-mono text-xs max-sm:pr-1">{name}</td>
                     {(['hops_max', 'rate_limit', 'rate_secs', 'soft'] as const).map((key) => (
                       <td key={key} className="pr-3 py-0.5 max-sm:pr-1">
@@ -864,11 +865,11 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                         />
                       </td>
                     ))}
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
           <div className="space-y-2">
             <p className="text-sm font-medium">{t('settings_host_repeater_channels_heading')}</p>
             <ul className="space-y-1">
