@@ -204,11 +204,11 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                           <code className="font-mono text-xs text-muted-foreground">
                             {r.prefix_hex}
                           </code>
-                          <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+                          <span className="text-micro uppercase tracking-wider text-muted-foreground">
                             {seenAsLabel(r.seen_as)}
                           </span>
                           {candidate && (
-                            <span className="text-[0.6875rem] text-muted-foreground">
+                            <span className="text-tiny text-muted-foreground">
                               {t('partial_sync_confidence', {
                                 value: Math.round(candidate.confidence * 100),
                               })}
@@ -250,7 +250,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                           )
                         )}
                         {r.candidate_count > 1 && (
-                          <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                          <div className="mt-0.5 text-tiny text-muted-foreground">
                             {t('partial_sync_candidate_count', { count: r.candidate_count })}
                           </div>
                         )}

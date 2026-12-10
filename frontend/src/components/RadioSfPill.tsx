@@ -4,7 +4,7 @@ import { contactPillStamps, formatRadioStamp, isNonNormal, pillLabels } from '..
 import { useContactSightings, useNormalStamp } from '../utils/tempRadio';
 
 const PILL_CLASS =
-  'ml-1.5 inline-block align-middle text-[0.625rem] font-medium tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary';
+  'ml-1.5 inline-block align-middle text-micro font-medium tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary';
 
 /** One pill per settings set, `SF8`; the full settings are in the title. */
 export function RadioSfPills({ stamps, className }: { stamps: RadioStamp[]; className?: string }) {

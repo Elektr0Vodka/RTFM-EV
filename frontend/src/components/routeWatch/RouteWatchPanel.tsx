@@ -146,7 +146,7 @@ export function RouteWatchPanel({
 
   return (
     <div className="space-y-3" data-testid="route-watch-panel">
-      <p className="text-[0.8125rem] text-muted-foreground">{t('route_watch_intro')}</p>
+      <p className="text-compact text-muted-foreground">{t('route_watch_intro')}</p>
 
       <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
         <Checkbox
@@ -158,7 +158,7 @@ export function RouteWatchPanel({
         />
         <div className="flex-1 space-y-1">
           <Label htmlFor="route-watch-push">{t('route_watch_push_label')}</Label>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('route_watch_push_desc')}</p>
+          <p className="text-compact text-muted-foreground">{t('route_watch_push_desc')}</p>
         </div>
       </div>
 
@@ -178,7 +178,7 @@ export function RouteWatchPanel({
 
       {error && <p className="text-sm text-destructive">{t('route_watch_load_failed')}</p>}
       {routes !== null && routes.length === 0 && editing === null && (
-        <p className="text-[0.8125rem] text-muted-foreground">{t('route_watch_empty')}</p>
+        <p className="text-compact text-muted-foreground">{t('route_watch_empty')}</p>
       )}
 
       {routes?.map((route) => (
@@ -264,13 +264,13 @@ function RouteCard({
             })}
           </span>
         ) : (
-          <span className="rounded bg-muted px-1.5 py-0.5 text-[0.6875rem] text-muted-foreground">
+          <span className="rounded bg-muted px-1.5 py-0.5 text-tiny text-muted-foreground">
             {t('route_watch_off')}
           </span>
         )}
         {route.open_event && (
           <span
-            className="rounded bg-destructive/15 px-1.5 py-0.5 text-[0.6875rem] text-destructive"
+            className="rounded bg-destructive/15 px-1.5 py-0.5 text-tiny text-destructive"
             data-testid="route-watch-open"
           >
             {t('route_watch_open_since', {
@@ -453,7 +453,7 @@ function DayStrip({ route, t }: { route: RouteWatch; t: TFn }) {
           );
         })}
       </div>
-      <p className="text-[0.6875rem] text-muted-foreground">{t('route_watch_strip_hint')}</p>
+      <p className="text-tiny text-muted-foreground">{t('route_watch_strip_hint')}</p>
     </div>
   );
 }

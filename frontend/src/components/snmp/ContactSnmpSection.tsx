@@ -296,13 +296,10 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
               }
               onChange={(e) => setForm({ ...form, community: e.target.value })}
             />
-            <p className="text-[0.6875rem] text-muted-foreground">{t('snmp_community_note')}</p>
+            <p className="text-tiny text-muted-foreground">{t('snmp_community_note')}</p>
           </div>
           {isCompanion ? (
-            <p
-              className="text-[0.6875rem] text-muted-foreground"
-              data-testid="snmp-companion-host-note"
-            >
+            <p className="text-tiny text-muted-foreground" data-testid="snmp-companion-host-note">
               {t('snmp_companion_host_note')}
             </p>
           ) : (
@@ -316,7 +313,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
               >
                 {asking ? t('snmp_asking') : askArmed ? t('snmp_ask_confirm') : t('snmp_ask')}
               </Button>
-              <p className="text-[0.6875rem] text-muted-foreground">{t('snmp_ask_note')}</p>
+              <p className="text-tiny text-muted-foreground">{t('snmp_ask_note')}</p>
               {askNote && (
                 <p className="text-xs" data-testid="snmp-ask-note">
                   {askNote}
@@ -347,7 +344,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
                 />
               </div>
             )}
-            <p className="text-[0.6875rem] text-muted-foreground">{t('snmp_schedule_note')}</p>
+            <p className="text-tiny text-muted-foreground">{t('snmp_schedule_note')}</p>
           </div>
           <div className="space-y-1">
             <label className="flex items-center gap-2 text-sm" htmlFor="snmp-use-as-telemetry">
@@ -359,9 +356,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
               />
               {t('snmp_use_as_telemetry')}
             </label>
-            <p className="text-[0.6875rem] text-muted-foreground">
-              {t('snmp_use_as_telemetry_note')}
-            </p>
+            <p className="text-tiny text-muted-foreground">{t('snmp_use_as_telemetry_note')}</p>
           </div>
           {formError && (
             <p className="text-xs text-destructive" role="alert">
@@ -403,7 +398,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
               {removeArmed ? t('snmp_remove_confirm') : t('snmp_remove')}
             </Button>
           </div>
-          <p className="text-[0.6875rem] text-muted-foreground" data-testid="snmp-status">
+          <p className="text-tiny text-muted-foreground" data-testid="snmp-status">
             {config.last_ok_at
               ? t('snmp_last_ok', { time: formatSnmpTime(config.last_ok_at) })
               : t('snmp_never_polled')}
@@ -415,9 +410,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
           {config.use_as_telemetry && (
             <p
               className={
-                config.poll_enabled
-                  ? 'text-[0.6875rem] text-muted-foreground'
-                  : 'text-xs text-warning'
+                config.poll_enabled ? 'text-tiny text-muted-foreground' : 'text-xs text-warning'
               }
               data-testid="snmp-telemetry-note"
             >
@@ -428,10 +421,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
           )}
           {config.use_as_telemetry && <SnmpClockState synced={config.ntp_synced} />}
           {config.use_as_telemetry && config.poll_enabled && config.clock_sync_listed && (
-            <p
-              className="text-[0.6875rem] text-muted-foreground"
-              data-testid="snmp-clock-sync-paused"
-            >
+            <p className="text-tiny text-muted-foreground" data-testid="snmp-clock-sync-paused">
               {t('snmp_clock_sync_paused')}
             </p>
           )}

@@ -236,7 +236,7 @@ function VaultTools({ onOpenAsset }: { onOpenAsset: (assetId: number) => void })
         )}
         {audit !== null && audit.length > 0 && (
           <div className="max-h-64 overflow-auto rounded border border-border">
-            <table className="w-full text-[11px]" data-testid="fleet-vault-audit">
+            <table className="w-full text-tiny" data-testid="fleet-vault-audit">
               <tbody>
                 {audit.map((row) => (
                   <tr key={row.id} className="border-b border-border last:border-0">

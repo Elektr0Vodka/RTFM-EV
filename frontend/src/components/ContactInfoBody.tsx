@@ -52,6 +52,7 @@ import { handleKeyboardActivate } from '../utils/a11y';
 import { useT, type TFn } from '../i18n';
 import { ZoomableChart } from './charts/ZoomableChart';
 import type { ChartWindow } from '../lib/chartZoom';
+import { ContactRenameButton } from './contacts/ContactRename';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactRadioResidencyControl } from './ContactRadioResidencyControl';
 import { ContactTelemetryPermissionsControl } from './ContactTelemetryPermissionsControl';
@@ -300,9 +301,30 @@ export function ContactInfoBody({
               contactType={contact.type}
             />
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-semibold truncate">
-                {getContactDisplayName(contact.name, contact.public_key, contact.last_advert)}
-              </h2>
+              <div className="flex min-w-0 items-center gap-1">
+                <h2 className="text-lg font-semibold truncate">
+                  {getContactDisplayName(
+                    contact.name,
+                    contact.public_key,
+                    contact.last_advert,
+                    contact.nickname
+                  )}
+                </h2>
+                <ContactRenameButton
+                  contact={contact}
+                  label={getContactDisplayName(
+                    contact.name,
+                    contact.public_key,
+                    contact.last_advert,
+                    contact.nickname
+                  )}
+                />
+              </div>
+              {contact.nickname?.trim() && contact.name && (
+                <span className="block truncate text-xs text-muted-foreground">
+                  {t('contacts_page_advertised_as', { name: contact.name })}
+                </span>
+              )}
               <span
                 className="text-xs font-mono text-muted-foreground cursor-pointer hover:text-primary transition-colors block truncate"
                 role="button"
@@ -321,7 +343,7 @@ export function ContactInfoBody({
                 {contact.public_key}
               </span>
               <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                   {contactTypeLabel(contact.type, t)}
                 </span>
               </div>
@@ -455,7 +477,8 @@ export function ContactInfoBody({
                   label: getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   ),
                 }}
                 radioFreqMhz={config.radio?.freq ?? null}
@@ -621,7 +644,7 @@ export function ContactInfoBody({
 
       {show('identity') && isPrefixOnlyResolvedContact && softResolution && (
         <div className="px-5 py-3 border-b border-border space-y-1">
-          <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+          <div className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
             {t('partial_sync_resolved_label')}
           </div>
           <div className="text-sm">
@@ -632,7 +655,7 @@ export function ContactInfoBody({
               {softResolution.resolved_pubkey.slice(0, 16)}
             </span>
           </div>
-          <div className="text-[0.6875rem] text-muted-foreground">
+          <div className="text-tiny text-muted-foreground">
             {t('partial_sync_resolved_soft_note')}
           </div>
           <button
@@ -882,7 +905,7 @@ export function ContactInfoBody({
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
+    <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
       {children}
     </h3>
   );
@@ -1060,7 +1083,7 @@ export function ActivityChartsSection({
         </div>
       )}
 
-      <p className="text-[0.6875rem] text-muted-foreground">
+      <p className="text-tiny text-muted-foreground">
         {t('contact_hourly_lines_help')}
         {!analytics.includes_direct_messages && t('contact_name_only_note')}
       </p>
@@ -1165,7 +1188,7 @@ function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnaly
               {legendItems && (
                 <Legend
                   content={() => (
-                    <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-1 text-[0.6875rem] text-muted-foreground">
+                    <div className="flex flex-wrap justify-center gap-x-3 gap-y-1 mt-1 text-tiny text-muted-foreground">
                       {legendItems.map((item) => (
                         <span key={item.label} className="inline-flex items-center gap-1.5">
                           <span
@@ -1226,7 +1249,12 @@ function NearbyRepeatersSection({
       const dist = calculateDistance(contact.lat, contact.lon, other.lat, other.lon);
       if (dist !== null) {
         results.push({
-          name: getContactDisplayName(other.name, other.public_key, other.last_advert),
+          name: getContactDisplayName(
+            other.name,
+            other.public_key,
+            other.last_advert,
+            other.nickname
+          ),
           publicKey: other.public_key,
           distance: dist,
         });
@@ -1679,7 +1707,7 @@ function ContactAnnotations({
     <div className="px-5 py-3 border-b border-border space-y-4">
       {/* Notes */}
       <div>
-        <label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1">
+        <label className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_notes_label')}
         </label>
         <Textarea
@@ -1699,7 +1727,7 @@ function ContactAnnotations({
 
       {/* Owner info (free text; may be auto-filled from CLI) */}
       <div>
-        <label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1">
+        <label className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_owner_info_label')}
         </label>
         <input
@@ -1720,7 +1748,7 @@ function ContactAnnotations({
 
       {/* Owner pubkey (existing contact); link opens the DM conversation */}
       <div>
-        <label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1">
+        <label className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_owner_label')}
         </label>
         {ownerContact && onOpenConversation ? (
@@ -1733,7 +1761,8 @@ function ContactAnnotations({
             {getContactDisplayName(
               ownerContact.name,
               ownerContact.public_key,
-              ownerContact.last_advert
+              ownerContact.last_advert,
+              ownerContact.nickname
             )}
           </button>
         ) : ownerIsOwnRadio ? (
@@ -1786,7 +1815,7 @@ function ContactAnnotations({
                 className="block text-sm text-primary hover:underline truncate"
                 onClick={() => onOpenContact?.(n.public_key)}
               >
-                {getContactDisplayName(n.name, n.public_key, n.last_advert)}
+                {getContactDisplayName(n.name, n.public_key, n.last_advert, n.nickname)}
               </button>
             ))}
           </div>
@@ -1795,7 +1824,7 @@ function ContactAnnotations({
 
       {/* Manual location (fallback) */}
       <div>
-        <label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1">
+        <label className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_manual_location_label')}
         </label>
         <div className="flex gap-2">
@@ -1849,7 +1878,7 @@ function ContactAnnotations({
       <div>
         <label
           htmlFor={`battery-chemistry-${contact.public_key}`}
-          className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1"
+          className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1"
         >
           {t('contact_battery_chemistry_label')}
         </label>
@@ -1878,7 +1907,7 @@ function ContactAnnotations({
       <div>
         <label
           htmlFor={`power-source-${contact.public_key}`}
-          className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1"
+          className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1"
         >
           {t('contact_power_source_label')}
         </label>
@@ -1912,7 +1941,7 @@ function ContactAnnotations({
       <div>
         <label
           htmlFor={`vessel-type-${contact.public_key}`}
-          className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1"
+          className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1"
         >
           {t('contact_vessel_type_label')}
         </label>
@@ -2071,7 +2100,7 @@ function ContactTelemetrySection({
       <div className="flex items-center justify-between">
         <button
           type="button"
-          className="flex items-center gap-1.5 text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium"
+          className="flex items-center gap-1.5 text-micro uppercase tracking-wider text-muted-foreground font-medium"
           onClick={() => setExpanded(!expanded)}
         >
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -2140,7 +2169,7 @@ function ContactTelemetrySection({
               )}
 
               {fetchedAt && (
-                <p className="text-[0.6875rem] text-muted-foreground mt-1.5">
+                <p className="text-tiny text-muted-foreground mt-1.5">
                   {t('contact_fetched_at', { time: formatTime(fetchedAt) })}
                 </p>
               )}
@@ -2170,7 +2199,7 @@ function ContactTelemetrySection({
                         key={s.key}
                         type="button"
                         onClick={() => setSelectedMetric(s.key)}
-                        className={`text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded transition-colors ${
+                        className={`text-micro uppercase tracking-wider px-1.5 py-0.5 rounded transition-colors ${
                           activeMetric === s.key
                             ? 'bg-primary/10 text-primary'
                             : 'bg-muted text-muted-foreground hover:text-foreground'

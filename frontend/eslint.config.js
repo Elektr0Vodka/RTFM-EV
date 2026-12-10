@@ -2,6 +2,79 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import i18next from 'eslint-plugin-i18next';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+// Font sizes come from the token scale (text-micro, text-tiny, text-xs,
+// text-compact, text-sm, ...). The exceptions are shared with the codemod,
+// scripts/font_size_tokens.py.
+const FONT_SIZES = JSON.parse(
+  readFileSync(new URL('./font-size-tokens.json', import.meta.url), 'utf-8')
+);
+const FONT_LEN = String.raw`\d*\.?\d+(?:px|rem|em)`;
+const FONT_CLASS_RE = new RegExp(String.raw`(?<![\w-])text-\[(${FONT_LEN})\]`, 'g');
+const FONT_CSS_RE = new RegExp(String.raw`\bfont-size\s*:\s*(${FONT_LEN})`, 'g');
+const FONT_SIZE_MESSAGE =
+  'Use a font-size token (text-micro 10px, text-tiny 11px, text-xs, text-compact 13px, text-sm, ...) ' +
+  'or var(--text-*) in a style. Exceptions: frontend/font-size-tokens.json.';
+const fontSizePlugin = {
+  rules: {
+    'no-arbitrary-font-size': {
+      meta: { type: 'suggestion', schema: [] },
+      create(context) {
+        const file = path.relative(context.cwd, context.filename).split(path.sep).join('/');
+        const classOk = FONT_SIZES.classExceptions[file] ?? {};
+        const inlineOk = file in FONT_SIZES.inlineExceptions;
+        const scan = (node, text) => {
+          for (const m of text.matchAll(FONT_CLASS_RE)) {
+            if (!(m[1] in classOk)) context.report({ node, message: FONT_SIZE_MESSAGE });
+          }
+          if (!inlineOk && FONT_CSS_RE.test(text))
+            context.report({ node, message: FONT_SIZE_MESSAGE });
+          FONT_CSS_RE.lastIndex = 0;
+        };
+        const isLiteralSize = (node) =>
+          !!node &&
+          ((node.type === 'Literal' && typeof node.value === 'number') ||
+            (node.type === 'Literal' &&
+              typeof node.value === 'string' &&
+              new RegExp(`^${FONT_LEN}$|^\\d*\\.?\\d+$`).test(node.value)));
+        return {
+          Literal(node) {
+            if (typeof node.value === 'string') scan(node, node.value);
+          },
+          TemplateElement(node) {
+            scan(node, node.value.raw);
+          },
+          Property(node) {
+            const key = node.key.type === 'Identifier' ? node.key.name : node.key.value;
+            if (!inlineOk && key === 'fontSize' && isLiteralSize(node.value)) {
+              context.report({ node, message: FONT_SIZE_MESSAGE });
+            }
+          },
+          JSXAttribute(node) {
+            if (inlineOk || node.name.name !== 'fontSize') return;
+            const value =
+              node.value?.type === 'JSXExpressionContainer' ? node.value.expression : node.value;
+            if (isLiteralSize(value)) context.report({ node, message: FONT_SIZE_MESSAGE });
+          },
+          AssignmentExpression(node) {
+            const left = node.left;
+            if (
+              !inlineOk &&
+              left.type === 'MemberExpression' &&
+              left.property.type === 'Identifier' &&
+              left.property.name === 'fontSize' &&
+              isLiteralSize(node.right)
+            ) {
+              context.report({ node, message: FONT_SIZE_MESSAGE });
+            }
+          },
+        };
+      },
+    },
+  },
+};
 
 const CONFIRM_GLOBAL = {
   name: 'confirm',
@@ -105,6 +178,16 @@ export default tseslint.config(
           message: FETCH_GLOBAL.message,
         })),
       ],
+    },
+  },
+  {
+    // Hand-typed font sizes (`text-[11px]`, `fontSize: 10`, `font-size: 13px`)
+    // bypass the token scale. Exceptions per file in font-size-tokens.json.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**', 'src/wardrive/**'],
+    plugins: { local: fontSizePlugin },
+    rules: {
+      'local/no-arbitrary-font-size': 'error',
     },
   },
   {

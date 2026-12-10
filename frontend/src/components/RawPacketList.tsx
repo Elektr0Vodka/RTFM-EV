@@ -251,7 +251,7 @@ export function RawPacketList({
             <div className="flex items-center gap-2">
               {/* Route type badge */}
               <span
-                className={`text-[0.625rem] font-mono px-1.5 py-0.5 rounded ${getRouteTypeColor(decoded.routeType)}`}
+                className={`text-micro font-mono px-1.5 py-0.5 rounded ${getRouteTypeColor(decoded.routeType)}`}
                 title={decoded.routeType}
               >
                 {getRouteTypeLabel(decoded.routeType)}
@@ -260,7 +260,7 @@ export function RawPacketList({
               {/* Copy count when folding repeats of the same content together */}
               {copies > 1 && (
                 <span
-                  className="text-[0.625rem] font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary"
+                  className="text-micro font-mono px-1.5 py-0.5 rounded bg-primary/15 text-primary"
                   title={t('packet_fold_copies', { count: copies })}
                 >
                   ×{copies}
@@ -270,7 +270,7 @@ export function RawPacketList({
               {/* Direct (0-hop) marker: sender is within direct radio range */}
               {isDirect && (
                 <span
-                  className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
+                  className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
                   title={t('chat_scope_direct_title')}
                 >
                   {t('chat_scope_direct')}
@@ -292,7 +292,7 @@ export function RawPacketList({
               {/* Summary */}
               <span
                 className={cn(
-                  'text-[0.8125rem]',
+                  'text-compact',
                   packet.decrypted
                     ? 'text-primary'
                     : isDamaged(packet)
@@ -322,7 +322,7 @@ export function RawPacketList({
             {packet.policy && (
               <div
                 className={cn(
-                  'mt-0.5 text-right text-[0.6875rem] wrap-break-word',
+                  'mt-0.5 text-right text-tiny wrap-break-word',
                   packet.policy.action === 'drop'
                     ? 'font-medium text-destructive'
                     : 'text-muted-foreground'
@@ -338,14 +338,14 @@ export function RawPacketList({
 
             {/* Signal info */}
             {(packet.snr !== null || packet.rssi !== null) && (
-              <div className="text-[0.6875rem] text-muted-foreground mt-0.5 tabular-nums">
+              <div className="text-tiny text-muted-foreground mt-0.5 tabular-nums">
                 {formatSignalInfo(packet)}
               </div>
             )}
 
             {/* Resolved path: hop hex prefixes with known contacts named. */}
             {decoded.pathTokens && decoded.pathTokens.length > 0 && (
-              <div className="mt-1 flex flex-wrap items-center gap-1 text-[0.625rem]">
+              <div className="mt-1 flex flex-wrap items-center gap-1 text-micro">
                 {resolvePathHopNames(decoded.pathTokens, contacts ?? []).map((hop, i) => (
                   <span
                     key={`${hop.hex}-${i}`}
@@ -364,7 +364,7 @@ export function RawPacketList({
             )}
 
             {/* Raw hex data (always visible) */}
-            <div className="font-mono text-[0.625rem] break-all text-muted-foreground mt-1.5 p-1.5 bg-background/60 rounded">
+            <div className="font-mono text-micro break-all text-muted-foreground mt-1.5 p-1.5 bg-background/60 rounded">
               {packet.data.toUpperCase()}
             </div>
           </>

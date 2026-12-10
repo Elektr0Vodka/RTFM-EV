@@ -488,6 +488,40 @@ describe('useConversationActions reactions and replies', () => {
     expect(appendText).toHaveBeenCalledWith('@[Carol] >see you: a...\n');
   });
 
+  it('replies to my own DM with the advertised name, never the local nickname', () => {
+    const appendText = vi.fn();
+    const key = 'ef'.repeat(32);
+    // The conversation is named by the nickname, as the sidebar shows it.
+    const dm: Conversation = { type: 'contact', id: key, name: 'Mum' };
+    const contact = {
+      public_key: key,
+      name: 'Alice',
+      nickname: 'Mum',
+      last_advert: 1700000000,
+    } as Contact;
+    const args = createArgs({
+      activeConversation: dm,
+      activeConversationRef: { current: dm },
+      contactsRef: { current: [contact] },
+      messageInputRef: { current: { appendText, focus: vi.fn() } },
+    });
+    const { result } = renderHook(() => useConversationActions(args));
+
+    act(() => {
+      result.current.handleReplyToMessage({
+        ...sentMessage,
+        type: 'PRIV',
+        conversation_key: key,
+        text: 'on my way',
+        outgoing: true,
+        sender_name: null,
+      });
+    });
+
+    expect(appendText).toHaveBeenCalledWith('@[Alice] >on my way\n');
+    expect(appendText.mock.calls[0][0]).not.toContain('Mum');
+  });
+
   it('mentions the author of a room post, not the room', () => {
     const appendText = vi.fn();
     const room: Conversation = { type: 'contact', id: 'cd'.repeat(32), name: 'Room server' };

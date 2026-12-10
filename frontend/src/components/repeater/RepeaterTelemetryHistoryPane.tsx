@@ -748,7 +748,7 @@ export function TelemetryHistoryPane({
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-medium">{t('repeater_telemetry_history_title')}</h3>
           {entries.length > 0 && (
-            <span className="text-[0.625rem] text-muted-foreground">
+            <span className="text-micro text-muted-foreground">
               {t('repeater_samples_count', { count: entries.length })}
             </span>
           )}
@@ -771,7 +771,7 @@ export function TelemetryHistoryPane({
           <p className="text-xs text-muted-foreground leading-relaxed">
             {t('repeater_history_explanation_before_endpoint')}{' '}
             {/* eslint-disable-next-line i18next/no-literal-string */}
-            <code className="text-[0.6875rem]">POST /api/contacts/&lt;key&gt;/repeater/status</code>
+            <code className="text-tiny">POST /api/contacts/&lt;key&gt;/repeater/status</code>
             {t('repeater_history_explanation_after_endpoint')}{' '}
             <a
               href="#settings/contacts"
@@ -829,7 +829,7 @@ export function TelemetryHistoryPane({
               type="button"
               onClick={() => setMetric(m)}
               className={cn(
-                'text-[0.6875rem] px-2 py-0.5 rounded transition-colors',
+                'text-tiny px-2 py-0.5 rounded transition-colors',
                 activeMetric === m
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -844,7 +844,7 @@ export function TelemetryHistoryPane({
               type="button"
               onClick={() => setMetric(m.key)}
               className={cn(
-                'text-[0.6875rem] px-2 py-0.5 rounded transition-colors',
+                'text-tiny px-2 py-0.5 rounded transition-colors',
                 activeMetric === m.key
                   ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground hover:text-foreground hover:bg-accent'

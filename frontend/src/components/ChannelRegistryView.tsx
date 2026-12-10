@@ -110,10 +110,7 @@ function sourceBadge(source: RegistryChannel['source'], t: TFn) {
   };
   return (
     <span
-      className={cn(
-        'text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded',
-        styles[source]
-      )}
+      className={cn('text-micro uppercase tracking-wider px-1.5 py-0.5 rounded', styles[source])}
       data-source={source}
     >
       {t(SOURCE_LABEL_KEYS[source])}
@@ -130,10 +127,7 @@ function statusBadge(status: RegistryChannel['status'], t: TFn) {
   };
   return (
     <span
-      className={cn(
-        'text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded',
-        styles[status]
-      )}
+      className={cn('text-micro uppercase tracking-wider px-1.5 py-0.5 rounded', styles[status])}
       data-status={status}
     >
       {t(STATUS_LABEL_KEYS[status])}
@@ -223,7 +217,7 @@ function SortHeader({
   return (
     <button
       className={cn(
-        'flex items-center gap-0.5 text-[0.625rem] uppercase tracking-wider font-medium hover:text-foreground transition-colors select-none',
+        'flex items-center gap-0.5 text-micro uppercase tracking-wider font-medium hover:text-foreground transition-colors select-none',
         active ? 'text-foreground' : 'text-muted-foreground'
       )}
       onClick={() => onSort(field)}
@@ -357,7 +351,7 @@ function EditChannelModal({
 
   const inputCls = 'h-7 text-sm';
   const dateInputCls = 'h-7 px-3 pr-7 text-sm';
-  const labelCls = 'text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium';
+  const labelCls = 'text-micro uppercase tracking-wider text-muted-foreground font-medium';
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -390,7 +384,7 @@ function EditChannelModal({
               <Button
                 size="sm"
                 variant="outline"
-                className="h-6 text-[10px] px-2 shrink-0"
+                className="h-6 text-micro px-2 shrink-0"
                 onClick={applyGeoFill}
               >
                 {t('channel_registry_auto_fill')}
@@ -469,7 +463,7 @@ function EditChannelModal({
                 onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
                 placeholder={t('channel_registry_language_placeholder')}
               />
-              <p className="text-[0.625rem] text-muted-foreground">
+              <p className="text-micro text-muted-foreground">
                 {t('channel_registry_comma_separated')}
               </p>
             </div>
@@ -520,7 +514,7 @@ function EditChannelModal({
               onChange={(e) => setForm((f) => ({ ...f, scopes: e.target.value }))}
               placeholder={t('channel_registry_scopes_placeholder')}
             />
-            <p className="text-[0.625rem] text-muted-foreground">
+            <p className="text-micro text-muted-foreground">
               {t('channel_registry_scopes_helper_prefix')}{' '}
               <a
                 href="https://meshwiki.nl/wiki/Lijst_van_regio%27s"
@@ -538,7 +532,7 @@ function EditChannelModal({
                   <span
                     key={s}
                     className={cn(
-                      'inline-flex items-center rounded px-1.5 py-0.5 text-[0.625rem] font-medium',
+                      'inline-flex items-center rounded px-1.5 py-0.5 text-micro font-medium',
                       isVeiligheidsregio(s)
                         ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400 ring-1 ring-orange-500/30' // cvd-decorative: labelled region chip
                         : 'bg-muted text-muted-foreground'
@@ -561,7 +555,7 @@ function EditChannelModal({
               onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
               placeholder={t('channel_registry_tags_placeholder')}
             />
-            <p className="text-[0.625rem] text-muted-foreground">
+            <p className="text-micro text-muted-foreground">
               {t('channel_registry_comma_separated')}
             </p>
           </div>
@@ -1248,7 +1242,7 @@ export default function ChannelRegistryView({
       />
 
       {/* ── Explainer ────────────────────────────────────────────────────────── */}
-      <p className="px-4 pt-2.5 text-[0.8125rem] text-muted-foreground shrink-0">
+      <p className="px-4 pt-2.5 text-compact text-muted-foreground shrink-0">
         {t('channel_registry_explainer')}
       </p>
 
@@ -1527,7 +1521,7 @@ export default function ChannelRegistryView({
               sortDir={sortDir}
               onSort={handleSort}
             />
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+            <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
               {t('channel_registry_col_lang')}
             </span>
             <SortHeader
@@ -1558,7 +1552,7 @@ export default function ChannelRegistryView({
               sortDir={sortDir}
               onSort={handleSort}
             />
-            <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium text-right">
+            <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium text-right">
               {t('channel_registry_col_actions')}
             </span>
           </div>
@@ -1598,7 +1592,7 @@ export default function ChannelRegistryView({
             </DialogHeader>
             <div className="space-y-3 py-1">
               <div className="space-y-1">
-                <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                   {t('channel_registry_channel_name_required')}
                 </Label>
                 <Input
@@ -1614,7 +1608,7 @@ export default function ChannelRegistryView({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_category')}
                   </Label>
                   <Input
@@ -1626,7 +1620,7 @@ export default function ChannelRegistryView({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_subcategory')}
                   </Label>
                   <Input
@@ -1640,7 +1634,7 @@ export default function ChannelRegistryView({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_country')}
                   </Label>
                   <Input
@@ -1652,7 +1646,7 @@ export default function ChannelRegistryView({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_language')}
                   </Label>
                   <Input
@@ -1666,7 +1660,7 @@ export default function ChannelRegistryView({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_region')}
                   </Label>
                   <Input
@@ -1678,7 +1672,7 @@ export default function ChannelRegistryView({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                  <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_status_label')}
                   </Label>
                   <Select
@@ -1703,7 +1697,7 @@ export default function ChannelRegistryView({
                 </div>
               </div>
               <div className="space-y-1">
-                <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                <Label className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                   {t('channel_registry_notes')}
                 </Label>
                 <Input

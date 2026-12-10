@@ -143,6 +143,22 @@ vi.mock('../components/SnmpView', () => ({
   SnmpView: () => null,
 }));
 
+// Every lazy page this file routes to needs a stub. A test returns as soon as
+// the sidebar shows the route, so a real page's import keeps running and its
+// module evaluation blocks whichever test comes next (SnmpNodeView alone took
+// 2.5 s on an idle machine and over 9 s inside the full suite).
+vi.mock('../components/SnmpNodeView', () => ({
+  SnmpNodeView: () => null,
+}));
+
+vi.mock('../components/PacketHistoryView', () => ({
+  PacketHistoryView: () => null,
+}));
+
+vi.mock('../components/ContactInfoView', () => ({
+  ContactInfoView: () => null,
+}));
+
 vi.mock('../components/AnalyzePacketView', () => ({
   AnalyzePacketView: () => null,
 }));

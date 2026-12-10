@@ -68,7 +68,7 @@ export function SettingsOpenHopSection(props: Props) {
 
   const row = (title: string, tabs: OpenHopTab[]) => (
     <div className="flex items-center gap-2">
-      <span className="w-12 shrink-0 text-[10px] uppercase text-muted-foreground">{title}</span>
+      <span className="w-12 shrink-0 text-micro uppercase text-muted-foreground">{title}</span>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={title}>
         {tabs.map(tabBtn)}
       </div>

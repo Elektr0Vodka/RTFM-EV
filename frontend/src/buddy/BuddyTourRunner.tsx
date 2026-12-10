@@ -221,7 +221,12 @@ export function BuddyTourRunner({
       now.onSelectConversation({
         type,
         id: key,
-        name: getContactDisplayName(contact?.name ?? null, key, contact?.last_advert ?? null),
+        name: getContactDisplayName(
+          contact?.name ?? null,
+          key,
+          contact?.last_advert ?? null,
+          contact?.nickname
+        ),
       });
     };
     switch (step.page) {

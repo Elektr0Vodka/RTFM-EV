@@ -235,7 +235,7 @@ export function BookmarksView({
                     <>
                       <span
                         className={cn(
-                          'text-[0.625rem] font-medium px-1.5 py-0.5 rounded',
+                          'text-micro font-medium px-1.5 py-0.5 rounded',
                           message.type === 'CHAN'
                             ? 'bg-primary/20 text-primary'
                             : 'bg-secondary text-secondary-foreground'
@@ -248,11 +248,11 @@ export function BookmarksView({
                       <span className="text-xs font-medium text-foreground truncate">{name}</span>
                     </>
                   )}
-                  <span className="text-[0.6875rem] text-muted-foreground ml-auto shrink-0">
+                  <span className="text-tiny text-muted-foreground ml-auto shrink-0">
                     {formatTime(message.received_at)}
                   </span>
                 </div>
-                <div className="text-[0.8125rem] text-foreground/80 line-clamp-3 wrap-break-word">
+                <div className="text-compact text-foreground/80 line-clamp-3 wrap-break-word">
                   {sender && <span className="text-muted-foreground">{sender}: </span>}
                   {message.mcoimg ? <BookmarkPicture image={message.mcoimg} /> : body}
                 </div>
@@ -366,7 +366,7 @@ function NoteEditor({
     >
       <Textarea
         fieldSize="xs"
-        className="min-h-16 resize-y text-[0.8125rem]"
+        className="min-h-16 resize-y text-compact"
         aria-label={t('chat_bookmark_note_label')}
         placeholder={t('chat_bookmark_note_placeholder')}
         maxLength={BOOKMARK_NOTE_MAX_LENGTH}

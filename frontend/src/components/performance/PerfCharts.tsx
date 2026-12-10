@@ -142,7 +142,7 @@ export function PerfSeriesChart({
           </ResponsiveContainer>
         )}
       </ZoomableChart>
-      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-micro text-muted-foreground">
         {series.map((s) => (
           <span key={s.key} className="inline-flex items-center gap-1.5">
             <span

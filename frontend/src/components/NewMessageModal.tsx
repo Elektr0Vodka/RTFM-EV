@@ -58,6 +58,11 @@ interface NewMessageModalProps {
         fromLink?: boolean;
         nonce: number;
       }
+    | {
+        /** Open on the Contact link tab, empty (Contacts page "Import link"). */
+        tab: 'contact-link';
+        nonce: number;
+      }
     | null;
   /** Analyzer sites whose node links the New contact paste field recognises. */
   analyzerSites?: AnalyzerSite[];
@@ -189,7 +194,11 @@ export function NewMessageModal({
       setContactPaste('');
       setContactPasteResult(null);
       setPrefilledFromLink(prefillRequest.tab === 'new-contact' && !!prefillRequest.fromLink);
-      if (prefillRequest.tab === 'hashtag') {
+      if (prefillRequest.tab === 'contact-link') {
+        setName('');
+        setContactKey('');
+        setContactUri('');
+      } else if (prefillRequest.tab === 'hashtag') {
         setName(prefillRequest.hashtagName);
         setContactKey('');
         requestAnimationFrame(() => {

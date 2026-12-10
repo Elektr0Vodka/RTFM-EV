@@ -46,6 +46,7 @@ import type { SearchNavigateTarget } from './SearchView';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
 import { PAGE_VIEWS } from '../navigation/pageRegistry';
+import type { ContactsViewProps } from './contacts/ContactsView';
 
 const RepeaterDashboard = lazy(() =>
   import('./RepeaterDashboard').then((m) => ({ default: m.RepeaterDashboard }))
@@ -54,6 +55,7 @@ const {
   MapView,
   VisualizerView,
   ChannelRegistryView,
+  ContactsView,
   MeshHealthView,
   WatchesView,
   SpamGuardView,
@@ -136,6 +138,8 @@ interface ConversationPaneProps {
   onDeleteContact: (publicKey: string) => Promise<void>;
   onDeleteChannel: (key: string) => Promise<void>;
   onAddRegistryChannels?: (channelNames: string[]) => Promise<void>;
+  /** Contacts page wiring (App owns settings, block lists and the New message dialog). */
+  contactsPageProps?: Omit<ContactsViewProps, 'contacts'>;
   onSetChannelFloodScopeOverride: (
     channelKey: string,
     floodScopeOverride: string
@@ -307,6 +311,7 @@ export function ConversationPane({
   onDeleteContact,
   onDeleteChannel,
   onAddRegistryChannels,
+  contactsPageProps,
   onSetChannelFloodScopeOverride,
   onSetContactFloodScopeOverride,
   onSetChannelPathHashModeOverride,
@@ -475,7 +480,8 @@ export function ConversationPane({
                   name: getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   ),
                 })
               }
@@ -790,6 +796,15 @@ export function ConversationPane({
           onAddToChannels={onAddRegistryChannels}
           editChannelKey={activeConversation.registryEditKey}
         />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'contacts') {
+    if (!contactsPageProps) return null;
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
+        <ContactsView contacts={contacts} {...contactsPageProps} />
       </Suspense>
     );
   }

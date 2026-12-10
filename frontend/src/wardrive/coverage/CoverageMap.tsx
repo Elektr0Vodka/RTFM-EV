@@ -4,7 +4,7 @@
 // Owns the state (in the URL and the browser), the loading (debounced, the
 // newest request wins, refreshed while the range ends now) and the controls;
 // CoverageMapGL draws.
-import { Box, Compass, Download, List, MapPin, Minus, Plus, Settings } from 'lucide-react';
+import { Box, Compass, Download, List, MapPin, Minus, Plus, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useCvdMode } from '../../hooks/useCvdColors';
@@ -210,6 +210,7 @@ export function CoverageMap({
   const [locateFailed, setLocateFailed] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [listOpen, setListOpen] = useState(() => readFlag(`${storeKey}-list`));
+  const [extraBarOpen, setExtraBarOpen] = useState(false);
   const [listRows, setListRows] = useState<MapPoint[]>([]);
   const [listTruncated, setListTruncated] = useState(false);
   const [flyTo, setFlyTo] = useState<{ lat: number; lon: number; nonce: number } | null>(null);
@@ -826,7 +827,8 @@ export function CoverageMap({
           onClick={() => setListOpen((v) => !v)}
         >
           <List className="h-3.5 w-3.5" aria-hidden />
-          {t('wardrive_cov_list')}
+          {/* A phone shows the icon only, to keep the bar to two rows. */}
+          <span className="max-md:sr-only">{t('wardrive_cov_list')}</span>
         </button>
         <button
           type="button"
@@ -834,7 +836,7 @@ export function CoverageMap({
           onClick={() => void exportHeard()}
         >
           <Download className="h-3.5 w-3.5" aria-hidden />
-          {t('wardrive_cov_export')}
+          <span className="max-md:sr-only">{t('wardrive_cov_export')}</span>
         </button>
         <Dropdown
           open={settingsOpen}
@@ -901,7 +903,26 @@ export function CoverageMap({
             </button>
           </div>
         </Dropdown>
-        {extraBar}
+        {extraBar && (
+          <>
+            <button
+              type="button"
+              className={`inline-flex h-8 items-center rounded-md border px-2 md:hidden ${
+                extraBarOpen || Object.keys(extraParams).length > 0
+                  ? 'border-primary bg-primary/15'
+                  : 'border-border bg-background hover:bg-muted'
+              }`}
+              aria-label={t('wardrive_cov_more_filters')}
+              title={t('wardrive_cov_more_filters')}
+              aria-expanded={extraBarOpen}
+              onClick={() => setExtraBarOpen((v) => !v)}
+            >
+              <Users className="h-3.5 w-3.5" aria-hidden />
+            </button>
+            {/* On a phone these wait behind the button above. */}
+            <div className={extraBarOpen ? 'contents' : 'hidden md:contents'}>{extraBar}</div>
+          </>
+        )}
       </div>
       {heardMsg && (
         <p className="border-b border-border bg-background px-3 py-1 text-xs text-muted-foreground">

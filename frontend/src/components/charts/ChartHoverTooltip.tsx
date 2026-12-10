@@ -40,7 +40,7 @@ export function ChartHoverTooltip({
   return (
     <div
       data-testid={testId}
-      className="pointer-events-none absolute z-10 whitespace-nowrap rounded border border-border bg-popover px-2 py-1 text-[10px] leading-snug text-popover-foreground shadow-md"
+      className="pointer-events-none absolute z-10 whitespace-nowrap rounded border border-border bg-popover px-2 py-1 text-micro leading-snug text-popover-foreground shadow-md"
       style={{
         left: `${xFrac * 100}%`,
         top: `${yFrac * 100}%`,

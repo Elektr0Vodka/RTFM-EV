@@ -42,7 +42,7 @@ export function SnmpStatusBadge({ status }: { status: SnmpNodeStatus }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium',
+        'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-micro font-medium',
         status === 'failing' && 'bg-destructive text-destructive-foreground',
         status === 'ok' && 'bg-success/15 text-success',
         status === 'never' && 'bg-muted text-muted-foreground'

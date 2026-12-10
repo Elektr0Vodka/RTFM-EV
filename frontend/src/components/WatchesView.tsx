@@ -33,10 +33,10 @@ export function WatchesView({
         <div className="max-w-3xl space-y-6">
           <NodeWatchSettings contacts={contacts} onOpenContactInfo={onOpenContactInfo} />
           <section className="space-y-2" data-testid="watches-route-watch">
-            <div className="text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="text-tiny font-medium uppercase tracking-wider text-muted-foreground">
               {t('mesh_health_tab_route_watch')}
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">{t('watches_route_intro')}</p>
+            <p className="text-compact text-muted-foreground">{t('watches_route_intro')}</p>
             <Button type="button" variant="outline" size="sm" onClick={onOpenRouteWatch}>
               <Route className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               {t('watches_route_open')}

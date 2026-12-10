@@ -209,7 +209,7 @@ export function BuddyMenu({
                 const target = entry.target;
                 const body = (
                   <>
-                    <span className="block text-[0.6875rem] text-muted-foreground">
+                    <span className="block text-tiny text-muted-foreground">
                       {formatDateTime(entry.at, { hour: '2-digit', minute: '2-digit' })}
                       {!entry.shown && ` · ${t('buddy_recap_kept_back')}`}
                     </span>

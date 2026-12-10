@@ -358,7 +358,7 @@ function CompactMetaCard({
 }) {
   return (
     <div className="rounded-lg border border-border/70 bg-card/70 p-2.5">
-      <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className="text-micro uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className="mt-1 text-sm font-medium leading-tight text-foreground">{primary}</div>
       {secondary ? (
         <div className="mt-1 text-xs leading-tight text-muted-foreground">{secondary}</div>
@@ -503,9 +503,7 @@ function FieldBox({
       <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between">
         <div className="min-w-0">
           <div className="text-base font-semibold leading-tight text-foreground">{field.name}</div>
-          <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
-            {formatByteRange(field, t)}
-          </div>
+          <div className="mt-0.5 text-tiny text-muted-foreground">{formatByteRange(field, t)}</div>
         </div>
         <div
           className={cn(
@@ -523,7 +521,7 @@ function FieldBox({
 
       {field.decryptedMessage ? (
         <div className="mt-2 rounded border border-border/50 bg-background/40 p-2">
-          <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+          <div className="text-micro uppercase tracking-wider text-muted-foreground">
             {field.name === 'Ciphertext'
               ? t('packet_plaintext_label')
               : t('packet_decoded_value_label')}
@@ -547,13 +545,13 @@ function FieldBox({
                   <div className="text-sm font-medium leading-tight text-foreground">
                     {part.field}
                   </div>
-                  <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">
+                  <div className="mt-0.5 text-tiny text-muted-foreground">
                     {t('packet_bits_label', { bits: part.bits })}
                   </div>
                 </div>
                 <div className="text-right">
                   <div className="font-mono text-sm text-foreground">{part.binary}</div>
-                  <div className="mt-0.5 text-[0.6875rem] text-muted-foreground">{part.value}</div>
+                  <div className="mt-0.5 text-tiny text-muted-foreground">{part.value}</div>
                 </div>
               </div>
             </div>
@@ -680,7 +678,7 @@ export function RawPacketInspectionPanel({
         <section className="rounded-lg border border-border/70 bg-card/70 p-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+              <div className="text-micro uppercase tracking-wider text-muted-foreground">
                 {t('packet_summary_label')}
               </div>
               <div className="mt-1 text-base font-semibold leading-tight text-foreground">
@@ -693,7 +691,7 @@ export function RawPacketInspectionPanel({
           </div>
           {packetContext ? (
             <div className="mt-2 rounded-md border border-border/60 bg-background/35 px-2.5 py-2">
-              <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+              <div className="text-micro uppercase tracking-wider text-muted-foreground">
                 {packetContext.title}
               </div>
               <div className="mt-1 text-sm font-medium leading-tight text-foreground">
@@ -771,7 +769,7 @@ export function RawPacketInspectionPanel({
             const sig = formatSignal(packet, t, signalOverride);
             return (
               <div className="rounded-lg border border-border/70 bg-card/70 p-2.5">
-                <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+                <div className="text-micro uppercase tracking-wider text-muted-foreground">
                   {sig.label}
                 </div>
                 {sig.lines.map((line, i) => (

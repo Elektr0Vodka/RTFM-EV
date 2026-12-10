@@ -86,7 +86,7 @@ export function MessageTranslationBlock({
   const t = useT();
   return (
     <div
-      className="mt-1 flex items-start gap-1.5 border-l-2 border-primary/40 pl-2 text-[0.8125rem]"
+      className="mt-1 flex items-start gap-1.5 border-l-2 border-primary/40 pl-2 text-compact"
       data-testid="message-translation"
     >
       <Languages className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
@@ -114,7 +114,7 @@ export function MessageTranslationBlock({
             <p className="wrap-break-word whitespace-pre-wrap text-foreground/90">
               {state.result.text}
             </p>
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-tiny text-muted-foreground">
               {t('chat_translate_note', { model: state.result.model })}
             </p>
           </>

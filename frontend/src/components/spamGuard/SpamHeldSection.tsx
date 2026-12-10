@@ -38,7 +38,7 @@ export function SpamHeldSection({
           {t('spam_list_clear')}
         </Button>
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_held_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_held_desc')}</p>
       <ul className="space-y-2">
         {state.held.slice(0, heldShown).map((held) => (
           <li
@@ -47,10 +47,8 @@ export function SpamHeldSection({
           >
             <div className="min-w-0">
               <div className="text-sm font-medium text-foreground">{held.sender}</div>
-              <div className="wrap-break-word text-[0.8125rem] text-muted-foreground">
-                {held.text}
-              </div>
-              <div className="text-[0.75rem] text-muted-foreground">
+              <div className="wrap-break-word text-compact text-muted-foreground">{held.text}</div>
+              <div className="text-xs text-muted-foreground">
                 {t('spam_held_meta', {
                   path: held.path.join(' > ') || t('spam_path_direct'),
                   time: formatDuration(now - held.ts, t),

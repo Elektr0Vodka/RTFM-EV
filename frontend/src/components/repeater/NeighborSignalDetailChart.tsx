@@ -63,7 +63,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
     <div className="rounded border border-border/70 bg-muted/10 p-2">
       <div className="mb-1 flex items-center justify-between">
         <span className="text-xs font-medium">{t('neighbor_signal_history_title', { name })}</span>
-        <span className="text-[0.625rem] text-muted-foreground">
+        <span className="text-micro text-muted-foreground">
           {t('neighbor_signal_samples_count', { count: total })}
         </span>
       </div>

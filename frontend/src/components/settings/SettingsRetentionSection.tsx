@@ -309,7 +309,7 @@ export function SettingsRetentionSection({
   return (
     <div className="space-y-3">
       <h3 className="text-base font-semibold tracking-tight">{t('settings_retention_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_retention_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_retention_desc')}</p>
 
       <div className="rounded-md border border-border bg-muted/30 p-3 space-y-2">
         <div className="flex flex-wrap items-center gap-2">

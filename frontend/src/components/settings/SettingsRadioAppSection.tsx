@@ -15,7 +15,6 @@ import { lppDisplayUnit } from '../repeater/repeaterPaneShared';
 import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { MalformedClockSettings } from './MalformedClockSettings';
 import { NameFilterSettings } from './NameFilterSettings';
-import { BulkDeleteContactsModal } from './BulkDeleteContactsModal';
 import { BulkDeleteChannelsModal } from './BulkDeleteChannelsModal';
 import { PartialNodeSyncModal } from './PartialNodeSyncModal';
 import { ChannelSetsSettings } from './ChannelSetsSettings';
@@ -31,53 +30,11 @@ import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Select } from '../ui/select';
 import { Checkbox } from '../ui/checkbox';
 
-/**
- * Bulk "Resolve unnamed contacts" (plan 16 case (a)): asks the server to find
- * names for contacts known only by a full public key, newest first.
- */
-function ResolveNamesBlock() {
-  const t = useT();
-  const [busy, setBusy] = useState(false);
-  const run = async () => {
-    setBusy(true);
-    try {
-      const r = await api.resolveContactNames();
-      const summary = t('settings_resolve_names_result', {
-        checked: r.checked,
-        resolved: r.resolved,
-        not_found: r.not_found,
-      });
-      if (r.no_sources) {
-        toast.info(`${summary} ${t('settings_resolve_names_no_sources')}`);
-      } else {
-        toast.success(summary);
-      }
-    } catch {
-      toast.error(t('settings_resolve_names_failed'));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="space-y-3">
-      <h4 className="text-sm font-semibold">{t('settings_resolve_names_label')}</h4>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_resolve_names_desc')}</p>
-      <Button variant="outline" className="w-full" disabled={busy} onClick={() => void run()}>
-        {busy ? t('settings_resolve_names_busy') : t('settings_resolve_names_button')}
-      </Button>
-    </div>
-  );
-}
-
 export function SettingsRadioAppSection({
   appSettings,
   onSaveAppSettings,
-  blockedKeys = [],
-  blockedNames = [],
-  onToggleBlockedKey,
-  onToggleBlockedName,
+  onOpenContactsPage,
   contacts = [],
-  onBulkDeleteContacts,
   channels = [],
   onBulkDeleteChannels,
   trackedTelemetryRepeaters = [],
@@ -88,12 +45,9 @@ export function SettingsRadioAppSection({
 }: {
   appSettings: AppSettings;
   onSaveAppSettings: (update: AppSettingsUpdate) => Promise<void>;
-  blockedKeys?: string[];
-  blockedNames?: string[];
-  onToggleBlockedKey?: (key: string) => void;
-  onToggleBlockedName?: (name: string) => void;
+  /** Leave Settings and open the Contacts page (blocked list, bulk delete, name lookup). */
+  onOpenContactsPage?: () => void;
   contacts?: Contact[];
-  onBulkDeleteContacts?: (deletedKeys: string[]) => void;
   channels?: Channel[];
   onBulkDeleteChannels?: (deletedKeys: string[]) => void;
   trackedTelemetryRepeaters?: string[];
@@ -106,7 +60,6 @@ export function SettingsRadioAppSection({
   const { distanceUnit } = useDistanceUnit();
   const [discoveryBlockedTypes, setDiscoveryBlockedTypes] = useState<number[]>([]);
   const [requireLocationTypes, setRequireLocationTypes] = useState<number[]>([]);
-  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkDeleteChannelsOpen, setBulkDeleteChannelsOpen] = useState(false);
   const [partialSyncOpen, setPartialSyncOpen] = useState(false);
 
@@ -217,7 +170,7 @@ export function SettingsRadioAppSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_radioapp_tracked_repeater_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radioapp_tracked_repeater_desc', {
               max: schedule?.max_tracked ?? 8,
               tracked: trackedTelemetryRepeaters.length,
@@ -300,7 +253,7 @@ export function SettingsRadioAppSection({
                 ))}
               </Select>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radioapp_schedule_minute_desc')}
             </p>
           </div>
@@ -316,7 +269,7 @@ export function SettingsRadioAppSection({
             />
             <div>
               <span className="text-sm">{t('settings_radioapp_poll_routed_label')}</span>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radioapp_poll_routed_desc')}
               </p>
             </div>
@@ -367,11 +320,11 @@ export function SettingsRadioAppSection({
                       <div className="flex-1 min-w-0">
                         <span className="text-sm truncate block">{displayName}</span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[0.625rem] text-muted-foreground font-mono">
+                          <span className="text-micro text-muted-foreground font-mono">
                             {key.slice(0, 12)}
                           </span>
                           <span
-                            className={`text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded font-medium ${routeColor}`}
+                            className={`text-micro uppercase tracking-wider px-1.5 py-0.5 rounded font-medium ${routeColor}`}
                           >
                             {routeLabel}
                           </span>
@@ -389,7 +342,7 @@ export function SettingsRadioAppSection({
                       )}
                     </div>
                     {d ? (
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.625rem] text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-micro text-muted-foreground">
                         <span>{d.battery_volts?.toFixed(2)}V</span>
                         <span>
                           {t('settings_radioapp_noise_dbm', { value: d.noise_floor_dbm ?? '' })}
@@ -428,7 +381,7 @@ export function SettingsRadioAppSection({
                         </span>
                       </div>
                     ) : snap === null ? (
-                      <div className="mt-1 text-[0.625rem] text-muted-foreground italic">
+                      <div className="mt-1 text-micro text-muted-foreground italic">
                         {t('settings_radioapp_no_telemetry_yet')}
                       </div>
                     ) : null}
@@ -446,7 +399,7 @@ export function SettingsRadioAppSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_radioapp_tracked_contact_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radioapp_tracked_contact_desc')}
           </p>
 
@@ -480,11 +433,11 @@ export function SettingsRadioAppSection({
                       <div className="flex-1 min-w-0">
                         <span className="text-sm truncate block">{displayName}</span>
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[0.625rem] text-muted-foreground font-mono">
+                          <span className="text-micro text-muted-foreground font-mono">
                             {key.slice(0, 12)}
                           </span>
                           <span
-                            className={`text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded font-medium ${routeColor}`}
+                            className={`text-micro uppercase tracking-wider px-1.5 py-0.5 rounded font-medium ${routeColor}`}
                           >
                             {routeLabel}
                           </span>
@@ -502,7 +455,7 @@ export function SettingsRadioAppSection({
                       )}
                     </div>
                     {d ? (
-                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-[0.625rem] text-muted-foreground">
+                      <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-micro text-muted-foreground">
                         {d.lpp_sensors?.map((s) => {
                           if (typeof s.value !== 'number') return null;
                           const display = lppDisplayUnit(s.type_name, s.value, distanceUnit);
@@ -525,7 +478,7 @@ export function SettingsRadioAppSection({
                         </span>
                       </div>
                     ) : snap === null ? (
-                      <div className="mt-1 text-[0.625rem] text-muted-foreground italic">
+                      <div className="mt-1 text-micro text-muted-foreground italic">
                         {t('settings_radioapp_no_telemetry_yet')}
                       </div>
                     ) : null}
@@ -572,7 +525,7 @@ export function SettingsRadioAppSection({
             <h4 className="text-sm font-semibold">
               {t('settings_radioapp_block_discovery_heading')}
             </h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radioapp_block_discovery_desc')}
             </p>
             <div className="space-y-1.5">
@@ -629,7 +582,7 @@ export function SettingsRadioAppSection({
             <h4 className="text-sm font-semibold">
               {t('settings_radioapp_require_location_heading')}
             </h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radioapp_require_location_desc')}
             </p>
             <div className="space-y-1.5">
@@ -666,91 +619,20 @@ export function SettingsRadioAppSection({
           </div>
 
           <div className="space-y-3">
-            <h4 className="text-sm font-semibold">
-              {t('settings_radioapp_blocked_contacts_heading')}
-            </h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radioapp_blocked_contacts_desc')}
-            </p>
-
-            {blockedKeys.length === 0 && blockedNames.length === 0 ? (
-              <p className="text-sm text-muted-foreground italic">
-                {t('settings_radioapp_no_blocked_contacts')}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {blockedKeys.length > 0 && (
-                  <div>
-                    <span className="text-xs text-muted-foreground font-medium">
-                      {t('settings_radioapp_blocked_keys_label')}
-                    </span>
-                    <div className="mt-1 space-y-1">
-                      {blockedKeys.map((key) => (
-                        <div key={key} className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-mono truncate flex-1">{key}</span>
-                          {onToggleBlockedKey && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onToggleBlockedKey(key)}
-                              className="h-7 text-xs shrink-0"
-                            >
-                              {t('settings_radioapp_unblock_button')}
-                            </Button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {blockedNames.length > 0 && (
-                  <div>
-                    <span className="text-xs text-muted-foreground font-medium">
-                      {t('settings_radioapp_blocked_names_label')}
-                    </span>
-                    <div className="mt-1 space-y-1">
-                      {blockedNames.map((name) => (
-                        <div key={name} className="flex items-center justify-between gap-2">
-                          <span className="text-sm truncate flex-1">{name}</span>
-                          {onToggleBlockedName && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => onToggleBlockedName(name)}
-                              className="h-7 text-xs shrink-0"
-                            >
-                              {t('settings_radioapp_unblock_button')}
-                            </Button>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
+            <h4 className="text-sm font-semibold">{t('settings_contacts_page_heading')}</h4>
+            <p className="text-compact text-muted-foreground">{t('settings_contacts_page_desc')}</p>
+            {onOpenContactsPage && (
+              <Button variant="outline" className="w-full" onClick={onOpenContactsPage}>
+                {t('settings_contacts_page_button')}
+              </Button>
             )}
-          </div>
-          <div className="space-y-3">
-            <h4 className="text-sm font-semibold">{t('settings_radioapp_bulk_delete_heading')}</h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_radioapp_bulk_delete_desc')}
-            </p>
-            <Button variant="outline" className="w-full" onClick={() => setBulkDeleteOpen(true)}>
-              {t('settings_radioapp_open_bulk_delete_button')}
-            </Button>
-            <BulkDeleteContactsModal
-              open={bulkDeleteOpen}
-              onClose={() => setBulkDeleteOpen(false)}
-              contacts={contacts}
-              onDeleted={(keys) => onBulkDeleteContacts?.(keys)}
-            />
           </div>
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold">
               {t('settings_radioapp_bulk_delete_channels_heading')}
             </h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radioapp_bulk_delete_channels_desc')}
             </p>
             <Button
@@ -770,9 +652,7 @@ export function SettingsRadioAppSection({
 
           <div className="space-y-3">
             <h4 className="text-sm font-semibold">{t('partial_sync_settings_label')}</h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('partial_sync_settings_desc')}
-            </p>
+            <p className="text-compact text-muted-foreground">{t('partial_sync_settings_desc')}</p>
             <Button variant="outline" className="w-full" onClick={() => setPartialSyncOpen(true)}>
               {t('partial_sync_settings_button')}
             </Button>
@@ -781,8 +661,6 @@ export function SettingsRadioAppSection({
               onClose={() => setPartialSyncOpen(false)}
             />
           </div>
-
-          <ResolveNamesBlock />
         </div>
       </SettingsBlock>
 

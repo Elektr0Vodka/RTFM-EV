@@ -234,7 +234,7 @@ function TraceNodeRow({
     <div className="flex items-center gap-2 rounded-md border border-border bg-background px-2.5 py-2">
       <div
         className={cn(
-          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-[0.625rem] font-semibold uppercase tracking-wide',
+          'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-micro font-semibold uppercase tracking-wide',
           fixed
             ? 'border-primary/30 bg-primary/10 text-primary'
             : 'border-border bg-muted text-muted-foreground'
@@ -246,14 +246,14 @@ function TraceNodeRow({
         <span className="truncate text-sm font-medium">{title}</span>
         <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
         {meta ? (
-          <span className="shrink-0 text-[0.6875rem] uppercase tracking-wide text-muted-foreground">
+          <span className="shrink-0 text-tiny uppercase tracking-wide text-muted-foreground">
             {meta}
           </span>
         ) : null}
       </div>
       {snr ? (
         <div className="flex shrink-0 items-baseline gap-1">
-          <span className="text-[0.6875rem] text-muted-foreground">{t('trace_snr_label')}</span>
+          <span className="text-tiny text-muted-foreground">{t('trace_snr_label')}</span>
           <span className="font-mono text-sm">{snr}</span>
         </div>
       ) : null}
@@ -363,8 +363,13 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
         if (leftDistance !== null && rightDistance === null) return -1;
         if (leftDistance === null && rightDistance !== null) return 1;
       }
-      return getContactDisplayName(left.name, left.public_key, left.last_advert).localeCompare(
-        getContactDisplayName(right.name, right.public_key, right.last_advert)
+      return getContactDisplayName(
+        left.name,
+        left.public_key,
+        left.last_advert,
+        left.nickname
+      ).localeCompare(
+        getContactDisplayName(right.name, right.public_key, right.last_advert, right.nickname)
       );
     });
   }, [canSortByDistance, config, repeaters, searchQuery, sortMode, tracedIndexByKey]);
@@ -541,7 +546,12 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
           return {
             kind: 'repeater',
             publicKey: hop.publicKey,
-            displayName: getContactDisplayName(c?.name, hop.publicKey, c?.last_advert ?? null),
+            displayName: getContactDisplayName(
+              c?.name,
+              hop.publicKey,
+              c?.last_advert ?? null,
+              c?.nickname
+            ),
           };
         }
         return {
@@ -659,7 +669,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
               ))}
             </div>
             {sortMode === 'distance' && !canSortByDistance ? (
-              <p className="mt-2 text-[0.6875rem] text-muted-foreground">
+              <p className="mt-2 text-tiny text-muted-foreground">
                 {t('trace_distance_sort_warning')}
               </p>
             ) : null}
@@ -682,7 +692,8 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                   const displayName = getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   );
                   const distanceKm = getDistanceKm(contact, config);
                   const selectedCount = draftHops.filter(
@@ -715,14 +726,14 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                           {getShortKey(contact.public_key, t('trace_unknown_key'))}
                         </div>
                         {sortMode === 'distance' && distanceKm !== null ? (
-                          <div className="mt-1 text-[0.6875rem] text-muted-foreground">
+                          <div className="mt-1 text-tiny text-muted-foreground">
                             {t('trace_distance_away', {
                               distance: formatDistance(distanceKm, distanceUnit),
                             })}
                           </div>
                         ) : null}
                         {selectedCount > 0 ? (
-                          <div className="mt-1 text-[0.6875rem] text-muted-foreground">
+                          <div className="mt-1 text-tiny text-muted-foreground">
                             {t('trace_added_count_times', { count: selectedCount })}
                           </div>
                         ) : null}
@@ -737,7 +748,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                   );
                 })}
                 {filteredRepeaters.length > MAX_RENDERED_REPEATERS ? (
-                  <p className="px-1 pt-1 text-center text-[0.6875rem] text-muted-foreground">
+                  <p className="px-1 pt-1 text-center text-tiny text-muted-foreground">
                     {t('trace_showing_first', {
                       shown: MAX_RENDERED_REPEATERS,
                       total: filteredRepeaters.length,
@@ -759,7 +770,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                   <div className="mt-2">
                     <button
                       type="button"
-                      className="flex items-center gap-1 text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium hover:text-foreground transition-colors"
+                      className="flex items-center gap-1 text-micro uppercase tracking-wider text-muted-foreground font-medium hover:text-foreground transition-colors"
                       onClick={() => setRecentTracesOpen((o) => !o)}
                     >
                       {recentTracesOpen ? (
@@ -849,7 +860,8 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                       ? getContactDisplayName(
                           contact?.name,
                           hop.publicKey,
-                          contact?.last_advert ?? null
+                          contact?.last_advert ?? null,
+                          contact?.nickname
                         )
                       : t('trace_custom_hop_label');
                   const subtitle =

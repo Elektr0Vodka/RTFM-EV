@@ -51,7 +51,7 @@ function Card({
       data-testid={testId}
     >
       <div className="mb-2 flex items-baseline justify-between gap-2">
-        <h4 className="text-[0.625rem] font-semibold uppercase tracking-wider text-muted-foreground">
+        <h4 className="text-micro font-semibold uppercase tracking-wider text-muted-foreground">
           {title}
         </h4>
         {aside}
@@ -92,7 +92,7 @@ function FlagChip({
     <span
       data-testid={`snmp-row-${field.key}`}
       className={cn(
-        'inline-flex items-center rounded-full border px-2 py-0.5 text-[0.6875rem]',
+        'inline-flex items-center rounded-full border px-2 py-0.5 text-tiny',
         on && !warnWhenOn && 'border-success/40 bg-success/10 text-success',
         on && warnWhenOn && 'border-warning/40 bg-warning/10 text-warning',
         !on && 'border-border text-muted-foreground'
@@ -120,7 +120,7 @@ function Figure({ field, values, tone }: { field: SnmpField; values: SnmpValues;
       >
         {formatSnmpValue(field, values, t)}
       </div>
-      <div className="text-[0.625rem] text-muted-foreground">{t(field.labelKey)}</div>
+      <div className="text-micro text-muted-foreground">{t(field.labelKey)}</div>
     </div>
   );
 }
@@ -172,7 +172,7 @@ function DropBars({ keys, values }: { keys: string[]; values: SnmpValues }) {
           type="button"
           aria-expanded={showZero}
           onClick={() => setShowZero((prev) => !prev)}
-          className="mt-1.5 text-[0.6875rem] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          className="mt-1.5 text-tiny text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
         >
           {showZero ? t('snmp_latest_zero_hide') : t('snmp_latest_zero_show', { count: zeroCount })}
         </button>
@@ -213,7 +213,7 @@ function RadioTrafficCard({ values }: { values: SnmpValues }) {
       {visibleRows.length > 0 && (
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-[0.6875rem] text-muted-foreground">
+            <tr className="text-tiny text-muted-foreground">
               <th className="py-1 text-left font-normal" />
               <th className="px-2 py-1 text-right font-normal">{t('snmp_latest_col_flood')}</th>
               <th className="px-2 py-1 text-right font-normal">{t('snmp_latest_col_direct')}</th>
@@ -253,7 +253,7 @@ function RadioTrafficCard({ values }: { values: SnmpValues }) {
       )}
       {flagsSet && errorFlags && (
         <div className="mt-3" data-testid="snmp-row-error_flags">
-          <span className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-[0.6875rem] text-warning">
+          <span className="inline-flex items-center rounded-full border border-warning/40 bg-warning/10 px-2 py-0.5 text-tiny text-warning">
             {formatSnmpValue(errorFlags, values, t)}
           </span>
         </div>

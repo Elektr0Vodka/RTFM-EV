@@ -7,6 +7,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Checkbox } from '../ui/checkbox';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const PRINTABLE_ASCII_RE = /^[\x20-\x7e]+$/;
 
@@ -73,11 +74,12 @@ export function SnmpAgentSettings() {
     (enabled !== state.settings.enabled ||
       port !== String(state.settings.port) ||
       community !== state.settings.community);
+  useSettingsUnsaved('snmp-agent', dirty && !saving);
 
   return (
     <div className="space-y-3" data-testid="snmp-agent-settings">
       <h3 className="text-base font-semibold tracking-tight">{t('snmp_agent_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('snmp_agent_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('snmp_agent_desc')}</p>
       <label className="flex items-center gap-2 text-sm" htmlFor="snmp-agent-enabled">
         <Checkbox
           size="sm"
@@ -108,7 +110,7 @@ export function SnmpAgentSettings() {
           />
         </div>
       </div>
-      <p className="text-[0.6875rem] text-muted-foreground">{t('snmp_agent_note')}</p>
+      <p className="text-tiny text-muted-foreground">{t('snmp_agent_note')}</p>
 
       {state && (
         <p className="text-xs" data-testid="snmp-agent-status">

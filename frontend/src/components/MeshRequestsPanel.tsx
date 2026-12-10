@@ -211,7 +211,7 @@ export function VolumeChart({ series }: { series: RequestTrafficBucket[] }) {
 
 function LegendDot({ color, label }: { color: string; label: string }) {
   return (
-    <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+    <span className="flex items-center gap-1 text-micro text-muted-foreground">
       <span className="inline-block h-2 w-2 rounded-sm" style={{ backgroundColor: color }} />
       {label}
     </span>
@@ -340,7 +340,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {splitItems.length > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_req_split_heading')}
               </div>
               <DistBars items={splitItems} />
@@ -348,7 +348,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
           )}
           {typeItems.length > 0 && (
             <div className="rounded border border-border bg-background p-2.5">
-              <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                 {t('mesh_health_req_type_heading')}
               </div>
               <DistBars items={typeItems} />
@@ -360,7 +360,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
       {hasData && data && data.series.some((b) => b.flood || b.direct || b.responses) && (
         <div className="rounded border border-border bg-background p-2.5">
           <div className="mb-1.5 flex items-center justify-between">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <div className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
               {t('mesh_health_req_volume_heading')}
             </div>
             <div className="flex items-center gap-2">
@@ -391,7 +391,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
             <span className="text-sm font-semibold text-foreground">
               {t('mesh_health_req_pairs_heading')}
             </span>
-            <p className="mt-0.5 text-[10px] text-muted-foreground">
+            <p className="mt-0.5 text-micro text-muted-foreground">
               {t('mesh_health_req_pairs_note')}
             </p>
           </div>
@@ -423,7 +423,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
                       key={`${p.src_hash}-${p.dest_hash}`}
                       className="border-b border-border last:border-0 hover:bg-background transition-colors"
                     >
-                      <td className="px-2 py-1.5 font-mono text-[11px] text-foreground">
+                      <td className="px-2 py-1.5 font-mono text-tiny text-foreground">
                         {p.src_hash} → {p.dest_hash}
                       </td>
                       <td className="px-2 py-1.5 text-right tabular-nums text-foreground">

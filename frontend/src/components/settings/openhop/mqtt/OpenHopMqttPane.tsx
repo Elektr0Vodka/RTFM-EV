@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../../api';
 import type { OpenHopMqttConfigBody } from '../../../../types';
 import { useT } from '../../../../i18n';
+import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
 
 /**
  * OpenHop MQTT config pane. Shows MQTT runtime status (read-only), edits the
@@ -20,6 +21,11 @@ export function OpenHopMqttPane() {
   const [confirmPublish, setConfirmPublish] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // The fields are not filled from the node: they are unsaved once they differ
+  // from what was last sent.
+  const fields = JSON.stringify([owner, email, iata, interval]);
+  const [sent, setSent] = useState(fields);
+  useSettingsUnsaved('openhop-mqtt', fields !== sent);
 
   const refresh = async () => {
     try {
@@ -44,6 +50,7 @@ export function OpenHopMqttPane() {
     if (interval !== '') body.status_interval = Number(interval);
     try {
       await api.openHopUpdateMqttConfig(body);
+      setSent(fields);
       setNotice(t('openhop_mqtt_saved'));
       await refresh();
     } catch (e) {
@@ -69,7 +76,7 @@ export function OpenHopMqttPane() {
         <div className="mt-1 space-y-0.5">
           {status ? (
             Object.entries(status).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 text-[11px]">
+              <div key={k} className="flex justify-between gap-4 text-tiny">
                 <span className="text-muted-foreground">{k}</span>
                 <span className="font-mono">
                   {typeof v === 'object' ? JSON.stringify(v) : String(v)}

@@ -153,8 +153,8 @@ export function SettingsBotListsSection({
   return (
     <div className="space-y-3 rounded-md border border-border/60 p-3">
       <div className="text-sm font-semibold">{t('settings_bot_lists_heading')}</div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_bot_lists_desc')}</p>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_bot_lists_block_help')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_bot_lists_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_bot_lists_block_help')}</p>
 
       <div className="flex items-start gap-3">
         <Checkbox
@@ -165,9 +165,7 @@ export function SettingsBotListsSection({
         />
         <div className="space-y-1">
           <Label htmlFor="bot-lists-hide">{t('settings_bot_lists_hide_label')}</Label>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_bot_lists_hide_desc')}
-          </p>
+          <p className="text-compact text-muted-foreground">{t('settings_bot_lists_hide_desc')}</p>
         </div>
       </div>
 
@@ -325,7 +323,7 @@ export function SettingsBotListsSection({
         <div className="text-xs font-medium text-muted-foreground">
           {t('settings_bot_lists_exceptions_heading')}
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_bot_lists_exceptions_desc')}
         </p>
         {exceptions.map((name) => (

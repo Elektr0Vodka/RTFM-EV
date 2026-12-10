@@ -466,7 +466,7 @@ export function CompanionFilterSettings({ health }: Props) {
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
               {COUNTERS.map((c) => (
                 <div key={c.key} className="rounded border border-border bg-background p-2">
-                  <div className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+                  <div className="flex items-center gap-1 text-micro font-medium uppercase tracking-wide text-muted-foreground">
                     <span
                       className="inline-block h-2 w-2 rounded-sm"
                       style={{ backgroundColor: c.color }}

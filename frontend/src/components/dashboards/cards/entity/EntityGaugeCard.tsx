@@ -75,7 +75,7 @@ export function EntityGaugeCard({ card }: CardRenderProps<Record<string, unknown
                 x={CX}
                 y={CY - 4}
                 textAnchor="middle"
-                className="fill-foreground text-[11px] font-semibold"
+                className="fill-foreground text-tiny font-semibold"
               >
                 {text}
               </text>

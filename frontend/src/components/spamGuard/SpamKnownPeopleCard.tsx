@@ -70,10 +70,10 @@ export function SpamKnownPeopleCard({
       data-testid="spam-known-people"
     >
       <h3 className="text-sm font-semibold text-foreground">{t('spam_known_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('spam_known_desc', { count: needed })}
       </p>
-      <label className="block max-w-xs space-y-1 text-[0.8125rem] text-muted-foreground">
+      <label className="block max-w-xs space-y-1 text-compact text-muted-foreground">
         <span>{t('spam_known_search')}</span>
         <Input
           value={query}
@@ -84,9 +84,9 @@ export function SpamKnownPeopleCard({
           }}
         />
       </label>
-      {failed && <p className="text-[0.8125rem] text-destructive">{t('spam_known_failed')}</p>}
+      {failed && <p className="text-compact text-destructive">{t('spam_known_failed')}</p>}
       {list && list.people.length === 0 && (
-        <p className="text-[0.8125rem] text-muted-foreground">{t('spam_known_empty')}</p>
+        <p className="text-compact text-muted-foreground">{t('spam_known_empty')}</p>
       )}
       {list && list.people.length > 0 && (
         <ul className="divide-y divide-border/60">
@@ -98,7 +98,7 @@ export function SpamKnownPeopleCard({
             >
               <div className="min-w-0">
                 <div className="wrap-break-word text-sm text-foreground">{person.name}</div>
-                <div className="text-[0.75rem] text-muted-foreground">
+                <div className="text-xs text-muted-foreground">
                   {person.known
                     ? t('spam_known_known', { count: person.genuine })
                     : t('spam_known_learning', { count: person.genuine, needed })}

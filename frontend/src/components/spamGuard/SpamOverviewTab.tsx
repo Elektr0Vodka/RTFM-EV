@@ -52,7 +52,7 @@ const HEALTH_CLASS: Record<SpamGuardState['health']['state'], string> = {
 function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-md border border-border/60 p-3" title={hint}>
-      <div className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
         {label}
       </div>
       <div className="mt-1 text-xl font-semibold text-foreground">{value}</div>
@@ -217,14 +217,14 @@ export function SpamOverviewTab({
             {t(settings.paused ? 'spam_resume' : 'spam_pause')}
           </Button>
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {settings.paused
             ? t('spam_mode_paused_desc')
             : t(settings.mode === 'monitor' ? 'spam_mode_monitor_desc' : 'spam_mode_protect_desc')}
         </p>
         {state.auto_protect && (
           <div
-            className="flex flex-wrap items-center gap-2 text-[0.8125rem]"
+            className="flex flex-wrap items-center gap-2 text-compact"
             data-testid="spam-auto-protect"
           >
             <span className="text-foreground">
@@ -273,7 +273,7 @@ export function SpamOverviewTab({
               </option>
             ))}
           </Select>
-          <span className="text-[0.8125rem] text-muted-foreground">
+          <span className="text-compact text-muted-foreground">
             {t(`spam_sensitivity_${settings.sensitivity}_desc`)}
           </span>
         </div>
@@ -296,7 +296,7 @@ export function SpamOverviewTab({
             {t(`spam_health_${health.state}`)}
           </span>
         </div>
-        <ul className="space-y-1 text-[0.8125rem] text-muted-foreground">
+        <ul className="space-y-1 text-compact text-muted-foreground">
           <li>
             {state.backend === 'openhop'
               ? t('spam_backend_openhop', {
@@ -368,7 +368,7 @@ export function SpamOverviewTab({
               ))}
             </Select>
             {picked && charts.channel_since && (
-              <span className="text-[0.75rem] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {t('spam_chart_channel_since', {
                   date: formatTime(charts.channel_since),
                 })}
@@ -376,7 +376,7 @@ export function SpamOverviewTab({
             )}
           </div>
         )}
-        <div className="flex flex-wrap items-center gap-3 text-[0.75rem] text-muted-foreground">
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           <span className="flex items-center gap-1">
             <span className="inline-block h-2 w-2 bg-status-connected/80" aria-hidden="true" />
             {t('spam_stat_stopped')}

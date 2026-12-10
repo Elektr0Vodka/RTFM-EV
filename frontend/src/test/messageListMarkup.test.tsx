@@ -69,7 +69,9 @@ describe('MessageList chat markup', () => {
     const bold = rowOf(container, 1).querySelector('.font-bold')!;
     const link = bold.querySelector('a')!;
     expect(link.getAttribute('href')).toBe('https://x.nl/a__b__c');
-    expect(bold.textContent).toContain('@[Bob]');
+    expect(bold.textContent).toContain('@Bob');
+    // The brackets are how the mention travels, not how it reads.
+    expect(bold.textContent).not.toContain('@[Bob]');
   });
 
   it('renders a span across a line break', () => {

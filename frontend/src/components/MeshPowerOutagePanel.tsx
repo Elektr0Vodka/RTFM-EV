@@ -342,7 +342,7 @@ export function MeshPowerOutagePanel({
       </div>
 
       <div className="rounded-lg border border-border bg-card p-2.5">
-        <div className="mb-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+        <div className="mb-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
           {t('mesh_health_po_dist_heading')}
         </div>
         <DistBars
@@ -354,7 +354,7 @@ export function MeshPowerOutagePanel({
         />
       </div>
 
-      <p className="text-[10px] text-muted-foreground">{t('mesh_health_po_note')}</p>
+      <p className="text-micro text-muted-foreground">{t('mesh_health_po_note')}</p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Pill<StatusFilter>
@@ -368,7 +368,7 @@ export function MeshPowerOutagePanel({
           ]}
         />
         <div className="flex items-center gap-2">
-          <span className="text-[10px] text-muted-foreground">
+          <span className="text-micro text-muted-foreground">
             {t('mesh_health_po_rows_summary', { count: rows.length })}
             {totalPages > 1 &&
               t('mesh_health_page_indicator', { page: currentPage + 1, total: totalPages })}
@@ -379,7 +379,7 @@ export function MeshPowerOutagePanel({
             onChange={(e) => onSaveAppSettings?.({ mesh_health_page_size: Number(e.target.value) })}
             aria-label={t('mesh_health_page_size_label')}
             title={t('mesh_health_page_size_label')}
-            className="text-foreground h-7 px-1.5 text-[11px] w-auto"
+            className="text-foreground h-7 px-1.5 text-tiny w-auto"
           >
             {PAGE_SIZE_OPTIONS.map((n) => (
               <option key={n} value={n}>
@@ -398,7 +398,7 @@ export function MeshPowerOutagePanel({
         <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-border text-left text-[10px] uppercase tracking-wide text-muted-foreground">
+              <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
                 <th
                   className={thClass}
                   onClick={() => handleSort('name')}
@@ -511,7 +511,7 @@ export function MeshPowerOutagePanel({
                     </td>
                     <td className="px-3 py-1.5">
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                        className={`rounded px-1.5 py-0.5 text-micro font-medium ${
                           online
                             ? 'bg-success/20 text-success'
                             : 'bg-destructive/15 text-destructive'
@@ -553,7 +553,7 @@ export function MeshPowerOutagePanel({
           </table>
           {totalPages > 1 && (
             <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-micro text-muted-foreground">
                 {t('mesh_health_pagination_range', {
                   start: currentPage * effectivePageSize + 1,
                   end: Math.min((currentPage + 1) * effectivePageSize, rows.length),

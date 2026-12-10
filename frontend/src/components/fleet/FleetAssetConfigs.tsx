@@ -78,10 +78,10 @@ function ConfigDocumentView({ document }: { document: ConfigDocument }) {
     <div className="space-y-3">
       {sections.map((section) => (
         <div key={section.key} data-testid={`fleet-config-section-${section.key || 'general'}`}>
-          <p className="mb-1 font-mono text-[11px] font-medium text-foreground">
+          <p className="mb-1 font-mono text-tiny font-medium text-foreground">
             {section.key || t('fleet_config_section_general')}
           </p>
-          <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-4 gap-y-0.5 text-[11px]">
+          <dl className="grid grid-cols-[minmax(8rem,auto)_1fr] gap-x-4 gap-y-0.5 text-tiny">
             {section.rows.map((row) => (
               <div key={row.path} className="contents">
                 <dt className="break-all font-mono text-muted-foreground">{row.path}</dt>
@@ -108,7 +108,7 @@ function ConfigDiffView({ left, right }: { left: ConfigDocument; right: ConfigDo
         </p>
       ) : (
         <div className="overflow-x-auto rounded border border-border">
-          <table className="w-full text-[11px]" data-testid="fleet-config-diff">
+          <table className="w-full text-tiny" data-testid="fleet-config-diff">
             <thead>
               <tr className="border-b border-border text-left text-muted-foreground">
                 <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>
@@ -188,7 +188,7 @@ function ConfigReportedView({
             </p>
           ) : (
             <div className="overflow-x-auto rounded border border-border">
-              <table className="w-full text-[11px]" data-testid="fleet-config-reported-diff">
+              <table className="w-full text-tiny" data-testid="fleet-config-reported-diff">
                 <thead>
                   <tr className="border-b border-border text-left text-muted-foreground">
                     <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>

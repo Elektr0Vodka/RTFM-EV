@@ -46,7 +46,12 @@ export function antennaTestCandidates(
     )
     .map((contact) => ({
       publicKey: contact.public_key.toLowerCase(),
-      name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+      name: getContactDisplayName(
+        contact.name,
+        contact.public_key,
+        contact.last_advert,
+        contact.nickname
+      ),
       type: contact.type,
       hops: latestHops.get(contact.public_key.toLowerCase()),
       distanceKm: distanceKm(contact, config),

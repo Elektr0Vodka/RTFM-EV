@@ -64,7 +64,7 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
             </option>
           ))}
         </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_cvd_mode_help')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_cvd_mode_help')}</p>
       </div>
 
       <div className="space-y-2">
@@ -84,7 +84,7 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
             </option>
           ))}
         </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_reading_font_help')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_reading_font_help')}</p>
       </div>
     </section>
   );

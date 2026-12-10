@@ -16,6 +16,7 @@ import {
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select } from '../ui/select';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -97,6 +98,8 @@ export function WardriveBrokersCard() {
       return false;
     }
   };
+
+  useSettingsUnsaved('wardrive-analyzer-region', !!config && region !== config.analyzer_region);
 
   const custom = config?.brokers ?? [];
   const builtins = config?.builtin_brokers ?? [];

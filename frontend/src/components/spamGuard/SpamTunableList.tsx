@@ -61,7 +61,7 @@ function TunableControl({
     return (
       <Textarea
         id={id}
-        className="min-h-16 font-mono px-2 text-[0.8125rem]"
+        className="min-h-16 font-mono px-2 text-compact"
         value={(value as string[]).join('\n')}
         disabled={disabled}
         spellCheck={false}
@@ -93,7 +93,7 @@ function TunableControl({
         }}
       />
       {spec.unit && (
-        <span className="text-[0.8125rem] text-muted-foreground">{t(UNIT_KEYS[spec.unit])}</span>
+        <span className="text-compact text-muted-foreground">{t(UNIT_KEYS[spec.unit])}</span>
       )}
     </span>
   );
@@ -135,7 +135,7 @@ export function SpamTunableList({
                 {overridden && (
                   <button
                     type="button"
-                    className="text-[0.75rem] text-muted-foreground underline hover:text-foreground"
+                    className="text-xs text-muted-foreground underline hover:text-foreground"
                     disabled={form.disabled}
                     onClick={() => form.setTunable(spec.key, form.baseline(spec.key))}
                   >
@@ -144,15 +144,13 @@ export function SpamTunableList({
                 )}
               </span>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t(`spam_set_${spec.key}_help`)}
-            </p>
-            <p className="text-[0.8125rem] text-warning">
+            <p className="text-compact text-muted-foreground">{t(`spam_set_${spec.key}_help`)}</p>
+            <p className="text-compact text-warning">
               {t('spam_setting_watch_out', { text: t(`spam_set_${spec.key}_risk`) })}
             </p>
             {sharedWith.length > 0 && (
               <p
-                className="text-[0.8125rem] text-muted-foreground"
+                className="text-compact text-muted-foreground"
                 data-testid={`spam-setting-shared-${spec.key}`}
               >
                 {t('spam_setting_shared', {
@@ -179,7 +177,7 @@ export function SpamSaveBar({ form }: { form: SpamSettingsForm }) {
         {t('spam_settings_discard')}
       </Button>
       {form.dirty && (
-        <span className="text-[0.8125rem] text-warning">{t('spam_settings_unsaved')}</span>
+        <span className="text-compact text-warning">{t('spam_settings_unsaved')}</span>
       )}
     </div>
   );

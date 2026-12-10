@@ -200,7 +200,7 @@ export function MeshFuotaPanel({
         </div>
       )}
 
-      {hasTraffic && <p className="text-[10px] text-muted-foreground">{t('fuota_unique_note')}</p>}
+      {hasTraffic && <p className="text-micro text-muted-foreground">{t('fuota_unique_note')}</p>}
 
       {data && !hasTraffic && (
         <div className="rounded-lg border border-border bg-card px-3 py-6 text-center text-sm text-muted-foreground">
@@ -311,7 +311,7 @@ export function MeshFuotaPanel({
       )}
 
       {data && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-micro text-muted-foreground">
           {t('fuota_visibility_note', { bytes: data.visibility_limit_bytes })}
         </p>
       )}

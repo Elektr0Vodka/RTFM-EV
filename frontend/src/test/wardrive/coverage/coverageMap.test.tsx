@@ -419,6 +419,29 @@ describe('coverage map', () => {
     expect(screen.queryByRole('dialog', { name: 'The coverage map' })).toBeNull();
   });
 
+  it('keeps the extra bar behind a button on phones', async () => {
+    render(
+      <CoverageMap
+        api={fakeApi()}
+        urlState={url()}
+        debounceMs={0}
+        now={now}
+        storeKey="test-cov"
+        showIntro={false}
+        extraBar={<span data-testid="extra-control">extra</span>}
+      />
+    );
+    const toggle = screen.getByRole('button', { name: 'View, group and radio' });
+    const wrapper = screen.getByTestId('extra-control').parentElement!;
+    // Hidden below `md` until asked for; always laid out from `md` up.
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(wrapper).toHaveClass('hidden', 'md:contents');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(wrapper).toHaveClass('contents');
+    expect(wrapper).not.toHaveClass('hidden');
+  });
+
   it('has map settings: terrain, the ignore list and the walkthrough', async () => {
     const api = fakeApi();
     await mount(api, 'lat=52.5&lon=5.5&z=12&view=3d');

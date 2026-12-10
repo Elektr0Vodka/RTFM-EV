@@ -310,7 +310,7 @@ export function FleetTemplatesView({
                   rows={16}
                   spellCheck={false}
                   autoCapitalize="none"
-                  className="font-mono text-foreground text-[11px]"
+                  className="font-mono text-foreground text-tiny"
                 />
                 <span className="block text-muted-foreground">
                   {t('fleet_template_document_hint')}

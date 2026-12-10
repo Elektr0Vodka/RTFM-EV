@@ -536,7 +536,7 @@ function CreateIntegrationDialog({
               <div className="space-y-4">
                 {sectionedOptions.map((group) => (
                   <div key={group.section} className="space-y-1.5">
-                    <div className="px-2 text-[0.6875rem] font-semibold uppercase tracking-wider text-muted-foreground">
+                    <div className="px-2 text-tiny font-semibold uppercase tracking-wider text-muted-foreground">
                       {group.section}
                     </div>
                     {group.options.map((option) => {
@@ -711,9 +711,7 @@ function MqttPrivateConfigEditor({
   const t = useT();
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
-        {t('settings_fanout_mqtt_private_desc')}
-      </p>
+      <p className="text-compact text-muted-foreground">{t('settings_fanout_mqtt_private_desc')}</p>
 
       <div className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning">
         {t('settings_fanout_mqtt_private_plaintext_warning')}
@@ -991,7 +989,7 @@ function MqttHaConfigEditor({
             <div className="text-sm font-medium text-foreground">
               {t('settings_fanout_ha_step1_title')}
             </div>
-            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
+            <p className="mt-1 text-compact text-muted-foreground">
               {t('settings_fanout_ha_step1_desc')}
             </p>
           </div>
@@ -999,7 +997,7 @@ function MqttHaConfigEditor({
             <div className="text-sm font-medium text-foreground">
               {t('settings_fanout_ha_step2_title')}
             </div>
-            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
+            <p className="mt-1 text-compact text-muted-foreground">
               {t('settings_fanout_ha_step2_desc')}
             </p>
           </div>
@@ -1007,13 +1005,13 @@ function MqttHaConfigEditor({
             <div className="text-sm font-medium text-foreground">
               {t('settings_fanout_ha_step3_title')}
             </div>
-            <p className="mt-1 text-[0.8125rem] text-muted-foreground">
+            <p className="mt-1 text-compact text-muted-foreground">
               {t('settings_fanout_ha_step3_desc')}
             </p>
           </div>
         </div>
 
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_ha_uses_prefix')} {/* eslint-disable i18next/no-literal-string */}
           <span
             role="link"
@@ -1074,13 +1072,13 @@ function MqttHaConfigEditor({
             <span className="ml-1">{t('settings_fanout_ha_updates_every_60s')}</span>
             <ul className="mt-0.5 ml-4 list-disc space-y-0.5">
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`binary_sensor.meshcore_${localRadioNodeId}_connected`}
                 </code>{' '}
                 {t('settings_fanout_ha_entity_radio_online_offline')}
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${localRadioNodeId}_noise_floor`}
                 </code>{' '}
                 {t('settings_fanout_ha_entity_radio_noise_floor')}
@@ -1095,46 +1093,46 @@ function MqttHaConfigEditor({
             {t('settings_fanout_ha_repeater_update_desc')}
             <ul className="mt-0.5 ml-4 list-disc space-y-0.5">
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_battery_voltage`}
                 </code>{' '}
                 {t('settings_fanout_ha_unit_volts')}
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_noise_floor`}
                 </code>
                 ,{' '}
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_last_rssi`}
                 </code>
                 ,{' '}
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_last_snr`}
                 </code>{' '}
                 {t('settings_fanout_ha_unit_dbm_db')}
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_packets_received`}
                 </code>
                 ,{' '}
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_packets_sent`}
                 </code>
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_uptime`}
                 </code>{' '}
                 {t('settings_fanout_ha_unit_seconds')}
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_lpp_temperature_ch1`}
                 </code>
                 ,{' '}
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleRepeaterNodeId}_lpp_humidity_ch1`}
                 </code>
                 {t('settings_fanout_ha_cayennelpp_auto_detected')}
@@ -1149,13 +1147,13 @@ function MqttHaConfigEditor({
             {t('settings_fanout_ha_contact_update_desc')}
             <ul className="mt-0.5 ml-4 list-disc space-y-0.5">
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`device_tracker.meshcore_${exampleContactNodeId}`}
                 </code>{' '}
                 {t('settings_fanout_ha_entity_lat_lon')}
               </li>
               <li>
-                <code className="text-[0.6875rem]">
+                <code className="text-tiny">
                   {`sensor.meshcore_${exampleContactNodeId}_lpp_temperature_ch1`}
                 </code>
                 {t('settings_fanout_ha_cayennelpp_contact_note')}
@@ -1170,18 +1168,16 @@ function MqttHaConfigEditor({
             {t('settings_fanout_ha_message_events_desc')}
             <ul className="mt-0.5 ml-4 list-disc space-y-0.5">
               <li>
-                <code className="text-[0.6875rem]">
-                  {`event.meshcore_${localRadioNodeId}_messages`}
-                </code>{' '}
+                <code className="text-tiny">{`event.meshcore_${localRadioNodeId}_messages`}</code>{' '}
                 {t('settings_fanout_ha_entity_trigger_automations')}
               </li>
             </ul>
           </div>
 
-          <p className="text-[0.6875rem] mt-1.5">
+          <p className="text-tiny mt-1.5">
             {t('settings_fanout_ha_entity_ids_footer_prefix')}{' '}
             {/* eslint-disable-next-line i18next/no-literal-string */}
-            <code className="text-[0.6875rem]">{prefix}/&lt;node_id&gt;/health|telemetry|gps</code>.
+            <code className="text-tiny">{prefix}/&lt;node_id&gt;/health|telemetry|gps</code>.
           </p>
         </div>
       </details>
@@ -1209,17 +1205,17 @@ function MqttHaConfigEditor({
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
                     <span className="font-medium text-foreground">{kindLabel[item.kind]}</span>
                     <span className="text-foreground">{item.label}</span>
-                    <span className="font-mono text-[0.6875rem] text-muted-foreground">
+                    <span className="font-mono text-tiny text-muted-foreground">
                       {t('settings_fanout_ha_node_id_label')} {item.nodeId}
                     </span>
                   </div>
-                  <div className="mt-1 text-[0.6875rem] text-muted-foreground font-mono break-all">
+                  <div className="mt-1 text-tiny text-muted-foreground font-mono break-all">
                     {t('settings_fanout_ha_key_label')} {item.publicKey}
                   </div>
                   {item.topics.map((topic) => (
                     <div
                       key={topic}
-                      className="mt-1 rounded bg-muted px-2 py-1 text-[0.6875rem] font-mono text-foreground break-all"
+                      className="mt-1 rounded bg-muted px-2 py-1 text-tiny font-mono text-foreground break-all"
                     >
                       {topic}
                     </div>
@@ -1228,10 +1224,10 @@ function MqttHaConfigEditor({
               ))}
             </div>
           )}
-          <p className="text-[0.6875rem] text-muted-foreground">
+          <p className="text-tiny text-muted-foreground">
             {t('settings_fanout_ha_discovery_topics_prefix')}{' '}
             {/* eslint-disable-next-line i18next/no-literal-string */}
-            <code className="text-[0.6875rem]">homeassistant/.../config</code>
+            <code className="text-tiny">homeassistant/.../config</code>
             {t('settings_fanout_ha_discovery_topics_suffix')}
           </p>
         </div>
@@ -1319,12 +1315,12 @@ function MqttHaConfigEditor({
           value={(config.topic_prefix as string | undefined) ?? ''}
           onChange={(e) => onChange({ ...config, topic_prefix: e.target.value })}
         />
-        <p className="text-[0.6875rem] text-muted-foreground">
+        <p className="text-tiny text-muted-foreground">
           {t('settings_fanout_ha_state_updates_prefix')}{' '}
-          <code className="text-[0.6875rem]">{prefix}/</code>
+          <code className="text-tiny">{prefix}/</code>
           {t('settings_fanout_ha_state_updates_middle')}{' '}
           {/* eslint-disable-next-line i18next/no-literal-string */}
-          <code className="text-[0.6875rem]">homeassistant/</code>{' '}
+          <code className="text-tiny">homeassistant/</code>{' '}
           {t('settings_fanout_ha_state_updates_suffix')}
         </p>
       </div>
@@ -1335,10 +1331,10 @@ function MqttHaConfigEditor({
         <h3 className="text-base font-semibold tracking-tight">
           {t('settings_fanout_ha_gps_tracked_contacts_heading')}
         </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_ha_gps_tracked_contacts_desc_prefix')}{' '}
           {/* eslint-disable-next-line i18next/no-literal-string */}
-          <code className="text-[0.6875rem]">device_tracker</code>{' '}
+          <code className="text-tiny">device_tracker</code>{' '}
           {t('settings_fanout_ha_gps_tracked_contacts_desc_suffix')}
         </p>
 
@@ -1347,7 +1343,7 @@ function MqttHaConfigEditor({
             {selectedContactDetails.map((c) => (
               <span
                 key={c.public_key}
-                className="inline-flex items-center gap-1 text-[0.6875rem] px-2 py-0.5 rounded-full bg-primary/10 text-primary"
+                className="inline-flex items-center gap-1 text-tiny px-2 py-0.5 rounded-full bg-primary/10 text-primary"
               >
                 {c.name || c.public_key.slice(0, 12)}
                 <button
@@ -1366,7 +1362,7 @@ function MqttHaConfigEditor({
         )}
 
         {contactOptions.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground italic">
+          <p className="text-compact text-muted-foreground italic">
             {t('settings_fanout_no_contacts_available')}
           </p>
         ) : (
@@ -1385,7 +1381,7 @@ function MqttHaConfigEditor({
             />
             <div className="max-h-48 overflow-y-auto space-y-1 rounded border border-border p-2">
               {filteredContacts.length === 0 ? (
-                <p className="text-[0.8125rem] text-muted-foreground italic py-1">
+                <p className="text-compact text-muted-foreground italic py-1">
                   {t('settings_fanout_no_contacts_match', { search: contactSearch })}
                 </p>
               ) : (
@@ -1400,7 +1396,7 @@ function MqttHaConfigEditor({
                       onCheckedChange={() => toggleTrackedContact(c.public_key)}
                     />
                     <span className="truncate">{c.name || c.public_key.slice(0, 12)}</span>
-                    <span className="text-[0.625rem] text-muted-foreground ml-auto font-mono shrink-0">
+                    <span className="text-micro text-muted-foreground ml-auto font-mono shrink-0">
                       {c.public_key.slice(0, 12)}
                     </span>
                   </label>
@@ -1417,15 +1413,15 @@ function MqttHaConfigEditor({
         <h3 className="text-base font-semibold tracking-tight">
           {t('settings_fanout_ha_telemetry_tracked_repeaters_heading')}
         </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_ha_telemetry_tracked_repeaters_desc')}
         </p>
         {trackedRepeaters.length === 0 ? (
-          <div className="rounded-md border border-muted bg-muted/30 px-3 py-2 text-[0.8125rem] text-muted-foreground">
+          <div className="rounded-md border border-muted bg-muted/30 px-3 py-2 text-compact text-muted-foreground">
             {t('settings_fanout_ha_no_repeaters_tracked')}
           </div>
         ) : repeaterOptions.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground italic">
+          <p className="text-compact text-muted-foreground italic">
             {t('settings_fanout_ha_repeaters_not_found')}
           </p>
         ) : (
@@ -1438,7 +1434,7 @@ function MqttHaConfigEditor({
                   onCheckedChange={() => toggleTrackedRepeater(c.public_key)}
                 />
                 <span className="truncate">{c.name || c.public_key.slice(0, 12)}</span>
-                <span className="text-[0.625rem] text-muted-foreground ml-auto font-mono">
+                <span className="text-micro text-muted-foreground ml-auto font-mono">
                   {c.public_key.slice(0, 12)}
                 </span>
               </label>
@@ -1453,9 +1449,9 @@ function MqttHaConfigEditor({
         <h3 className="text-base font-semibold tracking-tight">
           {t('settings_fanout_ha_message_events_heading')}
         </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_ha_message_events_fire_prefix')}{' '}
-          <code className="text-[0.6875rem]">{`event.meshcore_${localRadioNodeId}_messages`}</code>{' '}
+          <code className="text-tiny">{`event.meshcore_${localRadioNodeId}_messages`}</code>{' '}
           {t('settings_fanout_ha_message_events_fire_suffix')}
         </p>
       </div>
@@ -1680,7 +1676,7 @@ function CommunityTopicControls({
             onChange({ ...config, status_interval_ms: clamped * 60000 });
           }}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_status_interval_help')}
         </p>
       </div>
@@ -1708,7 +1704,7 @@ function MqttCommunityConfigEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_fanout_mqtt_community_desc')}
       </p>
 
@@ -1734,17 +1730,17 @@ function MqttCommunityConfigEditor({
           ))}
         </Select>
         {activePreset?.hasEmbeddedCredentials && (
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_preset_note_embedded_creds')}
           </p>
         )}
         {activePreset?.needsBackendSubstitution && (
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_preset_note_pubkey_username')}
           </p>
         )}
         {activePreset?.requiresTopicTemplate && (
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_preset_note_topic_required')}
           </p>
         )}
@@ -1802,7 +1798,7 @@ function MqttCommunityConfigEditor({
             <option value="none">{t('settings_fanout_auth_none')}</option>
             <option value="password">{t('settings_fanout_auth_username_password')}</option>
           </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_auth_hint_letsmesh')}{' '}
             {/* eslint-disable-next-line i18next/no-literal-string */}
             <code>token</code> {t('settings_fanout_auth_hint_meshrank')}{' '}
@@ -1823,7 +1819,7 @@ function MqttCommunityConfigEditor({
               value={(config.websocket_path as string | undefined) ?? ''}
               onChange={(e) => onChange({ ...config, websocket_path: e.target.value })}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_fanout_websocket_path_hint_prefix')} <code>/</code>{' '}
               {t('settings_fanout_websocket_path_hint_middle')}{' '}
               {/* eslint-disable-next-line i18next/no-literal-string */}
@@ -1846,7 +1842,7 @@ function MqttCommunityConfigEditor({
               value={(config.token_audience as string | undefined) ?? ''}
               onChange={(e) => onChange({ ...config, token_audience: e.target.value })}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_fanout_token_audience_hint')}
             </p>
           </div>
@@ -1859,7 +1855,7 @@ function MqttCommunityConfigEditor({
               value={(config.email as string) || ''}
               onChange={(e) => onChange({ ...config, email: e.target.value })}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_fanout_owner_email_hint')}
             </p>
           </div>
@@ -1920,7 +1916,7 @@ function MqttCommunityConfigEditor({
           onChange={(e) => onChange({ ...config, iata: e.target.value.toUpperCase() })}
           className="w-32"
         />
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_fanout_iata_hint')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_fanout_iata_hint')}</p>
       </div>
 
       <div className="space-y-2">
@@ -1934,7 +1930,7 @@ function MqttCommunityConfigEditor({
           value={(config.topic_template as string | undefined) ?? ''}
           onChange={(e) => onChange({ ...config, topic_template: e.target.value })}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_topic_template_hint_prefix')} <code>{'{IATA}'}</code>{' '}
           {t('settings_fanout_topic_template_hint_and')} <code>{'{PUBLIC_KEY}'}</code>.{' '}
           {t('settings_fanout_topic_template_hint_default')}{' '}
@@ -1977,7 +1973,7 @@ function ObserverPollConfigEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_fanout_observer_poll_desc')}
       </p>
 
@@ -2198,7 +2194,7 @@ function MapUploadConfigEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_fanout_map_upload_desc_prefix')}{' '}
         {/* eslint-disable i18next/no-literal-string */}
         <a
@@ -2234,7 +2230,7 @@ function MapUploadConfigEditor({
         />
         <div>
           <span className="text-sm font-medium">{t('settings_fanout_map_dry_run_label')}</span>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_map_dry_run_desc')}
           </p>
         </div>
@@ -2251,7 +2247,7 @@ function MapUploadConfigEditor({
           value={(config.api_url as string) || ''}
           onChange={(e) => onChange({ ...config, api_url: e.target.value })}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_map_api_url_hint_prefix')}{' '}
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <code>map.meshcore.io</code> {t('settings_fanout_map_api_url_hint_suffix')}
@@ -2269,7 +2265,7 @@ function MapUploadConfigEditor({
           <span className="text-sm font-medium">
             {t('settings_fanout_map_enable_geofence_label')}
           </span>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_map_enable_geofence_desc')}
           </p>
         </div>
@@ -2284,7 +2280,7 @@ function MapUploadConfigEditor({
             </div>
           )}
           {radioLatLonConfigured && (
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_fanout_map_using_radio_position')}{' '}
               <code>{formatCoordinates(radioLat, radioLon, coordinateFormat, 5)}</code>{' '}
               {t('settings_fanout_map_geofence_center_suffix')}
@@ -2308,7 +2304,7 @@ function MapUploadConfigEditor({
                 })
               }
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_fanout_map_radius_hint')}
             </p>
           </div>
@@ -2438,14 +2434,14 @@ function PillsSearchList({
       {selectedDetails.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {overPillLimit ? (
-            <span className="inline-flex items-center text-[0.6875rem] px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+            <span className="inline-flex items-center text-tiny px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
               {t('settings_fanout_over_pill_limit', { limit: MAX_SCOPE_PILL_DISPLAY })}
             </span>
           ) : (
             selectedDetails.map((it) => (
               <span
                 key={it.key}
-                className="inline-flex items-center gap-1 text-[0.6875rem] px-2 py-0.5 rounded-full bg-primary/10 text-primary"
+                className="inline-flex items-center gap-1 text-tiny px-2 py-0.5 rounded-full bg-primary/10 text-primary"
               >
                 {it.label}
                 <button
@@ -2463,7 +2459,7 @@ function PillsSearchList({
       )}
 
       {items.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground italic">{emptyItemsMessage}</p>
+        <p className="text-compact text-muted-foreground italic">{emptyItemsMessage}</p>
       ) : (
         <>
           <Input
@@ -2476,7 +2472,7 @@ function PillsSearchList({
           />
           <div className="max-h-48 overflow-y-auto space-y-1 rounded border border-border p-2">
             {filtered.length === 0 ? (
-              <p className="text-[0.8125rem] text-muted-foreground italic py-1">
+              <p className="text-compact text-muted-foreground italic py-1">
                 {t('settings_fanout_no_items_match', { label: label.toLowerCase(), search })}
               </p>
             ) : (
@@ -2489,7 +2485,7 @@ function PillsSearchList({
                   />
                   <span className="truncate">{it.label}</span>
                   {it.trailing && (
-                    <span className="text-[0.625rem] text-muted-foreground ml-auto font-mono shrink-0">
+                    <span className="text-micro text-muted-foreground ml-auto font-mono shrink-0">
                       {it.trailing}
                     </span>
                   )}
@@ -2683,7 +2679,7 @@ function ScopeSelector({
 
       {isListMode && (
         <>
-          <p className="text-[0.8125rem] text-muted-foreground">{listHint}</p>
+          <p className="text-compact text-muted-foreground">{listHint}</p>
 
           {channels.length > 0 && (
             <PillsSearchList
@@ -2805,7 +2801,7 @@ function appriseRenderMarkdown(s: string): ReactNode[] {
       );
     } else if (part.startsWith('`') && part.endsWith('`')) {
       nodes.push(
-        <code key={key++} className="rounded bg-muted px-1 py-0.5 text-[0.6875rem] font-mono">
+        <code key={key++} className="rounded bg-muted px-1 py-0.5 text-tiny font-mono">
           {part.slice(1, -1)}
         </code>
       );
@@ -2831,14 +2827,14 @@ function AppriseFormatPreview({
     <div className="rounded-md border border-border bg-muted/30 p-2 space-y-1.5">
       {markdown && (
         <div>
-          <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+          <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
             {t('settings_fanout_apprise_rendered_label')}
           </span>
           <p className="text-xs break-all">{appriseRenderMarkdown(raw)}</p>
         </div>
       )}
       <div>
-        <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+        <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {markdown
             ? t('settings_fanout_apprise_raw_label')
             : t('settings_fanout_apprise_preview_label')}
@@ -2875,7 +2871,7 @@ function AppriseConfigEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_fanout_apprise_intro_prefix')} {/* eslint-disable i18next/no-literal-string */}
         <a
           href="https://github.com/caronc/apprise"
@@ -2911,7 +2907,7 @@ function AppriseConfigEditor({
           onChange={(e) => onChange({ ...config, urls: e.target.value })}
           rows={4}
         />
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_apprise_urls_hint_prefix')}{' '}
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <code>?hsreq=no</code> {t('settings_fanout_apprise_urls_hint_suffix')}
@@ -2927,7 +2923,7 @@ function AppriseConfigEditor({
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_preserve_identity_label')}</span>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_apprise_preserve_identity_desc')}
           </p>
         </div>
@@ -2940,7 +2936,7 @@ function AppriseConfigEditor({
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_forward_outgoing_label')}</span>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_apprise_forward_outgoing_desc')}
           </p>
         </div>
@@ -2976,7 +2972,7 @@ function AppriseConfigEditor({
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_markdown_formatting_label')}</span>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_apprise_markdown_formatting_desc')}
           </p>
         </div>
@@ -2989,51 +2985,41 @@ function AppriseConfigEditor({
         </summary>
         <div className="mt-2 rounded-md border border-border bg-muted/30 p-2 text-xs space-y-0.5">
           <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">{'{text}'}</code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{text}'}</code>
             <span className="text-muted-foreground">{t('settings_fanout_apprise_var_text')}</span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
-              {'{sender_name}'}
-            </code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{sender_name}'}</code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_sender_name')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
-              {'{sender_key}'}
-            </code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{sender_key}'}</code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_sender_key')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
-              {'{channel_name}'}
-            </code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{channel_name}'}</code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_channel_name')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
+            <code className="text-tiny font-mono bg-muted px-1 rounded">
               {'{conversation_key}'}
             </code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_conversation_key')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">{'{type}'}</code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{type}'}</code>
             <span className="text-muted-foreground">{t('settings_fanout_apprise_var_type')}</span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">{'{hops}'}</code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{hops}'}</code>
             <span className="text-muted-foreground">{t('settings_fanout_apprise_var_hops')}</span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
-              {'{hops_backticked}'}
-            </code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{hops_backticked}'}</code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_hops_backticked')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">
-              {'{hop_count}'}
-            </code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{hop_count}'}</code>
             <span className="text-muted-foreground">
               {t('settings_fanout_apprise_var_hop_count')}
             </span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">{'{rssi}'}</code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{rssi}'}</code>
             <span className="text-muted-foreground">{t('settings_fanout_apprise_var_rssi')}</span>
-            <code className="text-[0.6875rem] font-mono bg-muted px-1 rounded">{'{snr}'}</code>
+            <code className="text-tiny font-mono bg-muted px-1 rounded">{'{snr}'}</code>
             <span className="text-muted-foreground">{t('settings_fanout_apprise_var_snr')}</span>
           </div>
           <p className="text-xs text-muted-foreground mt-1.5">
@@ -3136,7 +3122,7 @@ function WebhookConfigEditor({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_fanout_webhook_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_fanout_webhook_desc')}</p>
 
       <div className="space-y-2">
         <Label htmlFor="fanout-webhook-url">{t('settings_fanout_url_label')}</Label>
@@ -3170,7 +3156,7 @@ function WebhookConfigEditor({
         <h3 className="text-base font-semibold tracking-tight">
           {t('settings_fanout_hmac_signing_heading')}
         </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_hmac_signing_desc_prefix')}{' '}
           {/* eslint-disable-next-line i18next/no-literal-string */}
           <code className="bg-muted px-1 rounded">sha256=ab12cd...</code>
@@ -3241,7 +3227,7 @@ function SqsConfigEditor({
   const t = useT();
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_fanout_sqs_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_fanout_sqs_desc')}</p>
 
       <div className="rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-xs text-warning">
         {t('settings_fanout_sqs_plaintext_warning')}
@@ -3278,7 +3264,7 @@ function SqsConfigEditor({
             value={(config.endpoint_url as string) || ''}
             onChange={(e) => onChange({ ...config, endpoint_url: e.target.value })}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_fanout_sqs_endpoint_hint')}
           </p>
         </div>
@@ -3290,7 +3276,7 @@ function SqsConfigEditor({
         <h3 className="text-base font-semibold tracking-tight">
           {t('settings_fanout_sqs_static_credentials_heading')}
         </h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_fanout_sqs_static_credentials_desc')}
         </p>
       </div>

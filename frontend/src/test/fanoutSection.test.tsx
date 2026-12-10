@@ -74,19 +74,19 @@ function startsWithAccessibleName(name: string) {
 
 async function openCreateIntegrationDialog() {
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: 'Add Integration' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add integration' })).toBeInTheDocument();
   });
-  fireEvent.click(screen.getByRole('button', { name: 'Add Integration' }));
-  return screen.findByRole('dialog', { name: 'Create Integration' });
+  fireEvent.click(screen.getByRole('button', { name: 'Add integration' }));
+  return screen.findByRole('dialog', { name: 'Create integration' });
 }
 
 function selectCreateIntegration(name: string) {
-  const dialog = screen.getByRole('dialog', { name: 'Create Integration' });
+  const dialog = screen.getByRole('dialog', { name: 'Create integration' });
   fireEvent.click(within(dialog).getByRole('button', { name: startsWithAccessibleName(name) }));
 }
 
 function confirmCreateIntegration() {
-  const dialog = screen.getByRole('dialog', { name: 'Create Integration' });
+  const dialog = screen.getByRole('dialog', { name: 'Create integration' });
   fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
 }
 
@@ -231,7 +231,7 @@ describe('SettingsFanoutSection', () => {
       'Webhook',
       'Apprise',
       'Amazon SQS',
-      'Map Upload',
+      'Map upload',
       'Observer poll readings',
     ]) {
       expect(
@@ -285,7 +285,7 @@ describe('SettingsFanoutSection', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'View error details for Test Hook' }));
 
-    expect(screen.getByRole('dialog', { name: 'Test Hook Error' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Test Hook error' })).toBeInTheDocument();
     expect(screen.getByText('HTTP 500')).toBeInTheDocument();
   });
 
@@ -341,7 +341,7 @@ describe('SettingsFanoutSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() => expect(screen.queryByText('← Back to list')).not.toBeInTheDocument());
     expect(screen.getByText('Test Hook')).toBeInTheDocument();
@@ -594,7 +594,7 @@ describe('SettingsFanoutSection', () => {
     confirmCreateIntegration();
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Disabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as disabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith({
@@ -640,7 +640,7 @@ describe('SettingsFanoutSection', () => {
       screen.getByText(/Outgoing messages carry no routing path or signal data/)
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith({
@@ -691,7 +691,7 @@ describe('SettingsFanoutSection', () => {
     const includeOutgoing = screen.getByLabelText(/Forward RemoteTerm-sent messages/);
     expect(includeOutgoing).not.toBeChecked();
     fireEvent.click(includeOutgoing);
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.updateFanoutConfig).toHaveBeenCalledWith('ap-1', {
@@ -792,12 +792,12 @@ describe('SettingsFanoutSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    expect(screen.getByLabelText('Packet Topic Template')).toHaveValue(
+    expect(screen.getByLabelText('Packet topic template')).toHaveValue(
       'mesh2mqtt/{IATA}/node/{PUBLIC_KEY}'
     );
     expect(screen.getByLabelText('Transport')).toHaveValue('tcp');
     expect(screen.getByLabelText('Authentication')).toHaveValue('token');
-    expect(screen.getByLabelText('Token Audience')).toHaveValue('meshrank.net');
+    expect(screen.getByLabelText('Token audience')).toHaveValue('meshrank.net');
     expect(screen.getByText(/LetsMesh uses/)).toBeInTheDocument();
   });
 
@@ -830,7 +830,7 @@ describe('SettingsFanoutSection', () => {
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
     expect(screen.getByLabelText('Authentication')).toHaveValue('token');
-    expect(screen.getByLabelText('Token Audience')).toBeInTheDocument();
+    expect(screen.getByLabelText('Token audience')).toBeInTheDocument();
   });
 
   it('community MQTT token audience can be cleared back to blank', async () => {
@@ -862,7 +862,7 @@ describe('SettingsFanoutSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    const audienceInput = screen.getByLabelText('Token Audience');
+    const audienceInput = screen.getByLabelText('Token audience');
     fireEvent.change(audienceInput, { target: { value: '' } });
 
     expect(audienceInput).toHaveValue('');
@@ -902,9 +902,9 @@ describe('SettingsFanoutSection', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    const hostInput = screen.getByLabelText('Broker Host') as HTMLInputElement;
-    const portInput = screen.getByLabelText('Broker Port') as HTMLInputElement;
-    const topicTemplateInput = screen.getByLabelText('Packet Topic Template') as HTMLInputElement;
+    const hostInput = screen.getByLabelText('Broker host') as HTMLInputElement;
+    const portInput = screen.getByLabelText('Broker port') as HTMLInputElement;
+    const topicTemplateInput = screen.getByLabelText('Packet topic template') as HTMLInputElement;
 
     fireEvent.change(hostInput, { target: { value: '' } });
     fireEvent.change(portInput, { target: { value: '' } });
@@ -914,7 +914,7 @@ describe('SettingsFanoutSection', () => {
     expect(portInput.value).toBe('');
     expect(topicTemplateInput.value).toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.updateFanoutConfig).toHaveBeenCalledWith('comm-1', {
@@ -977,7 +977,7 @@ describe('SettingsFanoutSection', () => {
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
     expect(screen.getByLabelText('Authentication')).toHaveValue('none');
-    expect(screen.queryByLabelText('Token Audience')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Token audience')).not.toBeInTheDocument();
   });
 
   it('community MQTT list shows configured packet topic', async () => {
@@ -1019,20 +1019,20 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('meshrank');
 
-    expect(screen.getByLabelText('Broker Host')).toHaveValue('meshrank.net');
-    expect(screen.getByLabelText('Broker Port')).toHaveValue(8883);
-    expect(screen.getByLabelText('Packet Topic Template')).toHaveValue('');
+    expect(screen.getByLabelText('Broker host')).toHaveValue('meshrank.net');
+    expect(screen.getByLabelText('Broker port')).toHaveValue(8883);
+    expect(screen.getByLabelText('Packet topic template')).toHaveValue('');
     // MeshRank uses anonymous auth, so the token-audience field is hidden.
-    expect(screen.queryByLabelText('Token Audience')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Token audience')).not.toBeInTheDocument();
   });
 
   it('blocks saving a MeshRank preset until a packet topic template is entered', async () => {
     renderSection();
     await createCommunityPreset('meshrank');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
     // The save is rejected (topic required) and the editor stays open.
-    await waitFor(() => expect(screen.getByLabelText('Packet Topic Template')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText('Packet topic template')).toBeInTheDocument());
     expect(mockedApi.createFanoutConfig).not.toHaveBeenCalled();
   });
 
@@ -1064,17 +1064,17 @@ describe('SettingsFanoutSection', () => {
     confirmCreateIntegration();
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    fireEvent.change(screen.getByLabelText('Broker Host'), { target: { value: 'broker.local' } });
+    fireEvent.change(screen.getByLabelText('Broker host'), { target: { value: 'broker.local' } });
 
-    const portInput = screen.getByLabelText('Broker Port') as HTMLInputElement;
-    const prefixInput = screen.getByLabelText('Topic Prefix') as HTMLInputElement;
+    const portInput = screen.getByLabelText('Broker port') as HTMLInputElement;
+    const prefixInput = screen.getByLabelText('Topic prefix') as HTMLInputElement;
     fireEvent.change(portInput, { target: { value: '' } });
     fireEvent.change(prefixInput, { target: { value: '' } });
 
     expect(portInput.value).toBe('');
     expect(prefixInput.value).toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith({
@@ -1125,12 +1125,12 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('meshrank');
 
-    fireEvent.change(screen.getByLabelText('Packet Topic Template'), {
+    fireEvent.change(screen.getByLabelText('Packet topic template'), {
       target: {
         value: 'meshrank/uplink/B435F6D5F7896B74C6B995FE221C2C1F/{PUBLIC_KEY}/packets',
       },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1352,11 +1352,11 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('analyzer-us');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'lax' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Disabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'lax' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as disabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1419,7 +1419,7 @@ describe('SettingsFanoutSection', () => {
     expect(screen.getByText('Polling key verified')).toBeInTheDocument();
     expect(screen.getByText(/^3 readings stored, 2 repeaters/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Broker Host'), {
+    fireEvent.change(screen.getByLabelText('Broker host'), {
       target: { value: 'broker.local' },
     });
     fireEvent.change(screen.getByLabelText('Region (IATA)'), { target: { value: 'ams' } });
@@ -1430,7 +1430,7 @@ describe('SettingsFanoutSection', () => {
       screen.getByText('meshcore/AMS/+/telemetry, meshcore/AMS/+/pollkey')
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1469,11 +1469,11 @@ describe('SettingsFanoutSection', () => {
 
     renderSection();
     await openCreateIntegrationDialog();
-    selectCreateIntegration('Map Upload');
+    selectCreateIntegration('Map upload');
     confirmCreateIntegration();
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByText('Enable Geofence'));
+    fireEvent.click(screen.getByText('Enable geofence'));
     const radiusInput = screen.getByLabelText('Radius (km)') as HTMLInputElement;
 
     fireEvent.change(radiusInput, { target: { value: '100' } });
@@ -1481,12 +1481,12 @@ describe('SettingsFanoutSection', () => {
 
     expect(radiusInput.value).toBe('');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith({
         type: 'map_upload',
-        name: 'Map Upload #1',
+        name: 'Map upload #1',
         config: {
           api_url: '',
           dry_run: true,
@@ -1529,11 +1529,11 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('analyzer-eu');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1590,11 +1590,11 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-1');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1651,11 +1651,11 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-2');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1712,11 +1712,11 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('meshcore-analyzer-eu');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1759,16 +1759,16 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-1');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
     fireEvent.click(screen.getByText('Publish packets')); // toggle OFF
     fireEvent.click(screen.getByText('Publish node config')); // opt-in ON
     fireEvent.change(screen.getByLabelText('Status interval (minutes)'), {
       target: { value: '10' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1802,10 +1802,10 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-1');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
     // The interval input only shows once the filter topic is switched on.
     expect(screen.queryByLabelText('Filter interval (seconds, 60-600)')).toBeNull();
     fireEvent.click(screen.getByText('Publish filter statistics (filter topic)'));
@@ -1813,7 +1813,7 @@ describe('SettingsFanoutSection', () => {
       target: { value: '900' }, // clamped to 600
     });
     fireEvent.click(screen.getByText('Publish own neighbours (neighbors topic)'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1845,14 +1845,14 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-1');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
     const box = screen.getByLabelText('Include telemetry read over SNMP');
     expect(box).not.toBeChecked();
     fireEvent.click(box);
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1880,10 +1880,10 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('dutchmeshcore-1');
 
-    fireEvent.change(screen.getByLabelText(/Owner Email/), {
+    fireEvent.change(screen.getByLabelText(/Owner email/), {
       target: { value: 'user@example.com' },
     });
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'ams' } });
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'ams' } });
     expect(screen.getByText('None ticked: every type is published.')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('GRP_TXT'));
     fireEvent.click(screen.getByLabelText('ADVERT'));
@@ -1891,7 +1891,7 @@ describe('SettingsFanoutSection', () => {
     expect(screen.getByLabelText('Keep packets while the broker cannot be reached')).toBeChecked();
     fireEvent.change(screen.getByLabelText('Most packets kept'), { target: { value: '9000' } });
     fireEvent.click(screen.getByLabelText("Show the broker's refusal messages"));
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -1915,10 +1915,10 @@ describe('SettingsFanoutSection', () => {
 
     await waitFor(() => expect(screen.getByText('← Back to list')).toBeInTheDocument());
 
-    expect(screen.getByLabelText('Name')).toHaveValue('Community Sharing #1');
-    expect(screen.getByLabelText('Broker Host')).toBeInTheDocument();
+    expect(screen.getByLabelText('Name')).toHaveValue('Community sharing #1');
+    expect(screen.getByLabelText('Broker host')).toBeInTheDocument();
     expect(screen.getByLabelText('Authentication')).toBeInTheDocument();
-    expect(screen.getByLabelText('Packet Topic Template')).toBeInTheDocument();
+    expect(screen.getByLabelText('Packet topic template')).toBeInTheDocument();
     expect(screen.getByLabelText('Preset')).toBeInTheDocument();
   });
 
@@ -1926,9 +1926,9 @@ describe('SettingsFanoutSection', () => {
     renderSection();
     await createCommunityPreset('bsmesh');
 
-    expect(screen.getByLabelText('Broker Host')).toHaveValue('mqtt.bsmesh.de');
-    expect(screen.getByLabelText('Broker Port')).toHaveValue(8885);
-    expect(screen.getByLabelText('Token Audience')).toHaveValue('mqtt.bsmesh.de');
+    expect(screen.getByLabelText('Broker host')).toHaveValue('mqtt.bsmesh.de');
+    expect(screen.getByLabelText('Broker port')).toHaveValue(8885);
+    expect(screen.getByLabelText('Token audience')).toHaveValue('mqtt.bsmesh.de');
   });
 
   it('USERPASS preset pre-fills editable embedded credentials', async () => {
@@ -1942,8 +1942,8 @@ describe('SettingsFanoutSection', () => {
     fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'myuser' } });
     expect(screen.getByLabelText('Username')).toHaveValue('myuser');
 
-    fireEvent.change(screen.getByLabelText('Region Code (IATA)'), { target: { value: 'bna' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.change(screen.getByLabelText('Region code (IATA)'), { target: { value: 'bna' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>
       expect(mockedApi.createFanoutConfig).toHaveBeenCalledWith(
@@ -2115,7 +2115,7 @@ describe('SettingsFanoutSection', () => {
     fireEvent.click(box);
     expect(box).toBeChecked();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save as Enabled' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
     await waitFor(() =>
       expect(mockedApi.updateFanoutConfig).toHaveBeenCalledWith(
         'wh-1',

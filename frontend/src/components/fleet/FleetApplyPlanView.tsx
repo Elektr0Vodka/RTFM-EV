@@ -95,7 +95,7 @@ export function FleetApplyPlanView({
       ) : (
         <>
           <div className="overflow-x-auto rounded border border-border">
-            <table className="w-full text-[11px]">
+            <table className="w-full text-tiny">
               <thead>
                 <tr className="border-b border-border text-left text-muted-foreground">
                   <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>

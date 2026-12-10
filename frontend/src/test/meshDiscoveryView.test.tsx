@@ -51,7 +51,7 @@ describe('MeshDiscoveryView', () => {
     const { onDiscoverMesh } = renderView();
 
     expect(screen.getByRole('heading', { name: 'Mesh Discovery' })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Discover Repeaters' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discover repeaters' }));
 
     await waitFor(() => {
       expect(onDiscoverMesh).toHaveBeenCalledWith('repeaters');
@@ -61,7 +61,7 @@ describe('MeshDiscoveryView', () => {
   it('disables the sweep buttons when the radio is not connected', () => {
     renderView({ health: { ...baseHealth, radio_connected: false } });
 
-    expect(screen.getByRole('button', { name: 'Discover Repeaters' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Discover repeaters' })).toBeDisabled();
   });
 
   it('renders the last sweep results', () => {
@@ -117,7 +117,7 @@ describe('MeshDiscoveryView', () => {
       },
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Discover Regions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Discover regions' }));
 
     // Only the repeater's key is passed, not the sensor's.
     await waitFor(() => {
@@ -128,7 +128,7 @@ describe('MeshDiscoveryView', () => {
   it('disables region discovery when the radio is not connected', () => {
     renderView({ health: { ...baseHealth, radio_connected: false } });
 
-    expect(screen.getByRole('button', { name: 'Discover Regions' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Discover regions' })).toBeDisabled();
   });
 
   it('adds discovered regions to known regions', async () => {
@@ -144,7 +144,7 @@ describe('MeshDiscoveryView', () => {
 
     expect(screen.getByText('2/2 repeaters answered - 2 regions found')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Add to Known Regions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add to known regions' }));
 
     await waitFor(() => {
       expect(onSeedKnownRegions).toHaveBeenCalledWith(['nl-gr', 'de-by']);

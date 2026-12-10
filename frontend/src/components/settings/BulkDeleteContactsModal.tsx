@@ -155,8 +155,18 @@ export function BulkDeleteContactsModal({
     list.sort((a, b) => {
       switch (sortField) {
         case 'name': {
-          const an = getContactDisplayName(a.name, a.public_key, a.last_advert).toLowerCase();
-          const bn = getContactDisplayName(b.name, b.public_key, b.last_advert).toLowerCase();
+          const an = getContactDisplayName(
+            a.name,
+            a.public_key,
+            a.last_advert,
+            a.nickname
+          ).toLowerCase();
+          const bn = getContactDisplayName(
+            b.name,
+            b.public_key,
+            b.last_advert,
+            b.nickname
+          ).toLowerCase();
           return an < bn ? -dir : an > bn ? dir : 0;
         }
         case 'type':
@@ -434,7 +444,12 @@ export function BulkDeleteContactsModal({
                         <td className="px-3 py-1.5">
                           <input
                             aria-label={t('a11y_select_item', {
-                              name: getContactDisplayName(c.name, c.public_key, c.last_advert),
+                              name: getContactDisplayName(
+                                c.name,
+                                c.public_key,
+                                c.last_advert,
+                                c.nickname
+                              ),
                             })}
                             type="checkbox"
                             checked={selectedKeys.has(c.public_key)}
@@ -449,7 +464,7 @@ export function BulkDeleteContactsModal({
                           />
                         </td>
                         <td className="px-3 py-1.5 truncate max-w-40">
-                          {getContactDisplayName(c.name, c.public_key, c.last_advert)}
+                          {getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname)}
                         </td>
                         <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                           {contactTypeLabel(t, c.type)}
@@ -505,7 +520,7 @@ export function BulkDeleteContactsModal({
                   {selectedContacts.map((c) => (
                     <tr key={c.public_key} className="border-t border-border">
                       <td className="px-3 py-1.5 truncate max-w-48">
-                        {getContactDisplayName(c.name, c.public_key, c.last_advert)}
+                        {getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname)}
                       </td>
                       <td className="px-3 py-1.5 text-xs text-muted-foreground">
                         {contactTypeLabel(t, c.type)}
