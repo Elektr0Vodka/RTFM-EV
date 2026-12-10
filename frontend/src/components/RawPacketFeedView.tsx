@@ -32,6 +32,7 @@ import {
   setSavedSignalAudioVolume,
 } from '../utils/signalAudioPreference';
 import { useT } from '../i18n';
+import { Select } from './ui/select';
 
 const KNOWN_PAYLOAD_TYPE_SET = new Set<string>(KNOWN_PAYLOAD_TYPES);
 
@@ -254,18 +255,19 @@ export function RawPacketFeedView({
                   aria-label={t('packet_sound_volume')}
                   className="w-20 accent-primary"
                 />
-                <select
+                <Select
+                  fieldSize="xs"
                   value={soundTheme}
                   onChange={(event) =>
                     handleSoundThemeChange(event.target.value as SignalAudioTheme)
                   }
                   aria-label={t('packet_sound_theme')}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+                  className="text-foreground w-auto"
                 >
                   <option value="geiger">{t('packet_sound_theme_geiger')}</option>
                   <option value="sonar">{t('packet_sound_theme_sonar')}</option>
                   <option value="waterdrip">{t('packet_sound_theme_waterdrip')}</option>
-                </select>
+                </Select>
               </>
             )}
             {needsGesture && (
@@ -326,7 +328,8 @@ export function RawPacketFeedView({
               </span>
             )}
           </Button>
-          <select
+          <Select
+            fieldSize="xs"
             value={packetFeedSort}
             onChange={(event) =>
               onSaveAppSettings?.({
@@ -334,11 +337,11 @@ export function RawPacketFeedView({
               })
             }
             aria-label={t('packet_sort_label')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+            className="text-foreground w-auto"
           >
             <option value="oldest">{t('packet_sort_oldest')}</option>
             <option value="newest">{t('packet_sort_newest')}</option>
-          </select>
+          </Select>
           <div className="ml-auto flex items-center gap-2">
             <Button
               type="button"

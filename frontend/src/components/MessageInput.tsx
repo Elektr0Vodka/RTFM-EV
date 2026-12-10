@@ -23,6 +23,7 @@ import {
 } from '../utils/textReplace';
 import { useT } from '../i18n';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
+import { Textarea } from './ui/textarea';
 
 // MeshCore message size limits (empirically determined from LoRa packet constraints)
 // Direct delivery allows ~156 bytes; multi-hop requires buffer for path growth.
@@ -300,7 +301,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     >
       <div className="flex gap-2 items-end">
         <div ref={emojiRef} className="relative flex-1 min-w-0">
-          <textarea
+          <Textarea
             ref={textareaRef}
             name="chat-message-input"
             aria-label={placeholder || t('a11y_type_message')}
@@ -319,10 +320,9 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             readOnly={sending}
             aria-busy={sending}
             className={cn(
-              'w-full resize-none overflow-y-auto',
-              'rounded-md border border-input bg-background pl-3 pr-11 py-2 text-base ring-offset-background',
-              'placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-              'disabled:cursor-not-allowed disabled:opacity-50 read-only:opacity-50 md:text-sm'
+              'resize-none overflow-y-auto pl-3 pr-11 text-base read-only:opacity-50 md:text-sm',
+              // The byte counter already says the message is too long: no red frame here
+              'aria-[invalid=true]:border-input aria-[invalid=true]:focus-visible:ring-ring'
             )}
             style={{ minHeight: '40px', maxHeight: '160px' }}
           />

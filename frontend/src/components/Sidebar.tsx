@@ -133,6 +133,7 @@ import { ContactAvatar } from './ContactAvatar';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
+import { Select } from './ui/select';
 
 type FavoriteItem = { type: 'channel'; channel: Channel } | { type: 'contact'; contact: Contact };
 
@@ -2248,9 +2249,10 @@ export function Sidebar({
                 {showContactSfFilter && (
                   <div className="flex items-center gap-2 px-3 pt-1.5 text-[0.6875rem] text-muted-foreground">
                     <label htmlFor="sidebar-contact-sf">{t('nav_contacts_sf_filter')}</label>
-                    <select
+                    <Select
+                      fieldSize="xs"
                       id="sidebar-contact-sf"
-                      className="h-6 rounded border border-input bg-background px-1 text-[0.6875rem]"
+                      className="h-6 px-1 text-[0.6875rem] w-auto"
                       value={effectiveContactSf}
                       onChange={(e) => handleContactSf(e.target.value)}
                     >
@@ -2260,7 +2262,7 @@ export function Sidebar({
                           {sf === 0 ? t('nav_contacts_sf_unknown') : `SF${sf}`}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
                 {effectiveContactPill === 'all'

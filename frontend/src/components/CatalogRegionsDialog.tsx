@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
+import { Select } from './ui/select';
 
 export const REGIONS_REPO_URL = 'https://github.com/marcelverdult/meshcore-regions';
 const REGIONS_REPO_NAME = 'meshcore-regions';
@@ -238,9 +239,10 @@ export function CatalogRegionsDialog({
         <p className="text-xs text-muted-foreground">{t('catalog_regions_unused_note')}</p>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('catalog_country_label')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            className="text-sm w-auto"
             value={country}
             onChange={(e) => setCountry(e.target.value)}
             disabled={!countries}
@@ -251,7 +253,7 @@ export function CatalogRegionsDialog({
                 {t('catalog_country_option', { name: c.label, count: c.count })}
               </option>
             ))}
-          </select>
+          </Select>
           <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input

@@ -17,6 +17,7 @@ import {
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
+import { Select } from './ui/select';
 
 const NEW_LIST = 'new';
 
@@ -97,9 +98,10 @@ export function AddToBotListDialog({
         <div className="space-y-3">
           <div className="space-y-1">
             <Label htmlFor="bot-list-target">{t('bot_lists_add_list_label')}</Label>
-            <select
+            <Select
+              fieldSize="sm"
               id="bot-list-target"
-              className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+
               value={target}
               onChange={(event) => setTarget(event.target.value)}
             >
@@ -109,7 +111,7 @@ export function AddToBotListDialog({
                 </option>
               ))}
               <option value={NEW_LIST}>{t('bot_lists_add_new_list')}</option>
-            </select>
+            </Select>
           </div>
           {target === NEW_LIST && (
             <div className="space-y-1">
