@@ -28,13 +28,13 @@ export function TakStreamStatus() {
       <h3 className="text-base font-semibold tracking-tight">{t('tak_stream_title')}</h3>
       {status &&
         (status.enabled ? (
-          <p className="text-[0.8125rem]">
+          <p className="text-compact">
             {t('tak_stream_running', { port: status.port ?? '', clients: status.clients })}
           </p>
         ) : (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('tak_stream_off_hint')}</p>
+          <p className="text-compact text-muted-foreground">{t('tak_stream_off_hint')}</p>
         ))}
-      <p className="text-[0.8125rem] text-muted-foreground">{t('tak_stream_help')}</p>
+      <p className="text-compact text-muted-foreground">{t('tak_stream_help')}</p>
     </div>
   );
 }

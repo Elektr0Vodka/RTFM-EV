@@ -55,7 +55,7 @@ export function UrlPreviewCard({ url }: { url: string }) {
       )}
       <span className="flex min-w-0 flex-col">
         {preview.site_name && (
-          <span className="truncate text-[0.6875rem] uppercase tracking-wide text-muted-foreground">
+          <span className="truncate text-tiny uppercase tracking-wide text-muted-foreground">
             {preview.site_name}
           </span>
         )}

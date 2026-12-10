@@ -13,7 +13,7 @@ const PACKET_LEGEND_KEYS: Record<string, string> = {
   '?': 'visualizer_legend_packet_other',
 };
 
-const SECTION = 'mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground';
+const SECTION = 'mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground';
 const ROW = 'flex items-center gap-2 py-0.5 text-xs text-muted-foreground';
 
 /** Legend for the live packet visualization: packet-type colours, the SNR arc
@@ -48,7 +48,7 @@ export function PacketLegend({
       <div role="group" aria-label={t('map_legend_snr')}>
         <div className={SECTION}>{t('map_legend_snr')}</div>
         <div aria-hidden className="h-2 w-full rounded" style={{ background: snrGradient }} />
-        <div className="flex justify-between text-[10px] text-muted-foreground">
+        <div className="flex justify-between text-micro text-muted-foreground">
           <span>{t('map_legend_snr_low')}</span>
           <span>{t('map_legend_snr_high')}</span>
         </div>

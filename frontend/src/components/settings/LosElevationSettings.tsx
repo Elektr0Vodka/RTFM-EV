@@ -39,7 +39,7 @@ export function LosElevationSettings({
     <div className="space-y-3">
       <div className="space-y-1">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_los_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_los_description')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_los_description')}</p>
       </div>
 
       <div className="space-y-2">
@@ -58,7 +58,7 @@ export function LosElevationSettings({
           ))}
         </Select>
         {isAhn && (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('settings_los_ahn_note')}</p>
+          <p className="text-compact text-muted-foreground">{t('settings_los_ahn_note')}</p>
         )}
       </div>
 
@@ -74,13 +74,11 @@ export function LosElevationSettings({
               aria-invalid={url !== '' && !urlOk}
               onChange={(e) => setUrl(e.target.value)}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_los_custom_url_hint')}
             </p>
             {url !== '' && !urlOk && (
-              <p className="text-[0.8125rem] text-destructive">
-                {t('settings_los_custom_invalid')}
-              </p>
+              <p className="text-compact text-destructive">{t('settings_los_custom_invalid')}</p>
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -126,7 +124,7 @@ export function LosElevationSettings({
               {t('settings_los_custom_save')}
             </Button>
             {!savedUrl && (
-              <span className="text-[0.8125rem] text-muted-foreground">
+              <span className="text-compact text-muted-foreground">
                 {t('settings_los_custom_unset')}
               </span>
             )}

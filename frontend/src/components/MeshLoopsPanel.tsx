@@ -172,7 +172,7 @@ export function LoopPath({ packet }: { packet: LoopPacket }) {
     for (const pos of repeat.positions) repeatAt.set(pos, repeat);
   }
   return (
-    <span className="font-mono text-[11px] break-all" data-testid="loop-path">
+    <span className="font-mono text-tiny break-all" data-testid="loop-path">
       {hops.map((hop, i) => {
         const repeat = repeatAt.get(i);
         const label = repeat ? (repeat.name ?? repeat.hop) : null;
@@ -345,8 +345,8 @@ export function MeshLoopsPanel({
         <StatTile label={t('loop_finder_kind_probable')} value={data.kinds.probable} />
       </div>
 
-      <p className="text-[0.8125rem] text-muted-foreground">{t('loop_finder_intro')}</p>
-      <p className="text-[0.8125rem] text-muted-foreground" data-testid="loop-finder-stored-note">
+      <p className="text-compact text-muted-foreground">{t('loop_finder_intro')}</p>
+      <p className="text-compact text-muted-foreground" data-testid="loop-finder-stored-note">
         {data.raw_since != null
           ? t('loop_finder_stored_note', { since: fmtLoopStamp(data.raw_since) })
           : t('loop_finder_stored_none')}
@@ -401,7 +401,7 @@ export function MeshLoopsPanel({
         )}
       </div>
       {settings.minHash === 1 && (
-        <p className="text-[0.8125rem] text-warning">{t('loop_finder_one_byte_warning')}</p>
+        <p className="text-compact text-warning">{t('loop_finder_one_byte_warning')}</p>
       )}
 
       <div className="flex flex-wrap gap-1 rounded-md bg-muted p-0.5 w-fit">
@@ -499,7 +499,7 @@ export function MeshLoopsPanel({
             </tbody>
           </table>
           {pageCount > 1 && (
-            <div className="mt-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground">
+            <div className="mt-2 flex items-center justify-end gap-2 text-tiny text-muted-foreground">
               <span className="tabular-nums">
                 {t('relay_reception_page_range', {
                   from: pageFrom,

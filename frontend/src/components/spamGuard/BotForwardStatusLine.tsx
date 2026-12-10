@@ -10,7 +10,7 @@ export function BotForwardStatusLine({ forward }: { forward: BotForwardStatus })
   const t = useT();
   return (
     <p
-      className="rounded-md border border-border/60 p-2 text-[0.8125rem] text-muted-foreground"
+      className="rounded-md border border-border/60 p-2 text-compact text-muted-foreground"
       data-testid="spam-bot-forward-line"
     >
       {forward.names === 0

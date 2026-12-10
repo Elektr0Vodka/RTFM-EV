@@ -121,7 +121,7 @@ export function ScopeStatusChip({ status }: { status: ScopeStatus }) {
   );
 }
 
-const CHIP = 'inline-block rounded px-1.5 py-0.5 text-[11px] font-mono';
+const CHIP = 'inline-block rounded px-1.5 py-0.5 text-tiny font-mono';
 
 /** The declared list: heard, never heard, not checkable, or blocked. */
 export function DeclaredChips({ audit }: { audit: RepeaterScopeAudit }) {
@@ -278,19 +278,19 @@ export function MeshScopeAuditPanel({
         <StatTile label={t('scope_audit_tile_unknown_share')} value={fmtShare(unknownShare)} />
       </div>
 
-      <p className="text-[0.8125rem] text-muted-foreground">{t('scope_audit_intro')}</p>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('scope_audit_sources')}</p>
-      <p className="text-[0.8125rem] text-muted-foreground" data-testid="scope-audit-stored-note">
+      <p className="text-compact text-muted-foreground">{t('scope_audit_intro')}</p>
+      <p className="text-compact text-muted-foreground">{t('scope_audit_sources')}</p>
+      <p className="text-compact text-muted-foreground" data-testid="scope-audit-stored-note">
         {data.raw_since != null
           ? t('loop_finder_stored_note', { since: fmtLoopStamp(data.raw_since) })
           : t('loop_finder_stored_none')}
       </p>
       {data.known_regions === 0 && (
-        <p className="text-[0.8125rem] text-warning" data-testid="scope-audit-no-known">
+        <p className="text-compact text-warning" data-testid="scope-audit-no-known">
           {t('scope_audit_no_known_regions')}
         </p>
       )}
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-tiny text-muted-foreground">
         {t('scope_audit_totals', {
           scanned: data.totals.scanned_copies,
           attributed: data.totals.attributed_copies,
@@ -371,7 +371,7 @@ export function MeshScopeAuditPanel({
           </table>
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">{t('scope_audit_legend')}</p>
+      <p className="text-tiny text-muted-foreground">{t('scope_audit_legend')}</p>
     </div>
   );
 }

@@ -39,11 +39,11 @@ function BlockRow({
           <div className="wrap-break-word text-sm font-medium text-foreground">
             {blockLabel(block, t)}
           </div>
-          <div className="text-[0.8125rem] text-muted-foreground">
+          <div className="text-compact text-muted-foreground">
             {reasonLabel(block, t)}
             {block.channel ? ` | ${channelName(state, block.channel)}` : ''}
           </div>
-          <div className="text-[0.75rem] text-muted-foreground">
+          <div className="text-xs text-muted-foreground">
             {t('spam_block_meta', { hits: block.hits, expiry: formatExpiry(block, now, t) })}
             {block.gated ? ` | ${t('spam_block_gated')}` : ''}
             {block.observe ? ` | ${t('spam_block_observing')}` : ''}
@@ -95,11 +95,11 @@ function BlockRow({
         </div>
       </div>
       {block.kind === 'hop' && (
-        <label className="flex flex-wrap items-center gap-2 text-[0.8125rem] text-muted-foreground">
+        <label className="flex flex-wrap items-center gap-2 text-compact text-muted-foreground">
           {t('spam_set_hop_match_mode_label')}
           <Select
             fieldSize="xs"
-            className="text-foreground text-[0.8125rem] w-auto"
+            className="text-foreground text-compact w-auto"
             value={block.match ?? ''}
             disabled={guard.busy}
             onChange={(e) =>
@@ -116,7 +116,7 @@ function BlockRow({
         </label>
       )}
       {block.kind === 'hop' && block.paths.length > 0 && (
-        <ul className="space-y-0.5 text-[0.75rem] text-muted-foreground">
+        <ul className="space-y-0.5 text-xs text-muted-foreground">
           {block.paths.map((path) => (
             <li key={path} className="flex items-center gap-2">
               <code>{path.split('>').join(' > ')}</code>
@@ -133,7 +133,7 @@ function BlockRow({
         </ul>
       )}
       {block.kind === 'suffix' && (
-        <div className="text-[0.75rem] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {t('spam_block_allowed_origins', {
             hops: (block.allowed_origins ?? []).join(', ') || '-',
           })}
@@ -181,7 +181,7 @@ export function SpamBlocksTab({
           )}
         </div>
         {duplicates > 0 && (
-          <label className="flex cursor-pointer items-center gap-2 text-[0.8125rem] text-muted-foreground">
+          <label className="flex cursor-pointer items-center gap-2 text-compact text-muted-foreground">
             <input
               type="checkbox"
               className="h-4 w-4 accent-current"
@@ -192,7 +192,7 @@ export function SpamBlocksTab({
           </label>
         )}
         {listed.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_blocks_empty')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_blocks_empty')}</p>
         ) : (
           <ul className="space-y-2">
             {listed.slice(0, shown).map((block) => (

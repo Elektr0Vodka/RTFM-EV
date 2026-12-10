@@ -490,13 +490,13 @@ export function MeshDeckColumnView({
         <KindIcon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h3 className="truncate text-sm font-semibold leading-tight">{title}</h3>
-          <p className="truncate text-[0.6875rem] text-muted-foreground">{subtitle}</p>
+          <p className="truncate text-tiny text-muted-foreground">{subtitle}</p>
         </div>
         {newCount > 0 && (
           <button
             type="button"
             onClick={jumpToEdge}
-            className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-[0.6875rem] font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-tiny font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
             data-testid="meshdeck-new-pill"
           >
             {t('meshdeck_new_count', { count: newCount })}
@@ -568,7 +568,7 @@ export function MeshDeckColumnView({
               role="menu"
               className="absolute right-0 top-8 z-20 w-48 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
             >
-              <div className="px-3 pb-0.5 pt-1 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
+              <div className="px-3 pb-0.5 pt-1 text-tiny font-medium uppercase tracking-wide text-muted-foreground">
                 {t('meshdeck_sort_label')}
               </div>
               {MESHDECK_SORT_OPTIONS.map((sort) => (
@@ -657,7 +657,7 @@ export function MeshDeckColumnView({
           return (
             <Fragment key={message.id}>
               {showDay && (
-                <div className="py-1 text-center text-[0.6875rem] font-medium text-muted-foreground">
+                <div className="py-1 text-center text-tiny font-medium text-muted-foreground">
                   {formatDateTime(message.received_at * 1000, {
                     weekday: 'long',
                     day: 'numeric',

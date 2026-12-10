@@ -39,7 +39,7 @@ export function ContactScopeAuditSection({ publicKey }: { publicKey: string }) {
   return (
     <div className="px-5 py-3 border-b border-border" data-testid="contact-scope-audit">
       {/* Same look as ContactInfoBody's SectionLabel (not imported: that file imports this one). */}
-      <h3 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1.5">
+      <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium mb-1.5 flex items-center gap-1.5">
         {t('scope_audit_contact_heading')}
         <ScopeStatusChip status={audit.status} />
       </h3>
@@ -84,7 +84,7 @@ export function ContactScopeAuditSection({ publicKey }: { publicKey: string }) {
           )}
         </div>
       )}
-      <p className="mt-1.5 text-[11px] text-muted-foreground">{t('scope_audit_contact_hint')}</p>
+      <p className="mt-1.5 text-tiny text-muted-foreground">{t('scope_audit_contact_hint')}</p>
     </div>
   );
 }

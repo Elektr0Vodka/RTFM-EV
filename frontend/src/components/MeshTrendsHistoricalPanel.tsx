@@ -49,7 +49,7 @@ function RegionScopeStatsPanel({ stats }: { stats: RegionScopeStats }) {
       <h3 className="text-base font-semibold tracking-tight mb-2">
         {t('settings_statistics_region_scope_heading')}
       </h3>
-      <p className="text-[0.8125rem] text-muted-foreground mb-3">
+      <p className="text-compact text-muted-foreground mb-3">
         {t('settings_statistics_region_scope_desc')}
       </p>
       <div className="space-y-2">
@@ -86,7 +86,7 @@ function RegionScopeStatsPanel({ stats }: { stats: RegionScopeStats }) {
         </div>
       </div>
       {floor > 0 && stats.scoped_messages > 0 && (
-        <p className="text-[0.8125rem] text-muted-foreground mt-2">
+        <p className="text-compact text-muted-foreground mt-2">
           {withinNoise
             ? t('settings_statistics_region_scope_at_floor', { floor: floor.toFixed(0) })
             : t('settings_statistics_region_scope_est_false_positives', {

@@ -30,7 +30,7 @@ export function CompanionBridgeStatus() {
       {status &&
         (status.enabled ? (
           <>
-            <p className="text-[0.8125rem]">
+            <p className="text-compact">
               {t('companion_bridge_running', {
                 host: status.host ?? '',
                 port: status.port ?? '',
@@ -38,12 +38,12 @@ export function CompanionBridgeStatus() {
               })}
             </p>
             {!status.allow_send && (
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('companion_bridge_read_only')}
               </p>
             )}
             {status.clients.length > 0 && (
-              <ul className="text-[0.8125rem] text-muted-foreground list-disc pl-5">
+              <ul className="text-compact text-muted-foreground list-disc pl-5">
                 {status.clients.map((client) => (
                   <li key={`${client.address}-${client.connected_at}`}>
                     {client.app_name
@@ -58,9 +58,9 @@ export function CompanionBridgeStatus() {
             )}
           </>
         ) : (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('companion_bridge_off_hint')}</p>
+          <p className="text-compact text-muted-foreground">{t('companion_bridge_off_hint')}</p>
         ))}
-      <p className="text-[0.8125rem] text-muted-foreground">{t('companion_bridge_help')}</p>
+      <p className="text-compact text-muted-foreground">{t('companion_bridge_help')}</p>
     </div>
   );
 }

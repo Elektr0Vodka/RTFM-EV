@@ -91,7 +91,7 @@ function MeshDeckCardImpl({
           <SignatureBadge status={message.signature_status} signerKey={message.signer_key} />
         )}
       </div>
-      <div className="text-[0.8125rem] leading-snug text-foreground wrap-break-word">
+      <div className="text-compact leading-snug text-foreground wrap-break-word">
         <MessageCardBody
           message={message}
           channels={channels}
@@ -103,7 +103,7 @@ function MeshDeckCardImpl({
           analyzerSites={analyzerSites}
         />
       </div>
-      <div className="mt-1 flex items-center justify-end gap-2.5 text-[0.6875rem] text-muted-foreground">
+      <div className="mt-1 flex items-center justify-end gap-2.5 text-tiny text-muted-foreground">
         {hops !== null && (
           <span
             className="inline-flex items-center gap-0.5"

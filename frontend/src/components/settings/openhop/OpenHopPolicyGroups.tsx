@@ -97,7 +97,7 @@ function GroupKind({
               {t('openhop_entry_add')}
             </Button>
           </div>
-          <p className="text-[0.65rem] text-muted-foreground">{t('openhop_entry_value_hint')}</p>
+          <p className="text-micro text-muted-foreground">{t('openhop_entry_value_hint')}</p>
         </div>
       ))}
       <div className="flex flex-wrap items-center gap-1">

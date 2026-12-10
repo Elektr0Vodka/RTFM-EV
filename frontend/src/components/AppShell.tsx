@@ -442,7 +442,7 @@ function AppShellInner({
     >
       {desktop && atlasShell && atlasHead(false)}
       <div className="flex justify-between items-center px-3 py-2.5 border-b border-border">
-        <h2 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+        <h2 className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {t('nav_settings_heading')}
         </h2>
         {/* The Atlas foot already has a "Back" row. */}
@@ -470,7 +470,7 @@ function AppShellInner({
               type="button"
               disabled={disabled}
               className={cn(
-                'w-full px-3 py-2 text-left text-[0.8125rem] border-l-2 border-transparent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50',
+                'w-full px-3 py-2 text-left text-compact border-l-2 border-transparent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:cursor-not-allowed disabled:opacity-50',
                 !disabled && 'hover:bg-accent',
                 settingsSection === section && !disabled && 'bg-accent border-l-primary'
               )}

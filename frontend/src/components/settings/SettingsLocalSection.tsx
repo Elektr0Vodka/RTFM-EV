@@ -156,7 +156,7 @@ function PushDeviceManagement({
     return (
       <div className="space-y-3">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_push_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {window.isSecureContext
             ? t('settings_push_not_supported')
             : t('settings_push_requires_https')}
@@ -169,8 +169,8 @@ function PushDeviceManagement({
     <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_push_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_push_description_1')}</p>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_push_description_2')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_push_description_1')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_push_description_2')}</p>
       </div>
 
       {!currentSubscriptionId && (
@@ -181,7 +181,7 @@ function PushDeviceManagement({
 
       {pushConversations.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+          <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
             {t('settings_push_enabled_conversations')}
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -210,7 +210,7 @@ function PushDeviceManagement({
 
       {allSubscriptions.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+          <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
             {t('settings_push_registered_devices')}
           </span>
           <div className="mt-2 space-y-2">
@@ -225,7 +225,7 @@ function PushDeviceManagement({
                       {sub.label || t('settings_push_unknown_device')}
                     </span>
                     {sub.id === currentSubscriptionId && (
-                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-[0.625rem] font-medium text-primary">
+                      <span className="shrink-0 rounded bg-primary/10 px-1.5 py-0.5 text-micro font-medium text-primary">
                         {t('settings_push_current_device')}
                       </span>
                     )}
@@ -472,7 +472,7 @@ export function SettingsLocalSection({
               className="w-10 h-9 rounded border border-input cursor-pointer bg-transparent p-0.5"
             />
           </div>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_local_label_description')}
           </p>
         </div>
@@ -500,7 +500,7 @@ export function SettingsLocalSection({
               {t('settings_auth_redirect_invalid')}
             </p>
           )}
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_auth_redirect_description')}
           </p>
         </div>
@@ -524,7 +524,7 @@ export function SettingsLocalSection({
               </option>
             ))}
           </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_distance_units_description')}
           </p>
         </div>
@@ -542,7 +542,7 @@ export function SettingsLocalSection({
               </option>
             ))}
           </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_coordinate_format_description')}
           </p>
         </div>
@@ -564,7 +564,7 @@ export function SettingsLocalSection({
             <option value="12h_mdy">{t('settings_date_time_format_12h_mdy')}</option>
             <option value="24h_dmy">{t('settings_date_time_format_24h_dmy')}</option>
           </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_date_time_format_description')}
           </p>
         </div>
@@ -581,7 +581,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="reopen-last">{t('settings_reopen_last_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_reopen_last_description')}
               </p>
             </div>
@@ -600,7 +600,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="auto-focus-input">{t('settings_auto_focus_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_auto_focus_description')}
               </p>
             </div>
@@ -622,11 +622,11 @@ export function SettingsLocalSection({
               <Label htmlFor="render-rich-payloads">
                 {t('settings_render_rich_payloads_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_render_rich_payloads_desc_1')}{' '}
-                <code className="text-[0.75rem]">g:abc123</code>{' '}
+                <code className="text-xs">g:abc123</code>{' '}
                 {t('settings_render_rich_payloads_desc_2')}{' '}
-                <code className="text-[0.75rem]">r:1a2b:05</code>
+                <code className="text-xs">r:1a2b:05</code>
                 {t('settings_render_rich_payloads_desc_3')}
               </p>
             </div>
@@ -645,9 +645,8 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="show-path-hop-width">{t('settings_path_hop_width_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_path_hop_width_desc_1')}{' '}
-                <code className="text-[0.75rem]">(2 · 2B)</code>{' '}
+              <p className="text-compact text-muted-foreground">
+                {t('settings_path_hop_width_desc_1')} <code className="text-xs">(2 · 2B)</code>{' '}
                 {t('settings_path_hop_width_desc_2')}
               </p>
             </div>
@@ -663,9 +662,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="chat-markup">{t('settings_chat_markup_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_chat_markup_desc')}
-              </p>
+              <p className="text-compact text-muted-foreground">{t('settings_chat_markup_desc')}</p>
             </div>
           </div>
 
@@ -678,9 +675,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="reply-quote">{t('settings_reply_quote_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_reply_quote_desc')}
-              </p>
+              <p className="text-compact text-muted-foreground">{t('settings_reply_quote_desc')}</p>
             </div>
           </div>
 
@@ -693,7 +688,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="smaz-indicator">{t('settings_smaz_indicator_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_smaz_indicator_desc')}
               </p>
             </div>
@@ -709,7 +704,7 @@ export function SettingsLocalSection({
               />
               <div className="space-y-1">
                 <Label htmlFor="split-grouping">{t('settings_split_grouping_label')}</Label>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="text-compact text-muted-foreground">
                   {t('settings_split_grouping_desc')}
                 </p>
               </div>
@@ -726,7 +721,7 @@ export function SettingsLocalSection({
                 <Label htmlFor="split-grouping-bare">
                   {t('settings_split_grouping_bare_label')}
                 </Label>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="text-compact text-muted-foreground">
                   {t('settings_split_grouping_bare_desc')}
                 </p>
               </div>
@@ -746,7 +741,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="location-map-preview">{t('settings_location_preview_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_location_preview_desc')}
               </p>
             </div>
@@ -770,7 +765,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="battery-percent">{t('settings_battery_percent_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_battery_percent_description')}
               </p>
             </div>
@@ -790,7 +785,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="battery-voltage">{t('settings_battery_voltage_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_battery_voltage_description')}
               </p>
             </div>
@@ -815,7 +810,7 @@ export function SettingsLocalSection({
               <option value="lipo_hv">{t('settings_battery_chemistry_lipo_hv')}</option>
               <option value="nmc">{t('settings_battery_chemistry_nmc')}</option>
             </Select>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_battery_chemistry_description')}
             </p>
           </div>
@@ -834,7 +829,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="status-dot-pulse">{t('settings_status_dot_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_status_dot_description')}
               </p>
             </div>
@@ -857,7 +852,7 @@ export function SettingsLocalSection({
               <Label htmlFor="mention-sound-enabled">
                 {t('settings_mention_sound_enable_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_mention_sound_enable_desc')}
               </p>
             </div>
@@ -911,7 +906,7 @@ export function SettingsLocalSection({
 
             <div className="space-y-1">
               <Label>{t('settings_mention_sound_custom_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {appSettings?.mention_sound_custom
                   ? appSettings.mention_sound_custom.filename
                   : t('settings_mention_sound_custom_none')}
@@ -978,7 +973,7 @@ export function SettingsLocalSection({
               <Label htmlFor="new-node-notifications-enabled">
                 {t('settings_new_node_notifications_enable_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {newNodeNotificationsSupported === false
                   ? t('settings_new_node_notifications_unsupported_desc')
                   : newNodeNotificationsPermission === 'denied'
@@ -990,7 +985,7 @@ export function SettingsLocalSection({
 
           {newNodeNotificationsEnabled ? (
             <div className="space-y-2 rounded-md border border-border/60 p-3">
-              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                 {t('settings_new_node_notifications_types_label')}
               </span>
               <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -1032,7 +1027,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="chat-linkify-urls">{t('settings_chat_linkify_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_chat_linkify_desc')}
               </p>
             </div>
@@ -1049,7 +1044,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="chat-url-previews">{t('settings_chat_url_previews_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_chat_url_previews_desc')}
               </p>
             </div>
@@ -1066,7 +1061,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="chat-parse-pubkeys">{t('settings_chat_parse_pubkeys_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_chat_parse_pubkeys_desc')}
               </p>
             </div>
@@ -1085,7 +1080,7 @@ export function SettingsLocalSection({
               <Label htmlFor="chat-parse-coordinates">
                 {t('settings_chat_parse_coordinates_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_chat_parse_coordinates_desc')}
               </p>
             </div>
@@ -1107,7 +1102,7 @@ export function SettingsLocalSection({
               />
               <div className="space-y-1">
                 <Label htmlFor="spam-guard-enabled">{t('settings_spam_guard_enabled_label')}</Label>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="text-compact text-muted-foreground">
                   {t('settings_spam_guard_enabled_desc')}
                 </p>
               </div>
@@ -1122,7 +1117,7 @@ export function SettingsLocalSection({
               />
               <div className="space-y-1">
                 <Label htmlFor="spam-guard-hide">{t('settings_spam_guard_hide_label')}</Label>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="text-compact text-muted-foreground">
                   {t('settings_spam_guard_hide_desc')}
                 </p>
               </div>
@@ -1133,7 +1128,7 @@ export function SettingsLocalSection({
             <div className="flex flex-wrap items-center gap-3 rounded-md border border-border/60 p-3">
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="text-sm font-semibold">{t('settings_bot_lists_heading')}</div>
-                <p className="text-[0.8125rem] text-muted-foreground">
+                <p className="text-compact text-muted-foreground">
                   {t('settings_bot_lists_moved')}
                 </p>
               </div>
@@ -1160,7 +1155,7 @@ export function SettingsLocalSection({
             />
             <div className="space-y-1">
               <Label htmlFor="text-replace">{t('settings_text_replace_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_text_replace_description')}
               </p>
             </div>
@@ -1272,7 +1267,7 @@ export function SettingsLocalSection({
               {t('settings_reset')}
             </button>
           </div>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_font_size_description')}
           </p>
         </div>
@@ -1327,7 +1322,7 @@ function ThemePreview({ className }: { className?: string }) {
       </div>
 
       <div className="mt-4 rounded-md border border-border bg-background p-2">
-        <p className="mb-2 text-[0.6875rem] font-medium text-muted-foreground">Sidebar preview</p>
+        <p className="mb-2 text-tiny font-medium text-muted-foreground">Sidebar preview</p>
         <div className="space-y-1">
           <PreviewSidebarRow
             active
@@ -1345,7 +1340,7 @@ function ThemePreview({ className }: { className?: string }) {
             leading={<ContactAvatar name="Alice" publicKey={'ab'.repeat(32)} size={24} />}
             label="Alice"
             badge={
-              <span className="rounded-full bg-badge-unread/90 px-1.5 py-0.5 text-[0.625rem] font-semibold text-badge-unread-foreground">
+              <span className="rounded-full bg-badge-unread/90 px-1.5 py-0.5 text-micro font-semibold text-badge-unread-foreground">
                 3
               </span>
             }
@@ -1354,7 +1349,7 @@ function ThemePreview({ className }: { className?: string }) {
             leading={<ContactAvatar name="Mesh Ops" publicKey={'cd'.repeat(32)} size={24} />}
             label="Mesh Ops"
             badge={
-              <span className="rounded-full bg-badge-mention px-1.5 py-0.5 text-[0.625rem] font-semibold text-badge-mention-foreground">
+              <span className="rounded-full bg-badge-mention px-1.5 py-0.5 text-micro font-semibold text-badge-mention-foreground">
                 @2
               </span>
             }
@@ -1366,7 +1361,7 @@ function ThemePreview({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => setShowStyleRef((v) => !v)}
-        className="mt-4 flex w-full items-center gap-1.5 text-[0.6875rem] font-medium text-muted-foreground hover:text-foreground transition-colors"
+        className="mt-4 flex w-full items-center gap-1.5 text-tiny font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
         <ChevronRight
           className={cn('h-3.5 w-3.5 transition-transform', showStyleRef && 'rotate-90')}
@@ -1396,21 +1391,21 @@ function ThemePreview({ className }: { className?: string }) {
               />
               <PreviewTextRow classes="text-sm" label="text-sm" desc="Body text, form labels" />
               <PreviewTextRow
-                classes="text-[0.8125rem] text-muted-foreground"
-                label="text-[0.8125rem] text-muted-foreground"
+                classes="text-compact text-muted-foreground"
+                label="text-compact text-muted-foreground"
                 desc="Helper / description text"
               />
               <PreviewTextRow
-                classes="text-[0.6875rem] text-muted-foreground"
-                label="text-[0.6875rem] text-muted-foreground"
+                classes="text-tiny text-muted-foreground"
+                label="text-tiny text-muted-foreground"
                 desc="Metadata, timestamps"
               />
               <div>
-                <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                <p className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                   Metadata Label
                 </p>
-                <p className="text-[0.625rem] text-muted-foreground/60 mt-0.5">
-                  text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium
+                <p className="text-micro text-muted-foreground/60 mt-0.5">
+                  text-micro uppercase tracking-wider text-muted-foreground font-medium
                 </p>
               </div>
             </div>
@@ -1423,19 +1418,19 @@ function ThemePreview({ className }: { className?: string }) {
                 <p className="text-xs font-mono text-muted-foreground">
                   a1b2c3d4e5f6...7890abcdef01
                 </p>
-                <p className="text-[0.625rem] text-muted-foreground/60">
+                <p className="text-micro text-muted-foreground/60">
                   text-xs font-mono - keys, identifiers
                 </p>
               </div>
               <div>
-                <p className="text-[0.6875rem] font-mono">1h 23m 45s uptime</p>
-                <p className="text-[0.625rem] text-muted-foreground/60">
-                  text-[0.6875rem] font-mono - metadata mono
+                <p className="text-tiny font-mono">1h 23m 45s uptime</p>
+                <p className="text-micro text-muted-foreground/60">
+                  text-tiny font-mono - metadata mono
                 </p>
               </div>
               <div>
                 <p className="text-sm font-mono">$ req_status_sync 0xA1B2...</p>
-                <p className="text-[0.625rem] text-muted-foreground/60">
+                <p className="text-micro text-muted-foreground/60">
                   text-sm font-mono - console / code
                 </p>
               </div>
@@ -1445,23 +1440,23 @@ function ThemePreview({ className }: { className?: string }) {
           {/* ── Badges ── */}
           <PreviewSection title="Badges and tags">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                 Hashtag
               </span>
-              <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                 Repeater
               </span>
-              <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+              <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
                 On Radio
               </span>
-              <span className="rounded-full bg-badge-unread/90 px-1.5 py-0.5 text-[0.625rem] font-semibold text-badge-unread-foreground">
+              <span className="rounded-full bg-badge-unread/90 px-1.5 py-0.5 text-micro font-semibold text-badge-unread-foreground">
                 3
               </span>
-              <span className="rounded-full bg-badge-mention px-1.5 py-0.5 text-[0.625rem] font-semibold text-badge-mention-foreground">
+              <span className="rounded-full bg-badge-mention px-1.5 py-0.5 text-micro font-semibold text-badge-mention-foreground">
                 @2
               </span>
             </div>
-            <p className="text-[0.625rem] text-muted-foreground/60 mt-1.5">
+            <p className="text-micro text-muted-foreground/60 mt-1.5">
               Muted: bg-muted &middot; Primary: bg-primary/10 &middot; Unread/Mention: bg-badge-*
             </p>
           </PreviewSection>
@@ -1470,7 +1465,7 @@ function ThemePreview({ className }: { className?: string }) {
           <PreviewSection title="Buttons">
             <div className="space-y-3">
               <div>
-                <p className="text-[0.625rem] text-muted-foreground/60 mb-1.5">
+                <p className="text-micro text-muted-foreground/60 mb-1.5">
                   Standard variants (size sm)
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1496,7 +1491,7 @@ function ThemePreview({ className }: { className?: string }) {
                 </div>
               </div>
               <div>
-                <p className="text-[0.625rem] text-muted-foreground/60 mb-1.5">
+                <p className="text-micro text-muted-foreground/60 mb-1.5">
                   Semantic outline variants
                 </p>
                 <div className="flex flex-wrap gap-1.5">
@@ -1524,16 +1519,14 @@ function ThemePreview({ className }: { className?: string }) {
                 </div>
               </div>
               <div>
-                <p className="text-[0.625rem] text-muted-foreground/60 mb-1.5">
-                  Metric selector pills
-                </p>
+                <p className="text-micro text-muted-foreground/60 mb-1.5">Metric selector pills</p>
                 <div className="flex gap-1">
                   {['Voltage', 'Noise Floor', 'Packets'].map((label, i) => (
                     <button
                       key={label}
                       type="button"
                       className={cn(
-                        'text-[0.6875rem] px-2 py-0.5 rounded transition-colors',
+                        'text-tiny px-2 py-0.5 rounded transition-colors',
                         i === 0
                           ? 'bg-primary text-primary-foreground'
                           : 'text-muted-foreground hover:text-foreground hover:bg-accent'
@@ -1565,7 +1558,7 @@ function ThemePreview({ className }: { className?: string }) {
                 Underlined navigational link
               </span>
             </div>
-            <p className="text-[0.625rem] text-muted-foreground/60 mt-1.5">
+            <p className="text-micro text-muted-foreground/60 mt-1.5">
               cursor-pointer hover:text-primary transition-colors - use role=&quot;button&quot; +
               tabIndex
             </p>
@@ -1594,7 +1587,7 @@ function ThemePreview({ className }: { className?: string }) {
 function PreviewSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div className="mt-4 rounded-md border border-border bg-background p-2">
-      <p className="mb-2 text-[0.6875rem] font-medium text-muted-foreground">{title}</p>
+      <p className="mb-2 text-tiny font-medium text-muted-foreground">{title}</p>
       {children}
     </div>
   );
@@ -1612,7 +1605,7 @@ function PreviewTextRow({
   return (
     <div>
       <p className={classes}>Sample text at this size</p>
-      <p className="text-[0.625rem] text-muted-foreground/60">
+      <p className="text-micro text-muted-foreground/60">
         {label} - {desc}
       </p>
     </div>
@@ -1638,7 +1631,7 @@ function PreviewMessage({
   return (
     <div className={`flex ${alignRight ? 'justify-end' : 'justify-start'}`}>
       <div className={`max-w-[85%] ${alignRight ? 'items-end' : 'items-start'} flex flex-col`}>
-        <span className="mb-1 text-[0.6875rem] text-muted-foreground">{sender}</span>
+        <span className="mb-1 text-tiny text-muted-foreground">{sender}</span>
         <div className={`rounded-2xl px-3 py-2 text-sm wrap-break-word ${bubbleClassName}`}>
           {text}
         </div>
@@ -1661,7 +1654,7 @@ function PreviewSidebarRow({
   return (
     <div
       data-active={active ? 'true' : undefined}
-      className={`sidebar-action-row flex items-center gap-2 rounded-md border-l-2 px-3 py-2 text-[0.8125rem] ${
+      className={`sidebar-action-row flex items-center gap-2 rounded-md border-l-2 px-3 py-2 text-compact ${
         active ? 'border-l-primary bg-accent text-foreground' : 'border-l-transparent'
       }`}
     >

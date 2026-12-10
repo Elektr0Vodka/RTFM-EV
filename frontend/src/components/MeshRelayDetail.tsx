@@ -323,7 +323,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                       {r.payload_type}
                       {r.first && (
                         <span
-                          className="ml-1 rounded bg-emerald-500/15 px-1 text-[10px] text-emerald-600 dark:text-emerald-400 cvd:bg-success/15 cvd:text-success"
+                          className="ml-1 rounded bg-emerald-500/15 px-1 text-micro text-emerald-600 dark:text-emerald-400 cvd:bg-success/15 cvd:text-success"
                           title={t('relay_detail_first_badge_title')}
                         >
                           {t('relay_detail_first_badge')}
@@ -348,7 +348,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
       )}
 
       {data.raw_since !== null && data.raw_since > data.start_ts && (
-        <p className="text-[0.75rem] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {t('relay_detail_raw_note', { since: labelFull(data.raw_since) })}
         </p>
       )}

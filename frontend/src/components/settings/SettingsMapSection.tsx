@@ -153,9 +153,7 @@ export function SettingsMapSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_map_home_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_map_home_description')}
-          </p>
+          <p className="text-compact text-muted-foreground">{t('settings_map_home_description')}</p>
         </div>
 
         <div className="space-y-2">
@@ -169,7 +167,7 @@ export function SettingsMapSection({
             <option value="home">{t('settings_map_mode_home')}</option>
             <option value="last">{t('settings_map_mode_last')}</option>
           </Select>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {mode === 'auto' && t('settings_map_mode_auto_desc')}
             {mode === 'home' && t('settings_map_mode_home_desc')}
             {mode === 'last' && t('settings_map_mode_last_desc')}
@@ -178,9 +176,7 @@ export function SettingsMapSection({
 
         {mode === 'home' && (
           <div className="space-y-3">
-            <p className="text-[0.8125rem] text-muted-foreground">
-              {t('settings_map_home_pick_hint')}
-            </p>
+            <p className="text-compact text-muted-foreground">{t('settings_map_home_pick_hint')}</p>
             <div
               className="overflow-hidden rounded border border-border"
               style={{ height: 240 }}
@@ -239,7 +235,7 @@ export function SettingsMapSection({
                 {t('settings_map_home_save')}
               </Button>
               {!canSaveHome && (
-                <span className="text-[0.8125rem] text-muted-foreground">
+                <span className="text-compact text-muted-foreground">
                   {t('settings_map_home_unset')}
                 </span>
               )}

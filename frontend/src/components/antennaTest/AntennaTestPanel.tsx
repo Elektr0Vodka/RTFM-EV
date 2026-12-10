@@ -413,7 +413,7 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm">{candidate.name}</span>
-                    <span className="block font-mono text-[11px] text-muted-foreground">
+                    <span className="block font-mono text-tiny text-muted-foreground">
                       {candidate.publicKey.slice(0, 12)}
                       {candidate.distanceKm !== null
                         ? ` · ${formatDistance(candidate.distanceKm, distanceUnit)}`
@@ -422,7 +422,7 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
                   </span>
                   <span
                     className={cn(
-                      'shrink-0 rounded px-1.5 py-0.5 text-[11px]',
+                      'shrink-0 rounded px-1.5 py-0.5 text-tiny',
                       candidate.hops === 0
                         ? 'bg-primary/15 text-primary'
                         : 'bg-muted text-muted-foreground'
@@ -569,11 +569,11 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
                     />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm font-medium">{run.antenna}</div>
-                      <div className="text-[11px] text-muted-foreground">
+                      <div className="text-tiny text-muted-foreground">
                         {formatRunDate(run.started_at)}
                         {run.radio_name ? ` · ${run.radio_name}` : ''}
                       </div>
-                      <div className="text-[11px] tabular-nums">
+                      <div className="text-tiny tabular-nums">
                         {run.summary.nodes_replied}/{run.summary.nodes} ·{' '}
                         {formatRate(run.summary.reply_rate)} ·{' '}
                         {t('antenna_test_history_snr', {

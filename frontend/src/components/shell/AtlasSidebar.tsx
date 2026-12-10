@@ -46,14 +46,14 @@ export function AtlasSidebarHead({ rail = false, ...brand }: AtlasSidebarHeadPro
         title={rail ? t('nav_search_anything') : undefined}
         className={cn(
           'flex items-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-          rail ? 'h-9 w-9 justify-center' : 'h-9 w-full gap-2 px-3 text-[0.8125rem]'
+          rail ? 'h-9 w-9 justify-center' : 'h-9 w-full gap-2 px-3 text-compact'
         )}
       >
         <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
         {!rail && (
           <>
             <span className="flex-1 truncate text-left">{t('nav_search_anything')}</span>
-            <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-[0.625rem]">
+            <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-micro">
               {IS_APPLE ? '⌘K' : 'Ctrl K'}
             </kbd>
           </>
@@ -82,7 +82,7 @@ function FootRow({ icon, label, title, rail, onClick, buddyAnchor, children }: F
       aria-label={rail ? label : undefined}
       data-buddy-anchor={buddyAnchor}
       className={cn(
-        'atlas-foot-row relative flex items-center border-l-2 border-transparent text-[0.8125rem] transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+        'atlas-foot-row relative flex items-center border-l-2 border-transparent text-compact transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
         rail ? 'w-full justify-center py-2' : 'w-full gap-2 px-3 py-2 text-left'
       )}
     >

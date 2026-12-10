@@ -19,7 +19,7 @@ export function SnmpValueGroups({ values, className }: { values: SnmpValues; cla
         if (fields.length === 0) return null;
         return (
           <div key={group} data-testid={`snmp-group-${group}`}>
-            <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+            <div className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
               {t(labelKey)}
             </div>
             <dl className="grid grid-cols-[1fr_auto] gap-x-3 text-xs">

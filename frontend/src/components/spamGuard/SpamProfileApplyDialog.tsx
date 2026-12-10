@@ -76,7 +76,7 @@ export function SpamProfileApplyDialog({
             {changes.map((change) => (
               <li key={change.key} data-testid={`profile-change-${change.key}`}>
                 <div className="text-sm font-medium">{label(change.key)}</div>
-                <div className="whitespace-pre-wrap break-all font-mono text-[0.8125rem] text-muted-foreground">
+                <div className="whitespace-pre-wrap break-all font-mono text-compact text-muted-foreground">
                   {t('spam_profile_change_values', {
                     from: show(change.key, change.from),
                     to: show(change.key, change.to),

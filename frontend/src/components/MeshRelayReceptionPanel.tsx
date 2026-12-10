@@ -342,9 +342,9 @@ export function MeshRelayReceptionPanel({
         <StatTile label={t('relay_reception_tile_relays')} value={data.relays.length} />
       </div>
 
-      <p className="text-[0.8125rem] text-muted-foreground">{t('relay_reception_intro')}</p>
+      <p className="text-compact text-muted-foreground">{t('relay_reception_intro')}</p>
       {data.history_from != null && data.raw_since != null && (
-        <p className="text-[0.8125rem] text-muted-foreground" data-testid="relay-history-note">
+        <p className="text-compact text-muted-foreground" data-testid="relay-history-note">
           {t('relay_reception_history_note', { since: fmtStamp(data.raw_since) })}
         </p>
       )}
@@ -435,7 +435,7 @@ export function MeshRelayReceptionPanel({
             </tbody>
           </table>
           <div
-            className="mt-2 flex flex-wrap items-center justify-end gap-2 text-[11px] text-muted-foreground"
+            className="mt-2 flex flex-wrap items-center justify-end gap-2 text-tiny text-muted-foreground"
             data-testid="relay-reception-pager"
           >
             <label className="flex items-center gap-1">
@@ -444,7 +444,7 @@ export function MeshRelayReceptionPanel({
                 fieldSize="xs"
                 value={pageSize}
                 onChange={(e) => changePageSize(Number(e.target.value))}
-                className="text-foreground h-7 px-1.5 text-[11px] w-auto"
+                className="text-foreground h-7 px-1.5 text-tiny w-auto"
               >
                 {PAGE_SIZES.map((n) => (
                   <option key={n} value={n}>

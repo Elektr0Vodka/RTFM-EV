@@ -74,7 +74,7 @@ export function HaImportSection({ onStaged }: { onStaged?: () => void }) {
     <div className="space-y-3" data-testid="ha-import">
       <div>
         <h4 className="text-sm font-semibold">{t('settings_ha_import_heading')}</h4>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_ha_import_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_ha_import_desc')}</p>
       </div>
 
       {error && (
@@ -115,7 +115,7 @@ export function HaImportSection({ onStaged }: { onStaged?: () => void }) {
       ))}
 
       {status && backups.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_ha_import_none')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_ha_import_none')}</p>
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border">
           {backups.map((b) => {

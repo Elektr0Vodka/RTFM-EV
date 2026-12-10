@@ -69,7 +69,7 @@ export function PluginSettingsEditor({ id }: Props) {
         onChange={(e) => onChange(e.target.value)}
         spellCheck={false}
         rows={10}
-        className="bg-muted/40 font-mono leading-snug px-2 text-[11px]"
+        className="bg-muted/40 font-mono leading-snug px-2 text-tiny"
       />
       {invalid && (
         <p className="text-xs text-destructive">{t('openhop_plugin_settings_invalid_json')}</p>

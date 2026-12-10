@@ -69,7 +69,7 @@ export function OpenHopMqttPane() {
         <div className="mt-1 space-y-0.5">
           {status ? (
             Object.entries(status).map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 text-[11px]">
+              <div key={k} className="flex justify-between gap-4 text-tiny">
                 <span className="text-muted-foreground">{k}</span>
                 <span className="font-mono">
                   {typeof v === 'object' ? JSON.stringify(v) : String(v)}

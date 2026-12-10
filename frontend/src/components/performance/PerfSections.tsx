@@ -33,7 +33,7 @@ export function PerfCard({
         tone === 'warning' ? 'border-warning/50' : 'border-border'
       }`}
     >
-      <div className="flex items-baseline gap-2 px-3 pt-2.5 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="flex items-baseline gap-2 px-3 pt-2.5 text-micro font-medium uppercase tracking-wide text-muted-foreground">
         <h3>{title}</h3>
         {aside && <span className="ml-auto normal-case tracking-normal">{aside}</span>}
       </div>
@@ -45,7 +45,7 @@ export function PerfCard({
 function KV({ label, value, mono }: { label: string; value: ReactNode; mono?: boolean }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
+      <span className="text-micro uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className={`tabular-nums ${mono ? 'font-mono text-xs' : 'text-sm font-semibold'}`}>
         {value}
       </span>
@@ -58,7 +58,7 @@ function Table({ head, children }: { head: ReactNode; children: ReactNode }) {
     <div className="overflow-x-auto">
       <table className="w-full text-xs tabular-nums">
         <thead>
-          <tr className="border-b border-border text-[10px] uppercase tracking-wide text-muted-foreground">
+          <tr className="border-b border-border text-micro uppercase tracking-wide text-muted-foreground">
             {head}
           </tr>
         </thead>
@@ -74,7 +74,7 @@ const TH = 'px-2 py-1.5 text-left font-medium whitespace-nowrap';
 const THR = 'px-2 py-1.5 text-right font-medium whitespace-nowrap';
 const TD = 'px-2 py-1.5 whitespace-nowrap';
 const TDR = 'px-2 py-1.5 text-right whitespace-nowrap';
-const MONO = 'font-mono text-[11px]';
+const MONO = 'font-mono text-tiny';
 
 function Empty({ text }: { text: string }) {
   return <p className="py-2 text-xs text-muted-foreground">{text}</p>;
@@ -171,7 +171,7 @@ function Tile({
         warn ? 'border-warning/50' : 'border-border'
       }`}
     >
-      <span className="col-span-2 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <span className="col-span-2 text-micro font-medium uppercase tracking-wide text-muted-foreground">
         {label}
       </span>
       <span
@@ -183,7 +183,7 @@ function Tile({
       <span className="row-span-2 self-end">
         <Sparkline values={spark} color={color} />
       </span>
-      <span className="truncate text-[10px] text-muted-foreground tabular-nums">{foot}</span>
+      <span className="truncate text-micro text-muted-foreground tabular-nums">{foot}</span>
     </div>
   );
 }
@@ -311,15 +311,15 @@ function Stage({
         hot ? 'border-warning/60' : 'border-border'
       }`}
     >
-      <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+      <span className="text-micro font-semibold uppercase tracking-wide text-muted-foreground">
         {name}
       </span>
       <span className="text-base font-semibold tabular-nums">
         {count}
-        {unit && <span className="ml-1 text-[10px] font-normal text-muted-foreground">{unit}</span>}
+        {unit && <span className="ml-1 text-micro font-normal text-muted-foreground">{unit}</span>}
       </span>
-      <span className="text-[10px] tabular-nums text-muted-foreground">{detail}</span>
-      {note && <span className="text-[10px] text-warning">{note}</span>}
+      <span className="text-micro tabular-nums text-muted-foreground">{detail}</span>
+      {note && <span className="text-micro text-warning">{note}</span>}
     </div>
   );
 }
@@ -407,7 +407,7 @@ export function PerfPipeline({ snap }: { snap: PerfSnapshot }) {
           }
         />
       </div>
-      <p className="mt-1 text-[10px] text-muted-foreground">{t('perf_pipeline_p95_note')}</p>
+      <p className="mt-1 text-micro text-muted-foreground">{t('perf_pipeline_p95_note')}</p>
     </PerfCard>
   );
 }
@@ -512,7 +512,7 @@ export function PerfTasks({ snap, full }: { snap: PerfSnapshot; full?: boolean }
             <tr key={r.name} title={r.last_error ?? undefined}>
               <td className={`${TD} ${MONO}`}>{r.name}</td>
               <td className={TD}>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] ${LOOP_CHIP[r.state]}`}>
+                <span className={`rounded-full px-2 py-0.5 text-micro ${LOOP_CHIP[r.state]}`}>
                   {t(`perf_loop_state_${r.state}`)}
                 </span>
               </td>
@@ -536,7 +536,7 @@ export function PerfTasks({ snap, full }: { snap: PerfSnapshot; full?: boolean }
         rows
           .filter((r) => r.last_error)
           .map((r) => (
-            <p key={r.name} className="mt-2 break-words font-mono text-[11px] text-destructive">
+            <p key={r.name} className="mt-2 break-words font-mono text-tiny text-destructive">
               {r.name}: {r.last_error} ({relTime(r.last_error_at, t)})
             </p>
           ))}
@@ -600,7 +600,7 @@ export function PerfStalls({ snap, limit }: { snap: PerfSnapshot; limit?: number
                   ))}
                 </ol>
               ) : (
-                <p className="mt-1 text-[11px] text-muted-foreground">{t('perf_stall_no_stack')}</p>
+                <p className="mt-1 text-tiny text-muted-foreground">{t('perf_stall_no_stack')}</p>
               )}
             </li>
           ))}
@@ -627,7 +627,7 @@ export function PerfDatabase({ snap, limit }: { snap: PerfSnapshot; limit?: numb
         />
         <KV label={t('perf_db_write_wait')} value={fmtMs(d.write.wait.p95)} />
       </div>
-      <h4 className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <h4 className="mb-1 text-micro font-medium uppercase tracking-wide text-muted-foreground">
         {t('perf_db_slowest')}
       </h4>
       {rows.length === 0 ? (
@@ -648,7 +648,7 @@ export function PerfDatabase({ snap, limit }: { snap: PerfSnapshot; limit?: numb
             <tr key={r.caller}>
               <td className={`${TD} ${MONO}`}>
                 {r.caller}
-                <span className="ml-1.5 text-[10px] text-muted-foreground">
+                <span className="ml-1.5 text-micro text-muted-foreground">
                   {t(`perf_db_kind_${r.kind}`)}
                 </span>
               </td>
@@ -673,7 +673,7 @@ function StatusChip({ status }: { status: string }) {
       : status === 'connected'
         ? 'bg-success/15 text-success'
         : 'bg-accent text-muted-foreground';
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] ${cls}`}>{status}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-micro ${cls}`}>{status}</span>;
 }
 
 export function PerfOutputs({ snap }: { snap: PerfSnapshot }) {
@@ -697,7 +697,7 @@ export function PerfOutputs({ snap }: { snap: PerfSnapshot }) {
           <tr key={m.id}>
             <td className={TD}>
               {m.name}
-              <span className="ml-1.5 text-[10px] text-muted-foreground">{m.type}</span>
+              <span className="ml-1.5 text-micro text-muted-foreground">{m.type}</span>
             </td>
             <td className={TD}>
               <StatusChip status={m.status} />
@@ -740,7 +740,7 @@ export function PerfOutputs({ snap }: { snap: PerfSnapshot }) {
         </tr>
       </Table>
       {errors.map((m) => (
-        <p key={m.id} className="mt-2 break-words font-mono text-[11px] text-destructive">
+        <p key={m.id} className="mt-2 break-words font-mono text-tiny text-destructive">
           {m.name}: {m.last_error}
         </p>
       ))}
@@ -818,7 +818,7 @@ export function PerfRadio({ snap, limit }: { snap: PerfSnapshot; limit?: number 
         />
       </div>
       <PerfRadioQueueNow queue={r.queue} />
-      <h4 className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <h4 className="mb-1 text-micro font-medium uppercase tracking-wide text-muted-foreground">
         {t('perf_radio_slowest')}
       </h4>
       {ops.length === 0 ? (
@@ -858,7 +858,7 @@ function PerfRadioQueueNow({ queue }: { queue?: PerfRadioQueue }) {
   if (!queue) return null;
   return (
     <div className="mb-3">
-      <h4 className="mb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+      <h4 className="mb-1 text-micro font-medium uppercase tracking-wide text-muted-foreground">
         {t('perf_radio_queue_title')}
       </h4>
       {queue.holder === null && queue.waiting.length === 0 ? (

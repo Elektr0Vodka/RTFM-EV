@@ -117,7 +117,7 @@ export function ContactRouteSuggestionsSection({ publicKey }: { publicKey: strin
   return (
     <div className="px-5 py-3 border-b border-border" data-testid="contact-route-suggestions">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+        <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {t('contact_route_suggestions')}
         </h3>
         <button

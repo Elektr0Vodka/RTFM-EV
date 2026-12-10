@@ -195,7 +195,7 @@ export function SoundscapeView() {
             </p>
           )}
           <div
-            className="absolute left-3 top-3 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem]"
+            className="absolute left-3 top-3 flex flex-wrap gap-x-3 gap-y-1 text-tiny"
             role="status"
             aria-label={t('soundscape_heard')}
           >

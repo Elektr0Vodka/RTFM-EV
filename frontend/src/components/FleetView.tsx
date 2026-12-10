@@ -449,7 +449,7 @@ export function FleetView({
               <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-border text-left text-[10px] text-muted-foreground">
+                    <tr className="border-b border-border text-left text-micro text-muted-foreground">
                       {COLUMNS.map((column) => (
                         <th
                           key={column.key}

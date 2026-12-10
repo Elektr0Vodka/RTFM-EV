@@ -401,7 +401,7 @@ function RadioCard({ radio, onChanged }: { radio: GatewayRadioInfo; onChanged: (
 
       {logLines !== null && (
         <pre
-          className="mt-3 max-h-64 overflow-auto rounded-md bg-muted p-2 text-[0.6875rem] leading-snug"
+          className="mt-3 max-h-64 overflow-auto rounded-md bg-muted p-2 text-tiny leading-snug"
           aria-label={t('gateway_radio_log')}
         >
           {logLines.length > 0 ? logLines.join('\n') : t('gateway_radio_log_empty')}

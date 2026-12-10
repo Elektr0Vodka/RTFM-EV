@@ -777,7 +777,7 @@ function renderHashtag(label: string, key: string, ctx: HashtagRenderCtx): React
           aria-label={ctx.addAriaLabel(label)}
           title={ctx.addAriaLabel(label)}
           onClick={() => ctx.onAdd!(label)}
-          className="ml-0.5 inline-flex items-center rounded border border-border px-1 text-[0.625rem] leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="ml-0.5 inline-flex items-center rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
         >
           +
         </button>
@@ -850,7 +850,7 @@ function ContactShareToken({
   const typeKey = CONTACT_SHARE_TYPE_KEYS[type];
   const typeLabel = typeKey ? t(typeKey) : `#${type}`;
   const chipClass =
-    'inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 align-baseline text-[0.8125rem]';
+    'inline-flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-1.5 py-0.5 align-baseline text-compact';
 
   if (known && deps.onOpenContactInfo) {
     return (
@@ -884,7 +884,7 @@ function ContactShareToken({
               setAdding(false)
             );
           }}
-          className="rounded border border-border px-1 text-[0.6875rem] leading-tight text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="rounded border border-border px-1 text-tiny leading-tight text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           title={t('chat_contact_share_add_title', { name, key: short })}
         >
           {t('chat_contact_share_add')}
@@ -926,7 +926,7 @@ function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded border border-border px-1 text-[0.625rem] leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
           title={t('chat_pubkey_lookup_analyzer', { site: site.name })}
           aria-label={t('chat_pubkey_lookup_analyzer', { site: site.name })}
         >
@@ -1123,7 +1123,7 @@ function ReplyQuote({
         </span>
       )}
       {found === false && (
-        <span className="block text-[0.6875rem] italic text-muted-foreground">
+        <span className="block text-tiny italic text-muted-foreground">
           {t('chat_quote_not_found')}
         </span>
       )}
@@ -1187,10 +1187,10 @@ function HopCountBadge({ paths, onClick, variant }: HopCountBadgeProps) {
   const label = chip ? plainLabel : `(${plainLabel})`;
 
   const className = chip
-    ? 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground cursor-pointer hover:text-primary'
+    ? 'inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-tiny font-medium text-muted-foreground cursor-pointer hover:text-primary'
     : variant === 'header'
-      ? 'font-normal text-muted-foreground ml-1 text-[0.6875rem] cursor-pointer hover:text-primary hover:underline'
-      : 'text-[0.625rem] text-muted-foreground ml-1 cursor-pointer hover:text-primary hover:underline';
+      ? 'font-normal text-muted-foreground ml-1 text-tiny cursor-pointer hover:text-primary hover:underline'
+      : 'text-micro text-muted-foreground ml-1 cursor-pointer hover:text-primary hover:underline';
 
   return (
     <span
@@ -1228,7 +1228,7 @@ function DirectBadge() {
   const t = useT();
   return (
     <span
-      className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
+      className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected"
       title={t('chat_scope_direct_title')}
     >
       {t('chat_scope_direct')}
@@ -1250,7 +1250,7 @@ function ScopeBadge({
   if (scope === 'named') {
     return (
       <span
-        className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+        className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
         title={t('a11y_regional_scope', { region: region! })}
       >
         {region}
@@ -1260,7 +1260,7 @@ function ScopeBadge({
   if (scope === 'unknown') {
     return (
       <span
-        className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-warning/15 text-warning"
+        className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-warning/15 text-warning"
         title={t('chat_scope_unknown_title', { code: formatTransportCode(transportCode!) })}
       >
         {t('chat_scope_unknown')}
@@ -1269,7 +1269,7 @@ function ScopeBadge({
   }
   return (
     <span
-      className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground"
+      className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground"
       title={t('chat_scope_unscoped_title')}
     >
       {t('chat_scope_unscoped')}
@@ -2515,7 +2515,7 @@ export function MessageList({
             data-testid="chat-filter-menu"
             className="pointer-events-auto mt-1 min-h-0 w-56 overflow-y-auto overscroll-contain rounded-md border border-border bg-popover p-2 shadow-lg"
           >
-            <div className="mb-1 px-1 text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
+            <div className="mb-1 px-1 text-micro font-medium uppercase tracking-wider text-muted-foreground">
               {t('chat_hop_filter_heading')}
             </div>
             {(
@@ -2527,7 +2527,7 @@ export function MessageList({
             ).map(([width, labelKey]) => (
               <label
                 key={width}
-                className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent"
+                className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent"
               >
                 <input
                   type="checkbox"
@@ -2538,19 +2538,19 @@ export function MessageList({
                 {t(labelKey)}
               </label>
             ))}
-            <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+            <div className="mt-1 px-1 text-tiny text-muted-foreground">
               {t('chat_hop_filter_hint')}
             </div>
             {sfFilterOptions.length > 0 && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <div className="mb-1 px-1 text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
+                <div className="mb-1 px-1 text-micro font-medium uppercase tracking-wider text-muted-foreground">
                   {t('chat_sf_filter_heading')}
                 </div>
                 {sfFilterOptions.map((sf) => (
                   <label
                     key={sf}
-                    className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent"
+                    className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent"
                   >
                     <input
                       type="checkbox"
@@ -2564,7 +2564,7 @@ export function MessageList({
               </>
             )}
             <div className="my-1.5 h-px bg-border" />
-            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
               <input
                 type="checkbox"
                 className="accent-current"
@@ -2573,11 +2573,11 @@ export function MessageList({
               />
               {t('chat_filter_hide_unscoped')}
             </label>
-            <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+            <div className="mt-1 px-1 text-tiny text-muted-foreground">
               {t('chat_filter_unscoped_hint')}
             </div>
             <div className="my-1.5 h-px bg-border" />
-            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+            <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
               <input
                 type="checkbox"
                 className="accent-current"
@@ -2586,13 +2586,13 @@ export function MessageList({
               />
               {t('chat_filter_hide_malformed')}
             </label>
-            <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+            <div className="mt-1 px-1 text-tiny text-muted-foreground">
               {t('chat_filter_malformed_hint')}
             </div>
             {onHideNameFilteredChange && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
                   <input
                     type="checkbox"
                     className="accent-current"
@@ -2601,7 +2601,7 @@ export function MessageList({
                   />
                   {t('chat_filter_hide_name_filtered')}
                 </label>
-                <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+                <div className="mt-1 px-1 text-tiny text-muted-foreground">
                   {t('chat_filter_name_filtered_hint')}
                 </div>
               </>
@@ -2609,7 +2609,7 @@ export function MessageList({
             {spamGuardEnabled && onHideSpamChange && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
                   <input
                     type="checkbox"
                     className="accent-current"
@@ -2618,7 +2618,7 @@ export function MessageList({
                   />
                   {t('chat_filter_hide_spam')}
                 </label>
-                <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+                <div className="mt-1 px-1 text-tiny text-muted-foreground">
                   {t('chat_filter_spam_hint')}
                 </div>
               </>
@@ -2626,7 +2626,7 @@ export function MessageList({
             {spamGuardEnabled && onHideDuplicatesChange && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
                   <input
                     type="checkbox"
                     className="accent-current"
@@ -2635,7 +2635,7 @@ export function MessageList({
                   />
                   {t('chat_filter_hide_duplicates')}
                 </label>
-                <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+                <div className="mt-1 px-1 text-tiny text-muted-foreground">
                   {t('chat_filter_duplicates_hint')}
                 </div>
               </>
@@ -2643,7 +2643,7 @@ export function MessageList({
             {onHideBotsChange && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
                   <input
                     type="checkbox"
                     className="accent-current"
@@ -2652,7 +2652,7 @@ export function MessageList({
                   />
                   {t('chat_filter_hide_bots')}
                 </label>
-                <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+                <div className="mt-1 px-1 text-tiny text-muted-foreground">
                   {t('chat_filter_bots_hint')}
                 </div>
               </>
@@ -2660,7 +2660,7 @@ export function MessageList({
             {bookmarkConversationKey && (
               <>
                 <div className="my-1.5 h-px bg-border" />
-                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-[0.8125rem] hover:bg-accent">
+                <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
                   <input
                     type="checkbox"
                     className="accent-current"
@@ -2669,7 +2669,7 @@ export function MessageList({
                   />
                   {t('chat_filter_bookmarked_only')}
                 </label>
-                <div className="mt-1 px-1 text-[0.6875rem] text-muted-foreground">
+                <div className="mt-1 px-1 text-tiny text-muted-foreground">
                   {t('chat_filter_bookmarked_only_hint')}
                 </div>
               </>
@@ -2932,7 +2932,7 @@ export function MessageList({
                 )}
                 {spamGuardEnabled && !msg.outgoing && msg.spam && (
                   <span
-                    className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-warning/15 text-warning"
+                    className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-warning/15 text-warning"
                     title={t('chat_spam_badge_title')}
                   >
                     {t('chat_spam_badge')}
@@ -2940,7 +2940,7 @@ export function MessageList({
                 )}
                 {spamGuardEnabled && !msg.outgoing && msg.duplicate && !msg.spam && (
                   <span
-                    className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+                    className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
                     title={t('chat_duplicate_badge_title')}
                   >
                     {t('chat_duplicate_badge')}
@@ -2948,7 +2948,7 @@ export function MessageList({
                 )}
                 {isBotMessage(msg) && (
                   <span
-                    className="ml-1.5 align-middle text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
+                    className="ml-1.5 align-middle text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground"
                     title={t('chat_bot_badge_title')}
                   >
                     {t('chat_bot_badge')}
@@ -2958,7 +2958,7 @@ export function MessageList({
                   <button
                     type="button"
                     className={cn(
-                      'ml-1.5 inline-flex items-center gap-1 align-middle rounded px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      'ml-1.5 inline-flex items-center gap-1 align-middle rounded px-1.5 py-0.5 text-micro uppercase tracking-wider hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                       splitGroup.missing.length > 0
                         ? 'bg-warning/15 text-warning'
                         : 'bg-muted text-muted-foreground'
@@ -3123,7 +3123,7 @@ export function MessageList({
               const missingItem = (index: number) => (
                 <li
                   key={`missing-${index}`}
-                  className="rounded-md border border-dashed border-border/60 px-2 py-1 text-[0.75rem] italic text-muted-foreground"
+                  className="rounded-md border border-dashed border-border/60 px-2 py-1 text-xs italic text-muted-foreground"
                 >
                   {t('chat_split_part_missing', { index, total: group.total })}
                 </li>
@@ -3142,7 +3142,7 @@ export function MessageList({
                     data-testid="split-group-part"
                     className="rounded-md border border-border/60 px-2 py-1"
                   >
-                    <div className="flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-2 text-tiny text-muted-foreground">
                       <span className="font-semibold text-foreground">
                         {t('chat_split_part_label', { index: part.index, total: group.total })}
                       </span>
@@ -3169,7 +3169,7 @@ export function MessageList({
                         />
                       )}
                       {part.duplicate && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider">
+                        <span className="rounded bg-muted px-1.5 py-0.5 text-micro uppercase tracking-wider">
                           {t('chat_split_part_duplicate')}
                         </span>
                       )}
@@ -3179,7 +3179,7 @@ export function MessageList({
                         className={cn('ml-auto', !narrowTouch && 'opacity-100')}
                       />
                     </div>
-                    <div className="wrap-break-word whitespace-pre-wrap text-[0.8125rem]">
+                    <div className="wrap-break-word whitespace-pre-wrap text-compact">
                       {renderPlainLines(partContent, radioName, hashtagCtx, entityOpts, tokenDeps)}
                     </div>
                     {partTranslation && (
@@ -3296,7 +3296,7 @@ export function MessageList({
 
             const headerMeta = (
               <>
-                <span className="font-normal text-muted-foreground ml-2 text-[0.6875rem]">
+                <span className="font-normal text-muted-foreground ml-2 text-tiny">
                   {formatTime(msg.received_at)}
                 </span>
                 {renderMeta('header')}
@@ -3304,7 +3304,7 @@ export function MessageList({
             );
             const inlineMeta = (
               <>
-                <span className="text-[0.625rem] text-muted-foreground ml-2">
+                <span className="text-micro text-muted-foreground ml-2">
                   {formatTime(msg.received_at)}
                 </span>
                 {renderMeta('inline')}
@@ -3321,7 +3321,7 @@ export function MessageList({
                 {showAvatar && (
                   <div
                     className={cn(
-                      'text-[0.8125rem] font-semibold text-foreground mb-0.5',
+                      'text-compact font-semibold text-foreground mb-0.5',
                       narrowTouch && 'wrap-break-word'
                     )}
                   >
@@ -3498,10 +3498,10 @@ export function MessageList({
                             />
                           </span>
                         ))}
-                      <span className="min-w-0 truncate text-[0.8125rem] font-semibold text-primary">
+                      <span className="min-w-0 truncate text-compact font-semibold text-primary">
                         {renderSender(displaySender)}
                       </span>
-                      <span className="shrink-0 text-[0.6875rem] text-muted-foreground">
+                      <span className="shrink-0 text-tiny text-muted-foreground">
                         {formatTime(msg.received_at)}
                       </span>
                       <div className="ml-auto shrink-0">

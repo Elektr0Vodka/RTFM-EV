@@ -134,7 +134,7 @@ export function SpamProfilesCard({
       data-testid="spam-profiles"
     >
       <h3 className="text-sm font-semibold text-foreground">{t('spam_profiles_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_profiles_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_profiles_desc')}</p>
 
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm">
@@ -170,12 +170,10 @@ export function SpamProfilesCard({
         )}
       </div>
 
-      {formDirty && (
-        <p className="text-[0.8125rem] text-warning">{t('spam_profiles_unsaved_hint')}</p>
-      )}
+      {formDirty && <p className="text-compact text-warning">{t('spam_profiles_unsaved_hint')}</p>}
 
       {list.length === 0 ? (
-        <p className="text-[0.8125rem] italic text-muted-foreground">{t('spam_profiles_empty')}</p>
+        <p className="text-compact italic text-muted-foreground">{t('spam_profiles_empty')}</p>
       ) : (
         <ul className="space-y-1">
           {list.map((profile) => (

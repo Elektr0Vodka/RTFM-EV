@@ -57,7 +57,7 @@ export function UpdateProgressLog({ onDone }: Props) {
     <div className="mt-2 rounded-md border border-border bg-muted/40 p-2">
       <div className="mb-1 text-xs text-muted-foreground">{label}</div>
       {lines.length > 0 && (
-        <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-snug text-foreground">
+        <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-tiny leading-snug text-foreground">
           {lines.join('\n')}
         </pre>
       )}

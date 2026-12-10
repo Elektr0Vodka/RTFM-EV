@@ -23,8 +23,8 @@ function Samples({ title, samples }: { title: string; samples: SpamReplaySample[
   if (samples.length === 0) return null;
   return (
     <div className="space-y-1">
-      <h5 className="text-[0.8125rem] font-medium text-foreground">{title}</h5>
-      <ul className="space-y-0.5 text-[0.8125rem] text-muted-foreground">
+      <h5 className="text-compact font-medium text-foreground">{title}</h5>
+      <ul className="space-y-0.5 text-compact text-muted-foreground">
         {samples.map((sample, index) => (
           <li key={`${sample.ts}-${index}`} className="wrap-break-word">
             <span className="font-medium text-foreground">{sample.sender}</span>: {sample.text}
@@ -76,7 +76,7 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
   return (
     <section className="space-y-3 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_evidence_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_evidence_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_evidence_desc')}</p>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="spam-evidence-days">{t('spam_evidence_days')}</label>
@@ -102,7 +102,7 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
           {t('spam_evidence_download_scrambled')}
         </a>
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_evidence_scrambled_help')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_evidence_scrambled_help')}</p>
 
       <fieldset className="space-y-1 text-sm">
         <legend className="text-sm font-medium text-foreground">{t('spam_replay_title')}</legend>
@@ -128,14 +128,14 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
         </div>
         {source === 'file' && (
           <div className="ml-6 flex flex-wrap items-center gap-2">
-            <label htmlFor="spam-replay-upload" className="text-[0.8125rem] text-muted-foreground">
+            <label htmlFor="spam-replay-upload" className="text-compact text-muted-foreground">
               {t('spam_replay_file')}
             </label>
             <input
               id="spam-replay-upload"
               type="file"
               accept=".jsonl,.json,.txt,application/x-ndjson"
-              className="text-[0.8125rem]"
+              className="text-compact"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </div>
@@ -147,14 +147,14 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
           {t('spam_replay_run')}
         </Button>
         {running && (
-          <span className="text-[0.8125rem] text-muted-foreground" role="status">
+          <span className="text-compact text-muted-foreground" role="status">
             {t('spam_replay_running')}
           </span>
         )}
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_replay_cold')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_replay_cold')}</p>
       {error && (
-        <p className="text-[0.8125rem] text-destructive" role="alert">
+        <p className="text-compact text-destructive" role="alert">
           {error}
         </p>
       )}
@@ -165,7 +165,7 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
           data-testid="spam-replay-result"
         >
           <h4 className="text-sm font-medium text-foreground">{t('spam_replay_result_title')}</h4>
-          <ul className="space-y-1 text-[0.8125rem] text-muted-foreground">
+          <ul className="space-y-1 text-compact text-muted-foreground">
             <li>{t('spam_replay_messages', { count: result.messages })}</li>
             <li>
               {t('spam_replay_stopped', {

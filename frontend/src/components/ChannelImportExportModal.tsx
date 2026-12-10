@@ -359,7 +359,7 @@ export function ChannelImportExportModal({
                           className="rounded"
                         />
                         <span className="text-sm flex-1 truncate">{c.name}</span>
-                        <span className="text-[10px] text-muted-foreground font-mono">
+                        <span className="text-micro text-muted-foreground font-mono">
                           {c.key.slice(0, 8)}…
                         </span>
                       </label>
@@ -376,7 +376,7 @@ export function ChannelImportExportModal({
                       <span className="text-success font-medium">
                         {c.name.startsWith('#') ? c.name : `#${c.name}`}
                       </span>
-                      <span className="text-[10px] text-muted-foreground font-mono ml-auto">
+                      <span className="text-micro text-muted-foreground font-mono ml-auto">
                         {c.key.slice(0, 8)}…
                       </span>
                     </div>
@@ -410,21 +410,21 @@ export function ChannelImportExportModal({
                     <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-center">
                       <CheckCircle2 className="h-4 w-4 text-success mx-auto mb-1" />
                       <div className="font-medium">{importResult.imported_channels.length}</div>
-                      <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                      <div className="text-micro text-muted-foreground uppercase tracking-wide">
                         {t('channel_io_result_imported')}
                       </div>
                     </div>
                     <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-center">
                       <AlertCircle className="h-4 w-4 text-muted-foreground mx-auto mb-1" />
                       <div className="font-medium">{importResult.duplicate_count}</div>
-                      <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                      <div className="text-micro text-muted-foreground uppercase tracking-wide">
                         {t('channel_io_result_already_present')}
                       </div>
                     </div>
                     <div className="rounded-md border border-border/70 bg-muted/30 px-3 py-2 text-center">
                       <XCircle className="h-4 w-4 text-destructive mx-auto mb-1" />
                       <div className="font-medium">{importResult.invalid_lines.length}</div>
-                      <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                      <div className="text-micro text-muted-foreground uppercase tracking-wide">
                         {t('channel_io_result_invalid')}
                       </div>
                     </div>
@@ -481,19 +481,19 @@ export function ChannelImportExportModal({
                       <div className="grid grid-cols-3 gap-2 text-sm">
                         <div className="rounded-md border border-border/70 bg-muted/30 px-2 py-1.5 text-center">
                           <div className="font-medium text-success">{newCount}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                          <div className="text-micro text-muted-foreground uppercase tracking-wide">
                             {t('channel_io_new_label')}
                           </div>
                         </div>
                         <div className="rounded-md border border-border/70 bg-muted/30 px-2 py-1.5 text-center">
                           <div className="font-medium text-muted-foreground">{dupCount}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                          <div className="text-micro text-muted-foreground uppercase tracking-wide">
                             {t('channel_io_result_already_present')}
                           </div>
                         </div>
                         <div className="rounded-md border border-border/70 bg-muted/30 px-2 py-1.5 text-center">
                           <div className="font-medium text-destructive">{invalidLines.length}</div>
-                          <div className="text-[10px] text-muted-foreground uppercase tracking-wide">
+                          <div className="text-micro text-muted-foreground uppercase tracking-wide">
                             {t('channel_io_result_invalid')}
                           </div>
                         </div>
@@ -514,7 +514,7 @@ export function ChannelImportExportModal({
                                   className="flex items-center gap-2 px-3 py-1.5 text-sm"
                                 >
                                   <span className="font-medium flex-1 truncate">{l.name}</span>
-                                  <span className="text-[10px] text-muted-foreground font-mono">
+                                  <span className="text-micro text-muted-foreground font-mono">
                                     {l.key.slice(0, 8)}…
                                   </span>
                                 </div>

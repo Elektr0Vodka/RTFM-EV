@@ -77,7 +77,7 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
   return (
     <div className="space-y-1" data-testid="snmp-history">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+        <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {t('snmp_history')}
         </span>
         <Select
@@ -114,7 +114,7 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
         </p>
       )}
       {history !== null && pointCount < 2 && !error && (
-        <p className="text-[0.6875rem] text-muted-foreground" data-testid="snmp-history-empty">
+        <p className="text-tiny text-muted-foreground" data-testid="snmp-history-empty">
           {t('snmp_history_empty')}
         </p>
       )}

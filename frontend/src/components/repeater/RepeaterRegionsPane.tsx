@@ -80,13 +80,13 @@ export function RegionsPane({
                   {region.name === '*' ? t('repeater_regions_all_regions') : region.name}
                 </span>
                 {region.is_home && (
-                  <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">
+                  <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary">
                     {t('repeater_regions_home_badge')}
                   </span>
                 )}
                 <span
                   className={cn(
-                    'ml-auto shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded',
+                    'ml-auto shrink-0 text-micro uppercase tracking-wider px-1.5 py-0.5 rounded',
                     region.flood_allowed
                       ? 'bg-success/15 text-success'
                       : 'bg-muted text-muted-foreground'
@@ -117,9 +117,7 @@ export function RegionsPane({
                   ? t('repeater_regions_seed_button_loading')
                   : t('repeater_regions_seed_button')}
               </Button>
-              <p className="text-[0.6875rem] text-muted-foreground">
-                {t('repeater_regions_seed_desc')}
-              </p>
+              <p className="text-tiny text-muted-foreground">{t('repeater_regions_seed_desc')}</p>
             </div>
           )}
         </div>

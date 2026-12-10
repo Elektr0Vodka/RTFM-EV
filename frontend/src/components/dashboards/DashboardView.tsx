@@ -587,7 +587,7 @@ function DashboardBody({
               </>
             ) : (
               <>
-                <span className="hidden text-[10px] text-muted-foreground sm:inline">
+                <span className="hidden text-micro text-muted-foreground sm:inline">
                   {t('node_refreshed_suffix', { time: relTime(refreshedAt, t) })}
                 </span>
                 <Button
