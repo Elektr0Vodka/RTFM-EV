@@ -12,6 +12,7 @@ import { createContactGroup, toggleGroupMember } from '../utils/sidebarLayout';
 import type { AnalyzerSite, Channel, ChannelDetail, ContactGroup } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
 import { PageErrorBoundary } from './PageErrorBoundary';
+import { copyText } from '../utils/clipboard';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
 const HopWidthChart = lazy(() =>
@@ -137,8 +138,12 @@ export function ChannelInfoPane({
                   tabIndex={0}
                   onKeyDown={handleKeyboardActivate}
                   onClick={() => {
-                    navigator.clipboard.writeText(channel.key);
-                    toast.success(t('toast_channel_key_copied'));
+                    void copyText(channel.key).then(
+                      () => {
+                        toast.success(t('toast_channel_key_copied'));
+                      },
+                      () => {}
+                    );
                   }}
                   title={t('a11y_click_to_copy')}
                 >

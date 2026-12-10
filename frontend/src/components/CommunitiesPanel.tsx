@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { looksLikeCommunityPayload, qrSvgDataUrl, renderQrPng, scanQr } from '../utils/communityQr';
+import { copyText } from '../utils/clipboard';
 
 /**
  * meshcore-open communities: join by pasted QR JSON or a scanned QR code, add
@@ -323,9 +324,10 @@ function ExportSection({ community }: { community: Community }) {
           title={t('community_export_copy')}
           aria-label={t('community_export_copy')}
           onClick={() => {
-            void navigator.clipboard
-              .writeText(exported.payload)
-              .then(() => toast.success(t('community_export_copied')));
+            void copyText(exported.payload).then(
+              () => toast.success(t('community_export_copied')),
+              () => {}
+            );
           }}
         >
           <Copy className="h-4 w-4" aria-hidden="true" />

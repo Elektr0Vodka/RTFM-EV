@@ -115,6 +115,7 @@ export function OpenHopTransportPane() {
         })}
         <div className="flex gap-2 pt-1">
           <input
+            aria-label={t('openhop_tk_name')}
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
             placeholder={t('openhop_tk_name')}
@@ -141,7 +142,7 @@ export function OpenHopTransportPane() {
             {scopeRows.map(([pk, rec]) => (
               <div key={pk} className="flex justify-between gap-4 text-[11px]">
                 <span className="font-mono">{pk.slice(0, 12)}…</span>
-                <span className="font-mono">{rec.scopes || '(unscoped)'}</span>
+                <span className="font-mono">{rec.scopes || t('openhop_transport_unscoped')}</span>
                 <span className="text-muted-foreground">{rec.status}</span>
               </div>
             ))}
@@ -149,6 +150,7 @@ export function OpenHopTransportPane() {
         )}
         <div className="flex gap-2 pt-1">
           <input
+            aria-label={t('openhop_scopes_pubkey')}
             value={pubkey}
             onChange={(e) => setPubkey(e.target.value)}
             placeholder={t('openhop_scopes_pubkey')}

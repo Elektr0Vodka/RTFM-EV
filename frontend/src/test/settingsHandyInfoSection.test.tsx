@@ -206,11 +206,11 @@ describe('SettingsHandyInfoSection', () => {
     expect(saved.custom[0]).toMatchObject({ id: 'c1', label: 'My KB', kb: true });
   });
 
-  it('copies an analyzer node template to the clipboard', () => {
+  it('copies an analyzer node template to the clipboard', async () => {
     renderSection(makeSettings());
     fireEvent.click(screen.getByRole('button', { name: 'Copy Cornmeister URL' }));
     expect(writeText).toHaveBeenCalledWith('https://cornmeister.nl/#node?id={pubkey}');
-    expect(toastSuccess).toHaveBeenCalled();
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalled());
   });
 
   it('applies an analyzer preset by appending to analyzer_sites', async () => {

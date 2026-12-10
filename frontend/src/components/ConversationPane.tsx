@@ -826,7 +826,7 @@ export function ConversationPane({
 
   if (activeConversation.type === 'channel-registry') {
     return (
-      <Suspense fallback={<LoadingPane label="Loading channel registry..." />}>
+      <Suspense fallback={<LoadingPane label={t('common_loading_channel_registry')} />}>
         <ChannelRegistryView
           channels={channels}
           onAddToChannels={onAddRegistryChannels}
@@ -838,7 +838,7 @@ export function ConversationPane({
 
   if (activeConversation.type === 'node') {
     return (
-      <Suspense fallback={<LoadingPane label="Loading node analytics..." />}>
+      <Suspense fallback={<LoadingPane label={t('common_loading_node_analytics')} />}>
         <DashboardView
           dashboardId={MY_NODE_DASHBOARD_ID}
           onOpen={openDashboard}
@@ -852,7 +852,7 @@ export function ConversationPane({
 
   if (activeConversation.type === 'mesh-health') {
     return (
-      <Suspense fallback={<LoadingPane label="Loading mesh health..." />}>
+      <Suspense fallback={<LoadingPane label={t('common_loading_mesh_health')} />}>
         <MeshHealthView
           config={config}
           contacts={contacts}

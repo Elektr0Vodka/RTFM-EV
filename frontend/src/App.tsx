@@ -251,11 +251,11 @@ export function App() {
     const next = cadEnabled === true ? false : true;
     try {
       await toggleCad();
-      toast.success(next ? 'CAD enabled' : 'CAD disabled');
+      toast.success(next ? t('toast_cad_enabled') : t('toast_cad_disabled'));
     } catch {
-      toast.error('Failed to toggle CAD');
+      toast.error(t('toast_cad_toggle_failed'));
     }
-  }, [cadEnabled, toggleCad]);
+  }, [cadEnabled, toggleCad, t]);
 
   const {
     appSettings,
@@ -509,10 +509,10 @@ export function App() {
             prev.map((c) => (c.key === id ? { ...c, favorite: !c.favorite } : c))
           );
         }
-        toast.error('Failed to update favorite');
+        toast.error(t('toast_favorite_update_failed'));
       }
     },
-    [setContacts, setChannels]
+    [setContacts, setChannels, t]
   );
 
   // Full-list replace for user-defined contact/channel groups (server-persisted
@@ -681,10 +681,10 @@ export function App() {
         await refreshUnreads();
       } catch {
         setChannels((prev) => prev.map((c) => (c.key === key ? { ...c, muted: !c.muted } : c)));
-        toast.error('Failed to update mute');
+        toast.error(t('toast_mute_update_failed'));
       }
     },
-    [setChannels, refreshUnreads]
+    [setChannels, refreshUnreads, t]
   );
 
   useEffect(() => {

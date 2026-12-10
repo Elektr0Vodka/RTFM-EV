@@ -404,6 +404,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_category')}</Label>
               <Input
+                aria-label={t('channel_registry_category')}
                 list={catListId}
                 className={inputCls}
                 value={form.category}
@@ -419,6 +420,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_subcategory')}</Label>
               <Input
+                aria-label={t('channel_registry_subcategory')}
                 list={subListId}
                 className={inputCls}
                 value={form.subcategory}
@@ -438,6 +440,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_country')}</Label>
               <Input
+                aria-label={t('channel_registry_country')}
                 className={inputCls}
                 value={form.country}
                 onChange={(e) => setForm((f) => ({ ...f, country: e.target.value }))}
@@ -447,6 +450,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_region')}</Label>
               <Input
+                aria-label={t('channel_registry_region')}
                 className={inputCls}
                 value={form.region}
                 onChange={(e) => setForm((f) => ({ ...f, region: e.target.value }))}
@@ -460,6 +464,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_language')}</Label>
               <Input
+                aria-label={t('channel_registry_language')}
                 className={inputCls}
                 value={form.language}
                 onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
@@ -472,6 +477,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_status_label')}</Label>
               <select
+                aria-label={t('channel_registry_status_label')}
                 className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
                 value={form.status}
                 onChange={(e) =>
@@ -487,6 +493,7 @@ function EditChannelModal({
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_source_label')}</Label>
               <select
+                aria-label={t('channel_registry_source_label')}
                 className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
                 value={form.source}
                 onChange={(e) =>
@@ -506,6 +513,7 @@ function EditChannelModal({
           <div className="space-y-1">
             <Label className={labelCls}>{t('channel_registry_scopes')}</Label>
             <Input
+              aria-label={t('channel_registry_scopes')}
               className={inputCls}
               value={form.scopes}
               onChange={(e) => setForm((f) => ({ ...f, scopes: e.target.value }))}
@@ -546,6 +554,7 @@ function EditChannelModal({
           <div className="space-y-1">
             <Label className={labelCls}>{t('channel_registry_tags')}</Label>
             <Input
+              aria-label={t('channel_registry_tags')}
               className={inputCls}
               value={form.tags}
               onChange={(e) => setForm((f) => ({ ...f, tags: e.target.value }))}
@@ -560,6 +569,7 @@ function EditChannelModal({
           <div className="space-y-1">
             <Label className={labelCls}>{t('channel_registry_alias_of')}</Label>
             <Input
+              aria-label={t('channel_registry_alias_of')}
               className={inputCls}
               value={form.alias_of}
               onChange={(e) => setForm((f) => ({ ...f, alias_of: e.target.value }))}
@@ -571,6 +581,7 @@ function EditChannelModal({
           <div className="space-y-1">
             <Label className={labelCls}>{t('channel_registry_notes')}</Label>
             <textarea
+              aria-label={t('channel_registry_notes')}
               className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm min-h-[60px] resize-y"
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
@@ -1273,6 +1284,7 @@ export default function ChannelRegistryView({
         <div className="relative flex-1 min-w-[140px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
+            aria-label={t('channel_registry_search_placeholder')}
             className="pl-8 h-8 text-sm"
             placeholder={t('channel_registry_search_placeholder')}
             value={query}
@@ -1280,6 +1292,7 @@ export default function ChannelRegistryView({
           />
           {query && (
             <button
+              aria-label={t('a11y_clear_search')}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               onClick={() => setQuery('')}
             >
@@ -1288,6 +1301,7 @@ export default function ChannelRegistryView({
           )}
         </div>
         <select
+          aria-label={t('channel_registry_status_label')}
           className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as '' | RegistryChannel['status'])}
@@ -1299,6 +1313,7 @@ export default function ChannelRegistryView({
           <option value="experimental">{t('channel_registry_status_experimental')}</option>
         </select>
         <select
+          aria-label={t('channel_registry_source_label')}
           className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
           value={filterSource}
           onChange={(e) => setFilterSource(e.target.value as '' | RegistryChannel['source'])}
@@ -1312,6 +1327,7 @@ export default function ChannelRegistryView({
         </select>
         {categoryOptions.length > 0 && (
           <select
+            aria-label={t('channel_registry_category')}
             className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
             value={filterCategory}
             onChange={(e) => {
@@ -1329,6 +1345,7 @@ export default function ChannelRegistryView({
         )}
         {subcategoryOptions.length > 0 && (
           <select
+            aria-label={t('channel_registry_subcategory')}
             className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
             value={filterSubcategory}
             onChange={(e) => setFilterSubcategory(e.target.value)}
@@ -1343,6 +1360,7 @@ export default function ChannelRegistryView({
         )}
         {regionOptions.length > 0 && (
           <select
+            aria-label={t('channel_registry_region')}
             className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
             value={filterRegion}
             onChange={(e) => setFilterRegion(e.target.value)}
@@ -1357,6 +1375,7 @@ export default function ChannelRegistryView({
         )}
         {scopeOptions.length > 0 && (
           <select
+            aria-label={t('channel_registry_scopes')}
             className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
             value={filterScope}
             onChange={(e) => setFilterScope(e.target.value)}
@@ -1371,6 +1390,7 @@ export default function ChannelRegistryView({
         )}
         {countryOptions.length > 0 && (
           <select
+            aria-label={t('channel_registry_country')}
             className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
             value={filterCountry}
             onChange={(e) => setFilterCountry(e.target.value)}
@@ -1446,6 +1466,11 @@ export default function ChannelRegistryView({
             style={{ gridTemplateColumns: COL_TEMPLATE }}
           >
             <input
+              aria-label={
+                allSortedSelected
+                  ? t('channel_registry_deselect_all')
+                  : t('channel_registry_select_all_visible')
+              }
               type="checkbox"
               className="h-3.5 w-3.5 rounded border-border cursor-pointer"
               checked={allSortedSelected}
@@ -1562,6 +1587,7 @@ export default function ChannelRegistryView({
                   {t('channel_registry_channel_name_required')}
                 </Label>
                 <Input
+                  aria-label={t('channel_registry_channel_name_required')}
                   className="h-7 text-sm"
                   placeholder={t('channel_registry_channel_name_placeholder')}
                   value={addForm.channel}
@@ -1577,6 +1603,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_category')}
                   </Label>
                   <Input
+                    aria-label={t('channel_registry_category')}
                     className="h-7 text-sm"
                     placeholder={t('channel_registry_category_placeholder')}
                     value={addForm.category}
@@ -1588,6 +1615,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_subcategory')}
                   </Label>
                   <Input
+                    aria-label={t('channel_registry_subcategory')}
                     className="h-7 text-sm"
                     placeholder={t('channel_registry_subcategory_placeholder')}
                     value={addForm.subcategory}
@@ -1601,6 +1629,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_country')}
                   </Label>
                   <Input
+                    aria-label={t('channel_registry_country')}
                     className="h-7 text-sm"
                     placeholder={t('channel_registry_country_placeholder')}
                     value={addForm.country}
@@ -1612,6 +1641,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_language')}
                   </Label>
                   <Input
+                    aria-label={t('channel_registry_language')}
                     className="h-7 text-sm"
                     placeholder={t('channel_registry_language_placeholder')}
                     value={addForm.language}
@@ -1625,6 +1655,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_region')}
                   </Label>
                   <Input
+                    aria-label={t('channel_registry_region')}
                     className="h-7 text-sm"
                     placeholder={t('channel_registry_region_placeholder_add')}
                     value={addForm.region}
@@ -1636,6 +1667,7 @@ export default function ChannelRegistryView({
                     {t('channel_registry_status_label')}
                   </Label>
                   <select
+                    aria-label={t('channel_registry_status_label')}
                     className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
                     value={addForm.status}
                     onChange={(e) =>
@@ -1659,6 +1691,7 @@ export default function ChannelRegistryView({
                   {t('channel_registry_notes')}
                 </Label>
                 <Input
+                  aria-label={t('channel_registry_notes')}
                   className="h-7 text-sm"
                   placeholder={t('channel_registry_notes_placeholder_add')}
                   value={addForm.notes}
@@ -1788,6 +1821,7 @@ function ChannelRow({
       style={{ gridTemplateColumns: COL_TEMPLATE }}
     >
       <input
+        aria-label={t('a11y_select_item', { name: entry.channel })}
         type="checkbox"
         className="h-3.5 w-3.5 rounded border-border cursor-pointer"
         checked={selected}

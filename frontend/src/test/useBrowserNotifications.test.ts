@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
+import { useT } from '../i18n';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -233,8 +234,9 @@ describe('useBrowserNotifications', () => {
   });
 
   it('best-effort detects insecure HTTPS for the enable-warning copy', () => {
+    const { result } = renderHook(() => useT());
     expect(
-      getNotificationEnableToastInfo({
+      getNotificationEnableToastInfo(result.current, {
         protocol: 'https:',
         isSecureContext: false,
       })

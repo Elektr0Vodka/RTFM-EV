@@ -10,6 +10,7 @@ import { cn } from '../lib/utils';
 import { RepeaterDashboardBody } from './repeater/RepeaterDashboardBody';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 import { useT } from '../i18n';
+import { copyText } from '../utils/clipboard';
 
 // Re-export for backwards compatibility (used by repeaterFormatters.test.ts)
 export { formatDuration, formatClockDrift } from './repeater/repeaterPaneShared';
@@ -98,8 +99,12 @@ export function RepeaterDashboard({
                 tabIndex={0}
                 onKeyDown={handleKeyboardActivate}
                 onClick={() => {
-                  navigator.clipboard.writeText(conversation.id);
-                  toast.success(t('toast_contact_key_copied'));
+                  void copyText(conversation.id).then(
+                    () => {
+                      toast.success(t('toast_contact_key_copied'));
+                    },
+                    () => {}
+                  );
                 }}
                 title={t('a11y_click_to_copy')}
               >

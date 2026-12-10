@@ -1375,6 +1375,9 @@ function MqttHaConfigEditor({
         ) : (
           <>
             <Input
+              aria-label={t('settings_fanout_search_contacts_placeholder', {
+                count: contactOptions.length,
+              })}
               type="text"
               placeholder={t('settings_fanout_search_contacts_placeholder', {
                 count: contactOptions.length,
@@ -2495,6 +2498,7 @@ function PillsSearchList({
       ) : (
         <>
           <Input
+            aria-label={searchPlaceholder}
             type="text"
             placeholder={searchPlaceholder}
             value={search}

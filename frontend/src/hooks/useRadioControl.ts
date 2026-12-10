@@ -11,8 +11,12 @@ import type {
   RadioDiscoveryTarget,
   RadioRegionDiscoveryResponse,
 } from '../types';
+import { useT } from '../i18n';
 
 export function useRadioControl() {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [config, setConfig] = useState<RadioConfig | null>(null);
   const [meshDiscovery, setMeshDiscovery] = useState<RadioDiscoveryResponse | null>(null);
@@ -100,13 +104,19 @@ export function useRadioControl() {
   const handleAdvertise = useCallback(async (mode: RadioAdvertMode = 'flood') => {
     try {
       await api.sendAdvertisement(mode);
-      toast.success(mode === 'zero_hop' ? 'Zero-hop advertisement sent' : 'Advertisement sent');
+      toast.success(
+        tRef.current(mode === 'zero_hop' ? 'toast_advert_sent_zero_hop' : 'toast_advert_sent')
+      );
     } catch (err) {
       const label = mode === 'zero_hop' ? 'zero-hop advertisement' : 'advertisement';
       console.error(`Failed to send ${label}:`, err);
-      toast.error(`Failed to send ${label}`, {
-        description: err instanceof Error ? err.message : 'Check radio connection',
-      });
+      toast.error(
+        tRef.current(mode === 'zero_hop' ? 'toast_advert_failed_zero_hop' : 'toast_advert_failed'),
+        {
+          description:
+            err instanceof Error ? err.message : tRef.current('error_check_radio_connection'),
+        }
+      );
     }
   }, []);
 
@@ -117,13 +127,14 @@ export function useRadioControl() {
       setMeshDiscovery(data);
       toast.success(
         data.results.length === 0
-          ? 'No nearby nodes responded'
-          : `Found ${data.results.length} nearby node${data.results.length === 1 ? '' : 's'}`
+          ? tRef.current('toast_discovery_no_response')
+          : tRef.current('toast_discovery_found', { count: data.results.length })
       );
     } catch (err) {
       console.error('Failed to discover nearby nodes:', err);
-      toast.error('Failed to run mesh discovery', {
-        description: err instanceof Error ? err.message : 'Check radio connection',
+      toast.error(tRef.current('settings_radio_failed_mesh_discovery'), {
+        description:
+          err instanceof Error ? err.message : tRef.current('error_check_radio_connection'),
       });
     } finally {
       setMeshDiscoveryLoadingTarget(null);
@@ -136,20 +147,28 @@ export function useRadioControl() {
       const data = await api.discoverRegions(publicKeys);
       setRegionDiscovery(data);
       if (data.repeaters_queried === 0) {
-        toast.info('No repeaters available to query for regions');
+        toast.info(tRef.current('toast_regions_no_repeaters'));
       } else if (data.regions.length === 0) {
         toast.info(
-          `No regions reported (${data.repeaters_answered}/${data.repeaters_queried} repeaters answered)`
+          tRef.current('toast_regions_none_reported', {
+            answered: data.repeaters_answered,
+            queried: data.repeaters_queried,
+          })
         );
       } else {
         toast.success(
-          `Found ${data.regions.length} region${data.regions.length === 1 ? '' : 's'} from ${data.repeaters_answered}/${data.repeaters_queried} repeaters`
+          tRef.current('toast_regions_found', {
+            count: data.regions.length,
+            answered: data.repeaters_answered,
+            queried: data.repeaters_queried,
+          })
         );
       }
     } catch (err) {
       console.error('Failed to discover regions:', err);
-      toast.error('Failed to discover regions', {
-        description: err instanceof Error ? err.message : 'Check radio connection',
+      toast.error(tRef.current('toast_regions_discover_failed'), {
+        description:
+          err instanceof Error ? err.message : tRef.current('error_check_radio_connection'),
       });
     } finally {
       setRegionDiscoveryLoading(false);

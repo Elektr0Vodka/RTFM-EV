@@ -191,6 +191,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                   return (
                     <div key={r.prefix_hex} className="flex items-start gap-3 p-3">
                       <input
+                        aria-label={t('a11y_select_item', { name: r.prefix_hex })}
                         type="checkbox"
                         className="mt-1 rounded border-input"
                         checked={checked.has(r.prefix_hex)}
@@ -214,6 +215,7 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                         </div>
                         {r.candidate_count > 1 ? (
                           <select
+                            aria-label={t('partial_sync_candidate_aria', { prefix: r.prefix_hex })}
                             value={chosen[r.prefix_hex] ?? 0}
                             onChange={(e) =>
                               setChosen((prev) => ({

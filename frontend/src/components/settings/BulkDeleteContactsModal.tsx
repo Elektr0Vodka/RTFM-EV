@@ -9,6 +9,7 @@ import { toast } from '../ui/sonner';
 import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOptions';
 import { useT, type TFn } from '../../i18n';
 import type { Contact, ContactDeleteOptions } from '../../types';
+import { handleKeyboardActivate } from '../../utils/a11y';
 
 function contactTypeLabel(t: TFn, type: number): string {
   switch (type) {
@@ -65,6 +66,8 @@ function SortableHeader({
     <th
       className={`px-3 py-1.5 cursor-pointer select-none hover:text-foreground transition-colors ${className ?? ''}`}
       onClick={() => onSort(field)}
+      tabIndex={0}
+      onKeyDown={handleKeyboardActivate}
     >
       {label} {active ? (sortDir === 'asc' ? '▲' : '▼') : ''}
     </th>
@@ -289,6 +292,7 @@ export function BulkDeleteContactsModal({
                     {t('bulkdelete_filter_show_label')}
                   </label>
                   <select
+                    aria-label={t('bulkdelete_filter_show_label')}
                     value={typeFilter === 'all' ? 'all' : String(typeFilter)}
                     onChange={(e) =>
                       setTypeFilter(e.target.value === 'all' ? 'all' : Number(e.target.value))
@@ -427,6 +431,9 @@ export function BulkDeleteContactsModal({
                       >
                         <td className="px-3 py-1.5">
                           <input
+                            aria-label={t('a11y_select_item', {
+                              name: getContactDisplayName(c.name, c.public_key, c.last_advert),
+                            })}
                             type="checkbox"
                             checked={selectedKeys.has(c.public_key)}
                             onChange={(e) =>

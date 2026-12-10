@@ -296,6 +296,7 @@ export function SettingsBotListsSection({
 
       <div className="flex flex-wrap items-center gap-2">
         <Input
+          aria-label={t('settings_bot_lists_new_placeholder')}
           className="h-8 max-w-56"
           placeholder={t('settings_bot_lists_new_placeholder')}
           value={newName}
@@ -346,6 +347,7 @@ export function SettingsBotListsSection({
         ))}
         <div className="flex items-center gap-2">
           <Input
+            aria-label={t('settings_bot_lists_exception_placeholder')}
             className="h-8 max-w-56"
             placeholder={t('settings_bot_lists_exception_placeholder')}
             value={newException}

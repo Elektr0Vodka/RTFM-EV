@@ -35,6 +35,7 @@ import {
   type HandyEntryForm,
 } from './handyInfo';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { copyText } from '../../utils/clipboard';
 
 const SELECT_CLASS =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
@@ -90,8 +91,10 @@ export function SettingsHandyInfoSection({
       .catch(reportSaveFailure);
 
   const copy = (value: string) => {
-    void navigator.clipboard.writeText(value);
-    toast.success(t('settings_handy_toast_copied'));
+    void copyText(value).then(
+      () => toast.success(t('settings_handy_toast_copied')),
+      () => {}
+    );
   };
 
   const isAnalyzerConfigured = (template: string | undefined): boolean =>
