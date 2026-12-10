@@ -38,6 +38,7 @@ import {
 import { api } from '../api';
 import { buildAutoFillFromGeo, isVeiligheidsregio, matchDutchChannel } from '../lib/dutchGeo';
 import { useT, type TFn } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import type { CatalogChannel, Channel } from '../types';
 import { CatalogChannelsDialog, countryDisplayName } from './CatalogChannelsDialog';
@@ -694,6 +695,7 @@ export default function ChannelRegistryView({
   editChannelKey?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [registry, setRegistry] = useState<RegistryChannel[]>(() => {
     const stored = loadRegistry();
     if (!channels?.length) return stored;
@@ -896,6 +898,9 @@ export default function ChannelRegistryView({
   }
 
   // ── Mutations ───────────────────────────────────────────────────────────────
+  const registryRef = useRef(registry);
+  registryRef.current = registry;
+
   const persist = useCallback((next: RegistryChannel[]) => {
     setRegistry(next);
     saveRegistry(next);
@@ -920,9 +925,15 @@ export default function ChannelRegistryView({
     persist(updateChannel(channelName, patch, registry));
   }
 
-  function handleDelete(channelName: string) {
-    if (!confirm(t('channel_registry_confirm_delete', { name: channelName }))) return;
-    persist(registry.filter((e) => e.channel !== channelName));
+  async function handleDelete(channelName: string) {
+    const ok = await confirm({
+      description: t('channel_registry_confirm_delete', { name: channelName }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    // The registry can change while the question is open (a sync, an import).
+    persist(registryRef.current.filter((e) => e.channel !== channelName));
   }
 
   function handleAdd() {

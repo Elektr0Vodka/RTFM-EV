@@ -19,6 +19,7 @@ import 'react-grid-layout/css/styles.css';
 import './dashboards.css';
 import { ApiError, api } from '../../api';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { notifyDashboardsChanged } from '../../lib/dashboards/events';
 import {
   applyGridLayout,
@@ -252,12 +253,14 @@ function DashboardBody({
   onCoordinateClick,
 }: DashboardBodyProps) {
   const t = useT();
+  const confirm = useConfirm();
   const setDashboard = onChange;
   const [draft, setDraft] = useState<DashboardDoc | null>(null);
   const [saving, setSaving] = useState(false);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [settingsCardId, setSettingsCardId] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [renameOpen, setRenameOpen] = useState(false);
   const [shareCode, setShareCode] = useState<string | null>(null);
   const [pendingCustom, setPendingCustom] = useState(false);
@@ -491,7 +494,14 @@ function DashboardBody({
 
   const remove = async () => {
     setMenuOpen(false);
-    if (!window.confirm(t('dashboards_delete_confirm', { name }))) return;
+    // The menu item is gone; focus goes back to the menu button after the answer.
+    menuButtonRef.current?.focus();
+    const ok = await confirm({
+      description: t('dashboards_delete_confirm', { name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteDashboard(dashboard.id);
       notifyDashboardsChanged();
@@ -503,7 +513,12 @@ function DashboardBody({
 
   const reset = async () => {
     setMenuOpen(false);
-    if (!window.confirm(t('dashboards_reset_confirm', { name }))) return;
+    menuButtonRef.current?.focus();
+    const ok = await confirm({
+      description: t('dashboards_reset_confirm', { name }),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       setDashboard(await api.resetDashboard(dashboard.id));
       notifyDashboardsChanged();
@@ -579,6 +594,7 @@ function DashboardBody({
               </Button>
               <div className="relative" ref={menuRef}>
                 <Button
+                  ref={menuButtonRef}
                   type="button"
                   size="sm"
                   variant="ghost"

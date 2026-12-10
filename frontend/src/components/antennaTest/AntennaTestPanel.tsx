@@ -10,6 +10,7 @@ import type {
   RadioConfig,
 } from '../../types';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { formatDistance } from '../../utils/pathUtils';
 import { latestAdvertHops } from '../../map/hopFilter';
@@ -69,6 +70,7 @@ function errorText(err: unknown): string {
 
 export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
   const t = useT();
+  const confirm = useConfirm();
   const { distanceUnit } = useDistanceUnit();
 
   const [antenna, setAntenna] = useState('');
@@ -275,7 +277,12 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
   };
 
   const deleteRun = async (run: AntennaTestRunSummary) => {
-    if (!window.confirm(t('antenna_test_delete_confirm', { antenna: run.antenna }))) return;
+    const ok = await confirm({
+      description: t('antenna_test_delete_confirm', { antenna: run.antenna }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteAntennaTest(run.id);
       detailCache.current.delete(run.id);

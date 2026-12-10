@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardCard } from '../types';
 
@@ -38,6 +38,9 @@ vi.mock('../components/dashboards/cardRegistry', async (importOriginal) => {
 });
 
 import { DashboardView } from '../components/dashboards/DashboardView';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const widthDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
 let gridWidth = 1280;
@@ -247,7 +250,7 @@ describe('DashboardView', () => {
   });
 
   it('deletes after confirmation and calls onDeleted', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirm = confirmMock.mockReset().mockResolvedValue(true);
     mocks.api.deleteDashboard.mockResolvedValue({ deleted: true });
     const { onDeleted } = await renderView([note('a', 0, 0)]);
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
@@ -255,17 +258,16 @@ describe('DashboardView', () => {
     await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1));
     expect(confirm).toHaveBeenCalled();
     expect(mocks.api.deleteDashboard).toHaveBeenCalledWith('d1');
-    confirm.mockRestore();
   });
 
   it('does not delete when the confirmation is declined', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     const { onDeleted } = await renderView([note('a', 0, 0)]);
     fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }));
+    await act(async () => {});
     expect(mocks.api.deleteDashboard).not.toHaveBeenCalled();
     expect(onDeleted).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it('keeps the built-in dashboard time range local while it shows its default layout', async () => {
