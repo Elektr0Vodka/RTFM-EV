@@ -40,7 +40,8 @@ export function TimeRangeSelector({
   );
 
   function btnClass(active: boolean): string {
-    return `rounded px-2 py-0.5 text-xs transition ${
+    // The ::after widens the touch area without changing the layout.
+    return `relative rounded px-2 py-0.5 text-xs transition pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 ${
       active
         ? 'bg-primary text-primary-foreground font-medium'
         : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
