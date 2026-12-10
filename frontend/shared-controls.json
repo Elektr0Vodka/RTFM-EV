@@ -1,3 +1,4 @@
 {
+  "_comment": "Files that may keep a raw <input type=\"checkbox\">, each with a reason. Read by eslint.config.js and scripts/shared_controls.py. Paths are relative to frontend/.",
   "checkboxExceptions": {}
 }

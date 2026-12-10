@@ -76,6 +76,28 @@ const fontSizePlugin = {
   },
 };
 
+// Raw checkboxes are allowed only in the files listed here (with a reason). The
+// codemod scripts/shared_controls.py reads the same list.
+const SHARED_CONTROLS = JSON.parse(
+  readFileSync(new URL('./shared-controls.json', import.meta.url), 'utf-8')
+);
+const SELECT_RULE = {
+  selector: "JSXOpeningElement[name.name='select']",
+  message: 'Use <Select> from components/ui/select.',
+};
+const TEXTAREA_RULE = {
+  selector: "JSXOpeningElement[name.name='textarea']",
+  message: 'Use <Textarea> from components/ui/textarea.',
+};
+const CHECKBOX_RULE = {
+  selector:
+    "JSXOpeningElement[name.name='input']:has(JSXAttribute[name.name='type'][value.value='checkbox'])",
+  message:
+    'Use <Checkbox> from components/ui/checkbox (native input underneath, onChange still works). ' +
+    'Exceptions: frontend/shared-controls.json.',
+};
+const CHECKBOX_EXCEPTIONS = Object.keys(SHARED_CONTROLS.checkboxExceptions);
+
 const CONFIRM_GLOBAL = {
   name: 'confirm',
   message: 'Use useConfirm() from components/ui/confirm-dialog.',
@@ -140,23 +162,23 @@ export default tseslint.config(
     },
   },
   {
-    // Form controls come from components/ui so they look the same in every theme.
+    // Form controls come from components/ui so they look the same in every theme:
+    // no raw <select>, <textarea> or <input type="checkbox">.
     files: ['src/**/*.tsx'],
     ignores: ['src/test/**', 'src/components/ui/**'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXOpeningElement[name.name='select']",
-          message: 'Use <Select> from components/ui/select.',
-        },
-        {
-          selector: "JSXOpeningElement[name.name='textarea']",
-          message: 'Use <Textarea> from components/ui/textarea.',
-        },
-      ],
+      'no-restricted-syntax': ['error', SELECT_RULE, TEXTAREA_RULE, CHECKBOX_RULE],
     },
   },
+  // Files listed in shared-controls.json keep their raw checkboxes.
+  ...(CHECKBOX_EXCEPTIONS.length
+    ? [
+        {
+          files: CHECKBOX_EXCEPTIONS,
+          rules: { 'no-restricted-syntax': ['error', SELECT_RULE, TEXTAREA_RULE] },
+        },
+      ]
+    : []),
   {
     // The browser's own confirm box ignores the theme and the language. Ask with
     // useConfirm() from components/ui/confirm-dialog instead.

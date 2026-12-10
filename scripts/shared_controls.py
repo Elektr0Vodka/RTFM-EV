@@ -156,7 +156,10 @@ def attr_literal(tag: str, attr: str) -> tuple[int, int, str] | None:
     lit = re.match(r'"([^"]*)"', rest)
     if not lit:
         return None
-    return m.start(), m.end() + lit.end(), lit.group(1)
+    start = m.start()
+    while start > 0 and tag[start - 1].isspace():
+        start -= 1  # take the whole run of whitespace, so no blank line is left
+    return start, m.end() + lit.end(), lit.group(1)
 
 
 def is_checkbox(tag: str) -> bool:
@@ -388,7 +391,7 @@ def cmd_check(cfg: dict) -> int:
 
 
 def cmd_stats() -> int:
-    counts: Counter = Counter()
+    counts: Counter = Counter({"raw <input type=checkbox>": 0})
     button_sizes: Counter = Counter()
     for path in source_files():
         text = path.read_bytes().decode("utf-8")
@@ -396,8 +399,8 @@ def cmd_stats() -> int:
             if is_checkbox(tag):
                 counts["raw <input type=checkbox>"] += 1
         counts["<Checkbox>"] += len(re.findall(r"<Checkbox(?=[\s/>])", text))
-        counts["raw <select>"] += len(re.findall(r"<select(?=[\s/>])", text))
-        counts["raw <textarea>"] += len(re.findall(r"<textarea(?=[\s/>])", text))
+        counts["raw <select>"] += len(re.findall(r"(?<!`)<select(?=[\s/>])", text))
+        counts["raw <textarea>"] += len(re.findall(r"(?<!`)<textarea(?=[\s/>])", text))
         counts["raw <button>"] += len(re.findall(r"<button(?=[\s/>])", text))
         for _s, _e, tag in opening_tags(text, "Button"):
             counts["<Button>"] += 1
