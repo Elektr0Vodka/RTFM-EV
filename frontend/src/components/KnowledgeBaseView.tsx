@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ExternalLink, Plus, X } from 'lucide-react';
+import { BookMarked, ExternalLink, Plus, X } from 'lucide-react';
 
 import type { AppSettingsUpdate, HandyInfoSettings, HandyLinkCategory } from '../types';
 import { useT } from '../i18n';
@@ -16,6 +16,7 @@ import {
   type HandyEntry,
 } from './settings/handyInfo';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -104,28 +105,28 @@ export function KnowledgeBaseView({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2.5">
-        <div className="min-w-0">
-          <h2 className="font-semibold text-base text-foreground">{t('nav_knowledge_base')}</h2>
-          <p className="hidden md:block text-xs text-muted-foreground">
-            {t('knowledge_base_desc')}
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="shrink-0"
-          onClick={openAdd}
-          disabled={!onSaveAppSettings}
-        >
-          <Plus className="mr-1 h-3.5 w-3.5" />
-          {t('knowledge_base_add')}
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={BookMarked}
+        title={t('nav_knowledge_base')}
+        subtitle={t('knowledge_base_desc')}
+        subtitleHiddenOnMobile
+        actions={
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0"
+            onClick={openAdd}
+            disabled={!onSaveAppSettings}
+          >
+            <Plus className="mr-1 h-3.5 w-3.5" />
+            {t('knowledge_base_add')}
+          </Button>
+        }
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <PageBody>
         <div className="space-y-4">
           <p className="text-[0.8125rem] text-muted-foreground md:hidden">
             {t('knowledge_base_desc')}
@@ -185,7 +186,7 @@ export function KnowledgeBaseView({
             })
           )}
         </div>
-      </div>
+      </PageBody>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-md">
@@ -238,6 +239,6 @@ export function KnowledgeBaseView({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }

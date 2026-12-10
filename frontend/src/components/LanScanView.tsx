@@ -13,13 +13,14 @@
  * card writes).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Search, Square } from 'lucide-react';
+import { AlertTriangle, Router, Search, Square } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT, type TFn } from '../i18n';
 import { cn } from '@/lib/utils';
 import type { LanScanHost, LanScanStatus, LanScanSuggestions } from '../types';
 import { contactTypeLabel } from './ContactInfoBody';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -198,13 +199,9 @@ export function LanScanView({
     !running && !starting && targets.trim() !== '' && (snmp || companion || webconfig);
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border px-4 py-2.5">
-        <h2 className="text-base font-semibold text-foreground">{t('nav_lan_scan')}</h2>
-        <p className="text-xs text-muted-foreground">{t('lan_scan_intro')}</p>
-      </div>
-
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+    <PageShell>
+      <PageHeader icon={Router} title={t('nav_lan_scan')} subtitle={t('lan_scan_intro')} />
+      <PageBody className="space-y-4">
         <form
           className="space-y-3 rounded-lg border border-border bg-card p-4"
           onSubmit={(e) => {
@@ -480,8 +477,8 @@ export function LanScanView({
             )}
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }
 
