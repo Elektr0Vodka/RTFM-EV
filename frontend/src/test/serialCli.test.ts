@@ -66,7 +66,12 @@ const REPLIES: Record<string, string> = {
   'filter hops': '[TYPE: MAX_HOPS]\n00: 8\n01: 8',
 };
 
-async function openCli(respond: Responder = (command) => REPLIES[command] ?? null, timeoutMs = 80) {
+// A reply normally arrives within a few ms; the long default only keeps a busy
+// CI runner from timing out. Tests that expect no reply pass a short timeout.
+async function openCli(
+  respond: Responder = (command) => REPLIES[command] ?? null,
+  timeoutMs = 2000
+) {
   const fake = fakePort(respond);
   const cli = new SerialCli(fake.port, { timeoutMs, gapMs: 0 });
   await cli.open();
@@ -127,7 +132,7 @@ describe('SerialCli', () => {
   });
 
   it('answers null when the device says nothing', async () => {
-    const { cli } = await openCli();
+    const { cli } = await openCli(undefined, 80);
 
     expect(await cli.send('get unknown')).toBeNull();
     // The next command still works.

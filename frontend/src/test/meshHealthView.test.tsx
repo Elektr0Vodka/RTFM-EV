@@ -650,3 +650,41 @@ describe('MeshHealthView share summary', () => {
     expect(screen.queryByTitle('Share a summary of the mesh as an image')).toBeNull();
   });
 });
+
+describe('MeshHealthView tab in the address', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    global.fetch = vi.fn((url: string) => {
+      if (String(url).includes('mesh-health')) {
+        return Promise.resolve({ ok: true, json: () => Promise.resolve(RESPONSE) } as Response);
+      }
+      return Promise.resolve({ ok: true, json: () => Promise.resolve([]) } as Response);
+    }) as unknown as typeof fetch;
+  });
+
+  it('opens the tab named by the id and reports a tab click', async () => {
+    const onTab = vi.fn();
+    render(<MeshHealthView config={null} tab="requests" onTab={onTab} />);
+    expect(screen.getByRole('tab', { name: 'Requests' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Loops' }));
+    expect(onTab).toHaveBeenCalledWith('loops');
+  });
+
+  it('opens the tab used last for the bare page id', async () => {
+    localStorage.setItem('rtfm-meshhealth-tab', 'loops');
+    render(<MeshHealthView config={null} tab="mesh-health" onTab={vi.fn()} />);
+    expect(screen.getByRole('tab', { name: 'Loops' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('has Mesh Trends as its Trends tab, without the shared time range', async () => {
+    // The live view reads this session's packets only, no server statistics.
+    localStorage.setItem('rtfm-mesh-trends-tab', 'live');
+    render(<MeshHealthView config={null} tab="trends" onTab={vi.fn()} />);
+    expect(screen.getByRole('tab', { name: 'Trends' })).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByRole('tab', { name: /Live/ })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
+    expect(screen.queryByRole('button', { name: /Refresh/ })).not.toBeInTheDocument();
+  });
+});

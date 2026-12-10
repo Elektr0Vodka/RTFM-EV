@@ -290,3 +290,48 @@ describe('Node watch Buddy lines and push strings', () => {
     expect(parsed.type).toBe('node_watch');
   });
 });
+
+describe('NodeWatchSettings in Settings', () => {
+  it('shows the push switch and a link to the Watches page, without the list', async () => {
+    mockGetNodeWatchSettings.mockResolvedValue({ push: true });
+    const onOpenWatches = vi.fn();
+    render(<NodeWatchSettings onOpenWatches={onOpenWatches} />);
+    await waitFor(() => expect(mockGetNodeWatchSettings).toHaveBeenCalled());
+    expect(screen.queryByText('Watched nodes')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('node-watch-open-watches'));
+    expect(onOpenWatches).toHaveBeenCalled();
+  });
+});
+
+describe('NodeWatchSettings on the Watches page', () => {
+  const OTHER = 'ff'.repeat(32);
+  const contacts = [
+    { public_key: KEY, name: 'Hilltop' },
+    { public_key: OTHER, name: 'Valley' },
+  ] as unknown as import('../types').Contact[];
+
+  it('edits a watched node in place', async () => {
+    mockGetNodeWatchSettings.mockResolvedValue({ push: true });
+    mockGetNodeWatches.mockResolvedValue([watch()]);
+    mockGetNodeWatchEvents.mockResolvedValue([]);
+    mockGetNodeWatch.mockResolvedValue(watch());
+    render(<NodeWatchSettings contacts={contacts} />);
+    fireEvent.click(await screen.findByTestId('node-watch-edit'));
+    expect(await screen.findByTestId('contact-node-watch')).toBeInTheDocument();
+  });
+
+  it('watches another node picked by name', async () => {
+    mockGetNodeWatchSettings.mockResolvedValue({ push: true });
+    mockGetNodeWatches.mockResolvedValue([watch()]);
+    mockGetNodeWatchEvents.mockResolvedValue([]);
+    mockGetNodeWatch.mockResolvedValue(null);
+    mockPutNodeWatch.mockResolvedValue(watch({ public_key: OTHER, name: 'Valley' }));
+    render(<NodeWatchSettings contacts={contacts} />);
+    const input = await screen.findByTestId('node-watch-add-input');
+    fireEvent.change(input, { target: { value: 'Nobody' } });
+    expect(screen.getByText(/No single node has this name/)).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: 'Valley' } });
+    fireEvent.click(await screen.findByTestId('node-watch-start'));
+    await waitFor(() => expect(mockPutNodeWatch).toHaveBeenCalledWith(OTHER, undefined));
+  });
+});

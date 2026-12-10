@@ -304,12 +304,12 @@ Favorite contacts stay loaded on the radio so it can acknowledge their direct me
 
 Node watch tells you when a node you care about goes quiet, runs low on battery or is heard with a weaker signal. It only looks at data RTFM-EV has already heard and stored: it never pings, traces or asks a node for its status or telemetry.
 
-- Turn it on per node with **Watch this node** in the **Node watch** card on the contact page. Any contact can be watched. Nothing is watched by default, favourites neither.
+- Turn it on per node with **Watch this node** in the **Node watch** card on the contact page. Any contact can be watched. Nothing is watched by default, favourites neither. You can also add a node, and edit or stop a watch, on the **Watches** page (Monitor).
 - **Not heard for**: the node has not been heard (an advert, a message or a packet it relayed to us) for this many hours. The default is 24 hours for repeaters and room servers and 72 hours for other types. Time while the radio was disconnected or the server was off does not count. When the node is heard again you get a note that it is back.
 - **Battery at or under**: the newest stored battery reading (repeater or contact telemetry, or an SNMP poll used as telemetry) is at or under the percent or the voltage, by default 20% or 3.5 V. Leave a field empty to not use it. The percent follows the node's battery chemistry. Readings older than 7 days are not judged. The alert ends once the battery is 5 points and 0.1 V above the thresholds.
 - **SNR drop**: the median SNR of the packets this node relayed to us in the last 24 hours is the set number of dB (default 6) under the median of the 7 days before. Both periods need at least the set number of receptions (default 20). Only for repeaters and room servers whose prefix no other known repeater shares. The alert ends once the drop is 2 dB smaller than the threshold.
 
-The server checks every 5 minutes, also when no browser is open. A condition alerts once and stays open until it ends; the same condition raised again within 6 hours is stored without push or buddy line. Alerts go to Web Push (switch it under **Settings > Notifications and sound > Node watch**; the text is in the language of the browser that last opened the app) and to the desktop buddy (**Watched nodes and routes** under **Tell me about**). The same settings section lists the watched nodes with their state and the recent alerts.
+The server checks every 5 minutes, also when no browser is open. A condition alerts once and stays open until it ends; the same condition raised again within 6 hours is stored without push or buddy line. Alerts go to Web Push (switch it under **Settings > Notifications and sound > Node watch**; the text is in the language of the browser that last opened the app) and to the desktop buddy (**Watched nodes and routes** under **Tell me about**). The **Watches** page lists the watched nodes with their state and the recent alerts.
 
 ### Routing override
 
@@ -400,7 +400,7 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 ## Tools
 
-The Tools section of the sidebar holds these views, grouped by task: Chat tools, Map, Monitor, Packets, Network and assets, Protection and Library. Click a group heading to fold it; the sidebar remembers it. You can reorder tools within their group, or hide them, with Customize sidebar. The command palette (Ctrl+K) lists the same pages under the same groups.
+The Tools section of the sidebar holds these views, grouped by task: Chat tools, Map, Monitor, Packet tools, Network and assets, Protection and Library. Click a group heading to fold it; the sidebar remembers it. You can reorder tools within their group, or hide them, with Customize sidebar. The command palette (Ctrl+K) lists the same pages under the same groups.
 
 ### My Node
 
@@ -412,6 +412,8 @@ The battery, noise floor and airtime charts show the current radio plus the hist
 
 ### Mesh Health
 
+Each tab has its own address (for example `#mesh-health/loops`), so a tab can be bookmarked; plain `#mesh-health` opens the tab you used last.
+
 - **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only).
 - **Requests:** request and response traffic this node has heard.
 - **Prefix Collisions:** contacts that share a 1, 2 or 3 byte public key prefix. Shared prefixes make hops ambiguous.
@@ -421,6 +423,7 @@ The battery, noise floor and airtime charts show the current radio plus the hist
 - **Loops:** packets whose path passes the same relay id more than once, found in the copies your radio stored (the same copies as Relay reception, kept 2 days by default). Each repeated id gets a kind. **Loop**: the id is 2 bytes or longer and exactly one known node has it. **Probable**: several known nodes have the id, and one is left after dropping every node with a location that is farther than the **Longest radio hop** from all of its neighbours in the path (neighbours count when exactly one located node has their id). **Possible**: a 1-byte id, an id no known node has, or more than one candidate left; it may be two different nodes. A packet takes its strongest kind. The packet table marks the repeated ids in the path, pages by 50 and filters by kind; click the packet type to open the stored packet. Below it, **Looped packets per node** counts each packet once per node; ids that no node resolves have their own row. **Smallest hop id** (default 2 bytes; 1-byte ids are mostly noise) and **Longest radio hop** (default 80 km) are kept in this browser. Only what your own radio heard counts, and nothing is sent.
 - **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover Regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
+- **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
 
 ### Route watch
 
@@ -434,9 +437,13 @@ Route watch tells you when traffic stops following a route you care about. A rou
 
 Each card shows a traffic light, the counts, the relays (struck through when not seen in the window), a strip of the last 30 days (UTC, the worst state judged each day) and the recent matching packets, which open in the packet view. The server checks every 5 minutes, also when no browser is open. An alert goes out only when a route that was healthy turns unhealthy or loses coverage, and a note follows when it is healthy again; turning bad again within 6 hours of the previous alert is stored without push or buddy line. A bad state is only judged once the radio has listened for the whole window, so a restart or an outage does not raise every route. Alerts go to Web Push (the switch is in the Route watch tab) and to the desktop buddy (**Watched nodes and routes**). Changing a route's relays or numbers starts its judgement and day strip over.
 
-### Mesh Trends
+### Trends
 
-**Historical** shows stored breakdowns: Network, Messages, Activity, busiest channels, packets per hour, path hash width, region scope, noise floor and MQTT broker stats. **Live · this session** shows packet statistics. Its short windows (1, 5 and 10 minutes, and this session) come from your browser; longer windows are computed from the database.
+The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Network, Messages, Activity, busiest channels, packets per hour, path hash width, region scope, noise floor and MQTT broker stats. **Live · this session** shows packet statistics. Its short windows (1, 5 and 10 minutes, and this session) come from your browser; longer windows are computed from the database.
+
+### Watches
+
+The home of **Node watch** (see above), in the Monitor group: the Web Push switch, the watched nodes with their state, and the recent alerts. **Edit rules** on a node opens its rules in place, with **Stop watching**. **Watch another node** takes a node's name (pick it from the list) or its full public key. **Route watch** stays a tab of Mesh Health; the page has a button that opens it. Nothing here is sent over the radio.
 
 ### Mesh Discovery
 
@@ -573,27 +580,31 @@ A stored config never holds a secret. The private key, passwords, tokens and key
 
 **Web config (LAN).** A DMC observer can also be read and set over its web config on your LAN, from **Web config (LAN)** at the end of the Configs block. Store the node's admin password in the key vault first (kind **Admin password**) and keep the vault unlocked. Type the node's LAN address. If the web config is not running, **Start web config (over the radio)** sends that one command to the node over the radio, only after a second click; log in to the node on its repeater page first. On an observer without Wi-Fi settings this opens its setup access point instead, which has no login. **Read over the LAN** shows the node and can store what the web config shows as a snapshot; that is not a full backup, because the web config hides some settings. Applying works as over the cable: every change and every command first, a confirm, then one command at a time, each read back. The private key and the guest password are never set over the LAN. **Stop web config** when you are done: on the LAN it keeps running until stopped. The web config uses plain HTTP, so the admin password crosses your LAN unencrypted.
 
-### Packet Feed
+### Packets
+
+One page with three tabs: **Live feed**, **History** and **Analyze**. The open tab is part of the address (`#packets`, `#packets/history`, `#packets/analyze`); the old links `#raw`, `#packet-history` and `#analyze` open their tab. Switching tabs keeps the live packets: the feed shows the same list when you come back.
+
+### Live feed
 
 A live list of every packet the radio hears. It has **Filters** (packet type and path width), pause and resume, autoscroll, oldest or newest first, **Group repeats by content**, a hex filter, **Show Stats**, and an optional sound per packet (Geiger, Sonar or Water drip). Click a packet for its byte-by-byte breakdown. Each packet shows the date and time. Under **Filters**, **Hide malformed** hides channel messages of random characters or from a sender whose clock was never set; your choice is kept in this browser.
 
-With an OpenHop radio a packet also shows the policy rule that decides it, for example **Drop rule** followed by the rule's name, in red for a drop. RTFM-EV works that out from a copy of the node's policy, so it is an indication: the node itself decides, and a rule changed on the node can take a minute to show. The rule is stored with the packet, so the line is still there after a reload and in Packet History. Under **Filters**, **Only packets a policy rule decided** leaves out everything else.
+With an OpenHop radio a packet also shows the policy rule that decides it, for example **Drop rule** followed by the rule's name, in red for a drop. RTFM-EV works that out from a copy of the node's policy, so it is an indication: the node itself decides, and a rule changed on the node can take a minute to show. The rule is stored with the packet, so the line is still there after a reload and on the History tab. Under **Filters**, **Only packets a policy rule decided** leaves out everything else.
 
-### Packet History
+### History
 
 The same kind of list over everything stored in the database. Pick 1, 3, 6, 12 or 24 hours or a date range, then **Load older** to page back. Filter by payload type, hop width or hex, and search message text, sender or channel. Select rows and **Export CSV**.
 
 **Export pcapng** saves the selected rows as a capture file for [Wireshark](https://www.wireshark.org/), to read with the community MeshCore dissector ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); install it as that project describes). Each stored packet is one frame, so a packet heard several times is in the file once. Every frame starts with a 6-byte radio header holding the SNR; a packet without a stored SNR gets 0. The packets are in the order they were stored, oldest first, whichever way the list is sorted. RTFM-EV stores times in whole seconds, so packets from the same second show the same time in Wireshark and keep that order. The file uses link type 147 (DLT_USER0), which the dissector uses for now: once MeshCore has an official link type, files made now may need to be exported again. Like the CSV, the file holds the raw packets, adverts and encrypted messages included. Nothing is sent over the radio.
 
-With an OpenHop radio, packets received since the update that added this also show the policy rule that decided them, as in the Packet Feed. The search finds a packet by the name of that rule, **Filters** has **Only packets a policy rule decided**, and the CSV has a column for the action and one for the rule. A packet heard several times is stored once, with the rule of its first reception. How far back it reaches depends on your data retention settings.
+With an OpenHop radio, packets received since the update that added this also show the policy rule that decided them, as in the live feed. The search finds a packet by the name of that rule, **Filters** has **Only packets a policy rule decided**, and the CSV has a column for the action and one for the rule. A packet heard several times is stored once, with the rule of its first reception. How far back it reaches depends on your data retention settings.
 
-### Analyze Packet
+### Analyze
 
 Paste a raw packet as hex to see it decoded byte by byte.
 
 ### Who heard this
 
-Every packet breakdown (from the Packet Feed, Packet History, a message or Analyze Packet) has a **Who heard this** section. It shows the packet hash, which is the same for every relayed copy of one packet, and a link to the packet's page on each analyzer site you configured with a packet address (Settings > Data and storage).
+Every packet breakdown (from any tab of Packets or from a message) has a **Who heard this** section. It shows the packet hash, which is the same for every relayed copy of one packet, and a link to the packet's page on each analyzer site you configured with a packet address (Settings > Data and storage).
 
 **Ask** sends that hash to the analyzer at the Analyzer URL of the external node overlay (meshcore-analyzer.eu by default, whatever the node source) and lists the observers there that received the packet, with region, time, RSSI and SNR. That lets you compare your own reception with the rest of the mesh. Nothing is sent until you press the button, and the analyzer gets the hash, not the packet. It only knows what its own observers heard, so an empty answer does not mean nobody heard the packet.
 
@@ -702,7 +713,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Notifications and sound
 
-The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, watched nodes and recent alerts), new node notifications (this browser) and **Web Push Notifications** with the devices that receive them.
+The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push Notifications** with the devices that receive them.
 
 ### Contacts and channels
 

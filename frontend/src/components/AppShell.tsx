@@ -290,6 +290,11 @@ function AppShellInner({
     selectLeavingSettings({ type: 'spam-guard', id: 'spam-guard', name: 'Spam Guard' });
   }, [selectLeavingSettings]);
 
+  // Settings > Node watch links to the Watches page.
+  const openWatches = useCallback(() => {
+    selectLeavingSettings({ type: 'watches', id: 'watches', name: t('nav_watches') });
+  }, [selectLeavingSettings, t]);
+
   // Settings > Node watch links to a watched node's contact page.
   const openContactInfo = useCallback(
     (publicKey: string, name: string) => {
@@ -628,6 +633,7 @@ function AppShellInner({
                       onLocalLabelChange={onLocalLabelChange}
                       onOpenBotLists={openBotLists}
                       onOpenContactInfo={openContactInfo}
+                      onOpenWatches={openWatches}
                     />
                   </Suspense>
                 </PageErrorBoundary>
