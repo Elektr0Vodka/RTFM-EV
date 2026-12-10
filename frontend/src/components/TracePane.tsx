@@ -1,5 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Plus, Share2, X } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Cable,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Share2,
+  X,
+} from 'lucide-react';
 
 import type {
   Contact,
@@ -15,6 +24,8 @@ import { getContactDisplayName } from '../utils/pubkey';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { ContactAvatar } from './ContactAvatar';
 import { Button } from './ui/button';
+import { PageHeader, PageShell } from './ui/page';
+import { PageTabs } from './ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -261,13 +272,6 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
     setTab(next);
     if (next === 'antenna') setAntennaMounted(true);
   };
-  const tabButtonClass = (active: boolean) =>
-    cn(
-      'border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-      active
-        ? 'border-primary text-foreground'
-        : 'border-transparent text-muted-foreground hover:text-foreground'
-    );
   const { distanceUnit } = useDistanceUnit();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortMode, setSortMode] = useState<TraceSortMode>('alpha');
@@ -575,33 +579,23 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
   const shareBuild = useTraceShareBuild(resultNodes, resultAt, repeaters, config, localRadioName);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-y-auto lg:overflow-hidden">
-      <div className="shrink-0 border-b border-border px-4 py-3">
-        <h2 className="text-base font-semibold">{t('nav_trace')}</h2>
-        <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-          {tab === 'path' ? t('trace_intro_description') : t('antenna_test_intro')}
-        </p>
-        <div className="-mb-3 mt-1.5 flex gap-1" role="tablist" aria-label={t('nav_trace')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'path'}
-            className={tabButtonClass(tab === 'path')}
-            onClick={() => selectTab('path')}
-          >
-            {t('antenna_test_tab_path')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'antenna'}
-            className={tabButtonClass(tab === 'antenna')}
-            onClick={() => selectTab('antenna')}
-          >
-            {t('antenna_test_tab_antenna')}
-          </button>
-        </div>
-      </div>
+    <PageShell className="overflow-y-auto lg:overflow-hidden">
+      <PageHeader
+        icon={Cable}
+        title={t('nav_trace')}
+        subtitle={tab === 'path' ? t('trace_intro_description') : t('antenna_test_intro')}
+        tabs={
+          <PageTabs
+            value={tab}
+            onValueChange={selectTab}
+            aria-label={t('nav_trace')}
+            items={[
+              { value: 'path', label: t('antenna_test_tab_path') },
+              { value: 'antenna', label: t('antenna_test_tab_antenna') },
+            ]}
+          />
+        }
+      />
 
       {antennaMounted ? (
         <div className={cn('flex flex-1 flex-col lg:min-h-0', tab !== 'antenna' && 'hidden')}>
@@ -1127,6 +1121,6 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
           build={shareBuild}
         />
       ) : null}
-    </div>
+    </PageShell>
   );
 }

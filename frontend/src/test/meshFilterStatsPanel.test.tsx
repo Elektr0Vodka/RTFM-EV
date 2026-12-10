@@ -143,7 +143,7 @@ function mockFetch(report: unknown) {
 
 async function openTab(props: Partial<Parameters<typeof MeshHealthView>[0]> = {}) {
   render(<MeshHealthView config={null} {...props} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Spam & bots' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Spam & bots' }));
   await waitFor(() => expect(screen.getByText('Offenders')).toBeInTheDocument());
 }
 
@@ -293,7 +293,7 @@ describe('Mesh Health Spam & bots tab', () => {
       sources: [],
     });
     render(<MeshHealthView config={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Spam & bots' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Spam & bots' }));
     await waitFor(() =>
       expect(screen.getByText('No channel messages in the last 30m.')).toBeInTheDocument()
     );

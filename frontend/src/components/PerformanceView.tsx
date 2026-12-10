@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Cpu, RefreshCw } from 'lucide-react';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { PageBody, PageHeader, PageShell } from './ui/page';
+import { PageTabs } from './ui/tabs';
 import { PerfSeriesChart, SERIES_COLORS } from './performance/PerfCharts';
 import {
   PerfAsyncioTasks,
@@ -161,92 +163,84 @@ export function PerformanceView() {
   const overdue = snap?.tasks.filter((x) => x.state === 'overdue').length ?? 0;
 
   return (
-    <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5">
-        <div className="flex items-center gap-2">
-          <Cpu className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-base font-semibold">{t('perf_page_title')}</h2>
-        </div>
-        <div className="flex flex-wrap gap-1 rounded-md bg-muted p-0.5" role="tablist">
-          {TABS.map((key) => (
+    <PageShell>
+      <PageHeader
+        icon={Cpu}
+        title={t('perf_page_title')}
+        actions={
+          <>
+            <span className="hidden text-[10px] text-muted-foreground sm:inline">
+              {t('perf_auto_refresh')}
+            </span>
             <button
-              key={key}
               type="button"
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key)}
-              className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-                tab === key
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
+              onClick={() => setRefreshKey((k) => k + 1)}
+              disabled={loading}
+              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 pointer-coarse:min-h-10"
+            >
+              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+              {t('repeater_refresh')}
+            </button>
+          </>
+        }
+        tabs={
+          <PageTabs
+            value={tab}
+            onValueChange={setTab}
+            aria-label={t('perf_page_title')}
+            items={TABS.map((key) => ({
+              value: key,
+              label: t(`perf_tab_${key}`),
+              badge:
+                key === 'tasks' && overdue > 0 ? (
+                  <span className="ml-1.5 rounded-full bg-warning px-1.5 text-[10px] font-bold text-warning-foreground">
+                    {overdue}
+                  </span>
+                ) : null,
+            }))}
+          />
+        }
+      />
+
+      <PageBody className="space-y-3">
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={t('perf_range_label')}
+        >
+          {RANGES.map((r) => (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setRange(r.id)}
+              aria-pressed={range === r.id}
+              className={`rounded border px-2 py-0.5 text-xs transition-colors ${
+                range === r.id
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border text-muted-foreground hover:text-foreground'
               }`}
             >
-              {t(`perf_tab_${key}`)}
-              {key === 'tasks' && overdue > 0 && (
-                <span className="ml-1.5 rounded-full bg-warning px-1.5 text-[10px] font-bold text-warning-foreground">
-                  {overdue}
-                </span>
-              )}
+              {t(r.labelKey)}
             </button>
           ))}
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="hidden text-[10px] text-muted-foreground sm:inline">
-            {t('perf_auto_refresh')}
+          <span className="ml-auto text-[10px] text-muted-foreground">
+            {t('perf_sampling_note')}
           </span>
-          <button
-            type="button"
-            onClick={() => setRefreshKey((k) => k + 1)}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
-          >
-            <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-            {t('repeater_refresh')}
-          </button>
         </div>
-      </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="space-y-3 p-4">
-          <div
-            className="flex flex-wrap items-center gap-1"
-            role="group"
-            aria-label={t('perf_range_label')}
-          >
-            {RANGES.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRange(r.id)}
-                aria-pressed={range === r.id}
-                className={`rounded border px-2 py-0.5 text-xs transition-colors ${
-                  range === r.id
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {t(r.labelKey)}
-              </button>
-            ))}
-            <span className="ml-auto text-[10px] text-muted-foreground">
-              {t('perf_sampling_note')}
-            </span>
+        {error && (
+          <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            {t('perf_load_error', { error })}
           </div>
+        )}
 
-          {error && (
-            <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              {t('perf_load_error', { error })}
-            </div>
-          )}
-
-          {!snap ? (
-            !error && <p className="text-sm text-muted-foreground">{t('perf_loading')}</p>
-          ) : (
-            <PerfTabBody tab={tab} snap={snap} points={points} rangeSeconds={rangeSeconds} />
-          )}
-        </div>
-      </div>
-    </div>
+        {!snap ? (
+          !error && <p className="text-sm text-muted-foreground">{t('perf_loading')}</p>
+        ) : (
+          <PerfTabBody tab={tab} snap={snap} points={points} rangeSeconds={rangeSeconds} />
+        )}
+      </PageBody>
+    </PageShell>
   );
 }
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { ChartNetwork, Maximize2, Minimize2 } from 'lucide-react';
 import type { Channel, Contact, RawPacket, RadioConfig } from '../types';
 import { PacketVisualizer3D } from './PacketVisualizer3D';
 import { RawPacketList } from './RawPacketList';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
+import { PageHeader, PageShell } from './ui/page';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { cn } from '@/lib/utils';
 import { getVisualizerSettings, saveVisualizerSettings } from '../utils/visualizerSettings';
@@ -52,26 +53,25 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
   }, []);
 
   return (
-    <div ref={containerRef} className="flex flex-col h-full bg-background">
-      {/* Header */}
-      <div className="flex justify-between items-center px-4 py-3 border-b border-border font-medium text-lg">
-        <span>
-          {paneFullScreen ? t('visualizer_fullscreen_page_title') : t('nav_mesh_visualizer')}
-        </span>
-        <button
-          className="hidden md:inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          onClick={toggleFullScreen}
-          title={
-            paneFullScreen ? t('visualizer_exit_fullscreen') : t('visualizer_fullscreen_title')
-          }
-          aria-label={
-            paneFullScreen ? t('visualizer_exit_fullscreen') : t('visualizer_enter_fullscreen')
-          }
-        >
-          {paneFullScreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-        </button>
-      </div>
-
+    <PageShell ref={containerRef} className="bg-background">
+      <PageHeader
+        icon={ChartNetwork}
+        title={paneFullScreen ? t('visualizer_fullscreen_page_title') : t('nav_mesh_visualizer')}
+        actions={
+          <button
+            className="hidden md:inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={toggleFullScreen}
+            title={
+              paneFullScreen ? t('visualizer_exit_fullscreen') : t('visualizer_fullscreen_title')
+            }
+            aria-label={
+              paneFullScreen ? t('visualizer_exit_fullscreen') : t('visualizer_enter_fullscreen')
+            }
+          >
+            {paneFullScreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          </button>
+        }
+      />
       {/* Mobile: Tabbed interface */}
       <div className="flex-1 overflow-hidden md:hidden">
         <Tabs defaultValue="visualizer" className="h-full flex flex-col">
@@ -147,6 +147,6 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
         title={t('visualizer_packet_details_title')}
         description={t('visualizer_packet_details_description')}
       />
-    </div>
+    </PageShell>
   );
 }

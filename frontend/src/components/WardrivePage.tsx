@@ -1,7 +1,8 @@
 import { useState } from 'react';
-
+import { Car } from 'lucide-react';
 import { useT } from '../i18n';
-import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
+import { PageBody, PageHeader, PageShell } from './ui/page';
+import { PageTabs } from './ui/tabs';
 import { WardriveDriversPanel, type ViewAsChoice } from './WardriveDriversPanel';
 import { WardriveMapPage } from './WardriveMapPage';
 import { WardriveReportsPage } from './WardriveReportsPage';
@@ -23,18 +24,24 @@ export function WardrivePage({ tab, onTab }: { tab: string; onTab: (tab: Wardriv
   const current = parseTab(tab);
   const [viewAs, setViewAs] = useState<ViewAsChoice | null>(null);
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-2.5">
-        <h2 className="text-base font-semibold text-foreground">{t('nav_wardrive')}</h2>
-        <Tabs value={current} onValueChange={(v) => onTab(parseTab(v))}>
-          <TabsList>
-            <TabsTrigger value="map">{t('wardrive_tab_map')}</TabsTrigger>
-            <TabsTrigger value="reports">{t('wardrive_tab_reports')}</TabsTrigger>
-            <TabsTrigger value="drivers">{t('wardrive_tab_drivers')}</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </div>
-      <div className="min-h-0 flex-1">
+    <PageShell>
+      <PageHeader
+        icon={Car}
+        title={t('nav_wardrive')}
+        tabs={
+          <PageTabs
+            value={current}
+            onValueChange={onTab}
+            aria-label={t('nav_wardrive')}
+            items={[
+              { value: 'map', label: t('wardrive_tab_map') },
+              { value: 'reports', label: t('wardrive_tab_reports') },
+              { value: 'drivers', label: t('wardrive_tab_drivers') },
+            ]}
+          />
+        }
+      />
+      <PageBody padded={false} scroll={false}>
         {current === 'map' && <WardriveMapPage viewAs={viewAs} onViewAs={setViewAs} />}
         {current === 'reports' && <WardriveReportsPage />}
         {current === 'drivers' && (
@@ -47,7 +54,7 @@ export function WardrivePage({ tab, onTab }: { tab: string; onTab: (tab: Wardriv
             />
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

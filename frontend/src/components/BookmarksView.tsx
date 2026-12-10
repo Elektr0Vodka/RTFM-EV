@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BookmarkMinus, Download, NotebookPen, RefreshCw } from 'lucide-react';
+import { Bookmark, BookmarkMinus, Download, NotebookPen, RefreshCw } from 'lucide-react';
 
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
@@ -12,6 +12,7 @@ import { formatTime } from '../utils/messageParser';
 import { messageImageSrc } from '../utils/messageImage';
 import { BOOKMARK_NOTE_MAX_LENGTH } from './MessageRowActions';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
@@ -157,39 +158,45 @@ export function BookmarksView({
     'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
 
   return (
-    <div className="flex flex-col h-full">
+    <PageShell>
       {!embedded && (
-        <h2 className="flex justify-between items-center gap-2 px-4 py-2.5 border-b border-border font-semibold text-base">
-          <span>{t('nav_bookmarks')}</span>
-          <span className="flex items-center gap-1">
-            <Button type="button" variant="ghost" size="sm" asChild>
-              <a href={api.bookmarkExportUrl('md')} download title={t('bookmarks_export_md')}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span className="text-xs">{t('bookmarks_export_md_short')}</span>
-              </a>
-            </Button>
-            <Button type="button" variant="ghost" size="sm" asChild>
-              <a href={api.bookmarkExportUrl('csv')} download title={t('bookmarks_export_csv')}>
-                <Download className="h-4 w-4" aria-hidden="true" />
-                <span className="text-xs">{t('bookmarks_export_csv_short')}</span>
-              </a>
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => void load(null)}
-              disabled={loading}
-              aria-label={t('bookmarks_refresh')}
-              title={t('bookmarks_refresh')}
-            >
-              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
-            </Button>
-          </span>
-        </h2>
+        <PageHeader
+          icon={Bookmark}
+          title={t('nav_bookmarks')}
+          actions={
+            <>
+              <Button type="button" variant="ghost" size="sm" asChild>
+                <a href={api.bookmarkExportUrl('md')} download title={t('bookmarks_export_md')}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span className="text-xs">{t('bookmarks_export_md_short')}</span>
+                </a>
+              </Button>
+              <Button type="button" variant="ghost" size="sm" asChild>
+                <a href={api.bookmarkExportUrl('csv')} download title={t('bookmarks_export_csv')}>
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                  <span className="text-xs">{t('bookmarks_export_csv_short')}</span>
+                </a>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => void load(null)}
+                disabled={loading}
+                aria-label={t('bookmarks_refresh')}
+                title={t('bookmarks_refresh')}
+              >
+                <RefreshCw
+                  className={cn('h-4 w-4', loading && 'animate-spin')}
+                  aria-hidden="true"
+                />
+              </Button>
+            </>
+          }
+        />
       )}
 
-      <div className="flex-1 overflow-y-auto">
+      <PageBody padded={false}>
         {!loading && !error && entries.length === 0 && (
           <div className="p-8 text-center text-muted-foreground text-sm">
             {t(conversationKey ? 'bookmarks_empty_chat' : 'bookmarks_empty')}
@@ -312,8 +319,8 @@ export function BookmarksView({
             </Button>
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }
 

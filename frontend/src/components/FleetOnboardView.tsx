@@ -14,7 +14,6 @@
  * Nothing here goes over the radio of this app, and the device is never
  * restarted from here.
  */
-import { ArrowLeft } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { useT } from '../i18n';
@@ -31,6 +30,7 @@ import { SerialCli, webSerial, webSerialStatus } from '../utils/serialCli';
 import { FleetApplyPlanView } from './fleet/FleetApplyPlanView';
 import { FleetVaultGate, useFleetVaultStatus } from './fleet/FleetVault';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
 
@@ -298,25 +298,19 @@ export function FleetOnboardView({
     });
 
   const header = (
-    <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-      <Button type="button" variant="ghost" size="sm" onClick={onBack}>
-        <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-        {t('nav_fleet')}
-      </Button>
-      <h2 className="text-sm font-semibold text-foreground">{t('fleet_onboard_title')}</h2>
-    </div>
+    <PageHeader onBack={onBack} backLabel={t('nav_fleet')} title={t('fleet_onboard_title')} />
   );
 
   if (support !== 'ok') {
     return (
-      <div className="flex h-full flex-col">
+      <PageShell>
         {header}
-        <div className="space-y-3 p-4">
+        <PageBody className="space-y-3">
           <p className="text-xs text-muted-foreground" data-testid="fleet-onboard-unsupported">
             {t(`fleet_usb_unsupported_${support}`)}
           </p>
-        </div>
-      </div>
+        </PageBody>
+      </PageShell>
     );
   }
 
@@ -325,9 +319,9 @@ export function FleetOnboardView({
   const reachedFinish = nothingToApply || outcome !== null;
 
   return (
-    <div className="flex h-full flex-col" data-testid="fleet-onboard">
+    <PageShell data-testid="fleet-onboard">
       {header}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <PageBody className="space-y-3">
         <p className="text-xs text-muted-foreground">{t('fleet_onboard_intro')}</p>
 
         <Section
@@ -717,7 +711,7 @@ export function FleetOnboardView({
             {error}
           </p>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

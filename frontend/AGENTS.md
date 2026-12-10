@@ -1128,11 +1128,22 @@ Phones:
 
 Chat rows: `AppShell` wraps `ConversationPane` in `MessageLayoutProvider value="cards"` under the Atlas layout (desktop and phone). `MessageList` then renders each message as a full-width card with its own header and a chip row (`HopCountBadge variant="chip"`, the scope badges, the delivery mark). The pieces of a row (`body`, `renderMeta`, `outgoingStatus`, `preview`, `rowActions`) are shared by all three layouts; a layout only decides where they go. The chat popup has its own provider and never gets cards.
 
-Page heads and panels are CSS only (`themes.css`, the two "MCEU: page head" and "MCEU: panels are cards" blocks). They match what pages already have: a `border-b border-border px-4` bar holding an `h2.text-base.font-semibold` title (or that h2 being the bar), and bordered rounded boxes inside `<main>` without a background utility or with `bg-background`. A new page gets the look by following that pattern; a page that names its title or tiles differently does not, and nothing fails when that happens.
+Page heads and panels are CSS only (`themes.css`, the two "MCEU: page head" and "MCEU: panels are cards" blocks). They match the classes `PageHeader` renders (see Page scaffold below): a `border-b border-border px-4` bar holding an `h2.text-base.font-semibold` title, and bordered rounded boxes inside `<main>` without a background utility or with `bg-background`. A new page built on `PageHeader` gets the look; a page that names its title or tiles differently does not, and nothing fails when that happens.
 
 `selectLeavingSettings` in `AppShell` (the tab bar, the phone drawer and the desktop buddy use it) waits for the history step that closing settings triggers before it selects: the conversation router re-selects the entry that step lands on, and an immediate select loses to it.
 
 Not observable in jsdom: the real column layout, the upward language menu, the rail, the drawer and the history race above. Check those in a browser.
+
+### Page scaffold (`components/ui/page.tsx`, `PageTabs` in `components/ui/tabs.tsx`)
+
+Every full-page view (anything `ConversationPane` opens that is not a chat) is built from these. A new page must use them; do not retype a header bar or a tab strip.
+
+- `PageShell`: the root, `flex h-full min-h-0 flex-col`. Pass `className` only for a real need (Trace scrolls as a whole below `lg`).
+- `PageHeader`: `icon` (the page's sidebar icon, rendered `h-4 w-4`), `title` (the page's only `h2`), `subtitle` (one `text-xs` line; `subtitleHiddenOnMobile` hides it below md), `titleAddon` (a count or status chip after the title), `actions` (buttons at the end of the row; they wrap to their own line when the title and subtitle do not fit beside them), `tabs` (a `PageTabs`, on its own row), `children` (extra rows such as a time range or filters). Sub-pages pass `onBack` and `backLabel` instead of an icon: one arrow button, 40 px on touch. It keeps the classes the MCEU theme matches on; do not rename them.
+- `PageBody`: the area under the header; scrolls and pads `p-4` by default. `padded={false}` for content that draws to the edges (lists, tables with their own padding, maps), `scroll={false}` when the content scrolls itself (map, deck columns, Mesh Trends live panel).
+- `PageTabs`: the page-level tab strip, built on Radix Tabs (`role="tablist"`/`tab`, arrow keys and Home/End move and select, a plain click selects too). Give it `value`, `onValueChange`, `items` (`{ value, label, badge? }`) and an `aria-label`. From md up the tabs wrap; below md they are one strip that scrolls sideways and keeps the active tab in view, with `pointer-coarse:min-h-10` touch targets. The page renders the open tab's content itself. Tests select a tab with `getByRole('tab', { name })`.
+- The default `TabsList`/`TabsTrigger` look stays for tabs inside dialogs and panels (New message, Temporary radio settings, the Visualizer's phone pane switch). In-panel view switches inside a page body (Mesh Health panels, time ranges) are not page tabs and are out of scope here.
+- Not converted on purpose: chats and contact/repeater views (`ChatHeader`, `ContactInfoView`, `RepeaterDashboard`, own header with avatar and conversation actions), the chat popup, Settings (own navigation), and the Wardrive tab bodies (they sit inside the Wardrive page).
 
 ### Form controls
 

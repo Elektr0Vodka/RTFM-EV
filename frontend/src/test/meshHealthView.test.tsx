@@ -291,7 +291,7 @@ describe('MeshHealthView Requests tab', () => {
     // The Adverts panel loads first.
     await waitFor(() => expect(screen.getByText('Node A')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Requests' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
 
     // Responses-heard tile is unique to the Requests panel.
     await waitFor(() => expect(screen.getByText('Responses heard')).toBeInTheDocument());
@@ -303,7 +303,7 @@ describe('MeshHealthView Requests tab', () => {
 
   it('draws the volume chart with My Node style axes: 0 / half / max and times', async () => {
     render(<MeshHealthView config={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Requests' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Requests' }));
     const chart = await screen.findByRole('img', { name: 'Request volume over time' });
     // Busiest bucket: 3 requests.
     const ticks = within(chart as unknown as HTMLElement).getAllByTestId('chart-y-tick');
@@ -352,7 +352,7 @@ describe('MeshHealthView Firmware updates tab', () => {
     render(<MeshHealthView config={null} />);
     await waitFor(() => expect(screen.getByText('Node A')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Firmware updates' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Firmware updates' }));
 
     await waitFor(() =>
       expect(
@@ -530,7 +530,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
     // Adverts loads first.
     await waitFor(() => expect(screen.getByText('Node A')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Prefix Collisions' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prefix Collisions' }));
 
     // 1-byte group renders the shared prefix header; node rows are collapsed.
     await waitFor(() => expect(screen.getByText('aa')).toBeInTheDocument());
@@ -560,7 +560,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
     // Sanity: the 7d range button exists on the Adverts tab.
     expect(screen.getByRole('button', { name: '7d' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Prefix Collisions' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prefix Collisions' }));
     await waitFor(() => expect(screen.getByText('aa')).toBeInTheDocument());
     // The time-range selector (and its 7d button) is gone on this tab.
     expect(screen.queryByRole('button', { name: '7d' })).not.toBeInTheDocument();
@@ -569,7 +569,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
   it('opens a node detail page when a colliding node is clicked', async () => {
     const onOpenNode = vi.fn();
     render(<MeshHealthView config={null} onOpenNode={onOpenNode} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Prefix Collisions' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prefix Collisions' }));
     await waitFor(() => expect(screen.getByText('aa')).toBeInTheDocument());
 
     // Expand the group, then click the node name.
@@ -580,7 +580,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
 
   it('filters the list to a first byte when a matrix cell is clicked', async () => {
     render(<MeshHealthView config={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Prefix Collisions' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prefix Collisions' }));
     await waitFor(() => expect(screen.getByText('aa')).toBeInTheDocument());
 
     // Click the matrix cell for a first byte with no collisions (00) -> the
@@ -596,7 +596,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
     render(<MeshHealthView config={null} />);
     await waitFor(() => expect(screen.getByText('Node A')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: 'Relay reception' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Relay reception' }));
 
     await waitFor(() => expect(screen.getByText('Packets via 2+ relays')).toBeInTheDocument());
     const pivot = screen.getByTestId('relay-reception-pivot');
@@ -624,7 +624,7 @@ describe('MeshHealthView Prefix Collisions tab', () => {
 
     render(<MeshHealthView config={null} />);
     await waitFor(() => expect(screen.getByText('Node A')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: 'Relay reception' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Relay reception' }));
 
     const pivot = await screen.findByTestId('relay-reception-pivot');
     expect(within(pivot).getByText('+6.5 dB ×2')).toBeInTheDocument();
@@ -646,7 +646,7 @@ describe('MeshHealthView share summary', () => {
   it('offers Share on the windowed tabs and not on Prefix Collisions', async () => {
     render(<MeshHealthView config={null} />);
     expect(await screen.findByTitle('Share a summary of the mesh as an image')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Prefix Collisions' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Prefix Collisions' }));
     expect(screen.queryByTitle('Share a summary of the mesh as an image')).toBeNull();
   });
 });

@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { Search } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import type { Contact, Channel } from '../types';
 import { formatTime } from '../utils/messageParser';
 import { Input } from './ui/input';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
@@ -248,11 +250,8 @@ export function SearchView({
   }, []);
 
   return (
-    <div className="flex flex-col h-full">
-      {/* Header */}
-      <h2 className="flex justify-between items-center px-4 py-2.5 border-b border-border font-semibold text-base">
-        {t('nav_message_search')}
-      </h2>
+    <PageShell>
+      <PageHeader icon={Search} title={t('nav_message_search')} />
 
       {/* Search input */}
       <div className="px-4 py-3 border-b border-border">
@@ -268,7 +267,7 @@ export function SearchView({
       </div>
 
       {/* Results */}
-      <div className="flex-1 overflow-y-auto">
+      <PageBody padded={false}>
         {!debouncedQuery && (
           <div className="p-8 text-center text-muted-foreground text-sm">
             <p>{t('search_empty_prompt')}</p>
@@ -361,7 +360,7 @@ export function SearchView({
             </Button>
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

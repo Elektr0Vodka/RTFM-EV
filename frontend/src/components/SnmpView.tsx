@@ -8,13 +8,21 @@
  * own page (`SnmpNodeView`) with all values and graphs.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronRight, ChevronUp, ChevronsUpDown, RefreshCw } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  ChevronsUpDown,
+  Network,
+  RefreshCw,
+} from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT } from '../i18n';
 import { cn } from '@/lib/utils';
 import type { SnmpNodeOverview } from '../types';
 import { contactTypeLabel } from './ContactInfoBody';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { SnmpRefreshSelect, useSnmpRefreshSeconds } from './snmp/SnmpRefreshSelect';
 import { SNMP_FIELDS, formatSnmpTime, formatSnmpValue, type SnmpField } from './snmp/snmpFields';
 import {
@@ -252,31 +260,34 @@ export function SnmpView({
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <div className="mr-auto min-w-0">
-          <h2 className="text-base font-semibold text-foreground">{t('nav_snmp')}</h2>
-          <p className="text-xs text-muted-foreground">{t('snmp_page_intro')}</p>
-        </div>
-        <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
-        <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          {t('snmp_page_refresh')}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          data-testid="snmp-poll-all"
-          disabled={!hasNodes || pollAllProgress !== null || polling.size > 0}
-          onClick={() => void pollAll()}
-        >
-          {pollAllProgress
-            ? t('snmp_page_poll_all_progress', pollAllProgress)
-            : t('snmp_page_poll_all')}
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={Network}
+        title={t('nav_snmp')}
+        subtitle={t('snmp_page_intro')}
+        actions={
+          <>
+            <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
+            <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('snmp_page_refresh')}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              data-testid="snmp-poll-all"
+              disabled={!hasNodes || pollAllProgress !== null || polling.size > 0}
+              onClick={() => void pollAll()}
+            >
+              {pollAllProgress
+                ? t('snmp_page_poll_all_progress', pollAllProgress)
+                : t('snmp_page_poll_all')}
+            </Button>
+          </>
+        }
+      />
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <PageBody className="space-y-3">
         {loadError && (
           <p className="text-sm text-destructive" role="alert">
             {t('snmp_page_load_failed', { error: loadError })}
@@ -462,7 +473,7 @@ export function SnmpView({
             </table>
           </div>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

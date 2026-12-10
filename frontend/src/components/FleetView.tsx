@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   ChevronDown,
   ChevronUp,
+  ClipboardList,
   ChevronsUpDown,
   Download,
   Plus,
@@ -25,6 +26,7 @@ import { formatDateTime } from '../utils/dateTimeFormat';
 import { contactTypeLabel } from './ContactInfoBody';
 import { relTime } from './meshHealthShared';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
 import { FleetVaultPanel } from './fleet/FleetVaultPanel';
 import {
@@ -249,76 +251,84 @@ export function FleetView({
   const total = assets?.length ?? 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <div className="mr-auto min-w-0">
-          <h2 className="text-base font-semibold text-foreground">{t('nav_fleet')}</h2>
-          <p className="text-xs text-muted-foreground">{t('fleet_intro')}</p>
-        </div>
-        <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
-          <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          {t('fleet_refresh')}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={shown.length === 0}
-          onClick={exportCsv}
-        >
-          <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          {t('fleet_export_csv')}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={shown.length === 0}
-          onClick={exportJson}
-        >
-          <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          {t('fleet_export_json')}
-        </Button>
-        {ownedToAdd.length > 0 && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="fleet-add-owned"
-            title={t('fleet_add_owned_title')}
-            disabled={addingOwned}
-            onClick={() => void addOwned()}
-          >
-            {t('fleet_add_owned', { count: ownedToAdd.length })}
-          </Button>
-        )}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid="fleet-open-templates"
-          onClick={onOpenTemplates}
-        >
-          {t('fleet_templates_title')}
-        </Button>
-        {onOpenOnboard && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="fleet-open-onboard"
-            onClick={onOpenOnboard}
-          >
-            {t('fleet_onboard_open')}
-          </Button>
-        )}
-        <Button type="button" size="sm" data-testid="fleet-add" onClick={() => onOpenAsset('new')}>
-          <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-          {t('fleet_add')}
-        </Button>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={ClipboardList}
+        title={t('nav_fleet')}
+        subtitle={t('fleet_intro')}
+        actions={
+          <>
+            <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('fleet_refresh')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={shown.length === 0}
+              onClick={exportCsv}
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('fleet_export_csv')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={shown.length === 0}
+              onClick={exportJson}
+            >
+              <Download className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('fleet_export_json')}
+            </Button>
+            {ownedToAdd.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="fleet-add-owned"
+                title={t('fleet_add_owned_title')}
+                disabled={addingOwned}
+                onClick={() => void addOwned()}
+              >
+                {t('fleet_add_owned', { count: ownedToAdd.length })}
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="fleet-open-templates"
+              onClick={onOpenTemplates}
+            >
+              {t('fleet_templates_title')}
+            </Button>
+            {onOpenOnboard && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="fleet-open-onboard"
+                onClick={onOpenOnboard}
+              >
+                {t('fleet_onboard_open')}
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              data-testid="fleet-add"
+              onClick={() => onOpenAsset('new')}
+            >
+              <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+              {t('fleet_add')}
+            </Button>
+          </>
+        }
+      />
 
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+      <PageBody className="space-y-3">
         {loadError && (
           <p className="text-sm text-destructive" role="alert">
             {t('fleet_load_failed', { error: loadError })}
@@ -604,7 +614,7 @@ export function FleetView({
         )}
 
         <FleetVaultPanel onOpenAsset={onOpenAsset} />
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

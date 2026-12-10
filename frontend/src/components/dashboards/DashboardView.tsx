@@ -12,7 +12,16 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { Check, LayoutDashboard, MoreHorizontal, Pencil, Plus, RefreshCw, X } from 'lucide-react';
+import {
+  Check,
+  Gauge,
+  LayoutDashboard,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  RefreshCw,
+  X,
+} from 'lucide-react';
 import { Responsive, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
@@ -62,6 +71,7 @@ import { TimeRangeSelector } from '../TimeRangeSelector';
 import { RadioStatPicker } from '../mynode/RadioStatPicker';
 import { relTime } from '../mynode/parts';
 import { Button } from '../ui/button';
+import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { CARD_DRAG_HANDLE, CardFrame } from './CardFrame';
 import { CardCatalogDialog } from './CardCatalogDialog';
@@ -542,113 +552,118 @@ function DashboardBody({
   const timeWindow = pendingCustom ? CUSTOM_RANGE_ID : shownTimeRange.window;
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="dashboard-page">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <LayoutDashboard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <h2 className="min-w-0 truncate text-base font-semibold">{name}</h2>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {editing ? (
-            <>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => setCatalogOpen(true)}
-              >
-                <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-                {t('dashboards_add_card')}
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={cancelEdit}
-                disabled={saving}
-              >
-                <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                {t('dashboards_cancel')}
-              </Button>
-              <Button type="button" size="sm" onClick={finishEdit} disabled={saving}>
-                <Check className="mr-1 h-4 w-4" aria-hidden="true" />
-                {t('dashboards_done')}
-              </Button>
-            </>
-          ) : (
-            <>
-              <span className="hidden text-[10px] text-muted-foreground sm:inline">
-                {t('node_refreshed_suffix', { time: relTime(refreshedAt, t) })}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={refresh}
-                aria-label={t('repeater_refresh')}
-                title={t('repeater_refresh')}
-              >
-                <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              </Button>
-              <Button type="button" size="sm" variant="outline" onClick={startEdit}>
-                <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
-                {t('dashboards_edit')}
-              </Button>
-              <div className="relative" ref={menuRef}>
+    <PageShell data-testid="dashboard-page">
+      <PageHeader
+        icon={isMyNode ? Gauge : LayoutDashboard}
+        title={name}
+        actions={
+          <>
+            {editing ? (
+              <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setCatalogOpen(true)}
+                >
+                  <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+                  {t('dashboards_add_card')}
+                </Button>
                 <Button
                   ref={menuButtonRef}
                   type="button"
                   size="sm"
                   variant="ghost"
-                  aria-haspopup="menu"
-                  aria-expanded={menuOpen}
-                  aria-label={t('dashboards_more_actions')}
-                  title={t('dashboards_more_actions')}
-                  onClick={() => setMenuOpen((open) => !open)}
+                  onClick={cancelEdit}
+                  disabled={saving}
                 >
-                  <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  <X className="mr-1 h-4 w-4" aria-hidden="true" />
+                  {t('dashboards_cancel')}
                 </Button>
-                {menuOpen && (
-                  <div
-                    role="menu"
+                <Button type="button" size="sm" onClick={finishEdit} disabled={saving}>
+                  <Check className="mr-1 h-4 w-4" aria-hidden="true" />
+                  {t('dashboards_done')}
+                </Button>
+              </>
+            ) : (
+              <>
+                <span className="hidden text-[10px] text-muted-foreground sm:inline">
+                  {t('node_refreshed_suffix', { time: relTime(refreshedAt, t) })}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={refresh}
+                  aria-label={t('repeater_refresh')}
+                  title={t('repeater_refresh')}
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                <Button type="button" size="sm" variant="outline" onClick={startEdit}>
+                  <Pencil className="mr-1 h-4 w-4" aria-hidden="true" />
+                  {t('dashboards_edit')}
+                </Button>
+                <div className="relative" ref={menuRef}>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    aria-haspopup="menu"
+                    aria-expanded={menuOpen}
                     aria-label={t('dashboards_more_actions')}
-                    className="absolute right-0 top-9 z-30 w-48 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
+                    title={t('dashboards_more_actions')}
+                    onClick={() => setMenuOpen((open) => !open)}
                   >
-                    {menuItems.map((item) => (
-                      <button
-                        key={item.key}
-                        type="button"
-                        role="menuitem"
-                        className={`block w-full px-3 py-1.5 text-left hover:bg-accent ${item.danger ? 'text-destructive' : ''}`}
-                        onClick={() => void item.onClick()}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
+                    <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                  {menuOpen && (
+                    <div
+                      role="menu"
+                      aria-label={t('dashboards_more_actions')}
+                      className="absolute right-0 top-9 z-30 w-48 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
+                    >
+                      {menuItems.map((item) => (
+                        <button
+                          key={item.key}
+                          type="button"
+                          role="menuitem"
+                          className={`block w-full px-3 py-1.5 text-left hover:bg-accent ${item.danger ? 'text-destructive' : ''}`}
+                          onClick={() => void item.onClick()}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <TimeRangeSelector
+            className="w-full"
+            value={timeWindow}
+            onChange={(id) => {
+              if (id === CUSTOM_RANGE_ID) setPendingCustom(true);
+              else applyTimeRange({ window: id, start: null, end: null });
+            }}
+            customStart={customStart}
+            customEnd={customEnd}
+            onCustomStartChange={setCustomStart}
+            onCustomEndChange={setCustomEnd}
+            onApplyCustom={(start, end) => applyTimeRange({ window: CUSTOM_RANGE_ID, start, end })}
+            extrasAfter={DASHBOARD_RANGE_EXTRAS}
+          />
+          {showRadioPicker && radioList && (
+            <RadioStatPicker list={radioList} value={radioFilter} onChange={setRadioFilter} />
           )}
         </div>
-        <TimeRangeSelector
-          className="w-full"
-          value={timeWindow}
-          onChange={(id) => {
-            if (id === CUSTOM_RANGE_ID) setPendingCustom(true);
-            else applyTimeRange({ window: id, start: null, end: null });
-          }}
-          customStart={customStart}
-          customEnd={customEnd}
-          onCustomStartChange={setCustomStart}
-          onCustomEndChange={setCustomEnd}
-          onApplyCustom={(start, end) => applyTimeRange({ window: CUSTOM_RANGE_ID, start, end })}
-          extrasAfter={DASHBOARD_RANGE_EXTRAS}
-        />
-        {showRadioPicker && radioList && (
-          <RadioStatPicker list={radioList} value={radioFilter} onChange={setRadioFilter} />
-        )}
-      </div>
+      </PageHeader>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      <PageBody>
         {editing && (
           <p className="mb-2 text-xs text-muted-foreground">
             {narrow ? t('dashboards_edit_hint_narrow') : t('dashboards_edit_hint')}
@@ -729,7 +744,7 @@ function DashboardBody({
             )}
           </div>
         </DashboardContext.Provider>
-      </div>
+      </PageBody>
 
       <CardCatalogDialog open={catalogOpen} onOpenChange={setCatalogOpen} onAdd={addCard} />
       {settingsCard && settingsDef?.Settings && (
@@ -757,6 +772,6 @@ function DashboardBody({
         initialName={name}
         onSubmit={(next) => void applyRename(next)}
       />
-    </div>
+    </PageShell>
   );
 }

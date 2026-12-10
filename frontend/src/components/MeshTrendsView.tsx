@@ -1,10 +1,12 @@
 import { useState } from 'react';
 
 import type { Contact } from '../types';
-import { cn } from '@/lib/utils';
+import { TrendingUp } from 'lucide-react';
 import { useT } from '../i18n';
 import { PacketFeedStatsPanel } from './PacketFeedStatsPanel';
 import { MeshTrendsHistoricalPanel } from './MeshTrendsHistoricalPanel';
+import { PageBody, PageHeader, PageShell } from './ui/page';
+import { PageTabs } from './ui/tabs';
 
 type MeshTrendsTab = 'live' | 'historical';
 
@@ -35,47 +37,31 @@ export function MeshTrendsView({ contacts }: { contacts: Contact[] }) {
     saveStoredTab(next);
   };
 
-  const tabButtonClass = (active: boolean) =>
-    cn(
-      'border-b-2 px-3 py-2 text-sm font-medium transition-colors',
-      active
-        ? 'border-primary text-foreground'
-        : 'border-transparent text-muted-foreground hover:text-foreground'
-    );
-
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border px-4 pt-2.5">
-        <h2 className="font-semibold text-base text-foreground">{t('nav_mesh_trends')}</h2>
-        <div className="mt-1.5 flex gap-1" role="tablist" aria-label={t('nav_mesh_trends')}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'live'}
-            className={tabButtonClass(tab === 'live')}
-            onClick={() => selectTab('live')}
-          >
-            {t('mesh_trends_tab_live')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'historical'}
-            className={tabButtonClass(tab === 'historical')}
-            onClick={() => selectTab('historical')}
-          >
-            {t('mesh_trends_tab_historical')}
-          </button>
-        </div>
-      </div>
+    <PageShell>
+      <PageHeader
+        icon={TrendingUp}
+        title={t('nav_mesh_trends')}
+        tabs={
+          <PageTabs
+            value={tab}
+            onValueChange={selectTab}
+            aria-label={t('nav_mesh_trends')}
+            items={[
+              { value: 'live', label: t('mesh_trends_tab_live') },
+              { value: 'historical', label: t('mesh_trends_tab_historical') },
+            ]}
+          />
+        }
+      />
 
-      <div className="min-h-0 flex-1">
+      <PageBody padded={false} scroll={false}>
         {tab === 'live' ? (
           <PacketFeedStatsPanel contacts={contacts} />
         ) : (
           <MeshTrendsHistoricalPanel className="h-full overflow-y-auto p-4" />
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

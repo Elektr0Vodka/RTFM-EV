@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Radar } from 'lucide-react';
 
 import type {
   HealthStatus,
@@ -9,6 +10,7 @@ import type {
 } from '../types';
 import { useT } from '../i18n';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { toast } from './ui/sonner';
 import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 
@@ -98,14 +100,14 @@ export function MeshDiscoveryView({
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border px-4 py-2.5">
-        <h2 className="font-semibold text-base text-foreground">{t('nav_mesh_discovery')}</h2>
-        <p className="hidden md:block text-xs text-muted-foreground">
-          {t('settings_radio_mesh_discovery_desc')}
-        </p>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+    <PageShell>
+      <PageHeader
+        icon={Radar}
+        title={t('nav_mesh_discovery')}
+        subtitle={t('settings_radio_mesh_discovery_desc')}
+        subtitleHiddenOnMobile
+      />
+      <PageBody>
         <div className="space-y-3">
           {onAdvertise && (
             <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
@@ -295,7 +297,7 @@ export function MeshDiscoveryView({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

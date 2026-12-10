@@ -1,4 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
+import { BookOpen } from 'lucide-react';
 
 import { useLocale, useT, type Locale } from '../i18n';
 import enManual from '../content/manual/en.md?raw';
@@ -15,6 +16,7 @@ import {
   useRunningBuddyTour,
 } from '../buddy/buddyTour';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 
 const MANUAL_SOURCES: Record<Locale, string> = { en: enManual, nl: nlManual, de: deManual };
 
@@ -151,53 +153,58 @@ export function ManualView() {
   );
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <h2 className="mr-auto font-semibold text-base text-foreground">{t('nav_user_guide')}</h2>
-        {/* The guided walkthrough (buddy/buddyTour.ts): a buddy shows the app step by step. */}
-        {running !== null ? (
-          <span className="text-xs text-muted-foreground">
-            {t(running === 'main' ? 'manual_tour_running' : `manual_tour_${running}_running`)}
-          </span>
-        ) : (
-          <>
-            {tour.phase === 'paused' && (
-              <Button type="button" size="sm" className="h-8" onClick={() => resumeBuddyTour()}>
-                {t('manual_tour_resume')}
-              </Button>
-            )}
-            <Button
-              type="button"
-              size="sm"
-              variant={tour.phase === 'paused' ? 'outline' : 'default'}
-              className="h-8"
-              title={t('manual_tour_start_title')}
-              onClick={() => startBuddyTour()}
-            >
-              {t(tour.phase === 'paused' ? 'manual_tour_restart' : 'manual_tour_start')}
-            </Button>
-            {addOns.map(({ id, state }) => (
+    <PageShell>
+      <PageHeader
+        icon={BookOpen}
+        title={t('nav_user_guide')}
+        actions={
+          /* The guided walkthrough (buddy/buddyTour.ts): a buddy shows the app step by step. */
+          running !== null ? (
+            <span className="text-xs text-muted-foreground">
+              {t(running === 'main' ? 'manual_tour_running' : `manual_tour_${running}_running`)}
+            </span>
+          ) : (
+            <>
+              {tour.phase === 'paused' && (
+                <Button type="button" size="sm" className="h-8" onClick={() => resumeBuddyTour()}>
+                  {t('manual_tour_resume')}
+                </Button>
+              )}
               <Button
-                key={id}
                 type="button"
                 size="sm"
-                variant="outline"
+                variant={tour.phase === 'paused' ? 'outline' : 'default'}
                 className="h-8"
-                title={t(`manual_tour_${id}_title`)}
-                onClick={() =>
-                  state.phase === 'paused' ? resumeBuddyTour(id) : startBuddyTour(id)
-                }
+                title={t('manual_tour_start_title')}
+                onClick={() => startBuddyTour()}
               >
-                {t(
-                  state.phase === 'paused' ? `manual_tour_${id}_resume` : `manual_tour_${id}_start`
-                )}
+                {t(tour.phase === 'paused' ? 'manual_tour_restart' : 'manual_tour_start')}
               </Button>
-            ))}
-          </>
-        )}
-      </div>
+              {addOns.map(({ id, state }) => (
+                <Button
+                  key={id}
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8"
+                  title={t(`manual_tour_${id}_title`)}
+                  onClick={() =>
+                    state.phase === 'paused' ? resumeBuddyTour(id) : startBuddyTour(id)
+                  }
+                >
+                  {t(
+                    state.phase === 'paused'
+                      ? `manual_tour_${id}_resume`
+                      : `manual_tour_${id}_start`
+                  )}
+                </Button>
+              ))}
+            </>
+          )
+        }
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <PageBody padded={false}>
         <div className="flex gap-8 px-4 py-4">
           <nav aria-label={t('manual_contents_heading')} className="hidden w-56 shrink-0 lg:block">
             <div className="sticky top-4">
@@ -234,7 +241,7 @@ export function ManualView() {
             ))}
           </article>
         </div>
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

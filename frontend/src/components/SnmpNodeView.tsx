@@ -7,7 +7,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
-import { ArrowLeft, RefreshCw, Share2 } from 'lucide-react';
+import { RefreshCw, Share2 } from 'lucide-react';
 import { api, isAbortError } from '../api';
 import { useT, type TFn } from '../i18n';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ import { formatDuration } from './repeater/repeaterPaneShared';
 import { TimeRangeSelector } from './TimeRangeSelector';
 import { StatTile } from './meshHealthShared';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { SnmpClockState, ntpSyncedFromValues } from './snmp/SnmpClockState';
 import { SnmpRefreshSelect, useSnmpRefreshSeconds } from './snmp/SnmpRefreshSelect';
 import { SnmpSeriesChart, type SnmpChartSeries } from './snmp/SnmpSeriesChart';
@@ -582,124 +583,126 @@ export function SnmpNodeView({
   const shareBuild = shareGroup === 'filter' ? filterShare : shareGroup ? cfilterShare : null;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div
-        className={cn(
-          'space-y-2 border-b border-border border-l-4 px-4 py-2.5',
-          failing ? 'border-l-destructive' : 'border-l-transparent'
-        )}
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <Button type="button" variant="outline" size="sm" onClick={onBack}>
-            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-            {t('snmp_node_back')}
-          </Button>
-          {node && status && (
+    <PageShell>
+      <PageHeader
+        className={cn('border-l-4', failing ? 'border-l-destructive' : 'border-l-transparent')}
+        onBack={onBack}
+        backLabel={t('snmp_node_back')}
+        title={node ? snmpNodeName(node) : t('nav_snmp')}
+        titleAddon={
+          node &&
+          status && (
             <>
-              <h2 className="text-base font-semibold text-foreground">{snmpNodeName(node)}</h2>
               {node.type !== null && (
-                <span className="text-xs text-muted-foreground">
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {contactTypeLabel(node.type, t)}
                 </span>
               )}
-              <span data-testid="snmp-node-status">
+              <span data-testid="snmp-node-status" className="shrink-0">
                 <SnmpStatusBadge status={status} />
               </span>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="shrink-0 font-mono text-xs text-muted-foreground">
                 {node.host}:{node.port}
               </span>
-              <div className="ml-auto flex flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => onOpenContactInfo(publicKey)}
-                >
-                  {t('snmp_node_open_contact')}
-                </Button>
-                <Button type="button" size="sm" disabled={polling} onClick={() => void pollNow()}>
-                  {polling ? t('snmp_polling') : t('snmp_poll_now')}
+            </>
+          )
+        }
+        actions={
+          node &&
+          status && (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenContactInfo(publicKey)}
+              >
+                {t('snmp_node_open_contact')}
+              </Button>
+              <Button type="button" size="sm" disabled={polling} onClick={() => void pollNow()}>
+                {polling ? t('snmp_polling') : t('snmp_poll_now')}
+              </Button>
+            </>
+          )
+        }
+      >
+        <div className="space-y-2">
+          {node && (
+            <p className="text-[0.6875rem] text-muted-foreground">
+              {node.last_ok_at
+                ? t('snmp_last_ok', { time: formatSnmpTime(node.last_ok_at) })
+                : t('snmp_never_polled')}{' '}
+              {node.poll_enabled
+                ? t('snmp_schedule_on', { minutes: node.poll_interval_minutes })
+                : t('snmp_schedule_off')}
+              {node.community_is_default ? ` ${t('snmp_community_is_default')}` : ''}
+            </p>
+          )}
+          {node?.use_as_telemetry && (
+            <SnmpClockState synced={ntpSyncedFromValues(node.latest?.values)} />
+          )}
+          {node?.last_error && (
+            <p className="wrap-break-word text-xs text-destructive" data-testid="snmp-node-error">
+              {t('snmp_last_error', {
+                time: node.last_error_at ? formatSnmpTime(node.last_error_at) : NO_VALUE,
+                error: node.last_error,
+              })}
+            </p>
+          )}
+          {pollError && (
+            <p className="text-xs text-destructive" role="alert">
+              {t('snmp_page_poll_failed', { error: pollError })}
+            </p>
+          )}
+
+          {node && (
+            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+              <TimeRangeSelector
+                value={windowId}
+                onChange={changeWindow}
+                customStart={customStart}
+                customEnd={customEnd}
+                onCustomStartChange={setCustomStart}
+                onCustomEndChange={setCustomEnd}
+                onApplyCustom={applyCustom}
+              />
+              <div
+                className="flex items-center gap-1 text-xs text-muted-foreground"
+                role="group"
+                aria-label={t('snmp_node_counters')}
+                title={t('snmp_node_counters_hint')}
+              >
+                <span>{t('snmp_node_counters')}</span>
+                {(['rates', 'totals'] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={counterMode === mode}
+                    onClick={() => changeCounterMode(mode)}
+                    className={cn(
+                      'rounded px-2 py-0.5 text-xs transition',
+                      counterMode === mode
+                        ? 'bg-primary font-medium text-primary-foreground'
+                        : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
+                    )}
+                  >
+                    {t(mode === 'rates' ? 'snmp_node_counters_rates' : 'snmp_node_counters_totals')}
+                  </button>
+                ))}
+              </div>
+              <div className="ml-auto flex items-center gap-2">
+                <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
+                <Button type="button" variant="outline" size="sm" onClick={refresh}>
+                  <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+                  {t('snmp_page_refresh')}
                 </Button>
               </div>
-            </>
+            </div>
           )}
         </div>
+      </PageHeader>
 
-        {node && (
-          <p className="text-[0.6875rem] text-muted-foreground">
-            {node.last_ok_at
-              ? t('snmp_last_ok', { time: formatSnmpTime(node.last_ok_at) })
-              : t('snmp_never_polled')}{' '}
-            {node.poll_enabled
-              ? t('snmp_schedule_on', { minutes: node.poll_interval_minutes })
-              : t('snmp_schedule_off')}
-            {node.community_is_default ? ` ${t('snmp_community_is_default')}` : ''}
-          </p>
-        )}
-        {node?.use_as_telemetry && (
-          <SnmpClockState synced={ntpSyncedFromValues(node.latest?.values)} />
-        )}
-        {node?.last_error && (
-          <p className="wrap-break-word text-xs text-destructive" data-testid="snmp-node-error">
-            {t('snmp_last_error', {
-              time: node.last_error_at ? formatSnmpTime(node.last_error_at) : NO_VALUE,
-              error: node.last_error,
-            })}
-          </p>
-        )}
-        {pollError && (
-          <p className="text-xs text-destructive" role="alert">
-            {t('snmp_page_poll_failed', { error: pollError })}
-          </p>
-        )}
-
-        {node && (
-          <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-            <TimeRangeSelector
-              value={windowId}
-              onChange={changeWindow}
-              customStart={customStart}
-              customEnd={customEnd}
-              onCustomStartChange={setCustomStart}
-              onCustomEndChange={setCustomEnd}
-              onApplyCustom={applyCustom}
-            />
-            <div
-              className="flex items-center gap-1 text-xs text-muted-foreground"
-              role="group"
-              aria-label={t('snmp_node_counters')}
-              title={t('snmp_node_counters_hint')}
-            >
-              <span>{t('snmp_node_counters')}</span>
-              {(['rates', 'totals'] as const).map((mode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  aria-pressed={counterMode === mode}
-                  onClick={() => changeCounterMode(mode)}
-                  className={cn(
-                    'rounded px-2 py-0.5 text-xs transition',
-                    counterMode === mode
-                      ? 'bg-primary font-medium text-primary-foreground'
-                      : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-                  )}
-                >
-                  {t(mode === 'rates' ? 'snmp_node_counters_rates' : 'snmp_node_counters_totals')}
-                </button>
-              ))}
-            </div>
-            <div className="ml-auto flex items-center gap-2">
-              <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
-              <Button type="button" variant="outline" size="sm" onClick={refresh}>
-                <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
-                {t('snmp_page_refresh')}
-              </Button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
+      <PageBody className="space-y-4">
         {loadError && (
           <p className="text-sm text-destructive" role="alert">
             {t('snmp_page_load_failed', { error: loadError })}
@@ -820,7 +823,7 @@ export function SnmpNodeView({
             </section>
           </>
         )}
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }
