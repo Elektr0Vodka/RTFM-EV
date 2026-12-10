@@ -22,7 +22,14 @@ class Settings(BaseSettings):
     ble_address: str = ""
     ble_pin: str = ""
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    # Per-request access log lines (uvicorn.access). "all" = unchanged;
+    # "quiet" = leave out successful GET/HEAD lines (the browser's polling),
+    # keep other methods and every 4xx/5xx; "off" = no access lines.
+    access_log: Literal["all", "quiet", "off"] = "all"
     database_path: str = "data/meshcore.db"
+    # SQLite page cache per connection in KB (writer and each of the 3
+    # readers). 0 = sized from host memory (app/database.py CACHE_TIERS).
+    sqlite_cache_kb: int = Field(default=0, ge=0)
     enable_message_poll_fallback: bool = False
     force_channel_slot_reconfigure: bool = False
     clowntown_do_clock_wraparound: bool = Field(
@@ -204,6 +211,28 @@ class _RepeatSquelch(logging.Filter):
             return True
 
 
+class _AccessLogFilter(logging.Filter):
+    """Drops uvicorn access lines per ``MESHCORE_ACCESS_LOG`` ("quiet" / "off")."""
+
+    def __init__(self, mode: str) -> None:
+        super().__init__()
+        self._mode = mode
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if self._mode == "off":
+            return False
+        if self._mode != "quiet":
+            return True
+        # uvicorn: (client_addr, method, path, http_version, status_code)
+        args = record.args
+        if not isinstance(args, tuple) or len(args) != 5:
+            return True
+        method, status = args[1], args[4]
+        if not isinstance(status, int):
+            return True
+        return not (method in ("GET", "HEAD") and status < 400)
+
+
 def setup_logging() -> None:
     """Configure logging for the application."""
     logging.config.dictConfig(
@@ -267,6 +296,12 @@ def setup_logging() -> None:
         target = logging.getLogger(logger_name)
         if _recent_log_handler not in target.handlers:
             target.addHandler(_recent_log_handler)
+
+    access_logger = logging.getLogger("uvicorn.access")
+    for old in [f for f in access_logger.filters if isinstance(f, _AccessLogFilter)]:
+        access_logger.removeFilter(old)
+    if settings.access_log != "all":
+        access_logger.addFilter(_AccessLogFilter(settings.access_log))
 
     # Squelch repeated messages from the meshcore library (e.g. rapid-fire
     # "Serial Connection started" when the port is contended).

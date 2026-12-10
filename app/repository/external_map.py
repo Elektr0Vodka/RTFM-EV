@@ -159,7 +159,7 @@ class ExternalMapRepository:
         if cached is not None and cached[0] is db and cached[1] == _status_generation:
             return cached[2]
         generation = _status_generation
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             async with conn.execute(
                 "SELECT COUNT(*) AS c, MAX(synced_at) AS m FROM external_map_nodes"
             ) as cursor:

@@ -116,7 +116,7 @@ async def _rowids_older_than(table: str, column: str, cutoff_ts: int) -> list[in
     Sorted here, not in SQL: ``ORDER BY rowid`` made SQLite skip the timestamp
     index and walk the whole table (58 s on a million ``link_edge_events`` rows).
     """
-    async with db.readonly() as conn:
+    async with db.heavy_readonly() as conn:
         async with conn.execute(
             f"SELECT rowid FROM {table} WHERE {column} < ?", (cutoff_ts,)
         ) as cursor:
@@ -262,7 +262,7 @@ class RetentionRepository:
     async def _read_stats() -> dict[str, dict[str, int | None]]:
         entries = {**AGE_TABLES, "advert_paths": _ADVERT_PATHS}
         result: dict[str, dict[str, int | None]] = {}
-        async with db.readonly() as conn:
+        async with db.heavy_readonly() as conn:
             for key, (table, column) in entries.items():
                 async with conn.execute(
                     f"SELECT COUNT(*) AS n, MIN({column}) AS oldest FROM {table}"
