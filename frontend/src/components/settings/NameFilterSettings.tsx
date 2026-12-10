@@ -8,6 +8,7 @@ import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Textarea } from '../ui/textarea';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const PLACEHOLDER = 'Adriaan\\d{2,4}\nB2-\\d{2,4}';
 
@@ -36,6 +37,7 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
   useEffect(() => {
     setDraft(saved);
   }, [saved]);
+  useSettingsUnsaved('name-filter', splitLines(draft).join('\n') !== saved && !saving);
 
   const save = async () => {
     setSaving(true);

@@ -84,13 +84,13 @@ describe('CommandPalette room-server favorites', () => {
     });
   });
 
-  it('renders a favorited room-server under "Favorite Room Servers" with a star', () => {
+  it('renders a favorited room-server under "Favorite room servers" with a star', () => {
     const favRoom = makeContact('33'.repeat(32), 'Ops Board', CONTACT_TYPE_ROOM, {
       favorite: true,
     });
     renderPalette([favRoom]);
 
-    const favGroup = group('Favorite Room Servers');
+    const favGroup = group('Favorite room servers');
     within(favGroup).getByText('Ops Board');
     expect(favGroup.querySelector('.text-favorite')).not.toBeNull();
 
@@ -105,7 +105,7 @@ describe('CommandPalette room-server favorites', () => {
     const roomsGroup = group('Rooms');
     within(roomsGroup).getByText('Town Square');
     expect(roomsGroup.querySelector('.text-favorite')).toBeNull();
-    expect(screen.queryByText('Favorite Room Servers')).toBeNull();
+    expect(screen.queryByText('Favorite room servers')).toBeNull();
   });
 
   it('separates favorited and non-favorited rooms into their own groups', () => {
@@ -118,10 +118,10 @@ describe('CommandPalette room-server favorites', () => {
     });
     renderPalette([favRoom, plainRoom, favRepeater]);
 
-    within(group('Favorite Room Servers')).getByText('Ops Board');
+    within(group('Favorite room servers')).getByText('Ops Board');
     within(group('Rooms')).getByText('Town Square');
     // Existing repeater favorite grouping is unaffected.
-    within(group('Favorite Repeaters')).getByText('Relay');
+    within(group('Favorite repeaters')).getByText('Relay');
   });
 });
 
@@ -139,7 +139,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
     'Chat tools',
     'Map',
     'Monitor',
-    'Packets',
+    'Packet tools',
     'Network and assets',
     'Protection',
     'Library',
@@ -160,7 +160,8 @@ describe('CommandPalette tools, settings and repeaters', () => {
         'Node Map',
         'Mesh Visualizer',
         'Trace',
-        'Packet Feed',
+        'Packets',
+        'Watches',
         'Spam Guard',
         'Wardrive',
         'Channel Registry',
@@ -174,9 +175,34 @@ describe('CommandPalette tools, settings and repeaters', () => {
     renderPalette([], [], { spamGuardEnabled: true, isWardrive: true });
 
     expect(within(group('Monitor')).getByText('My Node')).toBeInTheDocument();
-    expect(within(group('Packets')).getByText('Packet Feed')).toBeInTheDocument();
+    expect(within(group('Packet tools')).getByText('Packets')).toBeInTheDocument();
+    expect(within(group('Monitor')).getByText('Watches')).toBeInTheDocument();
     expect(within(group('Protection')).getByText('Spam Guard')).toBeInTheDocument();
     expect(within(group('Library')).getByText('Show Channel Finder')).toBeInTheDocument();
+  });
+
+  it('follows the group order stored in the tool order', () => {
+    renderPalette([], [], {
+      spamGuardEnabled: true,
+      isWardrive: true,
+      sidebarToolOrder: [
+        'group:library',
+        'group:packets',
+        'group:chat-tools',
+        'group:map',
+        'group:monitor',
+        'group:network',
+        'group:protect',
+      ],
+    });
+    const headings = TOOL_GROUPS.map(group);
+    const pos = (name: string) => headings.indexOf(group(name));
+    const follows = (a: string, b: string) =>
+      group(a).compareDocumentPosition(group(b)) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(pos('Library')).toBeGreaterThanOrEqual(0);
+    expect(follows('Library', 'Packet tools')).toBeTruthy();
+    expect(follows('Packet tools', 'Chat tools')).toBeTruthy();
+    expect(follows('Chat tools', 'Map')).toBeTruthy();
   });
 
   it('leaves out the tools of switched-off features', () => {

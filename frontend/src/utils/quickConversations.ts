@@ -107,7 +107,12 @@ export function buildQuickConversations(input: QuickConversationInput): QuickCon
     return {
       type: 'contact',
       id: contact.public_key,
-      name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+      name: getContactDisplayName(
+        contact.name,
+        contact.public_key,
+        contact.last_advert,
+        contact.nickname
+      ),
       contact,
       unreadCount,
       isMention,

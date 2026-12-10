@@ -64,12 +64,15 @@ import {
   type SortOrder,
 } from '../utils/conversationState';
 import { isPublicChannelKey } from '../utils/publicChannel';
-import { getContactDisplayName } from '../utils/pubkey';
+import { contactMatchesQuery, getContactDisplayName } from '../utils/pubkey';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { BUDDY_ANCHORS, conversationAnchor, toolAnchor } from '../buddy/buddyAnchors';
 import {
   resolveSectionOrder,
   resolveToolOrder,
+  resolveToolGroupOrder,
+  serializeToolOrder,
+  replaceShownGroupOrder,
   resolveFavoritesOrder,
   resolveFavoriteSortOrders,
   resolveHidden,
@@ -98,9 +101,11 @@ import {
 } from '../utils/sidebarLayout';
 import type { FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
 import { DragList } from './sidebar/DragList';
+import { GroupDragList } from './sidebar/GroupDragList';
 import {
   CHANNEL_FINDER_ENTRY,
   NAV_ENTRY_BY_KEY,
+  NAV_GROUPS,
   NAV_GROUP_TITLE_KEYS,
   groupToolKeys,
   isPageActive,
@@ -208,6 +213,9 @@ const RAIL_MAX_RECENT = 8;
 
 // Scroll distance (px) past the top before the back-to-top button appears.
 const BACK_TO_TOP_THRESHOLD = 300;
+
+/** Name a contact sorts by: what the sidebar shows (nickname, else name, else key). */
+const contactSortName = (c: Contact) => c.nickname?.trim() || c.name || c.public_key;
 
 // One collator for every name sort. Same ordering as localeCompare() with no
 // arguments, without building a new collator per comparison.
@@ -413,6 +421,9 @@ export function Sidebar({
   const [toolOrder, setToolOrder] = useState<SidebarToolKey[]>(() =>
     resolveToolOrder(sidebarToolOrder)
   );
+  const [toolGroupOrder, setToolGroupOrder] = useState<NavGroupId[]>(() =>
+    resolveToolGroupOrder(sidebarToolOrder)
+  );
   const [sectionOrder, setSectionOrder] = useState<SidebarSectionKey[]>(() =>
     resolveSectionOrder(sidebarSectionOrder, groupIds)
   );
@@ -456,6 +467,10 @@ export function Sidebar({
   useEffect(() => {
     setToolOrder((prev) => {
       const next = resolveToolOrder(sidebarToolOrder);
+      return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+    });
+    setToolGroupOrder((prev) => {
+      const next = resolveToolGroupOrder(sidebarToolOrder);
       return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
     });
   }, [sidebarToolOrder]);
@@ -518,7 +533,13 @@ export function Sidebar({
   };
   const handleReorderTools = (next: SidebarToolKey[]) => {
     setToolOrder(next);
-    void onSaveSidebarOrder?.({ sidebar_tool_order: next });
+    void onSaveSidebarOrder?.({ sidebar_tool_order: serializeToolOrder(next, toolGroupOrder) });
+  };
+  // Groups move as whole blocks; their order is stored in the same list.
+  const handleReorderToolGroups = (shownOrder: NavGroupId[]) => {
+    const next = replaceShownGroupOrder(toolGroupOrder, shownOrder);
+    setToolGroupOrder(next);
+    void onSaveSidebarOrder?.({ sidebar_tool_order: serializeToolOrder(toolOrder, next) });
   };
   const handleReorderFavoriteGroups = (next: FavoriteGroupKey[]) => {
     setFavoritesOrder(next);
@@ -585,6 +606,7 @@ export function Sidebar({
     resetSidebarLayout();
     setSectionOrder(resolveSectionOrder([], groupIds));
     setToolOrder([...ALL_TOOL_KEYS]);
+    setToolGroupOrder([...NAV_GROUPS]);
     setFavoritesOrder([...ALL_FAVORITE_GROUP_KEYS]);
     const clearedSortOrders = resolveFavoriteSortOrders({});
     setFavoriteSortOrders(clearedSortOrders);
@@ -639,7 +661,7 @@ export function Sidebar({
       | 'channel-registry'
       | 'node'
       | 'mesh-health'
-      | 'mesh-trends'
+      | 'watches'
       | 'mesh-discovery'
       | 'snmp'
       | 'lan-scan'
@@ -652,8 +674,6 @@ export function Sidebar({
       | 'wardrive'
       | 'performance'
       | 'soundscape'
-      | 'analyze'
-      | 'packet-history'
       | 'manual'
       | 'knowledge-base',
     id: string
@@ -770,7 +790,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
+        return nameCollator.compare(contactSortName(a), contactSortName(b));
       }),
     [getContactRecentTime, unreadCounts]
   );
@@ -785,7 +805,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
+        return nameCollator.compare(contactSortName(a), contactSortName(b));
       }),
     [getContactHeardTime]
   );
@@ -874,32 +894,17 @@ export function Sidebar({
 
   const filteredNonRepeaterContacts = useMemo(() => {
     const visible = sortedNonRepeaterContacts.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedNonRepeaterContacts, query, isContactBlocked]);
 
   const filteredRooms = useMemo(() => {
     const visible = sortedRooms.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedRooms, query, isContactBlocked]);
 
   const filteredRepeaters = useMemo(() => {
     const visible = sortedRepeaters.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedRepeaters, query, isContactBlocked]);
 
   // Combined, already search+block-filtered contact pool (every type) used to
@@ -1118,7 +1123,12 @@ export function Sidebar({
     key: `${keyPrefix}-${contact.public_key}`,
     type: 'contact',
     id: contact.public_key,
-    name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+    name: getContactDisplayName(
+      contact.name,
+      contact.public_key,
+      contact.last_advert,
+      contact.nickname
+    ),
     unreadCount: getUnreadCount('contact', contact.public_key),
     isMention: hasMention('contact', contact.public_key),
     notificationsEnabled:
@@ -1561,7 +1571,8 @@ export function Sidebar({
     isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
   const visibleToolOrder = availableToolOrder.filter((k) => !hiddenToolSet.has(k));
-  const visibleToolGroups = groupToolKeys(visibleToolOrder);
+  const visibleToolGroups = groupToolKeys(visibleToolOrder, toolGroupOrder);
+  const customizeToolGroups = groupToolKeys(availableToolOrder, toolGroupOrder);
   // Tools are shown under their group (page registry); each group folds on its own.
   const toolRows = !query
     ? visibleToolGroups.map(({ group, keys }) => {
@@ -1784,7 +1795,7 @@ export function Sidebar({
       .sort((a, b) => nameCollator.compare(a.name, b.name));
     const groupContacts = allFilteredContactsPool
       .filter((c) => group.contact_keys.includes(c.public_key.toLowerCase()))
-      .sort((a, b) => nameCollator.compare(a.name || a.public_key, b.name || b.public_key));
+      .sort((a, b) => nameCollator.compare(contactSortName(a), contactSortName(b)));
     const sortOrder: FavoriteSortOrder = group.sort_order === 'recent' ? 'recent' : 'alpha';
     let rows: ConversationRow[];
     if (sortOrder === 'recent') {
@@ -2048,6 +2059,9 @@ export function Sidebar({
   const toolLabels = Object.fromEntries(
     ALL_TOOL_KEYS.map((key) => [key, t(navEntryTitleKey(key))])
   ) as Record<SidebarToolKey, string>;
+  const toolGroupTitles = Object.fromEntries(
+    NAV_GROUPS.map((group) => [group, t(NAV_GROUP_TITLE_KEYS[group])])
+  ) as Record<NavGroupId, string>;
   const favoriteGroupLabels: Record<FavoriteGroupKey, string> = {
     channels: t('nav_favorite_channels'),
     companions: t('nav_favorite_companions'),
@@ -2178,29 +2192,30 @@ export function Sidebar({
                     <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_tool_order')}
                     </div>
-                    {/* One list per group: tools reorder within their group. */}
-                    <div className="space-y-2">
-                      {groupToolKeys(availableToolOrder).map(({ group, keys }) => (
-                        <div key={group}>
-                          <div className="text-tiny text-muted-foreground mb-1">
-                            {t(NAV_GROUP_TITLE_KEYS[group])}
-                          </div>
-                          <DragList
-                            items={keys}
-                            labels={toolLabels}
-                            onReorder={(next) =>
-                              handleReorderTools(replaceGroupOrder(toolOrder, group, next))
-                            }
-                            moveUpLabel={t('nav_move_up')}
-                            moveDownLabel={t('nav_move_down')}
-                            hiddenKeys={hiddenToolSet}
-                            onToggleHidden={(k) => handleToggleHidden('tools', k)}
-                            showLabel={t('nav_show_entry')}
-                            hideLabel={t('nav_hide_entry')}
-                          />
-                        </div>
-                      ))}
-                    </div>
+                    {/* One list per group: tools reorder within their group, and
+                        the groups themselves move as whole blocks. */}
+                    <GroupDragList
+                      groups={customizeToolGroups.map(({ group }) => group)}
+                      titles={toolGroupTitles}
+                      onReorder={handleReorderToolGroups}
+                      moveUpLabel={(group) => t('nav_move_group_up', { group })}
+                      moveDownLabel={(group) => t('nav_move_group_down', { group })}
+                      renderBody={(group) => (
+                        <DragList
+                          items={customizeToolGroups.find((g) => g.group === group)?.keys ?? []}
+                          labels={toolLabels}
+                          onReorder={(next) =>
+                            handleReorderTools(replaceGroupOrder(toolOrder, group, next))
+                          }
+                          moveUpLabel={t('nav_move_up')}
+                          moveDownLabel={t('nav_move_down')}
+                          hiddenKeys={hiddenToolSet}
+                          onToggleHidden={(k) => handleToggleHidden('tools', k)}
+                          showLabel={t('nav_show_entry')}
+                          hideLabel={t('nav_hide_entry')}
+                        />
+                      )}
+                    />
                   </div>
                   <div>
                     <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">

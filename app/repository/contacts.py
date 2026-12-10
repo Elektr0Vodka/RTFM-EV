@@ -238,6 +238,7 @@ class ContactRepository:
             flood_scope_override=(
                 row["flood_scope_override"] if "flood_scope_override" in available_columns else None
             ),
+            nickname=row["nickname"] if "nickname" in available_columns else None,
             notes=row["notes"] if "notes" in available_columns else None,
             owner_info=row["owner_info"] if "owner_info" in available_columns else None,
             owner_key=row["owner_key"] if "owner_key" in available_columns else None,
@@ -567,6 +568,7 @@ class ContactRepository:
                 pass
 
     _ANNOTATION_COLUMNS = (
+        "nickname",
         "notes",
         "owner_info",
         "owner_key",

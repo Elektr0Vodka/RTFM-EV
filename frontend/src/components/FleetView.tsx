@@ -525,7 +525,7 @@ export function FleetView({
                               </span>
                             )}
                           </td>
-                          <td className="px-2 py-1.5">
+                          <td className="px-2 py-1.5 max-md:min-w-[12rem]">
                             <button
                               type="button"
                               title={t('fleet_open_asset', { name })}
@@ -546,7 +546,7 @@ export function FleetView({
                                   e.stopPropagation();
                                   onOpenContactInfo(asset.public_key as string);
                                 }}
-                                className="ml-1.5 text-primary hover:underline"
+                                className="ml-1.5 text-primary hover:underline max-md:ml-0 max-md:block max-md:text-left"
                               >
                                 {asset.label && asset.contact.name
                                   ? asset.contact.name

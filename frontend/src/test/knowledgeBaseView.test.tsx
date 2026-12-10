@@ -57,7 +57,7 @@ describe('KnowledgeBaseView', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<KnowledgeBaseView handyInfo={overlay} onSaveAppSettings={onSave} />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Remove Triangulator from the Knowledge base' })
+      screen.getByRole('button', { name: 'Remove Triangulator from the Knowledge Base' })
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const saved = onSave.mock.calls[0][0].handy_info as HandyInfoSettings;
@@ -69,7 +69,7 @@ describe('KnowledgeBaseView', () => {
     const onSave = vi.fn().mockResolvedValue(undefined);
     render(<KnowledgeBaseView handyInfo={overlay} onSaveAppSettings={onSave} />);
     await userEvent.click(
-      screen.getByRole('button', { name: 'Remove My KB link from the Knowledge base' })
+      screen.getByRole('button', { name: 'Remove My KB link from the Knowledge Base' })
     );
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     const saved = onSave.mock.calls[0][0].handy_info as HandyInfoSettings;
@@ -95,7 +95,7 @@ describe('KnowledgeBaseView', () => {
       url: 'https://wiki.example',
       kb: true,
     });
-    expect(toastSuccess).toHaveBeenCalledWith('Added to the Knowledge base');
+    expect(toastSuccess).toHaveBeenCalledWith('Added to the Knowledge Base');
   });
 
   it('rejects a non-http URL', async () => {

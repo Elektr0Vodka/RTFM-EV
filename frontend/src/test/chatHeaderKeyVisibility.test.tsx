@@ -38,6 +38,37 @@ const baseProps = {
 };
 
 describe('ChatHeader key visibility', () => {
+  it('titles a contact chat with its live local nickname, not the name it was opened with', () => {
+    const key = 'cd'.repeat(32);
+    const contact = {
+      public_key: key,
+      name: 'Alice',
+      nickname: 'Mum',
+      type: 1,
+      flags: 0,
+      direct_path: null,
+      direct_path_len: -1,
+      direct_path_hash_mode: -1,
+      last_advert: 1700000000,
+      lat: null,
+      lon: null,
+      last_seen: null,
+      on_radio: false,
+      favorite: false,
+      radio_policy: 'auto',
+      last_contacted: null,
+      last_read_at: null,
+      first_seen: null,
+    } as Contact;
+    const conversation: Conversation = { type: 'contact', id: key, name: 'Alice' };
+
+    render(
+      <ChatHeader {...baseProps} contacts={[contact]} conversation={conversation} channels={[]} />
+    );
+
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Mum');
+  });
+
   it('shows key directly for hashtag channels', () => {
     const key = 'AA'.repeat(16);
     const channel = makeChannel(key, '#general', true);

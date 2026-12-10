@@ -7,6 +7,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Checkbox } from '../ui/checkbox';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const PRINTABLE_ASCII_RE = /^[\x20-\x7e]+$/;
 
@@ -73,6 +74,7 @@ export function SnmpAgentSettings() {
     (enabled !== state.settings.enabled ||
       port !== String(state.settings.port) ||
       community !== state.settings.community);
+  useSettingsUnsaved('snmp-agent', dirty && !saving);
 
   return (
     <div className="space-y-3" data-testid="snmp-agent-settings">

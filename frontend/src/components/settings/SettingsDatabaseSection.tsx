@@ -21,6 +21,7 @@ import type {
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Checkbox } from '../ui/checkbox';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 // Mirrors MAX_WORDLIST_SYNC_URLS in app/models.py (the backend rejects more).
 const MAX_WORDLIST_SYNC_URLS = 10;
@@ -252,6 +253,16 @@ export function SettingsDatabaseSection({
     if (channelUrl) site.channel_url_template = channelUrl;
     return site;
   };
+
+  const editedSite = editingIndex === null ? undefined : analyzerSites[editingIndex];
+  useSettingsUnsaved(
+    'analyzer-site',
+    !!editedSite &&
+      (editName !== editedSite.name ||
+        editNodeUrl !== editedSite.node_url_template ||
+        editPacketUrl !== (editedSite.packet_url_template ?? '') ||
+        editChannelUrl !== (editedSite.channel_url_template ?? ''))
+  );
 
   const handleAddAnalyzerSite = () => {
     const site = buildValidatedSite(draftName, draftNodeUrl, draftPacketUrl, draftChannelUrl);

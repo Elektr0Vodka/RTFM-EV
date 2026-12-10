@@ -363,8 +363,13 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
         if (leftDistance !== null && rightDistance === null) return -1;
         if (leftDistance === null && rightDistance !== null) return 1;
       }
-      return getContactDisplayName(left.name, left.public_key, left.last_advert).localeCompare(
-        getContactDisplayName(right.name, right.public_key, right.last_advert)
+      return getContactDisplayName(
+        left.name,
+        left.public_key,
+        left.last_advert,
+        left.nickname
+      ).localeCompare(
+        getContactDisplayName(right.name, right.public_key, right.last_advert, right.nickname)
       );
     });
   }, [canSortByDistance, config, repeaters, searchQuery, sortMode, tracedIndexByKey]);
@@ -541,7 +546,12 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
           return {
             kind: 'repeater',
             publicKey: hop.publicKey,
-            displayName: getContactDisplayName(c?.name, hop.publicKey, c?.last_advert ?? null),
+            displayName: getContactDisplayName(
+              c?.name,
+              hop.publicKey,
+              c?.last_advert ?? null,
+              c?.nickname
+            ),
           };
         }
         return {
@@ -682,7 +692,8 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                   const displayName = getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   );
                   const distanceKm = getDistanceKm(contact, config);
                   const selectedCount = draftHops.filter(
@@ -849,7 +860,8 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                       ? getContactDisplayName(
                           contact?.name,
                           hop.publicKey,
-                          contact?.last_advert ?? null
+                          contact?.last_advert ?? null,
+                          contact?.nickname
                         )
                       : t('trace_custom_hop_label');
                   const subtitle =

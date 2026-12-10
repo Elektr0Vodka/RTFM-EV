@@ -110,13 +110,13 @@ Elke sectie kun je in- en uitklappen. Sorteerknoppen in de koppen wisselen tusse
 
 De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt) klapt hem in tot een smalle balk en weer uit. De smalle balk houdt de pictogrammen van de hulpmiddelen en daaronder je favorieten en dan je meest recente gesprekken, als kleine avatars met hun aantal ongelezen berichten (rood bij een direct bericht of een vermelding). Wijs een avatar aan, of ga er met Tab naartoe, om de naam te zien; klik erop om het gesprek te openen. De balk volgt je zijbalkinstellingen: verborgen secties en favorietengroepen blijven verborgen, en geblokkeerde contacten en gedempte kanalen staan niet in de lijst met recente gesprekken. Op tabletbreedte (768 tot 1099 pixels) begint de zijbalk als smalle balk; zodra je hem zelf in- of uitklapt, blijft die keuze op elke breedte staan tot **Standaardwaarden herstellen**.
 
-**Kanaal/Contact toevoegen** bovenaan opent het venster Nieuw gesprek.
+**Kanaal/contact toevoegen** bovenaan opent het venster Nieuw gesprek.
 
 ### De zijbalk aanpassen
 
 Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
-- Secties, hulpmiddelen en favorietengroepen herschikken (Sectievolgorde, Gereedschapsvolgorde, Favorietenvolgorde).
+- Secties, hulpmiddelen en favorietengroepen herschikken (Sectievolgorde, Gereedschapsvolgorde, Favorietenvolgorde). Onder Gereedschapsvolgorde verplaatsen de knoppen omhoog en omlaag bij een groepskop de hele groep (Kaart, Bewaking, Pakketten enzovoort); hulpmiddelen verplaats je binnen hun groep.
 - Een sectie of hulpmiddel verbergen (**Verbergen uit zijbalk** / **Tonen in zijbalk**).
 - **Contactgroepen** aanmaken. Een groep wordt een eigen sectie in de zijbalk. Je voegt items aan groepen toe vanuit het infopaneel van een contact of kanaal, en een item kan in meerdere groepen zitten. Als je een groep verwijdert, blijven de contacten en kanalen bestaan.
 - **Standaardwaarden herstellen**.
@@ -154,7 +154,7 @@ Skin en weergave worden per browser bewaard. Zolang er een hoofdtabblad open is,
 
 ### Een gesprek beginnen
 
-Klik op **Kanaal/Contact toevoegen**. Het venster heeft deze tabbladen:
+Klik op **Kanaal/contact toevoegen**. Het venster heeft deze tabbladen:
 
 - **Contact:** vul een naam, de publieke sleutel van 64 hexadecimale tekens en een type in. Om de sleutel voor je in te laten vullen, plak je in **Plak analyzer-link of publieke sleutel** een node-link van een van je analyzersites (Instellingen > Gegevens en opslag > Externe analyzers), een losse publieke sleutel of een `#add-contact`-link (zie hieronder). Een onbekende link geeft een melding in plaats van een gok. Plakken vult alleen het formulier in: het contact wordt toegevoegd als je op **Aanmaken** klikt.
 - **Add-contact-link:** als je `#add-contact?pubkey=<64 hex>&name=<naam>` op je RTFM-EV-adres opent, opent dit tabblad met de sleutel en naam ingevuld. De link voegt het contact nooit zelf toe en verdwijnt uit de adresbalk, zodat herladen het formulier niet opnieuw opent. De naam is platte tekst, maximaal 32 tekens. De typelijst heeft Client, Repeater en Room Server; een sensor kun je zo niet toevoegen.
@@ -202,7 +202,7 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden**, **Markeren als ongele
 
 ### Vermeldingen
 
-Als iemand je naam noemt in een kanaal dat je niet open hebt, verschijnt dat in de vermeldingsticker (zet die aan met **Vermeldingsticker Tonen** in Instellingen > Radio). Klik op een vermelding om naar het bericht te springen. Hashtagkanalen die in berichten genoemd worden, kunnen automatisch aan het kanaalregister worden toegevoegd met **Vermelde kanalen automatisch aan register toevoegen**.
+Als iemand je naam noemt in een kanaal dat je niet open hebt, verschijnt dat in de vermeldingsticker (zet die aan met **Vermeldingsticker tonen** in Instellingen > Radio). Klik op een vermelding om naar het bericht te springen. Hashtagkanalen die in berichten genoemd worden, kunnen automatisch aan het kanaalregister worden toegevoegd met **Vermelde kanalen automatisch aan register toevoegen**.
 
 ### MeshDeck
 
@@ -300,16 +300,30 @@ Klik op een avatar of naam om de info van een contact te openen. Op een computer
 
 Favoriete contacten blijven op de radio geladen, zodat de radio hun directe berichten kan bevestigen.
 
+### Contactenoverzicht
+
+**Bibliotheek > Contactenoverzicht** toont elk contact dat de app kent in een tabel: naam, type, publieke sleutel (ingekort, met een kopieerknop), laatst gehoord, eerst gehoord, hops (**Flood** als er geen route is opgeslagen), op radio (met **Vast** of **Alleen app**), favoriet, geblokkeerd en groepen. Zoek op naam, eigen naam of sleutel, filter op type, status en groep, en klik op een kolomkop om te sorteren; nog een klik draait de volgorde om. Op een telefoon worden de rijen kaarten met een menu **Sorteren op**. Een naam opent de contactinfo.
+
+Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden.
+
+**CSV** en **JSON** exporteren de aangevinkte contacten, of alles wat de filters tonen als er niets is aangevinkt: de velden van de tabel plus eigen naam, notities, eigenaar, sleutel van de eigenaar, posities en stroombron. Contacten hebben alleen publieke sleutels, dus er staat niets geheims in het bestand.
+
+**Contact toevoegen** en **Link importeren** openen het venster Nieuw bericht op de contacttabbladen. **Geblokkeerd en opruimen** bevat de geblokkeerde sleutels en namen met **Deblokkeren**, het verwijderen in bulk op datum en het opzoeken van namen voor naamloze contacten.
+
+### Eigen namen
+
+Geef een contact een eigen naam met het potlood op de rij of naast de naam in de contactinfo. Die naam staat overal in de app (zijbalk, chat, contactinfo, Nodekaart, zoeken, meldingen), de naam die de node adverteert staat eronder als "Adverteert als ..." en blijft vindbaar, en adverts wijzigen hem nooit. **Geadverteerde naam gebruiken** haalt hem weg. Een eigen naam gaat nooit de lucht in: op een afzender klikken en antwoorden in een direct bericht vermelden de geadverteerde naam.
+
 ### Node watch
 
 Node watch laat je weten wanneer een node die je belangrijk vindt stil valt, een bijna lege batterij heeft of met een zwakker signaal wordt gehoord. Het kijkt alleen naar gegevens die RTFM-EV al gehoord en opgeslagen heeft: het pingt niet, doet geen trace en vraagt een node nooit om status of telemetrie.
 
-- Zet het per node aan met **Deze node volgen** in de kaart **Node watch** op de contactpagina. Elk contact kan gevolgd worden. Standaard wordt niets gevolgd, favorieten ook niet.
+- Zet het per node aan met **Deze node volgen** in de kaart **Node watch** op de contactpagina. Elk contact kan gevolgd worden. Standaard wordt niets gevolgd, favorieten ook niet. Je kunt ook op de pagina **Volglijst** (Bewaking) een node toevoegen en een node bewerken of niet meer volgen.
 - **Niet gehoord in**: de node is dit aantal uren niet gehoord (een advert, een bericht of een pakket dat hij naar ons doorstuurde). Standaard 24 uur voor repeaters en room servers en 72 uur voor andere types. Tijd waarin de radio niet verbonden was of de server uit stond telt niet mee. Wordt de node weer gehoord, dan krijg je een bericht dat hij terug is.
 - **Batterij op of onder**: de nieuwste opgeslagen batterijmeting (telemetrie van een repeater of contact, of een SNMP-uitlezing die als telemetrie dient) is op of onder het percentage of de spanning, standaard 20% of 3,5 V. Laat een veld leeg om het niet te gebruiken. Het percentage volgt de batterijchemie van de node. Metingen ouder dan 7 dagen worden niet beoordeeld. De melding is voorbij zodra de batterij 5 punten en 0,1 V boven de drempels zit.
 - **SNR-daling**: de mediaan-SNR van de pakketten die deze node in de laatste 24 uur naar ons doorstuurde ligt het ingestelde aantal dB (standaard 6) onder de mediaan van de 7 dagen daarvoor. Beide periodes hebben minstens het ingestelde aantal ontvangsten nodig (standaard 20). Alleen voor repeaters en room servers waarvan geen andere bekende repeater dezelfde prefix heeft. De melding is voorbij zodra de daling 2 dB kleiner is dan de drempel.
 
-De server controleert elke 5 minuten, ook als er geen browser open is. Een toestand geeft één melding en blijft open tot hij voorbij is; dezelfde toestand die binnen 6 uur opnieuw optreedt wordt opgeslagen zonder push of maatjesregel. Meldingen gaan naar Web Push (aan of uit onder **Instellingen > Meldingen en geluid > Node watch**; de tekst is in de taal van de browser die de app het laatst opende) en naar het bureaubladmaatje (**Gevolgde nodes en routes** onder **Vertel me over**). Hetzelfde instellingenonderdeel toont de gevolgde nodes met hun toestand en de recente meldingen.
+De server controleert elke 5 minuten, ook als er geen browser open is. Een toestand geeft één melding en blijft open tot hij voorbij is; dezelfde toestand die binnen 6 uur opnieuw optreedt wordt opgeslagen zonder push of maatjesregel. Meldingen gaan naar Web Push (aan of uit onder **Instellingen > Meldingen en geluid > Node watch**; de tekst is in de taal van de browser die de app het laatst opende) en naar het bureaubladmaatje (**Gevolgde nodes en routes** onder **Vertel me over**). De pagina **Volglijst** toont de gevolgde nodes met hun toestand en de recente meldingen.
 
 ### Routing-override
 
@@ -400,7 +414,7 @@ Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op on
 
 ## Hulpmiddelen
 
-De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakketten, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je hulpmiddelen binnen hun groep herschikken of verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen.
+De sectie Hulpmiddelen in de zijbalk bevat deze weergaven, gegroepeerd per taak: Chathulpmiddelen, Kaart, Bewaking, Pakkettools, Netwerk en apparatuur, Bescherming en Bibliotheek. Klik op een groepskop om de groep in te klappen; de zijbalk onthoudt dat. Met Zijbalk aanpassen kun je de groepen verplaatsen, hulpmiddelen binnen hun groep herschikken of hulpmiddelen verbergen. Het opdrachtenpalet (Ctrl+K) toont dezelfde pagina's onder dezelfde groepen, in dezelfde groepsvolgorde.
 
 ### Mijn node
 
@@ -412,6 +426,8 @@ De grafieken voor batterij, ruisvloer en zendtijd tonen de huidige radio plus de
 
 ### Meshgezondheid
 
+Elk tabblad heeft een eigen adres (bijvoorbeeld `#mesh-health/loops`), zodat je een tabblad als bladwijzer kunt opslaan; gewoon `#mesh-health` opent het tabblad dat je het laatst gebruikte.
+
 - **Adverts:** aantallen directe en flood-adverts per contact, een doorzoekbare contactentabel, grafieken van hops en hashmodus, een activiteitenheatmap, en waarschuwingen voor nodes die te vaak adverteren (alleen flood-adverts).
 - **Verzoeken:** verzoek- en antwoordverkeer dat deze node gehoord heeft.
 - **Prefix-botsingen:** contacten die een publieke-sleutelprefix van 1, 2 of 3 bytes delen. Gedeelde prefixen maken hops dubbelzinnig.
@@ -419,8 +435,9 @@ De grafieken voor batterij, ruisvloer en zendtijd tonen de huidige radio plus de
 - **Stroomuitval:** welke nodes online blijven als het stroomnet uitvalt, op basis van de stroombron van elke node (de instelling op het contact, anders het stroomicoon in de naam; DTIS-nodes zijn zon + accu). Accu- en zonnenodes blijven online; netgevoede en onbekende nodes vallen uit (onbekend telt als net). Toont het aandeel dat overleeft, de mix van stroombronnen, en de eilanden die de overlevende nodes vormen via gehoorde advert-padlinks (alleen tussen nodes met locatie), zodat je ziet waar de mesh zou opsplitsen. Kies repeaters + rooms of alle nodes, en hoe recent ze gehoord zijn. Klik op een kolomkop om de nodetabel te sorteren; de tabel wordt gepagineerd met dezelfde instelling **Max rijen tonen** als de Adverts-tabel, en na omlaag scrollen verschijnt een knop om naar boven te gaan.
 - **Spam en bots:** statistieken over kanaalberichten die als spam, misvormd of duplicaat zijn gemarkeerd, en berichten van afzenders op een botlijst, voor de gekozen periode en eventueel één kanaal. De tegels tonen elk aantal en het aandeel in het kanaalverkeer. **Bots** telt berichten van afzenders die vandaag op een ingeschakelde botlijst staan; het aantal dat bij aankomst is gemarkeerd, ernaast, verandert niet als de lijsten veranderen. De grafiek toont het verloop als aantallen of als aandeel. **Veroorzakers** heeft drie tabellen (afzenders, kanalen, bronrepeaters) die sorteren met een klik op een kolomkop en als CSV te downloaden zijn; **Max rijen tonen** bepaalt hoeveel rijen een pagina toont (10, 25, 50, 100 of Alle), dezelfde instelling als bij Adverts en Stroomuitval. **Filters** laat zien wat Spam Guard deed met de berichten die het heeft beoordeeld (gestopt, zou gestopt zijn terwijl er niets werd tegengehouden, zoals in de modus Meekijken, doorgelaten, tegengehouden, schoon), welk soort blokkade ze ving, je eigen antwoorden Dit is spam en Geen spam, de oorzaak van misvormde berichten, en het aantal pakketten per OpenHop-regel. Uitkomsten worden vastgelegd vanaf de versie die dit tabblad toevoegde; oudere berichten tellen als zonder vastgelegde uitkomst. **Samenvatting kopiëren** zet een kort tekstrapport op het klembord en **JSON** downloadt het hele rapport. **Namen anonimiseren** vervangt afzendernamen, namen van privékanalen en zelfgeschreven OpenHop-regelnamen door codes, op de pagina en in elke export, zodat de cijfers gedeeld kunnen worden. Op dit tabblad wordt niets via de radio verzonden.
 - **Lussen:** pakketten waarvan het pad hetzelfde relay-id meer dan eens bevat, gevonden in de kopieën die je radio opsloeg (dezelfde kopieën als bij Relay-ontvangst, standaard 2 dagen bewaard). Elk herhaald id krijgt een soort. **Lus**: het id is 2 bytes of langer en precies één bekende node heeft het. **Waarschijnlijk**: meerdere bekende nodes hebben het id, en er blijft er één over na het wegvallen van elke node met een locatie die verder dan de **Langste radiohop** van al zijn buren in het pad staat (een buur telt mee als precies één node met een locatie zijn id heeft). **Mogelijk**: een id van 1 byte, een id dat geen bekende node heeft, of meer dan één kandidaat over; het kunnen twee verschillende nodes zijn. Een pakket krijgt zijn sterkste soort. De pakkettabel markeert de herhaalde id's in het pad, bladert per 50 en filtert op soort; klik op het pakkettype om het opgeslagen pakket te openen. Daaronder telt **Pakketten met lus per node** elk pakket één keer per node; id's die bij geen node horen krijgen een eigen rij. **Kleinste hop-id** (standaard 2 bytes; id's van 1 byte zijn meestal ruis) en **Langste radiohop** (standaard 80 km) worden in deze browser bewaard. Alleen wat je eigen radio hoorde telt mee, en er wordt niets verzonden.
-- **Scope-controle:** per repeater de regio's die hij zegt te floodden, naast de regio's van de gescopete (transport-flood) pakketten die je radio hem hoorde doorsturen. Een kopie telt voor de relay waarvan hij gehoord werd (de laatste hop) als die id 2 bytes of langer is en precies één bekende node hem heeft; de regio wordt benoemd uit **Bekende Regio's**. De lijst van een repeater is het laatste regio-antwoord dat je zelf hebt opgehaald: het **Regio's**-paneel op zijn dashboard, het `region`-commando in zijn Console, of **Regio's Ontdekken**. De app bewaart dat antwoord, dus het blijft na een herstart; hij vraagt een repeater nooit uit zichzelf om zijn regio's. Markeringen: een opgegeven regio die nooit gehoord is (oranje), een gehoorde regio die hij niet opgeeft (rood, ook als hij hem als geblokkeerd opgeeft), en **Onbekende scope**, het deel van zijn kopieën waarvan de regio niet in Bekende Regio's staat. Een opgegeven naam die niet in Bekende Regio's staat kan niet in verkeer herkend worden en wordt gestippeld getoond in plaats van gemarkeerd. **Niet gehoord** betekent dat hij een lijst heeft maar geen kopie in het venster van hem kwam; relays die zonder opgeslagen lijst gehoord zijn staan achter **Toon ook**. Alleen wat je eigen radio hoorde telt, en er wordt niets verstuurd.
+- **Scope-controle:** per repeater de regio's die hij zegt te floodden, naast de regio's van de gescopete (transport-flood) pakketten die je radio hem hoorde doorsturen. Een kopie telt voor de relay waarvan hij gehoord werd (de laatste hop) als die id 2 bytes of langer is en precies één bekende node hem heeft; de regio wordt benoemd uit **Bekende Regio's**. De lijst van een repeater is het laatste regio-antwoord dat je zelf hebt opgehaald: het **Regio's**-paneel op zijn dashboard, het `region`-commando in zijn Console, of **Regio's ontdekken**. De app bewaart dat antwoord, dus het blijft na een herstart; hij vraagt een repeater nooit uit zichzelf om zijn regio's. Markeringen: een opgegeven regio die nooit gehoord is (oranje), een gehoorde regio die hij niet opgeeft (rood, ook als hij hem als geblokkeerd opgeeft), en **Onbekende scope**, het deel van zijn kopieën waarvan de regio niet in Bekende Regio's staat. Een opgegeven naam die niet in Bekende Regio's staat kan niet in verkeer herkend worden en wordt gestippeld getoond in plaats van gemarkeerd. **Niet gehoord** betekent dat hij een lijst heeft maar geen kopie in het venster van hem kwam; relays die zonder opgeslagen lijst gehoord zijn staan achter **Toon ook**. Alleen wat je eigen radio hoorde telt, en er wordt niets verstuurd.
 - **Route watch:** routes die je zelf opgeeft (twee of meer repeaters of room servers in volgorde), elk beoordeeld op de opgeslagen pakketpaden. Zie **Route watch** hieronder.
+- **Trends:** verkeer door de tijd, de vroegere pagina Mesh-trends (`#mesh-trends` opent hem nog steeds). Zie **Trends** hieronder.
 
 ### Route watch
 
@@ -434,13 +451,17 @@ Route watch laat je weten wanneer verkeer een route die je belangrijk vindt niet
 
 Elke kaart toont een verkeerslicht, de aantallen, de relays (doorgestreept als ze niet in het venster gezien zijn), een strook van de laatste 30 dagen (UTC, de slechtste staat per dag) en de recente passende pakketten, die in de pakketweergave openen. De server controleert elke 5 minuten, ook als er geen browser open is. Een melding gaat alleen uit wanneer een route die gezond was ongezond wordt of dekking verliest, en er volgt een bericht wanneer hij weer gezond is; binnen 6 uur na de vorige melding opnieuw slecht wordt opgeslagen zonder push of buddy-regel. Een slechte staat wordt pas beoordeeld als de radio het hele venster heeft geluisterd, dus een herstart of storing zet niet elke route op rood. Meldingen gaan naar Web Push (de schakelaar staat in het tabblad Route watch) en naar de desktop buddy (**Gevolgde nodes en routes**). Als je de relays of getallen van een route wijzigt, begint het oordeel en de dagstrook opnieuw.
 
-### Mesh-trends
+### Trends
 
-**Historisch** toont opgeslagen overzichten: Netwerk, Berichten, Activiteit, drukste kanalen, pakketten per uur, padhashbreedte, regioscope, ruisvloer en MQTT-brokerstatistieken. **Live · deze sessie** toont pakketstatistieken. De korte vensters (1, 5 en 10 minuten, en deze sessie) komen uit je browser; langere vensters worden uit de database berekend.
+Het tabblad **Trends** van Meshgezondheid. **Historisch** toont opgeslagen overzichten: Netwerk, Berichten, Activiteit, drukste kanalen, pakketten per uur, padhashbreedte, regioscope, ruisvloer en MQTT-brokerstatistieken. **Live · deze sessie** toont pakketstatistieken. De korte vensters (1, 5 en 10 minuten, en deze sessie) komen uit je browser; langere vensters worden uit de database berekend.
+
+### Volglijst
+
+De plek van **Node watch** (zie hierboven), in de groep Bewaking: de Web Push-schakelaar, de gevolgde nodes met hun toestand en de recente meldingen. **Regels bewerken** bij een node opent de regels ter plekke, met **Niet meer volgen**. **Nog een node volgen** neemt de naam van een node (kies hem uit de lijst) of de volledige publieke sleutel. **Route watch** blijft een tabblad van Meshgezondheid; de pagina heeft een knop die het opent. Hier wordt niets via de radio verzonden.
 
 ### Mesh-detectie
 
-**Repeaters Ontdekken**, **Sensoren Ontdekken** of **Beide Ontdekken** verstuurt een kort detectieverzoek via RF en toont de nodes die antwoorden. **Regio's Ontdekken** vraagt repeaters in de buurt welke regio's ze floodden, zodat je die aan je bekende regio's kunt toevoegen.
+**Repeaters ontdekken**, **Sensoren ontdekken** of **Beide ontdekken** verstuurt een kort detectieverzoek via RF en toont de nodes die antwoorden. **Regio's ontdekken** vraagt repeaters in de buurt welke regio's ze floodden, zodat je die aan je bekende regio's kunt toevoegen.
 
 ### Prestaties
 
@@ -573,27 +594,31 @@ Een opgeslagen configuratie bevat nooit een geheim. De privésleutel, wachtwoord
 
 **Webconfig (LAN).** Een DMC observer kan ook gelezen en ingesteld worden via zijn webconfig op je LAN, vanuit **Webconfig (LAN)** onderaan het blok Configuraties. Bewaar eerst het beheerderswachtwoord van de node in de sleutelkluis (soort **Beheerderswachtwoord**) en houd de kluis ontgrendeld. Typ het LAN-adres van de node. Draait de webconfig niet, dan stuurt **Webconfig starten (via de radio)** die ene opdracht via de radio naar de node, pas na een tweede klik; log er eerst op in op zijn repeaterpagina. Op een observer zonder wifi-instellingen opent dit in plaats daarvan zijn installatie-toegangspunt, dat geen login heeft. **Via het LAN lezen** toont de node en kan opslaan wat de webconfig laat zien als momentopname; dat is geen volledige back-up, want de webconfig verbergt sommige instellingen. Toepassen werkt als via de kabel: eerst elke wijziging en elke opdracht, een bevestiging, dan een opdracht per keer, elk teruggelezen. De privésleutel en het gastwachtwoord worden nooit via het LAN ingesteld. **Webconfig stoppen** als je klaar bent: op het LAN blijft hij draaien tot hij gestopt wordt. De webconfig gebruikt gewone HTTP, dus het beheerderswachtwoord gaat onversleuteld over je LAN.
 
-### Pakketfeed
+### Pakketten
+
+Eén pagina met drie tabbladen: **Live feed**, **Geschiedenis** en **Analyseren**. Het open tabblad zit in het adres (`#packets`, `#packets/history`, `#packets/analyze`); de oude links `#raw`, `#packet-history` en `#analyze` openen hun tabblad. Wisselen van tabblad houdt de live pakketten vast: de feed toont dezelfde lijst als je terugkomt.
+
+### Live feed
 
 Een live lijst van elk pakket dat de radio hoort. Met **Filters** (pakkettype en padbreedte), pauzeren en hervatten, automatisch scrollen, oudste of nieuwste eerst, **Herhalingen groeperen op inhoud**, een hexfilter, **Statistieken tonen**, en een optioneel geluid per pakket (Geiger, Sonar of Waterdruppel). Klik op een pakket voor een uitsplitsing per byte. Elk pakket toont datum en tijd. Onder **Filters** verbergt **Misvormde verbergen** kanaalberichten met willekeurige tekens of van een afzender met een nooit ingestelde klok; je keuze wordt in deze browser onthouden.
 
-Met een OpenHop-radio toont een pakket ook de beleidsregel die erover beslist, bijvoorbeeld **Drop-regel** gevolgd door de naam van de regel, in rood bij een drop. RTFM-EV bepaalt dat aan de hand van een kopie van het beleid van de node, dus het is een indicatie: de node zelf beslist, en een op de node gewijzigde regel kan een minuut op zich laten wachten. De regel wordt bij het pakket opgeslagen, dus de vermelding staat er ook nog na opnieuw laden en in de Pakketgeschiedenis. Onder **Filters** laat **Alleen pakketten waarover een beleidsregel besliste** al het andere weg.
+Met een OpenHop-radio toont een pakket ook de beleidsregel die erover beslist, bijvoorbeeld **Drop-regel** gevolgd door de naam van de regel, in rood bij een drop. RTFM-EV bepaalt dat aan de hand van een kopie van het beleid van de node, dus het is een indicatie: de node zelf beslist, en een op de node gewijzigde regel kan een minuut op zich laten wachten. De regel wordt bij het pakket opgeslagen, dus de vermelding staat er ook nog na opnieuw laden en op het tabblad Geschiedenis. Onder **Filters** laat **Alleen pakketten waarover een beleidsregel besliste** al het andere weg.
 
-### Pakketgeschiedenis
+### Geschiedenis
 
 Hetzelfde soort lijst over alles wat in de database is opgeslagen. Kies 1, 3, 6, 12 of 24 uur of een datumbereik, en blader terug met **Ouder laden**. Filter op payloadtype, hopbreedte of hex, en zoek op berichttekst, afzender of kanaal. Selecteer rijen en kies **CSV exporteren**.
 
 **pcapng exporteren** slaat de geselecteerde rijen op als capturebestand voor [Wireshark](https://www.wireshark.org/), te lezen met de MeshCore-dissector uit de community ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); installeer die zoals dat project beschrijft). Elk opgeslagen pakket is één frame, dus een pakket dat meerdere keren is gehoord staat er één keer in. Elk frame begint met een radioheader van 6 bytes met de SNR; een pakket zonder opgeslagen SNR krijgt 0. De pakketten staan in de volgorde waarin ze zijn opgeslagen, oudste eerst, hoe de lijst ook is gesorteerd. RTFM-EV slaat tijden op in hele seconden, dus pakketten uit dezelfde seconde tonen in Wireshark dezelfde tijd en houden die volgorde. Het bestand gebruikt linktype 147 (DLT_USER0), dat de dissector voorlopig gebruikt: zodra MeshCore een officieel linktype heeft, moeten bestanden van nu misschien opnieuw worden geëxporteerd. Net als de CSV bevat het bestand de ruwe pakketten, ook adverts en versleutelde berichten. Er wordt niets via de radio verzonden.
 
-Met een OpenHop-radio tonen pakketten die zijn ontvangen sinds de update waarmee dit kwam ook de beleidsregel die erover besliste, net als in de Pakketfeed. Zoeken vindt een pakket op de naam van die regel, onder **Filters** staat **Alleen pakketten waarover een beleidsregel besliste**, en de CSV heeft een kolom voor de actie en een voor de regel. Een pakket dat meerdere keren is gehoord wordt één keer opgeslagen, met de regel van de eerste ontvangst. Hoe ver je terug kunt, hangt af van je instellingen voor databewaring.
+Met een OpenHop-radio tonen pakketten die zijn ontvangen sinds de update waarmee dit kwam ook de beleidsregel die erover besliste, net als in de live feed. Zoeken vindt een pakket op de naam van die regel, onder **Filters** staat **Alleen pakketten waarover een beleidsregel besliste**, en de CSV heeft een kolom voor de actie en een voor de regel. Een pakket dat meerdere keren is gehoord wordt één keer opgeslagen, met de regel van de eerste ontvangst. Hoe ver je terug kunt, hangt af van je instellingen voor databewaring.
 
-### Pakket analyseren
+### Analyseren
 
 Plak een ruw pakket als hex om het byte voor byte gedecodeerd te zien.
 
 ### Wie hoorde dit
 
-Elke pakketuitsplitsing (vanuit de Pakketfeed, de Pakketgeschiedenis, een bericht of Pakket analyseren) heeft een onderdeel **Wie hoorde dit**. Het toont de pakkethash, die voor elke doorgestuurde kopie van één pakket gelijk is, en een link naar de pagina van het pakket op elke analyzersite die je met een pakketadres hebt ingesteld (Instellingen > Gegevens en opslag).
+Elke pakketuitsplitsing (vanuit elk tabblad van Pakketten of vanuit een bericht) heeft een onderdeel **Wie hoorde dit**. Het toont de pakkethash, die voor elke doorgestuurde kopie van één pakket gelijk is, en een link naar de pagina van het pakket op elke analyzersite die je met een pakketadres hebt ingesteld (Instellingen > Gegevens en opslag).
 
 **Vraag** stuurt die hash naar de analyzer op de Analyzer-URL van de externe node-laag (standaard meshcore-analyzer.eu, ongeacht de nodebron) en toont de observers daar die het pakket ontvingen, met regio, tijd, RSSI en SNR. Zo vergelijk je je eigen ontvangst met de rest van het netwerk. Er wordt niets verstuurd tot je op de knop drukt, en de analyzer krijgt de hash, niet het pakket. De analyzer kent alleen wat zijn eigen observers hoorden; een leeg antwoord betekent dus niet dat niemand het pakket hoorde.
 
@@ -664,20 +689,20 @@ Open Instellingen met de knop in de bovenbalk. De secties zijn ingedeeld naar ta
 
 - **Instellingen zoeken** (bovenaan) vindt een instelling op naam of beschrijving, in de taal die je gebruikt, in alle secties. Kies een resultaat om de sectie bij die instelling te openen.
 - Een label bij elke groep zegt waar die bewaard wordt: **Deze browser** (alleen deze browser), **Server** (elke browser die de app opent) of **Radio** (de verbonden radio).
-- Naast het zoekveld toont **Opslaan...**, **Opgeslagen** of **Opslaan mislukt** de stand van wijzigingen die zichzelf opslaan. Knoppen zoals **Radioconfiguratie Opslaan** slaan nog steeds hun eigen kaart op.
-- Een sectie verlaten met wijzigingen die nog niet zijn opgeslagen (de radio-instellingen, het thuispunt van de kaart, een koppeling die je bewerkt) vraagt eerst: **Verder bewerken** of **Wijzigingen weggooien**.
+- Naast het zoekveld toont **Opslaan...**, **Opgeslagen** of **Opslaan mislukt** de stand van wijzigingen die zichzelf opslaan. Knoppen zoals **Radioconfiguratie opslaan** slaan nog steeds hun eigen kaart op.
+- Een sectie verlaten met wijzigingen die nog niet zijn opgeslagen (elk instellingenformulier met een eigen opslagknop dat je hebt aangepast maar niet opgeslagen) vraagt eerst: **Verder bewerken** of **Wijzigingen weggooien**.
 - Oude links naar de vroegere secties (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) werken nog en openen de sectie waar die inhoud nu staat.
 
 ### Radio
 
 - **Identiteit:** radionaam, privésleutel (alleen schrijven) en je `meshcore://`-contactlink.
 - **Radioparameters:** voorinstelling, frequentie, bandbreedte, spreading factor, coding rate, zendvermogen en padhashmodus (1, 2 of 3 bytes per hop, als de firmware het ondersteunt).
-- **Locatie**, telemetrie delen, en **Adverteren & Ontdekken** (advertinterval en knoppen om een advert te versturen).
-- **Berichten:** extra ACK's, **Onbeantwoorde Kanaalberichten Automatisch Opnieuw Verzenden** en de standaard floodscope.
+- **Locatie**, telemetrie delen, en **Adverteren & ontdekken** (advertinterval en knoppen om een advert te versturen).
+- **Berichten:** extra ACK's, **Onbeantwoorde kanaalberichten automatisch opnieuw verzenden** en de standaard floodscope.
 - Bekende regio's voor het decoderen van pakketten met een regioscope, inclusief **Nederlandse scopes laden**.
 - **Uit community-catalogus** (onder Bekende regio's) opent de community-regiocatalogus ([meshcore-regions](https://github.com/marcelverdult/meshcore-regions), CC0-1.0, publiek domein). Kies een land, zoek op code of naam, klap takken van de boom open en vink de codes aan die je wilt, en kies dan **Toevoegen aan bekende regio's**. De code (bijvoorbeeld `nl-nh-ams`) is de regionaam die in de lijst komt; de tekst ernaast is alleen een label. Codes die al in de lijst staan zijn gemarkeerd met **Bekend**, en er wordt niets verwijderd. De catalogus bevat elke code die iemand heeft aangemeld, dus veel codes worden niet in de lucht gebruikt. Een code toevoegen die niemand gebruikt kan geen kwaad: er past geen pakket op. Er wordt niets via de radio verzonden. De server haalt de catalogus hooguit eens per uur op bij GitHub.
-- **Max Contacten op Radio**, **Configuratie Exporteren** en **Importeren en Herstarten**.
-- **Vermeldingsticker Tonen** en **Vermelde kanalen automatisch aan register toevoegen**.
+- **Max contacten op radio**, **Configuratie exporteren** en **Importeren en herstarten**.
+- **Vermeldingsticker tonen** en **Vermelde kanalen automatisch aan register toevoegen**.
 - Op meshcomod-firmware (DMC-EV) een paneel **Meshcomod (DMC-EV)** met CAD- en GPS-instellingen. Builds met het ontvangstfilter krijgen een kaart **Companion-ontvangstfilter**: filterinstellingen, afzender- en tekstregels, geblokkeerde padprefixen, tellers van verborgen berichten met een grafiek, en een back-up per radio die je na het flashen kunt terugzetten. Het draait op de radio en zendt nooit uit.
 - meshcomod toont ook een contact **Meshcomod**. De chat daarmee is de eigen opdrachtregel van je radio: wat je daar stuurt (`help`, `status`, `wifi scan`, `wifi status`, `tcp on`/`off`, `ble on`/`off`, `ota check` en meer) draait op de radio en gaat nooit via LoRa de lucht in, en de radio antwoordt in dezelfde chat. Knoppen boven de chat zetten een veelgebruikte opdracht in het berichtveld. Opdrachten die de radio herstarten of de app van de radio kunnen afsluiten (`reboot`, `bootloader`, `ota update`, `wifi off`, `wifi clear`, `tcp off`, `ble off`) vragen eerst om bevestiging. De opdrachtregel in **Instellingen > Radio** en op **Mijn node** neemt deze opdrachten ook aan: hij stuurt ze naar het Meshcomod-contact en toont het antwoord, dat ook in deze chat verschijnt. De chat gaat niet naar MQTT, Home Assistant of andere koppelingen en geeft geen meldingen; trace, padontdekking, telemetrie en de toestemmingsschakelaars zijn voor dit contact verborgen.
 
@@ -702,11 +727,11 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 ### Meldingen en geluid
 
-Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push aan of uit, gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
+Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push aan of uit, en een link naar de pagina Volglijst met de gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
 
 ### Contacten en kanalen
 
-**Gevolgde Repeatertelemetrie** en **Gevolgde Contacttelemetrie**, namen opzoeken voor naamloze contacten, **Contactbeheer** (nieuwe nodetypen blokkeren, geblokkeerde sleutels en namen, verwijderen in bulk), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
+**Gevolgde repeatertelemetrie** en **Gevolgde contacttelemetrie**, **Contactbeheer** (nieuwe nodetypen blokkeren; de lijst met geblokkeerde contacten, verwijderen in bulk en namen opzoeken staan op de pagina Contactenoverzicht, met een link vanaf hier), **Loadouts**, en **Synchronisatie deels bekende nodes**, dat nodes die je alleen van een prefix kent vergelijkt met de nodelijst van de analyzer. Je beoordeelt elke match voordat hij als omkeerbare zachte koppeling wordt opgeslagen. Telemetrie wordt één keer per uur verzameld, op de **Minuut van het uur** die je bij Gevolgde Repeatertelemetrie instelt. **Automatisch** leidt een minuut af van de sleutel van je radio; geef nodes die dicht bij elkaar staan verschillende minuten, zodat hun verzoeken niet tegelijk de lucht in gaan.
 
 ### Bescherming
 
@@ -807,7 +832,7 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 **"Sommige berichten ontbreken mogelijk" na een herverbinding.** Zolang RTFM-EV niet verbonden is, bewaart de radio maar een paar berichten (16 op de meeste borden) en gooit hij de oudste kanaalberichten eerst weg. De waarschuwing verschijnt als de wachtrij van de radio vol was bij het verbinden, dus kanaalberichten uit die tijd kunnen verloren zijn. Houd de app verbonden om dat te voorkomen.
 
-**Waarschuwing dat automatisch bevestigen van DM's misschien niet voor alle contacten werkt.** De contactentabel van de radio is vol of kon niet gelezen worden. Versturen en ontvangen werken gewoon. Verlaag **Max Contacten op Radio**, of wis de contactentabel van de radio met een andere MeshCore-client en herstart.
+**Waarschuwing dat automatisch bevestigen van DM's misschien niet voor alle contacten werkt.** De contactentabel van de radio is vol of kon niet gelezen worden. Versturen en ontvangen werken gewoon. Verlaag **Max contacten op radio**, of wis de contactentabel van de radio met een andere MeshCore-client en herstart.
 
 **MQTT maakt geen verbinding op Windows.** Start de server met `--loop none`.
 

@@ -108,7 +108,13 @@ export function formatWatchNumber(value: number | null, digits = 1): string {
 
 function contactName(contacts: Contact[], publicKey: string, fallback?: string | null): string {
   const contact = contacts.find((c) => c.public_key === publicKey);
-  if (contact) return getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  if (contact)
+    return getContactDisplayName(
+      contact.name,
+      contact.public_key,
+      contact.last_advert,
+      contact.nickname
+    );
   return fallback || publicKey.slice(0, 12);
 }
 
@@ -203,7 +209,7 @@ export function describeBuddyEvent(
       const name = event.name || `#${event.routeId}`;
       const target = {
         kind: 'conversation',
-        conversation: { type: 'mesh-health', id: 'mesh-health', name: 'Mesh Health' },
+        conversation: { type: 'mesh-health', id: 'route-watch', name: t('nav_mesh_health') },
       } satisfies BuddyTarget;
       if (event.phase === 'cleared') {
         return line('route-back', t('buddy_route_watch_back', { name }), target);

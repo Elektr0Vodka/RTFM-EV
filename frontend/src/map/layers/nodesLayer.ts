@@ -64,7 +64,7 @@ export function observedIdTag(publicKey: string, hashMode: number | null | undef
 }
 
 export function nodeLabel(c: Contact, mode: NodeLabelMode): string {
-  if (mode === 'name') return c.name ?? c.public_key.slice(0, 12);
+  if (mode === 'name') return c.nickname?.trim() || (c.name ?? c.public_key.slice(0, 12));
   if (mode === 'tag') return observedIdTag(c.public_key, c.direct_path_hash_mode);
   return '';
 }
@@ -136,7 +136,7 @@ export function buildNodeFeatures(
       geometry: { type: 'Point' as const, coordinates: [c.lon as number, c.lat as number] },
       properties: {
         id: c.public_key,
-        name: c.name ?? c.public_key.slice(0, 12),
+        name: c.nickname?.trim() || (c.name ?? c.public_key.slice(0, 12)),
         label: nodeLabel(c, labelMode),
         type: c.type,
         repeater: c.type === CONTACT_TYPE_REPEATER,

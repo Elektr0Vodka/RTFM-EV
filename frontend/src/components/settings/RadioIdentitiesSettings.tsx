@@ -16,6 +16,7 @@ import {
 } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { toast } from '../ui/sonner';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const DATE_OPTS: Intl.DateTimeFormatOptions = {
   year: 'numeric',
@@ -120,6 +121,7 @@ function RadioRow({
   useEffect(() => {
     setNotes(radio.notes ?? '');
   }, [radio.notes]);
+  useSettingsUnsaved('radio-notes', !busy && notes !== (radio.notes ?? ''));
 
   const run = async (action: () => Promise<unknown>) => {
     setBusy(true);

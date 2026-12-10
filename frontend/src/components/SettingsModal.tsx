@@ -68,13 +68,10 @@ interface SettingsModalBaseProps {
   onHealthRefresh: () => Promise<void>;
   onRefreshAppSettings: () => Promise<void>;
   onLocalLabelChange?: (label: LocalLabel) => void;
-  blockedKeys?: string[];
-  blockedNames?: string[];
-  onToggleBlockedKey?: (key: string) => void;
-  onToggleBlockedName?: (name: string) => void;
+  /** Leave Settings and open the Contacts page. */
+  onOpenContactsPage?: () => void;
   contacts?: Contact[];
   channels?: Channel[];
-  onBulkDeleteContacts?: (deletedKeys: string[]) => void;
   onBulkDeleteChannels?: (deletedKeys: string[]) => void;
   trackedTelemetryRepeaters?: string[];
   onToggleTrackedTelemetry?: (publicKey: string) => Promise<void>;
@@ -90,6 +87,8 @@ interface SettingsModalBaseProps {
   onOpenBotLists?: () => void;
   /** Leaves Settings for a node's contact page (Node watch list). */
   onOpenContactInfo?: (publicKey: string, name: string) => void;
+  /** Opens the Watches page (Settings > Node watch). */
+  onOpenWatches?: () => void;
 }
 
 export type SettingsModalProps = SettingsModalBaseProps &
@@ -125,13 +124,9 @@ export function SettingsModal(props: SettingsModalProps) {
     onHealthRefresh,
     onRefreshAppSettings,
     onLocalLabelChange,
-    blockedKeys,
-    blockedNames,
-    onToggleBlockedKey,
-    onToggleBlockedName,
+    onOpenContactsPage,
     contacts,
     channels,
-    onBulkDeleteContacts,
     onBulkDeleteChannels,
     trackedTelemetryRepeaters,
     onToggleTrackedTelemetry,
@@ -145,6 +140,7 @@ export function SettingsModal(props: SettingsModalProps) {
     onSetNewNodeNotificationType,
     onOpenBotLists,
     onOpenContactInfo,
+    onOpenWatches,
   } = props;
   const externalSidebarNav = props.externalSidebarNav === true;
   const desktopSection = props.externalSidebarNav ? props.desktopSection : undefined;
@@ -314,6 +310,7 @@ export function SettingsModal(props: SettingsModalProps) {
             onSetNewNodeNotificationType={onSetNewNodeNotificationType}
             onOpenBotLists={onOpenBotLists}
             onOpenContactInfo={onOpenContactInfo}
+            onOpenWatches={onOpenWatches}
           />
         );
       case 'radio-app':
@@ -321,12 +318,8 @@ export function SettingsModal(props: SettingsModalProps) {
           <SettingsRadioAppSection
             appSettings={appSettings}
             onSaveAppSettings={trackedSaveAppSettings}
-            blockedKeys={blockedKeys}
-            blockedNames={blockedNames}
-            onToggleBlockedKey={onToggleBlockedKey}
-            onToggleBlockedName={onToggleBlockedName}
+            onOpenContactsPage={onOpenContactsPage}
             contacts={contacts}
-            onBulkDeleteContacts={onBulkDeleteContacts}
             channels={channels}
             onBulkDeleteChannels={onBulkDeleteChannels}
             trackedTelemetryRepeaters={trackedTelemetryRepeaters}

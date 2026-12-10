@@ -52,6 +52,7 @@ import { handleKeyboardActivate } from '../utils/a11y';
 import { useT, type TFn } from '../i18n';
 import { ZoomableChart } from './charts/ZoomableChart';
 import type { ChartWindow } from '../lib/chartZoom';
+import { ContactRenameButton } from './contacts/ContactRename';
 import { ContactAvatar } from './ContactAvatar';
 import { ContactRadioResidencyControl } from './ContactRadioResidencyControl';
 import { ContactTelemetryPermissionsControl } from './ContactTelemetryPermissionsControl';
@@ -300,9 +301,30 @@ export function ContactInfoBody({
               contactType={contact.type}
             />
             <div className="flex-1 min-w-0">
-              <h2 className="text-lg font-semibold truncate">
-                {getContactDisplayName(contact.name, contact.public_key, contact.last_advert)}
-              </h2>
+              <div className="flex min-w-0 items-center gap-1">
+                <h2 className="text-lg font-semibold truncate">
+                  {getContactDisplayName(
+                    contact.name,
+                    contact.public_key,
+                    contact.last_advert,
+                    contact.nickname
+                  )}
+                </h2>
+                <ContactRenameButton
+                  contact={contact}
+                  label={getContactDisplayName(
+                    contact.name,
+                    contact.public_key,
+                    contact.last_advert,
+                    contact.nickname
+                  )}
+                />
+              </div>
+              {contact.nickname?.trim() && contact.name && (
+                <span className="block truncate text-xs text-muted-foreground">
+                  {t('contacts_page_advertised_as', { name: contact.name })}
+                </span>
+              )}
               <span
                 className="text-xs font-mono text-muted-foreground cursor-pointer hover:text-primary transition-colors block truncate"
                 role="button"
@@ -455,7 +477,8 @@ export function ContactInfoBody({
                   label: getContactDisplayName(
                     contact.name,
                     contact.public_key,
-                    contact.last_advert
+                    contact.last_advert,
+                    contact.nickname
                   ),
                 }}
                 radioFreqMhz={config.radio?.freq ?? null}
@@ -1226,7 +1249,12 @@ function NearbyRepeatersSection({
       const dist = calculateDistance(contact.lat, contact.lon, other.lat, other.lon);
       if (dist !== null) {
         results.push({
-          name: getContactDisplayName(other.name, other.public_key, other.last_advert),
+          name: getContactDisplayName(
+            other.name,
+            other.public_key,
+            other.last_advert,
+            other.nickname
+          ),
           publicKey: other.public_key,
           distance: dist,
         });
@@ -1733,7 +1761,8 @@ function ContactAnnotations({
             {getContactDisplayName(
               ownerContact.name,
               ownerContact.public_key,
-              ownerContact.last_advert
+              ownerContact.last_advert,
+              ownerContact.nickname
             )}
           </button>
         ) : ownerIsOwnRadio ? (
@@ -1786,7 +1815,7 @@ function ContactAnnotations({
                 className="block text-sm text-primary hover:underline truncate"
                 onClick={() => onOpenContact?.(n.public_key)}
               >
-                {getContactDisplayName(n.name, n.public_key, n.last_advert)}
+                {getContactDisplayName(n.name, n.public_key, n.last_advert, n.nickname)}
               </button>
             ))}
           </div>

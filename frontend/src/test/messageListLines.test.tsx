@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MessageList } from '../components/MessageList';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
 import { formatTime } from '../utils/messageParser';
-import type { Message } from '../types';
+import type { Contact, Message } from '../types';
 
 function createMessage(overrides: Partial<Message> = {}): Message {
   return {
@@ -63,6 +63,36 @@ describe('MessageList classic lines layout', () => {
     expect(row.textContent).toContain('<Mike>');
     expect(row.textContent).toContain('✓3');
     expect(container.querySelector('.bg-msg-outgoing')).toBeNull();
+  });
+
+  it('shows a DM contact by its nickname but mentions the advertised name', async () => {
+    const user = userEvent.setup();
+    const key = 'ab'.repeat(32);
+    const contact = {
+      public_key: key,
+      name: 'Alice',
+      nickname: 'Mum',
+      type: 1,
+      last_advert: 1700000000,
+    } as Contact;
+    const onSenderClick = vi.fn();
+    const { container } = renderLines(
+      [
+        createMessage({
+          type: 'PRIV',
+          conversation_key: key,
+          text: 'hello',
+          sender_name: 'Alice',
+        }),
+      ],
+      { contacts: [contact], onSenderClick }
+    );
+
+    const row = container.querySelector('[data-message-id="1"]')!;
+    expect(row.textContent).toContain('<Mum>');
+    await user.click(screen.getByText('Mum'));
+    expect(onSenderClick).toHaveBeenCalledWith('Alice');
+    expect(onSenderClick).not.toHaveBeenCalledWith('Mum');
   });
 
   it('keeps both sender actions: nick mentions, avatar dot opens contact info', async () => {

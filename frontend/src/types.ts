@@ -499,6 +499,8 @@ export interface Contact {
    * the global region, '*' forces unscoped, a region name scopes flood-routed DMs.
    */
   flood_scope_override?: string | null;
+  /** Local name set in this app; never sent over the air. null = use the advertised name. */
+  nickname?: string | null;
   notes?: string | null;
   owner_info?: string | null;
   owner_key?: string | null;
@@ -548,6 +550,7 @@ export interface ResolveNamesBulkResponse {
 }
 
 export interface ContactAnnotationsUpdate {
+  nickname?: string | null;
   notes?: string | null;
   owner_info?: string | null;
   owner_key?: string | null;
@@ -1111,6 +1114,12 @@ export interface BulkDeleteContactsResult {
   messages_deleted: boolean;
 }
 
+/** POST /contacts/bulk-favorite and /contacts/bulk-radio-policy */
+export interface ContactBulkResult {
+  updated: string[];
+  failed: Array<{ public_key: string; error: string }>;
+}
+
 /** POST /channels/{key}/summarize-unread */
 export interface ChannelUnreadSummary {
   summary: string | null;
@@ -1339,9 +1348,10 @@ type ConversationType =
   | 'dashboard'
   | 'trace'
   | 'channel-registry'
+  | 'contacts'
   | 'node'
   | 'mesh-health'
-  | 'mesh-trends'
+  | 'watches'
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
@@ -1350,8 +1360,6 @@ type ConversationType =
   | 'wardrive'
   | 'performance'
   | 'soundscape'
-  | 'analyze'
-  | 'packet-history'
   | 'manual'
   | 'knowledge-base'
   | 'link';

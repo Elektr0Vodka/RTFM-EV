@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const MAX_DB = 30;
 
@@ -37,6 +38,8 @@ export function WardriveCalibrationCard() {
 
   const n = Number(value);
   const valid = value.trim() !== '' && Number.isInteger(n) && Math.abs(n) <= MAX_DB;
+
+  useSettingsUnsaved('wardrive-calibration', saved !== null && value !== String(saved));
 
   const save = async () => {
     try {

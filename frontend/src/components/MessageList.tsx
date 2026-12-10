@@ -2790,7 +2790,9 @@ export function MessageList({
             const channelSenderContact =
               msg.type === 'CHAN' && channelSenderName ? getContactByName(channelSenderName) : null;
             const isCorruptChannelMessage = isCorruptUnnamedChannelMessage(msg, sender);
-            const displaySender = msg.outgoing
+            // The name a click on the sender mentions: what the node advertises,
+            // never a local nickname (mentions go over the air).
+            const mentionSender = msg.outgoing
               ? t('common_you')
               : directSenderName ||
                 (isRoomServer && msg.sender_key ? msg.sender_key.slice(0, 8) : null) ||
@@ -2802,6 +2804,12 @@ export function MessageList({
                     (msg.type !== 'CHAN' && msg.conversation_key?.slice(0, 8)) ||
                     t('common_unknown'));
 
+            // What chat shows: a direct contact's local nickname when set.
+            const contactNickname =
+              !msg.outgoing && msg.type === 'PRIV' && !isRoomServer
+                ? contact?.nickname?.trim()
+                : undefined;
+            const displaySender = contactNickname || mentionSender;
             const canClickSender =
               !msg.outgoing &&
               onSenderClick &&
@@ -2991,8 +2999,8 @@ export function MessageList({
                   role="button"
                   tabIndex={0}
                   onKeyDown={handleKeyboardActivate}
-                  onClick={() => onSenderClick(displaySender)}
-                  title={t('a11y_mention_sender', { name: displaySender })}
+                  onClick={() => onSenderClick(mentionSender)}
+                  title={t('a11y_mention_sender', { name: mentionSender })}
                 >
                   {label}
                 </span>

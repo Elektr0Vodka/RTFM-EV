@@ -379,7 +379,8 @@ export function SnmpView({
                       <td className="whitespace-nowrap px-2 py-1.5">
                         <SnmpStatusBadge status={status} />
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      {/* A phone wraps the name, so the sticky button does not cover it. */}
+                      <td className="whitespace-nowrap px-2 py-1.5 max-md:min-w-[8.5rem] max-md:whitespace-normal max-md:break-words">
                         <button
                           type="button"
                           title={t('snmp_page_open_contact', { name })}
@@ -392,7 +393,7 @@ export function SnmpView({
                           {name}
                         </button>
                         {node.type !== null && (
-                          <span className="ml-1.5 text-muted-foreground">
+                          <span className="ml-1.5 text-muted-foreground max-md:ml-0 max-md:block">
                             {contactTypeLabel(node.type, t)}
                           </span>
                         )}
