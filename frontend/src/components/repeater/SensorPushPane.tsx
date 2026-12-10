@@ -7,6 +7,7 @@ import { thresholdBytes } from '../../utils/sensorPush';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 import { formatLppLabel } from './repeaterPaneShared';
+import { setVisibleInterval } from '../../utils/visibleInterval';
 
 const POLL_MS = 30_000;
 
@@ -62,10 +63,10 @@ export function SensorPushPane({
         })
         .catch(() => {});
     void load();
-    const timer = window.setInterval(load, POLL_MS);
+    const stopPoll = setVisibleInterval(load, POLL_MS);
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [publicKey]);
 

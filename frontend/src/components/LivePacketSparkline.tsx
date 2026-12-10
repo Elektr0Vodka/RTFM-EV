@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { getRawPacketStatsSession } from '../stores/rawPacketStore';
 import { buildRawPacketRateSummary } from '../utils/rawPacketStats';
 import { useT } from '../i18n';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 // Refresh cadence for the navbar widget. Reading the store via its non-reactive
 // getter on a timer (instead of subscribing) keeps the top bar from re-rendering
@@ -20,8 +21,8 @@ export function LivePacketSparkline({ className }: { className?: string }) {
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    const id = window.setInterval(() => setTick((n) => n + 1), REFRESH_MS);
-    return () => window.clearInterval(id);
+    // Paused in a hidden tab: nothing to draw there.
+    return setVisibleInterval(() => setTick((n) => n + 1), REFRESH_MS);
   }, []);
 
   // Recomputed on each tick (and on any parent re-render): only the count, rate

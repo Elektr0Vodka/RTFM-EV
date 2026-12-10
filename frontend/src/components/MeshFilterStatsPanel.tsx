@@ -47,6 +47,7 @@ import {
   type FilterStatsChannel,
   type FilterStatsReport,
 } from '../utils/filterStatsReport';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -359,8 +360,7 @@ export function MeshFilterStatsPanel({
   // Auto-refresh: only for short windows, minimum 30s cadence.
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
-    const id = setInterval(() => load(false), 30_000);
-    return () => clearInterval(id);
+    return setVisibleInterval(() => load(false), 30_000);
   }, [selectedWindow, load]);
 
   // Rules are put in order before scrambling, so the codes keep the order of the names.

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n';
 import type { Contact } from '../types';
 import { type TimeWindow, StatTile, relTime } from './meshHealthShared';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 interface FuotaSender {
   sender: string;
@@ -127,7 +128,7 @@ export function MeshFuotaPanel({
   // Auto-refresh: only for short windows, 30s cadence (same as Requests).
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
-    const id = setInterval(() => {
+    return setVisibleInterval(() => {
       fetch(fetchUrl(selectedWindow))
         .then((r) => (r.ok ? (r.json() as Promise<FuotaTrafficResponse>) : null))
         .then((d) => {
@@ -135,7 +136,6 @@ export function MeshFuotaPanel({
         })
         .catch(() => {});
     }, 30_000);
-    return () => clearInterval(id);
   }, [selectedWindow]);
 
   // The sender is one public-key byte: list every contact it could be.

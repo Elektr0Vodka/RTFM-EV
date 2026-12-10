@@ -42,6 +42,7 @@ import {
   type TrafficBucket,
   type TrafficDimension,
 } from '../utils/packetTypeTraffic';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -401,8 +402,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
   // Auto-refresh: only for short windows, minimum 30s cadence.
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
-    const id = setInterval(() => load(false), 30_000);
-    return () => clearInterval(id);
+    return setVisibleInterval(() => load(false), 30_000);
   }, [selectedWindow, load]);
 
   // Every value of each dimension, with a stable colour index for colourblind mode.
