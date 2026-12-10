@@ -36,6 +36,9 @@ _MGRS = re.compile(
     r"(?<![A-Za-z0-9])(\d{1,2})([C-HJ-NP-X])\s?([A-HJ-NP-Z][A-HJ-NP-V])\s?"
     r"(?:(\d{2,5})\s+(\d{2,5})|(\d{4,10}))(?![A-Za-z0-9])"
 )
+# One substring every pattern above needs: ``S:``, ``m:``, four decimals, or a
+# digit directly before an MGRS band letter. Keep it a superset of them.
+_HINT = re.compile(r"S:|m:|\.\d{4}|\d[C-HJ-NP-X]")
 
 
 @dataclass(frozen=True)
@@ -134,6 +137,15 @@ def _parse_sar(body: str) -> LocationShare | None:
         label=f"{emoji} {notes.strip()}".strip(),
         flags=flags,
     )
+
+
+def may_contain_location(text: str) -> bool:
+    """False when ``text`` cannot hold a location share.
+
+    Cheap enough to run in SQL over the whole scan window, so only candidate
+    rows are turned into messages and parsed.
+    """
+    return _HINT.search(text) is not None
 
 
 def parse_location_share(body: str) -> LocationShare | None:

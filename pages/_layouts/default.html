@@ -15,9 +15,8 @@
       <a class="brand" href="{{ page.root }}">{{ site.title | escape }}</a>
       <nav class="mainnav" aria-label="Site">
         <a href="{{ page.root }}"{% if page.nav == 'home' %} aria-current="page"{% endif %}>Home</a>
+        <a href="{{ page.root }}docs/"{% if page.nav == 'docs' %} aria-current="page"{% endif %}>Docs</a>
         <a href="{{ page.root }}guide/{{ page.lang | default: 'en' }}/"{% if page.nav == 'guide' %} aria-current="page"{% endif %}>{{ page.guide_label | default: 'User Guide' | escape }}</a>
-        <a href="{{ page.root }}advanced/"{% if page.nav == 'advanced' %} aria-current="page"{% endif %}>Advanced</a>
-        <a href="{{ page.root }}home-assistant/"{% if page.nav == 'ha' %} aria-current="page"{% endif %}>Home Assistant</a>
         <a href="https://github.com/{{ site.repository }}">GitHub</a>
       </nav>
     </div>

@@ -358,7 +358,7 @@ class BaseMqttPublisher(ABC):
                         "MQTT unavailable - Windows event loop incompatible",
                         "The default Windows event loop (ProactorEventLoop) does "
                         "not support MQTT. Add --loop none to your uvicorn "
-                        "command and restart. See README.md for details.",
+                        "command and restart. See docs/troubleshooting.md for details.",
                     )
                     _broadcast_health()
                     logger.error(
