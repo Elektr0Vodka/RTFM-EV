@@ -25,7 +25,12 @@ function isTextEntry(target: EventTarget | null): boolean {
 }
 
 export function isSidebarToggleShortcut(event: KeyboardEvent): boolean {
-  if (event.key !== SIDEBAR_TOGGLE_KEY) return false;
+  return isPlainShortcutKey(event, SIDEBAR_TOGGLE_KEY);
+}
+
+/** A single-key shortcut: `key` pressed on its own, not while typing or in a dialog. */
+export function isPlainShortcutKey(event: KeyboardEvent, key: string): boolean {
+  if (event.key !== key) return false;
   if (event.defaultPrevented || event.isComposing || event.repeat) return false;
   const altGraph =
     typeof event.getModifierState === 'function' && event.getModifierState('AltGraph');
@@ -33,7 +38,7 @@ export function isSidebarToggleShortcut(event: KeyboardEvent): boolean {
   if ((event.ctrlKey || event.altKey) && !altGraph) return false;
   if (isTextEntry(event.target)) return false;
   // A dialog (command palette, settings dialogs) has the user's attention;
-  // the sidebar behind it should not move.
+  // nothing behind it should react.
   const target = event.target as Element | null;
   const inDialog = '[role="dialog"], [role="alertdialog"]';
   if (target && typeof target.closest === 'function' && target.closest(inDialog)) {

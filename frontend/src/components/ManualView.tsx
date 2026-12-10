@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Keyboard } from 'lucide-react';
 
 import { useLocale, useT, type Locale } from '../i18n';
 import enManual from '../content/manual/en.md?raw';
@@ -7,6 +7,7 @@ import nlManual from '../content/manual/nl.md?raw';
 import deManual from '../content/manual/de.md?raw';
 import { parseManual, type ManualBlock, type ManualInline } from '../utils/manualMarkdown';
 import { MANUAL_SECTION_EVENT, takeManualSection } from '../utils/manualNavigation';
+import { openShortcutHelp } from '../utils/shortcutHelp';
 import {
   isBuddyTourAvailable,
   resumeBuddyTour,
@@ -158,49 +159,61 @@ export function ManualView() {
         icon={BookOpen}
         title={t('nav_user_guide')}
         actions={
-          /* The guided walkthrough (buddy/buddyTour.ts): a buddy shows the app step by step. */
-          running !== null ? (
-            <span className="text-xs text-muted-foreground">
-              {t(running === 'main' ? 'manual_tour_running' : `manual_tour_${running}_running`)}
-            </span>
-          ) : (
-            <>
-              {tour.phase === 'paused' && (
-                <Button type="button" size="sm" className="h-8" onClick={() => resumeBuddyTour()}>
-                  {t('manual_tour_resume')}
-                </Button>
-              )}
-              <Button
-                type="button"
-                size="sm"
-                variant={tour.phase === 'paused' ? 'outline' : 'default'}
-                className="h-8"
-                title={t('manual_tour_start_title')}
-                onClick={() => startBuddyTour()}
-              >
-                {t(tour.phase === 'paused' ? 'manual_tour_restart' : 'manual_tour_start')}
-              </Button>
-              {addOns.map(({ id, state }) => (
+          <>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-8 gap-1.5"
+              onClick={openShortcutHelp}
+            >
+              <Keyboard className="h-4 w-4" aria-hidden="true" />
+              {t('shortcuts_title')}
+            </Button>
+            {/* The guided walkthrough (buddy/buddyTour.ts): a buddy shows the app step by step. */}
+            {running !== null ? (
+              <span className="text-xs text-muted-foreground">
+                {t(running === 'main' ? 'manual_tour_running' : `manual_tour_${running}_running`)}
+              </span>
+            ) : (
+              <>
+                {tour.phase === 'paused' && (
+                  <Button type="button" size="sm" className="h-8" onClick={() => resumeBuddyTour()}>
+                    {t('manual_tour_resume')}
+                  </Button>
+                )}
                 <Button
-                  key={id}
                   type="button"
                   size="sm"
-                  variant="outline"
+                  variant={tour.phase === 'paused' ? 'outline' : 'default'}
                   className="h-8"
-                  title={t(`manual_tour_${id}_title`)}
-                  onClick={() =>
-                    state.phase === 'paused' ? resumeBuddyTour(id) : startBuddyTour(id)
-                  }
+                  title={t('manual_tour_start_title')}
+                  onClick={() => startBuddyTour()}
                 >
-                  {t(
-                    state.phase === 'paused'
-                      ? `manual_tour_${id}_resume`
-                      : `manual_tour_${id}_start`
-                  )}
+                  {t(tour.phase === 'paused' ? 'manual_tour_restart' : 'manual_tour_start')}
                 </Button>
-              ))}
-            </>
-          )
+                {addOns.map(({ id, state }) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8"
+                    title={t(`manual_tour_${id}_title`)}
+                    onClick={() =>
+                      state.phase === 'paused' ? resumeBuddyTour(id) : startBuddyTour(id)
+                    }
+                  >
+                    {t(
+                      state.phase === 'paused'
+                        ? `manual_tour_${id}_resume`
+                        : `manual_tour_${id}_start`
+                    )}
+                  </Button>
+                ))}
+              </>
+            )}
+          </>
         }
       />
 
