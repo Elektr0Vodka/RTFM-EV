@@ -203,7 +203,8 @@ How it runs:
   starts and then every **Prune every** hours (default 24, range 1-168). A changed
   interval takes effect within a minute.
 - **Prune now** runs it immediately. Each row shows the current row count and the
-  age of the oldest entry.
+  age of the oldest entry. The counts can be up to a minute old; after a prune
+  they are fresh.
 - Lowering a value deletes the older data on the next run. Raising it does not bring
   deleted data back.
 - Limits are enforced per run, not per insert, so a table can briefly hold up to one
