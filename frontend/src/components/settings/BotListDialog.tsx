@@ -122,6 +122,7 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
         {editable && (
           <div className="space-y-2 border-t border-border/60 pt-3">
             <Input
+              aria-label={t('bot_list_dialog_name')}
               id="bot-entry-name"
               placeholder={t('bot_list_dialog_name')}
               value={name}
@@ -129,12 +130,14 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
               onChange={(event) => setName(event.target.value)}
             />
             <Input
+              aria-label={t('bot_list_dialog_key')}
               placeholder={t('bot_list_dialog_key')}
               value={publicKey}
               maxLength={64}
               onChange={(event) => setPublicKey(event.target.value)}
             />
             <Input
+              aria-label={t('bot_list_dialog_note')}
               placeholder={t('bot_list_dialog_note')}
               value={note}
               maxLength={256}

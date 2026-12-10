@@ -3,6 +3,7 @@ import {
   parseHashConversation,
   parseHashSettingsSection,
   isAddContactHash,
+  isUnknownHash,
   updateUrlHash,
   pushUrlHash,
   resolveChannelFromHashToken,
@@ -167,6 +168,24 @@ export function useConversationRouter({
 
   const redirectConversationRef = useRef(redirectConversation);
   redirectConversationRef.current = redirectConversation;
+
+  const reportUnknownHash = useCallback(() => {
+    if (!isUnknownHash()) return;
+    const hash = window.location.hash;
+    toast.error(
+      tRef.current('toast_page_not_found', {
+        name: hash.length > 32 ? `${hash.substring(0, 32)}…` : hash,
+      })
+    );
+  }, []);
+
+  // Once per page load. The fallback itself is the normal "no hash" route below.
+  const reportedInitialHashRef = useRef(false);
+  useEffect(() => {
+    if (reportedInitialHashRef.current) return;
+    reportedInitialHashRef.current = true;
+    reportUnknownHash();
+  }, [reportUnknownHash]);
 
   const setActiveConversation = useCallback((conv: Conversation | null) => {
     if (conv && redirectConversationRef.current?.(conv)) return;
@@ -427,7 +446,7 @@ export function useConversationRouter({
       if (hashConv?.type === 'channel') {
         const token =
           hashConv.name.length > 16 ? hashConv.name.substring(0, 16) + '…' : hashConv.name;
-        toast.error(`Channel not found: ${token}`);
+        toast.error(tRef.current('toast_channel_not_found', { name: token }));
       }
       setActiveConversationState(publicConversation);
       hasSetDefaultConversation.current = true;
@@ -456,7 +475,7 @@ export function useConversationRouter({
       // Contact hash didn't match - fall back to Public if channels loaded.
       const token =
         hashConv.name.length > 16 ? hashConv.name.substring(0, 16) + '…' : hashConv.name;
-      toast.error(`Contact not found: ${token}`);
+      toast.error(tRef.current('toast_contact_not_found', { name: token }));
       const publicConversation = getPublicChannelConversation();
       if (publicConversation) {
         setActiveConversationState(publicConversation);
@@ -528,6 +547,7 @@ export function useConversationRouter({
       // An #add-contact link only opens the New contact form (useAddContactHashRoute);
       // it is not a conversation, so keep the current one.
       if (isAddContactHash()) return;
+      reportUnknownHash();
 
       // Resolve the target from the hash. When the hash is empty or doesn't
       // resolve (e.g. back/forward to the bare URL), fall back to the Public
@@ -545,7 +565,7 @@ export function useConversationRouter({
 
     window.addEventListener('popstate', handlePopstate);
     return () => window.removeEventListener('popstate', handlePopstate);
-  }, []);
+  }, [reportUnknownHash]);
 
   // If a delete action left us without an active conversation, recover to Public
   useEffect(() => {

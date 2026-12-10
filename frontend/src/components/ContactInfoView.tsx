@@ -25,6 +25,7 @@ import type {
   RadioConfig,
 } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
+import { copyText } from '../utils/clipboard';
 
 export interface ContactInfoViewProps {
   publicKey: string;
@@ -198,8 +199,12 @@ export function ContactInfoView({
             tabIndex={0}
             onKeyDown={handleKeyboardActivate}
             onClick={() => {
-              navigator.clipboard.writeText(contact.public_key);
-              toast.success(t('toast_public_key_copied'));
+              void copyText(contact.public_key).then(
+                () => {
+                  toast.success(t('toast_public_key_copied'));
+                },
+                () => {}
+              );
             }}
             title={t('a11y_click_to_copy')}
           >

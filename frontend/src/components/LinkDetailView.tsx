@@ -31,6 +31,7 @@ import type {
   LinkTimeseries,
   RawPacket,
 } from '../types';
+import { handleRowKeyboardActivate } from '../utils/a11y';
 
 const PAGE = 50;
 // Windows up to this long default to hourly buckets, longer ones to daily.
@@ -458,6 +459,8 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                     key={`${p.raw_packet_id}-${p.hop_width}`}
                     data-testid={`link-packet-${p.raw_packet_id}`}
                     className="cursor-pointer hover:bg-accent/40"
+                    tabIndex={0}
+                    onKeyDown={handleRowKeyboardActivate}
                     onClick={() => openRow(p.raw_packet_id)}
                   >
                     <td>{fmt(p.ts)}</td>

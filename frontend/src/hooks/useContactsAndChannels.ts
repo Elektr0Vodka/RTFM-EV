@@ -1,4 +1,4 @@
-import { useState, useCallback, type MutableRefObject } from 'react';
+import { useState, useCallback, useRef, type MutableRefObject } from 'react';
 import { api } from '../api';
 import { takePrefetchOrFetch } from '../prefetch';
 import { toast } from '../components/ui/sonner';
@@ -11,6 +11,7 @@ import type {
   ContactDeleteOptions,
   Conversation,
 } from '../types';
+import { useT } from '../i18n';
 
 interface UseContactsAndChannelsArgs {
   setActiveConversation: (conv: Conversation | null) => void;
@@ -25,6 +26,9 @@ export function useContactsAndChannels({
   hasSetDefaultConversation,
   removeConversationMessages,
 }: UseContactsAndChannelsArgs) {
+  const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [contactsLoaded, setContactsLoaded] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -153,7 +157,7 @@ export function useContactsAndChannels({
 
   const handleDeleteChannel = useCallback(
     async (key: string) => {
-      if (!confirm('Delete this channel? Message history will be preserved.')) return;
+      if (!confirm(tRef.current('confirm_delete_channel'))) return;
       try {
         pendingDeleteFallbackRef.current = true;
         await api.deleteChannel(key);
@@ -167,10 +171,10 @@ export function useContactsAndChannels({
           id: publicChannel?.key || PUBLIC_CHANNEL_KEY,
           name: publicChannel?.name || PUBLIC_CHANNEL_NAME,
         });
-        toast.success('Channel deleted');
+        toast.success(tRef.current('toast_channel_deleted'));
       } catch (err) {
         console.error('Failed to delete channel:', err);
-        toast.error('Failed to delete channel', {
+        toast.error(tRef.current('toast_channel_delete_failed'), {
           description: err instanceof Error ? err.message : undefined,
         });
       }
@@ -201,15 +205,15 @@ export function useContactsAndChannels({
           name: publicChannel?.name || PUBLIC_CHANNEL_NAME,
         });
         if (deleteResult.status === 'partial') {
-          toast.warning('Contact deleted, but the radio kept it', {
+          toast.warning(tRef.current('toast_contact_deleted_radio_kept'), {
             description: deleteResult.radio_error ?? undefined,
           });
         } else {
-          toast.success('Contact deleted');
+          toast.success(tRef.current('toast_contact_deleted'));
         }
       } catch (err) {
         console.error('Failed to delete contact:', err);
-        toast.error('Failed to delete contact', {
+        toast.error(tRef.current('toast_contact_delete_failed'), {
           description: err instanceof Error ? err.message : undefined,
         });
       }

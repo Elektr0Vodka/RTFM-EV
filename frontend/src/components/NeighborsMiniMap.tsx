@@ -3,6 +3,7 @@ import { Popup as MlPopup, type Map as MlMap } from 'maplibre-gl';
 import { MiniMap } from '../map/MiniMap';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 import type { Tone } from '../utils/accessibility';
+import { useT } from '../i18n';
 
 interface Neighbor {
   lat: number | null;
@@ -34,6 +35,8 @@ export function snrStepExpr(
 }
 
 export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: Props) {
+  const t = useT();
+  const ownLabel = radioName || t('repeater_neighbors_map_our_radio');
   const mapRef = useRef<MlMap | null>(null);
   const popupRef = useRef<MlPopup | null>(null);
   // Colourblind mode: SNR circles take the palette's signal stops for the basemap's tone.
@@ -73,7 +76,7 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
         ? [
             {
               type: 'Feature',
-              properties: { label: radioName || 'Our Radio' },
+              properties: { label: ownLabel },
               geometry: { type: 'Point', coordinates: [radioLon, radioLat] },
             },
           ]
@@ -82,7 +85,7 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
       m.getSource('nm-neighbors')?.setData({ type: 'FeatureCollection', features: neighborPts });
       m.getSource('nm-radio')?.setData({ type: 'FeatureCollection', features: radioPts });
     },
-    [valid, hasRadio, radioLat, radioLon, radioName]
+    [valid, hasRadio, radioLat, radioLon, ownLabel]
   );
 
   const ensureLayers = useCallback(
@@ -203,7 +206,7 @@ export function NeighborsMiniMap({ neighbors, radioLat, radioLon, radioName }: P
   return (
     <div
       className="min-h-48 flex-1 overflow-hidden rounded border border-border"
-      aria-label="Map showing repeater neighbor locations"
+      aria-label={t('repeater_neighbors_map_aria')}
     >
       <MiniMap
         fitPoints={fitPoints}

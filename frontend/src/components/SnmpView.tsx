@@ -32,6 +32,7 @@ import {
   snmpNodeStatus,
   type SnmpNodeStatus,
 } from './snmp/snmpNode';
+import { handleRowKeyboardActivate } from '../utils/a11y';
 import { setVisibleInterval } from '../utils/visibleInterval';
 
 const NO_VALUE = '-';
@@ -348,6 +349,8 @@ export function SnmpView({
                       key={publicKey}
                       data-testid={`snmp-node-${publicKey}`}
                       data-status={status}
+                      tabIndex={0}
+                      onKeyDown={handleRowKeyboardActivate}
                       onClick={() => onOpenNode(publicKey)}
                       className={cn(
                         'group cursor-pointer border-b border-border transition-colors last:border-0',

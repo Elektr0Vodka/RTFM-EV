@@ -60,12 +60,10 @@ export function MentionTicker({ enabled, mentions, onNavigateToMessage }: Props)
         </span>
       </div>
 
-      {/* Scrolling area */}
-      <div className="flex-1 overflow-hidden relative">
-        <div
-          className="inline-flex whitespace-nowrap animate-ticker hover:paused"
-          style={{ paddingLeft: '100%' }}
-        >
+      {/* Scrolling area. With reduced motion the text stands still, starting at
+          the left edge, and the row is scrolled by hand instead. */}
+      <div className="flex-1 overflow-hidden relative motion-reduce:overflow-x-auto motion-reduce:[scrollbar-width:none]">
+        <div className="inline-flex whitespace-nowrap pl-[100%] animate-ticker hover:paused motion-reduce:animate-none motion-reduce:pl-0">
           {mentions.map((m) => (
             <span key={m.key} className="inline-flex items-center gap-1 mx-4 text-foreground">
               <span className="font-medium text-primary">{m.channelName}</span>

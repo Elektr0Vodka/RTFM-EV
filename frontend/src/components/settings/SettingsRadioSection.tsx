@@ -387,7 +387,7 @@ export function SettingsRadioSection({
     try {
       applyPresetStore(await api.syncRadioPresets());
     } catch (err) {
-      setPresetError(err instanceof Error ? err.message : 'Could not sync presets');
+      setPresetError(err instanceof Error ? err.message : t('settings_radio_presets_sync_failed'));
     } finally {
       setPresetSyncing(false);
     }
@@ -398,7 +398,7 @@ export function SettingsRadioSection({
     try {
       applyPresetStore(await api.resetRadioPresets());
     } catch (err) {
-      setPresetError(err instanceof Error ? err.message : 'Could not reset presets');
+      setPresetError(err instanceof Error ? err.message : t('settings_radio_presets_reset_failed'));
     }
   };
 
@@ -1689,6 +1689,7 @@ export function SettingsRadioSection({
             </Button>
           </div>
           <Input
+            aria-label={t('settings_radio_region_sync_label')}
             id="region-sync-url"
             type="url"
             value={regionSyncUrl}

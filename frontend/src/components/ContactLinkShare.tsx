@@ -5,6 +5,7 @@ import { useT } from '../i18n';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { toast } from './ui/sonner';
+import { copyText } from '../utils/clipboard';
 
 /**
  * Shows a meshcore:// contact link on demand. The link is read from the radio
@@ -47,13 +48,13 @@ export function ContactLinkShare({
 
   const handleCopy = async () => {
     if (!uri) return;
-    await navigator.clipboard.writeText(uri);
+    await copyText(uri);
     toast.success(t('contact_link_copied'));
   };
 
   const handleCopyTag = async () => {
     if (!shareTag) return;
-    await navigator.clipboard.writeText(shareTag);
+    await copyText(shareTag);
     toast.success(t('contact_share_tag_copied'));
   };
 

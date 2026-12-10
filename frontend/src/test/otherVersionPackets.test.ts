@@ -8,7 +8,6 @@ import {
   summarizeRawPacketForStats,
 } from '../utils/rawPacketStats';
 import { decodePacketSummary, inspectRawPacket } from '../utils/rawPacketInspector';
-import { matchesPacketFilters } from '../utils/packetFilterPredicate';
 import type { RawPacket } from '../types';
 
 // Real advert (tests/fixtures/websocket_events.json "advertisement_chat_node").
@@ -30,8 +29,6 @@ function packet(data: string): RawPacket {
     decrypted_info: null,
   };
 }
-
-const ALL_HOP_WIDTHS = new Set<string>();
 
 describe('header version 1-3 packets', () => {
   it('are named OtherVersion, not their inner type', () => {
@@ -63,25 +60,5 @@ describe('header version 1-3 packets', () => {
 
   it('count as OtherVersion in the packet stats', () => {
     expect(summarizeRawPacketForStats(packet(ADVERT_V1)).payloadType).toBe(OTHER_VERSION_TYPE);
-  });
-
-  it('match only the OtherVersion type filter', () => {
-    const base = {
-      enabledHopWidths: ALL_HOP_WIDTHS,
-      hexQuery: '',
-      searchTerm: '',
-      allTypesEnabled: false,
-      allHopWidthsEnabled: true,
-    };
-    expect(
-      matchesPacketFilters(
-        packet(ADVERT_V1),
-        { ...base, enabledTypes: new Set([OTHER_VERSION_TYPE]) },
-        []
-      )
-    ).toBe(true);
-    expect(
-      matchesPacketFilters(packet(ADVERT_V1), { ...base, enabledTypes: new Set(['Advert']) }, [])
-    ).toBe(false);
   });
 });

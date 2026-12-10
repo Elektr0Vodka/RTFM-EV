@@ -102,6 +102,7 @@ import type {
   TrackerPosition,
   VesselType,
 } from '../types';
+import { copyText } from '../utils/clipboard';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -305,8 +306,12 @@ export function ContactInfoBody({
                 tabIndex={0}
                 onKeyDown={handleKeyboardActivate}
                 onClick={() => {
-                  navigator.clipboard.writeText(contact.public_key);
-                  toast.success(t('toast_public_key_copied'));
+                  void copyText(contact.public_key).then(
+                    () => {
+                      toast.success(t('toast_public_key_copied'));
+                    },
+                    () => {}
+                  );
                 }}
                 title={t('a11y_click_to_copy')}
               >
@@ -1746,6 +1751,7 @@ function ContactAnnotations({
           <span className="text-sm font-mono break-all">{ownerKey}</span>
         ) : null}
         <input
+          aria-label={t('contact_owner_placeholder')}
           type="text"
           placeholder={t('contact_owner_placeholder')}
           className="w-full text-sm rounded border border-border bg-background p-2 mt-1 font-mono"
@@ -1803,6 +1809,7 @@ function ContactAnnotations({
         </label>
         <div className="flex gap-2">
           <input
+            aria-label={t('contact_manual_lat')}
             type="number"
             step="any"
             placeholder={t('contact_manual_lat')}
@@ -1811,6 +1818,7 @@ function ContactAnnotations({
             onChange={(e) => setManualLat(e.target.value)}
           />
           <input
+            aria-label={t('contact_manual_lon')}
             type="number"
             step="any"
             placeholder={t('contact_manual_lon')}

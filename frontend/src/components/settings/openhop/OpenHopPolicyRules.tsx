@@ -99,7 +99,7 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
                     setRules(next);
                   }}
                 />
-                <span className="font-medium">{rule.name || '(unnamed)'}</span>
+                <span className="font-medium">{rule.name || t('openhop_rule_unnamed')}</span>
                 <span className="rounded bg-muted px-1 text-xs">{rule.then.action}</span>
                 {gateBadges(rule).map((badge) => (
                   <span key={badge} className="rounded bg-muted px-1 text-xs">
