@@ -129,27 +129,27 @@ export function ImportDashboardDialog({
             </TabsTrigger>
           </TabsList>
           <TabsContent value={source}>
-          {source === 'file' ? (
-            <input
-              type="file"
-              accept=".json,application/json"
-              aria-label={t('dashboards_import_file_label')}
-              onChange={(e) => onFile(e.target.files?.[0])}
-              className="block w-full text-sm"
-            />
-          ) : (
-            <Textarea
-              value={code}
-              rows={6}
-              aria-label={t('dashboards_import_code_label')}
-              placeholder={t('dashboards_import_code_placeholder')}
-              onChange={(e) => {
-                setCode(e.target.value);
-                check(e.target.value);
-              }}
-              className="break-all font-mono text-xs"
-            />
-          )}
+            {source === 'file' ? (
+              <input
+                type="file"
+                accept=".json,application/json"
+                aria-label={t('dashboards_import_file_label')}
+                onChange={(e) => onFile(e.target.files?.[0])}
+                className="block w-full text-sm"
+              />
+            ) : (
+              <Textarea
+                value={code}
+                rows={6}
+                aria-label={t('dashboards_import_code_label')}
+                placeholder={t('dashboards_import_code_placeholder')}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  check(e.target.value);
+                }}
+                className="break-all font-mono text-xs"
+              />
+            )}
           </TabsContent>
         </Tabs>
         {result &&
