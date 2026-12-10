@@ -20,6 +20,7 @@ import {
   type ReportQuery,
   type WardriveReport,
 } from './types';
+import { Select } from '../../components/ui/select';
 
 const EXPORT_LABEL: Record<ExportKind, string> = {
   'receptions.csv': 'wardrive_report_export_receptions',
@@ -124,9 +125,10 @@ export function ReportPanel({
     <div className="space-y-4">
       <label className="flex items-center gap-2 text-sm">
         <span className="text-xs text-muted-foreground">{t('wardrive_report_cell_size')}</span>
-        <select
+        <Select
+          fieldSize="xs"
           aria-label={t('wardrive_report_cell_size')}
-          className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+          className="text-sm w-auto"
           value={res}
           onChange={(e) => setRes(Number(e.target.value))}
         >
@@ -135,7 +137,7 @@ export function ReportPanel({
               {t('wardrive_report_cell_size_m', { m: c.metres })}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {error && (
         <p className="text-sm text-destructive" role="alert">

@@ -10,6 +10,7 @@ import { formatAge } from '../wardrive/screen/Hud';
 import { loadShareBrand } from '../share/shareBrand';
 import { adminCoverageApi } from './wardriveAdminCoverageApi';
 import type { ViewAsChoice } from './WardriveDriversPanel';
+import { Select } from './ui/select';
 
 // The map pulls in MapLibre: loaded when the tab opens.
 const CoverageMap = lazy(() =>
@@ -22,8 +23,6 @@ const LIVE_REFRESH_MS = 30000;
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
-
-const SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 
 /**
  * Tools > Wardrive, Map tab: the coverage map (map.mesh-hunter.eu parity) over
@@ -204,7 +203,8 @@ export function WardriveMapPage({
             extraBar={
               <>
                 {onViewAs && (
-                  <select
+                  <Select
+                    fieldSize="xs"
                     aria-label={t('wardrive_view_as')}
                     title={t('wardrive_view_as')}
                     value={
@@ -220,7 +220,7 @@ export function WardriveMapPage({
                       else if (v.startsWith('u:')) onViewAs({ asUser: Number(v.slice(2)) });
                       else onViewAs({ asGroup: Number(v.slice(2)) });
                     }}
-                    className={SELECT}
+                    className="text-sm w-auto"
                   >
                     <option value="">{t('wardrive_view_as_all')}</option>
                     {users.map((u) => (
@@ -233,14 +233,15 @@ export function WardriveMapPage({
                         {t('wardrive_view_as_group', { name: g.name })}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 )}
-                <select
+                <Select
+                  fieldSize="xs"
                   aria-label={t('wardrive_map_group')}
                   title={t('wardrive_map_group')}
                   value={mapGroup}
                   onChange={(e) => setMapGroup(e.target.value)}
-                  className={SELECT}
+                  className="text-sm w-auto"
                 >
                   <option value="">{t('wardrive_map_all_groups')}</option>
                   {groups.map((g) => (
@@ -248,13 +249,14 @@ export function WardriveMapPage({
                       {g.name}
                     </option>
                   ))}
-                </select>
-                <select
+                </Select>
+                <Select
+                  fieldSize="xs"
                   aria-label={t('wardrive_map_radio')}
                   title={t('wardrive_map_radio')}
                   value={mapRadio}
                   onChange={(e) => setMapRadio(e.target.value)}
-                  className={SELECT}
+                  className="text-sm w-auto"
                 >
                   <option value="">{t('wardrive_map_all_radios')}</option>
                   {users.flatMap((u) =>
@@ -264,7 +266,7 @@ export function WardriveMapPage({
                       </option>
                     ))
                   )}
-                </select>
+                </Select>
               </>
             }
           />

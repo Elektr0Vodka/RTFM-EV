@@ -6,6 +6,7 @@ import type { WardriveAuditEntry, WardriveGroup, WardriveUser, WardriveVisibilit
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Select } from './ui/select';
 
 const VISIBILITIES: WardriveVisibility[] = ['own', 'groups', 'all'];
 const MIN_PASSWORD = 10;
@@ -192,18 +193,19 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <select
+                <Select
+                  fieldSize="xs"
                   aria-label={t('settings_wardrive_visibility_for', { name: user.username })}
                   value={user.visibility}
                   onChange={(e) => void setVisibility(user, e.target.value as WardriveVisibility)}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                  className="text-sm w-auto"
                 >
                   {VISIBILITIES.map((v) => (
                     <option key={v} value={v}>
                       {t(`settings_wardrive_visibility_${v}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <label className="flex items-center gap-1.5 text-sm">
                   <input
                     type="checkbox"
