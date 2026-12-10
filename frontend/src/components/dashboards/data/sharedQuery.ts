@@ -7,6 +7,7 @@
  */
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { isAbortError } from '../../../api';
+import { setVisibleInterval } from '../../../utils/visibleInterval';
 
 export interface SharedQueryState<T> {
   data: T | undefined;
@@ -26,7 +27,8 @@ interface Entry {
   listeners: Set<() => void>;
   fetcher: Fetcher;
   refreshMs: number | undefined;
-  timer: ReturnType<typeof setInterval> | undefined;
+  /** Stops the refresh timer (paused while the page is hidden). */
+  stopTimer: (() => void) | undefined;
   controller: AbortController | undefined;
   inFlight: boolean;
 }
@@ -67,10 +69,10 @@ function run(entry: Entry): void {
 }
 
 function startTimer(entry: Entry): void {
-  if (entry.timer !== undefined) clearInterval(entry.timer);
-  entry.timer =
+  entry.stopTimer?.();
+  entry.stopTimer =
     entry.refreshMs && entry.refreshMs > 0
-      ? setInterval(() => run(entry), entry.refreshMs)
+      ? setVisibleInterval(() => run(entry), entry.refreshMs)
       : undefined;
 }
 
@@ -87,7 +89,7 @@ function subscribe(
       listeners: new Set(),
       fetcher,
       refreshMs,
-      timer: undefined,
+      stopTimer: undefined,
       controller: undefined,
       inFlight: false,
     };
@@ -106,7 +108,8 @@ function subscribe(
   return () => {
     current.listeners.delete(listener);
     if (current.listeners.size > 0) return;
-    if (current.timer !== undefined) clearInterval(current.timer);
+    current.stopTimer?.();
+    current.stopTimer = undefined;
     current.controller?.abort();
     if (entries.get(key) === current) entries.delete(key);
   };

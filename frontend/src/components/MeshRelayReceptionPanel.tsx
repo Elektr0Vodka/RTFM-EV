@@ -23,6 +23,7 @@ import { formatDateTime } from '../utils/dateTimeFormat';
 import { formatSNR } from '../utils/traceMapUtils';
 import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { MeshRelayDetail } from './MeshRelayDetail';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 // ─── Types (mirror app/routers/packets.py) ──────────────────────────────────
 
@@ -254,12 +255,12 @@ export function MeshRelayReceptionPanel({
         refresh();
       }, wait);
     });
-    const poll = setInterval(() => {
+    const stopPoll = setVisibleInterval(() => {
       if (Date.now() - lastFetchRef.current >= POLL_MS) refresh();
     }, POLL_MS);
     return () => {
       unsubscribe();
-      clearInterval(poll);
+      stopPoll();
       if (timer) clearTimeout(timer);
     };
   }, [selectedWindow]);

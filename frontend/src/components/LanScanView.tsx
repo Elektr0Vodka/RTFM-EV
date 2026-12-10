@@ -23,6 +23,7 @@ import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const POLL_MS = 1000;
 // Contact types that can carry SNMP settings (same list as the server's).
@@ -127,8 +128,7 @@ export function LanScanView({
   const running = status?.running ?? false;
   useEffect(() => {
     if (!running) return;
-    const timer = window.setInterval(() => void refresh(), POLL_MS);
-    return () => window.clearInterval(timer);
+    return setVisibleInterval(() => void refresh(), POLL_MS);
   }, [running, refresh]);
 
   const start = async () => {

@@ -20,6 +20,7 @@ import { ExpandableChart, useChartExpanded, useChartPanelReport } from './charts
 import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import type { ChartBox } from '../lib/chartZoom2d';
 import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 // ─── Extra analytics types ───────────────────────────────────────────────────
 
@@ -540,11 +541,10 @@ export function MeshAdvertsPanel({
   // Auto-refresh: only for short windows (30m/1h), minimum 30s between refreshes
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
-    const id = setInterval(() => {
+    return setVisibleInterval(() => {
       const age = Math.floor(Date.now() / 1000) - lastFetchRef.current;
       if (age >= 30) fetchHealth(selectedWindow);
     }, 30_000);
-    return () => clearInterval(id);
   }, [selectedWindow, fetchHealth]);
 
   // Reset page when sort, page size, or the search query changes

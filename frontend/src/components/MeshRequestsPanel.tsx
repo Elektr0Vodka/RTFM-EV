@@ -29,6 +29,7 @@ import {
   ChartYGrid,
   ChartTimeAxis,
 } from './meshHealthShared';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -257,7 +258,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
   // Auto-refresh: only for short windows, minimum 30s cadence.
   useEffect(() => {
     if (!selectedWindow.autoRefresh) return;
-    const id = setInterval(() => {
+    return setVisibleInterval(() => {
       const endTs = Math.floor(Date.now() / 1000);
       const startTs = endTs - selectedWindow.hours * 3600;
       fetch(`./api/packets/request-traffic?start_ts=${startTs}&end_ts=${endTs}`)
@@ -267,7 +268,6 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
         })
         .catch(() => {});
     }, 30_000);
-    return () => clearInterval(id);
   }, [selectedWindow]);
 
   const totals = data?.totals;

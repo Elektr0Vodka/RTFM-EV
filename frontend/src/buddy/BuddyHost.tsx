@@ -62,6 +62,7 @@ import {
   useRunningBuddyTour,
 } from './buddyTour';
 import { BuddyTourOffer } from './BuddyTourOffer';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 /** Speech waiting in the agent's queue beyond this many lines is dropped. */
 const MAX_PENDING_SPEECH = 3;
@@ -595,10 +596,10 @@ function ActiveBuddy({
         });
     };
     poll();
-    const timer = window.setInterval(poll, NODE_BATTERY_POLL_MS);
+    const stopPoll = setVisibleInterval(poll, NODE_BATTERY_POLL_MS);
     return () => {
       controller.abort();
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [talker, batteryWatch, threshold, say]);
 
@@ -663,10 +664,10 @@ function ActiveBuddy({
         });
     };
     poll();
-    const timer = window.setInterval(poll, SNMP_POLL_MS);
+    const stopPoll = setVisibleInterval(poll, SNMP_POLL_MS);
     return () => {
       controller.abort();
-      window.clearInterval(timer);
+      stopPoll();
     };
   }, [talker, outageWatch, say]);
 

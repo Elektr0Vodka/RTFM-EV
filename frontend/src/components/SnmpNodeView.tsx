@@ -42,6 +42,7 @@ import {
 } from './snmp/snmpFields';
 import { SnmpStatusBadge, applySnmpPoll, snmpNodeName, snmpNodeStatus } from './snmp/snmpNode';
 import { listReboots, ratePoints, toChartPoints, type SnmpReboot } from './snmp/snmpSeries';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -502,10 +503,9 @@ export function SnmpNodeView({
 
   useEffect(() => {
     if (refreshSeconds <= 0) return;
-    const timer = window.setInterval(() => {
+    return setVisibleInterval(() => {
       if (!pollInFlight.current) refresh();
     }, refreshSeconds * 1000);
-    return () => window.clearInterval(timer);
   }, [refreshSeconds, refresh]);
 
   const changeWindow = (id: string) => {

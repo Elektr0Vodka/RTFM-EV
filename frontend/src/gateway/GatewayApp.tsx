@@ -16,6 +16,7 @@ import {
   type RadioTransport,
 } from './api';
 import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const REFRESH_MS = 3000;
 
@@ -431,8 +432,7 @@ export function GatewayApp() {
 
   useEffect(() => {
     load();
-    const timer = window.setInterval(load, REFRESH_MS);
-    return () => window.clearInterval(timer);
+    return setVisibleInterval(load, REFRESH_MS);
   }, [load]);
 
   return (
