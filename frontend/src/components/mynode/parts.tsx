@@ -66,7 +66,7 @@ export function ChartCard({
         <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
           {title}
           {badge && (
-            <span className="ml-1.5 rounded border border-border px-1 py-px text-[9px] font-medium normal-case tracking-normal">
+            <span className="ml-1.5 rounded border border-border px-1 py-px text-[0.625rem] font-medium normal-case tracking-normal">
               {badge}
             </span>
           )}

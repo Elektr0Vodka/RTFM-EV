@@ -180,7 +180,7 @@ export function NodesHeardCard(_props: Props) {
           <div key={label} className="rounded border border-border bg-background p-2 text-center">
             <div className="mb-1 text-[10px] text-muted-foreground">{label}</div>
             <div className="text-lg font-semibold tabular-nums text-foreground">{c + r}</div>
-            <div className="text-[9px] text-muted-foreground">
+            <div className="text-[0.625rem] text-muted-foreground">
               {t('bulkdelete_summary_repeaters', { count: r })}
             </div>
           </div>

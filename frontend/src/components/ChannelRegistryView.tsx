@@ -696,7 +696,10 @@ const EMPTY_ADD_FORM: AddFormState = {
 
 // ── Grid columns (shared between header and rows) ─────────────────────────────
 
-const COL_TEMPLATE = '28px 1fr 130px 90px 80px 90px 80px 80px 60px 44px 52px';
+const COL_TEMPLATE = '28px minmax(140px, 1fr) 130px 90px 80px 90px 80px 80px 60px 44px 52px';
+// Fixed columns, the name column's minimum, gaps and row padding. Below this the
+// table scrolls sideways inside its own box.
+const TABLE_MIN_WIDTH_CLASS = 'min-w-[920px]';
 
 // ── Main component ────────────────────────────────────────────────────────────
 
@@ -1476,10 +1479,10 @@ export default function ChannelRegistryView({
 
       {/* ── Table ────────────────────────────────────────────────────────────── */}
       {sorted.length > 0 && (
-        <div className="flex-1 overflow-y-auto px-4 pb-4">
+        <div className="flex-1 overflow-auto px-4 pb-4" data-testid="channel-registry-table">
           {/* Sticky column header */}
           <div
-            className="sticky top-0 bg-background z-10 grid gap-x-2 items-center px-3 py-1.5 border-b border-border/50"
+            className={`${TABLE_MIN_WIDTH_CLASS} sticky top-0 bg-background z-10 grid gap-x-2 items-center px-3 py-1.5 border-b border-border/50`}
             style={{ gridTemplateColumns: COL_TEMPLATE }}
           >
             <input
@@ -1566,7 +1569,7 @@ export default function ChannelRegistryView({
           </div>
 
           {/* Rows */}
-          <div className="divide-y divide-border/30">
+          <div className={`${TABLE_MIN_WIDTH_CLASS} divide-y divide-border/30`}>
             {sorted.map((entry) => (
               <ChannelRow
                 key={entry.channel}
