@@ -1,4 +1,4 @@
-import { useCallback, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 
 import type { SearchNavigateTarget } from '../components/SearchView';
 import type { Channel, Contact, Conversation } from '../types';
@@ -49,12 +49,15 @@ export function useConversationNavigation({
     nonce: number;
   } | null>(null);
 
+  // Reads a ref: the handler keeps one reference while contacts update.
+  const contactsRef = useRef(contacts);
+  contactsRef.current = contacts;
   const handleOpenContactInfo = useCallback(
     (publicKey: string, fromChannel?: boolean) => {
       // Desktop: open the routed full-page contact-info view. Mobile: keep the
       // side-panel overlay unchanged.
       if (!isMobile) {
-        const contact = contacts.find((c) => c.public_key === publicKey) ?? null;
+        const contact = contactsRef.current.find((c) => c.public_key === publicKey) ?? null;
         handleSelectConversation({
           type: 'contact-info',
           id: publicKey,
@@ -71,7 +74,7 @@ export function useConversationNavigation({
       setInfoPaneContactKey(publicKey);
       setInfoPaneFromChannel(fromChannel ?? false);
     },
-    [isMobile, contacts, handleSelectConversation]
+    [isMobile, handleSelectConversation]
   );
 
   const handleCloseContactInfo = useCallback(() => {
