@@ -9,7 +9,6 @@ import {
   type ParsedImport,
 } from '../../lib/dashboards/shareFormat';
 import type { Dashboard } from '../../types';
-import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import {
   Dialog,
@@ -20,6 +19,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Textarea } from '../ui/textarea';
 
 type Source = 'file' | 'code';
@@ -99,14 +99,6 @@ export function ImportDashboardDialog({
     }
   };
 
-  const tabClass = (active: boolean) =>
-    cn(
-      'rounded px-3 py-1 text-sm transition',
-      active
-        ? 'bg-primary text-primary-foreground font-medium'
-        : 'border border-border bg-background text-muted-foreground hover:bg-accent'
-    );
-
   return (
     <Dialog
       open={open}
@@ -120,24 +112,18 @@ export function ImportDashboardDialog({
           <DialogTitle>{t('dashboards_import_title')}</DialogTitle>
           <DialogDescription>{t('dashboards_import_description')}</DialogDescription>
         </DialogHeader>
-        <div role="tablist" aria-label={t('dashboards_import_title')} className="flex gap-1">
-          {(['file', 'code'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={source === value}
-              className={tabClass(source === value)}
-              onClick={() => {
-                setSource(value);
-                reset();
-              }}
-            >
-              {value === 'file' ? t('dashboards_import_tab_file') : t('dashboards_import_tab_code')}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel">
+        <Tabs
+          value={source}
+          onValueChange={(value) => {
+            setSource(value as 'file' | 'code');
+            reset();
+          }}
+        >
+          <TabsList aria-label={t('dashboards_import_title')}>
+            <TabsTrigger value="file">{t('dashboards_import_tab_file')}</TabsTrigger>
+            <TabsTrigger value="code">{t('dashboards_import_tab_code')}</TabsTrigger>
+          </TabsList>
+          <TabsContent value={source}>
           {source === 'file' ? (
             <input
               type="file"
@@ -159,7 +145,8 @@ export function ImportDashboardDialog({
               className="break-all font-mono text-xs"
             />
           )}
-        </div>
+          </TabsContent>
+        </Tabs>
         {result &&
           (result.ok ? (
             <p className="text-sm">

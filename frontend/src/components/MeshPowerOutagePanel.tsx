@@ -35,6 +35,7 @@ import { contactTypeLabel } from './ContactInfoBody';
 import { DistBars, StatTile, relTime } from './meshHealthShared';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { Select } from './ui/select';
+import { SegmentedControl } from './ui/segmented';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -96,23 +97,13 @@ function Pill<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit gap-1 rounded-md bg-muted p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-pressed={value === o.id}
-          onClick={() => onChange(o.id)}
-          className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-            value === o.id
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className="flex-nowrap"
+      aria-label={label}
+      value={value}
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o.id, label: o.label }))}
+    />
   );
 }
 

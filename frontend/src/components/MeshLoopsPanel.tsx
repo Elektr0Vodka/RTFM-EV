@@ -23,6 +23,7 @@ import { RawPacketDetailModal } from './RawPacketDetailModal';
 import { toast } from './ui/sonner';
 import type { Channel, RawPacket } from '../types';
 import { Select } from './ui/select';
+import { SegmentedControl } from './ui/segmented';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
 
@@ -404,24 +405,16 @@ export function MeshLoopsPanel({
         <p className="text-compact text-warning">{t('loop_finder_one_byte_warning')}</p>
       )}
 
-      <div className="flex flex-wrap gap-1 rounded-md bg-muted p-0.5 w-fit">
-        {filters.map(([key, label, count]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setKindFilter(key)}
-            aria-pressed={kindFilter === key}
-            className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-              kindFilter === key
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {label}
-            <span className="ml-1 tabular-nums opacity-80">{count}</span>
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        aria-label={t('loop_finder_kind_filter_label')}
+        value={kindFilter}
+        onValueChange={setKindFilter}
+        options={filters.map(([key, label, count]) => ({
+          value: key,
+          label,
+          badge: <span className="ml-1 tabular-nums opacity-80">{count}</span>,
+        }))}
+      />
 
       {data.packet_total === 0 ? (
         <div className="text-sm text-muted-foreground">{t('loop_finder_empty')}</div>

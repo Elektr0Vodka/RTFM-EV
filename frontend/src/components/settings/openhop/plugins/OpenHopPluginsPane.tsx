@@ -3,6 +3,7 @@ import { api, ApiError } from '../../../../api';
 import type { HealthStatus, OpenHopCatalogueEntry, OpenHopPlugin } from '../../../../types';
 import { useT } from '../../../../i18n';
 import { Button } from '../../../ui/button';
+import { PageTabs } from '../../../ui/tabs';
 import { PluginList } from './PluginList';
 import { CatalogueList } from './CatalogueList';
 import { PluginProgressLog } from './PluginProgressLog';
@@ -92,25 +93,23 @@ export function OpenHopPluginsPane({ health }: Props) {
     void reload();
   };
 
-  const tabBtn = (id: PluginsTab, label: string, onClick: () => void) => (
-    <button
-      type="button"
-      onClick={onClick}
-      className={
-        'rounded-md px-3 py-1 text-xs ' +
-        (tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')
-      }
-      aria-pressed={tab === id}
-    >
-      {label}
-    </button>
-  );
-
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2">
-        {tabBtn('installed', t('openhop_plugins_tab_installed'), () => setTab('installed'))}
-        {tabBtn('catalogue', t('openhop_plugins_tab_catalogue'), openCatalogue)}
+        <PageTabs
+          aria-label={t('openhop_tab_plugins')}
+          value={tab}
+          onValueChange={(id) => {
+            // PageTabs reports mousedown and click; open the catalogue once.
+            if (id === tab) return;
+            if (id === 'catalogue') openCatalogue();
+            else setTab('installed');
+          }}
+          items={[
+            { value: 'installed', label: t('openhop_plugins_tab_installed') },
+            { value: 'catalogue', label: t('openhop_plugins_tab_catalogue') },
+          ]}
+        />
         <div className="ml-auto">
           <Button type="button" size="sm" variant="outline" onClick={() => void reload()}>
             {t('openhop_plugins_refresh')}

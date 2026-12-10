@@ -15,6 +15,7 @@ import { useT } from '../i18n';
 import { toast } from './ui/sonner';
 import { CommunitiesPanel } from './CommunitiesPanel';
 import { Button } from './ui/button';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -23,7 +24,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
-import { cn } from '@/lib/utils';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -254,37 +254,22 @@ export function ChannelImportExportModal({
         </DialogHeader>
 
         {/* Tab bar */}
-        <div className="flex border-b border-border -mx-6 px-6">
-          {(['export', 'import', 'communities'] as TabId[]).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={cn(
-                'px-4 py-2 text-sm font-medium capitalize border-b-2 transition-colors focus-visible:outline-hidden',
-                activeTab === tab
-                  ? 'border-primary text-foreground'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {tab === 'export' ? (
-                <span className="flex items-center gap-1.5">
-                  <Download className="h-3.5 w-3.5" />
-                  {t('channel_export')}
-                </span>
-              ) : tab === 'import' ? (
-                <span className="flex items-center gap-1.5">
-                  <Upload className="h-3.5 w-3.5" />
-                  {t('channel_import')}
-                </span>
-              ) : (
-                <span className="flex items-center gap-1.5">
-                  <Users className="h-3.5 w-3.5" />
-                  {t('community_tab')}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
+        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as TabId)}>
+          <TabsList className="w-fit">
+            <TabsTrigger value="export" className="gap-1.5">
+              <Download className="h-3.5 w-3.5" />
+              {t('channel_export')}
+            </TabsTrigger>
+            <TabsTrigger value="import" className="gap-1.5">
+              <Upload className="h-3.5 w-3.5" />
+              {t('channel_import')}
+            </TabsTrigger>
+            <TabsTrigger value="communities" className="gap-1.5">
+              <Users className="h-3.5 w-3.5" />
+              {t('community_tab')}
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         <div className="flex-1 overflow-y-auto space-y-4 py-2">
           {/* ── Export tab ──────────────────────────────────────────────── */}

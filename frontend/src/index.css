@@ -189,6 +189,18 @@
   }
 }
 
+/* One keyboard focus style for every theme: a 2px outline in the theme's ring
+   colour, 2px off the element (the same place as Button's ring with offset).
+   Base layer, so an element that draws its own ring (utilities such as
+   focus-visible:outline-hidden focus-visible:ring-2) still wins. Do not add a
+   per-element ring that only repeats this. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
 @layer utilities {
   /* DarkDutch fonts (declared globally; only the DarkDutch theme consumes them) */
   @font-face {

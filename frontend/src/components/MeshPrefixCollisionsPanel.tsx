@@ -22,6 +22,7 @@ import { api, apiFetch } from '../api';
 import { useT } from '../i18n';
 import { formatCoordinates, useCoordinateFormat } from '../utils/coordinateFormat';
 import { StatTile } from './meshHealthShared';
+import { SegmentedControl } from './ui/segmented';
 
 // ─── Types (mirror the backend PrefixCollisions* models) ──────────────────────
 
@@ -208,21 +209,13 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
       <p className="text-xs text-muted-foreground">{t('mesh_health_pc_caption')}</p>
 
       {/* Width sub-selector pill */}
-      <div className="flex w-fit gap-1 rounded-md bg-muted p-0.5">
-        {WIDTH_OPTIONS.map((opt) => (
-          <button
-            key={opt.width}
-            onClick={() => changeWidth(opt.width)}
-            className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-              selectedWidth === opt.width
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            {t(opt.labelKey)}
-          </button>
-        ))}
-      </div>
+      <SegmentedControl
+        className="flex-nowrap"
+        aria-label={t('mesh_health_pc_width_label')}
+        value={String(selectedWidth)}
+        onValueChange={(v) => changeWidth(Number(v))}
+        options={WIDTH_OPTIONS.map((opt) => ({ value: String(opt.width), label: t(opt.labelKey) }))}
+      />
 
       {error && (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">

@@ -44,6 +44,7 @@ import {
   type TrafficDimension,
 } from '../utils/packetTypeTraffic';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { SegmentedControl } from './ui/segmented';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -290,23 +291,14 @@ function Segmented<T extends string>({
   onChange: (key: T) => void;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex gap-1 rounded-md bg-muted p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          aria-pressed={value === option.key}
-          onClick={() => onChange(option.key)}
-          className={`rounded px-1.5 py-0.5 text-micro font-medium ${
-            value === option.key
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      size="xs"
+      className="flex-nowrap"
+      aria-label={label}
+      value={value}
+      onValueChange={onChange}
+      options={options.map((option) => ({ value: option.key, label: option.label }))}
+    />
   );
 }
 

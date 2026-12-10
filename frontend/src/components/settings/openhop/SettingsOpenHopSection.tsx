@@ -9,6 +9,7 @@ import { OpenHopUpdatePane } from './update/OpenHopUpdatePane';
 import { OpenHopCadPane } from './cad/OpenHopCadPane';
 import { OpenHopTransportPane } from './transport/OpenHopTransportPane';
 import { OpenHopMqttPane } from './mqtt/OpenHopMqttPane';
+import { PageTabs } from '../../ui/tabs';
 
 interface Props {
   health: HealthStatus | null;
@@ -51,27 +52,15 @@ export function SettingsOpenHopSection(props: Props) {
     mqtt: t('openhop_tab_mqtt'),
   };
 
-  const tabBtn = (id: OpenHopTab) => (
-    <button
-      key={id}
-      type="button"
-      onClick={() => setTab(id)}
-      className={
-        'rounded-md px-3 py-1 text-xs ' +
-        (tab === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground')
-      }
-      aria-pressed={tab === id}
-    >
-      {labels[id]}
-    </button>
-  );
-
   const row = (title: string, tabs: OpenHopTab[]) => (
     <div className="flex items-center gap-2">
       <span className="w-12 shrink-0 text-micro uppercase text-muted-foreground">{title}</span>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={title}>
-        {tabs.map(tabBtn)}
-      </div>
+      <PageTabs
+        aria-label={title}
+        value={tab}
+        onValueChange={setTab}
+        items={tabs.map((id) => ({ value: id, label: labels[id] }))}
+      />
     </div>
   );
 

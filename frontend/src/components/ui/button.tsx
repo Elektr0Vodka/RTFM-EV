@@ -19,8 +19,12 @@ const buttonVariants = cva(
       size: {
         default: 'h-10 px-4 py-2',
         sm: 'h-9 rounded-md px-3',
+        /** Dense toolbars and table rows: 28px, 12px text. */
+        xs: 'h-7 rounded-md px-2 text-xs',
         lg: 'h-11 rounded-md px-8',
         icon: 'h-10 w-10',
+        /** Small icon-only button: 24px square, for a 14-16px icon. */
+        'icon-sm': 'h-6 w-6 rounded',
       },
     },
     defaultVariants: {
