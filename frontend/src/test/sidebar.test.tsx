@@ -21,6 +21,9 @@ import {
   setCurrentRadioStamp,
   setTempRadioState,
 } from '../utils/tempRadio';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function makeChannel(key: string, name: string): Channel {
   return {
@@ -1461,34 +1464,37 @@ describe('Sidebar contact groups (plan 28 item 1.16)', () => {
     });
   });
 
-  it('deletes a group from the Customize panel after confirming', () => {
+  it('deletes a group from the Customize panel after confirming', async () => {
     const group: ContactGroup = {
       id: 'grp-1',
       name: 'Field Team',
       contact_keys: [],
       channel_keys: [],
     };
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const { onSaveSidebarOrder } = renderSidebar({ contactGroups: [group] });
     fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete group Field Team' }));
 
-    expect(onSaveSidebarOrder).toHaveBeenCalledWith({ contact_groups: [] });
+    await waitFor(() => expect(onSaveSidebarOrder).toHaveBeenCalledWith({ contact_groups: [] }));
     vi.restoreAllMocks();
   });
 
-  it('does not delete a group when the confirm dialog is dismissed', () => {
+  it('does not delete a group when the confirm dialog is dismissed', async () => {
     const group: ContactGroup = {
       id: 'grp-1',
       name: 'Field Team',
       contact_keys: [],
       channel_keys: [],
     };
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     const { onSaveSidebarOrder } = renderSidebar({ contactGroups: [group] });
     fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Delete group Field Team' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Delete group Field Team' }));
+    });
 
+    expect(confirmMock).toHaveBeenCalled();
     expect(onSaveSidebarOrder).not.toHaveBeenCalledWith(
       expect.objectContaining({ contact_groups: expect.anything() })
     );

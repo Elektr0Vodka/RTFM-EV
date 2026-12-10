@@ -1,9 +1,12 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsHandyInfoSection } from '../components/settings/SettingsHandyInfoSection';
 import type { AppSettings } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const { toastSuccess, toastError, toastInfo } = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
@@ -280,7 +283,7 @@ describe('SettingsHandyInfoSection', () => {
   });
 
   it('confirms before overwriting a different existing sync URL', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(true);
     const { onSave } = renderSection(
       makeSettings({ registry_sync_url: 'https://example.com/other.json' })
     );
@@ -293,18 +296,19 @@ describe('SettingsHandyInfoSection', () => {
     );
   });
 
-  it('does not overwrite when the confirm is cancelled', () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does not overwrite when the confirm is cancelled', async () => {
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(false);
     const { onSave } = renderSection(
       makeSettings({ registry_sync_url: 'https://example.com/other.json' })
     );
     fireEvent.click(screen.getByRole('button', { name: 'Apply Channel registry' }));
     expect(confirmSpy).toHaveBeenCalled();
+    await act(async () => {});
     expect(onSave).not.toHaveBeenCalled();
   });
 
   it('hides a built-in entry through the overlay', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const { onSave } = renderSection(makeSettings());
     fireEvent.click(screen.getByRole('button', { name: 'Hide MC-Radar' }));
     await waitFor(() =>
@@ -380,7 +384,7 @@ describe('SettingsHandyInfoSection', () => {
   });
 
   it('resets the overlay to defaults', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const { onSave } = renderSection(
       makeSettings({
         handy_info: { overrides: { 'analyzer-mc-radar': { hidden: true } }, custom: [] },
@@ -409,12 +413,12 @@ describe('SettingsHandyInfoSection name resolution opt-in (plan 16)', () => {
   });
 
   it('enables name resolution after confirmation and persists it on the site', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const { onSave } = renderSection(makeSettings({ analyzer_sites: [cornSite] }));
     const box = screen.getByRole('checkbox', { name: 'Name resolution via Cornmeister' });
     expect(box).not.toBeChecked();
     fireEvent.click(box);
-    expect(window.confirm).toHaveBeenCalled();
+    expect(confirmMock).toHaveBeenCalled();
     await waitFor(() =>
       expect(onSave).toHaveBeenCalledWith({
         analyzer_sites: [{ ...cornSite, resolution_enabled: true }],
@@ -425,7 +429,7 @@ describe('SettingsHandyInfoSection name resolution opt-in (plan 16)', () => {
   it('offers resolution on a site applied before the preset had an API template', async () => {
     // Applied before plan 16: the stored site has no API template, the
     // Cornmeister preset now does. Enabling copies the template onto the site.
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const legacy = { ...cornSite, node_api_url_template: null };
     const { onSave } = renderSection(makeSettings({ analyzer_sites: [legacy] }));
     expect(screen.queryByText(/No node API template/)).not.toBeInTheDocument();
@@ -437,10 +441,11 @@ describe('SettingsHandyInfoSection name resolution opt-in (plan 16)', () => {
     );
   });
 
-  it('does not enable name resolution when the confirmation is cancelled', () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+  it('does not enable name resolution when the confirmation is cancelled', async () => {
+    confirmMock.mockReset().mockResolvedValue(false);
     const { onSave } = renderSection(makeSettings({ analyzer_sites: [cornSite] }));
     fireEvent.click(screen.getByRole('checkbox', { name: 'Name resolution via Cornmeister' }));
+    await act(async () => {});
     expect(onSave).not.toHaveBeenCalled();
   });
 

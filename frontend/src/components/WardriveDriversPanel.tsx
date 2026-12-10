@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '../api';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import type { WardriveAuditEntry, WardriveGroup, WardriveUser, WardriveVisibility } from '../types';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
@@ -31,6 +32,7 @@ export interface ViewAsChoice {
  */
 export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice) => void }) {
   const t = useT();
+  const confirm = useConfirm();
   const [users, setUsers] = useState<WardriveUser[]>([]);
   const [groups, setGroupsState] = useState<WardriveGroup[]>([]);
   // The latest groups, also between renders: two membership clicks before the
@@ -85,19 +87,22 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
   const setDisabled = (user: WardriveUser, disabled: boolean) =>
     run(() => api.patchWardriveUser(user.id, { disabled }));
 
-  const deleteUser = (user: WardriveUser) => {
-    if (!window.confirm(t('settings_wardrive_delete_user_confirm', { name: user.username }))) {
-      return;
-    }
+  const deleteUser = async (user: WardriveUser) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_delete_user_confirm', { name: user.username }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveUser(user.id));
   };
 
-  const removeRadio = (publicKey: string) => {
-    if (
-      !window.confirm(t('settings_wardrive_remove_radio_confirm', { key: publicKey.slice(0, 8) }))
-    ) {
-      return;
-    }
+  const removeRadio = async (publicKey: string) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_remove_radio_confirm', { key: publicKey.slice(0, 8) }),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveRadio(publicKey));
   };
 
@@ -132,10 +137,13 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
     });
   };
 
-  const deleteGroup = (group: WardriveGroup) => {
-    if (!window.confirm(t('settings_wardrive_delete_group_confirm', { name: group.name }))) {
-      return;
-    }
+  const deleteGroup = async (group: WardriveGroup) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_delete_group_confirm', { name: group.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveGroup(group.id));
   };
 

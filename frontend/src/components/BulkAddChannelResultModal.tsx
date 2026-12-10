@@ -39,7 +39,7 @@ export function BulkAddChannelResultModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('channel_bulk_add_complete')}</DialogTitle>
           <DialogDescription>{result?.message ?? t('channel_bulk_review_rooms')}</DialogDescription>

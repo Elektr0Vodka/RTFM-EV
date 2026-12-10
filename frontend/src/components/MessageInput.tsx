@@ -49,7 +49,7 @@ function byteLen(s: string): number {
 interface MessageInputProps {
   onSend: (text: string) => Promise<void>;
   /** Asked before sending; false keeps the text and sends nothing. */
-  confirmSend?: (text: string) => boolean;
+  confirmSend?: (text: string) => boolean | Promise<boolean>;
   disabled: boolean;
   placeholder?: string;
   /** Conversation type for character limit calculation */
@@ -219,7 +219,11 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       const trimmed = text.trim();
       if (!trimmed || sending || disabled || overHardLimit) return;
       // Declined: nothing is sent and the text stays in the box.
-      if (confirmSend && !confirmSend(trimmed)) return;
+      if (confirmSend) {
+        // Only wait when there is a question, so a plain message goes at once.
+        const ok = confirmSend(trimmed);
+        if (ok !== true && !(await ok)) return;
+      }
 
       refocusAfterSendRef.current = true;
       setSending(true);

@@ -191,7 +191,7 @@ export function CatalogChannelsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[720px] max-h-[90vh] flex flex-col">
+      <DialogContent size="xl" className="max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('catalog_title')}</DialogTitle>
         </DialogHeader>

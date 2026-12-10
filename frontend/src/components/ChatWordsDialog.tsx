@@ -342,7 +342,7 @@ export function ChatWordsDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+      <DialogContent size="xl" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('chat_words_title')}</DialogTitle>
           <DialogDescription>{t('chat_words_desc')}</DialogDescription>

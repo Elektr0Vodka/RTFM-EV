@@ -71,7 +71,7 @@ export function ContactRoutingOverrideModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[560px]">
+      <DialogContent size="lg">
         <DialogHeader>
           <DialogTitle>{t('path_override_title')}</DialogTitle>
           <DialogDescription>{t('path_override_description')}</DialogDescription>

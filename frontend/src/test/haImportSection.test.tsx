@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { HaImportSection } from '../components/settings/HaImportSection';
 import { api } from '../api';
 import type { HaImportStatus, RestoreStatus } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const SLUG = 'e8c7f026_mc_remoteterm';
 
@@ -49,7 +52,7 @@ describe('HaImportSection', () => {
     vi.spyOn(api, 'getHaImportStatus').mockResolvedValue(status());
     const imp = vi.spyOn(api, 'haImportFromBackup').mockResolvedValue(STAGED);
     const restart = vi.spyOn(api, 'haRestart').mockResolvedValue({ status: 'restarting' });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     const onStaged = vi.fn();
     render(<HaImportSection onStaged={onStaged} />);
 
@@ -64,7 +67,7 @@ describe('HaImportSection', () => {
   it('does not import when the confirm is declined', async () => {
     vi.spyOn(api, 'getHaImportStatus').mockResolvedValue(status());
     const imp = vi.spyOn(api, 'haImportFromBackup').mockResolvedValue(STAGED);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     render(<HaImportSection />);
     await userEvent.click(await screen.findByRole('button', { name: /^import$/i }));
     expect(imp).not.toHaveBeenCalled();
@@ -103,7 +106,7 @@ describe('HaImportSection', () => {
   it('shows the server error when an import is refused', async () => {
     vi.spyOn(api, 'getHaImportStatus').mockResolvedValue(status());
     vi.spyOn(api, 'haImportFromBackup').mockRejectedValue(new Error('This backup is encrypted.'));
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<HaImportSection />);
     await userEvent.click(await screen.findByRole('button', { name: /^import$/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent('This backup is encrypted.');

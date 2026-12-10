@@ -70,7 +70,7 @@ export function ChannelFloodScopeOverrideModal({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('region_override_title')}</DialogTitle>
           <DialogDescription>

@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CompanionCliConsole } from '../components/CompanionCliConsole';
 import { api } from '../api';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 vi.mock('../api', () => ({
   api: { runRadioCli: vi.fn(), sendRepeaterCommand: vi.fn() },
@@ -56,21 +59,19 @@ describe('CompanionCliConsole', () => {
   });
 
   it('asks before a risky command and does nothing when declined', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const confirm = confirmMock.mockReset().mockResolvedValue(false);
     render(<CompanionCliConsole target={{ kind: 'radio' }} cliSupported />);
     await act(async () => send('reboot'));
     expect(confirm).toHaveBeenCalled();
     expect(api.runRadioCli).not.toHaveBeenCalled();
-    confirm.mockRestore();
   });
 
   it('runs a risky command after confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     vi.mocked(api.runRadioCli).mockResolvedValue({ command: 'reboot', reply: '' });
     render(<CompanionCliConsole target={{ kind: 'radio' }} cliSupported />);
     await act(async () => send('reboot'));
     expect(api.runRadioCli).toHaveBeenCalledWith('reboot');
-    confirm.mockRestore();
   });
 
   function suggestionsFor(text: string) {

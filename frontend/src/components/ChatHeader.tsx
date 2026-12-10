@@ -983,6 +983,9 @@ export function ChatHeader({
                       type="button"
                       className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                       onClick={() => {
+                        // This item goes away with its menu; the picker gives
+                        // focus back to the button that opened the menu.
+                        locationMenuRef.current?.querySelector('button')?.focus();
                         setLocationMenuOpen(false);
                         setPickerOpen(true);
                       }}

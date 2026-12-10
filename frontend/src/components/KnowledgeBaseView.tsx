@@ -189,7 +189,7 @@ export function KnowledgeBaseView({
       </PageBody>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>{t('knowledge_base_add')}</DialogTitle>
           </DialogHeader>

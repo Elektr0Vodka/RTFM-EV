@@ -12,6 +12,9 @@ import type {
   HostRepeaterStats,
 } from '../types';
 import { emitHostRepeaterEvent } from '../utils/hostRepeaterEvents';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function health(is_openhop: boolean): HealthStatus {
   return {
@@ -555,10 +558,10 @@ describe('HostRepeaterSettings', () => {
       source: 'cli',
     });
     const repeater = { public_key: 'ab'.repeat(32), name: 'Hill', type: 2 } as Contact;
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = confirmMock
+      .mockReset()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     render(
       <HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[repeater]} />
     );
