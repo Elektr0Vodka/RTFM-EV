@@ -209,13 +209,93 @@ CREATE INDEX IF NOT EXISTS idx_repeater_telemetry_pk_ts
 
 
 # Reader connections for file databases. Each has its own page cache, so the
-# worst-case extra memory is READER_POOL_SIZE * READER_CACHE_KB. The pool is
-# LIFO: sequential reads keep reusing the warm reader, and the others only fill
-# their caches under concurrent reads. The cache matches the writer's so hot
-# indexes (e.g. ix_link_edge_events_group) fit; on a slow volume a cache miss
+# worst-case extra memory is the sum of the reader caches (see CACHE_TIERS).
+# The pool hands out the largest free reader first (lowest index on a tie), so
+# sequential reads keep reusing one warm reader, and the others only fill
+# their caches under concurrent reads. On a host with enough memory every
+# cache matches the writer's so hot indexes fit; on a slow volume a cache miss
 # is a real disk read.
 READER_POOL_SIZE = 3
 READER_CACHE_KB = 64000
+WRITER_CACHE_KB = 64000
+
+# Page cache per connection on small hosts (KB). Four connections at 64 MB can
+# take 256 MB on a 1 GB Pi. Tiers by total memory (the cgroup limit when one is
+# set, else MemTotal), largest first; at or above the first threshold, or when
+# memory cannot be read (Windows, macOS), every connection keeps 64 MB.
+# The writer shrinks first: it inserts at the right edge of the time indexes
+# and needs only the interior pages of the random-key ones, a few MB per index.
+# The first reader stays large, because the pool hands out the largest free
+# reader first, so sequential reads (most of them) all run on it and the hot
+# indexes stay cached there. A cache smaller than the hot index made queries
+# about 10 times slower on a host without OS page cache (Docker Desktop bind
+# mount); the other readers only serve concurrent reads. On Linux, memory left
+# to the OS page cache still caches the same file pages.
+# (min total bytes, writer KB, reader KB list) -- one entry per reader.
+_GIB = 1024 * 1024 * 1024
+CACHE_TIERS: list[tuple[int, int, list[int]]] = [
+    (3 * _GIB, WRITER_CACHE_KB, [READER_CACHE_KB] * READER_POOL_SIZE),  # 256 MB
+    (_GIB * 3 // 2, 32000, [64000, 32000, 32000]),  # 2 GB Pi: 160 MB
+    (_GIB * 3 // 4, 16000, [64000, 16000, 16000]),  # 1 GB Pi: 112 MB
+    (0, 8000, [32000, 8000, 8000]),  # 512 MB: 56 MB
+]
+
+# Linux memory sources, module-level so tests can point them at files.
+CGROUP_V2_MEMORY_MAX = "/sys/fs/cgroup/memory.max"
+CGROUP_V1_MEMORY_LIMIT = "/sys/fs/cgroup/memory/memory.limit_in_bytes"
+PROC_MEMINFO = "/proc/meminfo"
+# cgroup v1 reports "no limit" as a number near 2**63.
+_CGROUP_NO_LIMIT = 1 << 60
+
+
+def _read_text(path: str) -> str | None:
+    try:
+        with open(path, encoding="ascii") as f:
+            return f.read()
+    except (OSError, ValueError):
+        return None
+
+
+def total_memory_bytes() -> int | None:
+    """Memory this process can use: the cgroup limit if set, else MemTotal.
+
+    Returns the smaller of the two when both are known, None when neither can
+    be read (non-Linux hosts).
+    """
+    found: list[int] = []
+    for path in (CGROUP_V2_MEMORY_MAX, CGROUP_V1_MEMORY_LIMIT):
+        text = _read_text(path)
+        if text is None:
+            continue
+        value = text.strip()
+        if value.isdigit() and 0 < int(value) < _CGROUP_NO_LIMIT:
+            found.append(int(value))
+            break
+    meminfo = _read_text(PROC_MEMINFO)
+    if meminfo is not None:
+        for line in meminfo.splitlines():
+            if line.startswith("MemTotal:"):
+                parts = line.split()
+                if len(parts) >= 2 and parts[1].isdigit():
+                    found.append(int(parts[1]) * 1024)
+                break
+    return min(found) if found else None
+
+
+def cache_plan(total_bytes: int | None, override_kb: int = 0) -> tuple[int, list[int]]:
+    """(writer KB, reader KB per reader) for this host.
+
+    ``override_kb`` > 0 (``MESHCORE_SQLITE_CACHE_KB``) sets every connection
+    to that size, whatever the memory.
+    """
+    if override_kb > 0:
+        return override_kb, [override_kb] * READER_POOL_SIZE
+    if total_bytes is None:
+        return WRITER_CACHE_KB, [READER_CACHE_KB] * READER_POOL_SIZE
+    for min_bytes, writer_kb, reader_kbs in CACHE_TIERS:
+        if total_bytes >= min_bytes:
+            return writer_kb, list(reader_kbs)
+    return CACHE_TIERS[-1][1], list(CACHE_TIERS[-1][2])
 
 # Size the WAL file is cut back to when the writer restarts the log after a
 # complete checkpoint. Without it a WAL that grew while a long read pinned an
@@ -260,6 +340,9 @@ _PENDING_ANALYSIS_SQL = """
 """
 
 
+_PoolItem = tuple[int, int, aiosqlite.Connection]
+
+
 class Database:
     """aiosqlite wrapper: one locked writer connection plus a reader pool.
 
@@ -297,7 +380,12 @@ class Database:
         self._connection: aiosqlite.Connection | None = None
         self._lock = asyncio.Lock()
         self._readers: list[aiosqlite.Connection] = []
-        self._reader_pool: asyncio.LifoQueue[aiosqlite.Connection] | None = None
+        # Items are (-cache KB, index, conn): the largest free reader first,
+        # then the lowest index, so sequential reads reuse one warm reader.
+        self._reader_pool: asyncio.PriorityQueue[_PoolItem] | None = None
+        self.writer_cache_kb = WRITER_CACHE_KB
+        self.reader_cache_kb: list[int] = [READER_CACHE_KB] * READER_POOL_SIZE
+        self._cache_source = ""
         self._optimize_task: asyncio.Task[None] | None = None
 
     @asynccontextmanager
@@ -350,7 +438,8 @@ class Database:
         waited = time.perf_counter()
         failed = False
         if pool is not None:
-            conn = await pool.get()
+            item = await pool.get()
+            conn = item[2]
             held = time.perf_counter()
             try:
                 yield conn
@@ -358,7 +447,7 @@ class Database:
                 failed = True
                 raise
             finally:
-                pool.put_nowait(conn)
+                pool.put_nowait(item)
                 self._record_read(waited, held, failed)
             return
 
@@ -509,9 +598,18 @@ class Database:
         # Matters when a second connection (e.g. VACUUM) touches the DB.
         await self._connection.execute("PRAGMA busy_timeout = 5000")
 
-        # Bump page cache to ~64 MB (negative value = KB). Keeps hot pages
-        # in memory for read-heavy queries (unreads, pagination, search).
-        await self._connection.execute("PRAGMA cache_size = -64000")
+        # Page cache (negative value = KB), sized from host memory (CACHE_TIERS):
+        # 64 MB per connection unless the host is small or the env overrides.
+        total = total_memory_bytes()
+        self.writer_cache_kb, self.reader_cache_kb = cache_plan(total, settings.sqlite_cache_kb)
+        self._cache_source = (
+            "MESHCORE_SQLITE_CACHE_KB"
+            if settings.sqlite_cache_kb > 0
+            else f"{total // (1024 * 1024)} MB memory"
+            if total is not None
+            else "memory unknown, defaults"
+        )
+        await self._connection.execute(f"PRAGMA cache_size = -{self.writer_cache_kb}")
 
         # Keep temp tables and sort spills in memory instead of on disk.
         await self._connection.execute("PRAGMA temp_store = MEMORY")
@@ -549,13 +647,18 @@ class Database:
         await self._register_functions(self._connection)
 
         if self.db_path != ":memory:":
-            pool: asyncio.LifoQueue[aiosqlite.Connection] = asyncio.LifoQueue()
-            for _ in range(READER_POOL_SIZE):
-                reader = await self._open_reader()
+            pool: asyncio.PriorityQueue[_PoolItem] = asyncio.PriorityQueue()
+            for index, cache_kb in enumerate(self.reader_cache_kb):
+                reader = await self._open_reader(cache_kb)
                 self._readers.append(reader)
-                pool.put_nowait(reader)
+                pool.put_nowait((-cache_kb, index, reader))
             self._reader_pool = pool
-            logger.debug("Opened %d reader connections", READER_POOL_SIZE)
+            logger.info(
+                "SQLite page cache: writer %d KB, readers %s KB (%s)",
+                self.writer_cache_kb,
+                "/".join(str(kb) for kb in self.reader_cache_kb),
+                self._cache_source,
+            )
             self._optimize_task = asyncio.create_task(self._optimize_after_start())
 
     @staticmethod
@@ -564,13 +667,13 @@ class Database:
         # (a channel reaction names its target with "@[Name]").
         await conn.create_function("is_reaction_text", 1, is_reaction_text, deterministic=True)
 
-    async def _open_reader(self) -> aiosqlite.Connection:
+    async def _open_reader(self, cache_kb: int) -> aiosqlite.Connection:
         # Opened after migrations, so readers always see the final schema.
         # journal_mode (WAL) persists in the file; the rest is per-connection.
         reader = await aiosqlite.connect(self.db_path)
         reader.row_factory = aiosqlite.Row
         await reader.execute("PRAGMA busy_timeout = 5000")
-        await reader.execute(f"PRAGMA cache_size = -{READER_CACHE_KB}")
+        await reader.execute(f"PRAGMA cache_size = -{cache_kb}")
         await reader.execute("PRAGMA temp_store = MEMORY")
         await reader.execute("PRAGMA query_only = ON")
         await self._register_functions(reader)

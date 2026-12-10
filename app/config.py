@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     ble_pin: str = ""
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     database_path: str = "data/meshcore.db"
+    # SQLite page cache per connection in KB (writer and each of the 3
+    # readers). 0 = sized from host memory (app/database.py CACHE_TIERS).
+    sqlite_cache_kb: int = Field(default=0, ge=0)
     enable_message_poll_fallback: bool = False
     force_channel_slot_reconfigure: bool = False
     clowntown_do_clock_wraparound: bool = Field(
