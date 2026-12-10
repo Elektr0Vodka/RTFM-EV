@@ -12,6 +12,7 @@
  *
  * Only labels and field breakdowns: nothing here changes storage or handling.
  */
+import { bytesToHex } from './hex';
 import { MeshCoreDecoder } from '@michaelhart/meshcore-decoder';
 
 import type { RawPacket } from '../types';
@@ -52,7 +53,7 @@ function bytesOf(text: string): Uint8Array | null {
   return out;
 }
 
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+const hex = bytesToHex;
 const ascii = (b: Uint8Array) => String.fromCharCode(...b);
 
 function ube(b: Uint8Array, at: number, size: number): number {

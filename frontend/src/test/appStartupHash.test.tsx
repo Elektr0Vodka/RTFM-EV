@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../api', () => ({
   api: mocks.api,
+  // ContactRadioResidencyControl calls this in its catch path.
+  isAbortError: () => false,
 }));
 
 vi.mock('../useWebSocket', () => ({

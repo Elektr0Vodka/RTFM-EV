@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { api } from '../../api';
+import { api, apiFetch } from '../../api';
 import { useCvdMode } from '../../hooks/useCvdColors';
 import { useLocale, useT } from '../../i18n';
 import type { AirtimeSample } from '../../types';
@@ -18,7 +18,7 @@ interface MeshHealthLike {
 
 async function getJson<T>(url: string): Promise<T | null> {
   try {
-    const r = await fetch(url);
+    const r = await apiFetch(url);
     return r.ok ? ((await r.json()) as T) : null;
   } catch {
     return null;
@@ -50,13 +50,11 @@ export function useMeshSummaryBuild(
       const bins = binCountFor(window.hours);
       const q = `start_ts=${start}&end_ts=${end}`;
       const [health, stats, airtime, heard, series] = await Promise.all([
-        getJson<MeshHealthLike>(`./api/packets/mesh-health?${q}`),
-        getJson<{ total_packets: number }>(`./api/packets/historical-stats?${q}`),
+        getJson<MeshHealthLike>(`/packets/mesh-health?${q}`),
+        getJson<{ total_packets: number }>(`/packets/historical-stats?${q}`),
         api.getAirtimeRange(start, end, bins).catch((): AirtimeSample[] => []),
         api.getMeshHealthHeardBins(start, end, bins).catch(() => null),
-        getJson<{ bins: { packet_count: number }[] }>(
-          `./api/packets/timeseries?${q}&bin_count=${bins}`
-        ),
+        getJson<{ bins: { packet_count: number }[] }>(`/packets/timeseries?${q}&bin_count=${bins}`),
       ]);
       const model = buildMeshSummaryModel({
         totalContacts: health?.total_contacts ?? null,

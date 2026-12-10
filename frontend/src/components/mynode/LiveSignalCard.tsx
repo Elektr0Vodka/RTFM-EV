@@ -8,6 +8,7 @@
  * floor, the strongest packet in the window, and how far the last packet sat
  * above the floor. Read-only: nothing here talks to the radio.
  */
+import { CHART_COLORS } from '../charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
@@ -257,7 +258,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                     x2={W - PAD_R}
                     y1={y(v)}
                     y2={y(v)}
-                    stroke="hsl(var(--border))"
+                    stroke={CHART_COLORS.grid}
                     strokeWidth={0.5}
                   />
                   <text
@@ -265,7 +266,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                     y={y(v) + 3}
                     textAnchor="end"
                     fontSize={9}
-                    fill="hsl(var(--muted-foreground))"
+                    fill={CHART_COLORS.axisText}
                   >
                     {v}
                   </text>
@@ -275,7 +276,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                 <path
                   d={noisePath}
                   fill="none"
-                  stroke="hsl(var(--muted-foreground))"
+                  stroke={CHART_COLORS.axisText}
                   strokeWidth={1.5}
                   strokeDasharray="4 3"
                   data-testid="live-signal-noise-line"
@@ -304,7 +305,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                 x={PAD_L}
                 y={H - 4}
                 fontSize={9}
-                fill="hsl(var(--muted-foreground))"
+                fill={CHART_COLORS.axisText}
                 textAnchor="start"
               >
                 {t('node_signal_window_minutes_ago', { minutes: windowMinutes })}
@@ -313,7 +314,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                 x={W - PAD_R}
                 y={H - 4}
                 fontSize={9}
-                fill="hsl(var(--muted-foreground))"
+                fill={CHART_COLORS.axisText}
                 textAnchor="end"
               >
                 {t('node_signal_now')}
@@ -339,7 +340,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
                 x2="16"
                 y1="3"
                 y2="3"
-                stroke="hsl(var(--muted-foreground))"
+                stroke={CHART_COLORS.axisText}
                 strokeWidth={1.5}
                 strokeDasharray="4 3"
               />

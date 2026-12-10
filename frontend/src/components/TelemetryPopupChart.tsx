@@ -1,3 +1,4 @@
+import { CHART_GRID_PROPS } from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
@@ -112,7 +113,7 @@ export function TelemetryPopupChart({ publicKey }: { publicKey: string }) {
       >
         <ResponsiveContainer width="100%" height={110}>
           <AreaChart data={data} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <CartesianGrid {...CHART_GRID_PROPS} />
             <XAxis
               dataKey="time"
               type="number"

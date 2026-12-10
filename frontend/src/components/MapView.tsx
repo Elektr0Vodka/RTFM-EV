@@ -1,3 +1,4 @@
+import { downloadBlob } from '../utils/download';
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
@@ -2196,12 +2197,7 @@ export function MapView({
       links,
     });
     const blob = new Blob([gpx], { type: 'application/gpx+xml;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = gpxExportFilename(new Date());
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, gpxExportFilename(new Date()));
   }, [mappableContacts, contactByKey, t]);
 
   // Since-filter + packet toggles as extra FAB panels.

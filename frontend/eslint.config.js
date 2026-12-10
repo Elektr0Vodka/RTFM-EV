@@ -3,6 +3,32 @@ import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';
 import i18next from 'eslint-plugin-i18next';
 
+const CONFIRM_GLOBAL = {
+  name: 'confirm',
+  message: 'Use useConfirm() from components/ui/confirm-dialog.',
+};
+const FETCH_GLOBAL = {
+  name: 'fetch',
+  message: 'Call the backend through api.* or apiFetch() from src/api.ts.',
+};
+// Files that may call fetch() themselves: the API clients, and code that loads
+// something other than this app's /api (external servers, static files).
+const RAW_FETCH_ALLOWED = [
+  'src/api.ts', // the client itself
+  'src/gateway/api.ts', // gateway client, its own base URL
+  'src/wardrive/api.ts', // Wardrive bundle client
+  'src/wardrive/reports/saveExport.ts', // Wardrive bundle, file download
+  'src/utils/authRedirect.ts', // session probe; api.ts imports this module
+  'src/los/ahn.ts', // PDOK AHN (external)
+  'src/los/bag3d.ts', // 3D BAG (external)
+  'src/los/elevation.ts', // elevation tiles (external)
+  'src/map/engine/basemaps.ts', // map styles (external, via proxy)
+  'src/map/engine/buildings3D.ts', // OpenFreeMap style (external, via proxy)
+  'src/utils/emojiData.ts', // emoji data (CDN)
+  'src/components/CrackerPanel.tsx', // static wordlist files
+  'src/hooks/useFaviconBadge.ts', // static favicon file
+];
+
 export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -17,7 +43,10 @@ export default tseslint.config(
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
       // Allow unused vars prefixed with _
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
       // Allow any in specific cases (can tighten later)
       '@typescript-eslint/no-explicit-any': 'warn',
     },
@@ -61,10 +90,8 @@ export default tseslint.config(
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**'],
     rules: {
-      'no-restricted-globals': [
-        'error',
-        { name: 'confirm', message: 'Use useConfirm() from components/ui/confirm-dialog.' },
-      ],
+      // Raw fetch() is also restricted here: one rule entry holds both names.
+      'no-restricted-globals': ['error', CONFIRM_GLOBAL, FETCH_GLOBAL],
       'no-restricted-properties': [
         'error',
         ...['window', 'globalThis', 'self'].map((object) => ({
@@ -72,7 +99,19 @@ export default tseslint.config(
           property: 'confirm',
           message: 'Use useConfirm() from components/ui/confirm-dialog.',
         })),
+        ...['window', 'globalThis', 'self'].map((object) => ({
+          object,
+          property: 'fetch',
+          message: FETCH_GLOBAL.message,
+        })),
       ],
+    },
+  },
+  {
+    // The allowed raw fetch() callers keep only the confirm restriction.
+    files: RAW_FETCH_ALLOWED,
+    rules: {
+      'no-restricted-globals': ['error', CONFIRM_GLOBAL],
     },
   },
   {

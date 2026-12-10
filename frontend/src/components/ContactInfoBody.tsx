@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -1067,18 +1068,6 @@ export function ActivityChartsSection({
   );
 }
 
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
-
 const ACTIVITY_CHART_HEIGHT = 140;
 const INDEX_MIN_SPAN = 2; // smallest zoom window, in buckets
 const TIME_MIN_SPAN = 30; // smallest zoom window, in seconds
@@ -1139,20 +1128,20 @@ function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnaly
         {({ domain, isPanning }) => (
           <ResponsiveContainer width="100%" height={ACTIVITY_CHART_HEIGHT}>
             <LineChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -16 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid {...CHART_GRID_PROPS} />
               <XAxis
                 dataKey="idx"
                 type="number"
                 allowDataOverflow
                 domain={domain}
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
                 ticks={tickIndices}
                 tickFormatter={(idx) => String(data[idx]?.tick ?? '')}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
                 tickFormatter={(v) => valueFormatter(v)}
@@ -1160,7 +1149,7 @@ function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnaly
               />
               {!isPanning && (
                 <RechartsTooltip
-                  {...TOOLTIP_STYLE}
+                  {...CHART_TOOLTIP_STYLE}
                   cursor={{
                     stroke: 'hsl(var(--muted-foreground))',
                     strokeWidth: 1,
@@ -2215,19 +2204,19 @@ function ContactTelemetrySection({
                                 const d = new Date(timestamp * 1000);
                                 return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}`;
                               }}
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                              tick={CHART_AXIS_TICK}
                               tickLine={false}
                               axisLine={false}
                             />
                             <YAxis
-                              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                              tick={CHART_AXIS_TICK}
                               tickLine={false}
                               axisLine={false}
                               width={40}
                             />
                             {!isPanning && (
                               <RechartsTooltip
-                                {...TOOLTIP_STYLE}
+                                {...CHART_TOOLTIP_STYLE}
                                 labelFormatter={(timestamp) =>
                                   formatDateTime(new Date(Number(timestamp) * 1000), {
                                     year: 'numeric',

@@ -16,6 +16,7 @@
  */
 
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useT } from '../i18n';
 import { getRawPackets, subscribeRawPackets } from '../stores/rawPacketStore';
@@ -273,8 +274,8 @@ export function MeshRelayReceptionPanel({
     let cancelled = false;
     setLoading(true);
     setError(null);
-    fetch(
-      `./api/packets/relay-reception?start_ts=${startTs}&end_ts=${endTs}` +
+    apiFetch(
+      `/packets/relay-reception?start_ts=${startTs}&end_ts=${endTs}` +
         `&limit=${pageSize}&offset=${page * pageSize}`
     )
       .then((r) => {

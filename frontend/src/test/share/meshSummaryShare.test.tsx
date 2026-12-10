@@ -12,7 +12,11 @@ const api = vi.hoisted(() => ({
   getAirtimeRange: vi.fn(),
   getMeshHealthHeardBins: vi.fn(),
 }));
-vi.mock('../../api', () => ({ api }));
+vi.mock('../../api', async (importOriginal) => ({
+  // apiFetch stays real: the test stubs the global fetch underneath it.
+  apiFetch: (await importOriginal<typeof import('../../api')>()).apiFetch,
+  api,
+}));
 
 import { useMeshSummaryBuild } from '../../share/cards/useMeshSummaryShare';
 import type { CardText } from '../../share/cardChrome';

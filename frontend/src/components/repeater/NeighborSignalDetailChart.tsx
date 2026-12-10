@@ -1,3 +1,8 @@
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_CONTENT_STYLE,
+} from '../charts/chartTheme';
 import { useMemo } from 'react';
 import { useSeriesColor } from '../../hooks/useCvdColors';
 import {
@@ -74,19 +79,19 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
           {({ domain, isPanning }) => (
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: -12 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <CartesianGrid {...CHART_GRID_PROPS} />
                 <XAxis
                   dataKey="observed_at"
                   type="number"
                   allowDataOverflow
                   domain={domain}
-                  tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  tick={CHART_AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={formatTime}
                 />
                 <YAxis
-                  tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  tick={CHART_AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   width={34}
@@ -94,13 +99,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
                 />
                 {!isPanning && (
                   <RechartsTooltip
-                    contentStyle={{
-                      backgroundColor: 'hsl(var(--popover))',
-                      border: '1px solid hsl(var(--border))',
-                      borderRadius: '6px',
-                      fontSize: '11px',
-                      color: 'hsl(var(--popover-foreground))',
-                    }}
+                    contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
                     labelFormatter={(l) => formatTime(Number(l))}
                   />
                 )}

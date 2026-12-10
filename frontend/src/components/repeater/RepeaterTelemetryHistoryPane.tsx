@@ -1,3 +1,7 @@
+import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import { fileStamp, toLocalIsoString } from '../../utils/timeStamp';
+import { csvNumber, escapeCsvValue } from '../../utils/csv';
+import { downloadBlob } from '../../utils/download';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSeriesColor } from '../../hooks/useCvdColors';
 import {
@@ -82,18 +86,6 @@ function assignLppKeys(
     return { sensor: s, key: n === 1 ? base : `${base}_${n}`, occurrence: n };
   });
 }
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 function formatTime(ts: number): string {
   return formatDateTime(new Date(ts * 1000), {
@@ -199,31 +191,7 @@ function cleanNumber(value: number): string {
 
 // --- CSV export ---
 
-/** Strip float representation noise without clamping small magnitudes the way
- *  a fixed decimal count would (`toFixed(4)` would flatten 0.000012 to 0). */
-function csvNumber(value: number): string {
-  if (Number.isInteger(value)) return `${value}`;
-  return `${Number(value.toPrecision(12))}`;
-}
-
-function escapeCsvValue(value: string): string {
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-/** Local-time ISO 8601 with offset, so a sample's wall-clock time survives the
- *  trip into a spreadsheet without the reader having to know our timezone. */
-export function toLocalIsoString(date: Date): string {
-  const offsetMin = -date.getTimezoneOffset();
-  const sign = offsetMin >= 0 ? '+' : '-';
-  const abs = Math.abs(offsetMin);
-  return (
-    `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` +
-    `T${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}` +
-    `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`
-  );
-}
+export { toLocalIsoString };
 
 /** `<repeaterName>_data_YYYYMMDD_HHMMSS.csv`, reduced to filesystem-safe
  *  characters. Falls back to "repeater" when a name sanitizes away entirely. */
@@ -233,9 +201,7 @@ export function telemetryCsvFilename(repeaterName: string, at: Date): string {
       .replace(/[^a-zA-Z0-9_-]+/g, '_')
       .replace(/_{2,}/g, '_')
       .replace(/^_|_$/g, '') || 'repeater';
-  const stamp =
-    `${at.getFullYear()}${pad2(at.getMonth() + 1)}${pad2(at.getDate())}` +
-    `_${pad2(at.getHours())}${pad2(at.getMinutes())}${pad2(at.getSeconds())}`;
+  const stamp = fileStamp(at);
   return `${safeName}_data_${stamp}.csv`;
 }
 
@@ -681,17 +647,17 @@ export function TelemetryHistoryPane({
     const fromSnmp = payload[0]?.payload?.from_snmp === 1;
     const observer = observerByTimestamp.get(Number(label));
     return (
-      <div style={{ ...TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
-        <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+      <div style={{ ...CHART_TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
+        <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
           {formatTime(Number(label))}
         </div>
         {fromSnmp && (
-          <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+          <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
             {t('repeater_telemetry_source_snmp')}
           </div>
         )}
         {observer && (
-          <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+          <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
             <div>{t('repeater_telemetry_source_observer_poll', { name: observer.name })}</div>
             <div>
               {observer.keyStatus === 'verified'
@@ -733,7 +699,7 @@ export function TelemetryHistoryPane({
                   flexShrink: 0,
                 }}
               />
-              <span style={TOOLTIP_STYLE.labelStyle}>{s?.label ?? key}:</span>
+              <span style={CHART_TOOLTIP_STYLE.labelStyle}>{s?.label ?? key}:</span>
               <span style={{ color: 'hsl(var(--popover-foreground))' }}>
                 {formatSeriesValue(key, numVal)}
               </span>
@@ -765,12 +731,7 @@ export function TelemetryHistoryPane({
     // Excel only detects UTF-8 in a CSV via the BOM, and LPP units include
     // non-ASCII characters such as "°C".
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = telemetryCsvFilename(repeaterName, new Date());
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, telemetryCsvFilename(repeaterName, new Date()));
   };
 
   const trackedNames = useMemo(() => {
@@ -928,7 +889,7 @@ export function TelemetryHistoryPane({
                     dataKey="timestamp"
                     type="number"
                     domain={['dataMin', 'dataMax']}
-                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={CHART_AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={formatTime}
@@ -936,7 +897,7 @@ export function TelemetryHistoryPane({
                   <YAxis
                     yAxisId="left"
                     domain={leftDomain}
-                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={CHART_AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v) =>
@@ -950,7 +911,7 @@ export function TelemetryHistoryPane({
                       yAxisId="right"
                       orientation="right"
                       domain={rightDomain}
-                      tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                      tick={CHART_AXIS_TICK}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v) =>

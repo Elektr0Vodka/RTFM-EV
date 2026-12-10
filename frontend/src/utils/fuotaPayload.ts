@@ -5,6 +5,7 @@
  * The draft states no byte order: multi-byte fields are read little-endian (assumed).
  * Mirrors app/fuota.py; keep the two in step.
  */
+import { bytesToHex } from './hex';
 import type { PacketByteField } from './rawPacketInspector';
 
 export type FuotaKind = 'offer' | 'request' | 'data' | 'retract';
@@ -40,9 +41,7 @@ const KIND_LABEL: Record<FuotaKind, string> = {
   retract: 'Retract',
 };
 
-function hex(bytes: Uint8Array): string {
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-}
+const hex = bytesToHex;
 
 function le(bytes: Uint8Array, start: number, size: number): number {
   let v = 0;

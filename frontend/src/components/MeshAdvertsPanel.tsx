@@ -10,7 +10,10 @@
  * control. This panel returns only its content blocks.
  */
 
+import { CHART_COLORS } from './charts/chartTheme';
+import { haversineKm } from '../utils/geo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import { AlertTriangle, ChevronDown, ChevronUp, ChevronsUpDown, Map } from 'lucide-react';
 import type { AppSettingsUpdate, RadioConfig } from '../types';
 import { useT } from '../i18n';
@@ -126,16 +129,6 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100, 0] as const;
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
-function haversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
 // ─── SNR vs RSSI scatter plot ─────────────────────────────────────────────────
 
 /** Scatter padding in pixels: y labels + axis title on the left, x labels + title below. */
@@ -234,7 +227,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 x2={W - pad.right}
                 y1={yOf(s)}
                 y2={yOf(s)}
-                stroke="hsl(var(--border))"
+                stroke={CHART_COLORS.grid}
                 strokeWidth={1}
               />
               <text
@@ -242,7 +235,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 y={yOf(s) + 3}
                 textAnchor="end"
                 fontSize={10}
-                fill="hsl(var(--muted-foreground))"
+                fill={CHART_COLORS.axisText}
               >
                 {fmtTick(s)}
               </text>
@@ -255,19 +248,13 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
               y={H - 18}
               textAnchor="middle"
               fontSize={10}
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {fmtTick(r)}
             </text>
           ))}
           {/* Axis labels */}
-          <text
-            x={W / 2}
-            y={H - 3}
-            textAnchor="middle"
-            fontSize={9}
-            fill="hsl(var(--muted-foreground))"
-          >
+          <text x={W / 2} y={H - 3} textAnchor="middle" fontSize={9} fill={CHART_COLORS.axisText}>
             {t('mesh_health_axis_rssi_dbm')}
           </text>
           <text
@@ -275,7 +262,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
             y={H / 2}
             textAnchor="middle"
             fontSize={9}
-            fill="hsl(var(--muted-foreground))"
+            fill={CHART_COLORS.axisText}
             transform={`rotate(-90, 10, ${H / 2})`}
           >
             {t('mesh_health_axis_snr_db')}
@@ -491,7 +478,7 @@ export function MeshAdvertsPanel({
       setLoading(true);
       setError(null);
       setNowSec(endTs);
-      fetch(`./api/packets/mesh-health?start_ts=${startTs}&end_ts=${endTs}`)
+      apiFetch(`/packets/mesh-health?start_ts=${startTs}&end_ts=${endTs}`)
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json() as Promise<MeshHealthResponse>;
@@ -519,22 +506,22 @@ export function MeshAdvertsPanel({
     const endTs = Math.floor(Date.now() / 1000);
     const startTs = endTs - selectedWindow.hours * 3600;
 
-    fetch(`./api/packets/snr-rssi-scatter?start_ts=${startTs}&end_ts=${endTs}&limit=1500`)
+    apiFetch(`/packets/snr-rssi-scatter?start_ts=${startTs}&end_ts=${endTs}&limit=1500`)
       .then((r) => r.json() as Promise<ScatterPoint[]>)
       .then(setScatter)
       .catch(() => {});
 
-    fetch(`./api/packets/hourly-heatmap?start_ts=${startTs}&end_ts=${endTs}`)
+    apiFetch(`/packets/hourly-heatmap?start_ts=${startTs}&end_ts=${endTs}`)
       .then((r) => r.json() as Promise<HeatmapData>)
       .then(setHeatmapData)
       .catch(() => {});
 
-    fetch('./api/packets/relay-pairs?limit=10')
+    apiFetch('/packets/relay-pairs?limit=10')
       .then((r) => r.json() as Promise<RelayPair[]>)
       .then(setRelayPairs)
       .catch(() => {});
 
-    fetch(`./api/packets/reachability-rings?start_ts=${startTs}&end_ts=${endTs}`)
+    apiFetch(`/packets/reachability-rings?start_ts=${startTs}&end_ts=${endTs}`)
       .then((r) => r.json() as Promise<ReachabilityRing[]>)
       .then(setReachability)
       .catch(() => {});

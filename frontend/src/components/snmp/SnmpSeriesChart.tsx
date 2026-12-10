@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
 import { useMemo } from 'react';
 import { Area, AreaChart, CartesianGrid, Tooltip as RechartsTooltip, XAxis, YAxis } from 'recharts';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
@@ -8,18 +9,6 @@ import type { SnmpChartPoint } from './snmpSeries';
 
 const TIME_MIN_SPAN = 30; // smallest zoom window, in seconds
 const DEFAULT_HEIGHT = 120;
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 export interface SnmpChartSeries {
   key: string;
@@ -79,7 +68,7 @@ export function SnmpSeriesChart({
         {({ domain, isPanning }) => (
           <ResponsiveContainer width="100%" height={height}>
             <AreaChart data={rows}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid {...CHART_GRID_PROPS} />
               <XAxis
                 dataKey="time"
                 type="number"
@@ -93,12 +82,12 @@ export function SnmpSeriesChart({
                     minute: '2-digit',
                   })
                 }
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
                 width={48}
@@ -107,7 +96,7 @@ export function SnmpSeriesChart({
               />
               {!isPanning && (
                 <RechartsTooltip
-                  {...TOOLTIP_STYLE}
+                  {...CHART_TOOLTIP_STYLE}
                   labelFormatter={(timestamp) =>
                     formatDateTime(Number(timestamp) * 1000, {
                       year: 'numeric',

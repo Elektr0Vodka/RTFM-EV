@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { apiFetch } from '../api';
 import type { AppSettingsUpdate, Contact } from '../types';
 import { useT } from '../i18n';
 import { useSeriesColor } from '../hooks/useCvdColors';
@@ -101,7 +102,7 @@ export type TrendMode = 'count' | 'share';
 function statsUrl(selectedWindow: TimeWindow, channel: string): string {
   const endTs = Math.floor(Date.now() / 1000);
   const startTs = Math.floor(endTs - selectedWindow.hours * 3600);
-  const base = `./api/filter-stats?start_ts=${startTs}&end_ts=${endTs}`;
+  const base = `/filter-stats?start_ts=${startTs}&end_ts=${endTs}`;
   return channel ? `${base}&channel=${encodeURIComponent(channel)}` : base;
 }
 
@@ -328,7 +329,7 @@ export function MeshFilterStatsPanel({
         setLoading(true);
         setError(null);
       }
-      fetch(statsUrl(selectedWindow, channel))
+      apiFetch(statsUrl(selectedWindow, channel))
         .then((r) => {
           if (!r.ok) throw new Error(`HTTP ${r.status}`);
           return r.json() as Promise<FilterStatsReport>;

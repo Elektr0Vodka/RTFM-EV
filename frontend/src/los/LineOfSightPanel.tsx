@@ -2,6 +2,11 @@
 // elevation profile between two points. Used by the map tool and by the
 // dialog that contact info and the path modal open.
 
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_STYLE,
+} from '../components/charts/chartTheme';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Area,
@@ -73,18 +78,6 @@ function parseInput(raw: string, min: number, max: number): number | null {
   if (raw.trim() === '' || !Number.isFinite(v) || v < min || v > max) return null;
   return v;
 }
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 const COLORS = {
   ground: 'hsl(var(--muted-foreground))',
@@ -484,12 +477,12 @@ export function LineOfSightPanel({
           <div data-testid="los-chart" ref={chartRef}>
             <ResponsiveContainer width="100%" height={compact ? 170 : 240}>
               <ComposedChart data={chartData} margin={{ top: 6, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                <CartesianGrid {...CHART_GRID_PROPS} />
                 <XAxis
                   dataKey="d"
                   type="number"
                   domain={[0, state.profile.distanceM]}
-                  tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  tick={CHART_AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   tickFormatter={(v: number) => dist(v)}
@@ -497,14 +490,14 @@ export function LineOfSightPanel({
                 <YAxis
                   domain={yDomain}
                   allowDataOverflow
-                  tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                  tick={CHART_AXIS_TICK}
                   tickLine={false}
                   axisLine={false}
                   width={56}
                   tickFormatter={(v: number) => m(v)}
                 />
                 <RechartsTooltip
-                  {...TOOLTIP_STYLE}
+                  {...CHART_TOOLTIP_STYLE}
                   labelFormatter={(v) => dist(Number(v))}
                   formatter={(value, name, item) => [
                     // The bulge line is offset; its tooltip gives the bulge itself.

@@ -1,3 +1,5 @@
+import { fileStamp, toLocalIsoString } from './timeStamp';
+import { csvNumber, escapeCsvValue } from './csv';
 import type { Channel, Contact, RawPacket } from '../types';
 import { createDecoderOptions, decodePacketSummary } from './rawPacketInspector';
 import { resolvePathHopNames } from './pathHopNames';
@@ -20,35 +22,11 @@ export const PACKET_CSV_COLUMN_KEYS = [
 
 export type PacketCsvColumnKey = (typeof PACKET_CSV_COLUMN_KEYS)[number];
 
-const pad2 = (n: number) => String(n).padStart(2, '0');
-
-function csvNumber(value: number): string {
-  if (Number.isInteger(value)) return `${value}`;
-  return `${Number(value.toPrecision(12))}`;
-}
-
-export function escapeCsvValue(value: string): string {
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
-}
-
-/** Local-time ISO 8601 with offset, so a packet's wall-clock time survives the
- *  trip into a spreadsheet without the reader having to know our timezone. */
-export function toLocalIsoString(date: Date): string {
-  const offsetMin = -date.getTimezoneOffset();
-  const sign = offsetMin >= 0 ? '+' : '-';
-  const abs = Math.abs(offsetMin);
-  return (
-    `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}` +
-    `T${pad2(date.getHours())}:${pad2(date.getMinutes())}:${pad2(date.getSeconds())}` +
-    `${sign}${pad2(Math.floor(abs / 60))}:${pad2(abs % 60)}`
-  );
-}
+export { escapeCsvValue, toLocalIsoString };
 
 /** `packet-history_YYYYMMDD_HHMMSS.csv` (or another extension, e.g. `pcapng`). */
 export function packetCsvFilename(at: Date, extension = 'csv'): string {
-  const stamp =
-    `${at.getFullYear()}${pad2(at.getMonth() + 1)}${pad2(at.getDate())}` +
-    `_${pad2(at.getHours())}${pad2(at.getMinutes())}${pad2(at.getSeconds())}`;
+  const stamp = fileStamp(at);
   return `packet-history_${stamp}.${extension}`;
 }
 
