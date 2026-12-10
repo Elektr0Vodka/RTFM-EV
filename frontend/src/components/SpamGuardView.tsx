@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { type SpamGuardController, useSpamGuard } from '../hooks/useSpamGuard';
 import { useT } from '../i18n';
-import { cn } from '../lib/utils';
+import { ShieldCheck } from 'lucide-react';
 import type { AppSettingsUpdate, Channel, Contact, HealthStatus, SpamGuardState } from '../types';
 import { SPAM_GUARD_TAB_EVENT, takeSpamGuardTab } from '../utils/spamGuardNavigation';
 import { OpenHopPolicyPane } from './settings/openhop/OpenHopPolicyPane';
@@ -23,6 +23,8 @@ import { SpamSettingsTab } from './spamGuard/SpamSettingsTab';
 import { SpamSourcesTab } from './spamGuard/SpamSourcesTab';
 import { SpamSaveBar } from './spamGuard/SpamTunableList';
 import { useSpamSettingsForm } from './spamGuard/useSpamSettingsForm';
+import { PageBody, PageHeader, PageShell } from './ui/page';
+import { PageTabs } from './ui/tabs';
 
 /**
  * The tabs that need Spam Guard's state. The settings form lives here, above
@@ -119,36 +121,27 @@ export function SpamGuardView({
   const shown: SpamTab = spamOff ? 'bot-lists' : tab === 'policy' && !isOpenHop ? 'overview' : tab;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <div className="border-b border-border px-4 py-2.5">
-        <h2 className="font-semibold text-base text-foreground">{t('nav_spam_guard')}</h2>
-        <p className="hidden text-xs text-muted-foreground md:block">{t('spam_page_desc')}</p>
-      </div>
-      <div
-        role="tablist"
-        aria-label={t('nav_spam_guard')}
-        className="flex flex-wrap gap-1 border-b border-border px-3 py-1.5"
-      >
-        {tabs.map((name) => (
-          <button
-            key={name}
-            type="button"
-            role="tab"
-            aria-selected={shown === name}
-            onClick={() => setTab(name)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-              shown === name
-                ? 'bg-accent text-foreground'
-                : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground'
-            )}
-          >
-            {t(SPAM_TAB_KEYS[name])}
-            {name === 'blocks' && state && state.blocks > 0 ? ` (${state.blocks})` : ''}
-          </button>
-        ))}
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto p-4" role="tabpanel">
+    <PageShell>
+      <PageHeader
+        icon={ShieldCheck}
+        title={t('nav_spam_guard')}
+        subtitle={t('spam_page_desc')}
+        subtitleHiddenOnMobile
+        tabs={
+          <PageTabs
+            value={shown}
+            onValueChange={setTab}
+            aria-label={t('nav_spam_guard')}
+            items={tabs.map((name) => ({
+              value: name,
+              label:
+                t(SPAM_TAB_KEYS[name]) +
+                (name === 'blocks' && state && state.blocks > 0 ? ` (${state.blocks})` : ''),
+            }))}
+          />
+        }
+      />
+      <PageBody role="tabpanel">
         <div className="space-y-4">
           {loadError && (
             <p className="rounded border border-destructive/40 p-2 text-sm text-destructive">
@@ -185,7 +178,7 @@ export function SpamGuardView({
             </div>
           )}
         </div>
-      </div>
-    </div>
+      </PageBody>
+    </PageShell>
   );
 }

@@ -116,6 +116,9 @@ function PageTabs<T extends string>({
             key={item.value}
             value={item.value}
             data-testid={item['data-testid']}
+            // Radix selects on mousedown and keys; a plain click (assistive tech,
+            // element.click()) selects too.
+            onClick={() => onValueChange(item.value)}
             className="inline-flex shrink-0 items-center whitespace-nowrap rounded px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors data-[state=inactive]:hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-10 pointer-coarse:px-3 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
           >
             {item.label}

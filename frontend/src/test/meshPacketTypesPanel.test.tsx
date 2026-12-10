@@ -186,7 +186,7 @@ describe('MeshHealthView Packet types tab', () => {
 
   it('opens the Packet types panel and remembers the tab', async () => {
     render(<MeshHealthView config={null} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Packet types' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Packet types' }));
 
     await waitFor(() => expect(screen.getByTestId('packet-types-chart')).toBeInTheDocument());
     expect(localStorage.getItem('rtfm-meshhealth-tab')).toBe('packet-types');
