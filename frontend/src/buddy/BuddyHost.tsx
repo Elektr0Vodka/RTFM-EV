@@ -195,8 +195,8 @@ export function BuddyHost(props: BuddyHostProps) {
 
   const offer = useBuddyTourOffer();
   // The walkthrough's card comes on a fresh install, before any buddy is shown.
-  if (offer === 'main') return <BuddyTourOffer tour="main" zIndex={BUDDY_Z_INDEX} />;
-  const card = offer && <BuddyTourOffer tour={offer} zIndex={BUDDY_Z_INDEX} />;
+  if (offer === 'main') return <BuddyTourOffer tour="main" />;
+  const card = offer && <BuddyTourOffer tour={offer} />;
   const shownId = agentId ?? (touring ? DEFAULT_BUDDY_AGENT : null);
   if (shownId === null || (dismissed && !touring)) return card;
   return (

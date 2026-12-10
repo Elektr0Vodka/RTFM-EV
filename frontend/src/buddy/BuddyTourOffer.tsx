@@ -12,9 +12,11 @@ function offerKey(tour: BuddyTourId): string {
 /**
  * The card that offers a tour once: the guided walkthrough on a fresh install
  * (no buddy is loaded before the user says yes), an add-on tour the first time
- * a radio with its features is connected. It sits in a corner and blocks nothing.
+ * a radio with its features is connected. It is a bar in the app's own layout,
+ * not an overlay: it takes its own height at the bottom, so it never covers a
+ * page's controls, and every dialog opens above it.
  */
-export function BuddyTourOffer({ tour, zIndex }: { tour: BuddyTourId; zIndex: string }) {
+export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
   const t = useT();
   const titleId = useId();
   return (
@@ -23,14 +25,15 @@ export function BuddyTourOffer({ tour, zIndex }: { tour: BuddyTourId; zIndex: st
       aria-modal="false"
       aria-labelledby={titleId}
       data-buddy-tour-offer={tour}
-      className="fixed bottom-24 right-4 w-80 max-w-[calc(100vw-2rem)] rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg"
-      style={{ zIndex }}
+      className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-popover px-3 py-2 text-popover-foreground"
     >
-      <h2 id={titleId} className="text-sm font-semibold">
-        {t(`${offerKey(tour)}_title`)}
-      </h2>
-      <p className="mt-1 text-sm leading-relaxed">{t(`${offerKey(tour)}_text`)}</p>
-      <div className="mt-3 flex flex-wrap justify-end gap-2">
+      <div className="min-w-0 flex-1 basis-64">
+        <h2 id={titleId} className="text-sm font-semibold">
+          {t(`${offerKey(tour)}_title`)}
+        </h2>
+        <p className="text-sm leading-snug">{t(`${offerKey(tour)}_text`)}</p>
+      </div>
+      <div className="ml-auto flex flex-wrap justify-end gap-2">
         <Button
           type="button"
           variant="ghost"

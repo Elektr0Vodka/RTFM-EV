@@ -614,6 +614,17 @@ export function AppShell({
         )}
       </div>
 
+      {/* Above the tab bar: its tour offer is a bar in this column, not an overlay. */}
+      <BuddyHost
+        health={statusProps.health}
+        contacts={sidebarProps.contacts}
+        channels={sidebarProps.channels}
+        activePage={showSettings ? 'settings' : (activeType ?? null)}
+        onSelectConversation={selectLeavingSettings}
+        onOpenSettings={handleOpenSettings}
+        onNavigateMentionToMessage={handleBuddyMention}
+      />
+
       {atlasPhone && <AtlasTabBar active={activeTab} onSelect={handleTabSelect} />}
 
       <QuickSwitcherSheet
@@ -657,15 +668,6 @@ export function AppShell({
         spamGuardEnabled={sidebarProps.spamGuardEnabled}
         isOpenHop={statusProps.health?.radio_device_info?.is_openhop === true}
         isWardrive={statusProps.health?.wardrive_enabled === true}
-      />
-      <BuddyHost
-        health={statusProps.health}
-        contacts={sidebarProps.contacts}
-        channels={sidebarProps.channels}
-        activePage={showSettings ? 'settings' : (activeType ?? null)}
-        onSelectConversation={selectLeavingSettings}
-        onOpenSettings={handleOpenSettings}
-        onNavigateMentionToMessage={handleBuddyMention}
       />
       <ThemeSettingsDialog open={themeSettingsOpen} onOpenChange={setThemeSettingsOpen} />
       <RadioIdentityPrompt health={statusProps.health} />
