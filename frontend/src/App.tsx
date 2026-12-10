@@ -1415,13 +1415,21 @@ export function App() {
 
     // Seed the raw packet feed from the DB so recent history is present on load
     // (and after a full reload), not just packets observed live over the WS.
-    // The chat popup has no packet views, so it skips this.
-    if (popoutMode === null) {
-      api
-        .getRecentPackets({ limit: MAX_RAW_PACKETS })
-        .then((data) => seedRawPacketStore({ packets: Array.isArray(data) ? data : [] }))
-        .catch(console.error);
-    }
+    // The first screen does not need it, so it waits until the contacts are in
+    // and the page is idle. The chat popup has no packet views, so it skips this.
+    const seedRecentPackets = () => {
+      if (popoutMode !== null) return;
+      const load = () =>
+        api
+          .getRecentPackets({ limit: MAX_RAW_PACKETS })
+          .then((data) => seedRawPacketStore({ packets: Array.isArray(data) ? data : [] }))
+          .catch(console.error);
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(() => void load(), { timeout: 1000 });
+      } else {
+        window.setTimeout(() => void load(), 0);
+      }
+    };
 
     // Fetch contacts and channels via REST (parallel, faster than WS serial push)
     takePrefetchOrFetch('channels', api.getChannels).then(setChannels).catch(console.error);
@@ -1433,7 +1441,8 @@ export function App() {
       .catch((err) => {
         console.error(err);
         setContactsLoaded(true);
-      });
+      })
+      .finally(seedRecentPackets);
   }, [
     fetchConfig,
     fetchAppSettings,

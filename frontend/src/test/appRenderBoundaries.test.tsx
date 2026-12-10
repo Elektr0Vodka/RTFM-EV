@@ -49,7 +49,8 @@ const mocks = vi.hoisted(() => {
     };
     return Wrapped;
   }
-  return { counts, counted, ws: { handlers: null as null | Record<string, unknown> } };
+  const bootOrder: string[] = [];
+  return { counts, counted, bootOrder, ws: { handlers: null as null | Record<string, unknown> } };
 });
 
 vi.mock('../useWebSocket', () => ({
@@ -183,7 +184,10 @@ vi.mock('../api', () => {
       blocked_names: [],
     }),
     getChannels: async () => [channel(CHANNEL_A, 'Alpha'), channel(CHANNEL_B, 'Bravo')],
-    getContacts: async (limit = 1000, offset = 0) => contacts.slice(offset, offset + limit),
+    getContacts: async (limit = 1000, offset = 0) => {
+      mocks.bootOrder.push('contacts');
+      return contacts.slice(offset, offset + limit);
+    },
     getUnreads: async () => ({
       counts: {},
       mentions: {},
@@ -193,7 +197,10 @@ vi.mock('../api', () => {
     }),
     getMessages: async () => history,
     getUndecryptedPacketCount: async () => ({ count: 0 }),
-    getRecentPackets: async () => [],
+    getRecentPackets: async () => {
+      mocks.bootOrder.push('recent-packets');
+      return [];
+    },
     getHealth: async () => health(0),
   };
   const api = new Proxy(known, {
@@ -316,6 +323,10 @@ describe('render counts per live event', () => {
         });
       }
     });
+    // Boot: recent packets are not needed for the first screen and load after the contacts.
+    expect(mocks.bootOrder.lastIndexOf('contacts')).toBeLessThan(
+      mocks.bootOrder.indexOf('recent-packets')
+    );
     const counts = (name: string) => results[name].counts;
     // Raw packets live in their own store: no React work on the chat path.
     expect(results['a1 raw packets x20'].commits).toBe(0);
