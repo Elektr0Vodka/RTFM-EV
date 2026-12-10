@@ -399,10 +399,10 @@ export function ChannelSetsSettings({
           </div>
           <div className="flex gap-2">
             <Button type="button" disabled={!canSave} onClick={() => void save()}>
-              {t('channel_sets_save')}
+              {t('common_save')}
             </Button>
             <Button type="button" variant="outline" onClick={() => setEditor(null)}>
-              {t('channel_sets_cancel')}
+              {t('common_cancel')}
             </Button>
           </div>
         </div>

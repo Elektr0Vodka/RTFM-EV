@@ -114,7 +114,9 @@ describe('ContactRouteSuggestionsSection', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Use' }));
 
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('radio busy'));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(expect.any(String), { description: 'radio busy' })
+    );
     expect(screen.queryByText('In use')).not.toBeInTheDocument();
   });
 

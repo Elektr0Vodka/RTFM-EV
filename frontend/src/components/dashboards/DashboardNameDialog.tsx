@@ -65,7 +65,7 @@ export function DashboardNameDialog({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t('dashboards_cancel')}
+              {t('common_cancel')}
             </Button>
             <Button type="submit" disabled={!trimmed}>
               {confirmLabel}

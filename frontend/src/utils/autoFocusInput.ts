@@ -23,9 +23,11 @@ export function setAutoFocusInputEnabled(enabled: boolean): void {
 
 /**
  * Returns true when auto-focus should fire: the setting is enabled
- * AND the viewport is wide enough that focusing won't summon a
- * mobile keyboard (matches the md: Tailwind breakpoint).
+ * AND focusing won't summon an on-screen keyboard: the viewport is at least
+ * the md: breakpoint wide and the main pointer is not a finger (a tablet is
+ * wide enough but still has a touch keyboard).
  */
 export function shouldAutoFocusInput(): boolean {
-  return getAutoFocusInputEnabled() && window.innerWidth >= 768;
+  if (!getAutoFocusInputEnabled() || window.innerWidth < 768) return false;
+  return !window.matchMedia?.('(pointer: coarse)').matches;
 }

@@ -578,7 +578,7 @@ function DashboardBody({
                   disabled={saving}
                 >
                   <X className="mr-1 h-4 w-4" aria-hidden="true" />
-                  {t('dashboards_cancel')}
+                  {t('common_cancel')}
                 </Button>
                 <Button type="button" size="sm" onClick={finishEdit} disabled={saving}>
                   <Check className="mr-1 h-4 w-4" aria-hidden="true" />
@@ -768,7 +768,7 @@ function DashboardBody({
         onOpenChange={setRenameOpen}
         title={t('dashboards_rename_title')}
         label={t('dashboards_rename_prompt')}
-        confirmLabel={t('dashboards_name_save')}
+        confirmLabel={t('common_save')}
         initialName={name}
         onSubmit={(next) => void applyRename(next)}
       />

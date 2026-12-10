@@ -108,7 +108,9 @@ export function ContactRouteSuggestionsSection({ publicKey }: { publicKey: strin
       );
       toast.success(t('contact_route_suggestion_applied'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('contact_route_suggestion_apply_failed'));
+      toast.error(t('contact_route_suggestion_apply_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setApplying(null);
     }

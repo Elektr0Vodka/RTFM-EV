@@ -93,7 +93,9 @@ export function MeshDiscoveryView({
       }
     } catch (err) {
       markSettingsSaveErrorHandled(err);
-      toast.error(err instanceof Error ? err.message : t('repeater_regions_seed_failed'));
+      toast.error(t('repeater_regions_seed_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setSeedingRegions(false);
     }

@@ -57,7 +57,9 @@ export function DistressAlertSettings() {
       setKeyword(stored.keyword_text);
     } catch (err) {
       setSettings(previous);
-      toast.error(err instanceof Error ? err.message : t('distress_settings_save_failed'));
+      toast.error(t('distress_settings_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

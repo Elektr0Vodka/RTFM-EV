@@ -228,7 +228,7 @@ export function RadioIdentityResolver({
           disabled={busy || (mode === 'replace' && oldId === null)}
           onClick={submit}
         >
-          {t('radio_identity_confirm')}
+          {t('common_save')}
         </Button>
         {onLater && (
           <Button type="button" variant="ghost" disabled={busy} onClick={onLater}>

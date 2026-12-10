@@ -710,9 +710,9 @@ export function SettingsRadioSection({
       );
     } catch (err) {
       markSettingsSaveErrorHandled(err);
-      toast.error(
-        err instanceof Error ? err.message : t('settings_radio_toast_dutch_scopes_failed')
-      );
+      toast.error(t('settings_radio_toast_dutch_scopes_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setDutchSeeding(false);
     }
@@ -727,9 +727,9 @@ export function SettingsRadioSection({
     } catch (err) {
       markSettingsSaveErrorHandled(err);
       setRegionSyncUrl(appSettings.region_sync_url ?? '');
-      toast.error(
-        err instanceof Error ? err.message : t('settings_radio_toast_region_sync_url_save_failed')
-      );
+      toast.error(t('settings_radio_toast_region_sync_url_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -742,7 +742,9 @@ export function SettingsRadioSection({
     } catch (err) {
       markSettingsSaveErrorHandled(err);
       setExternalMapUrl(appSettings.external_map_sync_url ?? '');
-      toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
+      toast.error(t('settings_external_map_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -756,7 +758,9 @@ export function SettingsRadioSection({
     } catch (err) {
       markSettingsSaveErrorHandled(err);
       setExternalMapInterval(String(appSettings.external_map_sync_interval_hours ?? 0));
-      toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
+      toast.error(t('settings_external_map_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -768,7 +772,9 @@ export function SettingsRadioSection({
       await onSaveAppSettings({ external_map_source: value });
     } catch (err) {
       markSettingsSaveErrorHandled(err);
-      toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
+      toast.error(t('settings_external_map_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -779,7 +785,9 @@ export function SettingsRadioSection({
       setExternalMapStatus({ count: res.count, last_synced_at: res.synced_at });
       toast.success(t('settings_external_map_synced', { count: res.count }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_external_map_sync_failed'));
+      toast.error(t('settings_external_map_sync_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setExternalMapSyncing(false);
     }
@@ -812,9 +820,9 @@ export function SettingsRadioSection({
       setKnownRegions([...existing, ...additions].join('\n'));
       toast.success(t('settings_radio_toast_regions_added', { count: additions.length }));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t('settings_radio_toast_region_sync_failed')
-      );
+      toast.error(t('settings_radio_toast_region_sync_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setRegionSyncing(false);
     }
