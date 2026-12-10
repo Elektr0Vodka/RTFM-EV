@@ -349,6 +349,9 @@ def cmd_rewrite(cfg: dict, only: str | None, dry_run: bool, fmt: bool) -> int:
         if only in (None, "button-xs"):
             new, c = rewrite_button_xs(new)
             changes.update(c)
+        if only in (None, "icon-button"):
+            new, c = rewrite_icon_buttons(new, path)
+            changes.update(c)
         if only in (None, "focus"):
             new, c = rewrite_focus(new)
             changes.update(c)
@@ -423,6 +426,130 @@ def cmd_stats() -> int:
     return 0
 
 
+# ------------------------------------------------------- raw button classes
+
+ROLE_ITEMS = ("tab", "menuitem", "menuitemradio", "menuitemcheckbox", "option", "radio")
+
+
+def is_single_icon(children: str) -> bool:
+    """True when the button holds one self-closing component tag (an icon)."""
+    body = children.strip()
+    if not re.match(r"<[A-Z]\w*\b", body):
+        return False
+    try:
+        end = tag_end(body, 0)
+    except ValueError:
+        return False
+    return body[:end].endswith("/>") and not body[end:].strip()
+
+
+def button_children(text: str, end: int) -> str:
+    close = text.find("</button>", end)
+    return text[end:close] if close >= 0 else ""
+
+
+def classify_button(path_rel: str, tag: str, children: str) -> str:
+    lit = attr_literal(tag, "className")
+    cls = lit[2].split() if lit else []
+    joined = " ".join(cls)
+    role = attr_literal(tag, "role")
+    if role and role[2] in ROLE_ITEMS:
+        return "tab, menu or radio item"
+    if path_rel.startswith(("src/map/", "src/wardrive/")) or "MapView" in path_rel:
+        return "map or Wardrive control"
+    if top_level_attr(tag, "className") and not lit:
+        return "computed className (state styling, chips, toggles)"
+    if not cls:
+        return "unstyled (inherits from a parent rule or wraps content)"
+    if "w-full" in cls or "text-left" in cls or "justify-between" in cls:
+        return "list row or full-width tile"
+    if "absolute" in cls or "fixed" in cls:
+        return "overlay control (absolute or fixed)"
+    if is_single_icon(children) and ({"p-1", "p-0.5", "p-1.5"} & set(cls)):
+        return "icon button"
+    if re.search(r"\b(underline|hover:underline|hover:text-primary)\b", joined) and not re.search(
+        r"\bborder\b|\bbg-", joined
+    ):
+        return "text link"
+    if re.search(r"\bpx-\d", joined) and re.search(
+        r"\bborder\b|\bbg-(primary|destructive|secondary|muted)\b", joined
+    ):
+        return "text action button (own size)"
+    return "custom (chips, badges, swatches, tiles, other sizes)"
+
+
+# Classes Button variant="ghost" size="icon-sm" already gives a p-1 icon button.
+ICON_DROP = {
+    "p-1",
+    "rounded",
+    "hover:bg-accent",
+    "transition-colors",
+    "text-lg",
+    "leading-none",
+    "disabled:opacity-50",
+}
+ICON_HOVER_BG = ("hover:bg-accent", "hover:bg-muted", "hover:bg-destructive/10")
+
+
+def icon_button_plan(r: str, tag: str, children: str) -> list[str] | None:
+    """Classes to keep when this raw button can become an icon-sm Button."""
+    if classify_button(r, tag, children) != "icon button":
+        return None
+    lit = attr_literal(tag, "className")
+    cls = lit[2].split()
+    if "p-1" not in cls or not any(h in cls for h in ICON_HOVER_BG):
+        return None
+    icon = re.search(r'className="([^"]*)"', children)
+    sizes = set(icon.group(1).split()) if icon else set()
+    if not ({"h-4", "w-4"} <= sizes or {"h-3.5", "w-3.5"} <= sizes):
+        return None  # 24px box only fits a 14-16px icon without a size change
+    if not (top_level_attr(tag, "aria-label") or top_level_attr(tag, "title")):
+        return None  # needs an accessible name first
+    return [t for t in cls if t not in ICON_DROP]
+
+
+def rewrite_icon_buttons(text: str, path: Path) -> tuple[str, Counter]:
+    changes: Counter = Counter()
+    r = rel(path)
+    out = []
+    last = 0
+    for start, end, tag in opening_tags(text, "button"):
+        if start < last:
+            continue
+        children = button_children(text, end)
+        keep = icon_button_plan(r, tag, children)
+        if keep is None:
+            continue
+        cstart, cend, _ = attr_literal(tag, "className")
+        new = tag[:cstart] + (f' className="{" ".join(keep)}"' if keep else "") + tag[cend:]
+        new = '<Button variant="ghost" size="icon-sm"' + new[len("<button") :]
+        close = text.index("</button>", end)
+        out.append(text[last:start])
+        out.append(new + text[end:close] + "</Button>")
+        last = close + len("</button>")
+        changes["icon-button"] += 1
+    if not changes:
+        return text, changes
+    out.append(text[last:])
+    return ensure_import("".join(out), path, "button", "Button"), changes
+
+
+def cmd_classify(show: str | None) -> int:
+    counts: Counter = Counter()
+    for path in source_files():
+        text = path.read_bytes().decode("utf-8")
+        r = rel(path)
+        for start, end, tag in opening_tags(text, "button"):
+            kind = classify_button(r, tag, button_children(text, end))
+            counts[kind] += 1
+            if show and show in kind:
+                print(f"  {r}:{line_of(text, start)}")
+    print(f"Raw <button> by class ({sum(counts.values())}):")
+    for kind, n in counts.most_common():
+        print(f"  {n:5d}  {kind}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -431,7 +558,14 @@ def main() -> int:
     mode.add_argument("--dry-run", action="store_true", help="list changes, write nothing")
     mode.add_argument("--check", action="store_true", help="list raw checkboxes left")
     mode.add_argument("--stats", action="store_true", help="counts per pattern")
-    parser.add_argument("--only", choices=("checkbox", "button-xs", "focus"))
+    mode.add_argument(
+        "--classify-buttons",
+        nargs="?",
+        const="",
+        metavar="CLASS",
+        help="count raw <button> per class; with CLASS, list those sites",
+    )
+    parser.add_argument("--only", choices=("checkbox", "button-xs", "icon-button", "focus"))
     parser.add_argument("--no-format", action="store_true", help="skip prettier")
     args = parser.parse_args()
     cfg = load_config()
@@ -439,6 +573,8 @@ def main() -> int:
         return cmd_check(cfg)
     if args.stats:
         return cmd_stats()
+    if args.classify_buttons is not None:
+        return cmd_classify(args.classify_buttons or None)
     return cmd_rewrite(cfg, args.only, args.dry_run, not args.no_format)
 
 
