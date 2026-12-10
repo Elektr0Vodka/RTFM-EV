@@ -118,6 +118,7 @@ import {
   type SidebarToolKey,
   type FavoriteGroupKey,
   type SidebarHidden,
+  isToolAvailable,
 } from '../utils/sidebarLayout';
 import type { FavoriteSortOrder, SidebarFavoriteSortOrders } from '../types';
 import { DragList } from './sidebar/DragList';
@@ -220,7 +221,7 @@ const RAIL_MAX_RECENT = 8;
 const BACK_TO_TOP_THRESHOLD = 300;
 
 const DEFAULT_COLLAPSE_STATE: CollapseState = {
-  tools: false,
+  tools: true,
   favorites: false,
   channels: false,
   contacts: false,
@@ -1673,7 +1674,7 @@ export function Sidebar({
             handleSelectConversation({
               type: 'raw',
               id: 'raw',
-              name: t('nav_raw_packet_feed_name'),
+              name: t('nav_packet_feed'),
             }),
           iconOnly,
         });
@@ -1800,12 +1801,12 @@ export function Sidebar({
           key: 'tool-channel-registry',
           active: isActive('channel-registry', 'channel-registry'),
           icon: <Library className="h-4 w-4" />,
-          label: 'Channel Registry',
+          label: t('channel_registry_title'),
           onClick: () =>
             handleSelectConversation({
               type: 'channel-registry',
               id: 'channel-registry',
-              name: 'Channel Registry',
+              name: t('channel_registry_title'),
             }),
           iconOnly,
         });
@@ -1869,9 +1870,8 @@ export function Sidebar({
   const hiddenToolSet = new Set<string>(hidden.tools);
   const hiddenFavoriteSet = new Set<string>(hidden.favorites);
 
-  // A tool that belongs to a switched-off feature is not offered at all.
-  const availableToolOrder = toolOrder.filter(
-    (k) => (k !== 'spam-guard' || spamGuardEnabled) && (k !== 'wardrive' || wardriveEnabled)
+  const availableToolOrder = toolOrder.filter((k) =>
+    isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
   const visibleToolOrder = availableToolOrder.filter((k) => !hiddenToolSet.has(k));
   const toolRows = !query ? visibleToolOrder.map((k) => buildToolRow(k, false)) : [];
@@ -2124,10 +2124,13 @@ export function Sidebar({
       case 'tools':
         return toolRows.length > 0 ? (
           <div key="sec-tools" data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}>
-            {renderSectionHeader(t('nav_tools_heading'), toolsCollapsed, () =>
-              setToolsCollapsed((prev) => !prev)
+            {renderSectionHeader(
+              t('nav_tools_heading'),
+              sectionFilter !== 'tools' && toolsCollapsed,
+              () => setToolsCollapsed((prev) => !prev)
             )}
-            {(isSearching || !toolsCollapsed) && toolRows}
+            {/* The tools-only view (phone "More" tab) has nothing else to show. */}
+            {(isSearching || sectionFilter === 'tools' || !toolsCollapsed) && toolRows}
           </div>
         ) : null;
       case 'favorites':
@@ -2343,7 +2346,7 @@ export function Sidebar({
     mentions: t('nav_mentions'),
     bookmarks: t('nav_bookmarks'),
     meshdeck: t('nav_meshdeck'),
-    'channel-registry': 'Channel Registry',
+    'channel-registry': t('channel_registry_title'),
     cracker: t('nav_show_channel_finder'),
     'knowledge-base': t('nav_knowledge_base'),
     manual: t('nav_user_guide'),

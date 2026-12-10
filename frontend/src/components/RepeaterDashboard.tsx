@@ -34,8 +34,6 @@ interface RepeaterDashboardProps {
   trackedTelemetryRepeaters: string[];
   onToggleTrackedTelemetry: (publicKey: string) => Promise<void>;
   onSeedKnownRegions?: (codes: string[]) => Promise<number>;
-  autoLoginAndLoadAll?: boolean;
-  onAutoLoginConsumed?: () => void;
 }
 
 export function RepeaterDashboard({
@@ -56,8 +54,6 @@ export function RepeaterDashboard({
   trackedTelemetryRepeaters,
   onToggleTrackedTelemetry,
   onSeedKnownRegions,
-  autoLoginAndLoadAll,
-  onAutoLoginConsumed,
 }: RepeaterDashboardProps) {
   const t = useT();
   const [pathDiscoveryOpen, setPathDiscoveryOpen] = useState(false);
@@ -209,8 +205,6 @@ export function RepeaterDashboard({
           trackedTelemetryRepeaters={trackedTelemetryRepeaters}
           onToggleTrackedTelemetry={onToggleTrackedTelemetry}
           onSeedKnownRegions={onSeedKnownRegions}
-          autoLoginAndLoadAll={autoLoginAndLoadAll}
-          onAutoLoginConsumed={onAutoLoginConsumed}
         />
       </div>
     </div>

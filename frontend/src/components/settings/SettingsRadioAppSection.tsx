@@ -27,6 +27,7 @@ import type {
   TelemetryHistoryEntry,
   TelemetrySchedule,
 } from '../../types';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 /**
  * Bulk "Resolve unnamed contacts" (plan 16 case (a)): asks the server to find
@@ -194,6 +195,7 @@ export function SettingsRadioAppSection({
       try {
         await onSaveAppSettings(update);
       } catch (err) {
+        markSettingsSaveErrorHandled(err);
         console.error('Failed to save radio-app settings:', err);
         revert();
         toast.error(t('settings_radioapp_toast_save_failed'), {

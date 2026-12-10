@@ -87,7 +87,7 @@ export function captureLastViewedConversationFromHash(): void {
   if (!hashConversation) return;
 
   if (hashConversation.type === 'raw') {
-    saveLastViewedConversation({ type: 'raw', id: 'raw', name: 'Raw Packet Feed' });
+    saveLastViewedConversation({ type: 'raw', id: 'raw', name: 'Packet Feed' });
     return;
   }
   if (hashConversation.type === 'map') {

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/sonner';
 import { useT } from '../../i18n';
 import type { RepeaterRegionsResponse, PaneState } from '../../types';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 export function RegionsPane({
   data,
@@ -45,6 +46,7 @@ export function RegionsPane({
         toast.info(t('repeater_regions_seed_none_new'));
       }
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(err instanceof Error ? err.message : t('repeater_regions_seed_failed'));
     } finally {
       setSeeding(false);

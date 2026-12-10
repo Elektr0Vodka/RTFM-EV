@@ -87,7 +87,16 @@ describe('contact group section keys', () => {
 
   it('appends group section keys as valid, newly-added entries with no stored order', () => {
     const order = resolveSectionOrder(undefined, ['grp-1', 'grp-2']);
-    expect(order).toEqual([...ALL_SECTION_KEYS, 'group:grp-1', 'group:grp-2']);
+    // Groups hold chats, so they come before Tools.
+    expect(order).toEqual([
+      'favorites',
+      'owned',
+      'channels',
+      'contacts',
+      'group:grp-1',
+      'group:grp-2',
+      'tools',
+    ]);
   });
 
   it('keeps a group key already in the stored order, in place', () => {
@@ -100,10 +109,7 @@ describe('contact group section keys', () => {
   });
 
   it('drops a group key for a group that no longer exists', () => {
-    const order = resolveSectionOrder(
-      ['group:deleted', 'tools', 'favorites', 'owned', 'channels', 'contacts'],
-      []
-    );
+    const order = resolveSectionOrder(['group:deleted', ...ALL_SECTION_KEYS], []);
     expect(order).not.toContain('group:deleted');
     expect(order).toEqual(ALL_SECTION_KEYS);
   });

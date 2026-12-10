@@ -45,6 +45,7 @@ import type {
   RadioPresetsStore,
   RadioStatsSnapshot,
 } from '../../types';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 
 function formatUptime(secs: number): string {
   const days = Math.floor(secs / 86400);
@@ -531,6 +532,7 @@ export function SettingsRadioSection({
     setError(null);
     const update = buildUpdate();
     if (!update) return;
+    if (!window.confirm(t('settings_radio_confirm_save_reboot'))) return;
 
     setBusy(true);
     try {
@@ -554,6 +556,7 @@ export function SettingsRadioSection({
       setIdentityError(t('settings_radio_private_key_required'));
       return;
     }
+    if (!window.confirm(t('settings_radio_confirm_set_private_key'))) return;
     setIdentityError(null);
     setIdentityBusy(true);
 
@@ -602,6 +605,7 @@ export function SettingsRadioSection({
       }
       toast.success(t('settings_radio_toast_settings_saved'));
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setFloodError(err instanceof Error ? err.message : t('settings_radio_failed_to_save'));
     } finally {
       setFloodBusy(false);
@@ -623,6 +627,7 @@ export function SettingsRadioSection({
       }
       toast.success(t('settings_radio_toast_advert_interval_saved'));
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setAdvertIntervalError(
         err instanceof Error ? err.message : t('settings_radio_failed_to_save')
       );
@@ -688,6 +693,7 @@ export function SettingsRadioSection({
         })
       );
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(
         err instanceof Error ? err.message : t('settings_radio_toast_dutch_scopes_failed')
       );
@@ -703,6 +709,7 @@ export function SettingsRadioSection({
     try {
       await onSaveAppSettings({ region_sync_url: trimmed });
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setRegionSyncUrl(appSettings.region_sync_url ?? '');
       toast.error(
         err instanceof Error ? err.message : t('settings_radio_toast_region_sync_url_save_failed')
@@ -717,6 +724,7 @@ export function SettingsRadioSection({
     try {
       await onSaveAppSettings({ external_map_sync_url: trimmed });
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setExternalMapUrl(appSettings.external_map_sync_url ?? '');
       toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
     }
@@ -730,6 +738,7 @@ export function SettingsRadioSection({
     try {
       await onSaveAppSettings({ external_map_sync_interval_hours: value });
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       setExternalMapInterval(String(appSettings.external_map_sync_interval_hours ?? 0));
       toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
     }
@@ -742,6 +751,7 @@ export function SettingsRadioSection({
     try {
       await onSaveAppSettings({ external_map_source: value });
     } catch (err) {
+      markSettingsSaveErrorHandled(err);
       toast.error(err instanceof Error ? err.message : t('settings_external_map_save_failed'));
     }
   };

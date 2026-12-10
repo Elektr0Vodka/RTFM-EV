@@ -160,6 +160,12 @@ function getSectionHeaderContainer(title: string): HTMLElement {
   return container;
 }
 
+/** Tools starts collapsed; most tests here are about the rows inside it. */
+function resetStorageWithToolsOpen() {
+  localStorage.clear();
+  localStorage.setItem('remoteterm-sidebar-collapse-state', JSON.stringify({ tools: false }));
+}
+
 describe('Sidebar section summaries', () => {
   it('sectionFilter="tools" shows only the tools, without the mark-all-read row', () => {
     const { opsChannel, aliceName } = renderSidebar({ sectionFilter: 'tools' });
@@ -179,9 +185,7 @@ describe('Sidebar section summaries', () => {
     expect(screen.queryByText('Packet Feed')).not.toBeInTheDocument();
   });
 
-  beforeEach(() => {
-    localStorage.clear();
-  });
+  beforeEach(resetStorageWithToolsOpen);
 
   it('shows muted section unread totals in each visible section header', () => {
     renderSidebar();
@@ -1005,7 +1009,7 @@ describe('Sidebar section summaries', () => {
 });
 
 describe('Sidebar customisation (plan 17)', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(resetStorageWithToolsOpen);
 
   it('shows a User Guide tool that opens the manual view', () => {
     const { onSelectConversation } = renderSidebar();
@@ -1132,17 +1136,17 @@ describe('Sidebar customisation (plan 17)', () => {
     const { onSaveSidebarOrder } = renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
     const panel = screen.getByRole('group', { name: 'Customize sidebar' });
-    const toolsRow = within(panel)
+    const favoritesRow = within(panel)
       .getAllByRole('listitem')
-      .find((li) => li.textContent?.includes('Tools'))!;
-    fireEvent.click(within(toolsRow).getByRole('button', { name: 'Move down' }));
-    // Persisted to the backend via the save callback (Tools moves below Favorites).
+      .find((li) => li.textContent?.includes('Favorites'))!;
+    fireEvent.click(within(favoritesRow).getByRole('button', { name: 'Move down' }));
+    // Persisted to the backend via the save callback (Favorites moves below Owned).
     expect(onSaveSidebarOrder).toHaveBeenCalledWith(
       expect.objectContaining({ sidebar_section_order: expect.arrayContaining(['favorites']) })
     );
     const calls = (onSaveSidebarOrder as ReturnType<typeof vi.fn>).mock.calls;
     const lastCall = calls[calls.length - 1][0];
-    expect(lastCall.sidebar_section_order[0]).toBe('favorites');
+    expect(lastCall.sidebar_section_order.slice(0, 2)).toEqual(['owned', 'favorites']);
   });
 
   it('omits a hidden section from the sidebar', () => {
@@ -1766,7 +1770,53 @@ describe('Sidebar SF pills and filter', () => {
   });
 });
 
+describe('Sidebar defaults without a stored preference', () => {
+  beforeEach(() => localStorage.clear());
+
+  const isBefore = (a: HTMLElement, b: HTMLElement) =>
+    Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it('puts the chat sections above Tools, which starts collapsed', () => {
+    renderSidebar();
+
+    const tools = screen.getByRole('button', { name: 'Tools' });
+    expect(isBefore(screen.getByRole('button', { name: 'Favorites' }), tools)).toBe(true);
+    expect(isBefore(screen.getByRole('button', { name: 'Channels' }), tools)).toBe(true);
+    expect(isBefore(screen.getByRole('button', { name: 'Contacts' }), tools)).toBe(true);
+    expect(screen.queryByText('Packet Feed')).not.toBeInTheDocument();
+
+    fireEvent.click(tools);
+    expect(screen.getByText('Packet Feed')).toBeInTheDocument();
+  });
+
+  it('keeps a stored section order', () => {
+    renderSidebar({ sidebarSectionOrder: ['tools', 'favorites', 'channels', 'contacts'] });
+
+    expect(
+      isBefore(
+        screen.getByRole('button', { name: 'Tools' }),
+        screen.getByRole('button', { name: 'Favorites' })
+      )
+    ).toBe(true);
+  });
+
+  it('keeps a stored expanded Tools section', () => {
+    localStorage.setItem('remoteterm-sidebar-collapse-state', JSON.stringify({ tools: false }));
+    renderSidebar();
+
+    expect(screen.getByText('Packet Feed')).toBeInTheDocument();
+  });
+
+  it('shows the tools in the tools-only view even though Tools is collapsed', () => {
+    renderSidebar({ sectionFilter: 'tools' });
+
+    expect(screen.getByText('Packet Feed')).toBeInTheDocument();
+  });
+});
+
 describe('Sidebar dashboards row', () => {
+  beforeEach(resetStorageWithToolsOpen);
+
   it('lists user dashboards under Dashboards and opens them', async () => {
     const spy = vi.spyOn(api, 'listDashboards').mockResolvedValue([
       { id: 'my-node', name: 'My Node', position: 0, builtin: 'my_node', updated_at: 1 },

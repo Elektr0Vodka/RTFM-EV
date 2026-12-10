@@ -97,12 +97,12 @@ On narrow screens a menu button at the far left opens the sidebar. In a conversa
 
 The sidebar is the main navigation. Its sections, in default order:
 
-- **Tools:** the analysis and utility views (see Tools).
 - **Favorites:** favorite channels and contacts, split into Favorite Channels, Favorite Companions, Favorite Repeaters, Favorite Room Servers and Favorite Sensors.
 - **Owned:** contacts whose owner is your own radio, or a radio it replaced when that link carries **Owned nodes**. Only shown when there is at least one.
 - **Channels:** your channels. An icon next to the heading opens channel import and export.
 - **Contacts:** all contacts, with filter pills for All, Companions, Sensors, Repeaters and Room Servers.
 - Any **Contact Groups** you create.
+- **Tools:** the analysis and utility views (see Tools). It starts collapsed; click the heading to open it.
 
 Each section collapses and expands. Sort buttons on the headers switch between recent activity and alphabetical order. Unread counts and mention markers show on rows, and **Mark all as read** clears them all. The search box filters channels and contacts by name.
 
@@ -469,7 +469,7 @@ The page shows a light field: every sound is a light in the colour of its packet
 
 ### Spam Guard
 
-Spam Guard stops channel spam at your repeater. It looks at behaviour, never at people or opinions: the same text sent under several made-up names, floods of copies, and repeaters that spam enters the mesh through. Switch it on in **Settings > Local Configuration > Spam protection**; the page then appears under Tools.
+Spam Guard stops channel spam at your repeater. It looks at behaviour, never at people or opinions: the same text sent under several made-up names, floods of copies, and repeaters that spam enters the mesh through. Switch it on in **Settings > Local Configuration > Spam Guard**; the page then appears under Tools.
 
 It starts in **Monitor**: spam is detected and shown, but nothing is blocked. Leave it there for a day and check what it would stop. **Protect** makes your host repeater stop forwarding what a block catches. That only changes anything on air while the host repeater is armed.
 

@@ -162,7 +162,6 @@ export function App() {
     useState<NewMessagePrefillRequest | null>(null);
   const [showBulkAddChannelTab, setShowBulkAddChannelTab] = useState(false);
   const [bulkAddResult, setBulkAddResult] = useState<BulkCreateHashtagChannelsResult | null>(null);
-  const [repeaterAutoLoginKey, setRepeaterAutoLoginKey] = useState<string | null>(null);
   // Contact waiting for the user's answer in DeleteContactDialog.
   const [pendingDeleteContactKey, setPendingDeleteContactKey] = useState<string | null>(null);
   const [visibilityVersion, setVisibilityVersion] = useState(0);
@@ -842,18 +841,6 @@ export function App() {
     [fetchUndecryptedCount, setChannels]
   );
 
-  const handleRepeaterAutoLogin = useCallback(
-    (publicKey: string, displayName: string) => {
-      handleSelectConversationWithTargetReset({
-        type: 'contact',
-        id: publicKey,
-        name: displayName,
-      });
-      setRepeaterAutoLoginKey(publicKey);
-    },
-    [handleSelectConversationWithTargetReset]
-  );
-
   const handleOpenNewMessage = useCallback(
     (event?: MouseEvent<HTMLButtonElement>) => {
       setNewMessagePrefillRequest(null);
@@ -878,12 +865,12 @@ export function App() {
       setActiveConversation({
         type: 'map',
         id: 'map',
-        name: 'Node Map',
+        name: t('nav_node_map'),
         mapFocusLatLon: [lat, lon],
         ...(label && { mapFocusLabel: label }),
       });
     },
-    [setActiveConversation]
+    [setActiveConversation, t]
   );
 
   const handleChannelReferenceClick = useCallback(
@@ -1172,8 +1159,6 @@ export function App() {
     trackedTelemetryRepeaters: appSettings?.tracked_telemetry_repeaters ?? [],
     onToggleTrackedTelemetry: handleToggleTrackedTelemetry,
     onSeedKnownRegions: handleSeedKnownRegions,
-    repeaterAutoLoginKey,
-    onClearRepeaterAutoLogin: () => setRepeaterAutoLoginKey(null),
     blockedKeys: appSettings?.blocked_keys,
     blockedNames: appSettings?.blocked_names,
     contactInfoViewProps: {
@@ -1315,7 +1300,7 @@ export function App() {
       handleSelectConversationWithTargetReset({
         type: 'channel-registry',
         id: 'channel-registry',
-        name: 'Channel Registry',
+        name: t('channel_registry_title'),
         registryEditKey: channelKey,
       });
     },
@@ -1467,7 +1452,6 @@ export function App() {
                     }}
                   />
                 }
-                onRepeaterAutoLogin={handleRepeaterAutoLogin}
               />
             )}
             <ChannelImportExportModal

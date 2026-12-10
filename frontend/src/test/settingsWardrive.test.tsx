@@ -573,7 +573,8 @@ describe('Settings: wardrive section visibility', () => {
         channels={[]}
         onSelectConversation={vi.fn()}
         onOpenSettings={vi.fn()}
-        onRepeaterAutoLogin={vi.fn()}
+        showCracker={false}
+        onToggleCracker={vi.fn()}
         isWardrive={isWardrive}
       />
     );
@@ -587,7 +588,8 @@ describe('Settings: wardrive section visibility', () => {
 
   it('is listed when wardrive is on', () => {
     renderPalette(true);
-    expect(screen.getByText('Wardrive')).toBeTruthy();
+    // Once as a tool and once as a settings section.
+    expect(screen.getAllByText('Wardrive')).toHaveLength(2);
   });
 
   it('never makes the id of RTFM-EV own upload destination', () => {
