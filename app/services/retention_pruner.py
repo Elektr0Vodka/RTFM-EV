@@ -12,6 +12,7 @@ import logging
 import time
 from collections.abc import Awaitable, Callable
 
+from app.database import db
 from app.perf.recorders import loops as perf_loops
 from app.repository import AppSettingsRepository
 from app.repository.retention import RetentionRepository
@@ -157,6 +158,9 @@ async def prune_once(now: int | None = None) -> dict[str, int]:
                 await RetentionRepository.incremental_vacuum()
             except Exception as e:  # noqa: BLE001 - space reclaim is best-effort
                 logger.warning("incremental_vacuum after retention prune failed: %s", e)
+
+        # Keep planner statistics current as tables grow and shrink.
+        await db.optimize()
 
         deleted = {k: v for k, v in result.items() if v}
         if deleted:
