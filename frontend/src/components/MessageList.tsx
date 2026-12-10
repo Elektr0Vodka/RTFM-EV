@@ -786,6 +786,28 @@ function renderHashtag(label: string, key: string, ctx: HashtagRenderCtx): React
   return token;
 }
 
+// Contact lookups by key and by name, built once per contacts array instead of a
+// linear `contacts.find` per row and per token. First match wins, like find().
+interface ContactIndex {
+  byKey: Map<string, Contact>;
+  byLowerKey: Map<string, Contact>;
+  byName: Map<string, Contact>;
+}
+const contactIndexCache = new WeakMap<Contact[], ContactIndex>();
+function getContactIndex(contacts: Contact[]): ContactIndex {
+  let index = contactIndexCache.get(contacts);
+  if (index) return index;
+  index = { byKey: new Map(), byLowerKey: new Map(), byName: new Map() };
+  for (const c of contacts) {
+    if (!index.byKey.has(c.public_key)) index.byKey.set(c.public_key, c);
+    const lower = c.public_key.toLowerCase();
+    if (!index.byLowerKey.has(lower)) index.byLowerKey.set(lower, c);
+    if (c.name && !index.byName.has(c.name)) index.byName.set(c.name, c);
+  }
+  contactIndexCache.set(contacts, index);
+  return index;
+}
+
 // Extra dependencies the pubkey/coordinate token renderers need. Bundled so the
 // module-level renderers stay parameterized rather than closing over component
 // state.
@@ -822,7 +844,7 @@ function ContactShareToken({
 }) {
   const t = useT();
   const [adding, setAdding] = useState(false);
-  const known = deps.contacts.find((c) => c.public_key.toLowerCase() === publicKey);
+  const known = getContactIndex(deps.contacts).byLowerKey.get(publicKey);
   const short = `${publicKey.slice(0, 6)}…${publicKey.slice(-6)}`;
   const typeKey = CONTACT_SHARE_TYPE_KEYS[type];
   const typeLabel = typeKey ? t(typeKey) : `#${type}`;
@@ -877,7 +899,7 @@ const EMPTY_TOKEN_DEPS: TokenDeps = { contacts: [], analyzerSites: [] };
 // muted token plus a link to look it up on the first configured analyzer site.
 function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
   const t = useT();
-  const known = deps.contacts.find((c) => c.public_key.toLowerCase() === value.toLowerCase());
+  const known = getContactIndex(deps.contacts).byLowerKey.get(value.toLowerCase());
   const short = `${value.slice(0, 6)}…${value.slice(-6)}`;
   if (known && deps.onOpenContactInfo) {
     return (
@@ -1837,11 +1859,11 @@ export function MessageList({
   // @[Name] names them) and its body. Only built while chat markup renders.
   const quoteCandidates = useMemo<QuoteCandidate[]>(() => {
     if (!renderChatMarkup) return [];
+    const { byKey } = getContactIndex(contacts);
     return sortedMessages.map((m) => {
       const parsed =
         m.type === 'CHAN' ? parseSenderFromText(m.text) : { sender: null, content: m.text };
-      const contact =
-        m.type === 'PRIV' ? contacts.find((c) => c.public_key === m.conversation_key) : null;
+      const contact = m.type === 'PRIV' ? byKey.get(m.conversation_key) : null;
       const sender = m.outgoing
         ? (radioName ?? null)
         : m.type === 'CHAN'
@@ -2309,7 +2331,7 @@ export function MessageList({
   // Look up contact by public key
   const getContact = (conversationKey: string | null): Contact | null => {
     if (!conversationKey) return null;
-    return contacts.find((c) => c.public_key === conversationKey) || null;
+    return getContactIndex(contacts).byKey.get(conversationKey) || null;
   };
 
   // The channel name, or the other party's name for a DM, for a share card.
@@ -2321,7 +2343,7 @@ export function MessageList({
 
   // Look up contact by name (for channel messages where we parse sender from text)
   const getContactByName = (name: string): Contact | null => {
-    return contacts.find((c) => c.name === name) || null;
+    return (name && getContactIndex(contacts).byName.get(name)) || null;
   };
 
   const isCorruptUnnamedChannelMessage = (msg: Message, parsedSender: string | null): boolean => {
@@ -2353,9 +2375,8 @@ export function MessageList({
       (msg.sender_key || msg.sender_name)
     ) {
       const authorContact =
-        (msg.sender_key
-          ? contacts.find((candidate) => candidate.public_key === msg.sender_key)
-          : null) || (msg.sender_name ? getContactByName(msg.sender_name) : null);
+        (msg.sender_key ? getContactIndex(contacts).byKey.get(msg.sender_key) : null) ||
+        (msg.sender_name ? getContactByName(msg.sender_name) : null);
       if (authorContact) {
         const directRoute = getDirectContactRoute(authorContact);
         return {
@@ -2385,9 +2406,8 @@ export function MessageList({
     if (msg.type === 'CHAN') {
       const senderName = msg.sender_name || parsedSender;
       const senderContact =
-        (msg.sender_key
-          ? contacts.find((candidate) => candidate.public_key === msg.sender_key)
-          : null) || (senderName ? getContactByName(senderName) : null);
+        (msg.sender_key ? getContactIndex(contacts).byKey.get(msg.sender_key) : null) ||
+        (senderName ? getContactByName(senderName) : null);
       if (senderContact) {
         const directRoute = getDirectContactRoute(senderContact);
         return {
