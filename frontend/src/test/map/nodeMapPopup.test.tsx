@@ -114,7 +114,7 @@ describe('NodeMapPopup', () => {
     expect(container.querySelector('[data-node-popup="2"]')).not.toBeNull();
     expect(screen.getByText('Repeater')).toBeInTheDocument();
     expect(screen.getByText('heard 4 min ago')).toBeInTheDocument();
-    expect(screen.getByText('Direct neighbour')).toBeInTheDocument();
+    expect(screen.getByText('Direct neighbor')).toBeInTheDocument();
     expect(screen.getByText(/km NE$/)).toBeInTheDocument();
     expect(screen.getByText('Reported location')).toBeInTheDocument();
     expect(screen.getByText('Solar + battery')).toBeInTheDocument();

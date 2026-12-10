@@ -408,7 +408,7 @@ function TileAreaDownload({
         </Button>
         {running && (
           <Button type="button" size="sm" variant="outline" onClick={cancel}>
-            {t('settings_tiles_download_cancel')}
+            {t('common_cancel')}
           </Button>
         )}
       </div>

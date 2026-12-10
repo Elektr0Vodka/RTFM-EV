@@ -35,6 +35,8 @@ import {
   type SettingsSection,
 } from './settings/settingsConstants';
 import { getContrastTextColor, type LocalLabel } from '../utils/localLabel';
+import { requestSettingsSection } from '../utils/settingsNavigation';
+import { PageLeadingContext } from './ui/page-leading';
 import { useT } from '../i18n';
 import { useThemeLayout } from '../hooks/useThemeLayout';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
@@ -227,6 +229,8 @@ function AppShellInner({
 
   const handleOpenSettings = useCallback(
     (section: SettingsSection) => {
+      // Phones list the sections folded; unfold the one that was asked for.
+      requestSettingsSection(section);
       onSettingsSectionChange(section);
       if (!showSettings) onToggleSettingsView();
     },
@@ -604,11 +608,13 @@ function AppShellInner({
             {/* Chat rows are cards under the Atlas layout, bubbles otherwise. */}
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
               <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
-                <ConversationPane
-                  {...conversationPaneProps}
-                  sidebarOpen={sidebarOpen}
-                  chatHeaderLeading={quickSwitchButton}
-                />
+                <PageLeadingContext.Provider value={quickSwitchButton}>
+                  <ConversationPane
+                    {...conversationPaneProps}
+                    sidebarOpen={sidebarOpen}
+                    chatHeaderLeading={quickSwitchButton}
+                  />
+                </PageLeadingContext.Provider>
               </PageErrorBoundary>
             </MessageLayoutProvider>
           </div>

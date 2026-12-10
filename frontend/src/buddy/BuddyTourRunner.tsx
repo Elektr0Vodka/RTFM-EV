@@ -87,6 +87,8 @@ function visiblePart(rect: DOMRect): Box {
 }
 
 interface TourTarget {
+  /** Which of the stop's anchors it is. */
+  anchor: string;
   el: Element;
   box: Box;
   /** The bar or panel around it, or null. */
@@ -120,6 +122,7 @@ function findTarget(step: BuddyTourStep, reveal: (el: Element) => void): TourTar
     if (!found) continue;
     const surroundings = found.el.closest(SURROUNDINGS);
     return {
+      anchor,
       el: found.el,
       box: visiblePart(found.rect),
       around: surroundings ? visiblePart(surroundings.getBoundingClientRect()) : null,
@@ -183,6 +186,8 @@ export function BuddyTourRunner({
   // Where the buddy was when the tour started; it goes back there afterwards.
   const [home] = useState(() => buddySpot(agent));
   const [target, setTarget] = useState<Box | null>(null);
+  // Some stops word their text after what they point at.
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [buddyBox, setBuddyBox] = useState<Box>(() => ({
     left: home?.x ?? 0,
     top: home?.y ?? 0,
@@ -333,6 +338,7 @@ export function BuddyTourRunner({
       current = box;
       currentViewport = size;
       setTarget(box);
+      setAnchor(found?.anchor ?? null);
       setViewport(size);
       if (dragged) return;
 
@@ -383,6 +389,8 @@ export function BuddyTourRunner({
     };
   }, [agent, home, step]);
 
+  const textKey = buddyTourTextKey(step, anchor);
+
   // The panel's size follows the text of the stop, the language and a narrow screen.
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -392,7 +400,7 @@ export function BuddyTourRunner({
     setPanelSize((size) =>
       size.width === width && size.height === height ? size : { width, height }
     );
-  }, [step, t, viewport.width]);
+  }, [step, textKey, t, viewport.width]);
 
   const panelSpot = placePanel(buddyBox, panelSize, viewport, target);
   const last = index === steps.length - 1;
@@ -439,7 +447,7 @@ export function BuddyTourRunner({
           </span>
         </div>
         <p aria-live="polite" className="mt-1 text-sm leading-relaxed">
-          {t(buddyTourTextKey(step))}
+          {t(textKey)}
         </p>
         {/* Two groups that wrap as a whole: the long Dutch and German labels do not fit one row on a phone. */}
         <div className="mt-3 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">

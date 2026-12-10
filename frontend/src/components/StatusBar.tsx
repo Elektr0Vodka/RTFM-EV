@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Moon,
   RefreshCw,
+  Search,
   Sun,
 } from 'lucide-react';
 import type { HealthStatus, RadioConfig } from '../types';
@@ -44,6 +45,7 @@ import {
 } from '../utils/statusDotPulse';
 import { cn } from '@/lib/utils';
 import { copyText } from '../utils/clipboard';
+import { openCommandPalette } from '../utils/commandPalette';
 
 interface StatusBarProps {
   health: HealthStatus | null;
@@ -390,6 +392,17 @@ export const StatusBar = memo(function StatusBar({
       <SoundscapeMenu />
       {showControls && (
         <>
+          {/* The palette also opens on Ctrl+K; phones have no room for this. */}
+          <button
+            type="button"
+            onClick={openCommandPalette}
+            className="hidden md:inline-flex p-0.5 items-center justify-center text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm pointer-coarse:shrink-0 pointer-coarse:size-10"
+            title={t('nav_search_anything')}
+            aria-label={t('nav_search_anything')}
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <Search className="h-4 w-4" aria-hidden="true" />
+          </button>
           {onOpenChatWindow && (
             <button
               type="button"

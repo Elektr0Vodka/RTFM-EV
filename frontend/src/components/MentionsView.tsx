@@ -122,6 +122,15 @@ export function MentionsView({
       <PageHeader
         icon={AtSign}
         title={t('nav_mentions')}
+        titleAddon={
+          mentions.length > 0 && (
+            <span className="text-xs text-muted-foreground" data-testid="mentions-count">
+              {/* "+": there are older ones still to load. */}
+              {mentions.length}
+              {hasMore ? '+' : ''}
+            </span>
+          )
+        }
         actions={
           <Button
             type="button"

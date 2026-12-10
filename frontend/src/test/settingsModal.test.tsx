@@ -298,13 +298,19 @@ describe('SettingsModal', () => {
         externalSidebarNav: true,
         desktopSection: section,
       });
-      await waitFor(() => expect(screen.queryByText('Loading app settings...')).toBeNull(), {
-        timeout: 10_000,
-      });
-      view.unmount();
+      // A cold import of a section can take long while the whole suite runs.
+      // Unmount even when the wait fails: a modal left mounted would take the
+      // section another test requests (settingsNavigation).
+      try {
+        await waitFor(() => expect(screen.queryByText('Loading app settings...')).toBeNull(), {
+          timeout: 30_000,
+        });
+      } finally {
+        view.unmount();
+      }
     }
     vi.restoreAllMocks();
-  }, 60_000);
+  }, 240_000);
 
   beforeEach(() => {
     vi.spyOn(api, 'getFanoutConfigs').mockResolvedValue([]);

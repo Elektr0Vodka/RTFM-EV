@@ -357,7 +357,7 @@ export function RouteWatchEditor({
 
       <div className="flex flex-wrap gap-2">
         <Button type="button" size="sm" onClick={() => void submit()} disabled={busy}>
-          {t('route_watch_save')}
+          {t('common_save')}
         </Button>
         <Button
           type="button"
@@ -369,7 +369,7 @@ export function RouteWatchEditor({
           {t('route_watch_preview')}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>
-          {t('route_watch_cancel')}
+          {t('common_cancel')}
         </Button>
       </div>
     </div>

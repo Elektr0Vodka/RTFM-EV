@@ -759,7 +759,7 @@ describe('SettingsFanoutSection', () => {
 
     await waitFor(() => expect(screen.getByText('Test Hook')).toBeInTheDocument());
     expect(mockedApi.updateFanoutConfig).not.toHaveBeenCalledWith('wh-1', {
-      name: 'Cancelled Hook',
+      name: 'Canceled Hook',
     });
   });
 
@@ -1812,7 +1812,7 @@ describe('SettingsFanoutSection', () => {
     fireEvent.change(screen.getByLabelText('Filter interval (seconds, 60-600)'), {
       target: { value: '900' }, // clamped to 600
     });
-    fireEvent.click(screen.getByText('Publish own neighbours (neighbors topic)'));
+    fireEvent.click(screen.getByText('Publish own neighbors (neighbors topic)'));
     fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
 
     await waitFor(() =>

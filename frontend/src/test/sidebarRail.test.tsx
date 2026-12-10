@@ -266,6 +266,18 @@ describe('Sidebar rail default by width', () => {
     expect(screen.getByLabelText('Search conversations')).toBeInTheDocument();
   });
 
+  it('marks the expand button for the buddy tour, only while collapsed', () => {
+    localStorage.setItem(RAIL_KEY, 'true');
+    renderSidebar();
+    const expand = screen.getByRole('button', { name: 'Expand sidebar' });
+    expect(expand).toHaveAttribute('data-buddy-anchor', 'sidebar-expand');
+
+    fireEvent.click(expand);
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).not.toHaveAttribute(
+      'data-buddy-anchor'
+    );
+  });
+
   it('never shows the rail or the toggle in the phone drawer', () => {
     mockMedia([SIDEBAR_AUTO_RAIL_QUERY]);
     localStorage.setItem(RAIL_KEY, 'true');

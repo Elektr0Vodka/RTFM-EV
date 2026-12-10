@@ -81,7 +81,7 @@ export function PluginSettingsEditor({ id }: Props) {
       )}
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" disabled={invalid} onClick={() => void save(false)}>
-          {t('openhop_plugin_settings_save')}
+          {t('common_save')}
         </Button>
         <Button
           type="button"

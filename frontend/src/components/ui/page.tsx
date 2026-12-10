@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ArrowLeft } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { PageLeadingContext } from './page-leading';
 
 // The scaffold every full-page view uses: a PageShell root, a PageHeader bar and
 // a PageBody scroll area. See "Page scaffold" in frontend/AGENTS.md.
@@ -61,6 +62,7 @@ function PageHeader({
   titleClassName,
   'data-testid': testId,
 }: PageHeaderProps) {
+  const leading = React.useContext(PageLeadingContext);
   return (
     <div
       data-slot="page-header"
@@ -72,6 +74,7 @@ function PageHeader({
             the actions wrap to their own line instead of squeezing the text. */}
         <div className="min-w-0 flex-auto">
           <div className="flex min-w-0 items-center gap-2">
+            {!onBack && leading}
             {onBack && (
               <button
                 type="button"

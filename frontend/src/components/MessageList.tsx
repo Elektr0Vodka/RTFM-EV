@@ -144,6 +144,8 @@ interface MessageListProps {
   messages: Message[];
   contacts: Contact[];
   channels?: Channel[];
+  /** Second line under "No messages yet". */
+  emptyHint?: string;
   loading: boolean;
   loadingOlder?: boolean;
   hasOlderMessages?: boolean;
@@ -1395,6 +1397,7 @@ export const MessageList = memo(function MessageList({
   messages,
   contacts,
   channels = NO_CHANNELS,
+  emptyHint,
   loading,
   loadingOlder = false,
   hasOlderMessages = false,
@@ -1607,7 +1610,9 @@ export const MessageList = memo(function MessageList({
         setBotListsState(await api.setBotListExceptions([...exceptions, name]));
         toast.success(t('bot_lists_not_a_bot_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -1620,7 +1625,9 @@ export const MessageList = memo(function MessageList({
         await api.spamGuardAction('add_known', { sender: name });
         toast.success(t('chat_add_to_known_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -2483,6 +2490,7 @@ export const MessageList = memo(function MessageList({
     return (
       <div className="flex-1 overflow-y-auto p-5 text-center text-muted-foreground">
         {t('chat_no_messages_yet')}
+        {emptyHint && <p className="mt-1 text-xs">{emptyHint}</p>}
       </div>
     );
   }
@@ -3338,12 +3346,16 @@ export const MessageList = memo(function MessageList({
               onToggleBookmark: !isReactionPayload(mContent)
                 ? () =>
                     void toggleMessageBookmark(m).catch((err: unknown) =>
-                      toast.error(err instanceof Error ? err.message : String(err))
+                      toast.error(t('common_action_failed'), {
+                        description: err instanceof Error ? err.message : undefined,
+                      })
                     )
                 : undefined,
               onSaveBookmarkNote: (note) =>
                 void saveMessageBookmarkNote(m, note).catch((err: unknown) =>
-                  toast.error(err instanceof Error ? err.message : String(err))
+                  toast.error(t('common_action_failed'), {
+                    description: err instanceof Error ? err.message : undefined,
+                  })
                 ),
               onMarkSpam:
                 spamFeedbackFor(m) && !m.spam ? () => onSpamFeedback?.(m, true) : undefined,
@@ -3396,6 +3408,7 @@ export const MessageList = memo(function MessageList({
                 onReply={undefined}
                 touch
                 alignEnd={msg.outgoing}
+                className="msg-actions-below"
               />
             );
 
@@ -3568,8 +3581,11 @@ export const MessageList = memo(function MessageList({
                   // left like the rest and differ by their tint.
                   <div
                     data-message-id={msg.id}
+                    // A tap focuses the message, which shows its actions.
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'msg-card group relative w-full max-w-3xl rounded-xl px-3.5 py-2.5',
+                      narrowTouch && 'msg-tap-row outline-hidden',
                       msg.outgoing ? 'bg-msg-outgoing' : 'bg-msg-incoming',
                       !isFirstMessage && 'mt-1.5',
                       highlightedMessageId === msg.id && 'message-highlight'
@@ -3625,7 +3641,7 @@ export const MessageList = memo(function MessageList({
                           onReply={undefined}
                           touch
                           alignEnd
-                          className="ml-auto!"
+                          className="msg-actions-below ml-auto!"
                         />
                       )}
                     </div>
@@ -3634,9 +3650,10 @@ export const MessageList = memo(function MessageList({
                 ) : (
                   <div
                     data-message-id={msg.id}
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'group flex items-start',
-                      narrowTouch ? 'max-w-[95%]' : 'max-w-[85%]',
+                      narrowTouch ? 'msg-tap-row max-w-[95%] outline-hidden' : 'max-w-[85%]',
                       msg.outgoing && 'flex-row-reverse self-end',
                       isFirstInGroup && !isFirstMessage && 'mt-3'
                     )}

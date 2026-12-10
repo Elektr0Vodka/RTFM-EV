@@ -1073,6 +1073,7 @@ export function ConversationPane({
           preSorted={preSorted}
           contacts={contacts}
           channels={channels}
+          emptyHint={activeContact ? t('chat_dm_empty_hint') : undefined}
           loading={messagesLoading}
           loadingOlder={loadingOlder}
           hasOlderMessages={hasOlderMessages}

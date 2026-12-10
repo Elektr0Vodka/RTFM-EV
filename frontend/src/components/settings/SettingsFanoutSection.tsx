@@ -16,6 +16,7 @@ import {
 import { toast } from '../ui/sonner';
 import { cn } from '@/lib/utils';
 import { api } from '../../api';
+import { formatDateTime } from '../../utils/dateTimeFormat';
 import { useT, type TFn } from '../../i18n';
 import { useConfirm } from '../ui/confirm-dialog';
 import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFormat';
@@ -2143,7 +2144,13 @@ function ObserverPollConfigEditor({
                     targets: o.target_count,
                   })}
                   {o.last_reading_at !== null &&
-                    ` · ${new Date(o.last_reading_at * 1000).toLocaleString()}`}
+                    ` · ${formatDateTime(o.last_reading_at * 1000, {
+                      year: 'numeric',
+                      month: 'numeric',
+                      day: 'numeric',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}`}
                 </div>
               </li>
             ))}
@@ -3403,7 +3410,9 @@ export function SettingsFanoutSection({
           : t('settings_fanout_toast_integration_enabled')
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_update'));
+      toast.error(t('settings_fanout_toast_failed_to_update'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -3481,9 +3490,9 @@ export function SettingsFanoutSection({
       await loadConfigs();
       toast.success(t('settings_fanout_toast_name_updated'));
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_update_name')
-      );
+      toast.error(t('settings_fanout_toast_failed_to_update_name'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       handleCancelInlineEdit();
     }
@@ -3551,7 +3560,9 @@ export function SettingsFanoutSection({
           : t('settings_fanout_toast_integration_saved')
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_save'));
+      toast.error(t('settings_fanout_toast_failed_to_save'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setBusy(false);
     }
@@ -3572,7 +3583,9 @@ export function SettingsFanoutSection({
       if (onHealthRefresh) await onHealthRefresh();
       toast.success(t('settings_fanout_toast_integration_deleted'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_fanout_toast_failed_to_delete'));
+      toast.error(t('settings_fanout_toast_failed_to_delete'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -3853,7 +3866,7 @@ export function SettingsFanoutSection({
                           }
                           aria-hidden="true"
                         />
-                        <span className="text-xs text-muted-foreground hidden sm:inline">
+                        <span className="text-xs text-muted-foreground">
                           {cfg.enabled
                             ? getStatusLabel(status, cfg.type, t)
                             : t('settings_fanout_status_disabled')}
