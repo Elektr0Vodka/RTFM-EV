@@ -95,10 +95,10 @@ describe('AtlasSidebarFoot', () => {
     expect(screen.getByRole('button', { name: 'Language' })).toHaveTextContent('English');
   });
 
-  it('turns the settings row into "Back to Chat" while settings are open', () => {
+  it('turns the settings row into "Back" while settings are open', () => {
     renderFoot({ settingsMode: true });
 
-    expect(screen.getByRole('button', { name: 'Back to Chat' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
   });
 

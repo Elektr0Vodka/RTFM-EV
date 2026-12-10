@@ -396,16 +396,14 @@ export function AppShell({
         <h2 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
           {t('nav_settings_heading')}
         </h2>
-        {/* The Atlas foot already has a "Back to Chat" row. */}
+        {/* The Atlas foot already has a "Back" row. */}
         {!(desktop && atlasShell) && (
           <button
             type="button"
             onClick={onCloseSettingsView}
             className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-            title={t('a11y_back_to_conversations')}
-            aria-label={t('a11y_back_to_conversations')}
           >
-            &larr; {t('nav_back_to_chat')}
+            &larr; {t('common_back')}
           </button>
         )}
       </div>

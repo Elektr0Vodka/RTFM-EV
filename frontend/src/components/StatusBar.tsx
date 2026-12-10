@@ -391,7 +391,7 @@ export function StatusBar({
                 : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
             )}
           >
-            {settingsMode ? t('nav_back_to_chat') : t('nav_settings_heading')}
+            {settingsMode ? t('common_back') : t('nav_settings_heading')}
             {updateStatus?.update_available ? (
               <span
                 aria-label={t('a11y_update_available')}
