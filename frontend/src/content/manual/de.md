@@ -74,7 +74,7 @@ Neu in der App? Öffne das **Benutzerhandbuch** und klicke auf **Geführte Tour 
 - **Pausieren** hält die Tour an und merkt sich den Schritt. Mit **Tour fortsetzen** im Benutzerhandbuch oder im Menü, das sich beim Klick auf deinen Assistenten öffnet, geht es dort weiter. **Beenden** stoppt die Tour; du kannst sie jederzeit neu starten.
 - Nichts wird blockiert. Du kannst die App weiter benutzen, während die Tour läuft, und den Assistenten zur Seite ziehen.
 - Hast du keinen Assistenten eingeschaltet, kommt Clippy nur für die Tour dazu und geht wieder, sobald sie pausiert oder endet. Deine Assistenten-Einstellung ändert sich nicht. Mit einem eigenen Assistenten wird alles, was er während der Tour gesagt hätte, zurückgehalten und danach zusammengefasst.
-- In einem Browser, der die App noch nie benutzt hat, bietet eine Karte die Tour einmal an: **Tour starten**, **Jetzt nicht** (beim nächsten Besuch fragt sie erneut) oder **Nicht mehr fragen**.
+- In einem Browser, der die App noch nie benutzt hat, bietet eine Leiste unten im Fenster die Tour einmal an: **Tour starten**, **Jetzt nicht** (beim nächsten Besuch fragt sie erneut) oder **Nicht mehr fragen**.
 - Solange du keinen Kanal hast, entfallen die beiden Chat-Schritte.
 
 Zwei kürzere Touren zeigen, was die Firmware deines Funkgeräts mitbringt. Ihre Schaltflächen erscheinen im Benutzerhandbuch und im Assistenten-Menü, sobald ein Funkgerät mit dieser Firmware verbunden war:
