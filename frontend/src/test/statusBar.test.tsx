@@ -59,6 +59,8 @@ describe('StatusBar', () => {
 
     expect(screen.getByRole('status', { name: 'Radio disconnected' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
+    // On a phone the label is for screen readers only and the icon shows.
+    expect(screen.getByText('Reconnect')).toHaveClass('max-sm:sr-only');
   });
 
   it('shows Radio Paused and a Connect action when reconnect attempts are paused', () => {
