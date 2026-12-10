@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from html import escape
 from typing import Any
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.openapi.utils import get_openapi
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from starlette.routing import Route
 
 API_DESCRIPTION = (
     "RemoteTerm exposes the MeshCore companion radio as a local REST and WebSocket API.\n\n"
@@ -187,6 +189,43 @@ def install_custom_openapi(app: FastAPI) -> None:
     # Keep a reference for debuggability and for tests that may introspect it.
     app.state.default_openapi = original_openapi
     app.openapi = custom_openapi  # type: ignore[method-assign]
+
+
+def install_threaded_openapi_route(app: FastAPI) -> None:
+    """Serve ``openapi_url`` with the schema built and rendered off the event loop.
+
+    FastAPI's own route calls ``app.openapi()`` inside an async handler, so the
+    first request built the 2 MB schema on the loop (2.7 s on live, every
+    radio event and request waiting). This route runs the build, and the JSON
+    rendering, in a worker thread; one build at a time, cached as before in
+    ``app.openapi_schema``. Content and the ``root_path`` server entry match
+    FastAPI's route. It replaces that route in place, so route order stays.
+    """
+    openapi_url = app.openapi_url
+    if not openapi_url:
+        return
+    build_lock = asyncio.Lock()
+
+    async def openapi_json(req: Request) -> JSONResponse:
+        if app.openapi_schema is None:
+            async with build_lock:
+                if app.openapi_schema is None:
+                    await asyncio.to_thread(app.openapi)
+        root_path = req.scope.get("root_path", "").rstrip("/")
+        schema = app.openapi()
+        if root_path and app.root_path_in_servers:
+            server_urls = {s.get("url") for s in schema.get("servers", [])}
+            if root_path not in server_urls:
+                schema = dict(schema)
+                schema["servers"] = [{"url": root_path}] + schema.get("servers", [])
+        return await asyncio.to_thread(JSONResponse, schema)
+
+    routes = app.router.routes
+    for index, route in enumerate(routes):
+        if isinstance(route, Route) and route.path == openapi_url:
+            routes[index] = Route(openapi_url, openapi_json, include_in_schema=False)
+            return
+    app.add_route(openapi_url, openapi_json, include_in_schema=False)
 
 
 def _build_swagger_docs_html(app: FastAPI) -> str:
@@ -526,6 +565,7 @@ def _build_swagger_docs_html(app: FastAPI) -> str:
 def register_api_docs_routes(app: FastAPI) -> None:
     """Register the custom Swagger UI route."""
     install_custom_openapi(app)
+    install_threaded_openapi_route(app)
 
     @app.get("/docs", include_in_schema=False)
     async def swagger_ui_html() -> HTMLResponse:

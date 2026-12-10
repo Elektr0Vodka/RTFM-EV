@@ -24,7 +24,7 @@ Keep it aligned with `app/` source files and router behavior.
 ```text
 app/
 ├── main.py              # App startup/lifespan, router registration, static frontend mounting
-├── api_docs.py          # OpenAPI description/tag metadata and docs route registration
+├── api_docs.py          # OpenAPI description/tag metadata and docs route registration; replaces FastAPI's /openapi.json route so the schema is built and rendered in a worker thread (first build blocked the loop 2.7 s on live)
 ├── asgi.py              # Entry point: single-radio app, or the gateway when MESHCORE_MULTI_RADIO=true
 ├── gateway/             # Multi-radio mode (plan 30): registry.py (radios.json), keys.py (URL keys), supervisor.py (one worker process per radio), proxy.py (HTTP + WS pass-through), app.py (/gateway/api, /r/<key>/)
 ├── config.py            # Env-driven runtime settings
