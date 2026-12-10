@@ -413,6 +413,11 @@ class TileCache:
         self._clock = clock
         self._config = self._load_config()
         self._total_bytes: int | None = None
+        # Running per-source {"entries", "bytes"}, kept with ``_total_bytes`` so
+        # ``stats`` does not walk the whole cache directory on every call. None
+        # until the first scan; set from a scan again after every eviction and
+        # after ``clear``.
+        self._per_source: dict[str, dict[str, int]] | None = None
         self._evict_lock = asyncio.Lock()
         self._sem = asyncio.Semaphore(PROXY_CONCURRENCY)
         self._inflight: dict[str, asyncio.Future[TileResult]] = {}
@@ -535,10 +540,27 @@ class TileCache:
                     out.append((st.st_mtime, st.st_size, p, source_dir.name))
         return out
 
+    def _set_from_scan(self, entries: list[tuple[float, int, Path, str]]) -> None:
+        per_source: dict[str, dict[str, int]] = {}
+        for _mtime, size, _path, src in entries:
+            s = per_source.setdefault(src, {"entries": 0, "bytes": 0})
+            s["entries"] += 1
+            s["bytes"] += size
+        self._per_source = per_source
+        self._total_bytes = sum(e[1] for e in entries)
+
+    def _account(self, key: str, entries: int, size: int) -> None:
+        """Apply a write (+1 entry when new) or delete (-1) to the running counts."""
+        if self._per_source is None:
+            return
+        s = self._per_source.setdefault(key.split("/", 1)[0], {"entries": 0, "bytes": 0})
+        s["entries"] = max(0, s["entries"] + entries)
+        s["bytes"] = max(0, s["bytes"] + size)
+
     async def _ensure_total(self) -> int:
         if self._total_bytes is None:
-            entries = await asyncio.to_thread(self._scan)
-            self._total_bytes = sum(e[1] for e in entries)
+            self._set_from_scan(await asyncio.to_thread(self._scan))
+        assert self._total_bytes is not None
         return self._total_bytes
 
     async def evict_if_needed(self) -> int:
@@ -549,36 +571,39 @@ class TileCache:
         async with self._evict_lock:
             target = int(self.max_bytes * EVICT_TARGET_RATIO)
 
-            def _evict() -> tuple[int, int]:
+            def _evict() -> tuple[list[tuple[float, int, Path, str]], int]:
                 entries = sorted(self._scan(), key=lambda e: e[0])
                 current = sum(e[1] for e in entries)
                 freed = 0
-                for _mtime, size, path, _src in entries:
+                kept: list[tuple[float, int, Path, str]] = []
+                for entry in entries:
                     if current - freed <= target:
-                        break
-                    with contextlib.suppress(OSError):
-                        path.unlink()
-                        freed += size
-                return current - freed, freed
+                        kept.append(entry)
+                        continue
+                    try:
+                        entry[2].unlink()
+                        freed += entry[1]
+                    except OSError:
+                        kept.append(entry)
+                return kept, freed
 
-            remaining, freed = await asyncio.to_thread(_evict)
-            self._total_bytes = remaining
+            kept, freed = await asyncio.to_thread(_evict)
+            self._set_from_scan(kept)
+            remaining = self._total_bytes
             if freed:
                 logger.info("Tile cache evicted %d bytes (now %d)", freed, remaining)
             return freed
 
     async def stats(self) -> dict:
-        entries = await asyncio.to_thread(self._scan)
-        per_source: dict[str, dict[str, int]] = {}
-        for _mtime, size, _path, src in entries:
-            s = per_source.setdefault(src, {"entries": 0, "bytes": 0})
-            s["entries"] += 1
-            s["bytes"] += size
-        total = sum(e[1] for e in entries)
-        self._total_bytes = total
+        """Entry and byte counts from the running totals (one scan when unknown)."""
+        if self._per_source is None:
+            self._set_from_scan(await asyncio.to_thread(self._scan))
+        per_source = {
+            src: dict(v) for src, v in (self._per_source or {}).items() if v["entries"] > 0
+        }
         return {
-            "entries": len(entries),
-            "bytes": total,
+            "entries": sum(v["entries"] for v in per_source.values()),
+            "bytes": sum(v["bytes"] for v in per_source.values()),
             "max_bytes": self.max_bytes,
             "per_source": per_source,
         }
@@ -589,7 +614,9 @@ class TileCache:
                 shutil.rmtree(self.tiles_dir, ignore_errors=True)
 
         await asyncio.to_thread(_rm)
-        self._total_bytes = 0
+        # Rescan on next use: rmtree ignores errors, so files may be left.
+        self._total_bytes = None
+        self._per_source = None
 
     # lookup -----------------------------------------------------------------
 
@@ -605,6 +632,8 @@ class TileCache:
                 freed = await asyncio.to_thread(self._delete, key)
                 if self._total_bytes is not None:
                     self._total_bytes = max(0, self._total_bytes - freed)
+                if freed:
+                    self._account(key, -1, -freed)
                 entry = None
         if entry is not None and now < float(entry.meta.get("expires", 0)):
             await asyncio.to_thread(self._touch, key)
@@ -633,8 +662,13 @@ class TileCache:
 
     async def _store(self, key: str, meta: dict, body: bytes) -> None:
         new_size, previous = await asyncio.to_thread(self._write, key, meta, body)
-        total = await self._ensure_total()
-        self._total_bytes = total + new_size - previous
+        if self._total_bytes is None:
+            # The first scan already sees the file just written.
+            await self._ensure_total()
+        else:
+            self._total_bytes += new_size - previous
+            self._account(key, 0 if previous else 1, new_size - previous)
+        assert self._total_bytes is not None
         if self._total_bytes > self.max_bytes:
             await self.evict_if_needed()
 

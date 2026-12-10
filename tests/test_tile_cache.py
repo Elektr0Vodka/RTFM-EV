@@ -329,6 +329,56 @@ class TestEvictionAndStats:
         await cache.clear()
         assert (await cache.stats())["entries"] == 0
 
+    async def test_stats_running_totals_match_a_scan(self, cache, upstream, clock, monkeypatch):
+        """Stats come from running counts that stay equal to a directory walk."""
+
+        def scan_stats():
+            entries = cache._scan()
+            per_source: dict[str, dict[str, int]] = {}
+            for _m, size, _p, src in entries:
+                s = per_source.setdefault(src, {"entries": 0, "bytes": 0})
+                s["entries"] += 1
+                s["bytes"] += size
+            return {
+                "entries": len(entries),
+                "bytes": sum(e[1] for e in entries),
+                "max_bytes": cache.max_bytes,
+                "per_source": per_source,
+            }
+
+        await cache.get("osm", "3/1/2.png")
+        assert await cache.stats() == scan_stats()
+
+        scans = []
+        real_scan = cache._scan
+        monkeypatch.setattr(cache, "_scan", lambda: scans.append(1) or real_scan())
+
+        # New entries in two sources.
+        await cache.get("osm", "3/1/3.png")
+        await cache.get("ofm", "planet")
+        # Refresh after expiry rewrites an existing entry with a larger body.
+        upstream.default = UpstreamResponse(
+            200, {"content-type": "image/png", "cache-control": "max-age=3600"}, b"PNG" * 50
+        )
+        clock.t += 7200
+        await cache.get("osm", "3/1/2.png")
+        assert scans == []  # no directory walk for stats or stores
+        got = await cache.stats()
+        assert scans == []
+        monkeypatch.setattr(cache, "_scan", real_scan)
+        assert got == scan_stats()
+        assert got["entries"] == 3
+
+        # An entry past max age is deleted on lookup, then fetched again.
+        clock.t += cache.config.max_age_days * 86400 + 1
+        await cache.get("ofm", "planet")
+        assert await cache.stats() == scan_stats()
+
+        # Clearing rescans on the next stats call.
+        await cache.clear()
+        assert await cache.stats() == scan_stats()
+        assert (await cache.stats())["entries"] == 0
+
     async def test_config_persists_and_clamps(self, tmp_path, upstream):
         root = tmp_path / "tc"
         c = TileCache(root, fetcher=upstream)

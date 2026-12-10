@@ -137,7 +137,11 @@ their freshness metadata; settings are `<data dir>/tile_cache/config.json` (no
 DB table). `GET/PATCH /api/tiles/config`, `GET /api/tiles/stats`,
 `DELETE /api/tiles/cache`, and `/api/tiles/download[/estimate]` for area
 pre-download, which `check_predownload` refuses unless the source has
-`predownload=True` (none does today). Adding a source: record its tile-usage
+`predownload=True` (none does today). `stats` answers from running per-source
+entry/byte counts kept on every store, expiry delete and eviction (eviction
+and the first call after start or `DELETE /api/tiles/cache` walk the directory);
+files changed outside the app are only seen after a restart, a clear or an
+eviction. Adding a source: record its tile-usage
 policy verdict in the comment above `SOURCES` first; never set `predownload`
 for a source whose terms forbid bulk downloading.
 
@@ -169,7 +173,9 @@ with a backfill from that JSON), replaced in full by
 `AntennaRegisterRepository.replace_all_rows`; an empty result raises and keeps
 the old cache. No periodic sync: `POST /sync` (202) starts a background task (a
 few minutes, ~100 pages) and is a no-op while one runs; `GET /status`
-(`count`, `last_synced_at`, `running`, `phase`, `fetched`, `error`);
+(`count`, `last_synced_at`, `running`, `phase`, `fetched`, `error`; the count
+is cached per database until the next `replace_all_rows`, the only writer;
+`ExternalMapRepository.status` works the same way);
 `GET /sites/all` (what the map loads: every site as compact rows
 `[id, lat, lon, bands, max_power_dbw, max_height_m]` plus `synced_at`, built
 from plain tuples and kept encoded in memory until count or last sync changes,
@@ -1096,7 +1102,7 @@ and the path modal (`hooks/useSoftResolutions.ts`).
 - A staged restore is applied by `app/services/db_restore.py:apply_pending_restore` at the top of `lifespan`, before `db.connect()`: it snapshots the current DB to `meshcore-pre-restore-<stamp>.db` next to it, removes the old `-wal`/`-shm`, swaps the file in, and the normal migrations then upgrade it. Scheduled snapshots (`meshcore-auto-<stamp>.db`, keep-N rotation of those files only) run from `app/services/backup_scheduler.py`
 
 ### Retention
-- `GET /retention/stats?messages_days` - per-class row count + oldest timestamp (`app/repository/retention.py`), prune-service interval / last run / next run / last result; `messages_days` adds `messages_would_delete` (preview for the UI confirm)
+- `GET /retention/stats?messages_days` - per-class row count + oldest timestamp (`app/repository/retention.py`, cached for `STATS_CACHE_SECONDS` = 60 s; every prune method drops the cache, so other inserts/deletes show within 60 s), prune-service interval / last run / next run / last result; `messages_days` adds `messages_would_delete` (preview for the UI confirm)
 - `POST /retention/prune` - run `retention_pruner.prune_once()` now; returns rows deleted per class
 
 ### Fanout
