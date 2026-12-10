@@ -1,3 +1,4 @@
+import type { TFn } from '../i18n';
 import type { RepeaterLoginResponse } from '../types';
 
 export type ServerLoginMethod = 'password' | 'blank';
@@ -28,11 +29,13 @@ export type ServerLoginAttemptState =
       at: number;
     };
 
-function getServerLoginMethodLabel(
-  method: ServerLoginMethod,
-  blankLabel = 'existing-access'
-): string {
-  return method === 'password' ? 'password' : blankLabel;
+/** Which kind of node is being logged in to. */
+export type ServerLoginTarget = 'repeater' | 'room';
+
+function getServerLoginMethodLabel(t: TFn, method: ServerLoginMethod): string {
+  return t(
+    method === 'password' ? 'login_attempt_method_password' : 'login_attempt_method_existing'
+  );
 }
 
 export function getServerLoginAttemptTone(
@@ -45,19 +48,19 @@ export function getServerLoginAttemptTone(
 }
 
 export function buildServerLoginAttemptFromResponse(
+  t: TFn,
   method: ServerLoginMethod,
   result: RepeaterLoginResponse,
-  entityLabel: string
+  target: ServerLoginTarget
 ): ServerLoginAttemptState {
-  const methodLabel = getServerLoginMethodLabel(method);
+  const methodLabel = getServerLoginMethodLabel(t, method);
   const at = Date.now();
-  const target = `the ${entityLabel}`;
 
   if (result.authenticated) {
     return {
       method,
       outcome: 'confirmed',
-      summary: `Login confirmed by ${target}.`,
+      summary: t(`login_attempt_confirmed_${target}`),
       details: null,
       heardBack: true,
       at,
@@ -68,10 +71,8 @@ export function buildServerLoginAttemptFromResponse(
     return {
       method,
       outcome: 'not_confirmed',
-      summary: `We couldn't confirm the login.`,
-      details:
-        result.message ??
-        `No confirmation came back from ${target} after the ${methodLabel} login attempt.`,
+      summary: t('login_attempt_unconfirmed_summary'),
+      details: result.message ?? t(`login_attempt_no_reply_${target}`, { method: methodLabel }),
       heardBack: false,
       at,
     };
@@ -80,10 +81,8 @@ export function buildServerLoginAttemptFromResponse(
   return {
     method,
     outcome: 'not_confirmed',
-    summary: `Login was not confirmed.`,
-    details:
-      result.message ??
-      `${target} responded, but did not confirm the ${methodLabel} login attempt.`,
+    summary: t('login_attempt_not_confirmed_summary'),
+    details: result.message ?? t(`login_attempt_refused_${target}`, { method: methodLabel }),
     heardBack: true,
     at,
   };
@@ -94,12 +93,13 @@ export function buildServerLoginAttemptFromResponse(
  * though its confirmation was never heard.
  */
 export function buildServerLoginAttemptFromAction(
+  t: TFn,
   prior: ServerLoginAttemptState
 ): ServerLoginAttemptState {
   return {
     method: prior.method,
     outcome: 'confirmed',
-    summary: 'Login confirmed by a later request that was answered.',
+    summary: t('login_attempt_confirmed_later'),
     details: null,
     heardBack: true,
     at: Date.now(),
@@ -107,17 +107,19 @@ export function buildServerLoginAttemptFromAction(
 }
 
 export function buildServerLoginAttemptFromError(
+  t: TFn,
   method: ServerLoginMethod,
   message: string,
-  entityLabel: string
+  target: ServerLoginTarget
 ): ServerLoginAttemptState {
-  const methodLabel = getServerLoginMethodLabel(method);
-  const target = `the ${entityLabel}`;
   return {
     method,
     outcome: 'request_failed',
-    summary: `We couldn't send the login request.`,
-    details: `${target} never acknowledged the ${methodLabel} login attempt. ${message}`,
+    summary: t('login_attempt_send_failed_summary'),
+    details: t(`login_attempt_never_acked_${target}`, {
+      method: getServerLoginMethodLabel(t, method),
+      message,
+    }),
     heardBack: false,
     at: Date.now(),
   };

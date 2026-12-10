@@ -67,7 +67,7 @@ export function VisualizerTooltip({
           <div className="text-muted-foreground border-t border-border pt-1 mt-1">
             <div>
               {t('visualizer_tooltip_last_active', {
-                relative: formatRelativeTime(node.lastActivity),
+                relative: formatRelativeTime(t, node.lastActivity),
               })}
             </div>
             {node.lastActivityReason && (
