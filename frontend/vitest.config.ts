@@ -27,6 +27,10 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['./src/test/setup.ts'],
+    // Creating jsdom for every test file was about half of the suite's time.
+    // vmThreads creates it once per worker and still runs each file in its own
+    // VM context, so module state and mocks stay per file.
+    pool: 'vmThreads',
     // maplibre-gl and deck.gl enlarge the module graph; under full parallelism
     // the one-time transform cost can push individual tests past the 5s default,
     // so give them more headroom to avoid load-induced timeout flakes.
