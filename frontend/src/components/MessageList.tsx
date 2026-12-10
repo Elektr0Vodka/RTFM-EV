@@ -3303,6 +3303,7 @@ export function MessageList({
                 onReply={undefined}
                 touch
                 alignEnd={msg.outgoing}
+                className="msg-actions-below"
               />
             );
 
@@ -3475,8 +3476,11 @@ export function MessageList({
                   // left like the rest and differ by their tint.
                   <div
                     data-message-id={msg.id}
+                    // A tap focuses the message, which shows its actions.
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'msg-card group relative w-full max-w-3xl rounded-xl px-3.5 py-2.5',
+                      narrowTouch && 'msg-tap-row outline-hidden',
                       msg.outgoing ? 'bg-msg-outgoing' : 'bg-msg-incoming',
                       !isFirstMessage && 'mt-1.5',
                       highlightedMessageId === msg.id && 'message-highlight'
@@ -3532,7 +3536,7 @@ export function MessageList({
                           onReply={undefined}
                           touch
                           alignEnd
-                          className="ml-auto!"
+                          className="msg-actions-below ml-auto!"
                         />
                       )}
                     </div>
@@ -3541,9 +3545,10 @@ export function MessageList({
                 ) : (
                   <div
                     data-message-id={msg.id}
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'group flex items-start',
-                      narrowTouch ? 'max-w-[95%]' : 'max-w-[85%]',
+                      narrowTouch ? 'msg-tap-row max-w-[95%] outline-hidden' : 'max-w-[85%]',
                       msg.outgoing && 'flex-row-reverse self-end',
                       isFirstInGroup && !isFirstMessage && 'mt-3'
                     )}
