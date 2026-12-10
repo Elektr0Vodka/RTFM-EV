@@ -11,6 +11,7 @@ import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const MIN_INTERVAL_SECONDS = 60;
 const MAX_INTERVAL_SECONDS = 3600;
@@ -72,7 +73,11 @@ export function TeamBeaconSettings({
       </h3>
       <p className="text-[0.8125rem] text-muted-foreground">{t('settings_team_beacon_desc')}</p>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+        <Checkbox
+          size="sm"
+          checked={enabled}
+          onCheckedChange={(checked) => setEnabled(checked === true)}
+        />
         {t('settings_team_beacon_enable')}
       </label>
       <label className="flex flex-col gap-1 text-sm">

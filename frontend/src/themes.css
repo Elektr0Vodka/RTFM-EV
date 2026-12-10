@@ -128,7 +128,14 @@
     inset -1px -1px 0 hsl(0 0% 34%);
 }
 
-/* The shared switch is a button; keep its track shape and on/off fill */
+/* The shared checkbox and switch are buttons; keep their shape and on/off fill */
+[data-theme='windows-95'] button[role='checkbox'] {
+  padding: 0;
+  background: hsl(0 0% 100%);
+}
+[data-theme='windows-95'] button[role='checkbox'][data-state='checked'] {
+  background: hsl(var(--primary));
+}
 [data-theme='windows-95'] button.ui-switch {
   padding: 0;
   background: hsl(0 0% 50%);

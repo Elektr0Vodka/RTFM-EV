@@ -34,6 +34,7 @@ import {
 } from './communityMqttPresets';
 import { Select } from '../ui/select';
 import { Textarea } from '../ui/textarea';
+import { Checkbox } from '../ui/checkbox';
 
 function getTypeLabels(t: TFn): Record<string, string> {
   return {
@@ -765,22 +766,18 @@ function MqttPrivateConfigEditor({
       </div>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!!config.use_tls}
-          onChange={(e) => onChange({ ...config, use_tls: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, use_tls: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_use_tls_label')}</span>
       </label>
 
       {!!config.use_tls && (
         <label className="flex items-center gap-3 cursor-pointer ml-7">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={!!config.tls_insecure}
-            onChange={(e) => onChange({ ...config, tls_insecure: e.target.checked })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) => onChange({ ...config, tls_insecure: checked === true })}
           />
           <span className="text-sm">{t('settings_fanout_skip_cert_verification_label')}</span>
         </label>
@@ -1293,22 +1290,18 @@ function MqttHaConfigEditor({
       </div>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!!config.use_tls}
-          onChange={(e) => onChange({ ...config, use_tls: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, use_tls: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_use_tls_label')}</span>
       </label>
 
       {!!config.use_tls && (
         <label className="flex items-center gap-3 cursor-pointer ml-7">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={!!config.tls_insecure}
-            onChange={(e) => onChange({ ...config, tls_insecure: e.target.checked })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) => onChange({ ...config, tls_insecure: checked === true })}
           />
           <span className="text-sm">{t('settings_fanout_skip_cert_verification_label')}</span>
         </label>
@@ -1398,11 +1391,10 @@ function MqttHaConfigEditor({
                     key={c.public_key}
                     className="flex items-center gap-2 cursor-pointer text-sm"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={selectedContacts.includes(c.public_key)}
-                      onChange={() => toggleTrackedContact(c.public_key)}
-                      className="h-3.5 w-3.5 rounded border-border"
+                      onCheckedChange={() => toggleTrackedContact(c.public_key)}
                     />
                     <span className="truncate">{c.name || c.public_key.slice(0, 12)}</span>
                     <span className="text-[0.625rem] text-muted-foreground ml-auto font-mono shrink-0">
@@ -1437,11 +1429,10 @@ function MqttHaConfigEditor({
           <div className="max-h-40 overflow-y-auto space-y-1 rounded border border-border p-2">
             {repeaterOptions.map((c) => (
               <label key={c.public_key} className="flex items-center gap-2 cursor-pointer text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   checked={selectedRepeaters.includes(c.public_key)}
-                  onChange={() => toggleTrackedRepeater(c.public_key)}
-                  className="h-3.5 w-3.5 rounded border-border"
+                  onCheckedChange={() => toggleTrackedRepeater(c.public_key)}
                 />
                 <span className="truncate">{c.name || c.public_key.slice(0, 12)}</span>
                 <span className="text-[0.625rem] text-muted-foreground ml-auto font-mono">
@@ -1519,11 +1510,10 @@ function CommunityPacketTypeFilter({
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-1">
         {PAYLOAD_TYPE_NAMES.map(([type, name]) => (
           <label key={type} className="flex items-center gap-2 cursor-pointer text-xs">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={selected.has(type)}
-              onChange={(e) => toggle(type, e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-border"
+              onCheckedChange={(checked) => toggle(type, checked === true)}
             />
             <span className="font-mono">{name}</span>
           </label>
@@ -1556,20 +1546,16 @@ function CommunityTopicControls({
     <div className="space-y-2">
       <Separator />
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_status !== false}
-          onChange={(e) => onChange({ ...config, publish_status: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, publish_status: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_publish_status')}</span>
       </label>
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_packets !== false}
-          onChange={(e) => onChange({ ...config, publish_packets: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, publish_packets: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_publish_packets')}</span>
       </label>
@@ -1577,11 +1563,9 @@ function CommunityTopicControls({
         <CommunityPacketTypeFilter config={config} onChange={onChange} />
       )}
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.offline_queue !== false}
-          onChange={(e) => onChange({ ...config, offline_queue: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, offline_queue: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_offline_queue')}</span>
       </label>
@@ -1607,11 +1591,11 @@ function CommunityTopicControls({
         </div>
       )}
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.listen_broker_errors === true}
-          onChange={(e) => onChange({ ...config, listen_broker_errors: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) =>
+            onChange({ ...config, listen_broker_errors: checked === true })
+          }
         />
         <span className="text-sm">{t('settings_fanout_listen_broker_errors')}</span>
       </label>
@@ -1619,21 +1603,17 @@ function CommunityTopicControls({
         {t('settings_fanout_listen_broker_errors_desc')}
       </p>
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_config === true}
-          onChange={(e) => onChange({ ...config, publish_config: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, publish_config: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_publish_config')}</span>
       </label>
       <p className="text-xs text-muted-foreground">{t('settings_fanout_publish_config_desc')}</p>
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_filter === true}
-          onChange={(e) => onChange({ ...config, publish_filter: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, publish_filter: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_publish_filter')}</span>
       </label>
@@ -1659,11 +1639,11 @@ function CommunityTopicControls({
         </div>
       )}
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_own_neighbors === true}
-          onChange={(e) => onChange({ ...config, publish_own_neighbors: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) =>
+            onChange({ ...config, publish_own_neighbors: checked === true })
+          }
         />
         <span className="text-sm">{t('settings_fanout_publish_own_neighbors')}</span>
       </label>
@@ -1671,11 +1651,11 @@ function CommunityTopicControls({
         {t('settings_fanout_publish_own_neighbors_desc')}
       </p>
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.publish_snmp_telemetry === true}
-          onChange={(e) => onChange({ ...config, publish_snmp_telemetry: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) =>
+            onChange({ ...config, publish_snmp_telemetry: checked === true })
+          }
         />
         <span className="text-sm">{t('settings_fanout_publish_snmp_telemetry')}</span>
       </label>
@@ -1908,21 +1888,18 @@ function MqttCommunityConfigEditor({
 
       <div className="space-y-2">
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={config.use_tls === undefined ? true : !!config.use_tls}
-            onChange={(e) => onChange({ ...config, use_tls: e.target.checked })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) => onChange({ ...config, use_tls: checked === true })}
           />
           <span className="text-sm">{t('settings_fanout_use_tls_label')}</span>
         </label>
 
         <label className="flex items-center gap-3 cursor-pointer ml-7">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={config.tls_verify === undefined ? true : !!config.tls_verify}
-            onChange={(e) => onChange({ ...config, tls_verify: e.target.checked })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) => onChange({ ...config, tls_verify: checked === true })}
+
             disabled={config.use_tls === undefined ? false : !config.use_tls}
           />
           <span className="text-sm">{t('settings_fanout_verify_tls_certificates_label')}</span>
@@ -2077,22 +2054,18 @@ function ObserverPollConfigEditor({
       </div>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!!config.use_tls}
-          onChange={(e) => onChange({ ...config, use_tls: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, use_tls: checked === true })}
         />
         <span className="text-sm">{t('settings_fanout_use_tls_label')}</span>
       </label>
 
       {!!config.use_tls && (
         <label className="flex items-center gap-3 cursor-pointer ml-7">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={!!config.tls_insecure}
-            onChange={(e) => onChange({ ...config, tls_insecure: e.target.checked })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) => onChange({ ...config, tls_insecure: checked === true })}
           />
           <span className="text-sm">{t('settings_fanout_skip_cert_verification_label')}</span>
         </label>
@@ -2252,11 +2225,9 @@ function MapUploadConfigEditor({
       </div>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={isDryRun}
-          onChange={(e) => onChange({ ...config, dry_run: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, dry_run: checked === true })}
         />
         <div>
           <span className="text-sm font-medium">{t('settings_fanout_map_dry_run_label')}</span>
@@ -2287,11 +2258,9 @@ function MapUploadConfigEditor({
       <Separator />
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={!!config.geofence_enabled}
-          onChange={(e) => onChange({ ...config, geofence_enabled: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, geofence_enabled: checked === true })}
         />
         <div>
           <span className="text-sm font-medium">
@@ -2510,11 +2479,10 @@ function PillsSearchList({
             ) : (
               filtered.map((it) => (
                 <label key={it.key} className="flex items-center gap-2 cursor-pointer text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={selectedKeys.includes(it.key)}
-                    onChange={() => onToggle(it.key)}
-                    className="h-3.5 w-3.5 rounded border-input accent-primary"
+                    onCheckedChange={() => onToggle(it.key)}
                   />
                   <span className="truncate">{it.label}</span>
                   {it.trailing && (
@@ -2663,24 +2631,23 @@ function ScopeSelector({
 
       {showRawPackets && (
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={rawEnabled}
-            onChange={(e) => onChange({ ...scope, raw_packets: e.target.checked ? 'all' : 'none' })}
-            className="h-4 w-4 rounded border-border"
+            onCheckedChange={(checked) =>
+              onChange({ ...scope, raw_packets: checked === true ? 'all' : 'none' })
+            }
           />
           <span className="text-sm">{t('settings_fanout_forward_raw_packets_label')}</span>
         </label>
       )}
 
       <label className="flex items-start gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={placeholdersEnabled}
-          onChange={(e) =>
-            onChange({ ...scope, data_placeholders: e.target.checked ? 'all' : 'none' })
+          onCheckedChange={(checked) =>
+            onChange({ ...scope, data_placeholders: checked === true ? 'all' : 'none' })
           }
-          className="mt-0.5 h-4 w-4 rounded border-border"
+          className="mt-0.5"
         />
         <span className="text-sm">
           {t('settings_fanout_forward_data_placeholders_label')}
@@ -2949,11 +2916,11 @@ function AppriseConfigEditor({
       </div>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.preserve_identity !== false}
-          onChange={(e) => onChange({ ...config, preserve_identity: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) =>
+            onChange({ ...config, preserve_identity: checked === true })
+          }
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_preserve_identity_label')}</span>
@@ -2964,11 +2931,9 @@ function AppriseConfigEditor({
       </label>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={config.include_outgoing === true}
-          onChange={(e) => onChange({ ...config, include_outgoing: e.target.checked })}
-          className="h-4 w-4 rounded border-border"
+          onCheckedChange={(checked) => onChange({ ...config, include_outgoing: checked === true })}
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_forward_outgoing_label')}</span>
@@ -2985,11 +2950,10 @@ function AppriseConfigEditor({
       </h3>
 
       <label className="flex items-center gap-3 cursor-pointer">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={markdown}
-          onChange={(e) => {
-            const md = e.target.checked;
+          onCheckedChange={(checked) => {
+            const md = checked === true;
             const updates: Record<string, unknown> = { ...config, markdown_format: md };
             const curDm = ((config.body_format_dm as string) || '').trim();
             const curChan = ((config.body_format_channel as string) || '').trim();
@@ -3006,7 +2970,6 @@ function AppriseConfigEditor({
             }
             onChange(updates);
           }}
-          className="h-4 w-4 rounded border-border"
         />
         <div>
           <span className="text-sm">{t('settings_fanout_apprise_markdown_formatting_label')}</span>
@@ -3826,11 +3789,10 @@ export function SettingsFanoutSection({
                           className="flex items-center cursor-pointer"
                           onClick={(e) => e.stopPropagation()}
                         >
-                          <input
-                            type="checkbox"
+                          <Checkbox
                             checked={cfg.enabled}
-                            onChange={() => handleToggleEnabled(cfg)}
-                            className="w-4 h-4 rounded border-input accent-primary"
+                            onCheckedChange={() => handleToggleEnabled(cfg)}
+
                             aria-label={t('settings_fanout_enable_item_aria', { name: cfg.name })}
                           />
                         </label>

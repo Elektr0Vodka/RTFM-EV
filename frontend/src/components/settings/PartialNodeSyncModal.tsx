@@ -12,6 +12,7 @@ import type {
   PartialResolutionProposal,
 } from '../../types';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 // A row is pre-selected when its best candidate sits within this many km of the
 // prefix's located path-neighbours (a close, likely-correct match).
@@ -191,12 +192,12 @@ export function PartialNodeSyncModal({ open, onClose }: PartialNodeSyncModalProp
                   const candidate = r.candidates[chosen[r.prefix_hex] ?? 0];
                   return (
                     <div key={r.prefix_hex} className="flex items-start gap-3 p-3">
-                      <input
+                      <Checkbox
+                        size="sm"
                         aria-label={t('a11y_select_item', { name: r.prefix_hex })}
-                        type="checkbox"
-                        className="mt-1 rounded border-input"
+                        className="mt-1"
                         checked={checked.has(r.prefix_hex)}
-                        onChange={() => toggle(r.prefix_hex)}
+                        onCheckedChange={() => toggle(r.prefix_hex)}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">

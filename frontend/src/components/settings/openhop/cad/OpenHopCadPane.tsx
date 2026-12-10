@@ -4,6 +4,7 @@ import type { OpenHopCadResult, OpenHopCadManualCheckParams } from '../../../../
 import { useT } from '../../../../i18n';
 import { CadStreamLog } from './CadStreamLog';
 import { Select } from '../../../ui/select';
+import { Checkbox } from '../../../ui/checkbox';
 
 const SYMBOL_OPTIONS = [1, 2, 4, 8, 16];
 
@@ -123,10 +124,10 @@ export function OpenHopCadPane() {
             </Select>
           </label>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={applyLive}
-              onChange={(e) => setApplyLive(e.target.checked)}
+              onCheckedChange={(checked) => setApplyLive(checked === true)}
             />
             {t('openhop_cad_apply_live')}
           </label>

@@ -19,6 +19,7 @@ import type {
   WordlistSyncSource,
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Checkbox } from '../ui/checkbox';
 
 // Mirrors MAX_WORDLIST_SYNC_URLS in app/models.py (the backend rejects more).
 const MAX_WORDLIST_SYNC_URLS = 10;
@@ -443,18 +444,16 @@ export function SettingsDatabaseSection({
           {t('settings_db_dm_decryption_heading')}
         </h3>
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={autoDecryptOnAdvert}
-            onChange={(e) => {
-              const next = e.target.checked;
+            onCheckedChange={(checked) => {
+              const next = checked === true;
               const prev = autoDecryptOnAdvert;
               setAutoDecryptOnAdvert(next);
               void persistAppSettings({ auto_decrypt_dm_on_advert: next }, () =>
                 setAutoDecryptOnAdvert(prev)
               );
             }}
-            className="w-4 h-4 rounded border-input accent-primary"
           />
           <span className="text-sm">{t('settings_db_auto_decrypt_label')}</span>
         </label>
@@ -490,18 +489,16 @@ export function SettingsDatabaseSection({
         </div>
 
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={backupToPath}
-            onChange={(e) => {
-              const next = e.target.checked;
+            onCheckedChange={(checked) => {
+              const next = checked === true;
               const prev = backupToPath;
               setBackupToPath(next);
               void persistAppSettings({ backup_to_path_enabled: next }, () =>
                 setBackupToPath(prev)
               );
             }}
-            className="w-4 h-4 rounded border-input accent-primary"
           />
           <span className="text-sm">{t('settings_db_backup_server_toggle')}</span>
         </label>

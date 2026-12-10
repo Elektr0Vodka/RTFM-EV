@@ -36,6 +36,7 @@ import {
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { copyText } from '../../utils/clipboard';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const EMPTY_FORM: HandyEntryForm = {
   label: '',
@@ -320,11 +321,11 @@ export function SettingsHandyInfoSection({
           {configured &&
             (site && resolutionApiTemplate(entry) ? (
               <label className="flex items-center gap-2 text-xs cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  className="h-3.5 w-3.5 rounded border-border"
+                <Checkbox
+                  size="sm"
+
                   checked={site.resolution_enabled === true}
-                  onChange={(e) => setResolution(entry, e.target.checked)}
+                  onCheckedChange={(checked) => setResolution(entry, checked === true)}
                   aria-label={t('settings_handy_resolution_aria', { name })}
                 />
                 <span>{t('settings_handy_resolution_label')}</span>

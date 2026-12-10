@@ -1049,10 +1049,10 @@ describe('SettingsModal', () => {
 
     const checkbox = screen.getByRole('checkbox', {
       name: /Poll direct\/routed-path repeaters hourly/i,
-    }) as HTMLInputElement;
+    });
 
     expect(checkbox).toBeInTheDocument();
-    expect(checkbox.checked).toBe(false);
+    expect(checkbox).not.toBeChecked();
 
     fireEvent.click(checkbox);
 
