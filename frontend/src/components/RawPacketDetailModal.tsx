@@ -710,7 +710,7 @@ export function RawPacketInspectionPanel({
                 <button
                   key={lookup.name}
                   type="button"
-                  className="inline-flex items-center gap-1 rounded border border-border/60 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="inline-flex items-center gap-1 rounded border border-border/60 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-primary"
                   onClick={() => window.open(lookup.url, '_blank', 'noopener,noreferrer')}
                   title={t('packet_lookup_sender_title', { name: lookup.name })}
                 >

@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { PACKET_TYPES, packetTypeLabel } from '../filters';
 import { BAR_BUTTON, Dropdown } from './Dropdown';
 import { ID_CLASSES, type CoverageState, type LayerMode, type Stand } from './state';
+import { Checkbox } from '../../components/ui/checkbox';
 
 const MODES: LayerMode[] = ['points', 'hex', 'auto'];
 const STANDS: Stand[] = ['filtered', 'all'];
@@ -147,8 +148,8 @@ export function FilterPanel({
           </div>
         </section>
         <label className="flex items-center gap-2">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={state.nopath}
             onChange={(e) => onChange({ nopath: e.target.checked })}
           />

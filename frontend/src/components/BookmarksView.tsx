@@ -154,8 +154,7 @@ export function BookmarksView({
     }
   };
 
-  const actionClass =
-    'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+  const actionClass = 'rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground';
 
   return (
     <PageShell>

@@ -1189,7 +1189,7 @@ export function SettingsLocalSection({
                   setTextReplaceMapJson(DEFAULT_MAP_JSON);
                   setTextReplaceError(null);
                 }}
-                className="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent"
               >
                 {t('settings_reset_to_default')}
               </button>
@@ -1264,7 +1264,7 @@ export function SettingsLocalSection({
             <button
               type="button"
               onClick={() => commitFontScale(DEFAULT_FONT_SCALE)}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
               disabled={fontScale === DEFAULT_FONT_SCALE}
             >
               {t('settings_reset')}

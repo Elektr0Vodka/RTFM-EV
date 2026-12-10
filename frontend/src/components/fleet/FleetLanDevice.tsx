@@ -21,6 +21,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FleetApplyPlanView } from './FleetApplyPlanView';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 type VaultState = 'off' | 'locked' | 'open';
 type Busy = 'toggle' | 'read' | 'store' | 'plan' | 'apply' | null;
@@ -300,8 +301,8 @@ export function FleetLanDevice({
               ))}
             </Select>
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 data-testid="fleet-lan-allow-radio"
                 checked={allowRadio}
                 onChange={(e) => {

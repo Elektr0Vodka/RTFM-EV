@@ -451,8 +451,7 @@ export function SnmpView({
                         <Button
                           type="button"
                           variant="outline"
-                          size="sm"
-                          className="h-7 px-2 text-xs"
+                          size="xs"
                           disabled={busy || pollAllProgress !== null}
                           onClick={(e) => {
                             e.stopPropagation();

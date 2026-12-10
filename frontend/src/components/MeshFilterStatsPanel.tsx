@@ -52,6 +52,7 @@ import { copyText } from '../utils/clipboard';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import { SegmentedControl } from './ui/segmented';
+import { Checkbox } from './ui/checkbox';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -476,8 +477,8 @@ export function MeshFilterStatsPanel({
           className="flex items-center gap-1.5 text-xs text-muted-foreground"
           title={t('mesh_filter_scramble_hint')}
         >
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             aria-label={t('mesh_filter_scramble')}
             aria-describedby={scrambleHintId}
             checked={scramble}

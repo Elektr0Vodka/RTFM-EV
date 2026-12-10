@@ -75,8 +75,7 @@ function MeshDeckCardImpl({
         : {})}
       className={cn(
         'meshdeck-card block w-full rounded-md border border-border/70 bg-card px-2.5 py-2 text-left',
-        onOpen &&
-          'cursor-pointer transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
+        onOpen && 'cursor-pointer transition-colors hover:border-primary/50 hover:bg-accent/40'
       )}
     >
       <div className="mb-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs">

@@ -32,7 +32,7 @@ export function CardCatalogDialog({ open, onOpenChange, onAdd }: CardCatalogDial
                     <button
                       type="button"
                       onClick={() => onAdd(def)}
-                      className="w-full rounded-md border border-border px-3 py-2 text-left hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="w-full rounded-md border border-border px-3 py-2 text-left hover:bg-accent"
                     >
                       <span className="block text-sm font-medium">{t(def.titleKey)}</span>
                       <span className="block text-xs text-muted-foreground">

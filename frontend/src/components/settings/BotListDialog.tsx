@@ -108,8 +108,8 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 shrink-0 text-xs"
+                  size="xs"
+                  className="shrink-0 px-3"
                   aria-label={t('bot_list_dialog_remove', { name: entry.name })}
                   onClick={() => setEntries(entries.filter((e) => e.name !== entry.name))}
                 >

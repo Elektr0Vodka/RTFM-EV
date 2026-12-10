@@ -9,6 +9,7 @@ import { useT } from '../../i18n';
 import type { Channel } from '../../types';
 import { handleKeyboardActivate } from '../../utils/a11y';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 type SortField = 'name' | 'key';
 type SortDir = 'asc' | 'desc';
@@ -244,9 +245,9 @@ export function BulkDeleteChannelsModal({
                         onClick={(e) => handleToggle(c.key, e.shiftKey)}
                       >
                         <td className="px-3 py-1.5">
-                          <input
+                          <Checkbox
+                            size="sm"
                             aria-label={t('a11y_select_item', { name: c.name })}
-                            type="checkbox"
                             checked={selectedKeys.has(c.key)}
                             onChange={(e) =>
                               handleToggle(
@@ -255,7 +256,6 @@ export function BulkDeleteChannelsModal({
                               )
                             }
                             onClick={(e) => e.stopPropagation()}
-                            className="rounded border-input"
                           />
                         </td>
                         <td className="px-3 py-1.5 truncate max-w-48">{c.name}</td>

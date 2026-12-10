@@ -529,11 +529,9 @@ export function NewMessageModal({
             </div>
             <div className="mt-3 space-y-1">
               <label className="flex cursor-pointer items-center gap-3">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={permitExtended}
                   onChange={(e) => setPermitExtended(e.target.checked)}
-                  className="h-4 w-4 rounded border-input accent-primary"
                 />
                 <span className="text-sm">{t('chat_permit_extended_chars')}</span>
               </label>
@@ -562,11 +560,9 @@ export function NewMessageModal({
               </div>
               <div className="space-y-1">
                 <label className="flex cursor-pointer items-center gap-3">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={permitExtended}
                     onChange={(e) => setPermitExtended(e.target.checked)}
-                    className="h-4 w-4 rounded border-input accent-primary"
                   />
                   <span className="text-sm">{t('chat_permit_extended_chars')}</span>
                 </label>

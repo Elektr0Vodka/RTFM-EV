@@ -61,7 +61,7 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
         aria-label={t('settings_language')}
         title={t('settings_language')}
         className={cn(
-          'flex items-center transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'flex items-center transition-colors',
           row
             ? 'atlas-foot-row w-full gap-2 border-l-2 border-transparent px-3 py-2 text-left text-compact hover:bg-accent focus-visible:ring-inset'
             : 'gap-1 px-1.5 py-1 pointer-coarse:min-h-10 rounded-sm text-muted-foreground hover:text-foreground'
@@ -100,7 +100,7 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
               aria-checked={locale === l}
               onClick={() => handleSelect(l)}
               className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left transition-colors hover:bg-accent/50',
                 locale === l ? 'text-foreground' : 'text-muted-foreground'
               )}
             >

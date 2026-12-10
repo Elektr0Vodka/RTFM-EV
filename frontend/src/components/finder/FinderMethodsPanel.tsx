@@ -11,6 +11,7 @@ import {
   type FinderScope,
   type ScanMethods,
 } from '../../lib/finderMethods';
+import { Checkbox } from '../ui/checkbox';
 
 const SCOPES: FinderScope[] = ['live', 'stored'];
 
@@ -97,13 +98,12 @@ export function FinderMethodsPanel({
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_wordlist')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   aria-label={`${t('cracker_methods_wordlist')} (${scopeLabel(scope)})`}
                   checked={methods[scope].wordlist}
                   disabled={disabled}
                   onChange={(e) => setScope(scope, { wordlist: e.target.checked })}
-                  className="rounded"
                 />
               </td>
             ))}
@@ -112,13 +112,12 @@ export function FinderMethodsPanel({
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_try_word_pairs_label')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   aria-label={`${t('cracker_try_word_pairs_label')} (${scopeLabel(scope)})`}
                   checked={methods[scope].wordPairs}
                   disabled={disabled || !methods[scope].wordlist}
                   onChange={(e) => setScope(scope, { wordPairs: e.target.checked })}
-                  className="rounded"
                 />
               </td>
             ))}
@@ -127,13 +126,12 @@ export function FinderMethodsPanel({
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_name_guess')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   aria-label={`${t('cracker_methods_name_guess')} (${scopeLabel(scope)})`}
                   checked={methods[scope].nameGuess}
                   disabled={disabled}
                   onChange={(e) => setScope(scope, { nameGuess: e.target.checked })}
-                  className="rounded"
                 />
               </td>
             ))}

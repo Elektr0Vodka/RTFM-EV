@@ -369,7 +369,7 @@ export function StatusBar({
           onClick={handleReconnect}
           disabled={reconnecting}
           title={radioState === 'paused' ? t('common_connect') : t('common_reconnect')}
-          className="shrink-0 px-3 py-1 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="shrink-0 px-3 py-1 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <RefreshCw
             className={cn('h-4 w-4 sm:hidden', reconnecting && 'animate-spin')}
@@ -394,7 +394,7 @@ export function StatusBar({
             <button
               type="button"
               onClick={onOpenChatWindow}
-              className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
+              className="p-0.5 text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
               title={t('popout_open_chat_window_title')}
               aria-label={t('popout_open_chat_window')}
             >
@@ -405,7 +405,7 @@ export function StatusBar({
             onClick={onSettingsClick}
             data-buddy-anchor={BUDDY_ANCHORS.update}
             className={cn(
-              'relative min-w-0 px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              'relative min-w-0 px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors',
               settingsMode
                 ? 'bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25'
                 : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -424,7 +424,7 @@ export function StatusBar({
           <HeaderLanguageMenu />
           <button
             onClick={onOpenThemeSettings ?? (() => setThemeModalOpen(true))}
-            className="p-0.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
+            className="p-0.5 text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
             title={t('a11y_open_theme_settings')}
             aria-label={t('a11y_open_theme_settings')}
             data-buddy-anchor={BUDDY_ANCHORS.theme}

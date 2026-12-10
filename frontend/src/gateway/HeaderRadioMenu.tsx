@@ -86,7 +86,7 @@ export function HeaderRadioMenu() {
         aria-expanded={open}
         aria-label={t('gateway_switch_radio')}
         title={t('gateway_switch_radio')}
-        className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <RadioTower className="h-4 w-4" aria-hidden="true" />
         <span className="max-w-32 truncate text-tiny font-medium">{current.name}</span>
@@ -159,7 +159,7 @@ export function HeaderRadioMenu() {
                 href={href}
                 className={cn(
                   rowClass,
-                  'text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
+                  'text-muted-foreground hover:bg-accent/50 hover:text-foreground'
                 )}
               >
                 {row}
@@ -170,7 +170,7 @@ export function HeaderRadioMenu() {
           <a
             role="menuitem"
             href={radiosPageHref()}
-            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
           >
             <Settings2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{t('gateway_manage_radios')}</span>

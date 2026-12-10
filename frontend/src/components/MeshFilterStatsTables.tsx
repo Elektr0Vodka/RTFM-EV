@@ -27,6 +27,7 @@ import {
 } from '../utils/filterStatsReport';
 import { Select } from './ui/select';
 import { SegmentedControl } from './ui/segmented';
+import { Checkbox } from './ui/checkbox';
 
 type TableKey = 'senders' | 'channels' | 'sources';
 
@@ -375,11 +376,10 @@ export function MeshFilterStatsTables({
           />
           {table === 'channels' && (
             <label className="flex items-center gap-1 text-tiny text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={protectedOnly}
                 onChange={(e) => setProtectedOnly(e.target.checked)}
-                className="rounded"
               />
               {t('mesh_filter_protected_only')}
             </label>

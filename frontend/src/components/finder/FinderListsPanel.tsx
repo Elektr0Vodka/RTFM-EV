@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import type { SourceKey } from '../../lib/wordlistLayout';
+import { Checkbox } from '../ui/checkbox';
 
 export interface ListRow {
   key: SourceKey;
@@ -69,11 +70,10 @@ export function FinderListsPanel({
         {rows.map((row, index) => (
           <li key={row.key} className="flex flex-wrap items-center justify-between gap-2">
             <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={row.on}
                 onChange={(e) => onToggle(row.key, e.target.checked)}
-                className="rounded"
               />
               {row.label}
               {row.count !== undefined && (

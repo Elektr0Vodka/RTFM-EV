@@ -33,6 +33,7 @@ import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { Input } from './ui/input';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 type Busy = 'connect' | 'read' | 'asset' | 'store' | 'config' | 'plan' | 'apply' | 'finish' | null;
 type KeyMode = 'device' | 'new';
@@ -579,8 +580,8 @@ export function FleetOnboardView({
             )}
             <div className="flex flex-wrap items-center gap-3">
               <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   data-testid="fleet-onboard-allow-key"
                   checked={allowKey}
                   onChange={(e) => {
@@ -591,8 +592,8 @@ export function FleetOnboardView({
                 {t('fleet_usb_allow_key')}
               </label>
               <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   data-testid="fleet-onboard-allow-radio"
                   checked={allowRadio}
                   onChange={(e) => {

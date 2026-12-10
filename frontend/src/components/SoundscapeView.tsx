@@ -217,7 +217,7 @@ export function SoundscapeView() {
               onClick={() => setSoundscapeOn(!on)}
               aria-pressed={on}
               className={cn(
-                'rounded-md px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                'rounded-md px-4 py-2 text-sm font-medium transition-colors',
                 on ? 'bg-primary/80 text-primary-foreground' : 'bg-white/15 hover:bg-white/25'
               )}
             >
@@ -234,7 +234,7 @@ export function SoundscapeView() {
             <button
               type="button"
               onClick={toggleFullscreen}
-              className="ml-auto flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-2 text-xs hover:bg-white/25 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="ml-auto flex items-center gap-1.5 rounded-md bg-white/15 px-3 py-2 text-xs hover:bg-white/25"
             >
               <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
               {t('soundscape_fullscreen')}

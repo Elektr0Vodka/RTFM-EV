@@ -27,6 +27,7 @@ import {
 import { CardEmpty, CardError, CardLoading } from './CardState';
 import { parseChannelRef, resolveChannel, withoutKey, type ChannelRef } from './channelRef';
 import { SettingSelect } from './SettingSelect';
+import { Checkbox } from '../../../ui/checkbox';
 
 export interface ChannelFeedConfig {
   channel: ChannelRef | null;
@@ -220,9 +221,9 @@ export function ChannelFeedSettings({ config, onChange }: CardSettingsProps<Chan
         <legend className="text-sm font-medium">{t('dashboards_app_feed_hide_label')}</legend>
         {MESHDECK_HIDE_OPTIONS.map((kind) => (
           <label key={kind} htmlFor={`${id}-${kind}`} className="flex items-center gap-2 text-sm">
-            <input
+            <Checkbox
+              size="sm"
               id={`${id}-${kind}`}
-              type="checkbox"
               checked={c.hide.includes(kind)}
               onChange={(e) =>
                 onChange({

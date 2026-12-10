@@ -455,7 +455,7 @@ function AppShellInner({
           <button
             type="button"
             onClick={onCloseSettingsView}
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25 transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25 transition-colors"
           >
             &larr; {t('common_back')}
           </button>

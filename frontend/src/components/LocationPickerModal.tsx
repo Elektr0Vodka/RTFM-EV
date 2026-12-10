@@ -171,7 +171,7 @@ export function LocationPickerModal({
               type="text"
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
               placeholder={t('location_picker_label_placeholder')}
             />
           </label>

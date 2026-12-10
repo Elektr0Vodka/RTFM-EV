@@ -12,6 +12,7 @@ import {
 import type { SpamSettingsForm, TunableValue } from './useSpamSettingsForm';
 import { Select } from '../ui/select';
 import { Textarea } from '../ui/textarea';
+import { Checkbox } from '../ui/checkbox';
 
 function TunableControl({
   spec,
@@ -28,10 +29,8 @@ function TunableControl({
   const { disabled } = form;
   if (spec.type === 'bool') {
     return (
-      <input
+      <Checkbox
         id={id}
-        type="checkbox"
-        className="h-4 w-4 accent-current"
         checked={value === true}
         disabled={disabled}
         onChange={(e) => form.setTunable(spec.key, e.target.checked)}

@@ -139,7 +139,7 @@ function ToolButton({
   return (
     <button
       type="button"
-      className="popout-tool inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-accent"
+      className="popout-tool inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-accent"
       title={title ?? label}
       aria-pressed={pressed}
       disabled={disabled}

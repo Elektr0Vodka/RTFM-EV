@@ -5,6 +5,7 @@ import type { CardRenderProps, CardSettingsProps } from '../../cardTypes';
 import { useSharedQuery } from '../../data/sharedQuery';
 import { NODE_WATCHES_KEY, fetchNodeWatches } from './appData';
 import { CardEmpty, CardError, CardLoading } from './CardState';
+import { Checkbox } from '../../../ui/checkbox';
 
 export interface NodeWatchConfig {
   only_alerts: boolean;
@@ -63,9 +64,9 @@ export function NodeWatchCardSettings({ config, onChange }: CardSettingsProps<No
   const c = parseNodeWatchConfig(config);
   return (
     <label htmlFor={id} className="flex items-center gap-2 text-sm">
-      <input
+      <Checkbox
+        size="sm"
         id={id}
-        type="checkbox"
         checked={c.only_alerts}
         onChange={(e) => onChange({ only_alerts: e.target.checked })}
       />

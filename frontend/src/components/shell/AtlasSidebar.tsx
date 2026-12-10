@@ -45,7 +45,7 @@ export function AtlasSidebarHead({ rail = false, ...brand }: AtlasSidebarHeadPro
         aria-label={t('nav_search_anything')}
         title={rail ? t('nav_search_anything') : undefined}
         className={cn(
-          'flex items-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'flex items-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground',
           rail ? 'h-9 w-9 justify-center' : 'h-9 w-full gap-2 px-3 text-compact'
         )}
       >

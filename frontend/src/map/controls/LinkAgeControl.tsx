@@ -1,6 +1,7 @@
 import { useT } from '../../i18n';
 import { DateTimeField } from '../../components/DateTimeField';
 import { LINK_AGE_CUSTOM_ID } from '../linkAge';
+import { Checkbox } from '../../components/ui/checkbox';
 
 export interface LinkAgePresetOption {
   id: string;
@@ -38,7 +39,7 @@ export function LinkAgeControl({
     <div className="flex flex-col gap-2">
       <span className="text-xs font-medium text-muted-foreground">{t('map_link_age_label')}</span>
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={follow} onChange={(e) => onFollow(e.target.checked)} />
+        <Checkbox size="sm" checked={follow} onChange={(e) => onFollow(e.target.checked)} />
         {t('map_link_age_follow')}
       </label>
       {!follow && (

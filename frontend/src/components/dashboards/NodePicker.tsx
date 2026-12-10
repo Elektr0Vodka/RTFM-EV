@@ -27,7 +27,7 @@ function matches(node: PickableNode, query: string): boolean {
 }
 
 const rowClass =
-  'flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+  'flex w-full items-center gap-2 rounded px-2 py-1 text-left text-sm hover:bg-accent';
 
 /**
  * Pick one node by name or key prefix, for any dashboard card. A list of

@@ -20,6 +20,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 const NO_OPT_INS: TempRadioOptIns = {
   adverts: false,
@@ -89,10 +90,8 @@ export function TempRadioOptInFields({
       <p className="text-xs text-muted-foreground">{t('temp_radio_keep_running_hint')}</p>
       {OPT_IN_FLAGS.map(({ key, label }) => (
         <label key={key} className="flex items-center gap-2 text-sm">
-          <input
+          <Checkbox
             id={`${idPrefix}-${key}`}
-            type="checkbox"
-            className="h-4 w-4 accent-primary"
             checked={value[key]}
             onChange={(e) => onChange({ ...value, [key]: e.target.checked })}
           />
@@ -101,9 +100,7 @@ export function TempRadioOptInFields({
       ))}
       {integrations.map((config) => (
         <label key={config.id} className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="h-4 w-4 accent-primary"
+          <Checkbox
             checked={value.fanout_ids.includes(config.id)}
             onChange={(e) => toggleFanout(config.id, e.target.checked)}
           />

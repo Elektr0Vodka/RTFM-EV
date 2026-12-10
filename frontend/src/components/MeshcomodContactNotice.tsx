@@ -22,8 +22,8 @@ export function MeshcomodContactNotice({ onPick }: { onPick: (command: string) =
             key={command}
             type="button"
             variant="outline"
-            size="sm"
-            className="h-7 px-2 font-mono text-xs"
+            size="xs"
+            className="font-mono"
             title={t('meshcomod_contact_quick_title')}
             onClick={() => onPick(command)}
           >

@@ -41,7 +41,7 @@ function DialogSection({
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={onToggle}
-        className="flex w-full items-center gap-2 py-2.5 text-left text-sm font-medium hover:text-foreground/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+        className="flex w-full items-center gap-2 py-2.5 text-left text-sm font-medium hover:text-foreground/80 rounded-sm"
       >
         <ChevronRight
           aria-hidden="true"

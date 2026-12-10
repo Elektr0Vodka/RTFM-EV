@@ -9,6 +9,7 @@ import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const PAGE = 10;
 
@@ -182,9 +183,7 @@ export function SpamBlocksTab({
         </div>
         {duplicates > 0 && (
           <label className="flex cursor-pointer items-center gap-2 text-compact text-muted-foreground">
-            <input
-              type="checkbox"
-              className="h-4 w-4 accent-current"
+            <Checkbox
               checked={showDuplicates}
               onChange={(e) => setShowDuplicates(e.target.checked)}
             />

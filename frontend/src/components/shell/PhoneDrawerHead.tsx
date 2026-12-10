@@ -25,7 +25,7 @@ export function PhoneDrawerHead({ onClose, ...brand }: Props) {
       <button
         type="button"
         onClick={onClose}
-        className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent"
         aria-label={t('a11y_close_menu')}
         title={t('a11y_close_menu')}
       >

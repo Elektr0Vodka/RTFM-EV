@@ -49,6 +49,7 @@ import {
   type FinderMethods,
 } from '../lib/finderMethods';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 /** How often the main tab re-checks an open finder window. */
 const FINDER_RECHECK_MS = 10_000;
@@ -1094,7 +1095,7 @@ export function CrackerPanel({
           <button
             type="button"
             onClick={handlePopOut}
-            className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
           >
             {t('cracker_popout_button')}
           </button>
@@ -1102,27 +1103,25 @@ export function CrackerPanel({
         <button
           type="button"
           onClick={() => setShowMethods((v) => !v)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
         >
           {t('cracker_methods_button')}
         </button>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={retryFailedAtNextLength}
             onChange={(e) => setRetryFailedAtNextLength(e.target.checked)}
-            className="rounded"
           />
           {t('cracker_retry_failed_label')}
         </label>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={decryptHistorical}
             onChange={(e) => setDecryptHistorical(e.target.checked)}
-            className="rounded"
           />
           {t('cracker_decrypt_historical_label')}
         </label>
@@ -1138,11 +1137,10 @@ export function CrackerPanel({
         )}
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={turboMode}
             onChange={(e) => setTurboMode(e.target.checked)}
-            className="rounded"
           />
           {t('cracker_turbo_mode_label')}
         </label>
@@ -1150,7 +1148,7 @@ export function CrackerPanel({
         <button
           type="button"
           onClick={handleSyncFromChannels}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
         >
           {t('cracker_sync_from_channels_label')}
           {registryWordCount > 0 && (
@@ -1164,7 +1162,7 @@ export function CrackerPanel({
           type="button"
           onClick={() => setShowWordlists((v) => !v)}
           disabled={isRunning}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {t('cracker_wordlists_button')}
         </button>
@@ -1172,7 +1170,7 @@ export function CrackerPanel({
         <button
           type="button"
           onClick={() => setShowHistorical((v) => !v)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
         >
           {t('cracker_historical_button')}
         </button>
@@ -1180,7 +1178,7 @@ export function CrackerPanel({
         <button
           type="button"
           onClick={() => setShowChatWords(true)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
         >
           {t('chat_words_button')}
         </button>

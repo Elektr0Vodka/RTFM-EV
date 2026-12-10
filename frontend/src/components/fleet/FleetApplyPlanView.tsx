@@ -22,6 +22,7 @@ import {
   type CommandSender,
 } from '../../utils/fleetUsb';
 import { Button } from '../ui/button';
+import { Checkbox } from '../ui/checkbox';
 
 function pathText(path: (string | number)[]): string {
   return path.join('/');
@@ -161,8 +162,8 @@ export function FleetApplyPlanView({
       {plan.steps.length > 0 && !outcome && (
         <div className="flex flex-wrap items-center gap-3">
           <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               data-testid="fleet-usb-confirm"
               checked={confirmed}
               disabled={running}

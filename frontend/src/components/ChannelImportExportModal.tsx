@@ -24,6 +24,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from './ui/dialog';
+import { Checkbox } from './ui/checkbox';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -337,11 +338,10 @@ export function ChannelImportExportModal({
                         key={c.key}
                         className="flex items-center gap-2.5 px-3 py-1.5 hover:bg-accent/50 cursor-pointer"
                       >
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={selectedKeys.has(c.key)}
                           onChange={() => toggleSelected(c.key)}
-                          className="rounded"
                         />
                         <span className="text-sm flex-1 truncate">{c.name}</span>
                         <span className="text-micro text-muted-foreground font-mono">
@@ -509,11 +509,11 @@ export function ChannelImportExportModal({
                       )}
 
                       <label className="flex items-start gap-2 cursor-pointer text-sm">
-                        <input
-                          type="checkbox"
+                        <Checkbox
+                          size="sm"
                           checked={tryHistorical}
                           onChange={(e) => setTryHistorical(e.target.checked)}
-                          className="mt-0.5 rounded"
+                          className="mt-0.5"
                         />
                         <div>
                           <span>{t('channel_io_decrypt_checkbox_label')}</span>

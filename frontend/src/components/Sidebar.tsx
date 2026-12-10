@@ -1152,7 +1152,7 @@ export function Sidebar({
         key={row.key}
         data-buddy-anchor={conversationAnchor(row.type, row.id)}
         className={cn(
-          'px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors',
           isActive(row.type, row.id) && 'bg-accent border-l-primary',
           row.unreadCount > 0 && '[&_.name]:font-semibold [&_.name]:text-foreground'
         )}
@@ -1248,7 +1248,7 @@ export function Sidebar({
           key={key}
           data-active={active ? 'true' : undefined}
           className={cn(
-            'w-full py-2 cursor-pointer flex items-center justify-center border-l-2 border-transparent hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'w-full py-2 cursor-pointer flex items-center justify-center border-l-2 border-transparent hover:bg-accent transition-colors',
             active && 'bg-accent border-l-primary'
           )}
           role="button"
@@ -1269,7 +1269,7 @@ export function Sidebar({
         key={key}
         data-active={active ? 'true' : undefined}
         className={cn(
-          'sidebar-action-row px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'sidebar-action-row px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact',
           active && 'bg-accent border-l-primary'
         )}
         role="button"
@@ -1542,7 +1542,7 @@ export function Sidebar({
                 key={`tool-dashboard-${d.id}`}
                 data-active={active ? 'true' : undefined}
                 className={cn(
-                  'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-compact text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-compact text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
                   active && 'bg-accent border-l-primary text-foreground'
                 )}
                 role="button"
@@ -1582,7 +1582,7 @@ export function Sidebar({
           <div key={`tool-group-${group}`} role="group" aria-label={title}>
             <button
               type="button"
-              className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-tiny font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-tiny font-medium text-muted-foreground transition-colors hover:text-foreground"
               aria-expanded={!collapsed}
               onClick={() => toggleToolGroup(group)}
               title={t(collapsed ? 'nav_expand_section' : 'nav_collapse_section', {
@@ -1648,7 +1648,7 @@ export function Sidebar({
   const railToggle = !forceExpanded ? (
     <button
       type="button"
-      className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent"
       onClick={toggleRail}
       aria-label={isRail ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
       aria-keyshortcuts={SIDEBAR_TOGGLE_KEY}
@@ -1699,7 +1699,7 @@ export function Sidebar({
       <div className="flex justify-between items-center px-3 py-2 pt-3.5">
         <button
           className={cn(
-            'dd-section-label flex items-center gap-1.5 text-micro uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded',
+            'dd-section-label flex items-center gap-1.5 text-micro uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors rounded',
             isSearching && 'cursor-default'
           )}
           aria-expanded={!effectiveCollapsed}
@@ -1730,7 +1730,7 @@ export function Sidebar({
             {action}
             {sortControl && (
               <button
-                className="bg-transparent text-muted-foreground/60 px-1 py-0.5 text-micro rounded hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+                className="bg-transparent text-muted-foreground/60 px-1 py-0.5 text-micro rounded hover:text-foreground transition-colors whitespace-nowrap"
                 onClick={sortControl.onToggle}
                 aria-label={t('chat_sort_aria', {
                   section: title,
@@ -1746,7 +1746,7 @@ export function Sidebar({
             )}
             {onClearSection && (
               <button
-                className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors"
                 onClick={(e) => {
                   e.stopPropagation();
                   onClearSection();
@@ -1928,7 +1928,7 @@ export function Sidebar({
               channelsHasMention,
               onOpenChannelImportExport ? (
                 <button
-                  className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors"
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenChannelImportExport();
@@ -2121,7 +2121,7 @@ export function Sidebar({
             </Button>
             <button
               type="button"
-              className="h-8 w-8 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-8 w-8 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent"
               onClick={() => setShowSettings((p) => !p)}
               aria-label={t('nav_customize_sidebar')}
               aria-expanded={showSettings}
@@ -2154,7 +2154,7 @@ export function Sidebar({
                   />
                   {searchQuery && (
                     <button
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-lg leading-none transition-colors rounded"
                       onClick={() => setSearchQuery('')}
                       title={t('a11y_clear_search')}
                       aria-label={t('a11y_clear_search')}
@@ -2266,7 +2266,7 @@ export function Sidebar({
                           )}
                           <button
                             type="button"
-                            className="p-0.5 rounded text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="p-0.5 rounded text-muted-foreground hover:text-foreground"
                             onClick={() => {
                               setEditingGroupId(group.id);
                               setGroupNameDraft(group.name);
@@ -2278,7 +2278,7 @@ export function Sidebar({
                           </button>
                           <button
                             type="button"
-                            className="p-0.5 rounded text-muted-foreground hover:text-destructive focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="p-0.5 rounded text-muted-foreground hover:text-destructive"
                             onClick={() => handleDeleteGroup(group.id, group.name)}
                             aria-label={t('nav_group_delete_label', { name: group.name })}
                             title={t('nav_group_delete_label', { name: group.name })}
@@ -2302,8 +2302,8 @@ export function Sidebar({
                       <Button
                         type="button"
                         variant="outline"
-                        size="sm"
-                        className="h-7 px-2"
+                        size="xs"
+                        className="text-sm"
                         onClick={handleCreateGroup}
                         disabled={!newGroupName.trim()}
                         aria-label={t('nav_group_create')}
@@ -2329,7 +2329,7 @@ export function Sidebar({
                 !query &&
                 Object.values(unreadCounts).some((c) => c > 0) && (
                   <div
-                    className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact"
                     role="button"
                     tabIndex={0}
                     onKeyDown={handleKeyboardActivate}
@@ -2363,7 +2363,7 @@ export function Sidebar({
                 onClick={scrollListToTop}
                 aria-label={t('nav_back_to_top')}
                 title={t('nav_back_to_top')}
-                className="absolute bottom-4 right-4 h-8 w-8 flex items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="absolute bottom-4 right-4 h-8 w-8 flex items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:text-foreground hover:bg-accent"
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>

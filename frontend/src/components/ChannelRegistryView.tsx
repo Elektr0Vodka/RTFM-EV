@@ -53,6 +53,7 @@ import { DateTimeField } from './DateTimeField';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -612,20 +613,18 @@ function EditChannelModal({
           {/* Verified + Recommended + Private */}
           <div className="flex gap-6 pt-1">
             <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={form.verified}
                 onChange={(e) => setForm((f) => ({ ...f, verified: e.target.checked }))}
-                className="rounded"
               />
               {t('channel_registry_verified')}
             </label>
             <label className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={form.recommended}
                 onChange={(e) => setForm((f) => ({ ...f, recommended: e.target.checked }))}
-                className="rounded"
               />
               {t('channel_registry_recommended')}
             </label>
@@ -633,11 +632,11 @@ function EditChannelModal({
               className="flex items-center gap-2 text-sm cursor-pointer"
               title={t('channel_registry_private_title')}
             >
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
+                tone="destructive"
                 checked={form.private}
                 onChange={(e) => setForm((f) => ({ ...f, private: e.target.checked }))}
-                className="rounded accent-destructive"
               />
               <span className={form.private ? 'text-destructive font-medium' : ''}>
                 {t('channel_registry_private_label')}
@@ -1123,8 +1122,7 @@ export default function ChannelRegistryView({
           <>
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={() => fileInputRef.current?.click()}
               title={t('channel_registry_import_title')}
             >
@@ -1133,8 +1131,7 @@ export default function ChannelRegistryView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={() => void handleSync()}
               disabled={syncLoading}
               title={t('channel_registry_sync_title')}
@@ -1148,8 +1145,7 @@ export default function ChannelRegistryView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={() => setShowCatalog(true)}
               title={t('catalog_open_title')}
             >
@@ -1158,8 +1154,7 @@ export default function ChannelRegistryView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={handleExport}
               disabled={registry.length === 0}
               title={
@@ -1177,8 +1172,7 @@ export default function ChannelRegistryView({
             </Button>
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={handleExportProjectA}
               disabled={registry.length === 0}
               title={
@@ -1197,8 +1191,7 @@ export default function ChannelRegistryView({
             {onAddToChannels && (
               <Button
                 variant="outline"
-                size="sm"
-                className="h-7 text-xs px-2"
+                size="xs"
                 onClick={handleAddToChannels}
                 disabled={registry.length === 0 || selection.size === 0}
                 title={
@@ -1217,8 +1210,8 @@ export default function ChannelRegistryView({
             )}
             <Button
               variant="outline"
-              size="sm"
-              className="h-7 text-xs px-2 text-destructive hover:text-destructive hover:bg-destructive/10 disabled:text-muted-foreground"
+              size="xs"
+              className="text-destructive hover:text-destructive hover:bg-destructive/10 disabled:text-muted-foreground"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={selection.size === 0}
               title={t('channel_registry_delete_selected_title', { count: selection.size })}
@@ -1227,8 +1220,7 @@ export default function ChannelRegistryView({
               {t('channel_registry_delete_selected_button', { count: selection.size })}
             </Button>
             <Button
-              size="sm"
-              className="h-7 text-xs px-2"
+              size="xs"
               onClick={() => {
                 setShowAddForm(true);
                 setAddError('');
@@ -1474,14 +1466,13 @@ export default function ChannelRegistryView({
             className={`${TABLE_MIN_WIDTH_CLASS} sticky top-0 bg-background z-10 grid gap-x-2 items-center px-3 py-1.5 border-b border-border/50`}
             style={{ gridTemplateColumns: COL_TEMPLATE }}
           >
-            <input
+            <Checkbox
+              size="sm"
               aria-label={
                 allSortedSelected
                   ? t('channel_registry_deselect_all')
                   : t('channel_registry_select_all_visible')
               }
-              type="checkbox"
-              className="h-3.5 w-3.5 rounded border-border cursor-pointer"
               checked={allSortedSelected}
               ref={(el) => {
                 if (el) el.indeterminate = someSortedSelected && !allSortedSelected;
@@ -1830,10 +1821,9 @@ function ChannelRow({
       )}
       style={{ gridTemplateColumns: COL_TEMPLATE }}
     >
-      <input
+      <Checkbox
+        size="sm"
         aria-label={t('a11y_select_item', { name: entry.channel })}
-        type="checkbox"
-        className="h-3.5 w-3.5 rounded border-border cursor-pointer"
         checked={selected}
         onChange={() => onToggleSelect(entry.channel)}
         onClick={(e) => e.stopPropagation()}

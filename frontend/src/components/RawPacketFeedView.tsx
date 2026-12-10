@@ -34,6 +34,7 @@ import {
 } from '../utils/signalAudioPreference';
 import { useT } from '../i18n';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 const KNOWN_PAYLOAD_TYPE_SET = new Set<string>(KNOWN_PAYLOAD_TYPES);
 
@@ -360,11 +361,10 @@ export function RawPacketFeedView({
               </span>
             )}
             <label className="flex items-center gap-1 text-xs text-foreground cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={autoScroll}
                 onChange={(event) => setAutoScroll(event.target.checked)}
-                className="rounded"
               />
               {t('packet_autoscroll_label')}
             </label>
