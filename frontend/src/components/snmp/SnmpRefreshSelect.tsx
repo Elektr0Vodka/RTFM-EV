@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useT } from '../../i18n';
+import { Select } from '../ui/select';
 
 const REFRESH_STORAGE_KEY = 'rtfm-snmp-refresh-seconds';
 /** Auto refresh choices in seconds; 0 is off. */
@@ -47,10 +48,11 @@ export function SnmpRefreshSelect({
   return (
     <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
       {t('snmp_page_auto_refresh')}
-      <select
+      <Select
+        fieldSize="sm"
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground"
+        className="text-foreground text-xs w-auto"
       >
         {REFRESH_CHOICES.map((seconds) => (
           <option key={seconds} value={seconds}>
@@ -59,7 +61,7 @@ export function SnmpRefreshSelect({
               : t('snmp_page_auto_refresh_seconds', { seconds })}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
