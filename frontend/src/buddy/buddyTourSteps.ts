@@ -91,14 +91,30 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
   {
     id: 'my_node',
     page: 'node',
-    anchors: [toolAnchor('tool-my-node'), tabAnchor('node'), BUDDY_ANCHORS.menu],
+    // The row is gone while Tools or its group is folded (Tools starts folded)
+    // or when the user hid it: the Tools section stands in.
+    anchors: [
+      toolAnchor('tool-my-node'),
+      tabAnchor('node'),
+      BUDDY_ANCHORS.sidebarTools,
+      BUDDY_ANCHORS.menu,
+    ],
   },
-  { id: 'settings', page: 'settings', anchors: [BUDDY_ANCHORS.settingsNav, BUDDY_ANCHORS.update] },
+  {
+    id: 'settings',
+    page: 'settings',
+    anchors: [BUDDY_ANCHORS.settingsNav, BUDDY_ANCHORS.update, tabAnchor('more')],
+  },
   { id: 'appearance', page: null, anchors: [BUDDY_ANCHORS.theme, tabAnchor('more')] },
   {
     id: 'guide',
     page: 'manual',
-    anchors: [toolAnchor('tool-manual'), tabAnchor('more'), BUDDY_ANCHORS.menu],
+    anchors: [
+      toolAnchor('tool-manual'),
+      tabAnchor('more'),
+      BUDDY_ANCHORS.sidebarTools,
+      BUDDY_ANCHORS.menu,
+    ],
   },
 ];
 
