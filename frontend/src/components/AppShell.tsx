@@ -34,6 +34,7 @@ import {
   type SettingsSection,
 } from './settings/settingsConstants';
 import { getContrastTextColor, type LocalLabel } from '../utils/localLabel';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import { useT } from '../i18n';
 import { useThemeLayout } from '../hooks/useThemeLayout';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
@@ -226,6 +227,8 @@ function AppShellInner({
 
   const handleOpenSettings = useCallback(
     (section: SettingsSection) => {
+      // Phones list the sections folded; unfold the one that was asked for.
+      requestSettingsSection(section);
       onSettingsSectionChange(section);
       if (!showSettings) onToggleSettingsView();
     },
