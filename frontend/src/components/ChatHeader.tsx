@@ -51,6 +51,7 @@ import type {
   RadioConfig,
 } from '../types';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_ROOM } from '../types';
+import { copyText } from '../utils/clipboard';
 
 // The picker brings the map engine (maplibre); loaded on its first open, not with the app.
 const LocationPickerModal = lazy(() =>
@@ -492,11 +493,15 @@ export function ChatHeader({
               onKeyDown={handleKeyboardActivate}
               onClick={(e) => {
                 e.stopPropagation();
-                navigator.clipboard.writeText(conversation.id);
-                toast.success(
-                  conversation.type === 'channel'
-                    ? t('toast_channel_key_copied')
-                    : t('toast_contact_key_copied')
+                void copyText(conversation.id).then(
+                  () => {
+                    toast.success(
+                      conversation.type === 'channel'
+                        ? t('toast_channel_key_copied')
+                        : t('toast_contact_key_copied')
+                    );
+                  },
+                  () => {}
                 );
               }}
               title={t('a11y_click_to_copy')}

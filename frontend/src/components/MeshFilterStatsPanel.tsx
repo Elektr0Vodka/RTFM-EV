@@ -47,6 +47,7 @@ import {
   type FilterStatsChannel,
   type FilterStatsReport,
 } from '../utils/filterStatsReport';
+import { copyText } from '../utils/clipboard';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -401,7 +402,7 @@ export function MeshFilterStatsPanel({
     if (!report) return;
     const text = buildSummaryText(report, t, { windowLabel: selectedWindow.label, channelLabel });
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       toast.success(t('mesh_filter_summary_copied'));
     } catch {
       toast.error(t('mesh_filter_copy_failed'));
@@ -418,7 +419,7 @@ export function MeshFilterStatsPanel({
       actionLabel,
     });
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       toast.success(t('mesh_filter_policy_copied'));
     } catch {
       toast.error(t('mesh_filter_copy_failed'));

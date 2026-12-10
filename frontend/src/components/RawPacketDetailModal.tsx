@@ -18,6 +18,7 @@ import { Button } from './ui/button';
 import { PacketWhoHeard } from './PacketWhoHeard';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { useT, type TFn } from '../i18n';
+import { copyText } from '../utils/clipboard';
 
 interface RawPacketDetailModalProps {
   packet: RawPacket | null;
@@ -809,8 +810,12 @@ export function RawPacketInspectionPanel({
             variant="outline"
             size="sm"
             onClick={() => {
-              navigator.clipboard.writeText(packet.data);
-              toast.success(t('toast_packet_hex_copied'));
+              void copyText(packet.data).then(
+                () => {
+                  toast.success(t('toast_packet_hex_copied'));
+                },
+                () => {}
+              );
             }}
           >
             {t('packet_copy_button')}

@@ -102,6 +102,7 @@ import type {
   TrackerPosition,
   VesselType,
 } from '../types';
+import { copyText } from '../utils/clipboard';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -305,8 +306,12 @@ export function ContactInfoBody({
                 tabIndex={0}
                 onKeyDown={handleKeyboardActivate}
                 onClick={() => {
-                  navigator.clipboard.writeText(contact.public_key);
-                  toast.success(t('toast_public_key_copied'));
+                  void copyText(contact.public_key).then(
+                    () => {
+                      toast.success(t('toast_public_key_copied'));
+                    },
+                    () => {}
+                  );
                 }}
                 title={t('a11y_click_to_copy')}
               >

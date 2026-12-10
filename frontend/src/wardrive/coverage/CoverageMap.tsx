@@ -66,6 +66,7 @@ import type { MapCell, MapDriver, MapPoint } from './types';
 import { cellSizes, hexShare, pointShare } from './zoomFade';
 import { hexResForZoom } from '../map/hexgrid';
 import { DEFAULT_EXAGGERATION } from '../map/terrain';
+import { copyText } from '../../utils/clipboard';
 
 export interface UrlState {
   read(): URLSearchParams;
@@ -746,7 +747,7 @@ export function CoverageMap({
     const p = encodeState({ ...state, from, to });
     const link =
       urlRef.current?.link?.(p) ?? `${window.location.href.split('#')[0].split('?')[0]}?${p}`;
-    await navigator.clipboard.writeText(link);
+    await copyText(link);
   };
 
   const readout = (() => {
