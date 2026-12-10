@@ -29,6 +29,7 @@ import {
 import { SegmentedPills, type SegmentedOption, type SegmentedUnread } from './ui/segmented';
 import { ContactSfPills } from './RadioSfPill';
 import { OffToolsHint } from './sidebar/OffToolsHint';
+import { useRevealActiveRow } from '../hooks/useRevealActiveRow';
 import { useAllContactSightings } from '../utils/tempRadio';
 
 const CONTACT_SF_FILTER_KEY = 'rtfm-sidebar-contact-sf';
@@ -508,6 +509,7 @@ export function Sidebar({
   const scrollListToTop = useCallback(() => {
     listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+  useRevealActiveRow(listScrollRef, `${activeConversation?.type}:${activeConversation?.id}`);
 
   const toggleRail = useCallback(() => {
     const next = !railCollapsed;
