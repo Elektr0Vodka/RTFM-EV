@@ -107,7 +107,7 @@ export function WardriveMapPage({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="space-y-2 border-b border-border p-3 max-md:space-y-1 max-md:py-2">
+      <div className="flex flex-col gap-2 border-b border-border p-3 max-md:gap-1 max-md:py-2">
         <p className="hidden text-xs text-muted-foreground md:block">
           {t('wardrive_map_page_intro')}
         </p>
@@ -121,8 +121,8 @@ export function WardriveMapPage({
           aria-label={t('wardrive_live_heading')}
           className={
             live.length === 0
-              ? 'space-y-1 max-md:flex max-md:items-baseline max-md:gap-2 max-md:space-y-0'
-              : 'space-y-1'
+              ? 'flex flex-col gap-1 max-md:flex-row max-md:items-baseline max-md:gap-2'
+              : 'flex flex-col gap-1'
           }
         >
           <h3 className="text-sm font-semibold text-foreground">{t('wardrive_live_heading')}</h3>

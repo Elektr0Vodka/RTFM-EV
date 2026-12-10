@@ -276,7 +276,7 @@ describe('FleetAssetConfigs: what the node reported', () => {
     expect(rows[0]).toHaveTextContent('vars/tx');
     expect(rows[0]).toHaveTextContent('22');
     expect(rows[0]).toHaveTextContent('20');
-    expect(rows[0]).toHaveTextContent('Radio Settings, stored');
+    expect(rows[0]).toHaveTextContent('Radio settings, stored');
     expect(within(block).getByTestId('fleet-config-reported-same')).toHaveTextContent(
       '2 settings are as the node reported them'
     );
