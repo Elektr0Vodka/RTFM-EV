@@ -43,6 +43,11 @@ export interface BuddyTourStep {
    * (or an empty list): the buddy stays home and only the text shows.
    */
   anchors: string[];
+  /**
+   * Another text while the stop points at one of these anchors: the value is
+   * the middle part of its key, `buddy_tour_<id>_<value>_text`.
+   */
+  textVariants?: Readonly<Record<string, string>>;
   /** Left out of the run when one of these is missing. */
   needs?: BuddyTourNeed[];
 }
@@ -73,12 +78,24 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
   {
     id: 'sidebar',
     page: null,
-    anchors: [BUDDY_ANCHORS.sidebarHead, tabAnchor('chats'), BUDDY_ANCHORS.menu],
+    anchors: [
+      BUDDY_ANCHORS.sidebarHead,
+      BUDDY_ANCHORS.sidebarExpand,
+      tabAnchor('chats'),
+      BUDDY_ANCHORS.menu,
+    ],
+    textVariants: { [BUDDY_ANCHORS.sidebarExpand]: 'rail' },
   },
   {
     id: 'conversations',
     page: null,
-    anchors: [BUDDY_ANCHORS.sidebarList, tabAnchor('chats'), BUDDY_ANCHORS.menu],
+    anchors: [
+      BUDDY_ANCHORS.sidebarList,
+      BUDDY_ANCHORS.sidebarExpand,
+      tabAnchor('chats'),
+      BUDDY_ANCHORS.menu,
+    ],
+    textVariants: { [BUDDY_ANCHORS.sidebarExpand]: 'rail' },
   },
   { id: 'chat', page: 'channel', anchors: [BUDDY_ANCHORS.composer], needs: ['channel'] },
   { id: 'chat_header', page: 'channel', anchors: [BUDDY_ANCHORS.chatHeader], needs: ['channel'] },
@@ -227,8 +244,10 @@ export function buddyTourTitleKey(step: BuddyTourStep): string {
   return `buddy_tour_${step.id}_title`;
 }
 
-export function buddyTourTextKey(step: BuddyTourStep): string {
-  return `buddy_tour_${step.id}_text`;
+/** The stop's text key; `anchor` is what it points at, when it has a text of its own. */
+export function buddyTourTextKey(step: BuddyTourStep, anchor: string | null = null): string {
+  const variant = anchor ? step.textVariants?.[anchor] : undefined;
+  return variant ? `buddy_tour_${step.id}_${variant}_text` : `buddy_tour_${step.id}_text`;
 }
 
 function heardAt(contact: Contact): number {

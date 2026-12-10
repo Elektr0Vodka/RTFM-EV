@@ -15,6 +15,8 @@ export const BUDDY_ANCHORS = {
   /** The row with "Add channel/contact" at the top of the sidebar. */
   sidebarHead: 'sidebar-head',
   sidebarList: 'sidebar-list',
+  /** The button that expands the sidebar, only while it is the collapsed rail. */
+  sidebarExpand: 'sidebar-expand',
   sidebarTools: 'sidebar-tools',
   settingsNav: 'settings-nav',
   chatHeader: 'chat-header',
