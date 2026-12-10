@@ -123,7 +123,7 @@ The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
 ### Command palette
 
-Press Ctrl+K (Cmd+K on macOS) to open the command palette and jump to conversations, settings and tools by typing. Press `[` to collapse or expand the sidebar.
+Press Ctrl+K (Cmd+K on macOS) to open the command palette and jump to conversations, settings and tools by typing. Press `[` to collapse or expand the sidebar. Press `?` (or use **Keyboard shortcuts** at the top of this guide) for the list of all shortcuts.
 
 ### Explanations on touch screens
 

@@ -123,7 +123,7 @@ Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen
 
 ### Befehlspalette
 
-Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen. Drücke `[`, um die Seitenleiste ein- oder auszuklappen (auf deutschen Tastaturen AltGr+8).
+Drücke Strg+K (Cmd+K unter macOS), um die Befehlspalette zu öffnen, und springe durch Tippen zu Unterhaltungen, Einstellungen und Werkzeugen. Drücke `[`, um die Seitenleiste ein- oder auszuklappen (auf deutschen Tastaturen AltGr+8). Drücke `?` (oder nutze **Tastenkürzel** oben in dieser Anleitung) für die Liste aller Tastenkürzel.
 
 ### Erklärungen auf Touchscreens
 
