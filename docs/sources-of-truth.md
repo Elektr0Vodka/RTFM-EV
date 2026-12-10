@@ -11,6 +11,11 @@ All GitHub URLs below were verified from the `origin`/`upstream` remotes of loca
 checkouts on 2026-09-10 (the OpenHop entries on 2026-09-22). Local paths are the
 machine this was authored on and may differ elsewhere.
 
+File paths belong to the repository named in their entry. Only paths said to be
+RTFM-EV's own (usually `app/`, `frontend/`, `tests/`, `scripts/`) exist here;
+for example `docs/companion_receive_filter.md` is a file in meshcomod, not in
+this repo.
+
 ## Firmware
 
 ### Official MeshCore
