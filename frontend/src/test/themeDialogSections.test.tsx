@@ -31,7 +31,7 @@ describe('theme dialog sections', () => {
     for (const name of ['Color theme', 'CRT screen effects', 'Accessibility']) {
       expect(header(name)).toHaveAttribute('aria-expanded', 'false');
     }
-    expect(screen.queryByLabelText('Colourblind mode')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Colorblind mode')).not.toBeInTheDocument();
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
   });
 
@@ -39,7 +39,7 @@ describe('theme dialog sections', () => {
     const { unmount } = renderDialog();
     fireEvent.click(header('Accessibility'));
     expect(header('Accessibility')).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByLabelText('Colourblind mode')).toBeInTheDocument();
+    expect(screen.getByLabelText('Colorblind mode')).toBeInTheDocument();
     expect(getOpenThemeDialogSections()).toEqual(['accessibility']);
     unmount();
 

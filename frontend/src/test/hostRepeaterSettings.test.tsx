@@ -309,7 +309,7 @@ describe('HostRepeaterSettings', () => {
     await userEvent.click(add(2));
 
     await userEvent.click(
-      screen.getByRole('checkbox', { name: 'Poll neighbours periodically (transmits)' })
+      screen.getByRole('checkbox', { name: 'Poll neighbors periodically (transmits)' })
     );
     const interval = screen.getByLabelText('Poll interval (hours)');
     await userEvent.clear(interval);
@@ -395,7 +395,7 @@ describe('HostRepeaterSettings', () => {
     expect(screen.getByText('Dry-run: Filter: sender rule')).toBeInTheDocument();
     expect(screen.getByText('Saved airtime: 812 ms')).toBeInTheDocument();
     expect(screen.getByText('2 dropped, 1 passed')).toBeInTheDocument();
-    expect(screen.getByText('Neighbours: 1')).toBeInTheDocument();
+    expect(screen.getByText('Neighbors: 1')).toBeInTheDocument();
     expect(screen.getByText('abababababab')).toBeInTheDocument();
     expect(screen.getByText('*,nl')).toBeInTheDocument();
     expect(screen.getByText('responded')).toBeInTheDocument();
