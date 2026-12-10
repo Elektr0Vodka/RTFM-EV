@@ -4,6 +4,11 @@ Every table/column name used in formatted SQL comes from the fixed maps below,
 never from caller input; ``_table_for`` rejects anything else.
 """
 
+import functools
+import time
+from collections.abc import Awaitable, Callable
+from typing import ParamSpec, TypeVar
+
 from app.database import db
 
 # Retention key -> (table, timestamp column) for plain age-based pruning.
@@ -62,6 +67,43 @@ VACUUM_STEP_PAGES = 64
 _WITHOUT_ROWID: frozenset[str] = frozenset({"packet_type_minutes"})
 
 
+# ``stats`` runs one COUNT(*)/MIN scan per table (23 tables, the largest with
+# about a million rows), so its result is kept this long. Every prune below
+# drops it, so the Retention tab shows a prune's effect at once; other inserts
+# and deletes show up within this many seconds.
+STATS_CACHE_SECONDS = 60
+
+# (database, generation, built_at, result). ``_stats_generation`` changes after
+# every prune, so a stats read that overlapped a prune is never stored.
+_stats_cache: tuple[object, int, float, dict[str, dict[str, int | None]]] | None = None
+_stats_generation = 0
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+
+
+def reset_stats_cache() -> None:
+    """Drop the cached stats (tests; also safe to call at any time)."""
+    global _stats_cache, _stats_generation
+    _stats_cache = None
+    _stats_generation += 1
+
+
+def _invalidates_stats(
+    func: Callable[_P, Awaitable[_R]],
+) -> Callable[_P, Awaitable[_R]]:
+    """Drop the cached stats once ``func`` has run (or failed part way)."""
+
+    @functools.wraps(func)
+    async def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
+        try:
+            return await func(*args, **kwargs)
+        finally:
+            reset_stats_cache()
+
+    return wrapper
+
+
 def _table_for(key: str) -> tuple[str, str]:
     if key not in AGE_TABLES:
         raise ValueError(f"Unknown retention key: {key}")
@@ -83,6 +125,7 @@ async def _rowids_older_than(table: str, column: str, cutoff_ts: int) -> list[in
 
 class RetentionRepository:
     @staticmethod
+    @_invalidates_stats
     async def prune_older_than(key: str, cutoff_ts: int) -> int:
         """Delete rows of ``key`` older than ``cutoff_ts``. Not for messages.
 
@@ -115,6 +158,7 @@ class RetentionRepository:
         return deleted
 
     @staticmethod
+    @_invalidates_stats
     async def cap_rows_per_node(table: str, max_rows: int) -> int:
         """Keep only the newest ``max_rows`` telemetry rows per public_key."""
         if table not in TELEMETRY_TABLES:
@@ -136,6 +180,7 @@ class RetentionRepository:
                 return cursor.rowcount
 
     @staticmethod
+    @_invalidates_stats
     async def trim_advert_paths(max_paths: int) -> int:
         """Keep the ``max_paths`` most recent unique advert paths per contact.
 
@@ -159,6 +204,7 @@ class RetentionRepository:
                 return cursor.rowcount
 
     @staticmethod
+    @_invalidates_stats
     async def prune_messages_older_than(cutoff_ts: int) -> tuple[int, int]:
         """Delete messages received before ``cutoff_ts`` and their linked raw packets.
 
@@ -192,7 +238,28 @@ class RetentionRepository:
 
     @staticmethod
     async def stats() -> dict[str, dict[str, int | None]]:
-        """Row count and oldest timestamp for every retention class."""
+        """Row count and oldest timestamp for every retention class.
+
+        Cached for ``STATS_CACHE_SECONDS``; any prune drops the cache.
+        """
+        global _stats_cache
+        now = time.monotonic()
+        cached = _stats_cache
+        if (
+            cached is not None
+            and cached[0] is db
+            and cached[1] == _stats_generation
+            and now - cached[2] < STATS_CACHE_SECONDS
+        ):
+            return {key: dict(v) for key, v in cached[3].items()}
+        generation = _stats_generation
+        result = await RetentionRepository._read_stats()
+        if generation == _stats_generation:
+            _stats_cache = (db, generation, now, result)
+        return {key: dict(v) for key, v in result.items()}
+
+    @staticmethod
+    async def _read_stats() -> dict[str, dict[str, int | None]]:
         entries = {**AGE_TABLES, "advert_paths": _ADVERT_PATHS}
         result: dict[str, dict[str, int | None]] = {}
         async with db.readonly() as conn:

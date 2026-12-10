@@ -228,6 +228,25 @@ ANALYZE_ROW_LIMIT = 400
 # Run after startup in the background (after migrations, which may add
 # indexes), then again after every retention prune.
 STARTUP_OPTIMIZE_DELAY_S = 30
+# ANALYZE writes sqlite_stat1, so it needs the database write lock; on a
+# second connection it makes the writer fail with "database is locked". It
+# also counts every row of what it analyzes, whatever the analysis limit. On a
+# database that was never analyzed, one ``PRAGMA optimize`` analyzes every
+# table in a single statement: 85 s on the live 1 GB file after an update,
+# with every write waiting. So ``optimize`` first analyzes each index (or
+# index-less table) that has no statistics yet in its own short write-lock
+# hold, then runs ``PRAGMA optimize`` for the 10x row-count checks.
+_PENDING_ANALYSIS_SQL = """
+    SELECT m.type, m.name, m.tbl_name FROM sqlite_master AS m
+    WHERE m.tbl_name NOT LIKE 'sqlite_%'
+      AND (
+        (m.type = 'index' AND m.sql IS NOT NULL)
+        OR (m.type = 'table' AND NOT EXISTS (
+              SELECT 1 FROM sqlite_master AS i
+              WHERE i.type = 'index' AND i.tbl_name = m.name))
+      )
+    ORDER BY m.tbl_name, m.name
+"""
 
 
 class Database:
@@ -372,26 +391,85 @@ class Database:
             await self._connection.execute("VACUUM INTO ?", (target_path,))
 
     async def optimize(self) -> None:
-        """Refresh planner statistics with ``PRAGMA optimize`` on the writer.
+        """Refresh planner statistics on the writer.
 
-        Usually a no-op; the first run on a database without sqlite_stat1
-        analyzes every table with a row limit. Best effort: a failure is logged
-        and swallowed.
+        Indexes (and index-less tables) with rows but no sqlite_stat1 entry yet
+        are analyzed one at a time, each in its own write-lock hold, so other
+        writes get the lock in between. Then ``PRAGMA optimize`` re-analyzes
+        tables whose row count changed 10x; usually a no-op. Best effort: a
+        failure is logged and swallowed.
         """
         started = time.perf_counter()
+        longest = (0.0, "")
+        analyzed = 0
         try:
-            async with self._lock:
-                if self._connection is None:
+            for name in await self._pending_analysis():
+                quoted = name.replace('"', '""')
+                hold = await self._write_locked(f'ANALYZE "{quoted}"')
+                if hold is None:
                     return
-                await self._connection.commit()
-                await self._connection.execute(f"PRAGMA analysis_limit = {ANALYZE_ROW_LIMIT}")
-                async with self._connection.execute(f"PRAGMA optimize = {OPTIMIZE_MASK}"):
-                    pass
-                await self._connection.commit()
+                analyzed += 1
+                longest = max(longest, (hold, name))
+            hold = await self._write_locked(f"PRAGMA optimize = {OPTIMIZE_MASK}")
+            if hold is None:
+                return
+            longest = max(longest, (hold, "PRAGMA optimize"))
         except Exception as e:  # noqa: BLE001 - statistics upkeep is best-effort
             logger.warning("PRAGMA optimize failed: %s", e)
             return
-        logger.info("PRAGMA optimize took %.2f s", time.perf_counter() - started)
+        logger.info(
+            "PRAGMA optimize took %.2f s (%d analyzed one by one, longest write-lock hold "
+            "%.2f s: %s)",
+            time.perf_counter() - started,
+            analyzed,
+            longest[0],
+            longest[1],
+        )
+
+    async def _write_locked(self, sql: str) -> float | None:
+        """Run one statistics statement under the write lock.
+
+        Returns how long the lock was held, or None when not connected.
+        """
+        async with self._lock:
+            if self._connection is None:
+                return None
+            held = time.perf_counter()
+            await self._connection.commit()
+            await self._connection.execute(f"PRAGMA analysis_limit = {ANALYZE_ROW_LIMIT}")
+            async with self._connection.execute(sql):
+                pass
+            await self._connection.commit()
+            return time.perf_counter() - held
+
+    async def _pending_analysis(self) -> list[str]:
+        """Indexes and index-less tables that have rows but no statistics yet."""
+        if self._connection is None:
+            return []
+        pending: list[str] = []
+        async with self.readonly() as conn:
+            async with conn.execute(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sqlite_stat1'"
+            ) as cur:
+                has_stats = await cur.fetchone() is not None
+            analyzed: set[str] = set()
+            if has_stats:
+                async with conn.execute("SELECT DISTINCT tbl, idx FROM sqlite_stat1") as cur:
+                    for tbl, idx in await cur.fetchall():
+                        analyzed.add(idx if idx is not None else tbl)
+            async with conn.execute(_PENDING_ANALYSIS_SQL) as cur:
+                candidates = list(await cur.fetchall())
+            non_empty: dict[str, bool] = {}
+            for _kind, name, table in candidates:
+                if name in analyzed:
+                    continue
+                if table not in non_empty:
+                    quoted = table.replace('"', '""')
+                    async with conn.execute(f'SELECT 1 FROM "{quoted}" LIMIT 1') as cur:
+                        non_empty[table] = await cur.fetchone() is not None
+                if non_empty[table]:
+                    pending.append(name)
+        return pending
 
     async def _optimize_after_start(self) -> None:
         # Shortly after startup, so a first full ANALYZE does not delay it.

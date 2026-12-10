@@ -21,7 +21,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.chat_words import (
     channel_match_key,
@@ -110,10 +110,20 @@ class ChatWordLearner:
         self._lock = asyncio.Lock()
         self._known: BloomFilter | None = None
         self._known_signature: tuple | None = None
+        # Time of the last live pass, kept in memory: a pass that changes
+        # nothing writes no row (it runs every 30 s, also while switched off).
+        self._last_run_at: int | None = None
 
     def reset(self) -> None:
         self._known = None
         self._known_signature = None
+        self._last_run_at = None
+
+    def last_run_at(self, stored: int | None) -> int | None:
+        """The newer of the stored and the in-memory last-pass time."""
+        if self._last_run_at is None:
+            return stored
+        return max(stored or 0, self._last_run_at)
 
     # --- known words ------------------------------------------------------
 
@@ -232,11 +242,15 @@ class ChatWordLearner:
         """
         async with self._lock:
             config = await ChatWordsRepository.get_config()
+            before = replace(config, exclude_channels=list(config.exclude_channels))
             if config.mentions_enabled:
                 await self._track_mentions(config)
             total = await self._learn(config) if config.enabled else 0
-            config.last_run_at = int(time.time())
-            await ChatWordsRepository.save_config(config)
+            self._last_run_at = int(time.time())
+            # Write only when the pass moved a cursor or a count.
+            if config != before:
+                config.last_run_at = self._last_run_at
+                await ChatWordsRepository.save_config(config)
             return total
 
     async def _track_mentions(self, config: LearnerConfig) -> int:

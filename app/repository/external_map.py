@@ -8,6 +8,20 @@ atomically. Reads are bounding-box scoped for the viewport-driven map overlay.
 from app.database import db
 from app.models import ExternalMapNode
 
+# ``status`` is a COUNT(*) over every row (tens of thousands of wide rows), and
+# the table only changes in ``replace_all``. The result is kept per database
+# until the next replace. ``_status_generation`` changes on every replace, so a
+# count that overlapped one is never stored.
+_status_cache: tuple[object, int, tuple[int, int | None]] | None = None
+_status_generation = 0
+
+
+def reset_status_cache() -> None:
+    """Drop the cached status (after every replace; tests; safe at any time)."""
+    global _status_cache, _status_generation
+    _status_cache = None
+    _status_generation += 1
+
 
 class ExternalMapRepository:
     @staticmethod
@@ -55,6 +69,7 @@ class ExternalMapRepository:
                     """,
                     rows,
                 )
+        reset_status_cache()
         return len(rows)
 
     @staticmethod
@@ -135,12 +150,21 @@ class ExternalMapRepository:
 
     @staticmethod
     async def status() -> tuple[int, int | None]:
-        """Return ``(count, last_synced_at)`` for the cached node set."""
+        """Return ``(count, last_synced_at)`` for the cached node set.
+
+        Kept until the next replace.
+        """
+        global _status_cache
+        cached = _status_cache
+        if cached is not None and cached[0] is db and cached[1] == _status_generation:
+            return cached[2]
+        generation = _status_generation
         async with db.readonly() as conn:
             async with conn.execute(
                 "SELECT COUNT(*) AS c, MAX(synced_at) AS m FROM external_map_nodes"
             ) as cursor:
                 row = await cursor.fetchone()
-        if not row:
-            return 0, None
-        return int(row["c"] or 0), row["m"]
+        result: tuple[int, int | None] = (int(row["c"] or 0), row["m"]) if row else (0, None)
+        if generation == _status_generation:
+            _status_cache = (db, generation, result)
+        return result

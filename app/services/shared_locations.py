@@ -4,6 +4,8 @@ Read-only and local: the result feeds the operator's own map view only. DM
 shares are included here but must never be sent to fanout, MQTT or exports.
 """
 
+import asyncio
+
 from app.location_payloads import parse_location_share
 from app.models import Message, SharedLocation, SharedLocationsResponse
 from app.reaction_payloads import channel_sender, message_body
@@ -77,7 +79,14 @@ async def collect_shared_locations(
     )
     truncated = len(rows) > scan_limit
     rows = rows[:scan_limit]
+    # The regex parsing is pure CPU work on plain data: run it off the event loop.
+    locations = await asyncio.to_thread(_collect, rows, latest_per_sender)
+    return SharedLocationsResponse(locations=locations, scanned=len(rows), truncated=truncated)
 
+
+def _collect(
+    rows: list[tuple[Message, str | None]], latest_per_sender: bool
+) -> list[SharedLocation]:
     locations: list[SharedLocation] = []
     seen_senders: set[str] = set()
     for msg, conversation_name in rows:
@@ -90,4 +99,4 @@ async def collect_shared_locations(
                 continue
             seen_senders.add(identity)
         locations.append(location)
-    return SharedLocationsResponse(locations=locations, scanned=len(rows), truncated=truncated)
+    return locations

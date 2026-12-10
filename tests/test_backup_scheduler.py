@@ -113,3 +113,21 @@ async def test_list_backup_files_classifies_kinds(tmp_path):
         "meshcore-pre-restore-20200101-000000.db": "pre-restore",
         "something.db": "other",
     }
+
+
+def test_five_minute_loops_start_in_different_phases():
+    """Loops that tick every 300 s must not fire together (audit F9)."""
+    from app import radio_sync
+    from app.services import node_watch, route_watch
+
+    loops = {
+        "backup": (backup_scheduler.FIRST_CHECK_SECONDS, backup_scheduler.CHECK_INTERVAL_SECONDS),
+        "node_watch": (node_watch.FIRST_TICK_SECONDS, node_watch.TICK_SECONDS),
+        "route_watch": (route_watch.FIRST_TICK_SECONDS, route_watch.TICK_SECONDS),
+        # The periodic sync sleeps a full interval before its first run.
+        "radio_sync": (radio_sync.SYNC_INTERVAL, radio_sync.SYNC_INTERVAL),
+    }
+    assert {interval for _first, interval in loops.values()} == {300}
+    phases = sorted(first % 300 for first, _interval in loops.values())
+    gaps = [b - a for a, b in zip(phases, phases[1:] + [phases[0] + 300], strict=True)]
+    assert min(gaps) >= 30, dict(zip(loops, phases, strict=True))
