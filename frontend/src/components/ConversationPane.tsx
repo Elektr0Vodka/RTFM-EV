@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type ReactNode, type Ref } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { ChatHeader } from './ChatHeader';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
@@ -38,6 +38,7 @@ import {
 } from '../utils/pubkey';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { isMeshcomodCommandContact, isRiskyMeshcomodCommand } from '../utils/meshcomodContact';
 import { useIsMobile } from '../map/controls/breakpoints';
 import type { SearchNavigateTarget } from './SearchView';
@@ -417,11 +418,22 @@ export function ConversationPane({
   contactInfoViewProps,
 }: ConversationPaneProps) {
   const t = useT();
+  const confirm = useConfirm();
   // Commands to meshcomod's command contact that restart the radio or can cut
   // this app off from it are confirmed first; a "no" keeps the text in the box.
-  const confirmMeshcomodCommand = (text: string) =>
-    !isRiskyMeshcomodCommand(text) ||
-    window.confirm(t('meshcomod_contact_confirm', { command: text }));
+  const conversationIdRef = useRef(activeConversation?.id);
+  conversationIdRef.current = activeConversation?.id;
+  const confirmMeshcomodCommand = (text: string) => {
+    if (!isRiskyMeshcomodCommand(text)) return true;
+    const askedIn = conversationIdRef.current;
+    return confirm({
+      description: t('meshcomod_contact_confirm', { command: text }),
+      confirmLabel: t('common_send'),
+      destructive: true,
+      // The send goes to whatever chat is open, so a "yes" only counts while it
+      // is still the one the question was asked in (Back works under a dialog).
+    }).then((ok) => ok && conversationIdRef.current === askedIn);
+  };
   const isMobile = useIsMobile();
   const [roomAuthenticated, setRoomAuthenticated] = useState(false);
   // Chat contact whose DM shows the companion command line instead of the

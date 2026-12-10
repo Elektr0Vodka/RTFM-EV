@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useConversationActions } from '../hooks/useConversationActions';
 import { REPLY_QUOTE_KEY } from '../utils/chatMarkupPreference';
 import type { Channel, Contact, Conversation, Message, PathDiscoveryResponse } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const mocks = vi.hoisted(() => ({
   api: {
@@ -377,7 +380,7 @@ describe('useConversationActions reactions and replies', () => {
   });
 
   it('deletes a message after confirmation and removes it locally', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const confirmSpy = confirmMock.mockReset().mockResolvedValue(true);
     mocks.api.deleteMessage.mockResolvedValue({ status: 'ok', deleted: 1 });
     const args = createArgs();
     const { result } = renderHook(() => useConversationActions(args));
@@ -389,11 +392,10 @@ describe('useConversationActions reactions and replies', () => {
     expect(confirmSpy).toHaveBeenCalled();
     expect(mocks.api.deleteMessage).toHaveBeenCalledWith(sentMessage.id);
     expect(args.removeMessage).toHaveBeenCalledWith(sentMessage.id);
-    confirmSpy.mockRestore();
   });
 
   it('does not call the API when the delete confirmation is declined', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     const args = createArgs();
     const { result } = renderHook(() => useConversationActions(args));
 
@@ -403,11 +405,10 @@ describe('useConversationActions reactions and replies', () => {
 
     expect(mocks.api.deleteMessage).not.toHaveBeenCalled();
     expect(args.removeMessage).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('shows an error toast and does not remove the message when delete fails', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     mocks.api.deleteMessage.mockRejectedValue(new Error('radio busy'));
     const args = createArgs();
     const { result } = renderHook(() => useConversationActions(args));
@@ -418,7 +419,6 @@ describe('useConversationActions reactions and replies', () => {
 
     expect(mocks.toast.error).toHaveBeenCalled();
     expect(args.removeMessage).not.toHaveBeenCalled();
-    confirmSpy.mockRestore();
   });
 
   it('prefills a channel reply with the sender mention and a quote', () => {

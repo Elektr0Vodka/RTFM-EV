@@ -9,6 +9,7 @@ import { toast } from '../components/ui/sonner';
 import type { MessageInputHandle } from '../components/MessageInput';
 import type { Channel, Contact, Conversation, Message, PathDiscoveryResponse } from '../types';
 import { useT } from '../i18n';
+import { useConfirm } from '../components/ui/confirm-dialog';
 import { mergeContactIntoList } from '../utils/contactMerge';
 import { buildMarkerPayload } from '../utils/meshcoreOpenPayloads';
 import { parseSenderFromText } from '../utils/messageParser';
@@ -77,6 +78,7 @@ export function useConversationActions({
   radioBatteryMv,
 }: UseConversationActionsArgs): UseConversationActionsResult {
   const t = useT();
+  const confirm = useConfirm();
   const mergeChannelIntoList = useCallback(
     (updated: Channel) => {
       setChannels((prev) => {
@@ -253,7 +255,12 @@ export function useConversationActions({
 
   const handleDeleteMessage = useCallback(
     async (message: Message) => {
-      if (!window.confirm(t('chat_delete_message_confirm'))) return;
+      const ok = await confirm({
+        description: t('chat_delete_message_confirm'),
+        confirmLabel: t('common_delete'),
+        destructive: true,
+      });
+      if (!ok) return;
       try {
         await api.deleteMessage(message.id);
         // The backend also broadcasts message_deleted over WS (for other open
@@ -265,7 +272,7 @@ export function useConversationActions({
         });
       }
     },
-    [removeMessage, t]
+    [confirm, removeMessage, t]
   );
 
   const handleMarkUnreadFromMessage = useCallback(
