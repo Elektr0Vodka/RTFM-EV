@@ -9,6 +9,7 @@ import { polyfillCountryFlagEmojis } from 'country-flag-emoji-polyfill';
 import { App } from './App';
 import { PageErrorBoundary } from './components/PageErrorBoundary';
 import { TapTooltipLayer } from './components/TapTooltipLayer';
+import { ConfirmProvider } from './components/ui/confirm-dialog';
 import './index.css';
 import './app-layers.css';
 import './accessibility.css';
@@ -73,16 +74,19 @@ if (!onRadiosPage) {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <I18nProvider>
-      {/* For what loads outside a page (dialogs, popups); pages have their own. */}
-      <PageErrorBoundary resetKey="app">
-        {onRadiosPage ? (
-          <GatewayApp />
-        ) : (
-          <PushSubscriptionProvider>
-            <App />
-          </PushSubscriptionProvider>
-        )}
-      </PageErrorBoundary>
+      {/* useConfirm() needs this above every caller, popup windows included. */}
+      <ConfirmProvider>
+        {/* For what loads outside a page (dialogs, popups); pages have their own. */}
+        <PageErrorBoundary resetKey="app">
+          {onRadiosPage ? (
+            <GatewayApp />
+          ) : (
+            <PushSubscriptionProvider>
+              <App />
+            </PushSubscriptionProvider>
+          )}
+        </PageErrorBoundary>
+      </ConfirmProvider>
       {/* Tap tooltips for touch screens: on the radios page as well. */}
       <TapTooltipLayer />
     </I18nProvider>

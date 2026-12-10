@@ -1397,6 +1397,8 @@
   "chat_view_message_path_per_hop": "Berichtpad bekijken ({width} per hop)",
   "common_adding": "Bezig met toevoegen...",
   "common_cancel": "Annuleren",
+  "common_confirm": "Bevestigen",
+  "confirm_dialog_title": "Weet je het zeker?",
   "common_client": "Client",
   "common_contact": "Contact",
   "common_create": "Aanmaken",

@@ -1397,6 +1397,8 @@
   "chat_view_message_path_per_hop": "Nachrichtenpfad anzeigen ({width} pro Hop)",
   "common_adding": "Wird hinzugefügt...",
   "common_cancel": "Abbrechen",
+  "common_confirm": "Bestätigen",
+  "confirm_dialog_title": "Bist du sicher?",
   "common_client": "Client",
   "common_contact": "Kontakt",
   "common_create": "Erstellen",

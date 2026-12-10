@@ -1395,6 +1395,8 @@
   "chat_view_message_path_per_hop": "View message path ({width} per hop)",
   "common_adding": "Adding...",
   "common_cancel": "Cancel",
+  "common_confirm": "Confirm",
+  "confirm_dialog_title": "Are you sure?",
   "common_client": "Client",
   "common_contact": "Contact",
   "common_create": "Create",
