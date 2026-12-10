@@ -21,6 +21,7 @@ import {
   type MatchLogic,
 } from './OpenHopConditionBuilder';
 import { Select } from '../../ui/select';
+import { useSettingsUnsaved } from '../settingsUnsavedGuard';
 
 interface PolicyObjects {
   channel_hash_groups: Record<string, string[]>;
@@ -76,6 +77,9 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
   );
   const [group, setGroup] = useState<ConditionGroup>(() => initialGroup(rule.if));
   const gates = vocabulary?.ruleGates === true;
+  const snapshot = JSON.stringify([draft, prob, throttle, throttleKey, group]);
+  const [openedSnapshot] = useState(snapshot);
+  useSettingsUnsaved('openhop-rule', snapshot !== openedSnapshot);
 
   return (
     <div className="space-y-3 rounded border border-input p-3">

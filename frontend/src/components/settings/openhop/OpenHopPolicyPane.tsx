@@ -7,6 +7,7 @@ import { OpenHopPolicyEngineCard } from './OpenHopPolicyEngineCard';
 import { OpenHopPolicyGroups } from './OpenHopPolicyGroups';
 import { OpenHopPolicyRules } from './OpenHopPolicyRules';
 import { savePolicy } from './savePolicy';
+import { useSettingsUnsaved } from '../settingsUnsavedGuard';
 
 interface Props {
   health: HealthStatus | null;
@@ -25,6 +26,12 @@ export function OpenHopPolicyPane({ health }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);
   const [saved, setSaved] = useState(false);
+  // The engine as the node last reported it, to tell whether it was edited.
+  const [loadedEngine, setLoadedEngine] = useState('');
+  useSettingsUnsaved(
+    'openhop-policy',
+    doc !== null && JSON.stringify(doc.policy_engine) !== loadedEngine
+  );
 
   const reload = async () => {
     setError(null);
@@ -32,6 +39,7 @@ export function OpenHopPolicyPane({ health }: Props) {
       const res = await api.getOpenHopPolicy();
       if (res.success && res.data) {
         setDoc(res.data);
+        setLoadedEngine(JSON.stringify(res.data.policy_engine));
         setNotConfigured(false);
       } else {
         setNotConfigured(true);

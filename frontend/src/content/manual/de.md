@@ -690,7 +690,7 @@ Diese Seite. Öffne sie unter Werkzeuge oder über die Adresse `#manual`. Sie fo
 - **Einstellungen durchsuchen** (oben) findet eine Einstellung nach Name oder Beschreibung, in der Sprache, die du benutzt, über alle Abschnitte. Wähle einen Treffer, um seinen Abschnitt an dieser Einstellung zu öffnen.
 - Ein Etikett bei jeder Gruppe sagt, wo sie gespeichert wird: **Dieser Browser** (nur dieser Browser), **Server** (jeder Browser, der die App öffnet) oder **Funkgerät** (das verbundene Funkgerät).
 - Neben dem Suchfeld zeigt **Speichern...**, **Gespeichert** oder **Speichern fehlgeschlagen** den Stand von Änderungen, die sich selbst speichern. Schaltflächen wie **Radiokonfiguration speichern** speichern weiterhin ihre eigene Karte.
-- Wer einen Abschnitt mit noch nicht gespeicherten Änderungen verlässt (die Funkeinstellungen, den Startpunkt der Karte, eine Integration in Bearbeitung), wird zuerst gefragt: **Weiter bearbeiten** oder **Änderungen verwerfen**.
+- Wer einen Abschnitt mit noch nicht gespeicherten Änderungen verlässt (jedes Einstellungsformular mit eigener Speichern-Schaltfläche, das geändert, aber nicht gespeichert wurde), wird zuerst gefragt: **Weiter bearbeiten** oder **Änderungen verwerfen**.
 - Alte Links zu den früheren Abschnitten (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) funktionieren weiter und öffnen den Abschnitt, in dem dieser Inhalt jetzt steht.
 
 ### Radio

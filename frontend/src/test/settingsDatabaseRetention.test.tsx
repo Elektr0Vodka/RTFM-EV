@@ -244,10 +244,10 @@ describe('Database settings: destructive actions ask first', () => {
 
   const deleteButton = () =>
     screen
-      .getByRole('heading', { name: 'Delete Undecrypted Packets' })
+      .getByRole('heading', { name: 'Delete undecrypted packets' })
       .closest('.rounded-md')!
       .querySelector('button')!;
-  const purgeButton = () => screen.getByRole('button', { name: 'Purge Archival Packets' });
+  const purgeButton = () => screen.getByRole('button', { name: 'Purge archival packets' });
 
   it('does nothing when the confirmation is declined', async () => {
     const confirmSpy = confirmMock.mockReset().mockResolvedValue(false);

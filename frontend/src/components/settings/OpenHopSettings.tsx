@@ -8,6 +8,7 @@ import { Label } from '../ui/label';
 import { Separator } from '../ui/separator';
 import { useT } from '../../i18n';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 interface Props {
   health: HealthStatus | null;
@@ -49,6 +50,13 @@ export function OpenHopSettings({ health, appSettings, onSaveAppSettings }: Prop
       active = false;
     };
   }, [isOpenHop]);
+
+  useSettingsUnsaved(
+    'openhop-connection',
+    isOpenHop &&
+      !saving &&
+      (url.trim() !== (appSettings.openhop_api_url ?? '') || token.trim() !== '')
+  );
 
   if (!isOpenHop) return null;
 

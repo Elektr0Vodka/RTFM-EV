@@ -328,12 +328,12 @@ describe('SettingsModal', () => {
     renderModal({ onAdvertise });
     openRadioSection();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Send Flood Advertisement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send flood advert' }));
     await waitFor(() => {
       expect(onAdvertise).toHaveBeenCalledWith('flood');
     });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Send Zero-Hop Advertisement' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send zero-hop advert' }));
     await waitFor(() => {
       expect(onAdvertise).toHaveBeenCalledWith('zero_hop');
     });
@@ -394,14 +394,14 @@ describe('SettingsModal', () => {
     renderModal();
     openRadioSection();
 
-    expect(screen.queryByRole('button', { name: 'Discover Repeaters' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Discover repeaters' })).not.toBeInTheDocument();
   });
 
   it('no longer shows region discovery in the radio tab', () => {
     renderModal();
     openRadioSection();
 
-    expect(screen.queryByRole('button', { name: 'Discover Regions' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Discover regions' })).not.toBeInTheDocument();
   });
 
   it('stages analyzer-synced regions into the known-regions field, additively', async () => {
@@ -414,11 +414,11 @@ describe('SettingsModal', () => {
     openRadioSection();
 
     const knownRegions = screen.getByLabelText(
-      'Known Regions (for decoding)'
+      'Known regions (for decoding)'
     ) as HTMLTextAreaElement;
     fireEvent.change(knownRegions, { target: { value: 'nl-gr' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Sync Regions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sync regions' }));
 
     await waitFor(() => expect(syncRegions).toHaveBeenCalled());
     // Existing 'nl-gr' kept (case-insensitive dedupe), only 'Drenthe' appended.
@@ -429,17 +429,17 @@ describe('SettingsModal', () => {
     renderModal({ appSettings: { ...baseSettings, region_sync_url: '' } });
     openRadioSection();
 
-    expect(screen.getByRole('button', { name: 'Sync Regions' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sync regions' })).toBeDisabled();
   });
 
   it('saves advert location source through radio config save', async () => {
     const { onSave } = renderModal();
     openRadioSection();
 
-    fireEvent.change(screen.getByLabelText('Advert Location Source'), {
+    fireEvent.change(screen.getByLabelText('Advert location source'), {
       target: { value: 'off' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Save Radio Config' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save radio config' }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(
@@ -452,8 +452,8 @@ describe('SettingsModal', () => {
     const { onSave } = renderModal();
     openRadioSection();
 
-    fireEvent.click(screen.getByLabelText('Extra Direct ACK Transmission'));
-    fireEvent.click(screen.getByRole('button', { name: 'Save Radio Config' }));
+    fireEvent.click(screen.getByLabelText('Extra direct ACK transmission'));
+    fireEvent.click(screen.getByRole('button', { name: 'Save radio config' }));
 
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ multi_acks_enabled: true }));
@@ -464,11 +464,11 @@ describe('SettingsModal', () => {
     const { onSaveAppSettings } = renderModal();
     openRadioSection();
 
-    const maxContactsInput = screen.getByLabelText('Max Contacts on Radio');
+    const maxContactsInput = screen.getByLabelText('Max contacts on radio');
     fireEvent.change(maxContactsInput, { target: { value: '250' } });
 
-    // Click the "Save Messaging Settings" button
-    const saveButtons = screen.getAllByRole('button', { name: 'Save Messaging Settings' });
+    // Click the "Save messaging settings" button
+    const saveButtons = screen.getAllByRole('button', { name: 'Save messaging settings' });
     fireEvent.click(saveButtons[0]);
 
     await waitFor(() => {
@@ -531,8 +531,8 @@ describe('SettingsModal', () => {
     });
     openRadioSection();
 
-    // Click the "Save Messaging Settings" button
-    const saveButtons = screen.getAllByRole('button', { name: 'Save Messaging Settings' });
+    // Click the "Save messaging settings" button
+    const saveButtons = screen.getAllByRole('button', { name: 'Save messaging settings' });
     fireEvent.click(saveButtons[0]);
 
     await waitFor(() => {
@@ -549,7 +549,7 @@ describe('SettingsModal', () => {
     await waitFor(() => {
       expect(api.getFanoutConfigs).toHaveBeenCalled();
     });
-    expect(screen.getByRole('button', { name: 'Add Integration' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add integration' })).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /Appearance and accessibility/i })
     ).not.toBeInTheDocument();
@@ -562,7 +562,7 @@ describe('SettingsModal', () => {
       desktopSection: 'integrations',
     });
 
-    const addIntegrationButton = await screen.findByRole('button', { name: 'Add Integration' });
+    const addIntegrationButton = await screen.findByRole('button', { name: 'Add integration' });
     const wrapperSection = addIntegrationButton.closest('section');
     expect(wrapperSection).not.toHaveClass('overflow-hidden');
   });
@@ -573,7 +573,7 @@ describe('SettingsModal', () => {
       desktopSection: 'appearance',
     });
 
-    const column = screen.getByText('Local Label', { selector: 'h3' }).closest('.w-full');
+    const column = screen.getByText('Local label', { selector: 'h3' }).closest('.w-full');
     expect(column).toHaveClass('w-full');
     expect(column).not.toHaveClass('mx-auto');
     expect(column).not.toHaveClass('max-w-[800px]');
@@ -768,17 +768,17 @@ describe('SettingsModal', () => {
     });
     openRadioSection();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save Radio Config & Reboot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save radio config & reboot' }));
     await waitFor(() => {
       expect(onSave).toHaveBeenCalledTimes(1);
       expect(onReboot).toHaveBeenCalledTimes(1);
     });
     expect(onClose).not.toHaveBeenCalled();
 
-    fireEvent.change(screen.getByLabelText('Set Private Key (write-only)'), {
+    fireEvent.change(screen.getByLabelText('Set private key (write-only)'), {
       target: { value: 'a'.repeat(64) },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Set Private Key & Reboot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set private key & reboot' }));
 
     await waitFor(() => {
       expect(onSetPrivateKey).toHaveBeenCalledWith('a'.repeat(64));
@@ -796,11 +796,11 @@ describe('SettingsModal', () => {
     renderModal({ pageMode: true, onSave, onSetPrivateKey, onReboot });
     openRadioSection();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Save Radio Config & Reboot' }));
-    fireEvent.change(screen.getByLabelText('Set Private Key (write-only)'), {
+    fireEvent.click(screen.getByRole('button', { name: 'Save radio config & reboot' }));
+    fireEvent.change(screen.getByLabelText('Set private key (write-only)'), {
       target: { value: 'a'.repeat(64) },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Set Private Key & Reboot' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Set private key & reboot' }));
 
     expect(confirmSpy).toHaveBeenCalledTimes(2);
     await act(async () => {});
@@ -849,7 +849,7 @@ describe('SettingsModal', () => {
     renderModal();
     openLocalSection();
 
-    const checkbox = screen.getByLabelText('Reopen Last Conversation');
+    const checkbox = screen.getByLabelText('Reopen last conversation');
     expect(checkbox).not.toBeChecked();
 
     fireEvent.click(checkbox);
@@ -867,7 +867,7 @@ describe('SettingsModal', () => {
     renderModal();
     openLocalSection();
 
-    const checkbox = screen.getByLabelText('Show Path Hop Width');
+    const checkbox = screen.getByLabelText('Show path hop width');
     expect(checkbox).not.toBeChecked();
     expect(localStorage.getItem(SHOW_PATH_HOP_WIDTH_KEY)).toBeNull();
 
@@ -880,7 +880,7 @@ describe('SettingsModal', () => {
     renderModal();
     openLocalSection();
 
-    const select = screen.getByLabelText('Distance Units');
+    const select = screen.getByLabelText('Distance units');
     expect(select).toHaveValue('metric');
 
     fireEvent.change(select, { target: { value: 'smoots' } });
@@ -951,7 +951,7 @@ describe('SettingsModal', () => {
       screen.getByText(/removes packet-analysis availability for those messages/i)
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Purge Archival Packets' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Purge archival packets' }));
 
     await waitFor(() => {
       expect(runMaintenanceSpy).toHaveBeenCalledWith({ purgeLinkedRawPackets: true });
@@ -1236,12 +1236,12 @@ describe('SettingsModal', () => {
         target: { value: 'font size' },
       });
       const results = screen.getByTestId('settings-search-results');
-      expect(results).toHaveTextContent('Relative Font Size');
+      expect(results).toHaveTextContent('Relative font size');
       expect(results).toHaveTextContent('Appearance and accessibility');
       // Sections are hidden while searching.
       expect(screen.queryByRole('button', { name: /^Radio$/i })).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: /Relative Font Size/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Relative font size/i }));
       expect(screen.queryByTestId('settings-search-results')).not.toBeInTheDocument();
       expect(screen.getByLabelText('Relative font size percentage')).toBeInTheDocument();
     });
@@ -1303,18 +1303,18 @@ describe('SettingsModal', () => {
       renderModal({ mobile: true, wrapper: SettingsUnsavedProvider });
 
       fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
-      fireEvent.change(screen.getByLabelText('Radio Name'), { target: { value: 'Changed name' } });
+      fireEvent.change(screen.getByLabelText('Radio name'), { target: { value: 'Changed name' } });
 
       // Stay: the section stays open with the edit.
       fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
       await waitFor(() => expect(confirmMock).toHaveBeenCalledTimes(1));
       expect(confirmMock.mock.calls[0][0]).toMatchObject({ title: 'Unsaved changes' });
-      expect(screen.getByLabelText('Radio Name')).toHaveValue('Changed name');
+      expect(screen.getByLabelText('Radio name')).toHaveValue('Changed name');
 
       // Discard: the section closes.
       confirmMock.mockResolvedValue(true);
       fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
-      await waitFor(() => expect(screen.queryByLabelText('Radio Name')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByLabelText('Radio name')).not.toBeInTheDocument());
     });
 
     it('does not ask when nothing is unsaved', async () => {
@@ -1323,7 +1323,7 @@ describe('SettingsModal', () => {
 
       fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
       fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
-      await waitFor(() => expect(screen.queryByLabelText('Radio Name')).not.toBeInTheDocument());
+      await waitFor(() => expect(screen.queryByLabelText('Radio name')).not.toBeInTheDocument());
       expect(confirmMock).not.toHaveBeenCalled();
     });
 
