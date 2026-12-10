@@ -8889,5 +8889,6 @@
   "shortcuts_live": "Return to live",
   "shortcuts_history": "Previous or next command",
   "shortcuts_key_click": "click",
-  "shortcuts_key_space": "Space"
+  "shortcuts_key_space": "Space",
+  "wardrive_cov_more_filters": "View, group and radio"
 }

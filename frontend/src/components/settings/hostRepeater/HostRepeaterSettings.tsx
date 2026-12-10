@@ -828,23 +828,33 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             <table className="text-sm">
               <thead>
                 <tr className="text-left text-xs text-muted-foreground">
-                  <th className="pr-3">{t('settings_host_repeater_col_type')}</th>
-                  <th className="pr-3">{t('settings_host_repeater_col_hops_max')}</th>
-                  <th className="pr-3">{t('settings_host_repeater_col_rate_limit')}</th>
-                  <th className="pr-3">{t('settings_host_repeater_col_rate_secs')}</th>
-                  <th className="pr-3">{t('settings_host_repeater_col_soft')}</th>
+                  <th className="pr-3 align-bottom max-sm:pr-1">
+                    {t('settings_host_repeater_col_type')}
+                  </th>
+                  <th className="pr-3 align-bottom max-sm:pr-1">
+                    {t('settings_host_repeater_col_hops_max')}
+                  </th>
+                  <th className="pr-3 align-bottom max-sm:pr-1">
+                    {t('settings_host_repeater_col_rate_limit')}
+                  </th>
+                  <th className="pr-3 align-bottom max-sm:pr-1">
+                    {t('settings_host_repeater_col_rate_secs')}
+                  </th>
+                  <th className="pr-3 align-bottom max-sm:pr-1">
+                    {t('settings_host_repeater_col_soft')}
+                  </th>
                 </tr>
               </thead>
               <tbody>
                 {Object.entries(draft.filter_types).map(([name, limits]) => (
                   <tr key={name}>
-                    <td className="pr-3 font-mono text-xs">{name}</td>
+                    <td className="pr-3 font-mono text-xs max-sm:pr-1">{name}</td>
                     {(['hops_max', 'rate_limit', 'rate_secs', 'soft'] as const).map((key) => (
-                      <td key={key} className="pr-3 py-0.5">
+                      <td key={key} className="pr-3 py-0.5 max-sm:pr-1">
                         <input
                           type="number"
                           aria-label={`${name} ${t(`settings_host_repeater_col_${key}`)}`}
-                          className="w-20 rounded border border-input bg-background px-1 text-sm"
+                          className="w-20 rounded border border-input bg-background px-1 text-sm max-sm:w-12"
                           value={Number.isFinite(limits[key]) ? limits[key] : ''}
                           onChange={(e) =>
                             setType(name, {
