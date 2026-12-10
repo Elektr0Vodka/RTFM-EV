@@ -145,7 +145,8 @@ function message(channelKey: string, senderIndex: number, text: string) {
     sender_name: `Node ${senderIndex}`,
   };
 }
-const history = Array.from({ length: 60 }, (_, i) => message(CHANNEL_A, i % 10, `hello ${i}`));
+// Short enough that new messages land inside the rendered window in jsdom.
+const history = Array.from({ length: 8 }, (_, i) => message(CHANNEL_A, i % 10, `hello ${i}`));
 
 function health(tick: number) {
   return {
@@ -329,6 +330,8 @@ describe('render counts per live event', () => {
     expect(counts('b message other chat x10').StatusBar ?? 0).toBe(0);
     // A message in the open chat: the list, never the status bar or the header.
     expect(counts('c message open chat x10').MessageList).toBeGreaterThan(0);
+    // ...and per message only the new row, not every visible one.
+    expect(counts('c message open chat x10').Row).toBeLessThanOrEqual(10);
     expect(counts('c message open chat x10').StatusBar ?? 0).toBe(0);
     expect(counts('c message open chat x10').ChatHeader ?? 0).toBe(0);
     // Contact updates: never the status bar.
