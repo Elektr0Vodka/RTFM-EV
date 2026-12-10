@@ -102,10 +102,10 @@ export function DistressAlertSettings() {
 
   return (
     <div className="space-y-2" data-testid="distress-alert-settings">
-      <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="pt-1 text-tiny font-medium uppercase tracking-wider text-muted-foreground">
         {t('settings_distress_group_title')}
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_distress_intro')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_distress_intro')}</p>
 
       {detectors.map(({ key, label, desc }) => (
         <div key={key} className="flex items-start gap-3 rounded-md border border-border/60 p-3">
@@ -118,7 +118,7 @@ export function DistressAlertSettings() {
           />
           <div className="flex-1 space-y-1">
             <Label htmlFor={`distress-${key}`}>{label}</Label>
-            <p className="text-[0.8125rem] text-muted-foreground">{desc}</p>
+            <p className="text-compact text-muted-foreground">{desc}</p>
             {key === 'keyword' && settings?.keyword && (
               <div className="flex items-center gap-2 pt-1">
                 <Label htmlFor="distress-keyword-text" className="w-20 shrink-0">
@@ -151,7 +151,7 @@ export function DistressAlertSettings() {
           />
           <div className="space-y-1">
             <Label htmlFor="distress-siren-enabled">{t('settings_distress_siren_label')}</Label>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_distress_siren_desc')}
             </p>
           </div>

@@ -124,9 +124,7 @@ export function KnowledgeBaseView({
 
       <PageBody>
         <div className="space-y-4">
-          <p className="text-[0.8125rem] text-muted-foreground md:hidden">
-            {t('knowledge_base_desc')}
-          </p>
+          <p className="text-compact text-muted-foreground md:hidden">{t('knowledge_base_desc')}</p>
           {kbEntries.length === 0 ? (
             <p className="text-sm text-muted-foreground">{t('knowledge_base_empty')}</p>
           ) : (

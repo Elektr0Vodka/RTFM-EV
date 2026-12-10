@@ -17,7 +17,7 @@ function badgeText(count: number): string {
 
 function badgeClass(alerting: boolean): string {
   return cn(
-    'rounded-full px-1.5 text-[0.625rem] font-semibold leading-4',
+    'rounded-full px-1.5 text-micro font-semibold leading-4',
     alerting ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
   );
 }
@@ -89,7 +89,7 @@ export function HeaderRadioMenu() {
         className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
       >
         <RadioTower className="h-4 w-4" aria-hidden="true" />
-        <span className="max-w-32 truncate text-[0.6875rem] font-medium">{current.name}</span>
+        <span className="max-w-32 truncate text-tiny font-medium">{current.name}</span>
         {otherUnread > 0 && (
           <span
             data-testid="gateway-other-unread"

@@ -113,7 +113,7 @@ export function SettingsTileCacheSection() {
     return (
       <div className="space-y-1">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_tiles_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_tiles_loading')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_tiles_loading')}</p>
       </div>
     );
   }
@@ -124,7 +124,7 @@ export function SettingsTileCacheSection() {
     <div className="space-y-4">
       <div className="space-y-1">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_tiles_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_tiles_description')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_tiles_description')}</p>
       </div>
 
       <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
@@ -137,7 +137,7 @@ export function SettingsTileCacheSection() {
         />
         <div className="space-y-1">
           <Label htmlFor="tile-cache-enabled">{t('settings_tiles_enable_label')}</Label>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_tiles_enable_description')}
           </p>
         </div>
@@ -181,7 +181,7 @@ export function SettingsTileCacheSection() {
               })
             : t('settings_tiles_stats_unavailable')}
         </div>
-        <ul className="space-y-1 text-[0.8125rem] text-muted-foreground">
+        <ul className="space-y-1 text-compact text-muted-foreground">
           {config.sources.map((s) => {
             const st = stats?.per_source[s.id];
             return (
@@ -217,9 +217,7 @@ export function SettingsTileCacheSection() {
       </div>
 
       {downloadSources.length === 0 ? (
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_tiles_download_none')}
-        </p>
+        <p className="text-compact text-muted-foreground">{t('settings_tiles_download_none')}</p>
       ) : (
         <TileAreaDownload config={config} onFinished={refreshStats} />
       )}
@@ -339,7 +337,7 @@ function TileAreaDownload({
   return (
     <div className="space-y-3">
       <h4 className="text-sm font-semibold">{t('settings_tiles_download_heading')}</h4>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('settings_tiles_download_description', {
           concurrency: String(config.limits.predownload_concurrency),
         })}
@@ -421,7 +419,7 @@ function TileAreaDownload({
             max={Math.max(1, status.total)}
             value={status.done + status.failed}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_tiles_download_progress', {
               done: String(status.done),
               failed: String(status.failed),

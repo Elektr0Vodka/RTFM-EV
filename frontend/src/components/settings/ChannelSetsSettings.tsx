@@ -281,7 +281,7 @@ export function ChannelSetsSettings({
   return (
     <div className="space-y-3">
       <h3 className="text-base font-semibold tracking-tight">{t('channel_sets_heading')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('channel_sets_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('channel_sets_desc')}</p>
 
       {loading ? null : sets.length === 0 ? (
         <p className="text-sm text-muted-foreground italic">{t('channel_sets_empty')}</p>

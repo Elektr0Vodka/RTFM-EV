@@ -63,15 +63,15 @@ export function ChartCard({
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-border bg-card overflow-hidden">
       <div className="flex items-baseline justify-between px-2.5 pt-2 pb-0">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <span className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
           {title}
           {badge && (
-            <span className="ml-1.5 rounded border border-border px-1 py-px text-[0.625rem] font-medium normal-case tracking-normal">
+            <span className="ml-1.5 rounded border border-border px-1 py-px text-micro font-medium normal-case tracking-normal">
               {badge}
             </span>
           )}
         </span>
-        {stat && <span className="text-[10px] tabular-nums text-foreground">{stat}</span>}
+        {stat && <span className="text-micro tabular-nums text-foreground">{stat}</span>}
       </div>
       <div className="px-1 pb-1.5">{children}</div>
     </div>
@@ -89,11 +89,11 @@ export function StatTile({
 }) {
   return (
     <div className="flex flex-col gap-0.5 rounded-lg border border-border bg-card px-3 py-2.5">
-      <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+      <span className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </span>
       <span className="text-lg font-semibold tabular-nums text-foreground">{value}</span>
-      {sub && <span className="text-[10px] text-muted-foreground">{sub}</span>}
+      {sub && <span className="text-micro text-muted-foreground">{sub}</span>}
     </div>
   );
 }

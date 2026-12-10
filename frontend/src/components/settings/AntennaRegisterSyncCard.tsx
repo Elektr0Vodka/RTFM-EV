@@ -90,7 +90,7 @@ export function AntennaRegisterSyncCard() {
   return (
     <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+        <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {t('settings_antennas_label')}
         </span>
         <Button
@@ -105,15 +105,15 @@ export function AntennaRegisterSyncCard() {
             : t('settings_antennas_sync_button')}
         </Button>
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground" aria-live="polite">
+      <p className="text-compact text-muted-foreground" aria-live="polite">
         {statusText}
       </p>
       {!running && status?.error && (
-        <p className="text-[0.8125rem] text-destructive">
+        <p className="text-compact text-destructive">
           {t('settings_antennas_last_error', { error: status.error })}
         </p>
       )}
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_antennas_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_antennas_desc')}</p>
     </div>
   );
 }

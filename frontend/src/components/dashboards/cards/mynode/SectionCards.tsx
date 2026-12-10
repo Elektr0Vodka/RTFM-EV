@@ -119,14 +119,14 @@ export function IdentityCard(_props: Props) {
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
               {t('settings_radio_status_connected')}
             </span>
-            <span className="inline-block rounded border border-border bg-secondary px-1.5 py-0.5 text-[10px] text-muted-foreground">
+            <span className="inline-block rounded border border-border bg-secondary px-1.5 py-0.5 text-micro text-muted-foreground">
               {t('node_this_device')}
             </span>
           </div>
-          <p className="mt-0.5 select-all break-all font-mono text-[10px] text-muted-foreground">
+          <p className="mt-0.5 select-all break-all font-mono text-micro text-muted-foreground">
             {config.public_key}
           </p>
-          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[11px] text-muted-foreground">
+          <div className="mt-0.5 flex flex-wrap gap-x-3 text-tiny text-muted-foreground">
             <span className="font-mono">
               {t('node_radio_summary', {
                 freq: config.radio.freq,
@@ -190,16 +190,16 @@ export function ActivitySummaryCard({ timeRange }: Props) {
           {t('node_live_activity_summary_compact', { packets, bytes: summary.bytes })}
         </span>
         {loading && (
-          <span className="text-[10px] text-muted-foreground animate-pulse">
+          <span className="text-micro text-muted-foreground animate-pulse">
             {t('node_loading')}
           </span>
         )}
       </div>
       {error && !historical && (
-        <p className="text-[10px] text-destructive">{t('node_historical_load_error', { error })}</p>
+        <p className="text-micro text-destructive">{t('node_historical_load_error', { error })}</p>
       )}
       {!range.isLive && (
-        <p className="text-[10px] text-muted-foreground">
+        <p className="text-micro text-muted-foreground">
           {t('node_historical_data_note')} {t('node_historical_signal_note')}
         </p>
       )}
@@ -222,12 +222,12 @@ export function StatsCard({ timeRange }: Props) {
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-foreground">{t('node_stats_heading')}</span>
           {statsSource === 'db' && loading && (
-            <span className="text-[10px] text-muted-foreground animate-pulse">
+            <span className="text-micro text-muted-foreground animate-pulse">
               {t('node_loading')}
             </span>
           )}
           {statsSource === 'db' && error && (
-            <span className="text-[10px] text-destructive">{error}</span>
+            <span className="text-micro text-destructive">{error}</span>
           )}
         </div>
         <div className="flex rounded border border-border overflow-hidden text-xs">
@@ -381,7 +381,7 @@ export function StatsCard({ timeRange }: Props) {
                           style={{ width: `${pct}%` }}
                         />
                       </div>
-                      <span className="w-14 shrink-0 text-right tabular-nums text-[10px] text-muted-foreground">
+                      <span className="w-14 shrink-0 text-right tabular-nums text-micro text-muted-foreground">
                         {t('common_msg_count', {
                           count: ch.message_count,
                           n: ch.message_count.toLocaleString(),
@@ -425,7 +425,7 @@ export function SessionBreakdownsCard(_props: Props) {
     <Section
       title={t('node_session_breakdown_heading')}
       aside={
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-micro text-muted-foreground">
           {t('node_session_packets_suffix', {
             count: snapshot.packetCount.toLocaleString(),
             time: relTime(Math.floor(session.sessionStartedAt / 1000), t),
@@ -561,7 +561,7 @@ function NeighborRow({
     <div className="flex items-center justify-between gap-2 rounded border border-border bg-background px-2 py-1.5">
       <div className="min-w-0">
         <div className="truncate text-xs font-medium text-foreground">{label}</div>
-        <div className="text-[10px] text-muted-foreground">{sub}</div>
+        <div className="text-micro text-muted-foreground">{sub}</div>
       </div>
       <span
         className={cn(
@@ -589,7 +589,7 @@ function NeighborsCard({ timeRange, kind }: Props & { kind: 'active' | 'stronges
     const list = active ? direct.mostActive : direct.strongest;
     body = (
       <>
-        <p className="mb-2 text-[11px] text-muted-foreground">
+        <p className="mb-2 text-tiny text-muted-foreground">
           {active ? t('node_direct_neighbors_count_desc') : t('node_direct_neighbors_rssi_desc')}
         </p>
         {list.length === 0 ? (
@@ -627,7 +627,7 @@ function NeighborsCard({ timeRange, kind }: Props & { kind: 'active' | 'stronges
       : historicalStats?.neighbors_by_signal;
     body = (
       <>
-        <p className="mb-2 text-[11px] text-muted-foreground">
+        <p className="mb-2 text-tiny text-muted-foreground">
           {active ? t('node_advert_count_desc') : t('node_strongest_advert_desc')}
         </p>
         {!list || list.length === 0 ? (
@@ -669,7 +669,7 @@ function NeighborsCard({ timeRange, kind }: Props & { kind: 'active' | 'stronges
     <Section
       title={active ? t('node_neighbors_most_active') : t('node_neighbors_strongest_signal')}
       aside={
-        <span className="text-[10px] text-muted-foreground">
+        <span className="text-micro text-muted-foreground">
           {range.isLive ? t('node_live_session_label') : rangeLabel(timeRange, t)}
         </span>
       }

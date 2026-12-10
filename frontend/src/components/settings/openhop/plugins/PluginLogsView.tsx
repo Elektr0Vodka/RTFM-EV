@@ -51,7 +51,7 @@ export function PluginLogsView({ id }: Props) {
       {loaded && lines.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('openhop_plugin_logs_empty')}</p>
       ) : (
-        <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-2 font-mono text-[11px] leading-snug">
+        <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-md border border-border bg-muted/40 p-2 font-mono text-tiny leading-snug">
           {lines.join('\n')}
         </pre>
       )}

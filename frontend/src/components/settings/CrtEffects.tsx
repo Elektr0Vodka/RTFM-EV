@@ -61,7 +61,7 @@ export function CrtEffects() {
   return (
     <section className="mt-4 space-y-3">
       <fieldset className="space-y-2">
-        <legend className="text-[0.8125rem] font-medium">{t('settings_crt_effects_legend')}</legend>
+        <legend className="text-compact font-medium">{t('settings_crt_effects_legend')}</legend>
         <div className="space-y-2">
           {CRT_EFFECTS.map((e) => (
             <div key={e} className="flex items-center gap-3 rounded-md border border-border/60 p-3">
@@ -77,7 +77,7 @@ export function CrtEffects() {
       </fieldset>
 
       <fieldset className="space-y-2">
-        <legend className="text-[0.8125rem] font-medium">{t('settings_crt_map_legend')}</legend>
+        <legend className="text-compact font-medium">{t('settings_crt_map_legend')}</legend>
         <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
           <Checkbox
             id="crt-map-tint"
@@ -87,9 +87,7 @@ export function CrtEffects() {
           />
           <div className="space-y-1">
             <Label htmlFor="crt-map-tint">{t('settings_crt_map_tint')}</Label>
-            <p className="text-[0.75rem] text-muted-foreground">
-              {t('settings_crt_map_tint_hint')}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('settings_crt_map_tint_hint')}</p>
           </div>
         </div>
       </fieldset>

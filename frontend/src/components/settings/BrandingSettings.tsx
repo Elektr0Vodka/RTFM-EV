@@ -59,9 +59,7 @@ export function BrandingSettings({
     <div className="space-y-3">
       <div className="space-y-1">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_branding_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">
-          {t('settings_branding_description')}
-        </p>
+        <p className="text-compact text-muted-foreground">{t('settings_branding_description')}</p>
       </div>
 
       <div className="space-y-1.5">
@@ -130,7 +128,7 @@ export function BrandingSettings({
             </Button>
           ) : null}
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_branding_icon_hint')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_branding_icon_hint')}</p>
       </div>
     </div>
   );

@@ -54,7 +54,7 @@ export function MentionTicker({ enabled, mentions, onNavigateToMessage }: Props)
       {/* Static label */}
       <div className="flex items-center gap-1 shrink-0 pr-2 border-r border-border mr-1 text-primary">
         <AtSign className="h-3 w-3" />
-        <span className="font-semibold text-[10px] uppercase tracking-wide">
+        <span className="font-semibold text-micro uppercase tracking-wide">
           {t('mention_label')}
           <span className="ml-1 font-bold">{mentions.length}</span>
         </span>

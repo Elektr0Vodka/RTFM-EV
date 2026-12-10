@@ -403,7 +403,7 @@ export function SettingsDatabaseSection({
 
           <div className="rounded-md border border-border p-3 space-y-2">
             <h3 className="text-sm font-semibold">{t('settings_db_delete_undecrypted_heading')}</h3>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_delete_undecrypted_desc')}
             </p>
             <div className="flex gap-2 items-end">
@@ -434,7 +434,7 @@ export function SettingsDatabaseSection({
 
           <div className="rounded-md border border-border p-3 space-y-2">
             <h3 className="text-sm font-semibold">{t('settings_db_purge_archival_heading')}</h3>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_purge_archival_desc')}
             </p>
             <Button
@@ -481,9 +481,7 @@ export function SettingsDatabaseSection({
             />
             <span className="text-sm">{t('settings_db_auto_decrypt_label')}</span>
           </label>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_db_auto_decrypt_desc')}
-          </p>
+          <p className="text-compact text-muted-foreground">{t('settings_db_auto_decrypt_desc')}</p>
         </div>
       </SettingsBlock>
 
@@ -493,7 +491,7 @@ export function SettingsDatabaseSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_db_backup_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">{t('settings_db_backup_desc')}</p>
+          <p className="text-compact text-muted-foreground">{t('settings_db_backup_desc')}</p>
 
           <a href={api.downloadBackupUrl()} download className="inline-block">
             <Button type="button" variant="secondary">
@@ -507,7 +505,7 @@ export function SettingsDatabaseSection({
                 {t('settings_db_upstream_export_download')}
               </Button>
             </a>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_upstream_export_desc')}
             </p>
           </div>
@@ -597,7 +595,7 @@ export function SettingsDatabaseSection({
               }}
               className="font-mono text-xs"
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_registry_url_hint_prefix')}
               <code className="text-xs">{`{"#name": "key"}`}</code>{' '}
               {t('settings_db_registry_url_hint_suffix')}
@@ -704,10 +702,10 @@ export function SettingsDatabaseSection({
                 {t('settings_db_wordlist_add_button')}
               </Button>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_wordlist_url_hint', { max: MAX_WORDLIST_SYNC_URLS })}
             </p>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_db_wordlist_cached_count', { count: syncedWordCount })}
             </p>
           </div>
@@ -720,14 +718,14 @@ export function SettingsDatabaseSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_db_analyzer_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_db_analyzer_desc_prefix')} <code className="text-xs">{'{pubkey}'}</code>{' '}
             {t('settings_db_analyzer_desc_mid')} <code className="text-xs">{'{hash}'}</code>{' '}
             {t('settings_db_analyzer_desc_channel_mid')} <code className="text-xs">{'{name}'}</code>{' '}
             {t('settings_db_analyzer_desc_channel_or')}{' '}
             <code className="text-xs">{'{channel}'}</code> {t('settings_db_analyzer_desc_suffix')}
           </p>
-          <p className="text-[0.8125rem] text-warning">{t('settings_db_analyzer_privacy')}</p>
+          <p className="text-compact text-warning">{t('settings_db_analyzer_privacy')}</p>
 
           {analyzerSites.length > 0 ? (
             <ul className="space-y-2">
@@ -848,7 +846,7 @@ export function SettingsDatabaseSection({
               )}
             </ul>
           ) : (
-            <p className="text-[0.8125rem] text-muted-foreground italic">
+            <p className="text-compact text-muted-foreground italic">
               {t('settings_db_analyzer_empty')}
             </p>
           )}

@@ -24,7 +24,7 @@ export function DistressBadge({ messageId }: { messageId: number }) {
   return (
     <span
       className={cn(
-        'ml-1.5 align-middle text-[0.625rem] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
+        'ml-1.5 align-middle text-micro font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded',
         event.alarm
           ? 'bg-destructive text-destructive-foreground'
           : 'bg-destructive/15 text-destructive'

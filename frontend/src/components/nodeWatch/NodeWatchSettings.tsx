@@ -108,10 +108,10 @@ export function NodeWatchSettings({
 
   return (
     <div className="space-y-2" data-testid="node-watch-settings">
-      <div className="pt-1 text-[0.6875rem] font-medium uppercase tracking-wider text-muted-foreground">
+      <div className="pt-1 text-tiny font-medium uppercase tracking-wider text-muted-foreground">
         {t('settings_node_watch_group_title')}
       </div>
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t(compact ? 'settings_node_watch_intro' : 'watches_node_intro')}
       </p>
 
@@ -125,9 +125,7 @@ export function NodeWatchSettings({
         />
         <div className="flex-1 space-y-1">
           <Label htmlFor="node-watch-push">{t('settings_node_watch_push_label')}</Label>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_node_watch_push_desc')}
-          </p>
+          <p className="text-compact text-muted-foreground">{t('settings_node_watch_push_desc')}</p>
         </div>
       </div>
 
@@ -143,7 +141,7 @@ export function NodeWatchSettings({
             <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {t('settings_node_watch_open_watches')}
           </Button>
-          <span className="text-[0.8125rem] text-muted-foreground">
+          <span className="text-compact text-muted-foreground">
             {t('settings_node_watch_open_watches_hint')}
           </span>
         </div>
@@ -152,9 +150,7 @@ export function NodeWatchSettings({
           <div className="rounded-md border border-border/60 p-3 space-y-2">
             <p className="text-sm font-medium">{t('settings_node_watch_list_title')}</p>
             {watches !== null && watches.length === 0 && (
-              <p className="text-[0.8125rem] text-muted-foreground">
-                {t('settings_node_watch_empty')}
-              </p>
+              <p className="text-compact text-muted-foreground">{t('settings_node_watch_empty')}</p>
             )}
             {watches?.map((watch) => {
               const name = nameOf(watch.public_key, watch.name);

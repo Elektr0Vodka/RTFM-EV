@@ -1176,9 +1176,7 @@ export function Sidebar({
             contactType={row.contact.type}
           />
         )}
-        <span
-          className={cn('name flex-1 truncate text-[0.8125rem]', row.muted && 'opacity-40 italic')}
-        >
+        <span className={cn('name flex-1 truncate text-compact', row.muted && 'opacity-40 italic')}>
           {row.name}
           {row.type === 'contact' && row.contact && (
             <ContactSfPills publicKey={row.contact.public_key} />
@@ -1209,7 +1207,7 @@ export function Sidebar({
               {row.unreadCount > 0 && (
                 <span
                   className={cn(
-                    'text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
+                    'text-micro font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
                     highlightUnread
                       ? 'bg-badge-mention text-badge-mention-foreground'
                       : 'bg-badge-unread/90 text-badge-unread-foreground'
@@ -1271,7 +1269,7 @@ export function Sidebar({
         key={key}
         data-active={active ? 'true' : undefined}
         className={cn(
-          'sidebar-action-row px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'sidebar-action-row px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
           active && 'bg-accent border-l-primary'
         )}
         role="button"
@@ -1507,7 +1505,7 @@ export function Sidebar({
             {t(showCracker ? CHANNEL_FINDER_ENTRY.hideTitleKey : CHANNEL_FINDER_ENTRY.titleKey)}
             <span
               className={cn(
-                'ml-1 text-[0.6875rem]',
+                'ml-1 text-tiny',
                 crackerRunning ? 'text-primary' : 'text-muted-foreground'
               )}
             >
@@ -1544,7 +1542,7 @@ export function Sidebar({
                 key={`tool-dashboard-${d.id}`}
                 data-active={active ? 'true' : undefined}
                 className={cn(
-                  'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-[0.8125rem] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'sidebar-action-row cursor-pointer truncate border-l-2 border-transparent py-1.5 pl-9 pr-3 text-compact text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
                   active && 'bg-accent border-l-primary text-foreground'
                 )}
                 role="button"
@@ -1584,7 +1582,7 @@ export function Sidebar({
           <div key={`tool-group-${group}`} role="group" aria-label={title}>
             <button
               type="button"
-              className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-[0.6875rem] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-tiny font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               aria-expanded={!collapsed}
               onClick={() => toggleToolGroup(group)}
               title={t(collapsed ? 'nav_expand_section' : 'nav_collapse_section', {
@@ -1701,7 +1699,7 @@ export function Sidebar({
       <div className="flex justify-between items-center px-3 py-2 pt-3.5">
         <button
           className={cn(
-            'dd-section-label flex items-center gap-1.5 text-[0.625rem] uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded',
+            'dd-section-label flex items-center gap-1.5 text-micro uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring rounded',
             isSearching && 'cursor-default'
           )}
           aria-expanded={!effectiveCollapsed}
@@ -1721,7 +1719,7 @@ export function Sidebar({
         </button>
         {totalCount > 0 && (
           <span
-            className="ml-1.5 text-[0.625rem] font-semibold tabular-nums text-muted-foreground/70"
+            className="ml-1.5 text-micro font-semibold tabular-nums text-muted-foreground/70"
             aria-label={t('a11y_total_count', { count: totalCount })}
           >
             {totalCount}
@@ -1732,7 +1730,7 @@ export function Sidebar({
             {action}
             {sortControl && (
               <button
-                className="bg-transparent text-muted-foreground/60 px-1 py-0.5 text-[0.625rem] rounded hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
+                className="bg-transparent text-muted-foreground/60 px-1 py-0.5 text-micro rounded hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring whitespace-nowrap"
                 onClick={sortControl.onToggle}
                 aria-label={t('chat_sort_aria', {
                   section: title,
@@ -1761,7 +1759,7 @@ export function Sidebar({
             )}
             {newCount > 0 && (
               <span
-                className="text-[0.625rem] font-medium px-1.5 py-0.5 rounded-full bg-badge-new/15 text-badge-new"
+                className="text-micro font-medium px-1.5 py-0.5 rounded-full bg-badge-new/15 text-badge-new"
                 aria-label={t('a11y_new_count', { count: newCount })}
               >
                 {newCount}
@@ -1770,7 +1768,7 @@ export function Sidebar({
             {unreadCount > 0 && (
               <span
                 className={cn(
-                  'text-[0.625rem] font-medium px-1.5 py-0.5 rounded-full',
+                  'text-micro font-medium px-1.5 py-0.5 rounded-full',
                   highlightUnread
                     ? 'bg-badge-mention text-badge-mention-foreground'
                     : 'bg-secondary text-muted-foreground'
@@ -1979,12 +1977,12 @@ export function Sidebar({
                   />
                 )}
                 {showContactSfFilter && (
-                  <div className="flex items-center gap-2 px-3 pt-1.5 text-[0.6875rem] text-muted-foreground">
+                  <div className="flex items-center gap-2 px-3 pt-1.5 text-tiny text-muted-foreground">
                     <label htmlFor="sidebar-contact-sf">{t('nav_contacts_sf_filter')}</label>
                     <Select
                       fieldSize="xs"
                       id="sidebar-contact-sf"
-                      className="h-6 px-1 text-[0.6875rem] w-auto"
+                      className="h-6 px-1 text-tiny w-auto"
                       value={effectiveContactSf}
                       onChange={(e) => handleContactSf(e.target.value)}
                     >
@@ -2004,7 +2002,7 @@ export function Sidebar({
                       return (
                         <div key={`grp-${bucket.pill}`}>
                           {contactPillBuckets.length > 1 && (
-                            <div className="px-3 pt-2 pb-0.5 text-[0.625rem] uppercase tracking-wider text-muted-foreground/70">
+                            <div className="px-3 pt-2 pb-0.5 text-micro uppercase tracking-wider text-muted-foreground/70">
                               {bucket.label}
                             </div>
                           )}
@@ -2036,7 +2034,7 @@ export function Sidebar({
               ownedBuckets.map((bucket) => (
                 <div key={`owned-${bucket.pill}`}>
                   {ownedBuckets.length > 1 && (
-                    <div className="px-3 pt-2 pb-0.5 text-[0.625rem] uppercase tracking-wider text-muted-foreground/70">
+                    <div className="px-3 pt-2 pb-0.5 text-micro uppercase tracking-wider text-muted-foreground/70">
                       {bucket.label}
                     </div>
                   )}
@@ -2116,7 +2114,7 @@ export function Sidebar({
               onClick={onNewMessage}
               title={t('a11y_add_channel_or_contact')}
               aria-label={t('a11y_add_channel_or_contact')}
-              className="h-8 min-w-0 flex-1 justify-start gap-2 border-primary/20 bg-primary/5 px-3 text-[0.8125rem] text-primary hover:bg-primary/10 hover:text-primary"
+              className="h-8 min-w-0 flex-1 justify-start gap-2 border-primary/20 bg-primary/5 px-3 text-compact text-primary hover:bg-primary/10 hover:text-primary"
             >
               <SquarePen className="h-4 w-4 shrink-0" />
               <span className="truncate">{t('nav_add_channel_contact')}</span>
@@ -2150,7 +2148,7 @@ export function Sidebar({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className={cn(
-                      'h-7 text-[0.8125rem] bg-background/50',
+                      'h-7 text-compact bg-background/50',
                       searchQuery ? 'pr-8' : 'pr-3'
                     )}
                   />
@@ -2175,7 +2173,7 @@ export function Sidebar({
                   className="px-3 py-3 border-b border-border space-y-4"
                 >
                   <div>
-                    <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
+                    <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_section_order')}
                     </div>
                     <DragList
@@ -2191,7 +2189,7 @@ export function Sidebar({
                     />
                   </div>
                   <div>
-                    <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
+                    <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_tool_order')}
                     </div>
                     {/* One list per group: tools reorder within their group, and
@@ -2220,7 +2218,7 @@ export function Sidebar({
                     />
                   </div>
                   <div>
-                    <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
+                    <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_favorites_order')}
                     </div>
                     <DragList
@@ -2236,7 +2234,7 @@ export function Sidebar({
                     />
                   </div>
                   <div>
-                    <div className="text-[0.625rem] uppercase tracking-wider text-muted-foreground mb-1.5">
+                    <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_contact_groups_heading')}
                     </div>
                     {contactGroups.length === 0 && (
@@ -2260,11 +2258,11 @@ export function Sidebar({
                                 if (e.key === 'Enter') handleRenameGroup(group.id, groupNameDraft);
                                 if (e.key === 'Escape') setEditingGroupId(null);
                               }}
-                              className="h-7 text-[13px] flex-1"
+                              className="h-7 text-compact flex-1"
                               aria-label={t('nav_group_rename_label', { name: group.name })}
                             />
                           ) : (
-                            <span className="text-[13px] flex-1 truncate">{group.name}</span>
+                            <span className="text-compact flex-1 truncate">{group.name}</span>
                           )}
                           <button
                             type="button"
@@ -2299,7 +2297,7 @@ export function Sidebar({
                         }}
                         placeholder={t('nav_group_name_placeholder')}
                         aria-label={t('nav_group_name_placeholder')}
-                        className="h-7 text-[13px] flex-1"
+                        className="h-7 text-compact flex-1"
                       />
                       <Button
                         type="button"
@@ -2331,7 +2329,7 @@ export function Sidebar({
                 !query &&
                 Object.values(unreadCounts).some((c) => c > 0) && (
                   <div
-                    className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                     role="button"
                     tabIndex={0}
                     onKeyDown={handleKeyboardActivate}

@@ -317,7 +317,7 @@ export function SnmpView({
           <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-border text-left text-[10px] text-muted-foreground">
+                <tr className="border-b border-border text-left text-micro text-muted-foreground">
                   <th scope="col" className="w-8 px-2 py-1.5">
                     <span className="sr-only">{t('snmp_page_col_details')}</span>
                   </th>
@@ -418,7 +418,7 @@ export function SnmpView({
                               {node.last_error}
                             </span>
                             {node.last_error_at && (
-                              <span className="text-[10px] opacity-80">
+                              <span className="text-micro opacity-80">
                                 {formatSnmpTime(node.last_error_at)}
                               </span>
                             )}

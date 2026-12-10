@@ -312,7 +312,7 @@ export function CatalogChannelsDialog({
                             <span className="font-medium">{e.name}</span>
                             {!e.hashtag && (
                               <span
-                                className="inline-flex items-center gap-0.5 text-[0.6875rem] text-muted-foreground"
+                                className="inline-flex items-center gap-0.5 text-tiny text-muted-foreground"
                                 title={t('catalog_keyed_title')}
                               >
                                 <Lock className="h-3 w-3" />
@@ -320,12 +320,12 @@ export function CatalogChannelsDialog({
                               </span>
                             )}
                             {inRegistry(e) && (
-                              <span className="rounded bg-muted px-1 text-[0.6875rem] text-muted-foreground">
+                              <span className="rounded bg-muted px-1 text-tiny text-muted-foreground">
                                 {t('catalog_in_registry')}
                               </span>
                             )}
                             {inChannels(e) && (
-                              <span className="rounded bg-muted px-1 text-[0.6875rem] text-muted-foreground">
+                              <span className="rounded bg-muted px-1 text-tiny text-muted-foreground">
                                 {t('catalog_in_channels')}
                               </span>
                             )}

@@ -8,7 +8,7 @@ export function SnmpClockState({ synced }: { synced: boolean | null | undefined 
   const t = useT();
   if (synced == null) return null;
   return synced ? (
-    <p className="text-[0.6875rem] text-muted-foreground" data-testid="snmp-clock">
+    <p className="text-tiny text-muted-foreground" data-testid="snmp-clock">
       {t('snmp_clock_synced')}
     </p>
   ) : (

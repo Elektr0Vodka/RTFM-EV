@@ -47,7 +47,7 @@ export function SettingsWardriveSection({ className }: { className?: string }) {
     <div className={className}>
       <div className="space-y-3" data-testid="wardrive-settings">
         <h3 className="text-base font-semibold tracking-tight">{t('settings_wardrive_heading')}</h3>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_wardrive_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_wardrive_desc')}</p>
 
         {status?.unprotected && (
           <div

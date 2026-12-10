@@ -80,7 +80,7 @@ export function TeamBeaconSettings({
       <h3 className="text-base font-semibold tracking-tight">
         {t('settings_team_beacon_heading')}
       </h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_team_beacon_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_team_beacon_desc')}</p>
       <label className="flex items-center gap-2 text-sm">
         <Checkbox
           size="sm"

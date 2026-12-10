@@ -146,7 +146,7 @@ export function QuickSwitcherSheet({
           {item.unreadCount > 0 && (
             <span
               className={cn(
-                'text-[0.625rem] font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
+                'text-micro font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
                 item.highlight
                   ? 'bg-badge-mention text-badge-mention-foreground'
                   : 'bg-badge-unread/90 text-badge-unread-foreground'
@@ -179,7 +179,7 @@ export function QuickSwitcherSheet({
         <div className="flex-1 min-h-0 overflow-y-auto py-1">
           {lists.favorites.length > 0 && (
             <section aria-label={t('nav_favorites_heading')}>
-              <h3 className="px-4 pt-2 pb-1 text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+              <h3 className="px-4 pt-2 pb-1 text-micro uppercase tracking-wider text-muted-foreground">
                 {t('nav_favorites_heading')}
               </h3>
               <ul role="list">{lists.favorites.map(renderItem)}</ul>
@@ -187,7 +187,7 @@ export function QuickSwitcherSheet({
           )}
           {lists.recent.length > 0 && (
             <section aria-label={t('nav_rail_recent')}>
-              <h3 className="px-4 pt-2 pb-1 text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+              <h3 className="px-4 pt-2 pb-1 text-micro uppercase tracking-wider text-muted-foreground">
                 {t('nav_rail_recent')}
               </h3>
               <ul role="list">{lists.recent.map(renderItem)}</ul>

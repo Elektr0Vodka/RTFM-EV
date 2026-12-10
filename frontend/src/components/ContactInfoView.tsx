@@ -225,12 +225,12 @@ export function ContactInfoView({
             {contact.public_key}
           </span>
           {(isRepeater || isRoom) && (
-            <div className="text-[0.6875rem] text-muted-foreground">
+            <div className="text-tiny text-muted-foreground">
               <ContactStatusInfo contact={contact} ourLat={radioLat} ourLon={radioLon} />
             </div>
           )}
         </div>
-        <span className="ml-1 shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+        <span className="ml-1 shrink-0 text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
           {contactTypeLabel(contact.type, t)}
         </span>
         {(isRepeater || isRoom) && (

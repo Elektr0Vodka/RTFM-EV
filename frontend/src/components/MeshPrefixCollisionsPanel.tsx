@@ -90,7 +90,7 @@ function AssessmentPill({ group }: { group: PrefixCollisionGroup }) {
   const local = group.assessment === 'local';
   return (
     <span
-      className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+      className={`rounded px-1.5 py-0.5 text-micro font-medium ${
         local ? 'bg-warning/20 text-warning' : 'bg-muted text-muted-foreground'
       }`}
       title={t('mesh_health_pc_distance_km', { km: group.max_distance_km })}
@@ -103,7 +103,7 @@ function AssessmentPill({ group }: { group: PrefixCollisionGroup }) {
 
 function LegendSwatch({ sev, label }: { sev: number; label: string }) {
   return (
-    <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+    <span className="flex items-center gap-1 text-micro text-muted-foreground">
       <span
         className="inline-block h-2.5 w-2.5 rounded-sm border border-border"
         style={cellStyle(sev)}
@@ -264,7 +264,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
       {active && (
         <div className="rounded-lg border border-border bg-card p-2.5">
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <span className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
               {t('mesh_health_pc_matrix_heading')}
             </span>
             <div className="flex flex-wrap items-center gap-2">
@@ -274,9 +274,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
               <LegendSwatch sev={3} label={t('mesh_health_pc_legend_collision')} />
             </div>
           </div>
-          <p className="mb-2 text-[10px] text-muted-foreground">
-            {t('mesh_health_pc_matrix_note')}
-          </p>
+          <p className="mb-2 text-micro text-muted-foreground">{t('mesh_health_pc_matrix_note')}</p>
           <div
             className="grid gap-0.5"
             style={{ gridTemplateColumns: 'repeat(16, minmax(0, 1fr))' }}
@@ -311,7 +309,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
           </span>
           <button
             onClick={() => setSelectedByte(null)}
-            className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-[10px] text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-1 rounded bg-muted px-1.5 py-0.5 text-micro text-muted-foreground hover:text-foreground"
           >
             <X className="h-3 w-3" />
             {t('mesh_health_pc_clear_filter')}
@@ -347,14 +345,14 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
                   <span className="flex items-center gap-2">
                     {resolvedPrefixes.has(g.prefix) && (
                       <span
-                        className="rounded-sm bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary"
+                        className="rounded-sm bg-primary/15 px-1.5 py-0.5 text-micro font-medium text-primary"
                         title={t('partial_sync_collision_badge_title')}
                       >
                         {t('partial_sync_collision_badge')}
                       </span>
                     )}
                     <AssessmentPill group={g} />
-                    <span className="text-[11px] tabular-nums text-muted-foreground">
+                    <span className="text-tiny tabular-nums text-muted-foreground">
                       {g.count} {t('mesh_health_pc_col_nodes')}
                     </span>
                   </span>
@@ -379,12 +377,12 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
                               <span className="text-foreground">{n.name ?? '—'}</span>
                             )}
                             {n.lat !== null && n.lon !== null && (
-                              <span className="ml-2 text-[10px] tabular-nums text-muted-foreground">
+                              <span className="ml-2 text-micro tabular-nums text-muted-foreground">
                                 ({formatCoordinates(n.lat, n.lon, coordinateFormat, 2)})
                               </span>
                             )}
                           </td>
-                          <td className="break-all px-3 py-1.5 text-right font-mono text-[10px] text-muted-foreground">
+                          <td className="break-all px-3 py-1.5 text-right font-mono text-micro text-muted-foreground">
                             {n.public_key}
                           </td>
                         </tr>

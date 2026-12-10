@@ -176,7 +176,7 @@ const SENDER_SORT_LABEL_KEYS: Record<PopoutSenderSort, string> = {
   farthest: 'popout_sort_farthest',
 };
 
-const LIST_HEADING_CLASS = 'text-[0.6875rem] uppercase tracking-wide text-muted-foreground';
+const LIST_HEADING_CLASS = 'text-tiny uppercase tracking-wide text-muted-foreground';
 const LIST_ICON_BUTTON_CLASS =
   'text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring';
 
@@ -204,7 +204,7 @@ function SortSelect<T extends PopoutSortOrder | PopoutSenderSort>({
     <Select
       fieldSize="xs"
       className={cn(
-        'popout-tool h-5 w-auto min-w-0 rounded-none px-0.5 text-[0.6875rem] text-foreground focus-visible:ring-1 focus-visible:ring-offset-0',
+        'popout-tool h-5 w-auto min-w-0 rounded-none px-0.5 text-tiny text-foreground focus-visible:ring-1 focus-visible:ring-offset-0',
         className
       )}
       aria-label={label}
@@ -373,7 +373,7 @@ function ConversationList({
                         type="button"
                         aria-current={active ? 'true' : undefined}
                         className={cn(
-                          'popout-tree-row flex w-full items-center gap-1 px-2 py-0.5 text-left text-[0.8125rem] focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
+                          'popout-tree-row flex w-full items-center gap-1 px-2 py-0.5 text-left text-compact focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring',
                           active
                             ? 'bg-primary text-primary-foreground'
                             : 'text-foreground hover:bg-accent',
@@ -383,7 +383,7 @@ function ConversationList({
                       >
                         <span className="min-w-0 flex-1 truncate">{entry.conversation.name}</span>
                         {showDistance && entry.distanceKm !== null && (
-                          <span className="shrink-0 text-[0.6875rem] opacity-70">
+                          <span className="shrink-0 text-tiny opacity-70">
                             {formatDistance(entry.distanceKm, distanceUnit)}
                           </span>
                         )}
@@ -481,13 +481,13 @@ function SenderList({
               <button
                 key={sender.name}
                 type="button"
-                className="popout-tree-row flex w-full items-center gap-1 px-2 py-0.5 text-left text-[0.8125rem] text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+                className="popout-tree-row flex w-full items-center gap-1 px-2 py-0.5 text-left text-compact text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
                 title={t('a11y_view_info_for', { name: sender.name })}
                 onClick={() => onOpen(sender)}
               >
                 <span className="min-w-0 flex-1 truncate">{sender.name}</span>
                 {sender.distanceKm !== undefined && (
-                  <span className="shrink-0 text-[0.6875rem] opacity-70">
+                  <span className="shrink-0 text-tiny opacity-70">
                     {formatDistance(sender.distanceKm, distanceUnit)}
                   </span>
                 )}
@@ -775,7 +775,7 @@ export function ChatPopoutShell({
 
         <TempRadioBanner />
         <div
-          className="popout-status flex items-center justify-between gap-3 border-t border-border px-2 py-0.5 text-[0.6875rem] text-muted-foreground"
+          className="popout-status flex items-center justify-between gap-3 border-t border-border px-2 py-0.5 text-tiny text-muted-foreground"
           role="status"
         >
           <span className="truncate">

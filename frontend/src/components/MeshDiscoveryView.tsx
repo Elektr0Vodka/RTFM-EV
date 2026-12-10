@@ -111,10 +111,10 @@ export function MeshDiscoveryView({
         <div className="space-y-3">
           {onAdvertise && (
             <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                 {t('mesh_discovery_advert_label')}
               </span>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('mesh_discovery_advert_desc')}
               </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -142,7 +142,7 @@ export function MeshDiscoveryView({
               </div>
             </div>
           )}
-          <p className="text-[0.8125rem] text-muted-foreground md:hidden">
+          <p className="text-compact text-muted-foreground md:hidden">
             {t('settings_radio_mesh_discovery_desc')}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -226,7 +226,7 @@ export function MeshDiscoveryView({
           {onDiscoverRegions && (
             <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+                <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                   {t('settings_radio_discover_regions_label')}
                 </span>
                 <Button
@@ -241,7 +241,7 @@ export function MeshDiscoveryView({
                     : t('settings_radio_discover_regions_button')}
                 </Button>
               </div>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radio_discover_regions_desc')}
               </p>
               {regionDiscovery && (
@@ -264,7 +264,7 @@ export function MeshDiscoveryView({
                         {regionDiscovery.regions.map((region) => (
                           <span
                             key={region}
-                            className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 font-mono"
+                            className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 font-mono"
                           >
                             {region}
                           </span>

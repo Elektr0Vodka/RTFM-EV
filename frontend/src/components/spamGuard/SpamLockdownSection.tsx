@@ -26,7 +26,7 @@ export function SpamLockdownSection({
   return (
     <section className="space-y-2 rounded-md border border-border/60 p-3">
       <h3 className="text-sm font-semibold text-foreground">{t('spam_lockdown_title')}</h3>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_lockdown_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_lockdown_desc')}</p>
       {lockdown ? (
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-warning">
@@ -67,13 +67,13 @@ export function SpamLockdownSection({
           >
             {t('spam_lockdown_start')}
           </Button>
-          <span className="text-[0.8125rem] text-muted-foreground">
+          <span className="text-compact text-muted-foreground">
             {t('spam_lockdown_known', { count: state.known_names.length })}
           </span>
         </div>
       )}
       {state.mode !== 'protect' && (
-        <p className="text-[0.8125rem] text-warning">{t('spam_monitor_no_effect')}</p>
+        <p className="text-compact text-warning">{t('spam_monitor_no_effect')}</p>
       )}
     </section>
   );

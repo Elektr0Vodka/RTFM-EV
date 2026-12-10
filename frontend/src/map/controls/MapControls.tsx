@@ -458,7 +458,7 @@ export function MapControls(props: MapControlsProps) {
                 {onResetRoleColors && (
                   <button
                     type="button"
-                    className="text-[11px] text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                    className="text-tiny text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
                     onClick={onResetRoleColors}
                   >
                     {t('map_node_colors_reset')}

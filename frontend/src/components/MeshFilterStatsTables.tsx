@@ -157,7 +157,7 @@ function SortableTable<T>({
         </table>
       </div>
       {totalPages > 1 && (
-        <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-1.5 text-[11px] text-muted-foreground">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-1.5 text-tiny text-muted-foreground">
           <button
             type="button"
             disabled={current === 0}
@@ -235,19 +235,19 @@ export function MeshFilterStatsTables({
               <span>{label}</span>
             )}
             {s.bot_lists.length > 0 && (
-              <span className="rounded bg-primary/15 px-1 text-[10px] text-primary">
+              <span className="rounded bg-primary/15 px-1 text-micro text-primary">
                 {t('mesh_filter_bot_badge')}
               </span>
             )}
             {s.bot_lists.map((list) => (
-              <span key={list} className="text-[10px] text-muted-foreground">
+              <span key={list} className="text-micro text-muted-foreground">
                 {list}
               </span>
             ))}
             {!scrambled && s.name && s.bot_lists.length === 0 && onAddToBotList && (
               <button
                 type="button"
-                className="rounded border border-border px-1 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="rounded border border-border px-1 text-micro text-muted-foreground hover:bg-accent hover:text-foreground"
                 onClick={() => onAddToBotList(s)}
               >
                 {t('mesh_filter_add_to_bot_list')}
@@ -277,7 +277,7 @@ export function MeshFilterStatsTables({
         <span className="flex items-center gap-1.5">
           <span>{c.name || t('mesh_filter_channel_unknown')}</span>
           {c.protected && (
-            <span className="rounded bg-muted px-1 text-[10px] text-muted-foreground">
+            <span className="rounded bg-muted px-1 text-micro text-muted-foreground">
               {t('mesh_filter_channel_protected')}
             </span>
           )}
@@ -295,7 +295,7 @@ export function MeshFilterStatsTables({
       cell: (s) => {
         if (s.hop === DIRECT_HOP) return t('mesh_filter_source_direct');
         const contact = contactForHop(s.hop);
-        if (!contact) return <span className="font-mono text-[11px]">{s.hop}</span>;
+        if (!contact) return <span className="font-mono text-tiny">{s.hop}</span>;
         const name = contact.name || s.hop;
         return (
           <span className="flex items-center gap-1.5">
@@ -310,7 +310,7 @@ export function MeshFilterStatsTables({
             ) : (
               <span>{name}</span>
             )}
-            <span className="font-mono text-[10px] text-muted-foreground">{s.hop}</span>
+            <span className="font-mono text-micro text-muted-foreground">{s.hop}</span>
             {onNavigateToMap && (
               <button
                 type="button"
@@ -371,7 +371,7 @@ export function MeshFilterStatsTables({
                 type="button"
                 aria-pressed={table === entry.key}
                 onClick={() => setTable(entry.key)}
-                className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                className={`rounded px-2 py-0.5 text-tiny font-medium transition-colors ${
                   table === entry.key
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -382,7 +382,7 @@ export function MeshFilterStatsTables({
             ))}
           </div>
           {table === 'channels' && (
-            <label className="flex items-center gap-1 text-[11px] text-muted-foreground cursor-pointer">
+            <label className="flex items-center gap-1 text-tiny text-muted-foreground cursor-pointer">
               <input
                 type="checkbox"
                 checked={protectedOnly}
@@ -399,7 +399,7 @@ export function MeshFilterStatsTables({
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
               aria-label={t('mesh_health_page_size_label')}
               title={t('mesh_health_page_size_label')}
-              className="text-foreground h-6 px-1.5 text-[11px] w-auto"
+              className="text-foreground h-6 px-1.5 text-tiny w-auto"
             >
               {PAGE_SIZE_OPTIONS.map((n) => (
                 <option key={n} value={n}>
@@ -411,7 +411,7 @@ export function MeshFilterStatsTables({
           <button
             type="button"
             onClick={downloadCsv}
-            className="rounded border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="rounded border border-border px-2 py-0.5 text-tiny text-muted-foreground hover:bg-accent hover:text-foreground"
           >
             {t('mesh_filter_download_csv')}
           </button>
@@ -442,7 +442,7 @@ export function MeshFilterStatsTables({
         />
       )}
       {truncated && (
-        <div className="border-t border-border px-3 py-1.5 text-[10px] text-muted-foreground">
+        <div className="border-t border-border px-3 py-1.5 text-micro text-muted-foreground">
           {t('mesh_filter_truncated', { count: shown })}
         </div>
       )}

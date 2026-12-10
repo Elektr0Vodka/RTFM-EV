@@ -131,10 +131,7 @@ export function PacketTypesChartCard(props: Props) {
       {types.length > 0 ? (
         <div className="mt-1 flex flex-wrap gap-2 px-1">
           {types.map((pt) => (
-            <span
-              key={pt}
-              className="flex items-center gap-1 text-[0.625rem] text-muted-foreground"
-            >
+            <span key={pt} className="flex items-center gap-1 text-micro text-muted-foreground">
               <span
                 className="h-1.5 w-1.5 rounded-full shrink-0"
                 style={{ background: typeColor(pt) }}
@@ -144,7 +141,7 @@ export function PacketTypesChartCard(props: Props) {
           ))}
         </div>
       ) : !r.isLive ? (
-        <p className="px-1 text-[0.625rem] text-muted-foreground italic">
+        <p className="px-1 text-micro text-muted-foreground italic">
           {t('node_type_breakdown_live_only')}
         </p>
       ) : null}
@@ -223,7 +220,7 @@ export function RssiChartCard(props: Props) {
           />
         )}
       </ZoomableBinChart>
-      <p className="px-1 text-[0.625rem] text-muted-foreground italic">
+      <p className="px-1 text-micro text-muted-foreground italic">
         {t('node_chart_rssi_noise_legend')}
       </p>
     </ChartCard>
@@ -290,14 +287,14 @@ export function AirtimeChartCard(props: Props) {
             {(s) => <AirtimeLineChart samples={s} windowSeconds={r.windowSeconds} t={t} />}
           </ZoomableBinChart>
           <div className="mt-1 flex flex-wrap gap-2 px-1">
-            <span className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
+            <span className="flex items-center gap-1 text-micro text-muted-foreground">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: 'hsl(var(--info))' }}
               />
               {t('node_chart_airtime_rx')}
             </span>
-            <span className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
+            <span className="flex items-center gap-1 text-micro text-muted-foreground">
               <span
                 className="h-1.5 w-1.5 rounded-full"
                 style={{ background: 'hsl(var(--destructive))' }}
@@ -305,7 +302,7 @@ export function AirtimeChartCard(props: Props) {
               {t('node_chart_airtime_tx')}
             </span>
           </div>
-          <p className="px-1 text-[0.625rem] italic text-muted-foreground">
+          <p className="px-1 text-micro italic text-muted-foreground">
             {t('node_chart_airtime_note')}
           </p>
         </>
@@ -353,7 +350,7 @@ export function RxErrorsChartCard(props: Props) {
               />
             )}
           </ZoomableBinChart>
-          <p className="px-1 text-[0.625rem] italic text-muted-foreground">
+          <p className="px-1 text-micro italic text-muted-foreground">
             {t('node_chart_rx_errors_note')}
           </p>
         </>

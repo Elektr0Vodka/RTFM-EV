@@ -314,7 +314,7 @@ export function StatusBar({
 
       {repeaterArmed && (
         <span
-          className="rounded border border-destructive/50 bg-destructive/15 px-1.5 py-0.5 text-[0.6875rem] font-semibold text-destructive"
+          className="rounded border border-destructive/50 bg-destructive/15 px-1.5 py-0.5 text-tiny font-semibold text-destructive"
           role="status"
           title={t('status_host_repeater_armed_title')}
         >
@@ -334,7 +334,7 @@ export function StatusBar({
           data-buddy-anchor={BUDDY_ANCHORS.battery}
         >
           <batteryInfo.Icon className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline text-[0.6875rem]">{batteryInfo.label}</span>
+          <span className="hidden sm:inline text-tiny">{batteryInfo.label}</span>
         </div>
       )}
 
@@ -342,7 +342,7 @@ export function StatusBar({
         <div className="hidden lg:flex items-center gap-2 text-muted-foreground">
           <span className="text-foreground font-medium">{config.name || t('common_unnamed')}</span>
           <span
-            className="font-mono text-[0.6875rem] text-muted-foreground cursor-pointer hover:text-primary transition-colors"
+            className="font-mono text-tiny text-muted-foreground cursor-pointer hover:text-primary transition-colors"
             role="button"
             tabIndex={0}
             onKeyDown={handleKeyboardActivate}

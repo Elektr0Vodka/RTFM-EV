@@ -475,7 +475,7 @@ export function SettingsModal(props: SettingsModalProps) {
                 onClick={() => openHit(hit)}
                 className="w-full min-w-0 rounded-md border border-border px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span className="flex items-center gap-1.5 text-[0.6875rem] uppercase tracking-wider text-muted-foreground">
+                <span className="flex items-center gap-1.5 text-tiny uppercase tracking-wider text-muted-foreground">
                   <Icon className="h-3.5 w-3.5" aria-hidden="true" />
                   {settingsSectionLabel(hit.block.section, t)}
                 </span>

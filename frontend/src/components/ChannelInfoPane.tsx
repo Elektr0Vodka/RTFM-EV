@@ -153,7 +153,7 @@ export function ChannelInfoPane({
                 </span>
               )}
               <div className="flex items-center gap-2 mt-1.5">
-                <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                   {isPublicChannelKey(channel.key)
                     ? t('channel_type_public')
                     : channel.is_hashtag
@@ -161,7 +161,7 @@ export function ChannelInfoPane({
                       : t('channel_type_private_key')}
                 </span>
                 {channel.on_radio && (
-                  <span className="text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                  <span className="text-micro uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
                     {t('channel_on_radio')}
                   </span>
                 )}
@@ -478,7 +478,7 @@ function ChannelGroupsSection({
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
+    <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
       {children}
     </h3>
   );

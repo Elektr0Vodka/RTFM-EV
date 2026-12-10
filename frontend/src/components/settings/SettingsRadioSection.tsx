@@ -104,7 +104,7 @@ function RadioDetailsCollapsible({ stats }: { stats: RadioStatsSnapshot }) {
       </summary>
       <div className="mt-2 space-y-2 rounded-md border border-input bg-muted/20 p-3">
         {age !== null && (
-          <p className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+          <p className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
             {age < 5
               ? t('settings_radio_updated_just_now')
               : t('settings_radio_updated_seconds_ago', { age })}
@@ -1168,7 +1168,7 @@ export function SettingsRadioSection({
               void runConnectionAction('disconnect');
             }}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radio_disconnect_note')}
           </p>
         </div>
@@ -1453,7 +1453,7 @@ export function SettingsRadioSection({
               <option value="off">{t('settings_radio_location_off')}</option>
               <option value="current">{t('settings_radio_location_include')}</option>
             </Select>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_advert_location_desc')}
             </p>
           </div>
@@ -1466,7 +1466,7 @@ export function SettingsRadioSection({
           <h3 className="text-base font-semibold tracking-tight">
             {t('settings_radio_telemetry_heading')}
           </h3>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radio_telemetry_desc', {
               deny: t('settings_radio_telemetry_deny'),
               perContact: t('settings_radio_telemetry_per_contact'),
@@ -1549,7 +1549,7 @@ export function SettingsRadioSection({
               : t('settings_radio_save_config_reboot_button')}
           </Button>
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_radio_reboot_note')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_radio_reboot_note')}</p>
 
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={handleExportConfig} className="flex-1">
@@ -1577,7 +1577,7 @@ export function SettingsRadioSection({
             }}
           />
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('settings_radio_export_import_note')}
         </p>
       </SettingsBlock>
@@ -1603,7 +1603,7 @@ export function SettingsRadioSection({
                 <Label htmlFor="multi-acks-enabled">{t('settings_radio_extra_ack_label')}</Label>
                 <SettingsScopeBadge scope="radio" />
               </div>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radio_extra_ack_desc')}
               </p>
             </div>
@@ -1620,7 +1620,7 @@ export function SettingsRadioSection({
             />
             <div className="space-y-1">
               <Label htmlFor="auto-resend-channel">{t('settings_radio_auto_resend_label')}</Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radio_auto_resend_desc')}
               </p>
             </div>
@@ -1642,7 +1642,7 @@ export function SettingsRadioSection({
                 if (event.key === 'Enter') commitSendGap();
               }}
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_send_gap_desc')}
             </p>
           </div>
@@ -1660,7 +1660,7 @@ export function SettingsRadioSection({
               <Label htmlFor="show-mention-ticker">
                 {t('settings_radio_show_mention_ticker_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radio_show_mention_ticker_desc')}
               </p>
             </div>
@@ -1679,7 +1679,7 @@ export function SettingsRadioSection({
               <Label htmlFor="auto-add-mentioned-channels">
                 {t('settings_radio_auto_add_mentioned_label')}
               </Label>
-              <p className="text-[0.8125rem] text-muted-foreground">
+              <p className="text-compact text-muted-foreground">
                 {t('settings_radio_auto_add_mentioned_desc')}
               </p>
             </div>
@@ -1694,7 +1694,7 @@ export function SettingsRadioSection({
             onChange={(e) => setFloodScope(e.target.value)}
             placeholder={t('settings_radio_flood_scope_placeholder')}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radio_flood_scope_desc')}
           </p>
           <RadioDefaultScope
@@ -1714,13 +1714,13 @@ export function SettingsRadioSection({
             spellCheck={false}
             className="flex font-mono"
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radio_known_regions_desc')}
           </p>
 
           <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                 {t('settings_radio_region_sync_label')}
               </span>
               <Button
@@ -1745,7 +1745,7 @@ export function SettingsRadioSection({
               onBlur={handleSaveRegionSyncUrl}
               className="font-mono text-xs"
             />
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_region_sync_desc_prefix')}{' '}
               <code className="text-xs">{'{code, name}'}</code>{' '}
               {t('settings_radio_region_sync_desc_suffix')}
@@ -1754,7 +1754,7 @@ export function SettingsRadioSection({
 
           <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                 {t('catalog_regions_label')}
               </span>
               <Button
@@ -1766,7 +1766,7 @@ export function SettingsRadioSection({
                 {t('catalog_regions_open_button')}
               </Button>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">{t('catalog_regions_desc')}</p>
+            <p className="text-compact text-muted-foreground">{t('catalog_regions_desc')}</p>
             {catalogRegionsOpen && (
               <CatalogRegionsDialog
                 onClose={() => setCatalogRegionsOpen(false)}
@@ -1785,7 +1785,7 @@ export function SettingsRadioSection({
 
           <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
+              <span className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
                 {t('settings_radio_dutch_scopes_label')}
               </span>
               <Button
@@ -1800,7 +1800,7 @@ export function SettingsRadioSection({
                   : t('settings_radio_dutch_scopes_button')}
               </Button>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_dutch_scopes_desc')}
             </p>
           </div>
@@ -1816,7 +1816,7 @@ export function SettingsRadioSection({
             value={maxRadioContacts}
             onChange={(e) => setMaxRadioContacts(e.target.value)}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_radio_max_contacts_desc')}
           </p>
           {health?.radio_device_info?.max_contacts != null &&
@@ -1828,7 +1828,7 @@ export function SettingsRadioSection({
               </p>
             )}
           {contactOccupancy && (
-            <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-[0.8125rem]">
+            <div className="rounded-md border border-border bg-muted/30 px-3 py-2 text-compact">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{t('settings_radio_occupancy_label')}</span>
                 <span className="font-medium tabular-nums">
@@ -1884,10 +1884,10 @@ export function SettingsRadioSection({
                 onSaveAppSettings({ external_map_enabled: checked === true })
               }
             />
-            <span className="text-[0.8125rem]">{t('settings_external_map_enable_label')}</span>
+            <span className="text-compact">{t('settings_external_map_enable_label')}</span>
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="external-map-source" className="text-[0.8125rem]">
+            <Label htmlFor="external-map-source" className="text-compact">
               {t('settings_external_map_source_label')}
             </Label>
             <Select
@@ -1901,7 +1901,7 @@ export function SettingsRadioSection({
               <option value="analyzer">{t('settings_external_map_source_analyzer')}</option>
             </Select>
           </div>
-          <Label htmlFor="external-map-url" className="text-[0.8125rem]">
+          <Label htmlFor="external-map-url" className="text-compact">
             {t('settings_external_map_url_label')}
           </Label>
           <Input
@@ -1914,7 +1914,7 @@ export function SettingsRadioSection({
             className="font-mono text-xs"
           />
           <div className="flex items-center gap-2">
-            <Label htmlFor="external-map-interval" className="text-[0.8125rem]">
+            <Label htmlFor="external-map-interval" className="text-compact">
               {t('settings_external_map_interval_label')}
             </Label>
             <Input
@@ -1928,7 +1928,7 @@ export function SettingsRadioSection({
               className="w-20 text-xs"
             />
           </div>
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {externalMapStatus && externalMapStatus.last_synced_at
               ? t('settings_external_map_status', {
                   count: externalMapStatus.count,
@@ -1943,9 +1943,7 @@ export function SettingsRadioSection({
                 })
               : t('settings_external_map_never_synced')}
           </p>
-          <p className="text-[0.8125rem] text-muted-foreground">
-            {t('settings_external_map_desc')}
-          </p>
+          <p className="text-compact text-muted-foreground">{t('settings_external_map_desc')}</p>
         </div>
       </SettingsBlock>
 
@@ -1971,7 +1969,7 @@ export function SettingsRadioSection({
                 {t('settings_radio_hours_off_suffix')}
               </span>
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_advert_interval_desc')}
             </p>
             {advertIntervalError && (
@@ -1992,7 +1990,7 @@ export function SettingsRadioSection({
 
           <div className="space-y-2">
             <h4 className="text-sm font-semibold">{t('settings_radio_send_advert_heading')}</h4>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_radio_send_advert_desc')}
             </p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -65,7 +65,7 @@ export function MalformedClockSettings({
   return (
     <div className="space-y-3">
       <h4 className="text-sm font-semibold">{t('settings_malformed_clock_heading')}</h4>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_malformed_clock_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_malformed_clock_desc')}</p>
       <div className="space-y-2">
         <Label htmlFor="malformed-clock-ahead">{t('settings_malformed_clock_label')}</Label>
         <Input

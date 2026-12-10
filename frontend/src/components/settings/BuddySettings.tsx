@@ -133,7 +133,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
             </option>
           ))}
         </Select>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('settings_buddy_description')}</p>
+        <p className="text-compact text-muted-foreground">{t('settings_buddy_description')}</p>
       </div>
 
       {agent && (
@@ -153,7 +153,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
             }}
             className="w-28"
           />
-          <p className="text-[0.8125rem] text-muted-foreground">
+          <p className="text-compact text-muted-foreground">
             {t('settings_buddy_battery_threshold_description')}
           </p>
         </div>
@@ -215,7 +215,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
                 </Button>
               </div>
             )}
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_buddy_mute_description')}
             </p>
           </div>
@@ -256,7 +256,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
                 </Button>
               )}
             </div>
-            <p className="text-[0.8125rem] text-muted-foreground">
+            <p className="text-compact text-muted-foreground">
               {t('settings_buddy_quiet_hours_description')}
             </p>
           </div>

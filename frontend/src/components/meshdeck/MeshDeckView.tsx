@@ -261,7 +261,7 @@ export function MeshDeckView({
         title={t('nav_meshdeck')}
         titleAddon={
           <span
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[0.6875rem] font-medium text-primary"
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-tiny font-medium text-primary"
             title={t('meshdeck_live_title')}
           >
             <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />

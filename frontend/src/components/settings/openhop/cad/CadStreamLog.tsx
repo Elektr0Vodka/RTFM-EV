@@ -56,7 +56,7 @@ export function CadStreamLog({ onDone }: Props) {
         {finished ? t('openhop_progress_done') : t('openhop_cad_streaming')}
       </div>
       {lines.length > 0 && (
-        <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-[11px] leading-snug text-foreground">
+        <pre className="max-h-48 overflow-auto whitespace-pre-wrap font-mono text-tiny leading-snug text-foreground">
           {lines.join('\n')}
         </pre>
       )}

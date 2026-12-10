@@ -153,7 +153,7 @@ function Row({
 
 function Chip({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-[11px] text-muted-foreground">
+    <span className="rounded-full border border-border bg-muted/40 px-2 py-0.5 text-tiny text-muted-foreground">
       {children}
     </span>
   );
@@ -307,12 +307,12 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
 
   const historyToggle = hasTelemetry && (
     <>
-      <div className="mt-1 text-[11px] text-muted-foreground">
+      <div className="mt-1 text-tiny text-muted-foreground">
         {telemetryAgeSec != null &&
           t('map_popup_reading_age', { age: relativeAge(telemetryAgeSec, t) })}
         {fromSnmp && (
           <span
-            className="ml-1 rounded border border-border px-1 text-[10px] uppercase"
+            className="ml-1 rounded border border-border px-1 text-micro uppercase"
             title={t('map_popup_source_snmp_title')}
             data-testid="popup-source-snmp"
           >
@@ -406,18 +406,16 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
           {hasTelemetry ? (
             <div className={cn('grid grid-cols-2 gap-2', staleCls)}>
               <div className="rounded bg-muted/50 px-2 py-1.5">
-                <div className="text-[11px] text-muted-foreground">
-                  {t('map_popup_temperature')}
-                </div>
+                <div className="text-tiny text-muted-foreground">{t('map_popup_temperature')}</div>
                 <div className="text-lg font-medium">{temperatureText ?? '–'}</div>
               </div>
               <div className="rounded bg-muted/50 px-2 py-1.5">
-                <div className="text-[11px] text-muted-foreground">{t('map_popup_battery')}</div>
+                <div className="text-tiny text-muted-foreground">{t('map_popup_battery')}</div>
                 <div className="text-lg font-medium">
                   {batteryPct != null ? `${batteryPct}%` : '–'}
                 </div>
                 {volts != null && (
-                  <div className="text-[11px] text-muted-foreground">{volts.toFixed(2)} V</div>
+                  <div className="text-tiny text-muted-foreground">{volts.toFixed(2)} V</div>
                 )}
               </div>
             </div>
@@ -475,7 +473,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
       )}
 
       {contact.notes && (
-        <div className="mt-1.5 text-[11px] text-muted-foreground whitespace-pre-wrap wrap-break-word">
+        <div className="mt-1.5 text-tiny text-muted-foreground whitespace-pre-wrap wrap-break-word">
           {contact.notes.length > 140 ? contact.notes.slice(0, 140) + '…' : contact.notes}
         </div>
       )}
@@ -512,7 +510,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
           </a>
         )}
         {loc && (
-          <span className="ml-auto font-mono text-[11px] text-muted-foreground">
+          <span className="ml-auto font-mono text-tiny text-muted-foreground">
             {formatCoordinates(loc.lat, loc.lon, coordinateFormat, 5)}
           </span>
         )}

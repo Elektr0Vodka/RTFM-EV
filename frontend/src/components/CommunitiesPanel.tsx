@@ -415,7 +415,7 @@ function CommunityDetail({
       <div>
         <div className="flex items-center gap-2">
           <span className="font-medium">{community.name}</span>
-          <span className="text-[10px] text-muted-foreground font-mono">
+          <span className="text-micro text-muted-foreground font-mono">
             {t('community_short_id', { id: community.short_id })}
           </span>
         </div>
@@ -429,10 +429,10 @@ function CommunityDetail({
             {community.channels.map((c) => (
               <div key={c.key} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                 <span className="flex-1 truncate">{c.name}</span>
-                <span className="text-[10px] text-muted-foreground">
+                <span className="text-micro text-muted-foreground">
                   {c.kind === 'public' ? t('community_kind_public') : t('community_kind_hashtag')}
                 </span>
-                <span className="text-[10px] text-muted-foreground font-mono">
+                <span className="text-micro text-muted-foreground font-mono">
                   {c.key.slice(0, 8)}…
                 </span>
               </div>

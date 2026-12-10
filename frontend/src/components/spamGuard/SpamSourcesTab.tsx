@@ -75,20 +75,20 @@ export function SpamSourcesTab({
   }, [rows]);
 
   if (rows.length === 0) {
-    return <p className="text-[0.8125rem] text-muted-foreground">{t('spam_sources_empty')}</p>;
+    return <p className="text-compact text-muted-foreground">{t('spam_sources_empty')}</p>;
   }
 
   return (
     <div className="space-y-4">
-      <p className="text-[0.8125rem] text-muted-foreground">{t('spam_sources_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('spam_sources_desc')}</p>
       {points.length > 0 && (
         <Suspense fallback={<div className="h-72 rounded-md border border-border/60" />}>
           <SpamSourcesMap points={points} ariaLabel={t('spam_sources_map_label')} />
         </Suspense>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[0.8125rem]">
-          <thead className="text-[0.625rem] uppercase tracking-wider text-muted-foreground">
+        <table className="w-full text-left text-compact">
+          <thead className="text-micro uppercase tracking-wider text-muted-foreground">
             <tr>
               <th className="px-2 py-1 font-medium">{t('spam_sources_col_hop')}</th>
               <th className="px-2 py-1 font-medium">{t('spam_sources_col_candidates')}</th>

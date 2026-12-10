@@ -140,7 +140,7 @@ export function DirectRadar({ data }: Props) {
         >
           -
         </button>
-        <span className="text-[10px] tabular-nums text-muted-foreground">
+        <span className="text-micro tabular-nums text-muted-foreground">
           {t('node_radar_zoom_level', { current: zoom.toFixed(1), max: RADAR_MAX_ZOOM })}
         </span>
       </div>

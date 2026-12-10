@@ -167,7 +167,7 @@ export function PacketFilterModal({
 
         <section className="mt-2">
           <div className="flex items-center justify-between border-t border-border/60 pt-2">
-            <span className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+            <span className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
               {t('packet_filter_types_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
@@ -194,7 +194,7 @@ export function PacketFilterModal({
                 </label>
                 <button
                   type="button"
-                  className="text-[0.625rem] text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
                   onClick={() => onOnlyType(type)}
                 >
                   {t('packet_filter_only_button')}
@@ -206,7 +206,7 @@ export function PacketFilterModal({
 
         <section className="mt-2">
           <div className="flex items-center justify-between border-t border-border/60 pt-2">
-            <span className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+            <span className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
               {t('packet_filter_widths_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
@@ -233,7 +233,7 @@ export function PacketFilterModal({
                 </label>
                 <button
                   type="button"
-                  className="text-[0.625rem] text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
                   onClick={() => onOnlyHopWidth(bucket)}
                 >
                   {t('packet_filter_only_button')}
@@ -246,7 +246,7 @@ export function PacketFilterModal({
         {enabledSfs && onToggleSf && onOnlySf && onToggleAllSfs && (
           <section className="mt-2">
             <div className="flex items-center justify-between border-t border-border/60 pt-2">
-              <span className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+              <span className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
                 {t('packet_filter_sf_heading')}
               </span>
               <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
@@ -273,7 +273,7 @@ export function PacketFilterModal({
                   </label>
                   <button
                     type="button"
-                    className="text-[0.625rem] text-muted-foreground hover:text-primary transition-colors"
+                    className="text-micro text-muted-foreground hover:text-primary transition-colors"
                     onClick={() => onOnlySf(bucket)}
                   >
                     {t('packet_filter_only_button')}
@@ -286,7 +286,7 @@ export function PacketFilterModal({
 
         <section className="mt-2">
           <div className="flex items-center justify-between border-t border-border/60 pt-2">
-            <span className="text-[0.625rem] uppercase tracking-wider font-medium text-muted-foreground">
+            <span className="text-micro uppercase tracking-wider font-medium text-muted-foreground">
               {t('packet_filter_routes_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
@@ -313,7 +313,7 @@ export function PacketFilterModal({
                 </label>
                 <button
                   type="button"
-                  className="text-[0.625rem] text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
                   onClick={() => onOnlyRoute(route)}
                 >
                   {t('packet_filter_only_button')}

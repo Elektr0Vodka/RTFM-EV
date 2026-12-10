@@ -16,7 +16,7 @@ function Signal({ label, tone = 'muted' }: { label: string; tone?: 'muted' | 'wa
         ? 'bg-status-connected/15 text-status-connected'
         : 'bg-muted text-muted-foreground';
   return (
-    <span className={`rounded px-1.5 py-0.5 text-[0.625rem] uppercase tracking-wider ${toneClass}`}>
+    <span className={`rounded px-1.5 py-0.5 text-micro uppercase tracking-wider ${toneClass}`}>
       {label}
     </span>
   );
@@ -53,7 +53,7 @@ function MessageRow({
         {message.malformed && <Signal label={t('spam_signal_malformed')} tone="warn" />}
         {message.duplicate && <Signal label={t('spam_signal_duplicate')} />}
         {message.spam && <Signal label={t('chat_spam_badge')} tone="warn" />}
-        <span className="text-[0.75rem] text-muted-foreground">
+        <span className="text-xs text-muted-foreground">
           {t('spam_message_meta', {
             score: message.name_score,
             path: message.path.join(' > ') || t('spam_path_direct'),
@@ -61,9 +61,9 @@ function MessageRow({
           })}
         </span>
       </div>
-      <div className="wrap-break-word text-[0.8125rem] text-foreground">{message.text}</div>
+      <div className="wrap-break-word text-compact text-foreground">{message.text}</div>
       {message.matched && (
-        <div className="text-[0.75rem] text-muted-foreground">
+        <div className="text-xs text-muted-foreground">
           {channelName
             ? t('spam_message_caught_in', { block: caughtBy, channel: channelName })
             : t('spam_message_caught', { block: caughtBy })}
@@ -132,9 +132,9 @@ export function SpamMessagesTab({
             </Button>
           )}
         </div>
-        <p className="text-[0.8125rem] text-muted-foreground">{t('spam_messages_desc')}</p>
+        <p className="text-compact text-muted-foreground">{t('spam_messages_desc')}</p>
         {state.messages.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_messages_empty')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_messages_empty')}</p>
         ) : (
           <ul className="space-y-2">
             {state.messages.slice(0, shown).map((message) => (
@@ -161,7 +161,7 @@ export function SpamMessagesTab({
             {state.campaigns.map((campaign) => (
               <li key={campaign.id} className="rounded-md border border-border/60 p-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-[0.8125rem] text-foreground">
+                  <span className="text-compact text-foreground">
                     {t('spam_campaign_meta', {
                       senders: campaign.senders,
                       messages: campaign.messages,
@@ -172,7 +172,7 @@ export function SpamMessagesTab({
                   )}
                   {campaign.strong && <Signal label={t('spam_campaign_strong')} tone="warn" />}
                 </div>
-                <div className="wrap-break-word text-[0.8125rem] text-muted-foreground">
+                <div className="wrap-break-word text-compact text-muted-foreground">
                   {campaign.sample}
                 </div>
               </li>
@@ -184,9 +184,9 @@ export function SpamMessagesTab({
       <section className="space-y-2">
         <h3 className="text-sm font-semibold text-foreground">{t('spam_activity_title')}</h3>
         {state.activity.length === 0 ? (
-          <p className="text-[0.8125rem] text-muted-foreground">{t('spam_activity_empty')}</p>
+          <p className="text-compact text-muted-foreground">{t('spam_activity_empty')}</p>
         ) : (
-          <ul className="space-y-1 text-[0.8125rem] text-muted-foreground">
+          <ul className="space-y-1 text-compact text-muted-foreground">
             {state.activity.slice(0, activityShown).map((entry, index) => (
               <li key={`${entry.ts}-${index}`}>
                 {t('spam_activity_line', {

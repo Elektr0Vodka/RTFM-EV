@@ -57,7 +57,7 @@ export function MapLegend({
   return (
     <div className="space-y-3">
       <div role="group" aria-label={t('map_node_type_legend_aria')}>
-        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
           {t('map_legend_node_types')}
         </div>
         {typeRows.map((r) => (
@@ -70,7 +70,7 @@ export function MapLegend({
         ))}
       </div>
       <div role="group" aria-label={t('map_recency_legend_aria')}>
-        <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
           {t('map_legend_recency')}
         </div>
         {recencyRows.map((r) => (

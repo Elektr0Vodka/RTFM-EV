@@ -335,17 +335,15 @@ function ChartCard({ chart, full }: { chart: BuiltChart; full: ChartWindow }) {
       className="flex flex-col gap-1 overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="flex items-baseline justify-between gap-2 px-2.5 pt-2">
-        <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+        <span className="text-micro font-semibold uppercase tracking-widest text-muted-foreground">
           {chart.title}
         </span>
         {single && (
-          <span className="text-[10px] tabular-nums text-foreground">
-            {latest(chart.series[0])}
-          </span>
+          <span className="text-micro tabular-nums text-foreground">{latest(chart.series[0])}</span>
         )}
       </div>
       {!single && (
-        <div className="flex flex-wrap gap-x-3 gap-y-0.5 px-2.5 text-[10px] text-muted-foreground">
+        <div className="flex flex-wrap gap-x-3 gap-y-0.5 px-2.5 text-micro text-muted-foreground">
           {chart.series.map((s) => (
             <span key={s.key} className="inline-flex items-center gap-1">
               <span
@@ -369,7 +367,7 @@ function ChartCard({ chart, full }: { chart: BuiltChart; full: ChartWindow }) {
             tickFormat={chart.tickFormat}
           />
         ) : (
-          <p className="px-1.5 py-6 text-center text-[0.6875rem] text-muted-foreground">
+          <p className="px-1.5 py-6 text-center text-tiny text-muted-foreground">
             {t('snmp_history_empty')}
           </p>
         )}
@@ -628,7 +626,7 @@ export function SnmpNodeView({
       >
         <div className="space-y-2">
           {node && (
-            <p className="text-[0.6875rem] text-muted-foreground">
+            <p className="text-tiny text-muted-foreground">
               {node.last_ok_at
                 ? t('snmp_last_ok', { time: formatSnmpTime(node.last_ok_at) })
                 : t('snmp_never_polled')}{' '}
@@ -803,7 +801,7 @@ export function SnmpNodeView({
               <h3 className="mb-1 text-xs font-semibold text-foreground">
                 {t('snmp_node_latest')}
               </h3>
-              <p className="mb-2 text-[0.6875rem] text-muted-foreground">
+              <p className="mb-2 text-tiny text-muted-foreground">
                 {node.latest
                   ? t('snmp_page_values_from', { time: formatSnmpTime(node.latest.timestamp) })
                   : t('snmp_page_no_values', { button: t('snmp_poll_now') })}

@@ -1201,7 +1201,7 @@ New code uses the shared components in `components/ui/`, not raw elements. ESLin
 Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `select` and `textarea` applies to these components too.
 
 - `StatTile` (`ui/stat-tile.tsx`): a figure with an uppercase caption and an optional line under it, in the Mesh Health look. `meshHealthShared.tsx` re-exports it for the Mesh Health panels. The My Node, Live stats, Performance, Antenna test, Spam Guard and OpenHop tiles have other classes and keep their own.
-- `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
+- `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-micro font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
 
 ### Calling the backend (`api.ts`)
 
@@ -1225,18 +1225,37 @@ One implementation each; use these instead of a local copy:
 - `CHART_COLORS` (`grid`, `axisText`, `tooltipBg`, `tooltipText`, `primary`, all `hsl(var(--...))` so every theme applies), `CHART_TOOLTIP_STYLE` (spread onto a Recharts `<Tooltip>`), `CHART_TOOLTIP_CONTENT_STYLE` (the box alone, also for a custom tooltip), `CHART_AXIS_TICK` (10 px ticks), `CHART_GRID_PROPS` (dashed horizontal grid).
 - New charts use these instead of writing the values out. Recharts charts and the hand-written SVG charts in `mynode/charts.tsx`, `mynode/LiveSignalCard.tsx` and `MeshAdvertsPanel.tsx` already do. Left with their own values: `TelemetryPopupChart` (tooltip with only a font size), `EntityGraphCard` (12 px tooltip), and the 11 px and 9 px ticks.
 
+### Font sizes
+
+One scale, in `rem` so every step follows the user's font-size setting (`utils/fontScale.ts` sets the root size). Sizes below are at the default 100%.
+
+| Class | Size | Use for |
+| --- | --- | --- |
+| `text-micro` | 0.625rem, 10px | badges, chips, uppercase captions, stat-tile labels, the smallest meta |
+| `text-tiny` | 0.6875rem, 11px | secondary meta: timestamps, counts, hints under a row, table cells in dense panels |
+| `text-xs` | 0.75rem, 12px | small UI text, alerts, metadata lines |
+| `text-compact` | 0.8125rem, 13px | dense body text: helper text under settings, list rows, message details |
+| `text-sm` | 0.875rem, 14px | body text (the page default) |
+| `text-base` and up | Tailwind scale | titles |
+
+- `text-micro`, `text-tiny` and `text-compact` are defined in `src/index.css` (`@theme static`). They set only the font size, no line height, like the `text-[..]` values they replaced. `text-xs` and up are Tailwind's own and also set a line height. In an inline style use `var(--text-micro)` and so on.
+- `cn()` (`lib/utils.ts`) knows the three tokens. Without that, tailwind-merge reads `text-tiny` as a colour and drops the text colour next to it (`cnFontTokens.test.ts`).
+- ESLint rule `local/no-arbitrary-font-size` (in `eslint.config.js`) fails on `text-[<n>px|rem|em]`, a literal `fontSize` (style object, SVG attribute, `.style.fontSize =`) and `font-size: <n>` in strings. Not checked: tests and `src/wardrive/`.
+- Exceptions live in `frontend/font-size-tokens.json`, read by the lint rule and the codemod: `classExceptions` (a value allowed in one file: glyphs in px boxes, the rail avatar badge, the hex dump, inline code in `em`) and `inlineExceptions` (files whose chart or SVG text keeps literal sizes: Recharts ticks and legends, the hand-written SVG charts sized in viewBox units, map marker HTML, the 3D scene labels). `mynode/charts.tsx` must keep `fontSize` 7, 8 and 9: the phone rule in `index.css` (`.mynode-chart text[font-size=..]`) matches those. A new exception gets an entry with its reason.
+- Codemod: `python scripts/font_size_tokens.py` rewrites mapped `text-[..]` classes (keeping `sm:`, `hover:`, `!`) and mapped inline sizes, then runs prettier on the files it changed. `--dry-run` lists changes, `--check` lists what is left and exits 1 outside the exceptions, `--stats` counts per value. It is idempotent and keeps line endings. The mapping: 10px and 0.625rem to `text-micro`, 11px and 0.6875rem to `text-tiny`, 12px and 0.75rem to `text-xs`, 13px and 0.8125rem to `text-compact`; folded: 0.65rem to `text-micro` (-0.4px), 0.7rem to `text-tiny` (-0.2px).
+
 ### Canonical style reference
 
 `SettingsLocalSection.tsx` contains a **ThemePreview** component with a collapsible "Canonical style reference" section. This is the authoritative catalog of text sizes, button variants, badge patterns, and interactive elements used throughout the app. **When adding or modifying UI, match the patterns shown there rather than inventing new ones.**
 
 Key conventions documented in the reference:
 
-- **Text sizes** use `rem`-based Tailwind values so they scale with the user's font-size slider. Do not use hard-locked `px` values (e.g., `text-[10px]`). The canonical sizes are `text-[0.625rem]` (10px), `text-[0.6875rem]` (11px), `text-[0.8125rem]` (13px), plus standard Tailwind `text-xs`/`text-sm`/`text-base`/`text-lg`/`text-xl`.
+- **Text sizes** come from the font-size scale (see Font sizes above): `text-micro` (10px), `text-tiny` (11px), `text-xs`, `text-compact` (13px), `text-sm`, `text-base`, `text-lg`, `text-xl`. No `text-[..]` values: ESLint fails on them.
 - **Group titles** (sub-section headings within settings tabs) use `<h3 className="text-base font-semibold tracking-tight">`. These separate major groups like "Connection", "Identity", "MQTT Broker". When a group contains named sub-items (e.g. "Contact Management" → "Blocked Contacts", "Bulk Delete"), use `<h4 className="text-sm font-semibold">` for the children and nest them inside the parent group's `div` instead of separating with `<Separator />`.
-- **Helper / description text** uses `text-[0.8125rem] text-muted-foreground` (13px). This is for explanatory paragraphs under inputs or sections - not for metadata, timestamps, or alert text which stay at `text-xs`.
-- **Metadata labels** use `text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium` for compact category tags like "Push-enabled conversations" or "Registered Devices".
+- **Helper / description text** uses `text-compact text-muted-foreground` (13px). This is for explanatory paragraphs under inputs or sections - not for metadata, timestamps, or alert text which stay at `text-xs`.
+- **Metadata labels** use `text-micro uppercase tracking-wider text-muted-foreground font-medium` for compact category tags like "Push-enabled conversations" or "Registered Devices".
 - **Buttons** use the shadcn `<Button>` component. Semantic color overrides (danger, warning, success) use `variant="outline"` with `className="border-{color}/50 text-{color} hover:bg-{color}/10"`.
-- **Badges/tags** use `text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded` with `bg-muted` (neutral) or `bg-primary/10` (active).
+- **Badges/tags** use `text-micro uppercase tracking-wider px-1.5 py-0.5 rounded` with `bg-muted` (neutral) or `bg-primary/10` (active).
 - **Clickable text** (copy-to-clipboard, navigational links) uses `role="button" tabIndex={0}` with `cursor-pointer hover:text-primary transition-colors`.
 
 ### Region-scope adoption panel

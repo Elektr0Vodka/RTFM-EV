@@ -68,7 +68,7 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
   return (
     <div className="space-y-3">
       <h4 className="text-sm font-semibold">{t('settings_name_filter_heading')}</h4>
-      <p className="text-[0.8125rem] text-muted-foreground">{t('settings_name_filter_desc')}</p>
+      <p className="text-compact text-muted-foreground">{t('settings_name_filter_desc')}</p>
 
       <div className="flex items-start gap-3">
         <Checkbox

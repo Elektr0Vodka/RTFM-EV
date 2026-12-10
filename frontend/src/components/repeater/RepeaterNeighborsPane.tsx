@@ -374,7 +374,7 @@ export function NeighborsPane({
                       <td className="py-1">
                         {n.name || n.pubkey_prefix}
                         {n.name && (
-                          <span className="ml-1 text-muted-foreground font-mono text-[0.6875rem]">
+                          <span className="ml-1 text-muted-foreground font-mono text-tiny">
                             {n.pubkey_prefix.substring(0, 6)}
                           </span>
                         )}

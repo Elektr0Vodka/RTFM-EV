@@ -297,7 +297,7 @@ function Segmented<T extends string>({
           type="button"
           aria-pressed={value === option.key}
           onClick={() => onChange(option.key)}
-          className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+          className={`rounded px-1.5 py-0.5 text-micro font-medium ${
             value === option.key
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'
@@ -329,7 +329,7 @@ function ToggleChip({
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] transition-colors ${
+      className={`flex items-center gap-1 rounded border px-1.5 py-0.5 text-micro transition-colors ${
         on
           ? 'border-border text-foreground hover:bg-accent'
           : 'border-dashed border-border text-muted-foreground line-through opacity-60 hover:opacity-100'
@@ -519,11 +519,11 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
       {report && hasData && (
         <div className="rounded border border-border bg-background p-2.5">
           <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
+            <div className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
               {heading}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] text-muted-foreground">
+              <span className="text-micro text-muted-foreground">
                 {t('mesh_ptypes_split_label')}
               </span>
               <Segmented
@@ -593,7 +593,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
                 className="flex flex-wrap items-center gap-1"
                 data-testid={`packet-types-filter-${dimension}`}
               >
-                <span className="mr-1 text-[10px] text-muted-foreground">
+                <span className="mr-1 text-micro text-muted-foreground">
                   {t(DIMENSION_LABEL_KEYS[dimension])}
                 </span>
                 {values[dimension].map((v) => (
@@ -611,7 +611,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
               <button
                 type="button"
                 onClick={() => setHidden(NOTHING_HIDDEN)}
-                className="rounded px-1.5 py-0.5 text-[10px] text-muted-foreground hover:bg-accent hover:text-foreground"
+                className="rounded px-1.5 py-0.5 text-micro text-muted-foreground hover:bg-accent hover:text-foreground"
               >
                 {t('mesh_ptypes_show_all')}
               </button>

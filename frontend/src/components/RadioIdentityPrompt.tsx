@@ -103,7 +103,7 @@ export function RadioIdentityResolver({
   if (identity.pending_reason === 'legacy_history') {
     return (
       <div className="space-y-3">
-        <p className="text-[0.8125rem] text-muted-foreground">
+        <p className="text-compact text-muted-foreground">
           {t('radio_identity_legacy_question', { radio: radioLabel(identity) })}
         </p>
         <div className="flex flex-wrap gap-2">
@@ -147,7 +147,7 @@ export function RadioIdentityResolver({
 
   return (
     <div className="space-y-3">
-      <p className="text-[0.8125rem] text-muted-foreground">
+      <p className="text-compact text-muted-foreground">
         {t('radio_identity_new_key_question', { radio: radioLabel(identity) })}
       </p>
       <fieldset className="space-y-2" disabled={busy}>
@@ -194,7 +194,7 @@ export function RadioIdentityResolver({
               ))}
             </Select>
           </div>
-          <p className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
+          <p className="text-micro font-medium uppercase tracking-wider text-muted-foreground">
             {t('radio_identity_carry_heading')}
           </p>
           <CarryCheckbox
@@ -218,7 +218,7 @@ export function RadioIdentityResolver({
             label={t('radio_identity_carry_note')}
             disabled={busy}
           />
-          <p className="text-[0.8125rem] text-muted-foreground">{t('radio_identity_carry_help')}</p>
+          <p className="text-compact text-muted-foreground">{t('radio_identity_carry_help')}</p>
         </div>
       )}
 

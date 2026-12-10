@@ -55,7 +55,7 @@ export function ContactLoopsSection({
   return (
     <div className="px-5 py-3 border-b border-border" data-testid="contact-loops">
       {/* Same look as ContactInfoBody's SectionLabel (not imported: that file imports this one). */}
-      <h3 className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
+      <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium mb-1.5">
         {t('loop_finder_contact_heading')}
       </h3>
       {total === 0 ? (
@@ -85,7 +85,7 @@ export function ContactLoopsSection({
           </div>
         </>
       )}
-      <p className="mt-1.5 text-[11px] text-muted-foreground">{t('loop_finder_contact_hint')}</p>
+      <p className="mt-1.5 text-tiny text-muted-foreground">{t('loop_finder_contact_hint')}</p>
     </div>
   );
 }
