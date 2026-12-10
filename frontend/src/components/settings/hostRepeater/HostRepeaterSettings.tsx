@@ -24,6 +24,7 @@ import { HostRepeaterStatsPane } from './HostRepeaterStatsPane';
 import { HostRepeaterRegions } from './HostRepeaterRegions';
 import { HostRepeaterFilterExtras } from './HostRepeaterFilterExtras';
 import { Select } from '../../ui/select';
+import { useSettingsUnsaved } from '../settingsUnsavedGuard';
 
 /** Policy fields the host evaluates (app/services/host_repeater_settings.py POLICY_FIELDS). */
 const POLICY_VOCABULARY: ConditionVocabulary = {
@@ -164,6 +165,10 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
   const [errors, setErrors] = useState<{ loc: string; msg: string }[]>([]);
   const [prefilled, setPrefilled] = useState(false);
   const prefillDone = useRef(false);
+  // The draft as the pre-fill left it: nothing of the user's is lost if that is
+  // all that is unsaved.
+  const [prefillSnapshot, setPrefillSnapshot] = useState('');
+  useSettingsUnsaved('host-repeater', hr.dirty && JSON.stringify(hr.draft) !== prefillSnapshot);
   const [newChannelHash, setNewChannelHash] = useState('');
   const [newChannelLabel, setNewChannelLabel] = useState('');
   const [newChannelName, setNewChannelName] = useState('');
@@ -182,9 +187,13 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
       loadedDraft.regions.length === 0 &&
       floodScopeRegions.length > 0
     ) {
-      update({
-        regions: floodScopeRegions.map((name) => ({ name, parent: null, deny_flood: false })),
-      });
+      const regions = floodScopeRegions.map((name) => ({
+        name,
+        parent: null,
+        deny_flood: false,
+      }));
+      setPrefillSnapshot(JSON.stringify({ ...loadedDraft, regions }));
+      update({ regions });
       setPrefilled(true);
     }
   }, [loadedState, loadedDraft, floodScopeRegions, update]);

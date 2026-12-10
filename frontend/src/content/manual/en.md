@@ -665,7 +665,7 @@ Open Settings with the button in the top bar. The sections are grouped by task; 
 - **Search settings** (at the top) finds a setting by its name or description, in the language you use, across all sections. Pick a result to open its section at that setting.
 - A badge next to each group says where it is kept: **This browser** (only this browser), **Server** (every browser that opens the app) or **Radio** (the connected radio).
 - Next to the search field, **Saving...**, **Saved** or **Save failed** shows the state of changes that save themselves. Buttons such as **Save Radio Config** still save their own card.
-- Leaving a section with edits that are not saved yet (the radio settings, the map home point, an integration being edited) asks first: **Keep editing** or **Discard changes**.
+- Leaving a section with edits that are not saved yet (any settings form with its own **Save** button that you changed but did not save) asks first: **Keep editing** or **Discard changes**.
 - Old links to the earlier sections (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still work and open the section that holds that content now.
 
 ### Radio

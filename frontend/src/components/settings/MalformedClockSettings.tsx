@@ -7,6 +7,7 @@ import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { toast } from '../ui/sonner';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 /** Server default and upper bound (`app/malformed.py`). */
 export const DEFAULT_CLOCK_AHEAD_MINUTES = 60;
@@ -43,6 +44,7 @@ export function MalformedClockSettings({
   }, [saved]);
 
   const parsed = parseClockAheadMinutes(draft);
+  useSettingsUnsaved('malformed-clock', draft !== saved && String(parsed) !== saved && !saving);
 
   const save = async () => {
     if (parsed === null) return;

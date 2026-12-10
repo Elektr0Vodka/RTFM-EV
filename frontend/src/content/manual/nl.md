@@ -665,7 +665,7 @@ Open Instellingen met de knop in de bovenbalk. De secties zijn ingedeeld naar ta
 - **Instellingen zoeken** (bovenaan) vindt een instelling op naam of beschrijving, in de taal die je gebruikt, in alle secties. Kies een resultaat om de sectie bij die instelling te openen.
 - Een label bij elke groep zegt waar die bewaard wordt: **Deze browser** (alleen deze browser), **Server** (elke browser die de app opent) of **Radio** (de verbonden radio).
 - Naast het zoekveld toont **Opslaan...**, **Opgeslagen** of **Opslaan mislukt** de stand van wijzigingen die zichzelf opslaan. Knoppen zoals **Radioconfiguratie Opslaan** slaan nog steeds hun eigen kaart op.
-- Een sectie verlaten met wijzigingen die nog niet zijn opgeslagen (de radio-instellingen, het thuispunt van de kaart, een koppeling die je bewerkt) vraagt eerst: **Verder bewerken** of **Wijzigingen weggooien**.
+- Een sectie verlaten met wijzigingen die nog niet zijn opgeslagen (elk instellingenformulier met een eigen opslagknop dat je hebt aangepast maar niet opgeslagen) vraagt eerst: **Verder bewerken** of **Wijzigingen weggooien**.
 - Oude links naar de vroegere secties (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) werken nog en openen de sectie waar die inhoud nu staat.
 
 ### Radio

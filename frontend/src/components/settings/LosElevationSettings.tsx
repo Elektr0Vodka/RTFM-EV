@@ -5,6 +5,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select } from '../ui/select';
+import { useSettingsUnsaved } from './settingsUnsavedGuard';
 
 const SOURCES: LosElevationSource[] = ['global', 'ahn_dtm', 'ahn_dsm', 'ahn_dtm_3dbag', 'custom'];
 
@@ -32,6 +33,13 @@ export function LosElevationSettings({
   const zoom = Number(maxZoom);
   const zoomOk = Number.isInteger(zoom) && zoom >= 1 && zoom <= 20;
   const urlOk = isValidTileTemplate(url);
+  useSettingsUnsaved(
+    'los-custom-tiles',
+    source === 'custom' &&
+      (url.trim() !== savedUrl ||
+        encoding !== (appSettings.los_custom_tiles_encoding ?? 'terrarium') ||
+        maxZoom !== String(appSettings.los_custom_tiles_max_zoom ?? 14))
+  );
 
   const isAhn = source === 'ahn_dtm' || source === 'ahn_dsm' || source === 'ahn_dtm_3dbag';
 
