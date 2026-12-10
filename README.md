@@ -6,7 +6,7 @@ The server database is the system of record. A radio that stays connected builds
 
 **Who it is for:** MeshCore users who keep a companion radio connected at home or on a small server, people who look after repeaters and other nodes, and mesh communities that want to see how their network behaves.
 
-![The RTFM-EV web interface](app_screenshot.png)
+![RTFM-EV in a browser: the sidebar with favorites and channels, and a channel conversation with hop counts](docs/images/chat-channel.png)
 
 > [!WARNING]
 > **Trusted networks only.** There are no user accounts: anyone who can reach the page can use the radio. Do not expose the app to an untrusted network or the internet. See [Security](docs/security.md).
@@ -26,6 +26,10 @@ The server database is the system of record. A radio that stays connected builds
 | **Interface** | English, Dutch and German; themes including CRT and accessibility options; installable as an app; an in-app User Guide with a guided walkthrough |
 
 Every area is described in the [documentation](docs/README.md#features). Step-by-step help for each screen is in the in-app **User Guide**.
+
+| Node Map | Mesh Health | On a phone |
+|---|---|---|
+| ![The Node Map with demo nodes around a city](docs/images/node-map.jpg) | ![Mesh Health, Adverts tab: advert counts, hop distance and an activity heatmap](docs/images/mesh-health-adverts.png) | ![A channel conversation on a phone](docs/images/phone-chat.png) |
 
 > [!NOTE]
 > **The app manages your radio.** Once a radio is connected, its contacts and channels are imported into the app, and the app decides which contacts stay loaded on the radio. That makes it a poor fit if you swap radios and want each to keep its own state.

@@ -12,6 +12,8 @@ One page with three tabs. Each has its own address: `#packets` (Live feed), `#pa
 - **History:** every stored packet, with search, CSV export and a pcapng export for Wireshark with the MeshCore dissector. How far back it reaches depends on raw packet retention ([Data retention](../backup-and-upgrade.md#data-retention)).
 - **Analyze:** paste a packet as hex to decode it.
 
+![Packets, History tab: stored adverts and channel messages with their path, SNR, RSSI and raw bytes](../images/packets-history.png)
+
 Live feed and History filter on packet type, path width and route (Flood, TransportFlood, Direct, TransportDirect; tick Flood and TransportFlood for both). The Live feed's filters also have **Hide malformed**.
 
 Decoding of packets from other firmware and apps:

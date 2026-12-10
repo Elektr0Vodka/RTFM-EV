@@ -28,7 +28,19 @@ Branch: `docs/readme-docs-rewrite`. No migration.
   Firmware updates tabs, the integrations list names Observer poll readings,
   and the sidebar customize text uses the group name Packet tools.
 
+- New screenshots in `docs/images/` (desktop 1440 x 900 and phone 390 x 844)
+  in the README and the feature pages, every one with alt text. They show only
+  invented demo data. The old `app_screenshot.png` is removed.
+- The docs use the labels of the current app (after the label capitalisation
+  change) and describe the Contact Manager page.
+
 ### Tooling
+
+- `scripts/demo/seed_demo_db.py` creates a new scratch database with invented
+  demo data (40 nodes, channels with a conversation, packets through the app's
+  own pipeline, telemetry, fleet assets); `scripts/demo/take_doc_screenshots.mjs`
+  takes the documentation screenshots from a scratch instance with headless
+  Chrome. How to run both: `docs/images/README.md`.
 
 - `scripts/build/check_doc_links.py` checks every relative link, image and
   heading anchor in the READMEs, `docs/` and the User Guide;

@@ -6,6 +6,8 @@ Per-screen detail: User Guide section Tools ([English source](../../frontend/src
 
 ## Contact Manager
 
+![Contact Manager: every contact in one table with type, key, last and first heard, hops and favorite](../images/contact-manager.png)
+
 Every contact the app knows in one table (`#contacts`): name, type, shortened public key, last and first heard, hops, whether it is on the radio, favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and sort on any column. On a phone the rows become cards with a **Sort by** menu.
 
 - **Bulk actions:** tick contacts to favorite or unfavorite, block or unblock, add to or remove from a group, set radio residency (Auto, Pinned, App only) or delete them, with a progress bar and a list of what failed. These change only your own radio's contact list; nothing is sent over the air.

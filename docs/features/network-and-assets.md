@@ -15,6 +15,8 @@ An asset register with one row per device you look after: your own label, organi
 
 All of that comes from data already stored. The register never asks a node anything and never uses the radio.
 
+![The Fleet register: assets with status, serial, model, site, last seen and battery](../images/fleet.png)
+
 ### Config files
 
 Each asset keeps its **config files**: the file the Dutch MeshCore toolbox saves for a repeater or room server, or the Settings > Radio export of a companion.

@@ -28,9 +28,14 @@ The **Radio command line** card runs commands on your own radio, as on My Node. 
 
 One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 
+![Mesh Health, Adverts tab over 7 days: contacts heard, alerts, direct versus flood, hop distance, SNR against RSSI and activity by hour](../images/mesh-health-adverts.png)
+
 - **Adverts:** advert counts per contact, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often.
 - **Requests:** request and response traffic this node has heard.
 - **Relay reception:** for flooded packets heard more than once, which relay delivered each copy and with what signal; per-relay history over time.
+
+  ![Mesh Health, Relay reception tab: per packet, the SNR of each copy by the relay that delivered it](../images/mesh-health-relay-reception.png)
+
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix, which makes hops ambiguous.
 - **Power outage:** which nodes would stay online when the grid goes down, from each node's power source, and the islands the survivors form.
 - **Spam & bots:** spam, malformed and duplicate channel messages, listed bots, and how Spam Guard handled them, with CSV, JSON and text export.

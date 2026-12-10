@@ -8,8 +8,8 @@
 //   node scripts/demo/take_doc_screenshots.mjs --base http://127.0.0.1:8797 \
 //     --chrome "C:/Program Files/Google/Chrome/Application/chrome.exe" --out docs/images
 //
-// Optional: --only name1,name2 to retake some shots. Writes PNG files; compress
-// them afterwards. Needs Node 22 or newer (built-in WebSocket) and Chrome or Edge.
+// Optional: --only name1,name2 to retake some shots. Writes PNG files (map
+// shots as JPEG, which keeps them small). Needs Node 22 or newer (built-in WebSocket) and Chrome or Edge.
 // It starts its own headless browser with a fresh profile on a free debugging
 // port and closes only that browser.
 
@@ -62,7 +62,7 @@ const SHOTS = [
     view: DESKTOP,
     run: CHAT_TO_LATEST,
   },
-  { name: "node-map", hash: "#map", view: DESKTOP, wait: 15000 },
+  { name: "node-map", hash: "#map", view: DESKTOP, wait: 15000, jpeg: true },
   {
     name: "mesh-health-adverts",
     hash: "#mesh-health/adverts",
@@ -76,7 +76,6 @@ const SHOTS = [
     run: clickText("48h"),
   },
   { name: "packets-history", hash: "#packets/history", view: DESKTOP },
-  { name: "packets-analyze", hash: "#packets/analyze", view: DESKTOP },
   { name: "contact-manager", hash: "#contacts", view: DESKTOP },
   { name: "fleet", hash: "#fleet", view: DESKTOP },
   { name: "meshdeck", hash: "#meshdeck", view: DESKTOP },
@@ -207,12 +206,14 @@ async function main() {
         await evaluate(shot.run);
         await sleep(1000);
       }
-      const shotRes = await send("Page.captureScreenshot", { format: "png" });
-      writeFileSync(
-        join(OUT, `${shot.name}.png`),
-        Buffer.from(shotRes.result.data, "base64"),
-      );
-      console.log(`${shot.name}.png`);
+      // Map tiles compress badly as PNG; those shots are saved as JPEG.
+      const shotRes = await send("Page.captureScreenshot", {
+        format: shot.jpeg ? "jpeg" : "png",
+        quality: shot.jpeg ? 82 : undefined,
+      });
+      const file = `${shot.name}.${shot.jpeg ? "jpg" : "png"}`;
+      writeFileSync(join(OUT, file), Buffer.from(shotRes.result.data, "base64"));
+      console.log(file);
     }
   } finally {
     ws?.close();

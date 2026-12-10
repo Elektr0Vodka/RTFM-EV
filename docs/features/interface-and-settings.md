@@ -14,6 +14,8 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 - **Phones:** **Switch chat** in the conversation header jumps between recent chats. In portrait the message actions sit under the message, so the text keeps its width. Tap a badge, icon or shortened value to read the explanation a mouse gets on hover.
 - **Chat window:** a separate, lighter messaging-only window. See [Chat](chat.md#chat-window).
 
+<img src="../images/phone-sidebar.png" width="300" alt="The sidebar opened on a phone: favorites, channels and contacts">
+
 ## Themes and accessibility
 
 Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme, CRT effects and accessibility are stored per browser.
@@ -23,6 +25,8 @@ Under **Settings > Appearance and accessibility**, or the sun or moon icon in th
 - **Accessibility**, on top of every theme: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
 - **Relative font size**, **Date & time format** and the **Status bar** (battery display, status dot).
 - **Languages:** English, Dutch and German, per browser. Distance units and coordinate format (decimal, DMS or MGRS) are under Settings > Map and location.
+
+![The same channel in the MCEU Dark theme, with the analyzer-style sidebar and message cards](../images/chat-channel-mceu-dark.png)
 
 ## Desktop buddy
 
@@ -46,6 +50,8 @@ Under Settings > Appearance and accessibility, **Branding**: rename the top-bar 
 ## Settings
 
 Open Settings with the button in the top bar. A search field at the top finds any setting by name or description. A badge on each group says where it is kept: **This browser**, **Server** (every browser that opens the app) or **Radio** (the connected radio). Changes that save themselves show **Saving...**, **Saved** or **Save failed**.
+
+![Settings, Appearance and accessibility: the section list, the search field, and the theme grid with a This browser badge](../images/settings.png)
 
 | Section | What is in it |
 |---|---|

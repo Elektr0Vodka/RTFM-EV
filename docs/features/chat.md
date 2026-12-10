@@ -4,6 +4,8 @@ Direct messages, channels and room servers, plus the **Chat tools** group in the
 
 Step-by-step use of every screen is in the in-app User Guide, section Messaging ([English source](../../frontend/src/content/manual/en.md#messaging)). This page is the overview.
 
+![A channel conversation with sender names, hop counts and scope badges](../images/chat-channel.png)
+
 ## Conversations
 
 - **Direct messages, private channels and hashtag channels.** Add them with **Add channel/contact** in the sidebar. A hashtag channel's key follows from its name, so everyone who types the same name gets the same channel.
@@ -50,6 +52,8 @@ The chat's filter menu can hide spam, duplicates, malformed messages, listed bot
 - **Bookmarks:** messages you bookmarked (the bookmark icon in chat), with an optional note. Click to jump, export as Markdown or CSV. A chat's filter menu has **Bookmarked only**. Bookmarked messages are kept by data retention.
 - **MeshDeck:** columns side by side, each following a channel, a DM or room, or a keyword across the whole mesh or one channel. Live updates with an "N new" pill, per-column sender and hide filters, per-column order (newest or oldest first, most heard, fewest hops), and reordering by drag, menu or **Sort columns**. The column set is stored on the server, so it follows you to every device; on a phone you switch between columns. Read only.
 
+![MeshDeck with columns for three channels and a keyword](../images/meshdeck.png)
+
 ## Share cards
 
 Images (PNG) and, where there is something to play, animations (GIF) for Discord and other chats: how a message reached your radio, a trace result, who your node hears directly, a summary of the mesh around you, and filter results. Message, trace and reach cards have **Hide my position**. They are made in the browser; nothing is sent over the radio.
@@ -57,3 +61,9 @@ Images (PNG) and, where there is something to play, animations (GIF) for Discord
 ## Chat window
 
 The **Chat window** button in the top bar opens a separate, lighter window with only messaging, laid out like a classic IRC client: conversation list, chat and recent senders. Classic lines or the regular bubbles, a mIRC, dark mIRC or app-theme skin, and a detached window per conversation. Each list section can be sorted and folded, with favorites-only, unread-only and hide-muted toggles. It does not load the map or packet views and skips the raw packet stream.
+
+## On a phone
+
+On a phone the conversation takes the full width, and the message actions sit under each message.
+
+<img src="../images/phone-chat.png" width="300" alt="A channel conversation on a phone, with the message actions under each message">

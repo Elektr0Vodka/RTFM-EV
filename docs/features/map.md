@@ -6,6 +6,8 @@ Per-screen detail: User Guide section Map ([English source](../../frontend/src/c
 
 ## Node Map
 
+![The Node Map: repeaters, companions, room servers and sensors around a city, with the map tools on the left](../images/node-map.jpg)
+
 - A MapLibre GL map with Nova dark, OpenFreeMap, OpenStreetMap, OpenTopoMap and Esri basemaps, in 2D or 3D with buildings, labels and neon nodes.
 - **Filters** by time range, node role, power source (a contact's override, else the power icon in the node name; DTIS nodes count as solar plus battery), heard by the server, hop count of the latest heard advert, and wrong-location nodes.
 - **Overlays:** animated packets with replay and optional sound; links (liveness, advert paths or all traffic) with per-link traffic and signal history; telemetry; shared locations; MeshCore TEAM beacons (positions, trails, waypoints and routes); ATAK, MeshCore SAR and MeshCoreNG trackers; guessed locations; relay signal; and an external analyzer node overlay (Settings > Map and location).
@@ -15,6 +17,8 @@ Per-screen detail: User Guide section Map ([English source](../../frontend/src/c
 - **Map tile cache** (off by default): a server-side cache of map tiles for offline use, with area pre-download. Settings > Map and location.
 - **Screensaver** (off by default): after a set idle time the map tilts and orbits the selected node or the map centre, or flies between heard nodes. Any input restores your view. A node's map popup has **Orbit** and **Flyover** buttons to start it from that node. It does not start by itself when your system asks for reduced motion.
 - **TAK Stream:** feed the positions on this map to ATAK or WinTAK; see [TAK](../integrations/tak.md).
+
+<img src="../images/phone-map.png" width="300" alt="The Node Map on a phone">
 
 ## Mesh Visualizer
 
