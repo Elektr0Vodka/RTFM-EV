@@ -217,6 +217,18 @@ CREATE INDEX IF NOT EXISTS idx_repeater_telemetry_pk_ts
 READER_POOL_SIZE = 3
 READER_CACHE_KB = 64000
 
+# Planner statistics upkeep (sqlite_stat1). Reads run on the reader pool, so
+# the writer never "uses" stats itself; mask 0x10000 makes optimize check every
+# table for a 10x row-count change, 0x10 keeps its own temporary analysis limit
+# (SQLite 3.46+) and 0x02 runs ANALYZE where needed. ANALYZE_ROW_LIMIT caps the
+# rows ANALYZE reads per index on older SQLite builds, so a 1 GB database on a
+# Pi stays cheap. https://www.sqlite.org/pragma.html#pragma_optimize
+OPTIMIZE_MASK = 0x10012
+ANALYZE_ROW_LIMIT = 400
+# Run after startup in the background (after migrations, which may add
+# indexes), then again after every retention prune.
+STARTUP_OPTIMIZE_DELAY_S = 30
+
 
 class Database:
     """aiosqlite wrapper: one locked writer connection plus a reader pool.
@@ -256,6 +268,7 @@ class Database:
         self._lock = asyncio.Lock()
         self._readers: list[aiosqlite.Connection] = []
         self._reader_pool: asyncio.LifoQueue[aiosqlite.Connection] | None = None
+        self._optimize_task: asyncio.Task[None] | None = None
 
     @asynccontextmanager
     async def tx(self) -> AsyncIterator[aiosqlite.Connection]:
@@ -358,6 +371,33 @@ class Database:
             await self._connection.commit()
             await self._connection.execute("VACUUM INTO ?", (target_path,))
 
+    async def optimize(self) -> None:
+        """Refresh planner statistics with ``PRAGMA optimize`` on the writer.
+
+        Usually a no-op; the first run on a database without sqlite_stat1
+        analyzes every table with a row limit. Best effort: a failure is logged
+        and swallowed.
+        """
+        started = time.perf_counter()
+        try:
+            async with self._lock:
+                if self._connection is None:
+                    return
+                await self._connection.commit()
+                await self._connection.execute(f"PRAGMA analysis_limit = {ANALYZE_ROW_LIMIT}")
+                async with self._connection.execute(f"PRAGMA optimize = {OPTIMIZE_MASK}"):
+                    pass
+                await self._connection.commit()
+        except Exception as e:  # noqa: BLE001 - statistics upkeep is best-effort
+            logger.warning("PRAGMA optimize failed: %s", e)
+            return
+        logger.info("PRAGMA optimize took %.2f s", time.perf_counter() - started)
+
+    async def _optimize_after_start(self) -> None:
+        # Shortly after startup, so a first full ANALYZE does not delay it.
+        await asyncio.sleep(STARTUP_OPTIMIZE_DELAY_S)
+        await self.optimize()
+
     async def connect(self) -> None:
         logger.info("Connecting to database at %s", self.db_path)
         Path(self.db_path).parent.mkdir(parents=True, exist_ok=True)
@@ -424,6 +464,7 @@ class Database:
                 pool.put_nowait(reader)
             self._reader_pool = pool
             logger.debug("Opened %d reader connections", READER_POOL_SIZE)
+            self._optimize_task = asyncio.create_task(self._optimize_after_start())
 
     @staticmethod
     async def _register_functions(conn: aiosqlite.Connection) -> None:
@@ -444,6 +485,13 @@ class Database:
         return reader
 
     async def disconnect(self) -> None:
+        if self._optimize_task is not None:
+            self._optimize_task.cancel()
+            try:
+                await self._optimize_task
+            except asyncio.CancelledError:
+                pass
+            self._optimize_task = None
         self._reader_pool = None
         for reader in self._readers:
             await reader.close()

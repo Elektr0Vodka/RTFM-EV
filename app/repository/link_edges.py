@@ -43,25 +43,57 @@ def _window_sql(since: int | None, until: int | None) -> tuple[str, list[int]]:
     return ("".join(f" AND {c}" for c in clauses), params)
 
 
+# A window covering at most this share of the stored ts span reads through
+# ix_link_edge_events_ts (see _window_edges_query).
+TS_INDEX_MAX_SPAN_SHARE = 0.5
+
+
+async def _window_edges_query(
+    conn: Any, since: int | None, until: int | None
+) -> tuple[str, list[int]]:
+    """SQL and params for ``window_edges``, with the index chosen for the window.
+
+    Without range statistics SQLite always walks the whole covering
+    ix_link_edge_events_group to skip the GROUP BY sort, even for a 24 h window
+    (about 100 s on a 1M-row Pi database, against 0.01 s via the ts index). The
+    ts index costs a table lookup per row instead, which loses to the covering
+    scan once the window holds most of the table. So a window that covers at
+    most half of the stored ts span (MIN/MAX(ts) are two index probes) is forced
+    onto the ts index; an unwindowed or wider window keeps the planner's choice.
+    The rows returned are the same either way.
+    """
+    where, params = _window_sql(since, until)
+    index = ""
+    if since is not None or until is not None:
+        async with conn.execute(
+            "SELECT (SELECT MIN(ts) FROM link_edge_events), (SELECT MAX(ts) FROM link_edge_events)"
+        ) as cur:
+            lo, hi = await cur.fetchone()
+        if lo is not None and hi > lo:
+            start = lo if since is None else max(since, lo)
+            end = hi if until is None else min(until, hi)
+            if end - start <= (hi - lo) * TS_INDEX_MAX_SPAN_SHARE:
+                index = " INDEXED BY ix_link_edge_events_ts"
+    sql = f"""
+        SELECT a_pubkey, b_pubkey, hop_width,
+               COUNT(DISTINCT raw_packet_id) AS n,
+               MIN(ts) AS first_seen, MAX(ts) AS last_seen,
+               MAX(CASE WHEN confidence IN ('unique', 'confirmed') THEN 1 ELSE 0 END)
+                   AS confident
+        FROM link_edge_events{index}
+        WHERE 1 = 1{where}
+        GROUP BY a_pubkey, b_pubkey, hop_width
+        """
+    return sql, params
+
+
 class LinkEdgesRepository:
     @staticmethod
     async def window_edges(since: int | None, until: int | None) -> list[WindowEdge]:
         """Edges used in the window with distinct-packet counts."""
-        where, params = _window_sql(since, until)
         async with db.readonly() as conn:
-            async with conn.execute(
-                f"""
-                SELECT a_pubkey, b_pubkey, hop_width,
-                       COUNT(DISTINCT raw_packet_id) AS n,
-                       MIN(ts) AS first_seen, MAX(ts) AS last_seen,
-                       MAX(CASE WHEN confidence IN ('unique', 'confirmed') THEN 1 ELSE 0 END)
-                           AS confident
-                FROM link_edge_events
-                WHERE 1 = 1{where}
-                GROUP BY a_pubkey, b_pubkey, hop_width
-                """,
-                params,
-            ) as cur:
+            sql, params = await _window_edges_query(conn, since, until)
+            async with conn.execute(sql, params) as cur:
                 rows = await cur.fetchall()
         return [
             WindowEdge(

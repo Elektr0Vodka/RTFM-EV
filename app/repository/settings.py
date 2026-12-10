@@ -1,6 +1,8 @@
 import json
 import logging
 import time
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, Literal
 
 import aiosqlite
@@ -40,6 +42,23 @@ SECONDS_24H = 86400
 SECONDS_72H = 259200
 SECONDS_7D = 604800
 
+# In-memory copy of the AppSettings row so ``get()`` normally skips the database.
+# Keyed by the writer connection object, so a new Database/connection (tests,
+# reconnect) never sees an old entry. ``_cache_gen`` is bumped on every write; a
+# read that started before a write finished must not store its (older) result.
+# Only the columns the AppSettings model reads matter; other app_settings
+# columns (distress_alerts, meshdeck_columns, node_watch, route_watch,
+# full_capture_flags, vapid, push, radio presets, channel sets) are not in it.
+_cache: tuple[object, AppSettings] | None = None
+_cache_gen = 0
+
+
+def invalidate_settings_cache() -> None:
+    """Drop the cached settings. Call after any write that changes a model column."""
+    global _cache, _cache_gen
+    _cache = None
+    _cache_gen += 1
+
 
 def _parse_patterns(raw: str | None) -> list[str]:
     """The stored name patterns (a JSON list); nothing when it does not parse."""
@@ -48,6 +67,21 @@ def _parse_patterns(raw: str | None) -> list[str]:
     except (json.JSONDecodeError, TypeError):
         return []
     return [p for p in parsed if isinstance(p, str)] if isinstance(parsed, list) else []
+
+
+@asynccontextmanager
+async def _settings_write_tx() -> AsyncIterator[aiosqlite.Connection]:
+    """``db.tx()`` for writes to the cached columns.
+
+    The cache is dropped after the transaction ends (commit or rollback), so an
+    uncommitted write is never visible through it and a failed write leaves no
+    stale entry.
+    """
+    try:
+        async with db.tx() as conn:
+            yield conn
+    finally:
+        invalidate_settings_cache()
 
 
 class AppSettingsRepository:
@@ -1249,8 +1283,18 @@ class AppSettingsRepository:
 
         Always returns settings - creates default row if needed (migration handles initial row).
         """
+        global _cache
+        key = db._connection
+        cached = _cache
+        if key is not None and cached is not None and cached[0] is key:
+            # Deep copy: callers get a private object, nested lists included.
+            return cached[1].model_copy(deep=True)
+        gen = _cache_gen
         async with db.readonly() as conn:
-            return await AppSettingsRepository._get_in_conn(conn)
+            result = await AppSettingsRepository._get_in_conn(conn)
+        if key is not None and gen == _cache_gen and db._connection is key:
+            _cache = (key, result.model_copy(deep=True))
+        return result
 
     @staticmethod
     async def update(
@@ -1354,7 +1398,7 @@ class AppSettingsRepository:
         los_custom_tiles_max_zoom: int | None = None,
     ) -> AppSettings:
         """Update app settings. Only provided fields are updated."""
-        async with db.tx() as conn:
+        async with _settings_write_tx() as conn:
             await AppSettingsRepository._apply_updates(
                 conn,
                 max_radio_contacts=max_radio_contacts,
@@ -1467,7 +1511,7 @@ class AppSettingsRepository:
         intermediate state.
         """
         normalized = key.lower()
-        async with db.tx() as conn:
+        async with _settings_write_tx() as conn:
             settings = await AppSettingsRepository._get_in_conn(conn)
             if normalized in settings.blocked_keys:
                 new_keys = [k for k in settings.blocked_keys if k != normalized]
@@ -1482,7 +1526,7 @@ class AppSettingsRepository:
 
         Same atomicity guarantee as ``toggle_blocked_key``.
         """
-        async with db.tx() as conn:
+        async with _settings_write_tx() as conn:
             settings = await AppSettingsRepository._get_in_conn(conn)
             if name in settings.blocked_names:
                 new_names = [n for n in settings.blocked_names if n != name]
