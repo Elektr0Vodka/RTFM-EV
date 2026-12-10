@@ -5,6 +5,9 @@ import {
   ALL_FAVORITE_GROUP_KEYS,
   resolveSectionOrder,
   resolveToolOrder,
+  resolveToolGroupOrder,
+  serializeToolOrder,
+  replaceShownGroupOrder,
   resolveFavoritesOrder,
   resolveFavoriteSortOrders,
   resolveHidden,
@@ -29,6 +32,7 @@ import {
   type SidebarToolKey,
 } from '../utils/sidebarLayout';
 import type { ContactGroup } from '../types';
+import { NAV_GROUPS, groupToolKeys } from '../navigation/pageRegistry';
 
 describe('sidebarLayout server-order reconcilers', () => {
   beforeEach(() => localStorage.clear());
@@ -74,6 +78,67 @@ describe('sidebarLayout server-order reconcilers', () => {
 
   it('falls back to defaults on a non-array server value', () => {
     expect(resolveSectionOrder('{not an array')).toEqual(ALL_SECTION_KEYS);
+  });
+});
+
+describe('tool group order (markers in sidebar_tool_order)', () => {
+  it('gives the default group order for orders saved without markers', () => {
+    expect(resolveToolGroupOrder([])).toEqual([...NAV_GROUPS]);
+    expect(resolveToolGroupOrder(undefined)).toEqual([...NAV_GROUPS]);
+    // A pre-change order that starts with a Packets tool still renders the
+    // groups in the default order, with its tool order kept inside each group.
+    const legacy = ['raw', 'map', 'my-node', ...ALL_TOOL_KEYS];
+    expect(resolveToolGroupOrder(legacy)).toEqual([...NAV_GROUPS]);
+    const groups = groupToolKeys(resolveToolOrder(legacy), resolveToolGroupOrder(legacy));
+    expect(groups.map((g) => g.group)).toEqual([...NAV_GROUPS]);
+  });
+
+  it('reads the markers, and the tool order ignores them', () => {
+    const stored = ['group:library', 'group:map', 'map', 'my-node'];
+    const groups = resolveToolGroupOrder(stored);
+    // Missing groups slot in after their default neighbour.
+    expect(groups).toEqual([
+      'chat-tools',
+      'library',
+      'map',
+      'monitor',
+      'packets',
+      'network',
+      'protect',
+    ]);
+    const tools = resolveToolOrder(stored);
+    expect(tools.some((k) => (k as string).startsWith('group:'))).toBe(false);
+    expect(tools.indexOf('map')).toBeLessThan(tools.indexOf('my-node'));
+  });
+
+  it('drops unknown and repeated markers', () => {
+    expect(resolveToolGroupOrder(['group:nope', 'group:map', 'group:map'])).toEqual([
+      ...NAV_GROUPS,
+    ]);
+  });
+
+  it('writes markers only for a non-default order', () => {
+    expect(serializeToolOrder(['map'], [...NAV_GROUPS])).toEqual(['map']);
+    const moved = ['map', 'chat-tools', ...NAV_GROUPS.slice(2)] as (typeof NAV_GROUPS)[number][];
+    const stored = serializeToolOrder(['map'], moved);
+    expect(stored).toEqual([...moved.map((g) => `group:${g}`), 'map']);
+    expect(resolveToolGroupOrder(stored)).toEqual(moved);
+  });
+
+  it('moves shown groups and keeps a group that is not shown in its slot', () => {
+    // Protection is not shown (Spam Guard off): moving Library up past Network
+    // leaves Protection where it was.
+    const shown = NAV_GROUPS.filter((g) => g !== 'protect');
+    const next = replaceShownGroupOrder(NAV_GROUPS, [...shown.slice(0, 4), 'library', 'network']);
+    expect(next).toEqual([
+      'chat-tools',
+      'map',
+      'monitor',
+      'packets',
+      'library',
+      'protect',
+      'network',
+    ]);
   });
 });
 
@@ -240,6 +305,20 @@ describe('sidebarLayout rail collapse (client-local)', () => {
     expect(out.filter((k) => k === 'wardrive')).toHaveLength(1);
     expect(out).not.toContain('wardrive-map');
     expect(resolveHidden({ tools: ['wardrive-map'] }).tools).toEqual(['wardrive']);
+  });
+
+  it('turns the pages that became tabs into the page that holds them', () => {
+    const stored = ['analyze', 'map', 'raw', 'mesh-trends', 'packet-history', 'mesh-health'];
+    const out = resolveToolOrder(stored);
+    // Packets takes the place of the first old packet tool, Mesh Health of Mesh Trends.
+    expect(out.indexOf('raw')).toBeLessThan(out.indexOf('map'));
+    expect(out.indexOf('map')).toBeLessThan(out.indexOf('mesh-health'));
+    expect(out.filter((k) => k === 'raw')).toHaveLength(1);
+    expect(out.filter((k) => k === 'mesh-health')).toHaveLength(1);
+    expect(out).not.toContain('analyze');
+    expect([...out].sort()).toEqual([...ALL_TOOL_KEYS].sort());
+    // Hiding one old page never hides the page that now holds several.
+    expect(resolveHidden({ tools: ['analyze', 'mesh-trends', 'snmp'] }).tools).toEqual(['snmp']);
   });
 
   it('puts a new first tool first in a stored order', () => {

@@ -1351,7 +1351,7 @@ type ConversationType =
   | 'contacts'
   | 'node'
   | 'mesh-health'
-  | 'mesh-trends'
+  | 'watches'
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
@@ -1360,8 +1360,6 @@ type ConversationType =
   | 'wardrive'
   | 'performance'
   | 'soundscape'
-  | 'analyze'
-  | 'packet-history'
   | 'manual'
   | 'knowledge-base'
   | 'link';

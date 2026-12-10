@@ -13,8 +13,8 @@ import {
   ClipboardList,
   Columns3,
   Cpu,
+  Eye,
   Gauge,
-  History,
   LayoutDashboard,
   Library,
   Link2,
@@ -24,14 +24,13 @@ import {
   Network,
   Radar,
   Router,
-  ScanSearch,
   Search,
   ShieldCheck,
-  TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
 
 import type { Conversation } from '../types';
+import { isMeshHealthTab } from './pageTabs';
 
 // The page registry: every full-page view of the app, declared once.
 //
@@ -103,7 +102,7 @@ interface PageSubRoute {
 export type SidebarToolKey =
   | 'my-node'
   | 'mesh-health'
-  | 'mesh-trends'
+  | 'watches'
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
@@ -113,8 +112,6 @@ export type SidebarToolKey =
   | 'performance'
   | 'soundscape'
   | 'raw'
-  | 'packet-history'
-  | 'analyze'
   | 'map'
   | 'visualizer'
   | 'trace'
@@ -158,7 +155,7 @@ export interface PageDef {
   helpSection?: string;
   /**
    * The page's main view, lazy-loaded. ConversationPane renders it (and any
-   * sub-views it has). Raw and Trace are left out: they load with the app.
+   * sub-views it has). Packets and Trace are left out: they load with the app.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   component?: LazyExoticComponent<ComponentType<any>>;
@@ -190,8 +187,8 @@ const ChannelRegistryView = lazy(() => import('../components/ChannelRegistryView
 const MeshHealthView = lazy(() =>
   import('../components/MeshHealthView').then((m) => ({ default: m.MeshHealthView }))
 );
-const MeshTrendsView = lazy(() =>
-  import('../components/MeshTrendsView').then((m) => ({ default: m.MeshTrendsView }))
+const WatchesView = lazy(() =>
+  import('../components/WatchesView').then((m) => ({ default: m.WatchesView }))
 );
 const SpamGuardView = lazy(() =>
   import('../components/SpamGuardView').then((m) => ({ default: m.SpamGuardView }))
@@ -234,12 +231,6 @@ const SnmpView = lazy(() =>
 const FleetView = lazy(() =>
   import('../components/FleetView').then((m) => ({ default: m.FleetView }))
 );
-const AnalyzePacketView = lazy(() =>
-  import('../components/AnalyzePacketView').then((m) => ({ default: m.AnalyzePacketView }))
-);
-const PacketHistoryView = lazy(() =>
-  import('../components/PacketHistoryView').then((m) => ({ default: m.PacketHistoryView }))
-);
 const ManualView = lazy(() =>
   import('../components/ManualView').then((m) => ({ default: m.ManualView }))
 );
@@ -258,7 +249,7 @@ export const PAGE_VIEWS = {
   ChannelRegistryView,
   ContactsView,
   MeshHealthView,
-  MeshTrendsView,
+  WatchesView,
   SpamGuardView,
   MeshDeckView,
   DashboardsListView,
@@ -272,8 +263,6 @@ export const PAGE_VIEWS = {
   MeshDiscoveryView,
   SnmpView,
   FleetView,
-  AnalyzePacketView,
-  PacketHistoryView,
   ManualView,
   KnowledgeBaseView,
   LinkDetailView,
@@ -437,26 +426,32 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'mesh-health',
     navKey: 'mesh-health',
+    // The tab is the id: #mesh-health/<tab>. Bare #mesh-health opens the tab
+    // used last. Mesh Trends became the Trends tab; #mesh-trends opens it.
     defaultId: 'mesh-health',
     hash: 'mesh-health',
+    aliases: { 'mesh-trends': 'trends' },
+    subRoutes: [idRoute('mesh-health/', 'mesh-health', isMeshHealthTab)],
+    toHash: (conv) => (isMeshHealthTab(conv.id) ? `#mesh-health/${conv.id}` : '#mesh-health'),
     titleKey: 'nav_mesh_health',
     icon: Activity,
     group: 'monitor',
+    activeOnAnyId: true,
     tipKey: 'buddy_tip_mesh_health',
     helpSection: 'tools',
     component: MeshHealthView,
   },
   {
-    type: 'mesh-trends',
-    navKey: 'mesh-trends',
-    defaultId: 'mesh-trends',
-    hash: 'mesh-trends',
-    titleKey: 'nav_mesh_trends',
-    icon: TrendingUp,
+    type: 'watches',
+    navKey: 'watches',
+    defaultId: 'watches',
+    hash: 'watches',
+    titleKey: 'nav_watches',
+    icon: Eye,
     group: 'monitor',
-    tipKey: 'buddy_tip_mesh_trends',
+    tipKey: 'buddy_tip_watches',
     helpSection: 'tools',
-    component: MeshTrendsView,
+    component: WatchesView,
   },
   {
     type: 'performance',
@@ -484,38 +479,29 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'raw',
     navKey: 'raw',
-    defaultId: 'raw',
-    hash: 'raw',
-    titleKey: 'nav_packet_feed',
+    // Packets: the live feed, the stored history and the analyzer as tabs; the
+    // tab is the id (#packets, #packets/history, #packets/analyze). The three
+    // pages it replaced keep their hashes as links to their tab. The page loads
+    // with the app (the live feed); the other tabs load on first open.
+    defaultId: 'feed',
+    hash: 'packets',
+    aliases: {
+      raw: 'feed',
+      'packets/feed': 'feed',
+      'packets/history': 'history',
+      'packet-history': 'history',
+      'packets/analyze': 'analyze',
+      analyze: 'analyze',
+    },
+    toHash: (conv) =>
+      conv.id === 'history' || conv.id === 'analyze' ? `#packets/${conv.id}` : '#packets',
+    titleKey: 'nav_packets',
     icon: Logs,
     group: 'packets',
+    activeOnAnyId: true,
     restoreOnReload: true,
     tipKey: 'buddy_tip_raw',
     helpSection: 'tools',
-  },
-  {
-    type: 'packet-history',
-    navKey: 'packet-history',
-    defaultId: 'packet-history',
-    hash: 'packet-history',
-    titleKey: 'nav_packet_history',
-    icon: History,
-    group: 'packets',
-    tipKey: 'buddy_tip_packet_history',
-    helpSection: 'tools',
-    component: PacketHistoryView,
-  },
-  {
-    type: 'analyze',
-    navKey: 'analyze',
-    defaultId: 'analyze',
-    hash: 'analyze',
-    titleKey: 'nav_analyze_packet',
-    icon: ScanSearch,
-    group: 'packets',
-    tipKey: 'buddy_tip_analyze',
-    helpSection: 'tools',
-    component: AnalyzePacketView,
   },
   {
     type: 'trace',
@@ -734,16 +720,19 @@ export function isToolAvailable(key: SidebarToolKey, features: NavFeatures): boo
 }
 
 /**
- * Split an ordered list of tool keys into groups (NAV_GROUPS order), keeping
- * the list's order inside each group. Empty groups are left out.
+ * Split an ordered list of tool keys into groups (`groupOrder`, NAV_GROUPS by
+ * default), keeping the list's order inside each group. Empty groups are left out.
  */
 export function groupToolKeys(
-  keys: readonly SidebarToolKey[]
+  keys: readonly SidebarToolKey[],
+  groupOrder: readonly NavGroupId[] = NAV_GROUPS
 ): { group: NavGroupId; keys: SidebarToolKey[] }[] {
-  return NAV_GROUPS.map((group) => ({
-    group,
-    keys: keys.filter((key) => NAV_ENTRY_BY_KEY[key]?.group === group),
-  })).filter((g) => g.keys.length > 0);
+  return groupOrder
+    .map((group) => ({
+      group,
+      keys: keys.filter((key) => NAV_ENTRY_BY_KEY[key]?.group === group),
+    }))
+    .filter((g) => g.keys.length > 0);
 }
 
 /**

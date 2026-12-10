@@ -139,7 +139,7 @@ describe('CommandPalette tools, settings and repeaters', () => {
     'Chat tools',
     'Map',
     'Monitor',
-    'Packets',
+    'Packet tools',
     'Network and assets',
     'Protection',
     'Library',
@@ -160,7 +160,8 @@ describe('CommandPalette tools, settings and repeaters', () => {
         'Node Map',
         'Mesh Visualizer',
         'Trace',
-        'Packet Feed',
+        'Packets',
+        'Watches',
         'Spam Guard',
         'Wardrive',
         'Channel Registry',
@@ -174,9 +175,34 @@ describe('CommandPalette tools, settings and repeaters', () => {
     renderPalette([], [], { spamGuardEnabled: true, isWardrive: true });
 
     expect(within(group('Monitor')).getByText('My Node')).toBeInTheDocument();
-    expect(within(group('Packets')).getByText('Packet Feed')).toBeInTheDocument();
+    expect(within(group('Packet tools')).getByText('Packets')).toBeInTheDocument();
+    expect(within(group('Monitor')).getByText('Watches')).toBeInTheDocument();
     expect(within(group('Protection')).getByText('Spam Guard')).toBeInTheDocument();
     expect(within(group('Library')).getByText('Show Channel Finder')).toBeInTheDocument();
+  });
+
+  it('follows the group order stored in the tool order', () => {
+    renderPalette([], [], {
+      spamGuardEnabled: true,
+      isWardrive: true,
+      sidebarToolOrder: [
+        'group:library',
+        'group:packets',
+        'group:chat-tools',
+        'group:map',
+        'group:monitor',
+        'group:network',
+        'group:protect',
+      ],
+    });
+    const headings = TOOL_GROUPS.map(group);
+    const pos = (name: string) => headings.indexOf(group(name));
+    const follows = (a: string, b: string) =>
+      group(a).compareDocumentPosition(group(b)) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(pos('Library')).toBeGreaterThanOrEqual(0);
+    expect(follows('Library', 'Packet tools')).toBeTruthy();
+    expect(follows('Packet tools', 'Chat tools')).toBeTruthy();
+    expect(follows('Chat tools', 'Map')).toBeTruthy();
   });
 
   it('leaves out the tools of switched-off features', () => {

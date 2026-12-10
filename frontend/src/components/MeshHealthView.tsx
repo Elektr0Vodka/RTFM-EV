@@ -13,9 +13,13 @@
  *    and path hash size.
  *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
  *  - MeshScopeAuditPanel: Scope audit, declared regions per repeater versus regions heard.
+ *  - MeshTrendsPanel: Trends (the former Mesh Trends page), loaded on first open.
+ *
+ * The open tab is the conversation id (`tab`), so it is in the address
+ * (#mesh-health/<tab>); bare #mesh-health opens the tab used last.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Activity, ChevronsUp, RefreshCw, Share2 } from 'lucide-react';
 import type { Channel, Contact, RadioConfig } from '../types';
 import { useT } from '../i18n';
@@ -39,19 +43,12 @@ import { MeshScopeAuditPanel } from './MeshScopeAuditPanel';
 import { RouteWatchPanel } from './routeWatch/RouteWatchPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
+import { isMeshHealthTab, type MeshHealthTab } from '../navigation/pageTabs';
 
-type MeshHealthTab =
-  | 'adverts'
-  | 'requests'
-  | 'relay-reception'
-  | 'prefix-collisions'
-  | 'power-outage'
-  | 'spam-bots'
-  | 'packet-types'
-  | 'fuota'
-  | 'loops'
-  | 'scope-audit'
-  | 'route-watch';
+// The Trends tab carries its own charts; keep them out of the Mesh Health chunk.
+const MeshTrendsPanel = lazy(() =>
+  import('./MeshTrendsView').then((m) => ({ default: m.MeshTrendsPanel }))
+);
 
 // Mesh Health keeps 30m as a shorter extra and adopts the shared base set. The
 // panels fetch now-relative ranges from selectedWindow.hours, so a From/To
@@ -72,20 +69,7 @@ const SCROLL_TOP_THRESHOLD = 300;
 function loadStoredTab(): MeshHealthTab {
   try {
     const v = localStorage.getItem(MESH_HEALTH_TAB_KEY);
-    if (
-      v === 'requests' ||
-      v === 'relay-reception' ||
-      v === 'prefix-collisions' ||
-      v === 'power-outage' ||
-      v === 'spam-bots' ||
-      v === 'packet-types' ||
-      v === 'fuota' ||
-      v === 'loops' ||
-      v === 'scope-audit' ||
-      v === 'route-watch'
-    )
-      return v;
-    return 'adverts';
+    return v && isMeshHealthTab(v) ? v : 'adverts';
   } catch {
     return 'adverts';
   }
@@ -116,6 +100,10 @@ interface Props {
   /** Server-persisted page size for the Adverts contacts table; 0 = show all. */
   pageSize?: number;
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
+  /** The conversation id: a tab id, or the page id for the tab used last. */
+  tab?: string;
+  /** Opens another tab (changes the conversation id, and so the address). */
+  onTab?: (tab: MeshHealthTab) => void;
 }
 
 export function MeshHealthView({
@@ -127,16 +115,27 @@ export function MeshHealthView({
   focusKey,
   pageSize = 50,
   onSaveAppSettings,
+  tab,
+  onTab,
 }: Props) {
   const t = useT();
   const [selectedWindowId, setSelectedWindowId] = useState<string>(
     () => loadStoredTimeRange(MESH_HEALTH_WINDOW_KEY, DEFAULT_MESH_HEALTH_ID).id
   );
   const selectedWindow = useMemo(() => windowFromId(selectedWindowId), [selectedWindowId]);
-  // A focus target always belongs to the Adverts panel, so honor it over the
-  // stored tab; otherwise restore the last-used tab.
-  const [activeTab, setActiveTab] = useState<MeshHealthTab>(() =>
+  // A tab in the address wins. Otherwise a focus target belongs to the
+  // Adverts panel; otherwise restore the last-used tab. Without `onTab` (a
+  // test, an embed) the tab is local state.
+  const [localTab, setLocalTab] = useState<MeshHealthTab>(() =>
     focusKey ? 'adverts' : loadStoredTab()
+  );
+  const activeTab: MeshHealthTab = tab && isMeshHealthTab(tab) ? tab : localTab;
+  const setActiveTab = useCallback(
+    (next: MeshHealthTab) => {
+      setLocalTab(next);
+      onTab?.(next);
+    },
+    [onTab]
   );
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -179,6 +178,7 @@ export function MeshHealthView({
     { value: 'power-outage', label: t('mesh_health_tab_power_outage') },
     { value: 'spam-bots', label: t('mesh_health_tab_spam_bots') },
     { value: 'packet-types', label: t('mesh_health_tab_packet_types') },
+    { value: 'trends', label: t('mesh_health_tab_trends') },
     { value: 'fuota', label: t('mesh_health_tab_fuota') },
     { value: 'loops', label: t('mesh_health_tab_loops') },
     { value: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
@@ -193,6 +193,7 @@ export function MeshHealthView({
     config?.name ?? ''
   );
   const canShareSummary =
+    activeTab !== 'trends' &&
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
     activeTab !== 'spam-bots' &&
@@ -201,6 +202,7 @@ export function MeshHealthView({
   // These tabs have their own time controls (or none), so the shared time-range
   // selector and its refresh note do not apply to them.
   const usesTimeWindow =
+    activeTab !== 'trends' &&
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
     activeTab !== 'route-watch';
@@ -234,14 +236,17 @@ export function MeshHealthView({
                 {t('share_action')}
               </button>
             ) : null}
-            <button
-              onClick={() => setRefreshKey((k) => k + 1)}
-              disabled={loading}
-              className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-40"
-            >
-              <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
-              {t('repeater_refresh')}
-            </button>
+            {/* Trends refreshes itself (live) or through its own range picker. */}
+            {activeTab !== 'trends' && (
+              <button
+                onClick={() => setRefreshKey((k) => k + 1)}
+                disabled={loading}
+                className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-40"
+              >
+                <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
+                {t('repeater_refresh')}
+              </button>
+            )}
           </>
         }
         tabs={
@@ -255,139 +260,151 @@ export function MeshHealthView({
         }
       />
 
-      <div className="relative min-h-0 flex-1">
-        <PageBody ref={scrollRef} onScroll={handleScroll} className="h-full space-y-4">
-          {/* Unified time-range selector (shared by the window-scoped tabs). The
+      {activeTab === 'trends' ? (
+        <PageBody padded={false} scroll={false}>
+          <Suspense
+            fallback={
+              <p className="p-4 text-sm text-muted-foreground">{t('common_loading_mesh_trends')}</p>
+            }
+          >
+            <MeshTrendsPanel contacts={contacts} />
+          </Suspense>
+        </PageBody>
+      ) : (
+        <div className="relative min-h-0 flex-1">
+          <PageBody ref={scrollRef} onScroll={handleScroll} className="h-full space-y-4">
+            {/* Unified time-range selector (shared by the window-scoped tabs). The
               prefix-collisions tab is point-in-time, power-outage has its
               own heard-within selector and each watched route has its own
               window, so it is hidden there. */}
-          {usesTimeWindow && (
-            <TimeRangeSelector
-              value={selectedWindowId}
-              onChange={setSelectedWindowId}
-              extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
-              showCustom={false}
-              customStart=""
-              customEnd=""
-              onCustomStartChange={() => {}}
-              onCustomEndChange={() => {}}
-              onApplyCustom={() => {}}
-            />
-          )}
+            {usesTimeWindow && (
+              <TimeRangeSelector
+                value={selectedWindowId}
+                onChange={setSelectedWindowId}
+                extrasBefore={MESH_HEALTH_EXTRAS_BEFORE}
+                showCustom={false}
+                customStart=""
+                customEnd=""
+                onCustomStartChange={() => {}}
+                onCustomEndChange={() => {}}
+                onApplyCustom={() => {}}
+              />
+            )}
 
-          {activeTab === 'adverts' && (
-            <MeshAdvertsPanel
-              config={config}
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onNavigateToMap={onNavigateToMap}
-              onOpenNode={onOpenNode}
-              focusKey={focusKey}
-              onLoadingChange={handleLoadingChange}
-              pageSize={pageSize}
-              onSaveAppSettings={onSaveAppSettings}
-            />
+            {activeTab === 'adverts' && (
+              <MeshAdvertsPanel
+                config={config}
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onNavigateToMap={onNavigateToMap}
+                onOpenNode={onOpenNode}
+                focusKey={focusKey}
+                onLoadingChange={handleLoadingChange}
+                pageSize={pageSize}
+                onSaveAppSettings={onSaveAppSettings}
+              />
+            )}
+            {activeTab === 'requests' && (
+              <MeshRequestsPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+              />
+            )}
+            {activeTab === 'relay-reception' && (
+              <MeshRelayReceptionPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'prefix-collisions' && (
+              <MeshPrefixCollisionsPanel
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'power-outage' && (
+              <MeshPowerOutagePanel
+                contacts={contacts}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+                onNavigateToMap={onNavigateToMap}
+                pageSize={pageSize}
+                onSaveAppSettings={onSaveAppSettings}
+              />
+            )}
+            {activeTab === 'spam-bots' && (
+              <MeshFilterStatsPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                contacts={contacts}
+                onOpenNode={onOpenNode}
+                onNavigateToMap={onNavigateToMap}
+                pageSize={pageSize}
+                onSaveAppSettings={onSaveAppSettings}
+              />
+            )}
+            {activeTab === 'packet-types' && (
+              <MeshPacketTypesPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+              />
+            )}
+            {activeTab === 'fuota' && (
+              <MeshFuotaPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                contacts={contacts}
+                onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'loops' && (
+              <MeshLoopsPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+                channels={channels}
+              />
+            )}
+            {activeTab === 'route-watch' && (
+              <RouteWatchPanel
+                contacts={contacts}
+                channels={channels}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'scope-audit' && (
+              <MeshScopeAuditPanel
+                selectedWindow={selectedWindow}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+              />
+            )}
+          </PageBody>
+          {showScrollTop && (
+            <button
+              type="button"
+              onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+              title={t('mesh_health_scroll_top')}
+              aria-label={t('mesh_health_scroll_top')}
+              className="absolute bottom-4 right-4 rounded-full border border-border bg-card/90 p-2 text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <ChevronsUp className="h-4 w-4" />
+            </button>
           )}
-          {activeTab === 'requests' && (
-            <MeshRequestsPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-            />
-          )}
-          {activeTab === 'relay-reception' && (
-            <MeshRelayReceptionPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-            />
-          )}
-          {activeTab === 'prefix-collisions' && (
-            <MeshPrefixCollisionsPanel
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-            />
-          )}
-          {activeTab === 'power-outage' && (
-            <MeshPowerOutagePanel
-              contacts={contacts}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-              onNavigateToMap={onNavigateToMap}
-              pageSize={pageSize}
-              onSaveAppSettings={onSaveAppSettings}
-            />
-          )}
-          {activeTab === 'spam-bots' && (
-            <MeshFilterStatsPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              contacts={contacts}
-              onOpenNode={onOpenNode}
-              onNavigateToMap={onNavigateToMap}
-              pageSize={pageSize}
-              onSaveAppSettings={onSaveAppSettings}
-            />
-          )}
-          {activeTab === 'packet-types' && (
-            <MeshPacketTypesPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-            />
-          )}
-          {activeTab === 'fuota' && (
-            <MeshFuotaPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              contacts={contacts}
-              onOpenNode={onOpenNode}
-            />
-          )}
-          {activeTab === 'loops' && (
-            <MeshLoopsPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-              channels={channels}
-            />
-          )}
-          {activeTab === 'route-watch' && (
-            <RouteWatchPanel
-              contacts={contacts}
-              channels={channels}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-            />
-          )}
-          {activeTab === 'scope-audit' && (
-            <MeshScopeAuditPanel
-              selectedWindow={selectedWindow}
-              refreshKey={refreshKey}
-              onLoadingChange={handleLoadingChange}
-              onOpenNode={onOpenNode}
-            />
-          )}
-        </PageBody>
-        {showScrollTop && (
-          <button
-            type="button"
-            onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-            title={t('mesh_health_scroll_top')}
-            aria-label={t('mesh_health_scroll_top')}
-            className="absolute bottom-4 right-4 rounded-full border border-border bg-card/90 p-2 text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <ChevronsUp className="h-4 w-4" />
-          </button>
-        )}
-      </div>
+        </div>
+      )}
       {summaryShareOpen && canShareSummary ? (
         <ShareCardDialog
           open
