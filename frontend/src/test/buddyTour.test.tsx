@@ -296,6 +296,12 @@ describe('walkthrough stops', () => {
           expect.any(String)
         );
         expect(catalog[buddyTourTextKey(step)], buddyTourTextKey(step)).toEqual(expect.any(String));
+        for (const anchor of Object.keys(step.textVariants ?? {})) {
+          expect(step.anchors).toContain(anchor);
+          const key = buddyTourTextKey(step, anchor);
+          expect(key).not.toBe(buddyTourTextKey(step));
+          expect(catalog[key], key).toEqual(expect.any(String));
+        }
       }
     }
   });
@@ -617,6 +623,40 @@ describe('BuddyHost with the walkthrough', () => {
       expect(ringTop(id)).toBe('496px');
     }
   );
+
+  it.each([
+    ['sidebar', 'Add a channel or a contact here.'],
+    ['conversations', 'Favorites, channels and contacts are listed here'],
+  ])('asks to expand the collapsed sidebar at the %s stop', async (id, expandedText) => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    const expand = addAnchor(BUDDY_ANCHORS.sidebarExpand, {
+      left: 8,
+      top: 60,
+      width: 32,
+      height: 32,
+    });
+    goTo(id);
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(ringTop(id)).toBe('56px');
+    expect(panel().textContent).toContain('Expand the sidebar with this button');
+    expect(panel().textContent).not.toContain(expandedText);
+
+    // The user expands it: the stop is about the sidebar itself again.
+    expand.remove();
+    addAnchor(id === 'sidebar' ? BUDDY_ANCHORS.sidebarHead : BUDDY_ANCHORS.sidebarList, {
+      left: 0,
+      top: 100,
+      width: 239,
+      height: 49,
+    });
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(panel().textContent).toContain(expandedText);
+  });
 
   it('points at the More tab for Settings in the Atlas phone layout', async () => {
     vi.useFakeTimers();

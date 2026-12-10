@@ -1675,6 +1675,7 @@ export function Sidebar({
       aria-keyshortcuts={SIDEBAR_TOGGLE_KEY}
       title={isRail ? t('nav_expand_sidebar_shortcut') : t('nav_collapse_sidebar_shortcut')}
       data-testid="sidebar-rail-toggle"
+      data-buddy-anchor={isRail ? BUDDY_ANCHORS.sidebarExpand : undefined}
     >
       {isRail ? (
         <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
