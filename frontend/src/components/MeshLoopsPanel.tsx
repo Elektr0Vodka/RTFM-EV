@@ -12,6 +12,7 @@
  * window, refresh); this panel returns only its content blocks.
  */
 
+import { Badge } from './ui/badge';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useT, type TFn } from '../i18n';
@@ -152,12 +153,9 @@ function loopKindHint(kind: LoopKind, t: TFn): string {
 export function LoopKindChip({ kind }: { kind: LoopKind }) {
   const t = useT();
   return (
-    <span
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${KIND_CLASSES[kind]}`}
-      title={loopKindHint(kind, t)}
-    >
+    <Badge className={KIND_CLASSES[kind]} title={loopKindHint(kind, t)}>
       {loopKindLabel(kind, t)}
-    </span>
+    </Badge>
   );
 }
 

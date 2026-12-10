@@ -15,6 +15,7 @@
  * window, refresh); this panel returns only its content blocks.
  */
 
+import { Badge } from './ui/badge';
 import { useEffect, useRef, useState } from 'react';
 import { useT, type TFn } from '../i18n';
 import { api } from '../api';
@@ -110,13 +111,13 @@ function statusHint(status: ScopeStatus, t: TFn): string {
 export function ScopeStatusChip({ status }: { status: ScopeStatus }) {
   const t = useT();
   return (
-    <span
-      className={`inline-block rounded px-1.5 py-0.5 text-[10px] font-medium ${STATUS_CLASSES[status]}`}
+    <Badge
+      className={STATUS_CLASSES[status]}
       title={statusHint(status, t)}
       data-testid="scope-status"
     >
       {statusLabel(status, t)}
-    </span>
+    </Badge>
   );
 }
 

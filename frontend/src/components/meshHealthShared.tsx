@@ -1,9 +1,9 @@
 /**
  * meshHealthShared.tsx
  *
- * Shared primitives for the Mesh Health page: the time-window model and the
- * small presentational components (StatTile, DistBars) and relative-time
- * helper used by both the Adverts and Requests panels.
+ * Shared primitives for the Mesh Health page: the time-window model, DistBars
+ * and the relative-time helper used by both the Adverts and Requests panels.
+ * StatTile is re-exported from ui/stat-tile.
  */
 
 import type { TFn } from '../i18n';
@@ -57,25 +57,8 @@ export function fmtBucketTime(ms: number, spanSeconds: number): string {
   return formatDateTime(d, { month: 'short', day: 'numeric' });
 }
 
-export function StatTile({
-  label,
-  value,
-  sub,
-}: {
-  label: string;
-  value: string | number;
-  sub?: string;
-}) {
-  return (
-    <div className="rounded border border-border bg-background p-2">
-      <div className="text-[10px] font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
-      <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{value}</div>
-      {sub && <div className="text-[10px] text-muted-foreground">{sub}</div>}
-    </div>
-  );
-}
+// The Mesh Health tile is the shared one in ui/stat-tile; panels import it from here.
+export { StatTile } from './ui/stat-tile';
 
 export function DistBars({ items }: { items: { label: string; count: number; color: string }[] }) {
   const max = Math.max(...items.map((i) => i.count), 1);
