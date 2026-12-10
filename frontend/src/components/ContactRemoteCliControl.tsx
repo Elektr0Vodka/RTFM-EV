@@ -4,8 +4,10 @@ import { TerminalSquare } from 'lucide-react';
 import { api } from '../api';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import type { Contact } from '../types';
 import { toast } from './ui/sonner';
+import { Switch } from './ui/switch';
 
 // Companion firmware 1.18 ContactInfo::isRemoteCLIAllowed() is contact.flags bit 0x10.
 const REMOTE_CLI_FLAG = 0x10;
@@ -17,6 +19,7 @@ function effective(contact: Contact): boolean {
 /** Whether this contact may run commands on our radio over the mesh (firmware 1.18+). */
 export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
   const t = useT();
+  const confirm = useConfirm();
   const serverValue = effective(contact);
   const [enabled, setEnabled] = useState(serverValue);
   const [saving, setSaving] = useState(false);
@@ -28,7 +31,11 @@ export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
   const toggle = useCallback(async () => {
     if (saving) return;
     const next = !enabled;
-    if (next && !window.confirm(t('contact_remote_cli_confirm'))) return;
+    if (
+      next &&
+      !(await confirm({ description: t('contact_remote_cli_confirm'), destructive: true }))
+    )
+      return;
     setEnabled(next);
     setSaving(true);
     try {
@@ -40,7 +47,7 @@ export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
     } finally {
       setSaving(false);
     }
-  }, [contact.public_key, enabled, saving, t]);
+  }, [confirm, contact.public_key, enabled, saving, t]);
 
   return (
     <div
@@ -52,21 +59,21 @@ export function ContactRemoteCliControl({ contact }: { contact: Contact }) {
           <TerminalSquare className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
           {t('contact_remote_cli_label')}
         </span>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          aria-label={t('contact_remote_cli_label')}
-          disabled={saving}
-          onClick={toggle}
-          className={`rounded-md border px-2 py-1 text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring ${
-            enabled
-              ? 'border-destructive text-destructive'
-              : 'border-border text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {enabled ? t('contact_remote_cli_on') : t('contact_remote_cli_off')}
-        </button>
+        <span className="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            className={`text-xs ${enabled ? 'text-destructive' : 'text-muted-foreground'}`}
+          >
+            {enabled ? t('contact_remote_cli_on') : t('contact_remote_cli_off')}
+          </span>
+          <Switch
+            checked={enabled}
+            aria-label={t('contact_remote_cli_label')}
+            disabled={saving}
+            onClick={toggle}
+            className="data-[state=checked]:bg-destructive"
+          />
+        </span>
       </div>
       <p className="text-xs text-muted-foreground">{t('contact_remote_cli_hint')}</p>
     </div>

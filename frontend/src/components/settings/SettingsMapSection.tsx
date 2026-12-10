@@ -10,6 +10,7 @@ import { Label } from '../ui/label';
 import { SettingsTileCacheSection } from './SettingsTileCacheSection';
 import { AntennaRegisterSyncCard } from './AntennaRegisterSyncCard';
 import { LosElevationSettings } from './LosElevationSettings';
+import { Select } from '../ui/select';
 
 /** Fallback centre for the picker when no home location has been set yet. */
 const DEFAULT_PICKER_CENTER: [number, number] = [5.1, 52.1];
@@ -148,16 +149,15 @@ export function SettingsMapSection({
 
       <div className="space-y-2">
         <Label htmlFor="map-home-mode">{t('settings_map_mode_label')}</Label>
-        <select
+        <Select
           id="map-home-mode"
           value={mode}
           onChange={(e) => onSaveAppSettings({ map_home_mode: e.target.value as MapHomeMode })}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
         >
           <option value="auto">{t('settings_map_mode_auto')}</option>
           <option value="home">{t('settings_map_mode_home')}</option>
           <option value="last">{t('settings_map_mode_last')}</option>
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">
           {mode === 'auto' && t('settings_map_mode_auto_desc')}
           {mode === 'home' && t('settings_map_mode_home_desc')}

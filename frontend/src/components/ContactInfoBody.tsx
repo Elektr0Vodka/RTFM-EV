@@ -103,6 +103,8 @@ import type {
   VesselType,
 } from '../types';
 import { copyText } from '../utils/clipboard';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -1691,9 +1693,9 @@ function ContactAnnotations({
         <label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_notes_label')}
         </label>
-        <textarea
+        <Textarea
           aria-label={t('contact_notes_label')}
-          className="w-full text-sm rounded border border-border bg-background p-2 min-h-16"
+          className="min-h-16 px-2"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -1862,9 +1864,9 @@ function ContactAnnotations({
         >
           {t('contact_battery_chemistry_label')}
         </label>
-        <select
+        <Select
           id={`battery-chemistry-${contact.public_key}`}
-          className="w-full text-sm rounded border border-border bg-background p-2"
+          className="px-2"
           value={batteryChemistry}
           onChange={(e) => {
             const value = e.target.value as '' | 'lipo' | 'lifepo4' | 'lipo_hv' | 'nmc';
@@ -1877,7 +1879,7 @@ function ContactAnnotations({
           <option value="lifepo4">{t('settings_battery_chemistry_lifepo4')}</option>
           <option value="lipo_hv">{t('settings_battery_chemistry_lipo_hv')}</option>
           <option value="nmc">{t('settings_battery_chemistry_nmc')}</option>
-        </select>
+        </Select>
         <p className="text-xs text-muted-foreground mt-1">
           {t('contact_battery_chemistry_description')}
         </p>
@@ -1891,9 +1893,9 @@ function ContactAnnotations({
         >
           {t('contact_power_source_label')}
         </label>
-        <select
+        <Select
           id={`power-source-${contact.public_key}`}
-          className="w-full text-sm rounded border border-border bg-background p-2"
+          className="px-2"
           value={powerSource}
           onChange={(e) => {
             const value = e.target.value as '' | PowerSourceOverride;
@@ -1911,7 +1913,7 @@ function ContactAnnotations({
               {t(POWER_SOURCE_LABEL_KEY[powerSourceFromOverride(value) ?? 'Unknown'])}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-xs text-muted-foreground mt-1">
           {t('contact_power_source_description')}
         </p>
@@ -1925,9 +1927,9 @@ function ContactAnnotations({
         >
           {t('contact_vessel_type_label')}
         </label>
-        <select
+        <Select
           id={`vessel-type-${contact.public_key}`}
-          className="w-full text-sm rounded border border-border bg-background p-2"
+          className="px-2"
           value={vesselType}
           onChange={(e) => {
             const value = e.target.value as '' | VesselType;
@@ -1941,7 +1943,7 @@ function ContactAnnotations({
               {TEAM_VESSEL_ICONS[value]} {t(`vessel_type_${value}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-xs text-muted-foreground mt-1">{t('contact_vessel_type_description')}</p>
       </div>
     </div>

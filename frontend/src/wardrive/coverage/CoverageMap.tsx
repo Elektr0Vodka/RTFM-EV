@@ -67,6 +67,7 @@ import { cellSizes, hexShare, pointShare } from './zoomFade';
 import { hexResForZoom } from '../map/hexgrid';
 import { DEFAULT_EXAGGERATION } from '../map/terrain';
 import { copyText } from '../../utils/clipboard';
+import { Select } from '../../components/ui/select';
 
 export interface UrlState {
   read(): URLSearchParams;
@@ -857,7 +858,8 @@ export function CoverageMap({
               <span className="text-xs font-semibold text-muted-foreground">
                 {t('wardrive_cov_settings_exag')}
               </span>
-              <select
+              <Select
+                fieldSize="xs"
                 aria-label={t('wardrive_cov_settings_exag')}
                 value={exag}
                 onChange={(e) => {
@@ -869,12 +871,12 @@ export function CoverageMap({
                     // Storage blocked: lasts for this page load.
                   }
                 }}
-                className="mt-1 h-8 w-full rounded-md border border-input bg-background px-2 text-sm"
+                className="mt-1 text-sm"
               >
                 {EXAGGERATION_STEPS.map((v) => (
                   <option key={v} value={v}>{`${v}x`}</option>
                 ))}
-              </select>
+              </Select>
               <span className="mt-1 block text-xs text-muted-foreground">
                 {t('wardrive_cov_settings_exag_hint')}
               </span>

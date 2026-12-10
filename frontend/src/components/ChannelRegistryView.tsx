@@ -38,6 +38,7 @@ import {
 import { api } from '../api';
 import { buildAutoFillFromGeo, isVeiligheidsregio, matchDutchChannel } from '../lib/dutchGeo';
 import { useT, type TFn } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import type { CatalogChannel, Channel } from '../types';
 import { CatalogChannelsDialog, countryDisplayName } from './CatalogChannelsDialog';
@@ -47,6 +48,8 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { DateTimeField } from './DateTimeField';
 import { cn } from '@/lib/utils';
+import { Select } from './ui/select';
+import { Textarea } from './ui/textarea';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -361,7 +364,7 @@ function EditChannelModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Hash className="h-4 w-4" />
@@ -475,9 +478,10 @@ function EditChannelModal({
             </div>
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_status_label')}</Label>
-              <select
+              <Select
+                fieldSize="xs"
                 aria-label={t('channel_registry_status_label')}
-                className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
+                className="h-7 text-sm"
                 value={form.status}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, status: e.target.value as RegistryChannel['status'] }))
@@ -487,13 +491,14 @@ function EditChannelModal({
                 <option value="inactive">{t('channel_registry_status_inactive')}</option>
                 <option value="dormant">{t('channel_registry_status_dormant')}</option>
                 <option value="experimental">{t('channel_registry_status_experimental')}</option>
-              </select>
+              </Select>
             </div>
             <div className="space-y-1">
               <Label className={labelCls}>{t('channel_registry_source_label')}</Label>
-              <select
+              <Select
+                fieldSize="xs"
                 aria-label={t('channel_registry_source_label')}
-                className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
+                className="h-7 text-sm"
                 value={form.source}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, source: e.target.value as RegistryChannel['source'] }))
@@ -504,7 +509,7 @@ function EditChannelModal({
                 <option value="radio">{t('channel_registry_source_radio')}</option>
                 <option value="finder">{t('channel_registry_source_finder')}</option>
                 <option value="mention">{t('channel_registry_source_mention')}</option>
-              </select>
+              </Select>
             </div>
           </div>
 
@@ -579,9 +584,10 @@ function EditChannelModal({
           {/* Notes */}
           <div className="space-y-1">
             <Label className={labelCls}>{t('channel_registry_notes')}</Label>
-            <textarea
+            <Textarea
+              fieldSize="sm"
               aria-label={t('channel_registry_notes')}
-              className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm min-h-[60px] resize-y"
+              className="min-h-[60px] resize-y px-3"
               value={form.notes}
               onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
               placeholder={t('channel_registry_notes_placeholder')}
@@ -705,6 +711,7 @@ export default function ChannelRegistryView({
   editChannelKey?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [registry, setRegistry] = useState<RegistryChannel[]>(() => {
     const stored = loadRegistry();
     if (!channels?.length) return stored;
@@ -907,6 +914,9 @@ export default function ChannelRegistryView({
   }
 
   // ── Mutations ───────────────────────────────────────────────────────────────
+  const registryRef = useRef(registry);
+  registryRef.current = registry;
+
   const persist = useCallback((next: RegistryChannel[]) => {
     setRegistry(next);
     saveRegistry(next);
@@ -931,9 +941,15 @@ export default function ChannelRegistryView({
     persist(updateChannel(channelName, patch, registry));
   }
 
-  function handleDelete(channelName: string) {
-    if (!confirm(t('channel_registry_confirm_delete', { name: channelName }))) return;
-    persist(registry.filter((e) => e.channel !== channelName));
+  async function handleDelete(channelName: string) {
+    const ok = await confirm({
+      description: t('channel_registry_confirm_delete', { name: channelName }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    // The registry can change while the question is open (a sync, an import).
+    persist(registryRef.current.filter((e) => e.channel !== channelName));
   }
 
   function handleAdd() {
@@ -1289,9 +1305,10 @@ export default function ChannelRegistryView({
             </button>
           )}
         </div>
-        <select
+        <Select
+          fieldSize="xs"
           aria-label={t('channel_registry_status_label')}
-          className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+          className="text-muted-foreground w-auto"
           value={filterStatus}
           onChange={(e) => setFilterStatus(e.target.value as '' | RegistryChannel['status'])}
         >
@@ -1300,10 +1317,11 @@ export default function ChannelRegistryView({
           <option value="inactive">{t('channel_registry_status_inactive')}</option>
           <option value="dormant">{t('channel_registry_status_dormant')}</option>
           <option value="experimental">{t('channel_registry_status_experimental')}</option>
-        </select>
-        <select
+        </Select>
+        <Select
+          fieldSize="xs"
           aria-label={t('channel_registry_source_label')}
-          className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+          className="text-muted-foreground w-auto"
           value={filterSource}
           onChange={(e) => setFilterSource(e.target.value as '' | RegistryChannel['source'])}
         >
@@ -1313,11 +1331,12 @@ export default function ChannelRegistryView({
           <option value="manual">{t('channel_registry_source_manual')}</option>
           <option value="imported">{t('channel_registry_source_imported')}</option>
           <option value="mention">{t('channel_registry_source_mention')}</option>
-        </select>
+        </Select>
         {categoryOptions.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('channel_registry_category')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground w-auto"
             value={filterCategory}
             onChange={(e) => {
               setFilterCategory(e.target.value);
@@ -1330,12 +1349,13 @@ export default function ChannelRegistryView({
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {subcategoryOptions.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('channel_registry_subcategory')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground w-auto"
             value={filterSubcategory}
             onChange={(e) => setFilterSubcategory(e.target.value)}
           >
@@ -1345,12 +1365,13 @@ export default function ChannelRegistryView({
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {regionOptions.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('channel_registry_region')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground w-auto"
             value={filterRegion}
             onChange={(e) => setFilterRegion(e.target.value)}
           >
@@ -1360,12 +1381,13 @@ export default function ChannelRegistryView({
                 {r}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {scopeOptions.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('channel_registry_scopes')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground w-auto"
             value={filterScope}
             onChange={(e) => setFilterScope(e.target.value)}
           >
@@ -1375,12 +1397,13 @@ export default function ChannelRegistryView({
                 {s}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {countryOptions.length > 0 && (
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('channel_registry_country')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-xs text-muted-foreground"
+            className="text-muted-foreground w-auto"
             value={filterCountry}
             onChange={(e) => setFilterCountry(e.target.value)}
           >
@@ -1390,7 +1413,7 @@ export default function ChannelRegistryView({
                 {c}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {activeFilters > 0 && (
           <Button
@@ -1566,7 +1589,7 @@ export default function ChannelRegistryView({
       {/* ── Add channel dialog ────────────────────────────────────────────────── */}
       {showAddForm && (
         <Dialog open onOpenChange={(open) => !open && setShowAddForm(false)}>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_channel_title')}</DialogTitle>
             </DialogHeader>
@@ -1655,9 +1678,10 @@ export default function ChannelRegistryView({
                   <Label className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
                     {t('channel_registry_status_label')}
                   </Label>
-                  <select
+                  <Select
+                    fieldSize="xs"
                     aria-label={t('channel_registry_status_label')}
-                    className="h-7 w-full rounded-md border border-input bg-background px-2 text-sm"
+                    className="h-7 text-sm"
                     value={addForm.status}
                     onChange={(e) =>
                       setAddForm((f) => ({
@@ -1672,7 +1696,7 @@ export default function ChannelRegistryView({
                     <option value="experimental">
                       {t('channel_registry_status_experimental_lc')}
                     </option>
-                  </select>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-1">
@@ -1711,7 +1735,7 @@ export default function ChannelRegistryView({
       {/* ── Add-to-Channels confirm dialog ─────────────────────────────────── */}
       {addConfirmNames && (
         <Dialog open onOpenChange={(open) => !open && setAddConfirmNames(null)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_to_channels_confirm_title')}</DialogTitle>
             </DialogHeader>
@@ -1744,7 +1768,7 @@ export default function ChannelRegistryView({
       {/* ── Delete-selection confirm dialog ──────────────────────────────────── */}
       {showDeleteConfirm && (
         <Dialog open onOpenChange={(open) => !open && setShowDeleteConfirm(false)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_delete_confirm_title')}</DialogTitle>
             </DialogHeader>

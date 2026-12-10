@@ -19,9 +19,7 @@ import {
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
-
-const SELECT_CLASS =
-  'w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2';
+import { Select } from './ui/select';
 
 const NO_OPT_INS: TempRadioOptIns = {
   adverts: false,
@@ -230,7 +228,7 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('temp_radio_title')}</DialogTitle>
           <DialogDescription>{t('temp_radio_description')}</DialogDescription>
@@ -255,9 +253,9 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
 
             <div className="space-y-2">
               <Label htmlFor="temp-radio-preset">{t('temp_radio_preset_label')}</Label>
-              <select
+              <Select
                 id="temp-radio-preset"
-                className={SELECT_CLASS}
+
                 value={preset}
                 onChange={(e) => applyPreset(e.target.value)}
               >
@@ -267,7 +265,7 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -344,15 +342,15 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
                       onChange={(e) => setDuration(e.target.value)}
                     />
                   </div>
-                  <select
+                  <Select
                     aria-label={t('temp_radio_duration_unit_label')}
-                    className={SELECT_CLASS}
+
                     value={unit}
                     onChange={(e) => setUnit(e.target.value as 'minutes' | 'hours')}
                   >
                     <option value="minutes">{t('temp_radio_unit_minutes')}</option>
                     <option value="hours">{t('temp_radio_unit_hours')}</option>
-                  </select>
+                  </Select>
                 </div>
 
                 <div className="space-y-1">

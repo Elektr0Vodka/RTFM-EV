@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { OpenHopCondition, OpenHopPolicyEngine, OpenHopRule } from '../../../types';
 import { useT } from '../../../i18n';
+import { useConfirm } from '../../ui/confirm-dialog';
 import { Button } from '../../ui/button';
 import { OpenHopRuleForm } from './OpenHopRuleForm';
 import { formatConditionValue, type ConditionVocabulary } from './OpenHopConditionBuilder';
+import { Checkbox } from '../../ui/checkbox';
 
 /** Per-rule counters shown next to each rule (host repeater shadow / armed stats). */
 export interface RuleStats {
@@ -51,9 +53,24 @@ function newRuleId(): string {
 
 export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: Props) {
   const t = useT();
+  const confirm = useConfirm();
   const [editing, setEditing] = useState<string | null>(null);
   const rules = engine.rules;
   const setRules = (next: OpenHopRule[]) => onChange({ ...engine, rules: next });
+
+  // Read after the answer: the policy can be reloaded while the question is open.
+  const engineRef = useRef(engine);
+  engineRef.current = engine;
+  const deleteRule = async (id: string) => {
+    const ok = await confirm({
+      description: t('openhop_rule_delete_confirm'),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const current = engineRef.current;
+    onChange({ ...current, rules: current.rules.filter((r) => r.id !== id) });
+  };
 
   const move = (i: number, delta: number) => {
     const j = i + delta;
@@ -89,13 +106,13 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
               />
             ) : (
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   aria-label={t('openhop_rule_enabled')}
                   checked={rule.enabled}
-                  onChange={(e) => {
+                  onCheckedChange={(checked) => {
                     const next = [...rules];
-                    next[i] = { ...rule, enabled: e.target.checked };
+                    next[i] = { ...rule, enabled: checked === true };
                     setRules(next);
                   }}
                 />
@@ -143,11 +160,7 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
                   <button
                     type="button"
                     className="px-1 text-destructive underline"
-                    onClick={() => {
-                      if (window.confirm(`${t('openhop_rule_delete')}?`)) {
-                        setRules(rules.filter((_, k) => k !== i));
-                      }
-                    }}
+                    onClick={() => void deleteRule(rule.id)}
                   >
                     {t('openhop_rule_delete')}
                   </button>

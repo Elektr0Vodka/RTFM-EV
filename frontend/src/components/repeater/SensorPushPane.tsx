@@ -6,6 +6,7 @@ import type { SensorPushState, SensorPushThreshold } from '../../types';
 import { thresholdBytes } from '../../utils/sensorPush';
 import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
+import { Switch } from '../ui/switch';
 import { formatLppLabel } from './repeaterPaneShared';
 import { setVisibleInterval } from '../../utils/visibleInterval';
 
@@ -147,21 +148,18 @@ export function SensorPushPane({
     <div className="border border-border rounded-lg overflow-hidden">
       <div className="flex items-center justify-between gap-2 px-3 py-2 bg-muted/50 border-b border-border">
         <h3 className="text-sm font-medium">{t('sensor_push_title')}</h3>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={!!pushState?.enabled}
-          aria-label={t('sensor_push_switch')}
-          disabled={busy || !pushState || (!pushState.enabled && !valid)}
-          onClick={toggleSwitch}
-          className={`rounded-md border px-2 py-0.5 text-xs transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${
-            pushState?.enabled
-              ? 'border-success text-success'
-              : 'border-border text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t('sensor_push_switch')}
-        </button>
+        <label className="flex items-center gap-2 text-xs">
+          <span className={pushState?.enabled ? 'text-success' : 'text-muted-foreground'}>
+            {t('sensor_push_switch')}
+          </span>
+          <Switch
+            checked={!!pushState?.enabled}
+            aria-label={t('sensor_push_switch')}
+            disabled={busy || !pushState || (!pushState.enabled && !valid)}
+            onClick={toggleSwitch}
+            className="data-[state=checked]:bg-success"
+          />
+        </label>
       </div>
       <div className="space-y-2 p-3 text-sm">
         <p className="text-xs text-muted-foreground">

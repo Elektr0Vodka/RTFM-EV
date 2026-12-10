@@ -5,6 +5,7 @@ import type { SnmpHistoryEntry } from '../../types';
 import { SnmpSeriesChart } from './SnmpSeriesChart';
 import { SNMP_FIELDS, formatSnmpValue, snmpValueServed, type SnmpField } from './snmpFields';
 import { toChartPoints } from './snmpSeries';
+import { Select } from '../ui/select';
 
 export { toChartPoints, type SnmpChartPoint } from './snmpSeries';
 
@@ -79,30 +80,32 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
         <span className="text-[0.625rem] uppercase tracking-wider text-muted-foreground font-medium">
           {t('snmp_history')}
         </span>
-        <select
+        <Select
+          fieldSize="xs"
           aria-label={t('snmp_history_value')}
           value={field.key}
           onChange={(e) => setMetric(e.target.value)}
-          className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+          className="h-7 w-auto"
         >
           {options.map((f) => (
             <option key={f.key} value={f.key}>
               {t(f.labelKey)}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
+          fieldSize="xs"
           aria-label={t('snmp_history_range')}
           value={hours}
           onChange={(e) => setHours(Number(e.target.value))}
-          className="h-7 rounded-md border border-input bg-background px-2 text-xs"
+          className="h-7 w-auto"
         >
           {RANGES.map((range) => (
             <option key={range.hours} value={range.hours}>
               {t(range.labelKey)}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {error && (

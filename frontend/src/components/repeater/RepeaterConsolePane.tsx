@@ -39,7 +39,7 @@ export function ConsolePane({
   /** Header text; the repeater console title by default. */
   title?: string;
   /** Return false to keep a command from being sent (the input keeps it). */
-  confirmCommand?: (command: string) => boolean;
+  confirmCommand?: (command: string) => boolean | Promise<boolean>;
 }) {
   const t = useT();
   // Unique per console: several consoles can be on screen at once.
@@ -145,7 +145,11 @@ export function ConsolePane({
       // Sent as typed. The firmware's `region load` reads leading spaces as
       // the nesting depth of a line and an empty line as the end of the load.
       const command = input;
-      if (confirmCommand && !confirmCommand(command)) return;
+      if (confirmCommand) {
+        // Only wait when there is a question, so a plain command goes at once.
+        const ok = confirmCommand(command);
+        if (ok !== true && !(await ok)) return;
+      }
       setInput('');
       setHistoryIndex(-1);
       setSuggestionIndex(null);

@@ -32,13 +32,12 @@ import { FleetApplyPlanView } from './fleet/FleetApplyPlanView';
 import { FleetVaultGate, useFleetVaultStatus } from './fleet/FleetVault';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
+import { Select } from './ui/select';
 
 type Busy = 'connect' | 'read' | 'asset' | 'store' | 'config' | 'plan' | 'apply' | 'finish' | null;
 type KeyMode = 'device' | 'new';
 type CompareResult = 'same' | 'restart' | 'differs';
 
-const SELECT_CLASS =
-  'h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground';
 const TOOLBOX_PROFILES = ['stock', 'dmc_repeater', 'dmc_observer'];
 // A generated key avoids the first byte of every node this app knows.
 const NEW_KEY_FREE_BYTES = 1;
@@ -525,7 +524,8 @@ export function FleetOnboardView({
               </p>
             ) : (
               <div className="space-y-2">
-                <select
+                <Select
+                  fieldSize="sm"
                   data-testid="fleet-onboard-template-select"
                   value={templateId ?? ''}
                   onChange={(e) => {
@@ -533,7 +533,7 @@ export function FleetOnboardView({
                     setValues({});
                   }}
                   aria-label={t('fleet_onboard_template')}
-                  className={SELECT_CLASS}
+                  className="text-foreground text-xs w-auto"
                 >
                   <option value="">{t('fleet_onboard_no_template')}</option>
                   {usable.map((item) => (
@@ -541,7 +541,7 @@ export function FleetOnboardView({
                       {item.name}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {template?.variables.map((variable) => (
                   <label key={variable.name} className="flex flex-wrap items-center gap-2">
                     <span className="w-40 font-mono text-muted-foreground">{variable.name}</span>
@@ -688,16 +688,17 @@ export function FleetOnboardView({
               </div>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
-                <select
+                <Select
+                  fieldSize="sm"
                   data-testid="fleet-onboard-status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value as 'deployed' | 'in_stock')}
                   aria-label={t('fleet_field_status')}
-                  className={SELECT_CLASS}
+                  className="text-foreground text-xs w-auto"
                 >
                   <option value="deployed">{t('fleet_status_deployed')}</option>
                   <option value="in_stock">{t('fleet_status_in_stock')}</option>
-                </select>
+                </Select>
                 <Button
                   size="sm"
                   data-testid="fleet-onboard-finish"

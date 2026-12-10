@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeftRight, ArrowRight } from 'lucide-react';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type {
   Channel,
   Contact,
@@ -55,6 +56,7 @@ export function RouteWatchPanel({
   onOpenNode,
 }: Props) {
   const t = useT();
+  const confirm = useConfirm();
   const [routes, setRoutes] = useState<RouteWatch[] | null>(null);
   const [history, setHistory] = useState<RouteWatchEvent[]>([]);
   const [settings, setSettings] = useState<RouteWatchSettings | null>(null);
@@ -118,7 +120,12 @@ export function RouteWatchPanel({
   };
 
   const remove = async (route: RouteWatch) => {
-    if (!window.confirm(t('route_watch_delete_confirm', { name: route.name }))) return;
+    const ok = await confirm({
+      description: t('route_watch_delete_confirm', { name: route.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await api.deleteRouteWatch(route.id);
       emitRouteWatchEvent(null);

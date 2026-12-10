@@ -13,8 +13,7 @@ import {
   type ReadingFont,
 } from '../../utils/accessibility';
 import { Label } from '../ui/label';
-
-const SELECT_CLASS = 'w-full rounded-md border border-input bg-background px-3 py-2 text-sm';
+import { Select } from '../ui/select';
 
 /**
  * Colourblind mode and reading font (per browser). Full form in Settings >
@@ -50,7 +49,7 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
 
       <div className="space-y-2">
         <Label htmlFor={cvdId}>{t('settings_cvd_mode_label')}</Label>
-        <select
+        <Select
           id={cvdId}
           value={cvdMode}
           onChange={(event) => {
@@ -58,20 +57,19 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
             setSavedCvdMode(next);
             setCvdMode(next);
           }}
-          className={SELECT_CLASS}
         >
           {CVD_MODES.map((mode) => (
             <option key={mode} value={mode}>
               {t(`settings_cvd_mode_${mode}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">{t('settings_cvd_mode_help')}</p>
       </div>
 
       <div className="space-y-2">
         <Label htmlFor={fontId}>{t('settings_reading_font_label')}</Label>
-        <select
+        <Select
           id={fontId}
           value={readingFont}
           onChange={(event) => {
@@ -79,14 +77,13 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
             setSavedReadingFont(next);
             setReadingFont(next);
           }}
-          className={SELECT_CLASS}
         >
           {READING_FONTS.map((font) => (
             <option key={font} value={font}>
               {t(`settings_reading_font_${font}`)}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-[0.8125rem] text-muted-foreground">{t('settings_reading_font_help')}</p>
       </div>
     </section>

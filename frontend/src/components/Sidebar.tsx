@@ -127,12 +127,14 @@ import { buildQuickConversations } from '../utils/quickConversations';
 import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarShortcut';
 import { SIDEBAR_DRAWER_QUERY, useIsSidebarAutoRail } from '../map/controls/breakpoints';
 import { useT, type TFn } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import { useSeenItems } from '../hooks/useSeenItems';
 import { useDashboardList } from '../lib/dashboards/useDashboardList';
 import { ContactAvatar } from './ContactAvatar';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
+import { Select } from './ui/select';
 
 type FavoriteItem = { type: 'channel'; channel: Channel } | { type: 'contact'; contact: Contact };
 
@@ -369,6 +371,7 @@ export function Sidebar({
   sectionFilter,
 }: SidebarProps) {
   const t = useT();
+  const confirm = useConfirm();
   const isContactBlocked = useCallback(
     (c: Contact) =>
       blockedKeys.includes(c.public_key.toLowerCase()) ||
@@ -562,9 +565,17 @@ export function Sidebar({
     );
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
-  const handleDeleteGroup = (id: string, name: string) => {
-    if (!window.confirm(t('nav_group_delete_confirm', { name }))) return;
-    const next = deleteContactGroup(contactGroups, id);
+  // Read after the answer: the groups can change while the question is open.
+  const contactGroupsRef = useRef(contactGroups);
+  contactGroupsRef.current = contactGroups;
+  const handleDeleteGroup = async (id: string, name: string) => {
+    const ok = await confirm({
+      description: t('nav_group_delete_confirm', { name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
+    const next = deleteContactGroup(contactGroupsRef.current, id);
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
   const handleToggleGroupCollapse = (id: string) => {
@@ -2248,9 +2259,10 @@ export function Sidebar({
                 {showContactSfFilter && (
                   <div className="flex items-center gap-2 px-3 pt-1.5 text-[0.6875rem] text-muted-foreground">
                     <label htmlFor="sidebar-contact-sf">{t('nav_contacts_sf_filter')}</label>
-                    <select
+                    <Select
+                      fieldSize="xs"
                       id="sidebar-contact-sf"
-                      className="h-6 rounded border border-input bg-background px-1 text-[0.6875rem]"
+                      className="h-6 px-1 text-[0.6875rem] w-auto"
                       value={effectiveContactSf}
                       onChange={(e) => handleContactSf(e.target.value)}
                     >
@@ -2260,7 +2272,7 @@ export function Sidebar({
                           {sf === 0 ? t('nav_contacts_sf_unknown') : `SF${sf}`}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 )}
                 {effectiveContactPill === 'all'

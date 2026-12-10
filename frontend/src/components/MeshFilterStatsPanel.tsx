@@ -49,6 +49,7 @@ import {
 } from '../utils/filterStatsReport';
 import { copyText } from '../utils/clipboard';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Select } from './ui/select';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -452,11 +453,12 @@ export function MeshFilterStatsPanel({
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
           {t('mesh_filter_channel_label')}
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('mesh_filter_channel_label')}
             value={channel}
             onChange={(event) => setChannel(event.target.value)}
-            className="rounded border border-input bg-background px-1.5 py-1 text-xs text-foreground"
+            className="text-foreground h-7 px-1.5 w-auto"
           >
             <option value="">{t('mesh_filter_channel_all')}</option>
             {channelOptions.map((option) => (
@@ -466,7 +468,7 @@ export function MeshFilterStatsPanel({
                   : option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label
           className="flex items-center gap-1.5 text-xs text-muted-foreground"

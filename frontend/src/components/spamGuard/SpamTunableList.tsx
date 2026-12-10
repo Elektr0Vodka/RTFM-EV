@@ -10,6 +10,8 @@ import {
   UNIT_KEYS,
 } from './spamGuardTunables';
 import type { SpamSettingsForm, TunableValue } from './useSpamSettingsForm';
+import { Select } from '../ui/select';
+import { Textarea } from '../ui/textarea';
 
 function TunableControl({
   spec,
@@ -39,9 +41,10 @@ function TunableControl({
   if (spec.type === 'choice') {
     const choices = spec.choices.filter((choice) => choice !== 'starts_at' || backend === 'host');
     return (
-      <select
+      <Select
+        fieldSize="sm"
         id={id}
-        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+        className="w-auto"
         value={String(value)}
         disabled={disabled}
         onChange={(e) => form.setTunable(spec.key, e.target.value as TunableValue)}
@@ -51,14 +54,14 @@ function TunableControl({
             {t(`spam_choice_${spec.key}_${choice}`)}
           </option>
         ))}
-      </select>
+      </Select>
     );
   }
   if (spec.type === 'patterns') {
     return (
-      <textarea
+      <Textarea
         id={id}
-        className="min-h-16 w-full rounded-md border border-input bg-background p-2 font-mono text-[0.8125rem]"
+        className="min-h-16 font-mono px-2 text-[0.8125rem]"
         value={(value as string[]).join('\n')}
         disabled={disabled}
         spellCheck={false}

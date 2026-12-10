@@ -18,6 +18,9 @@ import type {
 import { setBotListsState } from '../utils/botLists';
 import { emitSpamGuardEvent } from '../utils/spamGuardEvents';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const mocks = vi.hoisted(() => ({
   getSpamGuard: vi.fn(),
@@ -1125,12 +1128,14 @@ describe('SpamGuardView settings', () => {
   });
 
   it('forgets what was learnt only after a confirmation', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const confirm = confirmMock.mockReset().mockResolvedValueOnce(false).mockResolvedValue(true);
     await renderView();
     openTab('Settings');
     const forget = screen.getByRole('button', { name: 'Forget what was learnt' });
     fireEvent.click(forget);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('also the ones you made'));
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('also the ones you made') })
+    );
     expect(mocks.spamGuardAction).not.toHaveBeenCalled();
     fireEvent.click(forget);
     await waitFor(() =>
@@ -1139,7 +1144,7 @@ describe('SpamGuardView settings', () => {
   });
 
   it('puts the settings back to defaults and drops unsaved edits', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const confirm = confirmMock.mockReset().mockResolvedValueOnce(false).mockResolvedValue(true);
     await renderView();
     openTab('Channels');
     protectChannel('#other');
@@ -1149,7 +1154,9 @@ describe('SpamGuardView settings', () => {
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
     const reset = screen.getByRole('button', { name: 'Settings back to defaults' });
     fireEvent.click(reset);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('back to their defaults'));
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('back to their defaults') })
+    );
     expect(mocks.spamGuardAction).not.toHaveBeenCalled();
     fireEvent.click(reset);
     await waitFor(() =>
@@ -1443,7 +1450,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
   });
 
   it('asks before a private channel key is copied to the node', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true);
+    const confirm = confirmMock.mockReset().mockResolvedValueOnce(false).mockResolvedValue(true);
     const state = openHopState({ private_channels: [CLUB] });
     await renderView(
       {
@@ -1462,12 +1469,16 @@ describe('SpamGuardView on an OpenHop radio', () => {
     const share = screen.getByLabelText(/Also enforce on the OpenHop node/);
     expect(share).not.toBeChecked();
 
-    fireEvent.click(share);
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Club'));
+    await act(async () => {
+      fireEvent.click(share);
+    });
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ description: expect.stringContaining('Club') })
+    );
     expect(share).not.toBeChecked();
 
     fireEvent.click(share);
-    expect(share).toBeChecked();
+    await waitFor(() => expect(share).toBeChecked());
     fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
     await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalledTimes(1));
     expect(mocks.saveSpamGuardSettings.mock.calls[0][1].channels).toEqual([
@@ -1541,7 +1552,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
   });
 
   it('takes the agreement back without asking', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
+    const confirm = confirmMock.mockReset();
     const state = openHopState({ private_channels: [CLUB] });
     await renderView(
       {
@@ -1565,7 +1576,7 @@ describe('SpamGuardView on an OpenHop radio', () => {
   });
 
   it('offers it for a private channel that is being added, off by default', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
+    const confirm = confirmMock.mockReset();
     await renderView(openHopState(), WITH_CLUB);
     openTab('Channels');
     expect(screen.queryByLabelText(/Also enforce on the OpenHop node/)).toBeNull();

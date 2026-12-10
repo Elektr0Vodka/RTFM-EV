@@ -28,6 +28,8 @@ import type {
   TelemetrySchedule,
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 /**
  * Bulk "Resolve unnamed contacts" (plan 16 case (a)): asks the server to find
@@ -226,7 +228,8 @@ export function SettingsRadioAppSection({
             {t('settings_radioapp_collection_interval_label')}
           </Label>
           <div className="flex items-center gap-2">
-            <select
+            <Select
+              fieldSize="sm"
               id="telemetry-interval"
               value={intervalDraft}
               onChange={(e) => {
@@ -238,7 +241,7 @@ export function SettingsRadioAppSection({
                   setIntervalDraft(prevValue)
                 );
               }}
-              className="h-9 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="px-3 w-auto"
             >
               {(schedule?.options ?? [1, 2, 3, 4, 6, 8, 12, 24]).map((hrs) => (
                 <option key={hrs} value={hrs}>
@@ -249,7 +252,7 @@ export function SettingsRadioAppSection({
                   })}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {schedule && schedule.effective_hours !== schedule.preferred_hours && (
             <p className="text-xs text-warning">
@@ -267,7 +270,8 @@ export function SettingsRadioAppSection({
             {t('settings_radioapp_schedule_minute_label')}
           </Label>
           <div className="flex items-center gap-2">
-            <select
+            <Select
+              fieldSize="sm"
               id="telemetry-minute"
               value={minuteDraft}
               onChange={(e) => {
@@ -279,7 +283,7 @@ export function SettingsRadioAppSection({
                   setMinuteDraft(prevValue)
                 );
               }}
-              className="h-9 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2"
+              className="px-3 w-auto"
             >
               <option value={-1}>
                 {schedule?.schedule_minute_auto
@@ -293,7 +297,7 @@ export function SettingsRadioAppSection({
                   :{String(minute).padStart(2, '0')}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <p className="text-[0.8125rem] text-muted-foreground">
             {t('settings_radioapp_schedule_minute_desc')}
@@ -301,14 +305,13 @@ export function SettingsRadioAppSection({
         </div>
 
         <label className="flex items-start gap-2 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={appSettings.telemetry_routed_hourly}
-            onChange={() => {
+            onCheckedChange={() => {
               const next = !appSettings.telemetry_routed_hourly;
               void persistAppSettings({ telemetry_routed_hourly: next }, () => {});
             }}
-            className="w-4 h-4 rounded border-input accent-primary mt-0.5"
+            className="mt-0.5"
           />
           <div>
             <span className="text-sm">{t('settings_radioapp_poll_routed_label')}</span>
@@ -581,10 +584,10 @@ export function SettingsRadioAppSection({
               const checked = discoveryBlockedTypes.includes(typeCode);
               return (
                 <label key={typeCode} className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={checked}
-                    onChange={() => {
+                    onCheckedChange={() => {
                       const prev = discoveryBlockedTypes;
                       const next = checked
                         ? prev.filter((code) => code !== typeCode)
@@ -594,7 +597,6 @@ export function SettingsRadioAppSection({
                         setDiscoveryBlockedTypes(prev)
                       );
                     }}
-                    className="rounded border-input"
                   />
                   {label}
                 </label>
@@ -639,10 +641,10 @@ export function SettingsRadioAppSection({
               const checked = requireLocationTypes.includes(typeCode);
               return (
                 <label key={typeCode} className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={checked}
-                    onChange={() => {
+                    onCheckedChange={() => {
                       const prev = requireLocationTypes;
                       const next = checked
                         ? prev.filter((code) => code !== typeCode)
@@ -652,7 +654,6 @@ export function SettingsRadioAppSection({
                         setRequireLocationTypes(prev)
                       );
                     }}
-                    className="rounded border-input"
                   />
                   {label}
                 </label>

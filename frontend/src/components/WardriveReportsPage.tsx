@@ -9,8 +9,8 @@ import { ReportPanel } from '../wardrive/reports/ReportPanel';
 import { ReportShare } from '../wardrive/reports/ReportShare';
 import type { DriveFilter } from '../wardrive/reports/types';
 import { adminDrivesApi } from './wardriveAdminDrivesApi';
+import { Select } from './ui/select';
 
-const SELECT = 'h-8 rounded-md border border-input bg-background px-2 text-sm';
 const DAY_S = 86400;
 const WINDOW_DAYS = [7, 30, 365, 0] as const;
 
@@ -76,11 +76,12 @@ export function WardriveReportsPage() {
         <div className="flex flex-wrap items-end gap-2">
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-muted-foreground">{t('wardrive_map_user')}</span>
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('wardrive_map_user')}
               value={user}
               onChange={(e) => setUser(e.target.value)}
-              className={SELECT}
+              className="text-sm w-auto"
             >
               <option value="">{t('wardrive_map_all_users')}</option>
               {users.map((u) => (
@@ -88,15 +89,16 @@ export function WardriveReportsPage() {
                   {u.username}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-muted-foreground">{t('wardrive_map_group')}</span>
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('wardrive_map_group')}
               value={group}
               onChange={(e) => setGroup(e.target.value)}
-              className={SELECT}
+              className="text-sm w-auto"
             >
               <option value="">{t('wardrive_map_all_groups')}</option>
               {groups.map((g) => (
@@ -104,15 +106,16 @@ export function WardriveReportsPage() {
                   {g.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-muted-foreground">{t('wardrive_map_radio')}</span>
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('wardrive_map_radio')}
               value={radio}
               onChange={(e) => setRadio(e.target.value)}
-              className={SELECT}
+              className="text-sm w-auto"
             >
               <option value="">{t('wardrive_map_all_radios')}</option>
               {users
@@ -124,17 +127,18 @@ export function WardriveReportsPage() {
                     </option>
                   ))
                 )}
-            </select>
+            </Select>
           </label>
           <label className="space-y-1 text-sm">
             <span className="block text-xs text-muted-foreground">
               {t('wardrive_reports_window')}
             </span>
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('wardrive_reports_window')}
               value={days}
               onChange={(e) => setDays(Number(e.target.value))}
-              className={SELECT}
+              className="text-sm w-auto"
             >
               {WINDOW_DAYS.map((d) => (
                 <option key={d} value={d}>
@@ -143,7 +147,7 @@ export function WardriveReportsPage() {
                     : t('wardrive_reports_all_time')}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
         <section className="space-y-2">

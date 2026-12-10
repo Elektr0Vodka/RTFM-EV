@@ -48,6 +48,7 @@ import {
   searchesNothing,
   type FinderMethods,
 } from '../lib/finderMethods';
+import { Select } from './ui/select';
 
 /** How often the main tab re-checks an open finder window. */
 const FINDER_RECHECK_MS = 10_000;
@@ -1193,17 +1194,18 @@ export function CrackerPanel({
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-muted-foreground">
               {t('cracker_historical_range')}
-              <select
+              <Select
+                fieldSize="xs"
                 value={historicalRange}
                 onChange={(e) => setHistoricalRange(e.target.value)}
-                className="px-2 py-1 bg-muted border border-border rounded"
+                className="bg-muted h-7 text-[length:inherit] w-auto"
               >
                 {HISTORICAL_RANGES.map((range) => (
                   <option key={range.value} value={range.value}>
                     {t(range.key)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="flex items-center gap-2 text-muted-foreground">
               {t('cracker_historical_per_hash')}

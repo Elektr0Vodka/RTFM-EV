@@ -20,6 +20,7 @@ import {
   type ConditionVocabulary,
   type MatchLogic,
 } from './OpenHopConditionBuilder';
+import { Select } from '../../ui/select';
 
 interface PolicyObjects {
   channel_hash_groups: Record<string, string[]>;
@@ -34,7 +35,6 @@ interface Props {
   vocabulary?: ConditionVocabulary;
 }
 
-const selectClass = 'rounded border border-input bg-background px-2 py-1 text-sm';
 const THROTTLE_KEYS: readonly PolicyThrottleKey[] = ['rule', 'sender', 'channel', 'path_first'];
 
 function parseGate(raw: string, min: number, max: number): number | undefined {
@@ -98,9 +98,10 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
       <div className="flex flex-wrap gap-4">
         <div className="space-y-1">
           <Label htmlFor="oh-rule-action">{t('openhop_rule_action')}</Label>
-          <select
+          <Select
+            fieldSize="xs"
             id="oh-rule-action"
-            className={selectClass}
+            className="text-sm w-auto"
             value={draft.then.action}
             onChange={(e) =>
               setDraft({
@@ -114,19 +115,20 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
                 {a}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="space-y-1">
           <Label htmlFor="oh-rule-logic">{t('openhop_rule_match_logic')}</Label>
-          <select
+          <Select
+            fieldSize="xs"
             id="oh-rule-logic"
-            className={selectClass}
+            className="text-sm w-auto"
             value={group.logic}
             onChange={(e) => setGroup({ ...group, logic: e.target.value as MatchLogic })}
           >
             <option value="all">{t('openhop_rule_match_all')}</option>
             <option value="any">{t('openhop_rule_match_any')}</option>
-          </select>
+          </Select>
         </div>
       </div>
       <OpenHopConditionList
@@ -164,9 +166,10 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
           </div>
           <div className="space-y-1">
             <Label htmlFor="oh-rule-throttle-key">{t('openhop_rule_throttle_key')}</Label>
-            <select
+            <Select
+              fieldSize="xs"
               id="oh-rule-throttle-key"
-              className={selectClass}
+              className="text-sm w-auto"
               value={throttleKey}
               disabled={throttle.trim() === ''}
               onChange={(e) => setThrottleKey(e.target.value as PolicyThrottleKey)}
@@ -176,7 +179,7 @@ export function OpenHopRuleForm({ rule, objects, onSave, onCancel, vocabulary }:
                   {t(`openhop_rule_throttle_key_${k}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       )}

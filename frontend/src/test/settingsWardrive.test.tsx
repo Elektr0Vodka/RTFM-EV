@@ -14,6 +14,9 @@ import type {
   WardriveGroup,
   WardriveUser,
 } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const KEY = 'AB'.repeat(32);
 
@@ -181,10 +184,10 @@ describe('Settings: wardrive admin', () => {
   it('asks before deleting a user', async () => {
     mockApi();
     const del = vi.spyOn(api, 'deleteWardriveUser').mockResolvedValue({ status: 'deleted' });
-    const confirm = vi
-      .spyOn(window, 'confirm')
-      .mockReturnValueOnce(false)
-      .mockReturnValueOnce(true);
+    const confirm = confirmMock
+      .mockReset()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
     render(<WardriveDriversPanel />);
     const button = await screen.findByRole('button', { name: 'Delete user mike' });
     fireEvent.click(button);
@@ -197,7 +200,7 @@ describe('Settings: wardrive admin', () => {
   it('asks before removing a radio', async () => {
     mockApi();
     const del = vi.spyOn(api, 'deleteWardriveRadio').mockResolvedValue({ status: 'deleted' });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<WardriveDriversPanel />);
     fireEvent.click(await screen.findByRole('button', { name: `Remove radio ${KEY.slice(0, 8)}` }));
     await waitFor(() => expect(del).toHaveBeenCalledWith(KEY));
@@ -243,7 +246,7 @@ describe('Settings: wardrive admin', () => {
   it('names the group on its delete button', async () => {
     mockApi({ groups: [{ id: 5, name: 'crew', created_at: 1, member_ids: [] }] });
     const del = vi.spyOn(api, 'deleteWardriveGroup').mockResolvedValue({ status: 'deleted' });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<WardriveDriversPanel />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete group crew' }));
     await waitFor(() => expect(del).toHaveBeenCalledWith(5));

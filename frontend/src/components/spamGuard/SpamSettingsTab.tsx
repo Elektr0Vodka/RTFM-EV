@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { api } from '../../api';
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { SpamGuardRules, SpamGuardState } from '../../types';
 import { rulesForDisplay } from '../../utils/spamRulesDisplay';
 import { Button } from '../ui/button';
@@ -28,15 +29,21 @@ export function SpamSettingsTab({
   form: SpamSettingsForm;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [rules, setRules] = useState<SpamGuardRules | null>(null);
   const disabled = guard.busy || !state.enabled;
 
-  const resetLearned = () => {
-    if (window.confirm(t('spam_reset_learned_confirm'))) void guard.action('reset_learned');
+  const resetLearned = async () => {
+    const ok = await confirm({ description: t('spam_reset_learned_confirm'), destructive: true });
+    if (ok) void guard.action('reset_learned');
   };
 
   const resetSettings = async () => {
-    if (!window.confirm(t('spam_reset_settings_confirm'))) return;
+    const ok = await confirm({
+      description: t('spam_reset_settings_confirm'),
+      destructive: true,
+    });
+    if (!ok) return;
     // The form follows the server again once there are no local edits.
     if (await guard.action('reset_settings')) form.markClean();
   };

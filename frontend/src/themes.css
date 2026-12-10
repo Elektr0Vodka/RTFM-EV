@@ -128,6 +128,22 @@
     inset -1px -1px 0 hsl(0 0% 34%);
 }
 
+/* The shared checkbox and switch are buttons; keep their shape and on/off fill */
+[data-theme='windows-95'] button[role='checkbox'] {
+  padding: 0;
+  background: hsl(0 0% 100%);
+}
+[data-theme='windows-95'] button[role='checkbox'][data-state='checked'] {
+  background: hsl(var(--primary));
+}
+[data-theme='windows-95'] button.ui-switch {
+  padding: 0;
+  background: hsl(0 0% 50%);
+}
+[data-theme='windows-95'] button.ui-switch[data-state='checked'] {
+  background: hsl(var(--primary));
+}
+
 [data-theme='windows-95'] .avatar-action-button {
   background: transparent;
   padding: 0;
@@ -1372,7 +1388,8 @@
   border-radius: 1.25rem;
 }
 @media (min-width: 640px) {
-  [data-theme^='mceu-'] [role='dialog'].sm\:rounded-lg {
+  [data-theme^='mceu-'] [role='dialog'].sm\:rounded-lg,
+  [data-theme^='mceu-'] [role='alertdialog'].sm\:rounded-lg {
     border-radius: 1.25rem;
   }
 }

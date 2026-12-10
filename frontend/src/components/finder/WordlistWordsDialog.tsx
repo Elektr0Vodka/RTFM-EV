@@ -7,6 +7,7 @@ import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { Input } from '../ui/input';
 import { toast } from '../ui/sonner';
+import { Textarea } from '../ui/textarea';
 
 const SHOWN_LIMIT = 500;
 
@@ -123,7 +124,7 @@ export function WordlistWordsDialog({
 
   return (
     <Dialog open={view !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent size="xl" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{view?.title ?? ''}</DialogTitle>
           <DialogDescription>
@@ -189,13 +190,14 @@ export function WordlistWordsDialog({
               >
                 {t('cracker_list_remove_selected', { count: selected.size })}
               </Button>
-              <textarea
+              <Textarea
+                fieldSize="sm"
                 aria-label={t('cracker_list_add_label')}
                 placeholder={t('cracker_list_add_placeholder')}
                 value={addText}
                 onChange={(e) => setAddText(e.target.value)}
                 rows={3}
-                className="w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm font-mono"
+                className="font-mono"
               />
               <Button
                 type="button"

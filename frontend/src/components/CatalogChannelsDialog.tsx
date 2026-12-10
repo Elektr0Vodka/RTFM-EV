@@ -9,6 +9,7 @@ import { Button } from './ui/button';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
+import { Select } from './ui/select';
 
 export const CATALOG_REPO_URL = 'https://github.com/marcelverdult/meshcore-channels';
 const CATALOG_REPO_NAME = 'meshcore-channels';
@@ -191,7 +192,7 @@ export function CatalogChannelsDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[720px] max-h-[90vh] flex flex-col">
+      <DialogContent size="xl" className="max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>{t('catalog_title')}</DialogTitle>
         </DialogHeader>
@@ -213,19 +214,21 @@ export function CatalogChannelsDialog({
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
+            fieldSize="xs"
             aria-label={t('catalog_source_label')}
-            className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+            className="text-sm w-auto"
             value={source}
             onChange={(e) => setSource(e.target.value as CatalogSource)}
           >
             <option value="countries">{t('catalog_source_countries')}</option>
             <option value="mccl">{t('catalog_source_mccl')}</option>
-          </select>
+          </Select>
           {source === 'countries' && (
-            <select
+            <Select
+              fieldSize="xs"
               aria-label={t('catalog_country_label')}
-              className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+              className="text-sm w-auto"
               value={country}
               onChange={(e) => setCountry(e.target.value)}
               disabled={!countries}
@@ -236,7 +239,7 @@ export function CatalogChannelsDialog({
                   {t('catalog_country_option', { name: c.label, count: c.count })}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           <div className="relative flex-1 min-w-[180px]">
             <Search className="absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />

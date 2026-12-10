@@ -8,6 +8,7 @@ import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { loadSyncedWordlist, saveSyncedWordlist } from '../../lib/wordlistSync';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { SettingsBackupRestore } from './SettingsBackupRestore';
 import { HaImportSection } from './HaImportSection';
 import { SettingsRetentionSection } from './SettingsRetentionSection';
@@ -19,6 +20,7 @@ import type {
   WordlistSyncSource,
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Checkbox } from '../ui/checkbox';
 
 // Mirrors MAX_WORDLIST_SYNC_URLS in app/models.py (the backend rejects more).
 const MAX_WORDLIST_SYNC_URLS = 10;
@@ -68,6 +70,7 @@ export function SettingsDatabaseSection({
   className?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [retentionDays, setRetentionDays] = useState('14');
   const [cleaning, setCleaning] = useState(false);
   const [purgingDecryptedRaw, setPurgingDecryptedRaw] = useState(false);
@@ -117,7 +120,12 @@ export function SettingsDatabaseSection({
       });
       return;
     }
-    if (!window.confirm(t('settings_db_confirm_delete_undecrypted', { count: days }))) return;
+    const ok = await confirm({
+      description: t('settings_db_confirm_delete_undecrypted', { count: days }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
 
     setCleaning(true);
 
@@ -140,7 +148,12 @@ export function SettingsDatabaseSection({
   };
 
   const handlePurgeDecryptedRawPackets = async () => {
-    if (!window.confirm(t('settings_db_confirm_purge_archival'))) return;
+    const ok = await confirm({
+      description: t('settings_db_confirm_purge_archival'),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     setPurgingDecryptedRaw(true);
 
     try {
@@ -443,18 +456,16 @@ export function SettingsDatabaseSection({
           {t('settings_db_dm_decryption_heading')}
         </h3>
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={autoDecryptOnAdvert}
-            onChange={(e) => {
-              const next = e.target.checked;
+            onCheckedChange={(checked) => {
+              const next = checked === true;
               const prev = autoDecryptOnAdvert;
               setAutoDecryptOnAdvert(next);
               void persistAppSettings({ auto_decrypt_dm_on_advert: next }, () =>
                 setAutoDecryptOnAdvert(prev)
               );
             }}
-            className="w-4 h-4 rounded border-input accent-primary"
           />
           <span className="text-sm">{t('settings_db_auto_decrypt_label')}</span>
         </label>
@@ -490,18 +501,16 @@ export function SettingsDatabaseSection({
         </div>
 
         <label className="flex items-center gap-3 cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={backupToPath}
-            onChange={(e) => {
-              const next = e.target.checked;
+            onCheckedChange={(checked) => {
+              const next = checked === true;
               const prev = backupToPath;
               setBackupToPath(next);
               void persistAppSettings({ backup_to_path_enabled: next }, () =>
                 setBackupToPath(prev)
               );
             }}
-            className="w-4 h-4 rounded border-input accent-primary"
           />
           <span className="text-sm">{t('settings_db_backup_server_toggle')}</span>
         </label>

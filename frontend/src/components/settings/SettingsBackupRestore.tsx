@@ -6,6 +6,7 @@ import { toast } from '../ui/sonner';
 import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type {
   AppSettings,
   AppSettingsUpdate,
@@ -13,6 +14,7 @@ import type {
   BackupFileKind,
   RestoreStatus,
 } from '../../types';
+import { Checkbox } from '../ui/checkbox';
 
 /**
  * Scheduled backups + restore, rendered inside the Settings > Database backup block.
@@ -33,6 +35,7 @@ export function SettingsBackupRestore({
   refreshToken?: number;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const serverEnabled = appSettings.backup_to_path_enabled ?? false;
   const [status, setStatus] = useState<RestoreStatus>({ pending: null, last_result: null });
   const [files, setFiles] = useState<BackupFile[]>([]);
@@ -76,7 +79,11 @@ export function SettingsBackupRestore({
   }, [serverEnabled, appSettings.backup_destination_path, refreshToken, refreshFiles]);
 
   const stage = async (name: string, action: () => Promise<RestoreStatus>) => {
-    if (!window.confirm(t('settings_db_restore_confirm', { name }))) return;
+    const ok = await confirm({
+      description: t('settings_db_restore_confirm', { name }),
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       setStatus(await action());
@@ -165,16 +172,14 @@ export function SettingsBackupRestore({
       {serverEnabled && (
         <div className="space-y-2">
           <label className="flex items-center gap-3 cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={scheduleEnabled}
-              onChange={(e) => {
-                const next = e.target.checked;
+              onCheckedChange={(checked) => {
+                const next = checked === true;
                 const prev = scheduleEnabled;
                 setScheduleEnabled(next);
                 void persist({ backup_schedule_enabled: next }, () => setScheduleEnabled(prev));
               }}
-              className="w-4 h-4 rounded border-input accent-primary"
             />
             <span className="text-sm">{t('settings_db_schedule_toggle')}</span>
           </label>

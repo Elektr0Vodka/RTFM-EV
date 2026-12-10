@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { radioKey } from '../gateway/context';
+import { Select } from './ui/select';
 
 /** sessionStorage key: ids of pending radios whose prompt this browser session dismissed. */
 const DISMISSED_KEY = 'meshcore_radio_identity_prompt_dismissed';
@@ -178,19 +179,20 @@ export function RadioIdentityResolver({
             <Label htmlFor={`radio-identity-old-${identity.id}`}>
               {t('radio_identity_replaces_label')}
             </Label>
-            <select
+            <Select
+              fieldSize="sm"
               id={`radio-identity-old-${identity.id}`}
               value={oldId ?? ''}
               disabled={busy}
               onChange={(e) => setOldId(Number(e.target.value))}
-              className="block h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+              className="block"
             >
               {candidates.map((r) => (
                 <option key={r.id} value={r.id}>
                   {radioLabel(r)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <p className="text-[0.625rem] font-medium uppercase tracking-wider text-muted-foreground">
             {t('radio_identity_carry_heading')}
@@ -317,7 +319,7 @@ export function RadioIdentityPrompt({ health }: RadioIdentityPromptProps) {
 
   return (
     <Dialog open onOpenChange={(isOpen) => !isOpen && later()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent size="sm">
         <DialogHeader>
           <div className="flex items-center gap-3">
             <RadioTower className="h-5 w-5 text-primary" aria-hidden="true" />

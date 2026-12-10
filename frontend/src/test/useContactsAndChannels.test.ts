@@ -10,6 +10,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 import { useContactsAndChannels } from '../hooks/useContactsAndChannels';
 import type { BulkCreateHashtagChannelsResult, Contact } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 // Mock api module
 vi.mock('../api', () => ({
@@ -214,10 +217,36 @@ describe('useContactsAndChannels', () => {
     });
   });
 
+  describe('channel deletion', () => {
+    it('deletes only after the themed confirm says yes', async () => {
+      const { api } = await import('../api');
+      vi.mocked(api.deleteChannel).mockClear();
+      vi.mocked(api.getChannels).mockResolvedValue([]);
+      confirmMock.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+      const { result } = renderUseContactsAndChannels();
+
+      await act(async () => {
+        await result.current.handleDeleteChannel('AA'.repeat(16));
+      });
+      expect(api.deleteChannel).not.toHaveBeenCalled();
+
+      await act(async () => {
+        await result.current.handleDeleteChannel('AA'.repeat(16));
+      });
+      expect(api.deleteChannel).toHaveBeenCalledWith('AA'.repeat(16));
+      expect(confirmMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          description: 'Delete this channel? Message history will be preserved.',
+          destructive: true,
+        })
+      );
+    });
+  });
+
   describe('contact deletion', () => {
     it('passes the chosen delete options to the API without a browser confirm', async () => {
       const { api } = await import('../api');
-      const confirmSpy = vi.spyOn(window, 'confirm');
+      confirmMock.mockReset();
       vi.mocked(api.deleteContact).mockResolvedValueOnce({
         status: 'ok',
         database_deleted: true,
@@ -234,7 +263,7 @@ describe('useContactsAndChannels', () => {
         await result.current.handleDeleteContact(key, { scope: 'all', messages: true });
       });
 
-      expect(confirmSpy).not.toHaveBeenCalled();
+      expect(confirmMock).not.toHaveBeenCalled();
       expect(api.deleteContact).toHaveBeenCalledWith(key, { scope: 'all', messages: true });
     });
 

@@ -12,6 +12,7 @@ import type {
   HealthStatus,
 } from '../../types';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { fmtBucketTime } from '../meshHealthShared';
 import { Button } from '../ui/button';
@@ -278,6 +279,7 @@ interface Props {
 
 export function CompanionFilterSettings({ health }: Props) {
   const t = useT();
+  const confirm = useConfirm();
   const supported =
     !!health?.radio_connected && health?.radio_device_info?.companion_filter_supported === true;
   const [state, setState] = useState<CompanionFilterState | null>(null);
@@ -369,8 +371,12 @@ export function CompanionFilterSettings({ health }: Props) {
     if (await run(() => api.addCompanionFilterPath(newPath.trim()))) setNewPath('');
   };
 
-  const restore = () => {
-    if (!window.confirm(t('cfilter_restore_confirm'))) return;
+  const restore = async () => {
+    const ok = await confirm({
+      description: t('cfilter_restore_confirm'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.restoreCompanionFilter());
   };
 

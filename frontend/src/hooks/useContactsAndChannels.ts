@@ -12,6 +12,7 @@ import type {
   Conversation,
 } from '../types';
 import { useT } from '../i18n';
+import { useConfirm } from '../components/ui/confirm-dialog';
 
 interface UseContactsAndChannelsArgs {
   setActiveConversation: (conv: Conversation | null) => void;
@@ -27,6 +28,7 @@ export function useContactsAndChannels({
   removeConversationMessages,
 }: UseContactsAndChannelsArgs) {
   const t = useT();
+  const confirm = useConfirm();
   const tRef = useRef(t);
   tRef.current = t;
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -157,7 +159,12 @@ export function useContactsAndChannels({
 
   const handleDeleteChannel = useCallback(
     async (key: string) => {
-      if (!confirm(tRef.current('confirm_delete_channel'))) return;
+      const ok = await confirm({
+        description: tRef.current('confirm_delete_channel'),
+        confirmLabel: tRef.current('common_delete'),
+        destructive: true,
+      });
+      if (!ok) return;
       try {
         pendingDeleteFallbackRef.current = true;
         await api.deleteChannel(key);
@@ -180,6 +187,7 @@ export function useContactsAndChannels({
       }
     },
     [
+      confirm,
       hasSetDefaultConversation,
       pendingDeleteFallbackRef,
       removeConversationMessages,

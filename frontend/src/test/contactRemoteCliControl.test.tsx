@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import { ContactRemoteCliControl } from '../components/ContactRemoteCliControl';
 import type { Contact } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 vi.mock('../api', () => ({ api: { setContactRemoteCli: vi.fn() } }));
 
@@ -24,7 +27,7 @@ describe('ContactRemoteCliControl', () => {
   });
 
   it('asks before enabling and does nothing when declined', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     render(<ContactRemoteCliControl contact={base} />);
     await act(async () => fireEvent.click(screen.getByRole('switch')));
     expect(api.setContactRemoteCli).not.toHaveBeenCalled();
@@ -32,7 +35,7 @@ describe('ContactRemoteCliControl', () => {
   });
 
   it('enables after confirm', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     vi.mocked(api.setContactRemoteCli).mockResolvedValue({
       status: 'ok',
       public_key: base.public_key,
@@ -46,7 +49,7 @@ describe('ContactRemoteCliControl', () => {
   });
 
   it('disables without asking', async () => {
-    const confirm = vi.spyOn(window, 'confirm');
+    const confirm = confirmMock.mockReset();
     vi.mocked(api.setContactRemoteCli).mockResolvedValue({
       status: 'ok',
       public_key: base.public_key,
@@ -60,7 +63,7 @@ describe('ContactRemoteCliControl', () => {
   });
 
   it('rolls back when saving fails', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     vi.mocked(api.setContactRemoteCli).mockRejectedValue(new Error('boom'));
     render(<ContactRemoteCliControl contact={base} />);
     await act(async () => fireEvent.click(screen.getByRole('switch')));

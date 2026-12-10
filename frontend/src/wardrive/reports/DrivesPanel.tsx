@@ -16,6 +16,7 @@ import {
 import { useLocale, useT } from '../../i18n';
 import { driveLabel, formatDuration } from './format';
 import type { DriveFilter, DrivesApi, WardriveDrive } from './types';
+import { Textarea } from '../../components/ui/textarea';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -139,8 +140,9 @@ function DriveRow({
           </label>
           <label className="block space-y-1">
             <span className="text-xs text-muted-foreground">{t('wardrive_report_notes')}</span>
-            <textarea
-              className="w-full rounded-md border border-input bg-background px-2 py-1"
+            <Textarea
+              fieldSize="xs"
+              className="text-[length:inherit]"
               rows={3}
               maxLength={1000}
               value={notes}

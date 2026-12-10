@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { Textarea } from '../ui/textarea';
 
 interface ShareCodeDialogProps {
   code: string;
@@ -32,13 +33,13 @@ export function ShareCodeDialog({ code, onClose }: ShareCodeDialogProps) {
           <DialogTitle>{t('dashboards_code_title')}</DialogTitle>
           <DialogDescription>{t('dashboards_code_description')}</DialogDescription>
         </DialogHeader>
-        <textarea
+        <Textarea
           readOnly
           value={code}
           rows={6}
           aria-label={t('dashboards_code_title')}
           onFocus={(e) => e.currentTarget.select()}
-          className="w-full break-all rounded-md border border-input bg-background px-3 py-2 font-mono text-xs"
+          className="break-all font-mono text-xs"
         />
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>

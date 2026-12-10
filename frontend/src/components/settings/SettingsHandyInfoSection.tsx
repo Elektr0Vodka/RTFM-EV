@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BookMarked, Pencil, Plus, RotateCcw, Trash2 } from 'lucide-react';
 
 import type {
@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { cn } from '@/lib/utils';
 import { toast } from '../ui/sonner';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import {
   buildBuiltinOverride,
   EMPTY_HANDY_INFO,
@@ -35,11 +36,8 @@ import {
 } from './handyInfo';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { copyText } from '../../utils/clipboard';
-
-const SELECT_CLASS =
-  'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ' +
-  'ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 ' +
-  'focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 const EMPTY_FORM: HandyEntryForm = {
   label: '',
@@ -63,7 +61,12 @@ export function SettingsHandyInfoSection({
   className?: string;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const overlay = appSettings?.handy_info ?? EMPTY_HANDY_INFO;
+  const settingsRef = useRef(appSettings);
+  settingsRef.current = appSettings;
+  const overlayRef = useRef(overlay);
+  overlayRef.current = overlay;
   const entries = useMemo(() => resolveHandyEntries(HANDY_BUILTINS, overlay), [overlay]);
 
   const analyzerEntries = entries.filter((e) => e.group === 'analyzers');
@@ -134,14 +137,19 @@ export function SettingsHandyInfoSection({
     entry.apply?.node_api_url_template ||
     null;
 
-  const setResolution = (entry: HandyEntry, enabled: boolean) => {
+  const setResolution = async (entry: HandyEntry, enabled: boolean) => {
     const template = entry.apply?.node_url_template;
     const name = entryLabel(entry, t);
     const site = configuredSite(template);
     const apiTemplate = resolutionApiTemplate(entry);
     if (!site || !apiTemplate) return;
-    if (enabled && !window.confirm(t('settings_handy_resolution_confirm', { name }))) return;
-    const next = (appSettings?.analyzer_sites ?? []).map((s) =>
+    if (
+      enabled &&
+      !(await confirm({ description: t('settings_handy_resolution_confirm', { name }) }))
+    )
+      return;
+    // Read after the answer: settings can change while the question is open.
+    const next = (settingsRef.current?.analyzer_sites ?? []).map((s) =>
       s.node_url_template === template
         ? { ...s, node_api_url_template: apiTemplate, resolution_enabled: enabled }
         : s
@@ -152,12 +160,15 @@ export function SettingsHandyInfoSection({
     );
   };
 
-  const applySync = (entry: HandyEntry) => {
+  const applySync = async (entry: HandyEntry) => {
     const name = entryLabel(entry, t);
     const field = entry.apply?.kind === 'region_sync' ? 'region_sync_url' : 'registry_sync_url';
     const current = (appSettings?.[field] ?? '').trim();
     if (current && current !== entry.url) {
-      if (!window.confirm(t('settings_handy_confirm_overwrite', { name }))) return;
+      const ok = await confirm({
+        description: t('settings_handy_confirm_overwrite', { name }),
+      });
+      if (!ok) return;
     }
     const update: AppSettingsUpdate =
       entry.apply?.kind === 'region_sync'
@@ -166,14 +177,22 @@ export function SettingsHandyInfoSection({
     persist(update, 'settings_handy_toast_sync_applied');
   };
 
-  const deleteEntry = (entry: HandyEntry) => {
+  const deleteEntry = async (entry: HandyEntry) => {
     const name = entryLabel(entry, t);
     if (entry.source === 'builtin') {
-      if (!window.confirm(t('settings_handy_confirm_hide', { name }))) return;
-      persist({ handy_info: withHiddenBuiltin(overlay, entry.id) });
+      const ok = await confirm({
+        description: t('settings_handy_confirm_hide', { name }),
+      });
+      if (!ok) return;
+      persist({ handy_info: withHiddenBuiltin(overlayRef.current, entry.id) });
     } else {
-      if (!window.confirm(t('settings_handy_confirm_delete', { name }))) return;
-      persist({ handy_info: withoutCustomEntry(overlay, entry.id) });
+      const ok = await confirm({
+        description: t('settings_handy_confirm_delete', { name }),
+        confirmLabel: t('common_delete'),
+        destructive: true,
+      });
+      if (!ok) return;
+      persist({ handy_info: withoutCustomEntry(overlayRef.current, entry.id) });
     }
   };
 
@@ -183,8 +202,12 @@ export function SettingsHandyInfoSection({
       entry.kb ? 'settings_handy_toast_kb_removed' : 'settings_handy_toast_kb_added'
     );
 
-  const resetDefaults = () => {
-    if (!window.confirm(t('settings_handy_confirm_reset'))) return;
+  const resetDefaults = async () => {
+    const ok = await confirm({
+      description: t('settings_handy_confirm_reset'),
+      destructive: true,
+    });
+    if (!ok) return;
     persist({ handy_info: EMPTY_HANDY_INFO }, 'settings_handy_toast_reset');
   };
 
@@ -324,11 +347,11 @@ export function SettingsHandyInfoSection({
           {configured &&
             (site && resolutionApiTemplate(entry) ? (
               <label className="flex items-center gap-2 text-xs cursor-pointer pt-1">
-                <input
-                  type="checkbox"
-                  className="h-3.5 w-3.5 rounded border-border"
+                <Checkbox
+                  size="sm"
+
                   checked={site.resolution_enabled === true}
-                  onChange={(e) => setResolution(entry, e.target.checked)}
+                  onCheckedChange={(checked) => setResolution(entry, checked === true)}
                   aria-label={t('settings_handy_resolution_aria', { name })}
                 />
                 <span>{t('settings_handy_resolution_label')}</span>
@@ -554,7 +577,7 @@ export function SettingsHandyInfoSection({
 
       {/* Add / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>
               {editingId ? t('settings_handy_dialog_edit') : t('settings_handy_dialog_add')}
@@ -565,9 +588,9 @@ export function SettingsHandyInfoSection({
             {editingConfigure ? (
               <div className="space-y-1">
                 <Label htmlFor="handy-type">{t('settings_handy_field_type')}</Label>
-                <select
+                <Select
                   id="handy-type"
-                  className={SELECT_CLASS}
+                  className="flex"
                   value={form.applyKind || 'analyzer'}
                   disabled={!!editingId}
                   onChange={(e) => setType(e.target.value as HandyApplyKind)}
@@ -575,7 +598,7 @@ export function SettingsHandyInfoSection({
                   <option value="analyzer">{t('settings_handy_type_analyzer')}</option>
                   <option value="region_sync">{t('settings_handy_type_region_sync')}</option>
                   <option value="registry_sync">{t('settings_handy_type_registry_sync')}</option>
-                </select>
+                </Select>
               </div>
             ) : null}
 
@@ -601,9 +624,9 @@ export function SettingsHandyInfoSection({
             {form.group === 'links' ? (
               <div className="space-y-1">
                 <Label htmlFor="handy-category">{t('settings_handy_field_category')}</Label>
-                <select
+                <Select
                   id="handy-category"
-                  className={SELECT_CLASS}
+                  className="flex"
                   value={form.category}
                   onChange={(e) =>
                     setForm((f) => ({ ...f, category: e.target.value as HandyLinkCategory }))
@@ -614,7 +637,7 @@ export function SettingsHandyInfoSection({
                       {t(`settings_handy_cat_${cat}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
             ) : null}
 

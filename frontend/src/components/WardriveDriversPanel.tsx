@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api } from '../api';
 import { useT } from '../i18n';
+import { useConfirm } from './ui/confirm-dialog';
 import type { WardriveAuditEntry, WardriveGroup, WardriveUser, WardriveVisibility } from '../types';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
+import { Select } from './ui/select';
 
 const VISIBILITIES: WardriveVisibility[] = ['own', 'groups', 'all'];
 const MIN_PASSWORD = 10;
@@ -31,6 +33,7 @@ export interface ViewAsChoice {
  */
 export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice) => void }) {
   const t = useT();
+  const confirm = useConfirm();
   const [users, setUsers] = useState<WardriveUser[]>([]);
   const [groups, setGroupsState] = useState<WardriveGroup[]>([]);
   // The latest groups, also between renders: two membership clicks before the
@@ -85,19 +88,22 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
   const setDisabled = (user: WardriveUser, disabled: boolean) =>
     run(() => api.patchWardriveUser(user.id, { disabled }));
 
-  const deleteUser = (user: WardriveUser) => {
-    if (!window.confirm(t('settings_wardrive_delete_user_confirm', { name: user.username }))) {
-      return;
-    }
+  const deleteUser = async (user: WardriveUser) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_delete_user_confirm', { name: user.username }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveUser(user.id));
   };
 
-  const removeRadio = (publicKey: string) => {
-    if (
-      !window.confirm(t('settings_wardrive_remove_radio_confirm', { key: publicKey.slice(0, 8) }))
-    ) {
-      return;
-    }
+  const removeRadio = async (publicKey: string) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_remove_radio_confirm', { key: publicKey.slice(0, 8) }),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveRadio(publicKey));
   };
 
@@ -132,10 +138,13 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
     });
   };
 
-  const deleteGroup = (group: WardriveGroup) => {
-    if (!window.confirm(t('settings_wardrive_delete_group_confirm', { name: group.name }))) {
-      return;
-    }
+  const deleteGroup = async (group: WardriveGroup) => {
+    const ok = await confirm({
+      description: t('settings_wardrive_delete_group_confirm', { name: group.name }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     void run(() => api.deleteWardriveGroup(group.id));
   };
 
@@ -192,18 +201,19 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <select
+                <Select
+                  fieldSize="xs"
                   aria-label={t('settings_wardrive_visibility_for', { name: user.username })}
                   value={user.visibility}
                   onChange={(e) => void setVisibility(user, e.target.value as WardriveVisibility)}
-                  className="h-8 rounded-md border border-input bg-background px-2 text-sm"
+                  className="text-sm w-auto"
                 >
                   {VISIBILITIES.map((v) => (
                     <option key={v} value={v}>
                       {t(`settings_wardrive_visibility_${v}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <label className="flex items-center gap-1.5 text-sm">
                   <input
                     type="checkbox"

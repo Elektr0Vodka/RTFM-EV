@@ -5,6 +5,7 @@ import { toast } from '../ui/sonner';
 import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { AppSettings, AppSettingsUpdate, RetentionStats } from '../../types';
 
 type RetentionField =
@@ -165,6 +166,7 @@ export function SettingsRetentionSection({
   wardriveEnabled?: boolean;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const [drafts, setDrafts] = useState<Record<RetentionField, string>>(() =>
     draftsFrom(appSettings)
   );
@@ -213,7 +215,11 @@ export function SettingsRetentionSection({
       } catch (err) {
         console.error('Failed to preview message retention:', err);
       }
-      if (!window.confirm(t('settings_retention_messages_confirm', { count, days: next }))) {
+      const ok = await confirm({
+        description: t('settings_retention_messages_confirm', { count, days: next }),
+        destructive: true,
+      });
+      if (!ok) {
         revertField(field);
         return;
       }
@@ -224,7 +230,11 @@ export function SettingsRetentionSection({
   };
 
   const applyPreset = async (values: AppSettingsUpdate, confirmKey: string) => {
-    if (!window.confirm(t(confirmKey))) return;
+    const ok = await confirm({
+      description: t(confirmKey),
+      destructive: true,
+    });
+    if (!ok) return;
     await persist(values, () => setDrafts(draftsFrom(appSettings)));
     void refreshStats();
   };
