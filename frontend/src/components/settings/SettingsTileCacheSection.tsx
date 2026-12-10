@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import { MiniMap } from '../../map/MiniMap';
 import { setTileProxyConfig } from '../../map/engine/tileProxy';
 import type {
@@ -32,6 +33,7 @@ function errText(err: unknown): string {
  *  for sources whose tile policy allows it, area pre-download. */
 export function SettingsTileCacheSection() {
   const t = useT();
+  const confirm = useConfirm();
   const [config, setConfig] = useState<TileCacheConfig | null>(null);
   const [stats, setStats] = useState<TileCacheStats | null>(null);
   const [sizeDraft, setSizeDraft] = useState('');
@@ -81,7 +83,12 @@ export function SettingsTileCacheSection() {
   };
 
   const clearCache = async () => {
-    if (!window.confirm(t('settings_tiles_clear_confirm'))) return;
+    const ok = await confirm({
+      description: t('settings_tiles_clear_confirm'),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       setStats(await api.clearTileCache());

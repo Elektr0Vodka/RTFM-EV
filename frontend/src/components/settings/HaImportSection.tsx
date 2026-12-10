@@ -3,6 +3,7 @@ import { Button } from '../ui/button';
 import { api } from '../../api';
 import { formatTime } from '../../utils/messageParser';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { HaImportStatus } from '../../types';
 
 /** Epoch seconds from an ISO date, or null when it does not parse. */
@@ -18,6 +19,7 @@ function isoSeconds(iso: string): number | null {
  */
 export function HaImportSection({ onStaged }: { onStaged?: () => void }) {
   const t = useT();
+  const confirm = useConfirm();
   const [status, setStatus] = useState<HaImportStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +52,11 @@ export function HaImportSection({ onStaged }: { onStaged?: () => void }) {
   };
 
   const importBackup = async (backupSlug: string, addonSlug: string, name: string) => {
-    if (!window.confirm(t('settings_ha_import_confirm', { name }))) return;
+    const ok = await confirm({
+      description: t('settings_ha_import_confirm', { name }),
+      destructive: true,
+    });
+    if (!ok) return;
     if (await run(() => api.haImportFromBackup(backupSlug, addonSlug))) {
       setStaged(true);
       onStaged?.();

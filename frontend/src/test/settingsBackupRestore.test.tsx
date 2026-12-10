@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import { SettingsBackupRestore } from '../components/settings/SettingsBackupRestore';
 import { api } from '../api';
 import type { AppSettings, RestoreStatus } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 function settings(overrides: Partial<AppSettings> = {}): AppSettings {
   return {
@@ -56,7 +59,7 @@ describe('SettingsBackupRestore', () => {
   it('uploads a chosen file after confirmation', async () => {
     vi.spyOn(api, 'getRestoreStatus').mockResolvedValue(EMPTY);
     const upload = vi.spyOn(api, 'restoreFromUpload').mockResolvedValue(PENDING);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(<SettingsBackupRestore appSettings={settings()} persist={vi.fn()} />);
 
     const file = new File(['x'], 'old.db', { type: 'application/octet-stream' });
@@ -69,7 +72,7 @@ describe('SettingsBackupRestore', () => {
   it('does not upload when the confirmation is declined', async () => {
     vi.spyOn(api, 'getRestoreStatus').mockResolvedValue(EMPTY);
     const upload = vi.spyOn(api, 'restoreFromUpload').mockResolvedValue(PENDING);
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmMock.mockReset().mockResolvedValue(false);
     render(<SettingsBackupRestore appSettings={settings()} persist={vi.fn()} />);
 
     const file = new File(['x'], 'old.db');
@@ -94,7 +97,7 @@ describe('SettingsBackupRestore', () => {
       error: null,
     });
     const restore = vi.spyOn(api, 'restoreFromServer').mockResolvedValue(PENDING);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    confirmMock.mockReset().mockResolvedValue(true);
     render(
       <SettingsBackupRestore
         appSettings={settings({ backup_to_path_enabled: true, backup_destination_path: '/mnt/b' })}

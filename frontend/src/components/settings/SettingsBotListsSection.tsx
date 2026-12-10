@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { useConfirm } from '../ui/confirm-dialog';
 import type { AppSettings, AppSettingsUpdate, BotList, BotListsState } from '../../types';
 import { botForwardStatusText } from '../../utils/botForwardStatus';
 import { botListErrorText } from '../../utils/botListErrors';
@@ -51,6 +52,7 @@ export function SettingsBotListsSection({
   onSaveAppSettings?: (update: AppSettingsUpdate) => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const state = useBotLists();
   const fileRef = useRef<HTMLInputElement>(null);
   const [newName, setNewName] = useState('');
@@ -275,9 +277,13 @@ export function SettingsBotListsSection({
                   variant="ghost"
                   size="sm"
                   className="h-7 text-xs"
-                  onClick={() => {
-                    if (window.confirm(t('settings_bot_lists_delete_confirm', { name: list.name })))
-                      void run(() => api.deleteBotList(list.id));
+                  onClick={async () => {
+                    const ok = await confirm({
+                      description: t('settings_bot_lists_delete_confirm', { name: list.name }),
+                      confirmLabel: t('common_delete'),
+                      destructive: true,
+                    });
+                    if (ok) void run(() => api.deleteBotList(list.id));
                   }}
                 >
                   {t('settings_bot_lists_delete_button')}

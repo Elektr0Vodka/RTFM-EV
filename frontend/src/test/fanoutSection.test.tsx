@@ -19,6 +19,9 @@ vi.mock('../api', () => ({
 }));
 
 import { api } from '../api';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
 
 const mockedApi = vi.mocked(api);
 
@@ -99,7 +102,7 @@ async function createCommunityPreset(presetId: string) {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
+  confirmMock.mockReset().mockResolvedValue(true);
   mockedApi.getFanoutConfigs.mockResolvedValue([]);
   mockedApi.getChannels.mockResolvedValue([]);
   mockedApi.getContacts.mockResolvedValue([]);
@@ -511,7 +514,9 @@ describe('SettingsFanoutSection', () => {
 
     fireEvent.click(screen.getByText('← Back to list'));
 
-    expect(window.confirm).toHaveBeenCalledWith('Leave without saving?');
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Leave without saving?' })
+    );
     await waitFor(() => expect(screen.queryByText('← Back to list')).not.toBeInTheDocument());
     expect(mockedApi.createFanoutConfig).not.toHaveBeenCalled();
   });
@@ -526,7 +531,7 @@ describe('SettingsFanoutSection', () => {
 
     fireEvent.click(screen.getByText('← Back to list'));
 
-    expect(window.confirm).not.toHaveBeenCalled();
+    expect(confirmMock).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.queryByText('← Back to list')).not.toBeInTheDocument());
   });
 
@@ -543,12 +548,14 @@ describe('SettingsFanoutSection', () => {
     });
     fireEvent.click(screen.getByText('← Back to list'));
 
-    expect(window.confirm).toHaveBeenCalledWith('Leave without saving?');
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Leave without saving?' })
+    );
     await waitFor(() => expect(screen.queryByText('← Back to list')).not.toBeInTheDocument());
   });
 
   it('back to list stays on the edit screen when confirmation is cancelled after edits', async () => {
-    vi.mocked(window.confirm).mockReturnValue(false);
+    confirmMock.mockResolvedValue(false);
     mockedApi.getFanoutConfigs.mockResolvedValue([webhookConfig]);
     renderSection();
     await waitFor(() => expect(screen.getByText('Test Hook')).toBeInTheDocument());
@@ -561,7 +568,9 @@ describe('SettingsFanoutSection', () => {
     });
     fireEvent.click(screen.getByText('← Back to list'));
 
-    expect(window.confirm).toHaveBeenCalledWith('Leave without saving?');
+    expect(confirmMock).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Leave without saving?' })
+    );
     expect(screen.getByText('← Back to list')).toBeInTheDocument();
   });
 
