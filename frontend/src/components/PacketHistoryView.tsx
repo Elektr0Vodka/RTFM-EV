@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, RefreshCw, Search, X } from 'lucide-react';
+import { Download, History, RefreshCw, Search, X } from 'lucide-react';
 
 import { RawPacketList } from './RawPacketList';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { PacketFilterModal } from './PacketFilterModal';
 import { TimeRangeSelector } from './TimeRangeSelector';
 import { Button } from './ui/button';
+import { PageHeader, PageShell } from './ui/page';
 import { usePacketFilters } from '../hooks/usePacketFilters';
 import { usePacketHistory } from '../hooks/usePacketHistory';
 import { ALL_TIME_RANGE, CUSTOM_RANGE_ID, resolveRange } from '../utils/timeRanges';
@@ -250,22 +251,23 @@ export function PacketHistoryView({
   };
 
   return (
-    <>
-      <div className="border-b border-border px-4 py-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold text-base text-foreground">{t('nav_packet_history')}</h2>
+    <PageShell>
+      <PageHeader
+        icon={History}
+        title={t('nav_packet_history')}
+        titleAddon={
           <span
             className={
               isLive
-                ? 'text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected'
-                : 'text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground'
+                ? 'shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-status-connected/15 text-status-connected'
+                : 'shrink-0 text-[0.625rem] uppercase tracking-wider px-1.5 py-0.5 rounded bg-muted text-muted-foreground'
             }
           >
             {isLive ? t('packet_history_live') : t('packet_history_historical')}
           </span>
-        </div>
-
-        <div className="mt-2">
+        }
+      >
+        <div>
           <TimeRangeSelector
             value={windowId}
             onChange={setWindowId}
@@ -373,7 +375,7 @@ export function PacketHistoryView({
             {t('packet_autoscroll_label')}
           </label>
         </div>
-      </div>
+      </PageHeader>
 
       {renderBody()}
 
@@ -422,6 +424,6 @@ export function PacketHistoryView({
         matchCount={rows.length}
         totalCount={rows.length}
       />
-    </>
+    </PageShell>
   );
 }

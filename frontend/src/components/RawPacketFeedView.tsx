@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Volume2, VolumeX, X } from 'lucide-react';
+import { Logs, Volume2, VolumeX, X } from 'lucide-react';
 
 import { MeshCoreDecoder, Utils } from '@michaelhart/meshcore-decoder';
 
@@ -9,6 +9,7 @@ import { usePacketFilters } from '../hooks/usePacketFilters';
 import { PacketFilterModal } from './PacketFilterModal';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
 import { Button } from './ui/button';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import type { AnalyzerSite, AppSettingsUpdate, Channel, Contact, RawPacket } from '../types';
 import {
   KNOWN_PAYLOAD_TYPES,
@@ -224,13 +225,12 @@ export function RawPacketFeedView({
   const togglePause = () => setPausedSnapshot((prev) => (prev ? null : filteredPackets));
 
   return (
-    <>
-      <div className="border-b border-border px-4 py-2.5">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-base text-foreground">{t('nav_packet_feed')}</h2>
-          </div>
-          <div className="flex items-center gap-2">
+    <PageShell>
+      <PageHeader
+        icon={Logs}
+        title={t('nav_packet_feed')}
+        actions={
+          <>
             <Button
               type="button"
               variant={soundOn ? 'default' : 'outline'}
@@ -278,10 +278,10 @@ export function RawPacketFeedView({
                 {t('packet_sound_needs_gesture')}
               </button>
             )}
-          </div>
-        </div>
-
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          </>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="relative">
             <input
               type="text"
@@ -365,9 +365,9 @@ export function RawPacketFeedView({
             </label>
           </div>
         </div>
-      </div>
+      </PageHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col">
+      <PageBody padded={false} scroll={false} className="flex flex-col">
         <div className="min-h-0 min-w-0 flex-1">
           <RawPacketList
             packets={displayedPackets}
@@ -380,7 +380,7 @@ export function RawPacketFeedView({
             directPacketKeys={directPacketKeys}
           />
         </div>
-      </div>
+      </PageBody>
 
       <RawPacketInspectorDialog
         open={selectedPacket !== null}
@@ -432,6 +432,6 @@ export function RawPacketFeedView({
         matchCount={filteredPackets.length}
         totalCount={packets.length}
       />
-    </>
+    </PageShell>
   );
 }
