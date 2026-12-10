@@ -172,6 +172,7 @@ vi.mock('../components/ui/sonner', () => ({
 
 import { act } from '@testing-library/react';
 import { App } from '../App';
+import { toast } from '../components/ui/sonner';
 import {
   LAST_VIEWED_CONVERSATION_KEY,
   REOPEN_LAST_CONVERSATION_KEY,
@@ -774,6 +775,37 @@ describe('App startup hash resolution', () => {
         }
       });
     });
+  });
+
+  it('says so once when the URL hash names no page, then falls back to Public', async () => {
+    setHash('#nonsense-xyz');
+
+    render(<App />);
+
+    await waitFor(() => {
+      for (const node of screen.getAllByTestId('active-conversation')) {
+        expect(node).toHaveTextContent(`channel:${publicChannel.key}:Public`);
+      }
+    });
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('Page not found: #nonsense-xyz');
+  });
+
+  it('says so when the hash is changed to an unknown page in a running app', async () => {
+    setHash('');
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getAllByTestId('active-conversation')[0]).toHaveTextContent('Public');
+    });
+    expect(toast.error).not.toHaveBeenCalled();
+
+    act(() => {
+      setHash('#registry');
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+    });
+
+    expect(toast.error).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith('Page not found: #registry');
   });
 
   it('stays on radio settings section even when radio is disconnected', async () => {

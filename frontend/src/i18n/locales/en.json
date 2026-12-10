@@ -8804,5 +8804,6 @@
   "toast_login_not_confirmed": "Login not confirmed",
   "toast_repeater_login_not_confirmed": "Repeater login not confirmed",
   "toast_repeater_login_was_not_confirmed": "Repeater login was not confirmed",
-  "toast_fetch_pane_failed": "Failed to fetch {pane}"
+  "toast_fetch_pane_failed": "Failed to fetch {pane}",
+  "toast_page_not_found": "Page not found: {name}"
 }

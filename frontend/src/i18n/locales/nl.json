@@ -8809,5 +8809,6 @@
   "toast_login_not_confirmed": "Inloggen niet bevestigd",
   "toast_repeater_login_not_confirmed": "Inloggen op repeater niet bevestigd",
   "toast_repeater_login_was_not_confirmed": "Inloggen op de repeater is niet bevestigd",
-  "toast_fetch_pane_failed": "{pane} ophalen mislukt"
+  "toast_fetch_pane_failed": "{pane} ophalen mislukt",
+  "toast_page_not_found": "Pagina niet gevonden: {name}"
 }

@@ -8809,5 +8809,6 @@
   "toast_login_not_confirmed": "Anmeldung nicht bestätigt",
   "toast_repeater_login_not_confirmed": "Repeater-Anmeldung nicht bestätigt",
   "toast_repeater_login_was_not_confirmed": "Die Repeater-Anmeldung wurde nicht bestätigt",
-  "toast_fetch_pane_failed": "{pane} konnte nicht abgerufen werden"
+  "toast_fetch_pane_failed": "{pane} konnte nicht abgerufen werden",
+  "toast_page_not_found": "Seite nicht gefunden: {name}"
 }
