@@ -99,6 +99,12 @@ export function ImportDashboardDialog({
     }
   };
 
+  const chooseSource = (next: Source) => {
+    if (next === source) return;
+    setSource(next);
+    reset();
+  };
+
   return (
     <Dialog
       open={open}
@@ -112,16 +118,15 @@ export function ImportDashboardDialog({
           <DialogTitle>{t('dashboards_import_title')}</DialogTitle>
           <DialogDescription>{t('dashboards_import_description')}</DialogDescription>
         </DialogHeader>
-        <Tabs
-          value={source}
-          onValueChange={(value) => {
-            setSource(value as 'file' | 'code');
-            reset();
-          }}
-        >
+        <Tabs value={source} onValueChange={(value) => chooseSource(value as Source)}>
           <TabsList aria-label={t('dashboards_import_title')}>
-            <TabsTrigger value="file">{t('dashboards_import_tab_file')}</TabsTrigger>
-            <TabsTrigger value="code">{t('dashboards_import_tab_code')}</TabsTrigger>
+            {/* Radix selects on mousedown and keys; a plain click selects too. */}
+            <TabsTrigger value="file" onClick={() => chooseSource('file')}>
+              {t('dashboards_import_tab_file')}
+            </TabsTrigger>
+            <TabsTrigger value="code" onClick={() => chooseSource('code')}>
+              {t('dashboards_import_tab_code')}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value={source}>
           {source === 'file' ? (

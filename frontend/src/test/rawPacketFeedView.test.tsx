@@ -185,7 +185,7 @@ describe('RawPacketFeedView', () => {
       expect(screen.getByText(GROUP_TEXT_PACKET_HEX)).toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /filters/i }));
-      const span = screen.getByLabelText('FUOTA').closest('span');
+      const span = screen.getByLabelText('FUOTA').closest('span:not([data-slot="checkbox"])');
       if (!span) throw new Error('FUOTA type control not found');
       fireEvent.click(within(span).getByRole('button', { name: '(only)' }));
 
@@ -226,7 +226,7 @@ describe('RawPacketFeedView', () => {
     // Scope the "(only)" click to the bucket's own control group; several
     // "(only)" buttons exist (one per payload type and per hop-width bucket).
     function onlyHopWidth(bucket: string) {
-      const span = screen.getByLabelText(bucket).closest('span');
+      const span = screen.getByLabelText(bucket).closest('span:not([data-slot="checkbox"])');
       if (!span) throw new Error(`hop-width control for "${bucket}" not found`);
       fireEvent.click(within(span).getByRole('button', { name: '(only)' }));
     }
@@ -288,7 +288,7 @@ describe('RawPacketFeedView', () => {
 
       openFilters();
       const only = (route: string) => {
-        const span = screen.getByLabelText(route).closest('span')!;
+        const span = screen.getByLabelText(route).closest('span:not([data-slot="checkbox"])')!;
         fireEvent.click(within(span).getByRole('button', { name: '(only)' }));
       };
       only('TransportFlood');
@@ -463,7 +463,7 @@ describe('RawPacketFeedView policy only', () => {
         packets: [stamped(1, 'AA0001', SF8), stamped(2, 'AA0002', SF7), stamped(3, 'AA0003', null)],
       });
       fireEvent.click(screen.getByRole('button', { name: /filters/i }));
-      const span = screen.getByLabelText('SF8').closest('span');
+      const span = screen.getByLabelText('SF8').closest('span:not([data-slot="checkbox"])');
       if (!span) throw new Error('SF8 control not found');
       fireEvent.click(within(span).getByRole('button', { name: '(only)' }));
       expect(screen.getByText('AA0001')).toBeInTheDocument();
