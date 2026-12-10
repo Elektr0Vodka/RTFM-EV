@@ -102,6 +102,42 @@ const RAW_FETCH_ALLOWED = [
   'src/hooks/useFaviconBadge.ts', // static favicon file
 ];
 
+// Form controls, tables, menus and dialogs come from components/ui. One rule
+// entry holds all of them, so the exception blocks below repeat the rest.
+const FORM_SYNTAX = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use <Select> from components/ui/select.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='textarea']",
+    message: 'Use <Textarea> from components/ui/textarea.',
+  },
+];
+const TABLE_SYNTAX = {
+  selector: "JSXOpeningElement[name.name='table']",
+  message: 'Use <Table> and <TableScroll> from components/ui/table.',
+};
+const MENU_SYNTAX = {
+  selector: "JSXAttribute[name.name='role'][value.value='menu']",
+  message:
+    'Use DropdownMenu from components/ui/dropdown-menu (or Popover for a panel of controls).',
+};
+const DIALOG_SYNTAX = {
+  selector: "JSXAttribute[name.name='role'][value.value=/^(dialog|alertdialog)$/]",
+  message:
+    'Use Dialog from components/ui/dialog, useConfirm() for a question, or Popover from components/ui/popover.',
+};
+// Hand-built role="menu": placed next to the floating buddy, with its own recap view.
+const HAND_BUILT_MENU_ALLOWED = ['src/buddy/BuddyMenu.tsx'];
+// Hand-built role="dialog": non-modal panels that must leave the page usable.
+const HAND_BUILT_DIALOG_ALLOWED = [
+  'src/buddy/BuddyTourOffer.tsx', // offer strip in the page flow
+  'src/buddy/BuddyTourRunner.tsx', // walkthrough panel that follows its target
+  'src/wardrive/coverage/Cards.tsx', // cards over the coverage map
+  'src/wardrive/coverage/Intro.tsx', // first-visit note over the coverage map
+];
+
 export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -144,17 +180,21 @@ export default tseslint.config(
     files: ['src/**/*.tsx'],
     ignores: ['src/test/**', 'src/components/ui/**'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "JSXOpeningElement[name.name='select']",
-          message: 'Use <Select> from components/ui/select.',
-        },
-        {
-          selector: "JSXOpeningElement[name.name='textarea']",
-          message: 'Use <Textarea> from components/ui/textarea.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...FORM_SYNTAX, TABLE_SYNTAX, MENU_SYNTAX, DIALOG_SYNTAX],
+    },
+  },
+  {
+    // Hand-built panels that the shared menu or dialog cannot be without
+    // distortion. Each keeps every other restriction.
+    files: HAND_BUILT_MENU_ALLOWED,
+    rules: {
+      'no-restricted-syntax': ['error', ...FORM_SYNTAX, TABLE_SYNTAX, DIALOG_SYNTAX],
+    },
+  },
+  {
+    files: HAND_BUILT_DIALOG_ALLOWED,
+    rules: {
+      'no-restricted-syntax': ['error', ...FORM_SYNTAX, TABLE_SYNTAX, MENU_SYNTAX],
     },
   },
   {
