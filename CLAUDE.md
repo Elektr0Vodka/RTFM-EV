@@ -35,7 +35,8 @@
 - When a change adds, removes, or alters user-facing behavior, features, config, commands, or setup, update the docs that describe it as part of the same change.
 - `CHANGELOG-DMC-EV.md` is the fork changelog. Do not edit it in a feature or fix PR. Add the entry as a new file `changelog.d/YYYY-MM-DD-<branch-slug>.md` instead, in the same format as the changelog entries (a `## Update` heading, the branch, changes grouped by area). Parallel PRs then never conflict on the changelog. A maintainer folds the fragments in with `python scripts/fold_changelog.py` in a separate PR. See `changelog.d/README.md`.
 - `CHANGELOG.md` is the upstream changelog, managed by the release scripts (`publish.sh`, `extract_release_notes.sh`). Leave it alone; never edit it by hand.
-- `README.md`, `README_ADVANCED.md`, `README_HA.md`: keep feature lists, setup, and usage accurate for what shipped.
+- `README.md` (short front page) and the user docs in `docs/` (index `docs/README.md`; install, configuration, security, backup, troubleshooting, `docs/features/`, `docs/integrations/`): keep setup, configuration and feature descriptions accurate for what shipped. A new environment variable goes into `docs/configuration.md`. `README_ADVANCED.md` and `README_HA.md` are pointer pages only. Run `python3 scripts/build/check_doc_links.py` after moving or renaming a doc heading.
+- The in-app User Guide (`frontend/src/content/manual/{en,nl,de}.md`) is the per-screen reference; change all three languages together.
 - `AGENTS.md` files and `docs/` (including `docs/sources-of-truth.md`): update when architecture, workflows, conventions, or sources of truth change.
 - Stage doc updates alongside the code. Do not commit unless explicitly instructed (see Git Rules).
 

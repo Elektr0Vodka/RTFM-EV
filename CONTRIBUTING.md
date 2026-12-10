@@ -70,6 +70,16 @@ npm run test:run
 npm run build
 ```
 
+## Documentation
+
+User documentation lives in [docs/](docs/README.md); the per-screen reference is the in-app User Guide in `frontend/src/content/manual/` (English, Dutch and German, changed together). When a change alters what users see or configure, update the page that describes it in the same pull request. After moving files or renaming headings, check the links:
+
+```bash
+python3 scripts/build/check_doc_links.py
+```
+
+To preview the documentation site locally, stage it with `python3 scripts/build/stage_pages_site.py --out _pages_build/src` (the GitHub workflow then builds it with Jekyll).
+
 ## Quality + Publishing Scripts
 
 <details>
@@ -100,6 +110,8 @@ npm run build
 | `collect_licenses.sh` | Gathers third-party license attributions into `LICENSES.md`. |
 | `print_frontend_licenses.cjs` | Helper that extracts frontend npm dependency licenses. |
 | `dump_api_specs.py` | Dumps the OpenAPI spec from the running backend (developer utility). |
+| `stage_pages_site.py` | Stages the GitHub Pages documentation site (READMEs, `docs/`, User Guide) for Jekyll; used by `.github/workflows/pages.yml`. |
+| `check_doc_links.py` | Checks relative links, images and heading anchors in the docs and the User Guide. |
 
 </details>
 
