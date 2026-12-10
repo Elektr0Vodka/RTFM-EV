@@ -23,7 +23,7 @@ describe('AnalyzePacketView', () => {
 
     expect(screen.getByRole('heading', { name: 'Analyze Packet' })).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Packet Hex'), {
+    fireEvent.change(screen.getByLabelText('Packet hex'), {
       target: { value: GROUP_TEXT_PACKET_HEX },
     });
 

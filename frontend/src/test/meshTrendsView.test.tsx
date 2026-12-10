@@ -104,8 +104,8 @@ describe('MeshTrendsView', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Live/ }));
 
     expect(screen.getByRole('tab', { name: /Live/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Packet Types')).toBeInTheDocument();
-    expect(screen.getByText('Traffic Timeline')).toBeInTheDocument();
+    expect(screen.getByText('Packet types')).toBeInTheDocument();
+    expect(screen.getByText('Traffic timeline')).toBeInTheDocument();
   });
 
   it('persists the selected tab to localStorage', async () => {

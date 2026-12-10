@@ -66,7 +66,7 @@ describe('NewMessageModal form reset', () => {
       });
 
       await waitFor(() => {
-        expect(screen.getByRole('tab', { name: 'Hashtag Channel' })).toHaveAttribute(
+        expect(screen.getByRole('tab', { name: 'Hashtag channel' })).toHaveAttribute(
           'data-state',
           'active'
         );
@@ -79,7 +79,7 @@ describe('NewMessageModal form reset', () => {
     it('clears name after successful Create', async () => {
       const user = userEvent.setup();
       const { unmount } = renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       const input = screen.getByPlaceholderText('channel-name') as HTMLInputElement;
       await user.type(input, 'testchan');
@@ -95,14 +95,14 @@ describe('NewMessageModal form reset', () => {
 
       // Re-render to simulate reopening - state should be reset
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
       expect((screen.getByPlaceholderText('channel-name') as HTMLInputElement).value).toBe('');
     });
 
     it('clears name when Cancel is clicked', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       const input = screen.getByPlaceholderText('channel-name') as HTMLInputElement;
       await user.type(input, 'mychannel');
@@ -115,7 +115,7 @@ describe('NewMessageModal form reset', () => {
     it('rejects extended characters when the extended toggle is off', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       await user.type(screen.getByPlaceholderText('channel-name'), 'Cats&Dogs');
       await user.click(screen.getByRole('button', { name: 'Create' }));
@@ -129,7 +129,7 @@ describe('NewMessageModal form reset', () => {
     it('hashes the name verbatim when the extended toggle is on', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       await user.click(
         screen.getByRole('checkbox', {
@@ -148,7 +148,7 @@ describe('NewMessageModal form reset', () => {
   describe('bulk hashtag tab', () => {
     it('is only visible when enabled', () => {
       renderModal();
-      expect(screen.queryByRole('tab', { name: 'Bulk Add Channel' })).toBeNull();
+      expect(screen.queryByRole('tab', { name: 'Bulk add channel' })).toBeNull();
     });
 
     it('opens on the bulk tab when enabled and submits normalized channel names', async () => {
@@ -156,7 +156,7 @@ describe('NewMessageModal form reset', () => {
       renderModal(true, { showBulkAddChannelTab: true });
 
       await waitFor(() => {
-        expect(screen.getByRole('tab', { name: 'Bulk Add Channel' })).toHaveAttribute(
+        expect(screen.getByRole('tab', { name: 'Bulk add channel' })).toHaveAttribute(
           'data-state',
           'active'
         );
@@ -166,7 +166,7 @@ describe('NewMessageModal form reset', () => {
         screen.getByRole('textbox', { name: 'Bulk channel names' }),
         '#Ops{enter}mesh-room another-room #Ops'
       );
-      await user.click(screen.getByRole('button', { name: 'Add Channels' }));
+      await user.click(screen.getByRole('button', { name: 'Add channels' }));
 
       await waitFor(() => {
         expect(onBulkAddHashtagChannels).toHaveBeenCalledWith(
@@ -185,7 +185,7 @@ describe('NewMessageModal form reset', () => {
         screen.getByRole('textbox', { name: 'Bulk channel names' }),
         'good-room bad_room'
       );
-      await user.click(screen.getByRole('button', { name: 'Add Channels' }));
+      await user.click(screen.getByRole('button', { name: 'Add channels' }));
 
       expect(onBulkAddHashtagChannels).not.toHaveBeenCalled();
       expect(screen.getByText('Invalid channel names: bad_room')).toBeTruthy();
@@ -204,7 +204,7 @@ describe('NewMessageModal form reset', () => {
         screen.getByRole('textbox', { name: 'Bulk channel names' }),
         '#Cats & Dogs{enter}Mesh Room'
       );
-      await user.click(screen.getByRole('button', { name: 'Add Channels' }));
+      await user.click(screen.getByRole('button', { name: 'Add channels' }));
 
       await waitFor(() => {
         expect(onBulkAddHashtagChannels).toHaveBeenCalledWith(['#Cats & Dogs', '#Mesh Room'], true);
@@ -234,7 +234,7 @@ describe('NewMessageModal form reset', () => {
     it('clears name and key after successful Create', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Private channel');
 
       await user.type(screen.getByPlaceholderText('Channel name'), 'MyRoom');
       await user.type(screen.getByPlaceholderText('Pre-shared key (hex)'), 'cc'.repeat(16));
@@ -251,7 +251,7 @@ describe('NewMessageModal form reset', () => {
       const user = userEvent.setup();
       onCreateChannel.mockRejectedValueOnce(new Error('Bad key'));
       renderModal();
-      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Private channel');
 
       await user.type(screen.getByPlaceholderText('Channel name'), 'MyRoom');
       await user.type(screen.getByPlaceholderText('Pre-shared key (hex)'), 'cc'.repeat(16));
@@ -276,7 +276,7 @@ describe('NewMessageModal form reset', () => {
       await user.type(screen.getByPlaceholderText('64-character hex public key'), 'deadbeef');
 
       // Switch to Private Channel tab - fields should reset
-      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Private channel');
 
       expect((screen.getByPlaceholderText('Channel name') as HTMLInputElement).value).toBe('');
       expect((screen.getByPlaceholderText('Pre-shared key (hex)') as HTMLInputElement).value).toBe(
@@ -287,12 +287,12 @@ describe('NewMessageModal form reset', () => {
     it('clears channel fields when switching to hashtag tab', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Private channel');
 
       await user.type(screen.getByPlaceholderText('Channel name'), 'SecretRoom');
       await user.type(screen.getByPlaceholderText('Pre-shared key (hex)'), 'ff'.repeat(16));
 
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       expect((screen.getByPlaceholderText('channel-name') as HTMLInputElement).value).toBe('');
     });
@@ -302,7 +302,7 @@ describe('NewMessageModal form reset', () => {
     it('is on by default for a channel tab and reset to that when switching tabs', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
 
       // On by default: decrypting stored packets sends nothing on air.
       const checkbox = screen.getByRole('checkbox', { name: /Try decrypting/ });
@@ -314,14 +314,14 @@ describe('NewMessageModal form reset', () => {
 
       // Switch tab and come back: back to the channel default.
       await switchToTab(user, 'Contact');
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
       expect(screen.getByRole('checkbox', { name: /Try decrypting/ })).toBeChecked();
     });
 
     it('is off by default for a contact', async () => {
       const user = userEvent.setup();
       renderModal();
-      await switchToTab(user, 'Hashtag Channel');
+      await switchToTab(user, 'Hashtag channel');
       await switchToTab(user, 'Contact');
       expect(screen.getByRole('checkbox', { name: /Try decrypting/ })).not.toBeChecked();
     });
@@ -345,7 +345,7 @@ describe('NewMessageModal form reset', () => {
           'active'
         );
       });
-      expect(screen.getByLabelText('Public Key')).toHaveValue(pubkey);
+      expect(screen.getByLabelText('Public key')).toHaveValue(pubkey);
       expect(screen.getByLabelText('Name')).toHaveValue('Analyzer Node');
     });
   });
@@ -367,7 +367,7 @@ describe('NewMessageModal form reset', () => {
       await user.click(pasteField());
       await user.paste(`https://mc-radar.woodwar.com/node/${KEY}`);
 
-      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      expect(screen.getByLabelText('Public key')).toHaveValue(KEY);
       // The link carries no name, so a typed name stays.
       expect(screen.getByLabelText('Name')).toHaveValue('Kept');
       expect(screen.getByRole('status')).toHaveTextContent('Public key filled in from mc-radar.');
@@ -380,7 +380,7 @@ describe('NewMessageModal form reset', () => {
       await user.click(pasteField());
       await user.paste(` ${KEY.toUpperCase()} `);
 
-      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      expect(screen.getByLabelText('Public key')).toHaveValue(KEY);
       expect(screen.getByRole('status')).toHaveTextContent('Public key filled in.');
     });
 
@@ -390,7 +390,7 @@ describe('NewMessageModal form reset', () => {
       await user.click(pasteField());
       await user.paste(`http://host.example:8000/#add-contact?pubkey=${KEY}&name=Hill%20Top`);
 
-      expect(screen.getByLabelText('Public Key')).toHaveValue(KEY);
+      expect(screen.getByLabelText('Public key')).toHaveValue(KEY);
       expect(screen.getByLabelText('Name')).toHaveValue('Hill Top');
     });
 
@@ -401,7 +401,7 @@ describe('NewMessageModal form reset', () => {
       await user.paste(`https://other.example/node/${KEY}`);
 
       expect(screen.getByRole('alert')).toHaveTextContent(/not a node link of any site/);
-      expect(screen.getByLabelText('Public Key')).toHaveValue('');
+      expect(screen.getByLabelText('Public key')).toHaveValue('');
     });
 
     it('shows an inline message for a bad key and fills nothing', async () => {
@@ -411,7 +411,7 @@ describe('NewMessageModal form reset', () => {
       await user.paste('abc123');
 
       expect(screen.getByRole('alert')).toHaveTextContent(/not a 64-character hex public key/);
-      expect(screen.getByLabelText('Public Key')).toHaveValue('');
+      expect(screen.getByLabelText('Public key')).toHaveValue('');
     });
 
     it('clears the paste field when switching tabs', async () => {
@@ -419,7 +419,7 @@ describe('NewMessageModal form reset', () => {
       renderModal(true, { analyzerSites });
       await user.click(pasteField());
       await user.paste('abc123');
-      await switchToTab(user, 'Private Channel');
+      await switchToTab(user, 'Private channel');
       await switchToTab(user, 'Contact');
 
       expect(pasteField()).toHaveValue('');

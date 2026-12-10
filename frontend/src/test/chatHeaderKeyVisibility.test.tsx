@@ -46,10 +46,10 @@ describe('ChatHeader key visibility', () => {
     render(<ChatHeader {...baseProps} conversation={conversation} channels={[channel]} />);
 
     expect(screen.getByText(key.toLowerCase())).toBeInTheDocument();
-    expect(screen.queryByText('Show Key')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show key')).not.toBeInTheDocument();
   });
 
-  it('hides key behind "Show Key" button for private channels', () => {
+  it('hides key behind "Show key" button for private channels', () => {
     const key = 'BB'.repeat(16);
     const channel = makeChannel(key, 'Secret Room', false);
     const conversation: Conversation = { type: 'channel', id: key, name: 'Secret Room' };
@@ -57,20 +57,20 @@ describe('ChatHeader key visibility', () => {
     render(<ChatHeader {...baseProps} conversation={conversation} channels={[channel]} />);
 
     expect(screen.queryByText(key.toLowerCase())).not.toBeInTheDocument();
-    expect(screen.getByText('Show Key')).toBeInTheDocument();
+    expect(screen.getByText('Show key')).toBeInTheDocument();
   });
 
-  it('reveals key when "Show Key" is clicked', () => {
+  it('reveals key when "Show key" is clicked', () => {
     const key = 'CC'.repeat(16);
     const channel = makeChannel(key, 'Private', false);
     const conversation: Conversation = { type: 'channel', id: key, name: 'Private' };
 
     render(<ChatHeader {...baseProps} conversation={conversation} channels={[channel]} />);
 
-    fireEvent.click(screen.getByText('Show Key'));
+    fireEvent.click(screen.getByText('Show key'));
 
     expect(screen.getByText(key.toLowerCase())).toBeInTheDocument();
-    expect(screen.queryByText('Show Key')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show key')).not.toBeInTheDocument();
   });
 
   it('resets key visibility when conversation changes', () => {
@@ -86,14 +86,14 @@ describe('ChatHeader key visibility', () => {
     );
 
     // Reveal key for first conversation
-    fireEvent.click(screen.getByText('Show Key'));
+    fireEvent.click(screen.getByText('Show key'));
     expect(screen.getByText(key1.toLowerCase())).toBeInTheDocument();
 
     // Switch conversation - key should be hidden again
     rerender(<ChatHeader {...baseProps} conversation={conv2} channels={[ch1, ch2]} />);
 
     expect(screen.queryByText(key2.toLowerCase())).not.toBeInTheDocument();
-    expect(screen.getByText('Show Key')).toBeInTheDocument();
+    expect(screen.getByText('Show key')).toBeInTheDocument();
   });
 
   it('shows key directly for contacts', () => {
@@ -103,7 +103,7 @@ describe('ChatHeader key visibility', () => {
     render(<ChatHeader {...baseProps} conversation={conversation} channels={[]} />);
 
     expect(screen.getByText(pubKey)).toBeInTheDocument();
-    expect(screen.queryByText('Show Key')).not.toBeInTheDocument();
+    expect(screen.queryByText('Show key')).not.toBeInTheDocument();
   });
 
   it('renders the clickable conversation title as a real button inside the heading', () => {
@@ -139,7 +139,7 @@ describe('ChatHeader key visibility', () => {
     render(<ChatHeader {...baseProps} conversation={conversation} channels={[channel]} />);
 
     // Reveal key then click to copy
-    fireEvent.click(screen.getByText('Show Key'));
+    fireEvent.click(screen.getByText('Show key'));
     fireEvent.click(screen.getByText(key.toLowerCase()));
 
     expect(writeText).toHaveBeenCalledWith(key);
@@ -233,8 +233,8 @@ describe('ChatHeader key visibility', () => {
       <ChatHeader {...baseProps} conversation={conversation} channels={[]} contacts={[contact]} />
     );
 
-    expect(screen.queryByRole('button', { name: 'Path Discovery' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Direct Trace' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Path discovery' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Direct trace' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Notification settings' })).not.toBeInTheDocument();
   });
 
@@ -295,7 +295,7 @@ describe('ChatHeader key visibility', () => {
       />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Path Discovery' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Path discovery' }));
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Run path discovery' }));
@@ -335,7 +335,7 @@ describe('ChatHeader key visibility', () => {
       <ChatHeader {...baseProps} conversation={conversation} channels={[]} contacts={[contact]} />
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Path Discovery' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Path discovery' }));
 
     expect(await screen.findByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/current learned route: 1 hop \(AA\)/i)).toBeInTheDocument();

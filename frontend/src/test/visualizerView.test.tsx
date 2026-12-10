@@ -34,17 +34,17 @@ describe('VisualizerView packet feed', () => {
     seedRawPacketStore({ packets: [createPacket({ id: 7, observation_id: 21 })] });
     render(<VisualizerView contacts={[]} channels={[]} config={null} />);
 
-    expect(screen.queryByText('Packet Details')).not.toBeInTheDocument();
+    expect(screen.queryByText('Packet details')).not.toBeInTheDocument();
 
     // Desktop split-pane and mobile tab both render the feed, so take the first.
     fireEvent.click(screen.getAllByRole('button', { name: /TF/ })[0]);
 
-    expect(screen.getByText('Packet Details')).toBeInTheDocument();
+    expect(screen.getByText('Packet details')).toBeInTheDocument();
   });
 
   it('does not render the analyzer until a packet is selected', () => {
     render(<VisualizerView contacts={[]} channels={[]} config={null} />);
 
-    expect(screen.queryByText('Packet Details')).not.toBeInTheDocument();
+    expect(screen.queryByText('Packet details')).not.toBeInTheDocument();
   });
 });

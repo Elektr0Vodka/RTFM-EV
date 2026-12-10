@@ -30,7 +30,7 @@ const state = { loading: false, attempt: 1, error: null };
 describe('TelemetryPane room-server counters', () => {
   it('shows RX airtime for repeaters', () => {
     render(<TelemetryPane data={baseStatus} state={state} onRefresh={() => {}} />);
-    expect(screen.getByText('RX Airtime')).toBeInTheDocument();
+    expect(screen.getByText('RX airtime')).toBeInTheDocument();
     expect(screen.queryByText('Posts')).not.toBeInTheDocument();
   });
 
@@ -42,7 +42,7 @@ describe('TelemetryPane room-server counters', () => {
         onRefresh={() => {}}
       />
     );
-    expect(screen.queryByText('RX Airtime')).not.toBeInTheDocument();
+    expect(screen.queryByText('RX airtime')).not.toBeInTheDocument();
     expect(screen.getByText('Posts')).toBeInTheDocument();
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('Post pushes')).toBeInTheDocument();

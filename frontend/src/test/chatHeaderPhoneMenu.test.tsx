@@ -39,7 +39,7 @@ describe('ChatHeader on phone widths', () => {
     expect(screen.getByRole('button', { name: 'Notification settings' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add to favorites' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'More actions' })).toBeInTheDocument();
-    for (const name of ['Path Discovery', 'Direct Trace', 'Delete']) {
+    for (const name of ['Path discovery', 'Direct trace', 'Delete']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
   });
@@ -52,7 +52,7 @@ describe('ChatHeader on phone widths', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'More actions' }));
     const menu = screen.getByTestId('chat-header-menu');
-    const trace = screen.getByRole('button', { name: 'Direct Trace' });
+    const trace = screen.getByRole('button', { name: 'Direct trace' });
     expect(menu).toContainElement(trace);
     expect(menu.lastElementChild).toBe(screen.getByRole('button', { name: 'Delete' }));
 

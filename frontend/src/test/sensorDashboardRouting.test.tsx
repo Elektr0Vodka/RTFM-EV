@@ -125,7 +125,7 @@ describe('sensor dashboard', () => {
   it('shows sensor panes, not repeater-only ones', () => {
     render(<SensorDashboardBody conversation={conversation} contacts={[sensor]} />);
     expect(screen.getByText('Min / max / average (24 h)')).toBeInTheDocument();
-    expect(screen.getByText('LPP Sensors')).toBeInTheDocument();
+    expect(screen.getByText('LPP sensors')).toBeInTheDocument();
     expect(screen.queryByText('Neighbors')).toBeNull();
   });
 
