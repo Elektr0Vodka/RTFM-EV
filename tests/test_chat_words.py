@@ -92,6 +92,41 @@ class TestLiveLearner:
         assert await ChatWordsRepository.pending_count() == 0
 
     @pytest.mark.asyncio
+    async def test_idle_pass_writes_nothing_but_reports_last_run(self, test_db, monkeypatch):
+        from app.routers.chat_words import get_config
+
+        await _channels(test_db)
+        await _msg(test_db, "see #ops")
+        # First pass moves the mention cursor: one write.
+        saves = []
+        real_save = ChatWordsRepository.save_config
+
+        async def counting_save(config):
+            saves.append(config.mentions_cursor_id)
+            await real_save(config)
+
+        monkeypatch.setattr(ChatWordsRepository, "save_config", staticmethod(counting_save))
+        await chat_word_learner.learn_once()
+        assert len(saves) == 1
+        stored = (await ChatWordsRepository.get_config()).last_run_at
+        assert stored is not None
+
+        # Idle passes (learning off, no new chat) write nothing, but the
+        # dialog's "last run" still moves on.
+        monkeypatch.setattr(time, "time", lambda: stored + 30)
+        await chat_word_learner.learn_once()
+        await chat_word_learner.learn_once()
+        assert len(saves) == 1
+        assert (await ChatWordsRepository.get_config()).last_run_at == stored
+        assert (await get_config()).last_run_at == stored + 30
+
+        # New chat moves the cursor again: written, with the new time.
+        await _msg(test_db, "and #ops again")
+        await chat_word_learner.learn_once()
+        assert len(saves) == 2
+        assert (await ChatWordsRepository.get_config()).last_run_at == stored + 30
+
+    @pytest.mark.asyncio
     async def test_review_mode_holds_only_new_chat(self, test_db):
         await _channels(test_db)
         await _msg(test_db, "old words before switching on")

@@ -27,6 +27,7 @@ import { isBotMessage, loadBotLists } from '../utils/botLists';
 import { loadTempRadio } from '../utils/tempRadio';
 import { sfBucket } from '../utils/radioSf';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
+import { jsonEqual } from '../utils/jsonEqual';
 import type {
   Channel,
   Contact,
@@ -201,7 +202,9 @@ export function useRealtimeAppState({
       onHealth: (data: HealthStatus) => {
         const prev = prevHealthRef.current;
         prevHealthRef.current = data;
-        setHealth(data);
+        // Health is re-broadcast on many backend events, often unchanged. Keep
+        // the current object when nothing differs so the app does not re-render.
+        setHealth((current) => (jsonEqual(current, data) ? current : data));
         const nextRadioState =
           data.radio_state ??
           (data.radio_initializing

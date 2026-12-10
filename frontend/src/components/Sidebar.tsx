@@ -220,6 +220,10 @@ const RAIL_MAX_RECENT = 8;
 // Scroll distance (px) past the top before the back-to-top button appears.
 const BACK_TO_TOP_THRESHOLD = 300;
 
+// One collator for every name sort. Same ordering as localeCompare() with no
+// arguments, without building a new collator per comparison.
+const nameCollator = new Intl.Collator();
+
 const DEFAULT_COLLAPSE_STATE: CollapseState = {
   tools: true,
   favorites: false,
@@ -691,37 +695,34 @@ export function Sidebar({
 
   // Deduplicate channels by key only.
   // Channel names are not unique; distinct keys must remain visible.
-  const uniqueChannels = useMemo(
-    () =>
-      channels.reduce<Channel[]>((acc, channel) => {
-        if (!acc.some((c) => c.key === channel.key)) {
-          acc.push(channel);
-        }
-        return acc;
-      }, []),
-    [channels]
-  );
+  const uniqueChannels = useMemo(() => {
+    const seen = new Set<string>();
+    return channels.filter((channel) => {
+      if (seen.has(channel.key)) return false;
+      seen.add(channel.key);
+      return true;
+    });
+  }, [channels]);
 
   // Deduplicate contacts by public key, preferring ones with names
   // Also filter out any contacts with empty public keys
-  const uniqueContacts = useMemo(
-    () =>
-      contacts
-        .filter((c) => c.public_key && c.public_key.length > 0)
-        .sort((a, b) => {
-          // Sort contacts with names first
-          if (a.name && !b.name) return -1;
-          if (!a.name && b.name) return 1;
-          return (a.name || '').localeCompare(b.name || '');
-        })
-        .reduce<Contact[]>((acc, contact) => {
-          if (!acc.some((c) => c.public_key === contact.public_key)) {
-            acc.push(contact);
-          }
-          return acc;
-        }, []),
-    [contacts]
-  );
+  // First occurrence after the sort wins, as before; a Set keeps it O(n).
+  const uniqueContacts = useMemo(() => {
+    const seen = new Set<string>();
+    return contacts
+      .filter((c) => c.public_key && c.public_key.length > 0)
+      .sort((a, b) => {
+        // Sort contacts with names first
+        if (a.name && !b.name) return -1;
+        if (!a.name && b.name) return 1;
+        return nameCollator.compare(a.name || '', b.name || '');
+      })
+      .filter((contact) => {
+        if (seen.has(contact.public_key)) return false;
+        seen.add(contact.public_key);
+        return true;
+      });
+  }, [contacts]);
 
   // Sort channels based on sort order, with Public always first
   const sortedChannels = useMemo(
@@ -742,7 +743,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return a.name.localeCompare(b.name);
+        return nameCollator.compare(a.name, b.name);
       }),
     [uniqueChannels, sectionSortOrders.channels, getLastMessageTime]
   );
@@ -763,7 +764,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return (a.name || a.public_key).localeCompare(b.name || b.public_key);
+        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
       }),
     [getContactRecentTime, unreadCounts]
   );
@@ -778,7 +779,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return (a.name || a.public_key).localeCompare(b.name || b.public_key);
+        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
       }),
     [getContactHeardTime]
   );
@@ -815,7 +816,7 @@ export function Sidebar({
           if (!timeA && timeB) return 1;
         }
 
-        return getFavoriteItemName(a).localeCompare(getFavoriteItemName(b));
+        return nameCollator.compare(getFavoriteItemName(a), getFavoriteItemName(b));
       });
     },
     [getContactRecentTime, getFavoriteItemName, getLastMessageTime]
@@ -2060,10 +2061,10 @@ export function Sidebar({
   const renderGroupSection = (group: ContactGroup): React.ReactNode => {
     const groupChannels = filteredChannels
       .filter((c) => group.channel_keys.includes(c.key))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => nameCollator.compare(a.name, b.name));
     const groupContacts = allFilteredContactsPool
       .filter((c) => group.contact_keys.includes(c.public_key.toLowerCase()))
-      .sort((a, b) => (a.name || a.public_key).localeCompare(b.name || b.public_key));
+      .sort((a, b) => nameCollator.compare(a.name || a.public_key, b.name || b.public_key));
     const sortOrder: FavoriteSortOrder = group.sort_order === 'recent' ? 'recent' : 'alpha';
     let rows: ConversationRow[];
     if (sortOrder === 'recent') {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../../api';
 import type { OpenHopHardwareData } from '../../../../types';
 import { useT } from '../../../../i18n';
+import { setVisibleInterval } from '../../../../utils/visibleInterval';
 
 function fmtBytes(n?: number): string {
   if (n == null) return '-';
@@ -76,10 +77,10 @@ export function OpenHopSystemPane() {
       }
     };
     void load();
-    const id = setInterval(() => void load(), 5000);
+    const stopPoll = setVisibleInterval(() => void load(), 5000);
     return () => {
       active = false;
-      clearInterval(id);
+      stopPoll();
     };
   }, [t]);
 

@@ -233,23 +233,40 @@ export function useUnreadCounts(
   // On mount, consume the prefetched promise (started in index.html before
   // React loaded) or fall back to a fresh fetch.
   // Re-fetch when channel/contact count changes mid-session (new sync, cracker
-  // channel created, etc.). Skip only the very first run of this effect; after
-  // that, any count change should trigger a refresh, even if the other
-  // collection is still empty.
+  // channel created, etc.). Skip the very first run of this effect and each
+  // list's first fill from empty: that is the boot load, which the mount fetch
+  // already covers, since /unreads does not depend on the lists. After that,
+  // any count change triggers a refresh, even if the other list is still empty.
   const channelsLen = channels.length;
   const contactsLen = contacts.length;
-  const hasObservedCountsRef = useRef(false);
+  const observedCountsRef = useRef<{
+    channels: number;
+    contacts: number;
+    channelsFilled: boolean;
+    contactsFilled: boolean;
+  } | null>(null);
   useEffect(() => {
     loadUnreads(takePrefetchOrFetch('unreads', api.getUnreads)).catch((err) => {
       console.error('Failed to fetch unreads:', err);
     });
   }, [loadUnreads]);
   useEffect(() => {
-    if (!hasObservedCountsRef.current) {
-      hasObservedCountsRef.current = true;
-      return;
+    const prev = observedCountsRef.current;
+    observedCountsRef.current = {
+      channels: channelsLen,
+      contacts: contactsLen,
+      channelsFilled: (prev?.channelsFilled ?? false) || channelsLen > 0,
+      contactsFilled: (prev?.contactsFilled ?? false) || contactsLen > 0,
+    };
+    if (!prev) return;
+    const changed = (before: number, after: number, filled: boolean) =>
+      before !== after && !(before === 0 && !filled);
+    if (
+      changed(prev.channels, channelsLen, prev.channelsFilled) ||
+      changed(prev.contacts, contactsLen, prev.contactsFilled)
+    ) {
+      fetchUnreads();
     }
-    fetchUnreads();
   }, [channelsLen, contactsLen, fetchUnreads]);
 
   // Mark conversation as read when user views it
@@ -268,8 +285,13 @@ export function useUnreadCounts(
       ? getStateKey(activeConversation.type, activeConversation.id)
       : null;
     const isNavigation = prevActiveKeyRef.current !== key;
+    const leftConversation = isNavigation && prevActiveKeyRef.current !== null;
     prevActiveKeyRef.current = key;
-    if (isNavigation) {
+    // Leaving a conversation makes an in-flight snapshot stale: its count there
+    // was hidden while it was open and is now shown. Opening one does not, since
+    // applyUnreads always drops the open conversation from a snapshot, so the
+    // boot mark-read of the default conversation no longer forces a second fetch.
+    if (leftConversation) {
       unreadMutationVersionRef.current += 1;
     }
 

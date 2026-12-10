@@ -8,6 +8,7 @@ contact so its resolved name/location apply live across the app. The resolved
 name/location go in the advertised fields, so a later RF advert overwrites them.
 """
 
+import asyncio
 import logging
 
 from fastapi import APIRouter
@@ -114,7 +115,9 @@ async def preview() -> PreviewResponse:
         pk for pk, _name, _lat, _lon in await ContactRepository.full_key_identities()
     }
 
-    result = compute_preview(
+    # Pure CPU work on plain data (distance ranking): run it off the event loop.
+    result = await asyncio.to_thread(
+        compute_preview,
         placeholder_prefixes=placeholder_prefixes,
         path_rows=path_rows,
         located=located,

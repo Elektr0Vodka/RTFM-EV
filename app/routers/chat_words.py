@@ -124,7 +124,7 @@ async def _config_response(config: LearnerConfig) -> ChatWordsConfig:
         mentions_enabled=config.mentions_enabled,
         words_added=config.words_added,
         pending_count=await ChatWordsRepository.pending_count(),
-        last_run_at=config.last_run_at,
+        last_run_at=chat_word_learner.last_run_at(config.last_run_at),
     )
 
 

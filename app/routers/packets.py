@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import re
 import time
@@ -40,12 +41,17 @@ from app.repository import (
 )
 from app.repository.advert_links import AdvertLinksRepository
 from app.repository.fuota_traffic import FuotaTrafficRepository, aggregate_fuota
-from app.repository.link_edges import LinkEdgesRepository
+from app.repository.link_edges import LinkEdgesRepository, WindowEdge
 from app.repository.packet_receptions import PacketReceptionRepository
 from app.repository.packet_type_minutes import PacketTypeMinutesRepository
 from app.repository.partial_resolution import PartialResolutionRepository
 from app.repository.request_traffic import aggregate_request_traffic
-from app.services.advert_links import LocatedNode, haversine_km, resolve_advert_edges
+from app.services.advert_links import (
+    AdvertPathRow,
+    LocatedNode,
+    haversine_km,
+    resolve_advert_edges,
+)
 from app.services.analyzer_packet_lookup import fetch_packet_observations
 from app.services.analyzer_path_check import AnalyzerCheckError, analyzer_base_url
 from app.services.historical_group_scan import (
@@ -1436,6 +1442,20 @@ async def get_advert_links(
         r.prefix_hex: r.resolved_pubkey for r in await PartialResolutionRepository.list_all()
     }
 
+    # Pure CPU work on plain data: resolve and build the models off the event loop.
+    return await asyncio.to_thread(
+        _build_advert_links, rows, located, self_node, node_by_pk, confirmed, max_km
+    )
+
+
+def _build_advert_links(
+    rows: list[AdvertPathRow],
+    located: list[LocatedNode],
+    self_node: LocatedNode | None,
+    node_by_pk: dict[str, LocatedNode],
+    confirmed: dict[str, str],
+    max_km: float | None,
+) -> list[AdvertLinkEdge]:
     edges = resolve_advert_edges(rows, located, self_node, confirmed=confirmed, max_edge_km=max_km)
 
     def to_node(pubkey: str) -> AdvertLinkNode:
@@ -1474,7 +1494,13 @@ async def get_traffic_links(
     self_node = _self_located_node()
     if self_node is not None:
         node_by_pk[self_node.pubkey] = self_node
+    # Pure CPU work on plain data: build the models off the event loop.
+    return await asyncio.to_thread(_build_traffic_links, rows, node_by_pk, max_km)
 
+
+def _build_traffic_links(
+    rows: list[WindowEdge], node_by_pk: dict[str, LocatedNode], max_km: float | None
+) -> list[TrafficLinkEdge]:
     out: list[TrafficLinkEdge] = []
     for r in rows:
         a = node_by_pk.get(r.a_pubkey)

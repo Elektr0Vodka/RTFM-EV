@@ -25,6 +25,7 @@ import {
   type SnmpNodeStatus,
 } from './snmp/snmpNode';
 import { handleRowKeyboardActivate } from '../utils/a11y';
+import { setVisibleInterval } from '../utils/visibleInterval';
 
 const NO_VALUE = '-';
 
@@ -169,10 +170,9 @@ export function SnmpView({
 
   useEffect(() => {
     if (refreshSeconds <= 0) return;
-    const timer = window.setInterval(() => {
+    return setVisibleInterval(() => {
       if (pollsInFlight.current === 0) void load();
     }, refreshSeconds * 1000);
-    return () => window.clearInterval(timer);
   }, [refreshSeconds, load]);
 
   const sorted = useMemo(
