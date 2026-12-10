@@ -580,7 +580,7 @@ export function SettingsHandyInfoSection({
 
       {/* Add / Edit dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>
               {editingId ? t('settings_handy_dialog_edit') : t('settings_handy_dialog_add')}

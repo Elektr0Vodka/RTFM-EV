@@ -35,7 +35,7 @@ export function DeleteContactDialog({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onCancel()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{t('delete_contact_title', { name: contactName })}</DialogTitle>
           <DialogDescription>{t('delete_contact_description')}</DialogDescription>

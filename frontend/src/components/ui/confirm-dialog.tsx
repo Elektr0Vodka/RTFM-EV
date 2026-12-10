@@ -56,7 +56,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={(next) => !next && onCancel()}>
       <DialogContent
         role="alertdialog"
-        className="sm:max-w-md"
+        size="sm"
         container={container}
         hideCloseButton
         onOpenAutoFocus={(event) => {

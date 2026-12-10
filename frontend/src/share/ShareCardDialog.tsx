@@ -167,7 +167,10 @@ export function ShareCardDialog({
 
   return (
     <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <DialogContent className="w-full max-w-[95vw] sm:max-w-2xl max-h-[90dvh] flex flex-col gap-3 overflow-y-auto p-4 sm:p-6">
+      <DialogContent
+        size="xl"
+        className="max-h-[90dvh] flex flex-col gap-3 overflow-y-auto p-4 sm:p-6"
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{t('share_dialog_description')}</DialogDescription>

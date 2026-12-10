@@ -515,7 +515,8 @@ function CreateIntegrationDialog({
       <DialogContent
         aria-describedby={undefined}
         hideCloseButton
-        className="flex max-h-[calc(100dvh-2rem)] w-[96vw] max-w-[960px] flex-col overflow-hidden p-0 sm:rounded-xl"
+        size="2xl"
+        className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0 sm:rounded-xl"
       >
         <DialogHeader className="border-b border-border px-5 py-4">
           <DialogTitle>{t('settings_fanout_create_integration_title')}</DialogTitle>
@@ -3796,7 +3797,7 @@ export function SettingsFanoutSection({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="sm">
           <DialogHeader className="border-b border-border px-5 py-4">
             <DialogTitle>
               {errorDialogState

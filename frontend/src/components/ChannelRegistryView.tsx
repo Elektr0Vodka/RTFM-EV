@@ -362,7 +362,7 @@ function EditChannelModal({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-[560px] max-h-[90vh] overflow-y-auto">
+      <DialogContent size="lg" className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Hash className="h-4 w-4" />
@@ -1577,7 +1577,7 @@ export default function ChannelRegistryView({
       {/* ── Add channel dialog ────────────────────────────────────────────────── */}
       {showAddForm && (
         <Dialog open onOpenChange={(open) => !open && setShowAddForm(false)}>
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent>
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_channel_title')}</DialogTitle>
             </DialogHeader>
@@ -1722,7 +1722,7 @@ export default function ChannelRegistryView({
       {/* ── Add-to-Channels confirm dialog ─────────────────────────────────── */}
       {addConfirmNames && (
         <Dialog open onOpenChange={(open) => !open && setAddConfirmNames(null)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_add_to_channels_confirm_title')}</DialogTitle>
             </DialogHeader>
@@ -1755,7 +1755,7 @@ export default function ChannelRegistryView({
       {/* ── Delete-selection confirm dialog ──────────────────────────────────── */}
       {showDeleteConfirm && (
         <Dialog open onOpenChange={(open) => !open && setShowDeleteConfirm(false)}>
-          <DialogContent className="sm:max-w-[480px]">
+          <DialogContent size="sm">
             <DialogHeader>
               <DialogTitle>{t('channel_registry_delete_confirm_title')}</DialogTitle>
             </DialogHeader>

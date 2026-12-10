@@ -211,7 +211,7 @@ function SettingEditDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && step !== 'sending' && onClose()}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('repeater_settings_dialog_title', { setting: label })}</DialogTitle>
           <DialogDescription>

@@ -30,9 +30,26 @@ const DialogOverlay = React.forwardRef<
 ));
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
+/**
+ * The widths a dialog can have. Each is a cap: on a narrower screen the dialog
+ * is as wide as the screen (`full` keeps a small gutter).
+ */
+const dialogSizes = {
+  sm: 'max-w-md', // 28rem: a question, a short form
+  md: 'max-w-lg', // 32rem: the default
+  lg: 'max-w-xl', // 36rem: forms with several fields
+  xl: 'max-w-[45rem]', // 45rem: lists and tables
+  '2xl': 'max-w-[60rem]', // 60rem: maps, charts, editors
+  full: 'w-[96vw] max-w-[82rem]', // inspectors that want the whole screen
+};
+
+export type DialogSize = keyof typeof dialogSizes;
+
 interface DialogContentProps extends React.ComponentPropsWithoutRef<
   typeof DialogPrimitive.Content
 > {
+  /** Pick one of these instead of a width class. */
+  size?: DialogSize;
   hideCloseButton?: boolean;
   /**
    * Portal target. Defaults to `document.body`. Pass the active fullscreen
@@ -49,7 +66,7 @@ interface DialogContentProps extends React.ComponentPropsWithoutRef<
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideCloseButton = false, container, ...props }, ref) => {
+>(({ className, children, size = 'md', hideCloseButton = false, container, ...props }, ref) => {
   const t = useT();
   return (
     <DialogPortal container={container ?? undefined}>
@@ -57,7 +74,8 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg',
+          'fixed left-[50%] top-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg',
+          dialogSizes[size],
           className
         )}
         {...props}

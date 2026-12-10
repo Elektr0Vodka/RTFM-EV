@@ -69,7 +69,7 @@ export function LoadoutDisconnectDialog({
 
   return (
     <Dialog open={sets !== null} onOpenChange={(isOpen) => !isOpen && !busy && onCancel()}>
-      <DialogContent className="sm:max-w-[480px]">
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>
             {needsConfirm ? t('loadout_disconnect_failed_title') : t('loadout_disconnect_title')}
