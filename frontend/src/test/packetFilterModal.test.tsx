@@ -50,7 +50,9 @@ describe('PacketFilterModal', () => {
   it('fires onOnlyType from a type "only" button', () => {
     const props = baseProps();
     render(<PacketFilterModal {...props} />);
-    const row = screen.getByLabelText(KNOWN_PAYLOAD_TYPES[0]).closest('span:not([data-slot="checkbox"])')!;
+    const row = screen
+      .getByLabelText(KNOWN_PAYLOAD_TYPES[0])
+      .closest('span:not([data-slot="checkbox"])')!;
     fireEvent.click(within(row).getByRole('button', { name: /only/i }));
     expect(props.onOnlyType).toHaveBeenCalledWith(KNOWN_PAYLOAD_TYPES[0]);
   });
