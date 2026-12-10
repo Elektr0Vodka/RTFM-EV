@@ -93,6 +93,8 @@ Von links nach rechts zeigt die obere Leiste den App-Namen, den Verbindungsstatu
 
 Auf schmalen Bildschirmen öffnet eine Menü-Schaltfläche ganz links die Seitenleiste. In einer Unterhaltung öffnet die Schaltfläche **Chat wechseln** (zwei Pfeile, links vom Namen) eine kurze Liste deiner Favoriten und letzten Unterhaltungen; ein Punkt darauf bedeutet, dass eine andere Unterhaltung ungelesene Nachrichten hat. Tippe eine an, um sie zu öffnen, oder **Alle Chats** für die vollständige Seitenleiste.
 
+Auf dem Telefon bleiben in der Chat-Kopfzeile nur die Benachrichtigungsglocke und der Favoritenstern neben dem Namen. Alle anderen Schaltflächen (etwa Pfaderkennung, Direct Trace, Standort teilen und Löschen) stehen im Menü **Weitere Aktionen** (drei Punkte).
+
 ### Seitenleiste
 
 Die Seitenleiste ist die Hauptnavigation. Ihre Abschnitte in der Standardreihenfolge:

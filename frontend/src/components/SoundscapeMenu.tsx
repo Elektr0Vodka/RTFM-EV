@@ -125,7 +125,7 @@ export function SoundscapeMenu() {
         aria-label={label}
         title={label}
         className={cn(
-          'p-0.5 rounded-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'p-0.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center rounded-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
           on ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
         )}
       >
