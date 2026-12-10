@@ -11,6 +11,7 @@ import type { DashboardSummary } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { DragList } from '../sidebar/DragList';
 import { Button } from '../ui/button';
+import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { DashboardNameDialog } from './DashboardNameDialog';
 import { ImportDashboardDialog } from './ImportDashboardDialog';
@@ -81,35 +82,37 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="dashboards-page">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <LayoutDashboard className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-base font-semibold">{t('nav_dashboards')}</h2>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          {userDashboards.length > 1 && (
-            <Button
-              type="button"
-              size="sm"
-              variant={reordering ? 'secondary' : 'ghost'}
-              aria-pressed={reordering}
-              onClick={() => setReordering((on) => !on)}
-            >
-              <ArrowDownUp className="mr-1 h-4 w-4" aria-hidden="true" />
-              {t('dashboards_change_order')}
+    <PageShell data-testid="dashboards-page">
+      <PageHeader
+        icon={LayoutDashboard}
+        title={t('nav_dashboards')}
+        actions={
+          <>
+            {userDashboards.length > 1 && (
+              <Button
+                type="button"
+                size="sm"
+                variant={reordering ? 'secondary' : 'ghost'}
+                aria-pressed={reordering}
+                onClick={() => setReordering((on) => !on)}
+              >
+                <ArrowDownUp className="mr-1 h-4 w-4" aria-hidden="true" />
+                {t('dashboards_change_order')}
+              </Button>
+            )}
+            <Button type="button" size="sm" variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t('dashboards_import')}
             </Button>
-          )}
-          <Button type="button" size="sm" variant="outline" onClick={() => setImportOpen(true)}>
-            <Upload className="mr-1 h-4 w-4" aria-hidden="true" />
-            {t('dashboards_import')}
-          </Button>
-          <Button type="button" size="sm" onClick={() => setNewOpen(true)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            {t('dashboards_new')}
-          </Button>
-        </div>
-      </div>
+            <Button type="button" size="sm" onClick={() => setNewOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t('dashboards_new')}
+            </Button>
+          </>
+        }
+      />
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <PageBody>
         <p className="mb-3 max-w-2xl text-sm text-muted-foreground">{t('dashboards_intro')}</p>
         {loadError && (
           <p className="text-sm text-destructive" role="alert">
@@ -178,7 +181,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
             ))}
           </ul>
         )}
-      </div>
+      </PageBody>
 
       <ImportDashboardDialog
         open={importOpen}
@@ -193,6 +196,6 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
         confirmLabel={t('dashboards_name_create')}
         onSubmit={(name) => void createNew(name)}
       />
-    </div>
+    </PageShell>
   );
 }

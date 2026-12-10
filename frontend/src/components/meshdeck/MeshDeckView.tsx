@@ -21,6 +21,7 @@ import {
 } from '../../utils/meshDeck';
 import type { SearchNavigateTarget } from '../SearchView';
 import { Button } from '../ui/button';
+import { PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { MeshDeckAddColumnDialog } from './MeshDeckAddColumnDialog';
 import { MeshDeckColumnView } from './MeshDeckColumnView';
@@ -253,80 +254,84 @@ export function MeshDeckView({
   );
 
   return (
-    <div className="meshdeck-page flex h-full min-h-0 flex-col" data-testid="meshdeck-page">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
-        <Columns3 className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
-        <h2 className="text-base font-semibold">{t('nav_meshdeck')}</h2>
-        <span
-          className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[0.6875rem] font-medium text-primary"
-          title={t('meshdeck_live_title')}
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-          {t('meshdeck_live')}
-        </span>
-        <div className="ml-auto flex items-center gap-2">
-          {isMobile && columns.length > 0 && (
-            <select
-              aria-label={t('meshdeck_switch_column')}
-              className="max-w-[11rem] rounded-md border border-input bg-background px-2 py-1 text-sm"
-              value={active?.id ?? ''}
-              onChange={(e) => setActiveId(e.target.value)}
-            >
-              {columns.map((column) => (
-                <option key={column.id} value={column.id}>
-                  {columnTitle(column)}
-                </option>
-              ))}
-            </select>
-          )}
-          {columns.length > 1 && (
-            <div className="relative" ref={sortMenuRef}>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                aria-haspopup="menu"
-                aria-expanded={sortOpen}
-                aria-label={t('meshdeck_sort_columns')}
-                title={t('meshdeck_sort_columns')}
-                onClick={() => setSortOpen((open) => !open)}
-              >
-                <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
-              </Button>
-              {sortOpen && (
-                <div
-                  role="menu"
-                  aria-label={t('meshdeck_sort_columns')}
-                  className="absolute right-0 top-9 z-30 w-52 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
-                >
-                  {columnOrders.map(({ order, label }) => (
-                    <button
-                      key={order}
-                      type="button"
-                      role="menuitem"
-                      className="block w-full px-3 py-1.5 text-left hover:bg-accent"
-                      onClick={() => sortColumns(order)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={() => setAddOpen(true)}
-            disabled={!loaded || full}
-            title={full ? t('meshdeck_full', { max: MESHDECK_MAX_COLUMNS }) : undefined}
+    <PageShell className="meshdeck-page" data-testid="meshdeck-page">
+      <PageHeader
+        icon={Columns3}
+        title={t('nav_meshdeck')}
+        titleAddon={
+          <span
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[0.6875rem] font-medium text-primary"
+            title={t('meshdeck_live_title')}
           >
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            {isMobile ? t('meshdeck_add') : t('meshdeck_add_column')}
-          </Button>
-        </div>
-      </div>
+            <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+            {t('meshdeck_live')}
+          </span>
+        }
+        actions={
+          <>
+            {isMobile && columns.length > 0 && (
+              <select
+                aria-label={t('meshdeck_switch_column')}
+                className="max-w-[11rem] rounded-md border border-input bg-background px-2 py-1 text-sm"
+                value={active?.id ?? ''}
+                onChange={(e) => setActiveId(e.target.value)}
+              >
+                {columns.map((column) => (
+                  <option key={column.id} value={column.id}>
+                    {columnTitle(column)}
+                  </option>
+                ))}
+              </select>
+            )}
+            {columns.length > 1 && (
+              <div className="relative" ref={sortMenuRef}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  aria-haspopup="menu"
+                  aria-expanded={sortOpen}
+                  aria-label={t('meshdeck_sort_columns')}
+                  title={t('meshdeck_sort_columns')}
+                  onClick={() => setSortOpen((open) => !open)}
+                >
+                  <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
+                </Button>
+                {sortOpen && (
+                  <div
+                    role="menu"
+                    aria-label={t('meshdeck_sort_columns')}
+                    className="absolute right-0 top-9 z-30 w-52 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
+                  >
+                    {columnOrders.map(({ order, label }) => (
+                      <button
+                        key={order}
+                        type="button"
+                        role="menuitem"
+                        className="block w-full px-3 py-1.5 text-left hover:bg-accent"
+                        onClick={() => sortColumns(order)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => setAddOpen(true)}
+              disabled={!loaded || full}
+              title={full ? t('meshdeck_full', { max: MESHDECK_MAX_COLUMNS }) : undefined}
+            >
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {isMobile ? t('meshdeck_add') : t('meshdeck_add_column')}
+            </Button>
+          </>
+        }
+      />
 
       {loadError && (
         <p className="p-4 text-sm text-destructive" role="alert">
@@ -367,6 +372,6 @@ export function MeshDeckView({
         contacts={contacts}
         defaultHide={defaultHide}
       />
-    </div>
+    </PageShell>
   );
 }
