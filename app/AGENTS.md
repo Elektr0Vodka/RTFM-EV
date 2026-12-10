@@ -1223,7 +1223,7 @@ Repository writes should prefer typed models such as `ContactUpsert` over ad hoc
 - `show_mention_ticker`, `mention_sound_enabled`, `mention_sound_choice`, `mention_sound_volume`, `mention_sound_custom`
 - `chat_parse_pubkeys`, `chat_parse_coordinates`, `chat_url_previews`, `chat_linkify_urls` (chat entity parsing)
 - `backup_to_path_enabled`, `backup_destination_path` (server-side database backup)
-- `backup_schedule_enabled`, `backup_schedule_interval_hours`, `backup_schedule_keep` (automatic snapshots into the backup directory; migration `_113`)
+- `backup_schedule_enabled`, `backup_schedule_interval_hours`, `backup_schedule_keep` (automatic snapshots into the backup directory; migration `_113`; `services/backup_scheduler.py` checks every 300 s, first 180 s after start so it does not fire with Node watch at 60 s, Route watch at 90 s or the radio periodic sync)
 - `brand_name`, `brand_hidden`, `brand_icon` (navbar, browser tab title/favicon, PWA manifest name; default name "RTFM-EV")
 - `openhop_api_url`, `openhop_api_token` (OpenHop REST API; the token is write-only and masked on read)
 

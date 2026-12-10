@@ -17,6 +17,10 @@ from app.services.backup_store import (
 logger = logging.getLogger(__name__)
 
 CHECK_INTERVAL_SECONDS = 300
+# First check after start. Other 300 s loops start at 60 s (node watch), 90 s
+# (route watch) and 300 s (radio periodic sync); a different phase keeps them
+# from firing together every five minutes.
+FIRST_CHECK_SECONDS = 180
 _backup_task: asyncio.Task | None = None
 
 
@@ -53,8 +57,8 @@ async def run_scheduled_backup_once(now: datetime | None = None) -> str | None:
 
 
 async def _backup_loop() -> None:
-    # First check shortly after startup, then every few minutes.
-    await asyncio.sleep(60)
+    # First check a few minutes after startup, then every five minutes.
+    await asyncio.sleep(FIRST_CHECK_SECONDS)
     while True:
         try:
             with perf_loops.tick("backup_scheduler", CHECK_INTERVAL_SECONDS):
