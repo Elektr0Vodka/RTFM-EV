@@ -26,6 +26,7 @@ vi.mock('../hooks/useUpdateStatus', () => ({
 }));
 
 import { BuddyHost, __resetBuddySessionState } from '../buddy/BuddyHost';
+import { takeSettingsSection } from '../utils/settingsNavigation';
 import { clearBuddyHistory } from '../buddy/buddyHistory';
 import { setBuddyAgent, __resetBuddyMuteForTests } from '../buddy/buddyPrefs';
 import {
@@ -390,6 +391,8 @@ describe('BuddyHost with the add-on tours', () => {
     // may not be attached yet: this first move can show a tick later. After
     // it every move re-renders inside act().
     await waitFor(() => expect(props.onOpenSettings).toHaveBeenLastCalledWith('radio'));
+    // On a phone Settings is a folded list: the stop asks for its section to be unfolded.
+    expect(takeSettingsSection()).toBe('radio');
     act(() => moveBuddyTour(steps, 1));
     expect(props.onSelectConversation).toHaveBeenLastCalledWith({
       type: 'node',
