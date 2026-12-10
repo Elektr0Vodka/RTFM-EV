@@ -3,6 +3,7 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { wardriveAssetList } from './src/wardrive/bundling/assetList';
 import { wardriveFonts } from './src/wardrive/bundling/fonts';
+import { precompress } from './src/bundling/precompress';
 
 // The wardrive page (MESHCORE_WARDRIVE) is its own build in dist/wardrive/.
 // Every file it loads must live under /wardrive/, the prefix the main Basic
@@ -37,6 +38,7 @@ export default defineConfig({
     wardriveI18nOnly(),
     wardriveFonts(path.resolve(import.meta.dirname, 'public/fonts')),
     wardriveAssetList(),
+    precompress(),
   ],
   resolve: {
     alias: {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from '../components/ui/sonner';
-import { contactTypeLabel } from '../components/ContactInfoBody';
+import { contactTypeLabel } from '../utils/contactTypeLabel';
 import { useT } from '../i18n';
 import type { NewNodePayload } from '../wsEvents';
 import {

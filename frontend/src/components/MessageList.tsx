@@ -91,7 +91,6 @@ import { MessageListSkeleton } from './ui/skeleton';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { MessageRowActions } from './MessageRowActions';
 import { MessageTranslationBlock, useMessageTranslations } from './MessageTranslation';
-import { BookmarksView } from './BookmarksView';
 import { saveMessageBookmarkNote, toggleMessageBookmark } from '../utils/bookmarkActions';
 import { ReactionTargetLink, type ReactionAnalyzerLookup } from './ReactionTargetLink';
 import { toast } from './ui/sonner';
@@ -290,6 +289,9 @@ function ReactionPayload({ emoji, targetSender }: { emoji: string; targetSender?
   );
 }
 
+const BookmarksView = lazy(() =>
+  import('./BookmarksView').then((m) => ({ default: m.BookmarksView }))
+);
 const LocationPreviewMap = lazy(() =>
   import('./LocationPreviewMap').then((m) => ({ default: m.LocationPreviewMap }))
 );
@@ -2662,16 +2664,18 @@ export function MessageList({
       </div>
       {bookmarkedOnly && bookmarkConversationKey && (
         <div className="absolute inset-0 z-10 bg-background pt-12" data-testid="chat-bookmarks">
-          <BookmarksView
-            embedded
-            contacts={contacts}
-            channels={channels}
-            conversationKey={bookmarkConversationKey}
-            onSelect={(message) => {
-              setBookmarkedOnly(false);
-              jumpToMessage(message.id);
-            }}
-          />
+          <Suspense fallback={null}>
+            <BookmarksView
+              embedded
+              contacts={contacts}
+              channels={channels}
+              conversationKey={bookmarkConversationKey}
+              onSelect={(message) => {
+                setBookmarkedOnly(false);
+                jumpToMessage(message.id);
+              }}
+            />
+          </Suspense>
         </div>
       )}
       <div

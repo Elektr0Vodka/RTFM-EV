@@ -5,8 +5,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from '../components/ui/dialog';
+import { lazy, Suspense } from 'react';
+import { PageErrorBoundary } from '../components/PageErrorBoundary';
+import { PaneSkeleton } from '../components/ui/skeleton';
 import { useT } from '../i18n';
-import { LineOfSightPanel, type LosEndpoint } from './LineOfSightPanel';
+import type { LosEndpoint } from './LineOfSightPanel';
+
+// The panel brings the profile chart (recharts); loaded when the dialog opens,
+// not with the app (the path modal, which offers this dialog, is part of it).
+const LineOfSightPanel = lazy(() =>
+  import('./LineOfSightPanel').then((m) => ({ default: m.LineOfSightPanel }))
+);
 
 interface LineOfSightDialogProps {
   open: boolean;
@@ -32,7 +41,13 @@ export function LineOfSightDialog({ open, onClose, a, b, radioFreqMhz }: LineOfS
             })}
           </DialogDescription>
         </DialogHeader>
-        {open && <LineOfSightPanel a={a} b={b} radioFreqMhz={radioFreqMhz} shareable />}
+        {open && (
+          <PageErrorBoundary resetKey="los">
+            <Suspense fallback={<PaneSkeleton label={t('common_loading')} />}>
+              <LineOfSightPanel a={a} b={b} radioFreqMhz={radioFreqMhz} shareable />
+            </Suspense>
+          </PageErrorBoundary>
+        )}
       </DialogContent>
     </Dialog>
   );
