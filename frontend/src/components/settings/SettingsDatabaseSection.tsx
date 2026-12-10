@@ -791,7 +791,7 @@ export function SettingsDatabaseSection({
                         onClick={() => handleSaveEditAnalyzerSite(index)}
                         aria-label={t('settings_db_analyzer_save_aria', { name: site.name })}
                       >
-                        {t('settings_db_analyzer_save_button')}
+                        {t('common_save')}
                       </Button>
                       <Button
                         variant="ghost"

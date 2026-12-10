@@ -92,7 +92,7 @@ export default function FramingMap({
           {t('share_frame_use')}
         </Button>
         <Button type="button" size="sm" variant="outline" onClick={onCancel}>
-          {t('share_frame_cancel')}
+          {t('common_cancel')}
         </Button>
       </div>
     </div>

@@ -189,7 +189,7 @@ export function PluginCard({ plugin, onReload, onOperate, setError }: Props) {
               variant="outline"
               onClick={() => setConfirmingUninstall(false)}
             >
-              {t('openhop_rule_cancel')}
+              {t('common_cancel')}
             </Button>
           </div>
         </div>

@@ -158,7 +158,7 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
           </Button>
           {editable && (
             <Button type="button" disabled={busy} onClick={() => void save()}>
-              {t('bot_list_dialog_save')}
+              {t('common_save')}
             </Button>
           )}
         </DialogFooter>

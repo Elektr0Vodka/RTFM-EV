@@ -88,7 +88,7 @@ export function SpamProfileApplyDialog({
         )}
         <DialogFooter>
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={onClose}>
-            {t('spam_profile_apply_cancel')}
+            {t('common_cancel')}
           </Button>
           <Button type="button" size="sm" disabled={busy} onClick={onConfirm}>
             {t('spam_profile_apply_confirm')}

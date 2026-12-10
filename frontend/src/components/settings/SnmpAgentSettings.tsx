@@ -136,7 +136,7 @@ export function SnmpAgentSettings() {
         onClick={() => void save()}
         disabled={saving || state === null || !dirty}
       >
-        {saving ? t('snmp_saving') : t('snmp_save')}
+        {saving ? t('snmp_saving') : t('common_save')}
       </Button>
     </div>
   );

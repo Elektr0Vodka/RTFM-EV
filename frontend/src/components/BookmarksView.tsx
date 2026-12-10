@@ -386,7 +386,7 @@ function NoteEditor({
           {t('common_cancel')}
         </Button>
         <Button type="submit" size="sm">
-          {t('chat_bookmark_note_save')}
+          {t('common_save')}
         </Button>
       </div>
     </form>

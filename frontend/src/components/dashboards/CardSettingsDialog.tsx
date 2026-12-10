@@ -25,7 +25,7 @@ export function CardSettingsDialog({ def, config, onApply, onClose }: CardSettin
         {Settings && <Settings config={draft} onChange={setDraft} />}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            {t('dashboards_cancel')}
+            {t('common_cancel')}
           </Button>
           <Button type="button" onClick={() => onApply(draft)}>
             {t('dashboards_apply')}

@@ -305,7 +305,7 @@ export function WardriveBrokersCard() {
           </DialogHeader>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setRemoving(null)}>
-              {t('settings_wardrive_brokers_remove_cancel')}
+              {t('common_cancel')}
             </Button>
             <Button
               type="button"

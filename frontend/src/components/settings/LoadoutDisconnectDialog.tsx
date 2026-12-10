@@ -154,7 +154,7 @@ export function LoadoutDisconnectDialog({
               disabled={busy}
               onClick={onCancel}
             >
-              {t('channel_sets_cancel')}
+              {t('common_cancel')}
             </Button>
           </div>
         </DialogFooter>
