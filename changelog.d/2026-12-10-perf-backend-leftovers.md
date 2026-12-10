@@ -26,6 +26,12 @@ Branch `perf/backend-leftovers`. No migration, no new dependency.
   60 s, so it no longer runs in the same moment as Node watch every five
   minutes. The check interval is unchanged.
 
+### Database
+- The first planner-statistics run after an update (no statistics yet) no
+  longer blocks message and packet storage for its whole duration (85 s on a
+  1 GB database). Each index is analyzed in its own short step, and writes go
+  in between. Later runs are unchanged.
+
 ### Docker
 - The container no longer syncs dependencies at start. Before, every start
   downloaded ruff, pyright and pygments, and without network the container
