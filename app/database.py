@@ -9,6 +9,7 @@ from pathlib import Path
 import aiosqlite
 
 from app.config import settings
+from app.location_payloads import may_contain_location
 from app.perf.recorders import db_calls
 from app.reaction_payloads import is_reaction_text
 
@@ -701,6 +702,10 @@ class Database:
         # SQL helper so the unread-mention query can skip reaction payloads
         # (a channel reaction names its target with "@[Name]").
         await conn.create_function("is_reaction_text", 1, is_reaction_text, deterministic=True)
+        # SQL prefilter for the shared-locations scan.
+        await conn.create_function(
+            "may_contain_location", 1, may_contain_location, deterministic=True
+        )
 
     async def _open_reader(self, cache_kb: int) -> aiosqlite.Connection:
         # Opened after migrations, so readers always see the final schema.

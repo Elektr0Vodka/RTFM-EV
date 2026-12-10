@@ -1,7 +1,7 @@
 # Jekyll config for the GitHub Pages documentation site.
 #
 # This folder is only the site shell (layout, CSS, JS). The pages themselves are
-# generated from README*.md and frontend/src/content/manual/*.md by
+# generated from README*.md, docs/ and frontend/src/content/manual/*.md by
 # scripts/build/stage_pages_site.py, which copies this folder into a staging
 # directory first. Built by .github/workflows/pages.yml with
 # actions/jekyll-build-pages (github-pages gem, kramdown GFM).

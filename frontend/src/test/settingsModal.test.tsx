@@ -29,6 +29,7 @@ import {
   MIN_FONT_SCALE,
 } from '../utils/fontScale';
 import { confirmMock } from './confirmMock';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import { SettingsUnsavedProvider } from '../components/settings/settingsUnsavedGuard';
 import { SettingsAppShellGuardProbe } from './settingsGuardProbe';
 
@@ -1365,5 +1366,22 @@ describe('SettingsModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'leave' }));
       await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
     });
+  });
+});
+
+describe('SettingsModal section asked for from outside', () => {
+  const radioButton = () => screen.getByRole('button', { name: /^Radio$/i });
+
+  it('unfolds it in the phone list when it opens', () => {
+    requestSettingsSection('radio');
+    renderModal({ mobile: true, externalSidebarNav: true, desktopSection: 'radio' });
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('unfolds it when the list is already open', () => {
+    renderModal({ mobile: true, externalSidebarNav: true, desktopSection: 'radio' });
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'false');
+    act(() => requestSettingsSection('radio'));
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'true');
   });
 });
