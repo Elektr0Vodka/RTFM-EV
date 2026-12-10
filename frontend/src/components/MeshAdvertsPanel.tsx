@@ -10,6 +10,7 @@
  * control. This panel returns only its content blocks.
  */
 
+import { CHART_COLORS } from './charts/chartTheme';
 import { haversineKm } from '../utils/geo';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { apiFetch } from '../api';
@@ -226,7 +227,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 x2={W - pad.right}
                 y1={yOf(s)}
                 y2={yOf(s)}
-                stroke="hsl(var(--border))"
+                stroke={CHART_COLORS.grid}
                 strokeWidth={1}
               />
               <text
@@ -234,7 +235,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
                 y={yOf(s) + 3}
                 textAnchor="end"
                 fontSize={10}
-                fill="hsl(var(--muted-foreground))"
+                fill={CHART_COLORS.axisText}
               >
                 {fmtTick(s)}
               </text>
@@ -247,19 +248,13 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
               y={H - 18}
               textAnchor="middle"
               fontSize={10}
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {fmtTick(r)}
             </text>
           ))}
           {/* Axis labels */}
-          <text
-            x={W / 2}
-            y={H - 3}
-            textAnchor="middle"
-            fontSize={9}
-            fill="hsl(var(--muted-foreground))"
-          >
+          <text x={W / 2} y={H - 3} textAnchor="middle" fontSize={9} fill={CHART_COLORS.axisText}>
             {t('mesh_health_axis_rssi_dbm')}
           </text>
           <text
@@ -267,7 +262,7 @@ function ScatterPlot({ points }: { points: ScatterPoint[] }) {
             y={H / 2}
             textAnchor="middle"
             fontSize={9}
-            fill="hsl(var(--muted-foreground))"
+            fill={CHART_COLORS.axisText}
             transform={`rotate(-90, 10, ${H / 2})`}
           >
             {t('mesh_health_axis_snr_db')}

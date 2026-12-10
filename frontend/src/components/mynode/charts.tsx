@@ -2,6 +2,7 @@
  * My Node chart primitives: the small SVG bar and line charts and the bin
  * helpers behind them. Used by the My Node dashboard cards.
  */
+import { CHART_COLORS } from '../charts/chartTheme';
 import { useState } from 'react';
 import type { AirtimeSample, BatterySample, NoiseFloorSample, RawPacket } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
@@ -172,7 +173,7 @@ export function BarChart({
               x2={CW}
               y1={y.toFixed(1)}
               y2={y.toFixed(1)}
-              stroke="hsl(var(--border))"
+              stroke={CHART_COLORS.grid}
               strokeWidth="0.5"
               strokeDasharray="2,2"
             />
@@ -182,7 +183,7 @@ export function BarChart({
               textAnchor="end"
               dominantBaseline="middle"
               fontSize="8"
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {formatY ? formatY(v) : v}
             </text>
@@ -209,7 +210,7 @@ export function BarChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       {showIdx.map((i) => (
@@ -219,7 +220,7 @@ export function BarChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(bins[i].time, windowSeconds)}
         </text>
@@ -232,8 +233,8 @@ export function BarChart({
             width="56"
             height="22"
             rx="2"
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
+            fill={CHART_COLORS.tooltipBg}
+            stroke={CHART_COLORS.grid}
             strokeWidth="0.5"
             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
           />
@@ -242,11 +243,11 @@ export function BarChart({
             y="1"
             fontSize="8.5"
             fontWeight="600"
-            fill="hsl(var(--popover-foreground))"
+            fill={CHART_COLORS.tooltipText}
           >
             {formatY ? formatY(hovV) : String(hovV)}
           </text>
-          <text textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))" dy="-12">
+          <text textAnchor="middle" fontSize="6.5" fill={CHART_COLORS.axisText} dy="-12">
             {tooltipLabel ? `${tooltipLabel} · ` : ''}
             {fmtTime(bins[hov].time, windowSeconds)}
           </text>
@@ -317,7 +318,7 @@ export function LineChart({
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="9"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {t('node_chart_no_data')}
         </text>
@@ -328,7 +329,7 @@ export function LineChart({
             y={CH - 2}
             textAnchor={i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle'}
             fontSize="7"
-            fill="hsl(var(--muted-foreground))"
+            fill={CHART_COLORS.axisText}
           >
             {fmtTime(bins[i].time, windowSeconds)}
           </text>
@@ -435,7 +436,7 @@ export function LineChart({
               x2={CW}
               y1={y.toFixed(1)}
               y2={y.toFixed(1)}
-              stroke="hsl(var(--border))"
+              stroke={CHART_COLORS.grid}
               strokeWidth="0.5"
               strokeDasharray="2,2"
             />
@@ -445,7 +446,7 @@ export function LineChart({
               textAnchor="end"
               dominantBaseline="middle"
               fontSize="8"
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {formatY ? formatY(v) : v}
             </text>
@@ -456,7 +457,7 @@ export function LineChart({
         <path
           d={bandPath}
           data-testid={`${id}-band`}
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
           fillOpacity="0.18"
         />
       )}
@@ -474,7 +475,7 @@ export function LineChart({
           d={overlayPath}
           data-testid={`${id}-overlay`}
           fill="none"
-          stroke="hsl(var(--muted-foreground))"
+          stroke={CHART_COLORS.axisText}
           strokeWidth="1"
           strokeDasharray="3,2"
           strokeLinejoin="round"
@@ -498,8 +499,8 @@ export function LineChart({
             width={tipExtra ? '80' : '56'}
             height={tipExtra ? '31' : '22'}
             rx="2"
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
+            fill={CHART_COLORS.tooltipBg}
+            stroke={CHART_COLORS.grid}
             strokeWidth="0.5"
             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
           />
@@ -508,11 +509,11 @@ export function LineChart({
             y="1"
             fontSize="8.5"
             fontWeight="600"
-            fill="hsl(var(--popover-foreground))"
+            fill={CHART_COLORS.tooltipText}
           >
             {formatY ? formatY(tipVal) : String(Math.round(tipVal))}
           </text>
-          <text textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))" dy="-12">
+          <text textAnchor="middle" fontSize="6.5" fill={CHART_COLORS.axisText} dy="-12">
             {tooltipLabel ? `${tooltipLabel} · ` : ''}
             {fmtTime(bins[hov].time, windowSeconds)}
           </text>
@@ -520,7 +521,7 @@ export function LineChart({
             <text
               textAnchor="middle"
               fontSize="6.5"
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
               dy="10"
               data-testid={`${id}-tooltip-extra`}
             >
@@ -534,7 +535,7 @@ export function LineChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       {[0, Math.floor(values.length / 2), values.length - 1].map((i) => (
@@ -544,7 +545,7 @@ export function LineChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === values.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(bins[i].time, windowSeconds)}
         </text>
@@ -601,7 +602,7 @@ export function StackedBarChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       <text
@@ -610,7 +611,7 @@ export function StackedBarChart({
         textAnchor="end"
         dominantBaseline="hanging"
         fontSize="8"
-        fill="hsl(var(--muted-foreground))"
+        fill={CHART_COLORS.axisText}
       >
         {maxTotal}
       </text>
@@ -620,7 +621,7 @@ export function StackedBarChart({
         textAnchor="end"
         dominantBaseline="auto"
         fontSize="8"
-        fill="hsl(var(--muted-foreground))"
+        fill={CHART_COLORS.axisText}
       >
         0
       </text>
@@ -653,7 +654,7 @@ export function StackedBarChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === bins.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(bins[i].time, windowSeconds)}
         </text>
@@ -666,8 +667,8 @@ export function StackedBarChart({
             width="72"
             height={`${10 + Object.keys(hovBin.types).length * 9}`}
             rx="2"
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
+            fill={CHART_COLORS.tooltipBg}
+            stroke={CHART_COLORS.grid}
             strokeWidth="0.5"
             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
           />
@@ -676,7 +677,7 @@ export function StackedBarChart({
             y="8"
             fontSize="8"
             fontWeight="600"
-            fill="hsl(var(--popover-foreground))"
+            fill={CHART_COLORS.tooltipText}
           >
             {t('node_pkts_time_suffix', {
               count: hovBin.packets,
@@ -764,7 +765,7 @@ export function AirtimeLineChart({
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="9"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {samples.length === 0 ? t('node_chart_no_data') : t('node_chart_need_more_samples')}
         </text>
@@ -828,7 +829,7 @@ export function AirtimeLineChart({
               x2={CW}
               y1={y.toFixed(1)}
               y2={y.toFixed(1)}
-              stroke="hsl(var(--border))"
+              stroke={CHART_COLORS.grid}
               strokeWidth="0.5"
               strokeDasharray="2,2"
             />
@@ -838,7 +839,7 @@ export function AirtimeLineChart({
               textAnchor="end"
               dominantBaseline="middle"
               fontSize="8"
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {fmtPct(v)}
             </text>
@@ -884,8 +885,8 @@ export function AirtimeLineChart({
               width="80"
               height="22"
               rx="2"
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
+              fill={CHART_COLORS.tooltipBg}
+              stroke={CHART_COLORS.grid}
               strokeWidth="0.5"
               style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
             />
@@ -894,14 +895,14 @@ export function AirtimeLineChart({
               y="1"
               fontSize="8.5"
               fontWeight="600"
-              fill="hsl(var(--popover-foreground))"
+              fill={CHART_COLORS.tooltipText}
             >
               {t('node_chart_airtime_stat', {
                 rx: hs.rx_pct.toFixed(1),
                 tx: hs.tx_pct.toFixed(1),
               })}
             </text>
-            <text textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))" dy="-12">
+            <text textAnchor="middle" fontSize="6.5" fill={CHART_COLORS.axisText} dy="-12">
               {fmtTime(timestamps[hov as number], windowSeconds)}
             </text>
           </g>
@@ -912,7 +913,7 @@ export function AirtimeLineChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       {[0, Math.floor(samples.length / 2), samples.length - 1].map((i) => (
@@ -922,7 +923,7 @@ export function AirtimeLineChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === samples.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(timestamps[i], windowSeconds)}
         </text>
@@ -964,7 +965,7 @@ export function NoiseFloorLineChart({
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="9"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {samples.length === 0 ? t('node_chart_no_data') : t('node_chart_need_more_samples')}
         </text>
@@ -1043,7 +1044,7 @@ export function NoiseFloorLineChart({
               x2={CW}
               y1={y.toFixed(1)}
               y2={y.toFixed(1)}
-              stroke="hsl(var(--border))"
+              stroke={CHART_COLORS.grid}
               strokeWidth="0.5"
               strokeDasharray="2,2"
             />
@@ -1053,7 +1054,7 @@ export function NoiseFloorLineChart({
               textAnchor="end"
               dominantBaseline="middle"
               fontSize="8"
-              fill="hsl(var(--muted-foreground))"
+              fill={CHART_COLORS.axisText}
             >
               {v}
             </text>
@@ -1087,8 +1088,8 @@ export function NoiseFloorLineChart({
             width="56"
             height="22"
             rx="2"
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
+            fill={CHART_COLORS.tooltipBg}
+            stroke={CHART_COLORS.grid}
             strokeWidth="0.5"
             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
           />
@@ -1097,11 +1098,11 @@ export function NoiseFloorLineChart({
             y="1"
             fontSize="8.5"
             fontWeight="600"
-            fill="hsl(var(--popover-foreground))"
+            fill={CHART_COLORS.tooltipText}
           >
             {t('node_value_dbm', { value: tipVal })}
           </text>
-          <text textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))" dy="-12">
+          <text textAnchor="middle" fontSize="6.5" fill={CHART_COLORS.axisText} dy="-12">
             {t('node_tooltip_time_suffix', {
               label: t('node_tooltip_noise_floor'),
               time: fmtTime(timestamps[hov], windowSeconds),
@@ -1114,7 +1115,7 @@ export function NoiseFloorLineChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       {showIdx.map((i) => (
@@ -1124,7 +1125,7 @@ export function NoiseFloorLineChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === samples.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(timestamps[i], windowSeconds)}
         </text>
@@ -1166,7 +1167,7 @@ export function BatteryLineChart({
           textAnchor="middle"
           dominantBaseline="middle"
           fontSize="9"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {samples.length === 0 ? t('node_chart_no_data') : t('node_chart_need_more_samples')}
         </text>
@@ -1249,7 +1250,7 @@ export function BatteryLineChart({
           textAnchor="end"
           dominantBaseline="middle"
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {t('node_value_v_compact', { value: (v / 1000).toFixed(2) })}
         </text>
@@ -1263,7 +1264,7 @@ export function BatteryLineChart({
           x2={CW}
           y1={yPos(v).toFixed(1)}
           y2={yPos(v).toFixed(1)}
-          stroke="hsl(var(--border))"
+          stroke={CHART_COLORS.grid}
           strokeWidth="0.5"
           strokeDasharray="2 2"
         />
@@ -1288,7 +1289,7 @@ export function BatteryLineChart({
           cy={yPos(tipVal).toFixed(1)}
           r="3"
           fill={color}
-          stroke="hsl(var(--popover))"
+          stroke={CHART_COLORS.tooltipBg}
           strokeWidth="1.5"
         />
       )}
@@ -1301,8 +1302,8 @@ export function BatteryLineChart({
             width="60"
             height="22"
             rx="2"
-            fill="hsl(var(--popover))"
-            stroke="hsl(var(--border))"
+            fill={CHART_COLORS.tooltipBg}
+            stroke={CHART_COLORS.grid}
             strokeWidth="0.5"
             style={{ filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
           />
@@ -1311,14 +1312,14 @@ export function BatteryLineChart({
             y="1"
             fontSize="8.5"
             fontWeight="600"
-            fill="hsl(var(--popover-foreground))"
+            fill={CHART_COLORS.tooltipText}
           >
             {t('node_battery_voltage_percent', {
               voltage: (tipVal / 1000).toFixed(2),
               percent: mvToPercent(tipVal),
             })}
           </text>
-          <text textAnchor="middle" fontSize="6.5" fill="hsl(var(--muted-foreground))" dy="-12">
+          <text textAnchor="middle" fontSize="6.5" fill={CHART_COLORS.axisText} dy="-12">
             {t('node_tooltip_time_suffix', {
               label: t('node_tooltip_battery'),
               time: fmtTime(timestamps[hov], windowSeconds),
@@ -1331,7 +1332,7 @@ export function BatteryLineChart({
         x2={CW}
         y1={INNER_H}
         y2={INNER_H}
-        stroke="hsl(var(--border))"
+        stroke={CHART_COLORS.grid}
         strokeWidth="0.5"
       />
       {showIdx.map((i) => (
@@ -1341,7 +1342,7 @@ export function BatteryLineChart({
           y={CH - 2}
           textAnchor={i === 0 ? 'start' : i === samples.length - 1 ? 'end' : 'middle'}
           fontSize="7"
-          fill="hsl(var(--muted-foreground))"
+          fill={CHART_COLORS.axisText}
         >
           {fmtTime(timestamps[i], windowSeconds)}
         </text>

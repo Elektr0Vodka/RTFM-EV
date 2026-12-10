@@ -1,5 +1,6 @@
 // The channel pane's hop-width pie chart, in its own module so recharts is
 // loaded with the chart (ChannelInfoPane imports it lazily), not with the app.
+import { CHART_TOOLTIP_CONTENT_STYLE } from './charts/chartTheme';
 import { useMemo } from 'react';
 import { PieChart, Pie, Cell, Tooltip as RechartsTooltip } from 'recharts';
 import { useSeriesColor } from '../hooks/useCvdColors';
@@ -16,15 +17,7 @@ function hopWidthSegments(t: TFn) {
   ] as const;
 }
 
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-} as const;
+const TOOLTIP_STYLE = { contentStyle: CHART_TOOLTIP_CONTENT_STYLE } as const;
 
 export function HopWidthChart({
   stats,

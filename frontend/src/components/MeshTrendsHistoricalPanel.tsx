@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
 import { useState, useEffect } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import {
@@ -105,18 +106,6 @@ function RegionScopeStatsPanel({ stats }: { stats: RegionScopeStats }) {
 
 const CHANNEL_BAR_COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
 
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
-
 function formatTime(ts: number): string {
   return formatDateTimePref(new Date(ts * 1000), {
     hour: '2-digit',
@@ -181,27 +170,22 @@ function PacketsPerHourChart({ buckets }: { buckets: { timestamp: number; count:
       {({ domain, isPanning }) => (
         <ResponsiveContainer width="100%" height={140}>
           <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <CartesianGrid {...CHART_GRID_PROPS} />
             <XAxis
               dataKey="idx"
               type="number"
               allowDataOverflow
               domain={domain}
-              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+              tick={CHART_AXIS_TICK}
               tickLine={false}
               axisLine={false}
               ticks={tickIndices}
               tickFormatter={(idx) => data[idx]?.label ?? ''}
             />
-            <YAxis
-              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
-              tickLine={false}
-              axisLine={false}
-              allowDecimals={false}
-            />
+            <YAxis tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} allowDecimals={false} />
             {!isPanning && (
               <RechartsTooltip
-                {...TOOLTIP_STYLE}
+                {...CHART_TOOLTIP_STYLE}
                 cursor={{
                   stroke: 'hsl(var(--muted-foreground))',
                   strokeWidth: 1,
@@ -266,20 +250,20 @@ function NoiseFloorChart({
       {({ domain, isPanning }) => (
         <ResponsiveContainer width="100%" height={120}>
           <AreaChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+            <CartesianGrid {...CHART_GRID_PROPS} />
             <XAxis
               dataKey="idx"
               type="number"
               allowDataOverflow
               domain={domain}
-              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+              tick={CHART_AXIS_TICK}
               tickLine={false}
               axisLine={false}
               ticks={tickIndices}
               tickFormatter={(idx) => data[idx]?.time ?? ''}
             />
             <YAxis
-              tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+              tick={CHART_AXIS_TICK}
               tickLine={false}
               axisLine={false}
               domain={['dataMin - 5', 'dataMax + 5']}
@@ -287,7 +271,7 @@ function NoiseFloorChart({
             />
             {!isPanning && (
               <RechartsTooltip
-                {...TOOLTIP_STYLE}
+                {...CHART_TOOLTIP_STYLE}
                 cursor={{
                   stroke: 'hsl(var(--muted-foreground))',
                   strokeWidth: 1,
@@ -623,13 +607,13 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                       axisLine={false}
                     />
                     <YAxis
-                      tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                      tick={CHART_AXIS_TICK}
                       tickLine={false}
                       axisLine={false}
                       allowDecimals={false}
                     />
                     <RechartsTooltip
-                      {...TOOLTIP_STYLE}
+                      {...CHART_TOOLTIP_STYLE}
                       cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }}
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       formatter={(value: any, _: any, props: any) => [
@@ -689,7 +673,7 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                         width={100}
                       />
                       <RechartsTooltip
-                        {...TOOLTIP_STYLE}
+                        {...CHART_TOOLTIP_STYLE}
                         cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }}
                         formatter={(value) => [
                           t('settings_statistics_messages_tooltip_value', {

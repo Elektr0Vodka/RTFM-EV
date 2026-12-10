@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
 import { useMemo } from 'react';
 import {
   CartesianGrid,
@@ -15,18 +16,6 @@ import type { ChartWindow } from '../../lib/chartZoom';
 import type { PerfPoint } from './perfTypes';
 
 const TIME_MIN_SPAN = 30;
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 export type PerfPointKey = Exclude<keyof PerfPoint, 'ts'>;
 
@@ -84,7 +73,7 @@ export function PerfSeriesChart({
         {({ domain, isPanning }) => (
           <ResponsiveContainer width="100%" height={height}>
             <LineChart data={points}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid {...CHART_GRID_PROPS} />
               <XAxis
                 dataKey="ts"
                 type="number"
@@ -98,12 +87,12 @@ export function PerfSeriesChart({
                     minute: '2-digit',
                   })
                 }
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
               />
               <YAxis
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
                 width={52}
@@ -120,7 +109,7 @@ export function PerfSeriesChart({
               )}
               {!isPanning && (
                 <RechartsTooltip
-                  {...TOOLTIP_STYLE}
+                  {...CHART_TOOLTIP_STYLE}
                   labelFormatter={(ts) =>
                     formatDateTime(Number(ts) * 1000, {
                       month: 'numeric',

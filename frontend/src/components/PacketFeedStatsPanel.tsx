@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 import {
@@ -69,18 +70,6 @@ function colorForIndex(index: number, colorMap?: Map<string, string>, name?: str
 }
 
 const PAYLOAD_TYPE_COLOR_MAP = buildColorMap(KNOWN_PAYLOAD_TYPES);
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 // Raw feed keeps its short live windows as extras before the shared base set,
 // and "session" as a special extra. Base windows are DB-backed.
@@ -355,7 +344,7 @@ function RankedBars({
                   width={80}
                 />
                 <RechartsTooltip
-                  {...TOOLTIP_STYLE}
+                  {...CHART_TOOLTIP_STYLE}
                   cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }}
                   // eslint-disable-next-line @typescript-eslint/no-explicit-any
                   formatter={(_v: any, _n: any, props: any) => [props.payload.detail, null]}
@@ -498,21 +487,16 @@ function TimelineChart({
         >
           <ResponsiveContainer width="100%" height={110}>
             <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: -24 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-              <XAxis
-                dataKey="label"
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
-                tickLine={false}
-                axisLine={false}
-              />
+              <CartesianGrid {...CHART_GRID_PROPS} />
+              <XAxis dataKey="label" tick={CHART_AXIS_TICK} tickLine={false} axisLine={false} />
               <YAxis
-                tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                tick={CHART_AXIS_TICK}
                 tickLine={false}
                 axisLine={false}
                 allowDecimals={false}
               />
               <RechartsTooltip
-                {...TOOLTIP_STYLE}
+                {...CHART_TOOLTIP_STYLE}
                 cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }}
               />
               {typeOrder.map((type, i) => (

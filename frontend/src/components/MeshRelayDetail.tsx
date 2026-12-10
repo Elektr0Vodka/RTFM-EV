@@ -8,6 +8,11 @@
  * stored copies only (`raw_since`).
  */
 
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_CONTENT_STYLE,
+} from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import {
@@ -39,16 +44,6 @@ interface Props {
 }
 
 const TYPE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
-
-const tooltipStyle = {
-  backgroundColor: 'hsl(var(--popover))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: '6px',
-  fontSize: '11px',
-  color: 'hsl(var(--popover-foreground))',
-};
-
-const axisTick = { fontSize: 10, fill: 'hsl(var(--muted-foreground))' };
 
 function pct(part: number, whole: number): string {
   return whole > 0 ? String(Math.round((part / whole) * 100)) : '0';
@@ -174,11 +169,14 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                     allowDataOverflow
                     domain={domain}
                     tickFormatter={tick}
-                    tick={axisTick}
+                    tick={CHART_AXIS_TICK}
                   />
-                  <YAxis allowDecimals={false} width={40} tick={axisTick} />
+                  <YAxis allowDecimals={false} width={40} tick={CHART_AXIS_TICK} />
                   {!isPanning && (
-                    <RechartsTooltip contentStyle={tooltipStyle} labelFormatter={labelFull} />
+                    <RechartsTooltip
+                      contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+                      labelFormatter={labelFull}
+                    />
                   )}
                   <Legend wrapperStyle={{ fontSize: '10px' }} />
                   <Bar
@@ -221,12 +219,15 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                     allowDataOverflow
                     domain={domain}
                     tickFormatter={tick}
-                    tick={axisTick}
+                    tick={CHART_AXIS_TICK}
                   />
-                  <YAxis yAxisId="snr" width={34} tick={axisTick} />
-                  <YAxis yAxisId="rssi" orientation="right" width={40} tick={axisTick} />
+                  <YAxis yAxisId="snr" width={34} tick={CHART_AXIS_TICK} />
+                  <YAxis yAxisId="rssi" orientation="right" width={40} tick={CHART_AXIS_TICK} />
                   {!isPanning && (
-                    <RechartsTooltip contentStyle={tooltipStyle} labelFormatter={labelFull} />
+                    <RechartsTooltip
+                      contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
+                      labelFormatter={labelFull}
+                    />
                   )}
                   <Legend wrapperStyle={{ fontSize: '10px' }} />
                   <Line
@@ -269,11 +270,11 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
           <ExpandableChart title={t('relay_detail_hops_title')}>
             <ResponsiveContainer width="100%" height={140}>
               <BarChart data={data.hop_counts} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
-                <XAxis dataKey="key" tick={axisTick} interval="preserveStartEnd" />
-                <YAxis allowDecimals={false} width={40} tick={axisTick} />
+                <CartesianGrid {...CHART_GRID_PROPS} />
+                <XAxis dataKey="key" tick={CHART_AXIS_TICK} interval="preserveStartEnd" />
+                <YAxis allowDecimals={false} width={40} tick={CHART_AXIS_TICK} />
                 <RechartsTooltip
-                  contentStyle={tooltipStyle}
+                  contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
                   labelFormatter={(hops) => `${t('relay_detail_col_hops')}: ${hops}`}
                 />
                 <Bar

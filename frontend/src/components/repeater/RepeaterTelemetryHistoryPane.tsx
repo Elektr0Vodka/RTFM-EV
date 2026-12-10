@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
 import { fileStamp, toLocalIsoString } from '../../utils/timeStamp';
 import { csvNumber, escapeCsvValue } from '../../utils/csv';
 import { downloadBlob } from '../../utils/download';
@@ -85,18 +86,6 @@ function assignLppKeys(
     return { sensor: s, key: n === 1 ? base : `${base}_${n}`, occurrence: n };
   });
 }
-
-const TOOLTIP_STYLE = {
-  contentStyle: {
-    backgroundColor: 'hsl(var(--popover))',
-    border: '1px solid hsl(var(--border))',
-    borderRadius: '6px',
-    fontSize: '11px',
-    color: 'hsl(var(--popover-foreground))',
-  },
-  itemStyle: { color: 'hsl(var(--popover-foreground))' },
-  labelStyle: { color: 'hsl(var(--muted-foreground))' },
-} as const;
 
 function formatTime(ts: number): string {
   return formatDateTime(new Date(ts * 1000), {
@@ -658,17 +647,17 @@ export function TelemetryHistoryPane({
     const fromSnmp = payload[0]?.payload?.from_snmp === 1;
     const observer = observerByTimestamp.get(Number(label));
     return (
-      <div style={{ ...TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
-        <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+      <div style={{ ...CHART_TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
+        <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
           {formatTime(Number(label))}
         </div>
         {fromSnmp && (
-          <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+          <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
             {t('repeater_telemetry_source_snmp')}
           </div>
         )}
         {observer && (
-          <div style={{ ...TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
+          <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
             <div>{t('repeater_telemetry_source_observer_poll', { name: observer.name })}</div>
             <div>
               {observer.keyStatus === 'verified'
@@ -710,7 +699,7 @@ export function TelemetryHistoryPane({
                   flexShrink: 0,
                 }}
               />
-              <span style={TOOLTIP_STYLE.labelStyle}>{s?.label ?? key}:</span>
+              <span style={CHART_TOOLTIP_STYLE.labelStyle}>{s?.label ?? key}:</span>
               <span style={{ color: 'hsl(var(--popover-foreground))' }}>
                 {formatSeriesValue(key, numVal)}
               </span>
@@ -900,7 +889,7 @@ export function TelemetryHistoryPane({
                     dataKey="timestamp"
                     type="number"
                     domain={['dataMin', 'dataMax']}
-                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={CHART_AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={formatTime}
@@ -908,7 +897,7 @@ export function TelemetryHistoryPane({
                   <YAxis
                     yAxisId="left"
                     domain={leftDomain}
-                    tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                    tick={CHART_AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(v) =>
@@ -922,7 +911,7 @@ export function TelemetryHistoryPane({
                       yAxisId="right"
                       orientation="right"
                       domain={rightDomain}
-                      tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
+                      tick={CHART_AXIS_TICK}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v) =>

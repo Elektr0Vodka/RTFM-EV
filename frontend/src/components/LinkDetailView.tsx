@@ -1,3 +1,4 @@
+import { CHART_AXIS_TICK, CHART_TOOLTIP_CONTENT_STYLE } from './charts/chartTheme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import {
@@ -69,16 +70,6 @@ function shortTick(ts: number): string {
 function extent(rows: { bucket: number }[]): ChartWindow {
   return rows.length === 0 ? [0, 0] : [rows[0].bucket, rows[rows.length - 1].bucket];
 }
-
-const tooltipStyle = {
-  backgroundColor: 'hsl(var(--popover))',
-  border: '1px solid hsl(var(--border))',
-  borderRadius: '6px',
-  fontSize: '11px',
-  color: 'hsl(var(--popover-foreground))',
-};
-
-const axisTick = { fontSize: 10, fill: 'hsl(var(--muted-foreground))' };
 
 /** Full-page history for one map link (node pair): summary, traffic trend,
  *  signal trend (own-node links only) and the packets that used it. */
@@ -353,12 +344,12 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                       allowDataOverflow
                       domain={domain}
                       tickFormatter={shortTick}
-                      tick={axisTick}
+                      tick={CHART_AXIS_TICK}
                     />
-                    <YAxis allowDecimals={false} width={34} tick={axisTick} />
+                    <YAxis allowDecimals={false} width={34} tick={CHART_AXIS_TICK} />
                     {!isPanning && (
                       <RechartsTooltip
-                        contentStyle={tooltipStyle}
+                        contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
                         labelFormatter={(l) => fmt(Number(l))}
                       />
                     )}
@@ -404,13 +395,13 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                       allowDataOverflow
                       domain={domain}
                       tickFormatter={shortTick}
-                      tick={axisTick}
+                      tick={CHART_AXIS_TICK}
                     />
-                    <YAxis yAxisId="snr" width={34} tick={axisTick} />
-                    <YAxis yAxisId="rssi" orientation="right" width={40} tick={axisTick} />
+                    <YAxis yAxisId="snr" width={34} tick={CHART_AXIS_TICK} />
+                    <YAxis yAxisId="rssi" orientation="right" width={40} tick={CHART_AXIS_TICK} />
                     {!isPanning && (
                       <RechartsTooltip
-                        contentStyle={tooltipStyle}
+                        contentStyle={CHART_TOOLTIP_CONTENT_STYLE}
                         labelFormatter={(l) => fmt(Number(l))}
                       />
                     )}
