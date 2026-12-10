@@ -3,6 +3,7 @@ import { api } from '../../../../api';
 import type { OpenHopCadResult, OpenHopCadManualCheckParams } from '../../../../types';
 import { useT } from '../../../../i18n';
 import { CadStreamLog } from './CadStreamLog';
+import { Select } from '../../../ui/select';
 
 const SYMBOL_OPTIONS = [1, 2, 4, 8, 16];
 
@@ -108,17 +109,18 @@ export function OpenHopCadPane() {
           </label>
           <label className="flex flex-col text-xs text-muted-foreground">
             {t('openhop_cad_symbols')}
-            <select
+            <Select
+              fieldSize="xs"
               value={symbols}
               onChange={(e) => setSymbols(Number(e.target.value))}
-              className="mt-0.5 w-20 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
+              className="mt-0.5 w-20 text-foreground h-7"
             >
               {SYMBOL_OPTIONS.map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="flex items-center gap-1 text-xs text-muted-foreground">
             <input

@@ -23,6 +23,7 @@ import type { ConditionVocabulary } from '../openhop/OpenHopConditionBuilder';
 import { HostRepeaterStatsPane } from './HostRepeaterStatsPane';
 import { HostRepeaterRegions } from './HostRepeaterRegions';
 import { HostRepeaterFilterExtras } from './HostRepeaterFilterExtras';
+import { Select } from '../../ui/select';
 
 /** Policy fields the host evaluates (app/services/host_repeater_settings.py POLICY_FIELDS). */
 const POLICY_VOCABULARY: ConditionVocabulary = {
@@ -67,7 +68,6 @@ const POLICY_VOCABULARY: ConditionVocabulary = {
 
 const LOOP_MODES: HostRepeaterLoopDetect[] = ['off', 'minimal', 'moderate', 'strict'];
 const ACL_MODES: HostRepeaterAclBypass[] = ['off', 'contacts', 'favorites'];
-const selectClass = 'rounded border border-input bg-background px-2 py-1 text-sm';
 
 interface Props {
   health: HealthStatus | null;
@@ -645,9 +645,10 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
           </div>
           <div className="space-y-1">
             <Label htmlFor="hr-loop">{t('settings_host_repeater_loop_detect')}</Label>
-            <select
+            <Select
+              fieldSize="xs"
               id="hr-loop"
-              className={selectClass}
+              className="text-sm w-auto"
               value={draft.loop_detect}
               onChange={(e) => set({ loop_detect: e.target.value as HostRepeaterLoopDetect })}
             >
@@ -656,7 +657,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                   {t(`settings_host_repeater_loop_${m}`)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <Toggle
             id="hr-unscoped"
@@ -782,9 +783,10 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
           />
           <div className="space-y-1">
             <Label htmlFor="hr-acl">{t('settings_host_repeater_acl_bypass')}</Label>
-            <select
+            <Select
+              fieldSize="xs"
               id="hr-acl"
-              className={selectClass}
+              className="text-sm w-auto"
               value={draft.filter_acl_bypass}
               onChange={(e) => set({ filter_acl_bypass: e.target.value as HostRepeaterAclBypass })}
             >
@@ -793,7 +795,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                   {t(`settings_host_repeater_acl_${m}`)}
                 </option>
               ))}
-            </select>
+            </Select>
             <p className="text-xs text-muted-foreground">
               {t('settings_host_repeater_acl_bypass_desc')}
             </p>

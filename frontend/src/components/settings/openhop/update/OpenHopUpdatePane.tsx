@@ -3,6 +3,7 @@ import { api } from '../../../../api';
 import type { OpenHopUpdateStatus, OpenHopUpdateChannels } from '../../../../types';
 import { useT } from '../../../../i18n';
 import { UpdateProgressLog } from './UpdateProgressLog';
+import { Select } from '../../../ui/select';
 
 /**
  * OpenHop OTA update pane: shows installed/latest version + channel, lets the
@@ -79,9 +80,10 @@ export function OpenHopUpdatePane() {
         <label className="text-muted-foreground" htmlFor="openhop-update-channel">
           {t('openhop_update_channel')}:
         </label>
-        <select
+        <Select
+          fieldSize="xs"
           id="openhop-update-channel"
-          className="rounded-md border border-border bg-background px-2 py-1 text-xs"
+          className="h-7 w-auto"
           value={channels?.current_channel ?? ''}
           onChange={(e) => void changeChannel(e.target.value)}
         >
@@ -90,7 +92,7 @@ export function OpenHopUpdatePane() {
               {c}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           type="button"
           className="rounded-md border border-border px-3 py-1 text-xs"

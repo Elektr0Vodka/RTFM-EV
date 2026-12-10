@@ -7,8 +7,7 @@ import { api } from '../../../api';
 import { useT } from '../../../i18n';
 import type { Contact, HostRepeaterRegion, HostRepeaterSettings } from '../../../types';
 import { MAX_REGIONS, importRepeaterRegions, regionRows, selfAndDescendants } from './regionTree';
-
-const selectClass = 'rounded border border-input bg-background px-2 py-1 text-sm';
+import { Select } from '../../ui/select';
 
 interface Props {
   draft: HostRepeaterSettings;
@@ -125,11 +124,12 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                       )}
                     </td>
                     <td className="pr-3">
-                      <select
+                      <Select
+                        fieldSize="xs"
                         aria-label={t('settings_host_repeater_region_parent_label', {
                           name: region.name,
                         })}
-                        className={selectClass}
+                        className="text-sm w-auto"
                         value={region.parent ?? ''}
                         onChange={(e) =>
                           patchRegion(region.name, { parent: e.target.value || null })
@@ -143,12 +143,13 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                               {r.name}
                             </option>
                           ))}
-                      </select>
+                      </Select>
                     </td>
                     <td className="pr-3">
-                      <select
+                      <Select
+                        fieldSize="xs"
                         aria-label={t('settings_host_repeater_region_rule', { name: region.name })}
-                        className={selectClass}
+                        className="text-sm w-auto"
                         value={region.deny_flood ? 'deny' : 'allow'}
                         onChange={(e) =>
                           patchRegion(region.name, { deny_flood: e.target.value === 'deny' })
@@ -156,7 +157,7 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                       >
                         <option value="allow">{t('settings_host_repeater_region_allow')}</option>
                         <option value="deny">{t('settings_host_repeater_region_deny')}</option>
-                      </select>
+                      </Select>
                     </td>
                     <td>
                       <button
@@ -201,9 +202,10 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
 
       <div className="space-y-1">
         <Label htmlFor="hr-home">{t('settings_host_repeater_home_label')}</Label>
-        <select
+        <Select
+          fieldSize="xs"
           id="hr-home"
-          className={selectClass}
+          className="text-sm w-auto"
           value={draft.home_region ?? ''}
           onChange={(e) => onChange({ home_region: e.target.value || null })}
         >
@@ -213,16 +215,17 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
               {r.name}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-xs text-muted-foreground">{t('settings_host_repeater_home_desc')}</p>
       </div>
 
       <div className="space-y-1">
         <Label htmlFor="hr-import">{t('settings_host_repeater_import_label')}</Label>
         <div className="flex flex-wrap items-center gap-2">
-          <select
+          <Select
+            fieldSize="xs"
             id="hr-import"
-            className={selectClass}
+            className="text-sm w-auto"
             value={importKey}
             onChange={(e) => setImportKey(e.target.value)}
           >
@@ -232,7 +235,7 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                 {c.name || c.public_key.slice(0, 12)}
               </option>
             ))}
-          </select>
+          </Select>
           <Button
             type="button"
             variant="outline"
