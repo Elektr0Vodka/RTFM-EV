@@ -21,6 +21,7 @@ from app.push.vapid import get_vapid_claims, get_vapid_private_key
 from app.radio_stamp import message_hidden_by_radio_sf
 from app.reaction_payloads import channel_sender
 from app.repository.channels import ChannelRepository
+from app.repository.contacts import ContactRepository
 from app.repository.push_subscriptions import PushSubscriptionRepository
 from app.repository.settings import AppSettingsRepository
 from app.services.bot_lists import bot_lists
@@ -93,6 +94,23 @@ def _is_blocked(data: dict, blocked_keys: list[str], blocked_names: list[str]) -
         # Stored without a sender (a name with brackets); chat shows the text's prefix.
         sender_name = channel_sender(str(data.get("text") or ""))
     return bool(blocked_names and sender_name and sender_name in blocked_names)
+
+
+async def _with_contact_nickname(data: dict) -> dict:
+    """Name a DM's sender by the contact's local nickname when one is set.
+
+    Web Push goes only to the user's own devices, so it shows the name the
+    rest of the app shows. Room server posts keep the author's name.
+    """
+    try:
+        contact = await ContactRepository.get_by_key(str(data.get("conversation_key") or ""))
+    except Exception:
+        logger.debug("Push dispatch: failed to look up the contact nickname", exc_info=True)
+        return data
+    if contact is None or contact.type == 3:
+        return data
+    nickname = (contact.nickname or "").strip()
+    return {**data, "sender_name": nickname} if nickname else data
 
 
 def _subscription_info(sub: dict) -> dict:
@@ -170,6 +188,9 @@ class PushManager:
                     return
             except Exception:
                 logger.debug("Push dispatch: failed to check channel mute state", exc_info=True)
+
+        if data.get("type") == "PRIV":
+            data = await _with_contact_nickname(data)
 
         await self._send_all(_build_payload(data))
 

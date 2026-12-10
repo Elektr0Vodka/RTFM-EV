@@ -70,7 +70,12 @@ export function useContactsAndChannels({
       setActiveConversation({
         type: 'contact',
         id: created.public_key,
-        name: getContactDisplayName(created.name, created.public_key, created.last_advert),
+        name: getContactDisplayName(
+          created.name,
+          created.public_key,
+          created.last_advert,
+          created.nickname
+        ),
       });
     },
     [fetchAllContacts, setActiveConversation]
@@ -85,7 +90,12 @@ export function useContactsAndChannels({
       setActiveConversation({
         type: 'contact',
         id: imported.public_key,
-        name: getContactDisplayName(imported.name, imported.public_key, imported.last_advert),
+        name: getContactDisplayName(
+          imported.name,
+          imported.public_key,
+          imported.last_advert,
+          imported.nickname
+        ),
       });
     },
     [fetchAllContacts, setActiveConversation]

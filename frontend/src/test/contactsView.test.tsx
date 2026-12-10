@@ -1,0 +1,267 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ContactsView } from '../components/contacts/ContactsView';
+import { api } from '../api';
+import { downloadBlob } from '../utils/download';
+import type { AppSettings, Contact } from '../types';
+import { confirmMock } from './confirmMock';
+
+vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
+vi.mock('../api', () => ({
+  api: {
+    bulkSetFavorite: vi.fn(),
+    bulkSetRadioPolicy: vi.fn(),
+    bulkDeleteContacts: vi.fn(),
+    updateContactAnnotations: vi.fn(),
+    resolveContactNames: vi.fn(),
+  },
+}));
+vi.mock('../utils/download', () => ({ downloadBlob: vi.fn() }));
+// jsdom has no layout, so the real virtualizer mounts no rows: render them all.
+vi.mock('@tanstack/react-virtual', () => ({
+  useVirtualizer: ({ count, estimateSize }: { count: number; estimateSize: () => number }) => ({
+    getVirtualItems: () =>
+      Array.from({ length: count }, (_, index) => ({
+        index,
+        key: index,
+        start: index * estimateSize(),
+        size: estimateSize(),
+      })),
+    getTotalSize: () => count * estimateSize(),
+    measure: () => {},
+  }),
+}));
+vi.mock('../components/ui/sonner', () => ({
+  toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn(), info: vi.fn() },
+}));
+
+const KEY_A = 'aa'.repeat(32);
+const KEY_B = 'bb'.repeat(32);
+const KEY_C = 'cc'.repeat(32);
+
+const contact = (over: Partial<Contact>): Contact => ({
+  public_key: KEY_A,
+  name: 'Alice',
+  type: 1,
+  flags: 0,
+  direct_path: null,
+  direct_path_len: -1,
+  direct_path_hash_mode: 0,
+  last_advert: null,
+  lat: null,
+  lon: null,
+  last_seen: null,
+  on_radio: false,
+  favorite: false,
+  radio_policy: 'auto',
+  last_contacted: null,
+  last_read_at: null,
+  first_seen: null,
+  ...over,
+});
+
+const contacts: Contact[] = [
+  contact({ public_key: KEY_A, name: 'Alice', nickname: 'Mum', last_seen: 300 }),
+  contact({ public_key: KEY_B, name: 'Bob', type: 2, last_seen: 200 }),
+  contact({ public_key: KEY_C, name: 'Carol', type: 3, last_seen: 100 }),
+];
+
+const settings = {
+  blocked_keys: [],
+  blocked_names: [],
+  contact_groups: [{ id: 'g1', name: 'Family', contact_keys: [KEY_C], channel_keys: [] }],
+} as unknown as AppSettings;
+
+function setup() {
+  const props = {
+    contacts,
+    appSettings: settings,
+    onSaveAppSettings: vi.fn().mockResolvedValue(undefined),
+    onToggleBlockedKey: vi.fn(),
+    onToggleBlockedName: vi.fn(),
+    onVisibilityPolicyChanged: vi.fn(),
+    onContactsDeleted: vi.fn(),
+    onRefreshContacts: vi.fn().mockResolvedValue(undefined),
+    onOpenContact: vi.fn(),
+    onAddContact: vi.fn(),
+    onImportLink: vi.fn(),
+  };
+  render(<ContactsView {...props} />);
+  return props;
+}
+
+const rowNames = () =>
+  screen
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => within(row).getAllByRole('button')[0].textContent);
+
+const select = (name: string) =>
+  fireEvent.click(screen.getByRole('checkbox', { name: `Select ${name}` }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  confirmMock.mockReset().mockResolvedValue(true);
+});
+
+describe('ContactsView', () => {
+  it('lists contacts with the nickname first and the advertised name under it', () => {
+    setup();
+    expect(rowNames()).toEqual(['Mum', 'Bob', 'Carol']);
+    expect(screen.getByText('Advertises as Alice')).toBeInTheDocument();
+  });
+
+  it('searches the advertised name and sorts on a column header', () => {
+    setup();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'alice' } });
+    expect(rowNames()).toEqual(['Mum']);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(rowNames()).toEqual(['Bob', 'Carol', 'Mum']);
+    fireEvent.click(screen.getByRole('button', { name: 'Name' }));
+    expect(rowNames()).toEqual(['Mum', 'Carol', 'Bob']);
+  });
+
+  it('filters by type and group', () => {
+    setup();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: '2' } });
+    expect(rowNames()).toEqual(['Bob']);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Type' }), { target: { value: 'all' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Group' }), { target: { value: 'g1' } });
+    expect(rowNames()).toEqual(['Carol']);
+  });
+
+  it('opens the contact info page from a row', () => {
+    const props = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Bob' }));
+    expect(props.onOpenContact).toHaveBeenCalledWith(KEY_B);
+  });
+
+  it('favorites the selection after a confirm that names the radio list', async () => {
+    vi.mocked(api.bulkSetFavorite).mockResolvedValue({ updated: [KEY_A, KEY_B], failed: [] });
+    const props = setup();
+    select('Mum');
+    select('Bob');
+    fireEvent.click(screen.getByRole('button', { name: 'Favorite' }));
+    await waitFor(() => expect(api.bulkSetFavorite).toHaveBeenCalledWith([KEY_A, KEY_B], true));
+    expect(String(confirmMock.mock.calls[0][0].description)).toMatch(/radio's contact list/);
+    await waitFor(() => expect(props.onRefreshContacts).toHaveBeenCalled());
+  });
+
+  it('does nothing when the favorite confirm is declined', async () => {
+    confirmMock.mockResolvedValue(false);
+    setup();
+    select('Bob');
+    fireEvent.click(screen.getByRole('button', { name: 'Favorite' }));
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+    expect(api.bulkSetFavorite).not.toHaveBeenCalled();
+  });
+
+  it('sets the radio policy and lists the keys that failed', async () => {
+    vi.mocked(api.bulkSetRadioPolicy).mockResolvedValue({
+      updated: [KEY_A],
+      failed: [{ public_key: KEY_B, error: 'Contact not found' }],
+    });
+    setup();
+    select('Mum');
+    select('Bob');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Radio residency...' }), {
+      target: { value: 'excluded' },
+    });
+    await waitFor(() =>
+      expect(api.bulkSetRadioPolicy).toHaveBeenCalledWith([KEY_A, KEY_B], 'excluded')
+    );
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('1 of 2 failed');
+    expect(alert).toHaveTextContent('Bob: Contact not found');
+  });
+
+  it('blocks and unblocks through one settings save', async () => {
+    const props = setup();
+    select('Bob');
+    fireEvent.click(screen.getByRole('button', { name: 'Block' }));
+    await waitFor(() =>
+      expect(props.onSaveAppSettings).toHaveBeenCalledWith({ blocked_keys: [KEY_B] })
+    );
+    expect(props.onVisibilityPolicyChanged).toHaveBeenCalled();
+  });
+
+  it('adds the selection to a group', async () => {
+    const props = setup();
+    select('Mum');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Add to group...' }), {
+      target: { value: 'g1' },
+    });
+    await waitFor(() =>
+      expect(props.onSaveAppSettings).toHaveBeenCalledWith({
+        contact_groups: [
+          { id: 'g1', name: 'Family', contact_keys: [KEY_C, KEY_A], channel_keys: [] },
+        ],
+      })
+    );
+  });
+
+  it('deletes in chunks and reports radio removals that failed', async () => {
+    vi.mocked(api.bulkDeleteContacts).mockResolvedValue({
+      deleted: 2,
+      radio_deleted: 1,
+      radio_failed: 1,
+      radio_failures: [{ public_key: KEY_C, error: 'No response from radio' }],
+      scope: 'contact',
+      messages_deleted: false,
+    });
+    const props = setup();
+    select('Bob');
+    select('Carol');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    await waitFor(() =>
+      expect(api.bulkDeleteContacts).toHaveBeenCalledWith([KEY_B, KEY_C], {
+        scope: 'contact',
+        messages: false,
+      })
+    );
+    expect(confirmMock.mock.calls[0][0].destructive).toBe(true);
+    expect(props.onContactsDeleted).toHaveBeenCalledWith([KEY_B, KEY_C]);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Carol: No response from radio');
+  });
+
+  it('exports the selection as CSV and everything shown as JSON', async () => {
+    setup();
+    select('Bob');
+    fireEvent.click(screen.getByRole('button', { name: 'CSV' }));
+    const [csvBlob, csvName] = vi.mocked(downloadBlob).mock.calls[0];
+    expect(csvName).toMatch(/^contacts_\d{8}_\d{6}\.csv$/);
+    const csv = await (csvBlob as Blob).text();
+    expect(csv.trimEnd().split('\r\n')).toHaveLength(2);
+    expect(csv).toContain(KEY_B);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }));
+    fireEvent.click(screen.getByRole('button', { name: 'JSON' }));
+    const [jsonBlob, jsonName] = vi.mocked(downloadBlob).mock.calls[1];
+    expect(jsonName).toMatch(/\.json$/);
+    const parsed = JSON.parse(await (jsonBlob as Blob).text());
+    expect(parsed.count).toBe(3);
+    expect(parsed.contacts[0]).toMatchObject({ public_key: KEY_A, name: 'Alice', nickname: 'Mum' });
+  });
+
+  it('renames a contact and clears the nickname again', async () => {
+    vi.mocked(api.updateContactAnnotations).mockResolvedValue({ status: 'ok', public_key: KEY_B });
+    const props = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Bob' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Local name' }), {
+      target: { value: '  Hilltop  ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(api.updateContactAnnotations).toHaveBeenCalledWith(KEY_B, { nickname: 'Hilltop' })
+    );
+    expect(props.onRefreshContacts).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Rename Mum' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Use advertised name' }));
+    await waitFor(() =>
+      expect(api.updateContactAnnotations).toHaveBeenCalledWith(KEY_A, { nickname: null })
+    );
+  });
+});

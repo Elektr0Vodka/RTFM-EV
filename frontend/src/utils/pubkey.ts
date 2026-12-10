@@ -19,16 +19,36 @@ function getPubkeyPrefix(key: string): string {
 }
 
 /**
- * Get a display name for a contact, falling back to pubkey prefix.
+ * Get a display name for a contact: the local nickname when one is set, else
+ * the advertised name, else the pubkey prefix. Display only: anything sent
+ * over the air (mentions, replies, shares) uses the advertised `name`.
  */
 export function getContactDisplayName(
   name: string | null | undefined,
   pubkey: string,
-  lastAdvert?: number | null
+  lastAdvert?: number | null,
+  nickname?: string | null
 ): string {
+  const nick = nickname?.trim();
+  if (nick) return nick;
   if (name) return name;
   if (isUnknownFullKeyContact(pubkey, lastAdvert)) return '[unknown sender]';
   return getPubkeyPrefix(pubkey);
+}
+
+/**
+ * Search match for a contact: the local nickname or the advertised name
+ * contains `query`, or the public key starts with it. `query` is lowercase.
+ */
+export function contactMatchesQuery(
+  contact: { name: string | null; nickname?: string | null; public_key: string },
+  query: string
+): boolean {
+  return (
+    !!contact.nickname?.toLowerCase().includes(query) ||
+    !!contact.name?.toLowerCase().includes(query) ||
+    contact.public_key.toLowerCase().startsWith(query)
+  );
 }
 
 export function isPrefixOnlyContact(pubkey: string): boolean {

@@ -300,6 +300,20 @@ Click an avatar or name to open a contact's info. On desktop it is a full page i
 
 Favorite contacts stay loaded on the radio so it can acknowledge their direct messages.
 
+### Contact Manager
+
+**Library > Contact Manager** lists every contact the app knows in one table: name, type, public key (shortened, with a copy button), last heard, first heard, hops (**Flood** when there is no stored route), on radio (with **Pinned** or **App only**), favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and click a column heading to sort; click it again to reverse. On a phone the rows become cards with a **Sort by** menu. A name opens Contact info.
+
+Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason.
+
+**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file.
+
+**Add contact** and **Import link** open the New message dialog on its contact tabs. **Blocked and cleanup** has the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**.
+
+### Local names
+
+Give a contact a name of your own with the pencil on its row or next to the name in Contact info. It is shown across the app (sidebar, chat, Contact info, Node Map, search, notifications), the name the node advertises is shown under it as "Advertises as ..." and stays searchable, and adverts never change it. **Use advertised name** removes it. A local name never goes over the air: clicking a sender and replying in a DM mention the advertised name.
+
 ### Node watch
 
 Node watch tells you when a node you care about goes quiet, runs low on battery or is heard with a weaker signal. It only looks at data RTFM-EV has already heard and stored: it never pings, traces or asks a node for its status or telemetry.
@@ -717,7 +731,7 @@ The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, 
 
 ### Contacts and channels
 
-**Tracked repeater telemetry** and **Tracked contact telemetry**, name resolution for unnamed contacts, **Contact management** (block new node types, blocked keys and names, bulk delete), **Loadouts**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
+**Tracked repeater telemetry** and **Tracked contact telemetry**, **Contact management** (block new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page, linked from here), **Loadouts**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
 
 ### Protection
 

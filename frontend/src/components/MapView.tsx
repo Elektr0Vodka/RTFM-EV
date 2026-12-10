@@ -36,6 +36,7 @@ import {
 } from '../types';
 import { api, isAbortError } from '../api';
 import { formatTime } from '../utils/messageParser';
+import { contactMatchesQuery } from '../utils/pubkey';
 import {
   isValidLocation,
   getEffectiveLocation,
@@ -1534,7 +1535,10 @@ export function MapView({
         popupRef.current?.remove();
         setLineOfSight(true);
         setLosPoints({
-          a: { ...loc, label: contact.name || contact.public_key.slice(0, 12) },
+          a: {
+            ...loc,
+            label: contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12),
+          },
           b: null,
         });
       };
@@ -1606,7 +1610,10 @@ export function MapView({
     const contact = contactByKey.get(id);
     const loc = contact ? getEffectiveLocation(contact) : null;
     if (contact && loc) {
-      pickLosPoint({ ...loc, label: contact.name || contact.public_key.slice(0, 12) });
+      pickLosPoint({
+        ...loc,
+        label: contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12),
+      });
     }
   };
 
@@ -2159,10 +2166,7 @@ export function MapView({
       const map = mapRef.current;
       if (!map || !query.trim()) return;
       const q = query.trim().toLowerCase();
-      const match = mappableContacts.find(
-        (c) =>
-          (c.name && c.name.toLowerCase().includes(q)) || c.public_key.toLowerCase().startsWith(q)
-      );
+      const match = mappableContacts.find((c) => contactMatchesQuery(c, q));
       if (match && match.lat != null && match.lon != null) {
         map.flyTo({ center: [match.lon, match.lat], zoom: 13 });
         openContactPopup(match.public_key);

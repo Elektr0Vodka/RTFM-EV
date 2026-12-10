@@ -6,6 +6,7 @@ import {
   BookMarked,
   Bookmark,
   BookOpen,
+  BookUser,
   Cable,
   Car,
   ChartNetwork,
@@ -119,6 +120,7 @@ export type SidebarToolKey =
   | 'bookmarks'
   | 'meshdeck'
   | 'dashboards'
+  | 'contacts'
   | 'channel-registry'
   | 'cracker'
   | 'knowledge-base'
@@ -235,6 +237,7 @@ const ManualView = lazy(() =>
 const KnowledgeBaseView = lazy(() =>
   import('../components/KnowledgeBaseView').then((m) => ({ default: m.KnowledgeBaseView }))
 );
+const ContactsView = lazy(() => import('../components/contacts/ContactsView'));
 const LinkDetailView = lazy(() =>
   import('../components/LinkDetailView').then((m) => ({ default: m.LinkDetailView }))
 );
@@ -244,6 +247,7 @@ export const PAGE_VIEWS = {
   MapView,
   VisualizerView,
   ChannelRegistryView,
+  ContactsView,
   MeshHealthView,
   WatchesView,
   SpamGuardView,
@@ -581,6 +585,18 @@ export const PAGE_LIST: readonly PageDef[] = [
     component: SpamGuardView,
   },
   // Library
+  {
+    type: 'contacts',
+    navKey: 'contacts',
+    defaultId: 'contacts',
+    hash: 'contacts',
+    titleKey: 'nav_contact_manager',
+    icon: BookUser,
+    group: 'library',
+    tipKey: 'buddy_tip_contacts',
+    helpSection: 'contacts-nodes',
+    component: ContactsView,
+  },
   {
     type: 'channel-registry',
     navKey: 'channel-registry',

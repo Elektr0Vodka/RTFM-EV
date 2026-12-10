@@ -61,7 +61,8 @@ export function useConversationNavigation({
           name: getContactDisplayName(
             contact?.name ?? null,
             publicKey,
-            contact?.last_advert ?? null
+            contact?.last_advert ?? null,
+            contact?.nickname
           ),
         });
         setInfoPaneContactKey(null);

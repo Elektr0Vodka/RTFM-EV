@@ -64,7 +64,7 @@ import {
   type SortOrder,
 } from '../utils/conversationState';
 import { isPublicChannelKey } from '../utils/publicChannel';
-import { getContactDisplayName } from '../utils/pubkey';
+import { contactMatchesQuery, getContactDisplayName } from '../utils/pubkey';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { BUDDY_ANCHORS, conversationAnchor, toolAnchor } from '../buddy/buddyAnchors';
 import {
@@ -213,6 +213,9 @@ const RAIL_MAX_RECENT = 8;
 
 // Scroll distance (px) past the top before the back-to-top button appears.
 const BACK_TO_TOP_THRESHOLD = 300;
+
+/** Name a contact sorts by: what the sidebar shows (nickname, else name, else key). */
+const contactSortName = (c: Contact) => c.nickname?.trim() || c.name || c.public_key;
 
 // One collator for every name sort. Same ordering as localeCompare() with no
 // arguments, without building a new collator per comparison.
@@ -787,7 +790,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
+        return nameCollator.compare(contactSortName(a), contactSortName(b));
       }),
     [getContactRecentTime, unreadCounts]
   );
@@ -802,7 +805,7 @@ export function Sidebar({
           if (timeA && !timeB) return -1;
           if (!timeA && timeB) return 1;
         }
-        return nameCollator.compare(a.name || a.public_key, b.name || b.public_key);
+        return nameCollator.compare(contactSortName(a), contactSortName(b));
       }),
     [getContactHeardTime]
   );
@@ -891,32 +894,17 @@ export function Sidebar({
 
   const filteredNonRepeaterContacts = useMemo(() => {
     const visible = sortedNonRepeaterContacts.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedNonRepeaterContacts, query, isContactBlocked]);
 
   const filteredRooms = useMemo(() => {
     const visible = sortedRooms.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedRooms, query, isContactBlocked]);
 
   const filteredRepeaters = useMemo(() => {
     const visible = sortedRepeaters.filter((c) => !isContactBlocked(c));
-    return query
-      ? visible.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(query) || c.public_key.toLowerCase().startsWith(query)
-        )
-      : visible;
+    return query ? visible.filter((c) => contactMatchesQuery(c, query)) : visible;
   }, [sortedRepeaters, query, isContactBlocked]);
 
   // Combined, already search+block-filtered contact pool (every type) used to
@@ -1135,7 +1123,12 @@ export function Sidebar({
     key: `${keyPrefix}-${contact.public_key}`,
     type: 'contact',
     id: contact.public_key,
-    name: getContactDisplayName(contact.name, contact.public_key, contact.last_advert),
+    name: getContactDisplayName(
+      contact.name,
+      contact.public_key,
+      contact.last_advert,
+      contact.nickname
+    ),
     unreadCount: getUnreadCount('contact', contact.public_key),
     isMention: hasMention('contact', contact.public_key),
     notificationsEnabled:
@@ -1804,7 +1797,7 @@ export function Sidebar({
       .sort((a, b) => nameCollator.compare(a.name, b.name));
     const groupContacts = allFilteredContactsPool
       .filter((c) => group.contact_keys.includes(c.public_key.toLowerCase()))
-      .sort((a, b) => nameCollator.compare(a.name || a.public_key, b.name || b.public_key));
+      .sort((a, b) => nameCollator.compare(contactSortName(a), contactSortName(b)));
     const sortOrder: FavoriteSortOrder = group.sort_order === 'recent' ? 'recent' : 'alpha';
     let rows: ConversationRow[];
     if (sortOrder === 'recent') {

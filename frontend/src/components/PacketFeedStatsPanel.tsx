@@ -188,7 +188,12 @@ function resolveContactLabel(sourceKey: string | null, contacts: Contact[]): str
   if (!contact) {
     return null;
   }
-  return getContactDisplayName(contact.name, contact.public_key, contact.last_advert);
+  return getContactDisplayName(
+    contact.name,
+    contact.public_key,
+    contact.last_advert,
+    contact.nickname
+  );
 }
 
 function resolveNeighbor(item: NeighborStat, contacts: Contact[]): NeighborStat {
@@ -206,7 +211,12 @@ function mergeResolvedNeighbors(items: NeighborStat[], contacts: Contact[]): Nei
     const canonicalKey = contact?.public_key ?? item.key;
     const resolvedLabel =
       contact != null
-        ? getContactDisplayName(contact.name, contact.public_key, contact.last_advert)
+        ? getContactDisplayName(
+            contact.name,
+            contact.public_key,
+            contact.last_advert,
+            contact.nickname
+          )
         : item.label;
     const existing = merged.get(canonicalKey);
 
