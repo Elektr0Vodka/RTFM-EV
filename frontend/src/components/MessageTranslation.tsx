@@ -4,6 +4,7 @@ import { Languages, Loader2, X } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useT } from '../i18n';
 import type { MessageTranslation } from '../types';
+import { Button } from './ui/button';
 
 type TranslationError = 'unreachable' | 'unconfigured' | 'no_text' | 'failed';
 
@@ -99,13 +100,15 @@ export function MessageTranslationBlock({
         ) : state.status === 'error' ? (
           <p className="text-destructive" role="alert">
             {t(ERROR_KEYS[state.error])}{' '}
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="rounded underline underline-offset-2 hover:text-foreground"
+              className="rounded underline underline-offset-2 hover:text-foreground text-current"
               onClick={onRetry}
             >
               {t('chat_translate_retry')}
-            </button>
+            </Button>
           </p>
         ) : state.result.same_language ? (
           <p className="text-muted-foreground">{t('chat_translate_same_language')}</p>
@@ -120,15 +123,17 @@ export function MessageTranslationBlock({
           </>
         )}
       </div>
-      <button
+      <Button
+        variant="ghost"
+        size="icon-xs"
         type="button"
-        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
         aria-label={t('chat_translate_hide_action')}
         title={t('chat_translate_hide_action')}
         onClick={onHide}
       >
         <X className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
+      </Button>
     </div>
   );
 }

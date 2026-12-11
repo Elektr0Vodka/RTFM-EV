@@ -550,7 +550,9 @@ export function FleetView({
                               {name}
                             </button>
                             {asset.contact && asset.public_key && (
-                              <button
+                              <Button
+                                variant="link"
+                                size="inline"
                                 type="button"
                                 data-testid={`fleet-contact-${asset.id}`}
                                 title={t('fleet_open_contact')}
@@ -558,14 +560,14 @@ export function FleetView({
                                   e.stopPropagation();
                                   onOpenContactInfo(asset.public_key as string);
                                 }}
-                                className="ml-1.5 text-primary hover:underline max-md:ml-0 max-md:block max-md:text-left"
+                                className="ml-1.5 max-md:ml-0 max-md:block max-md:text-left"
                               >
                                 {asset.label && asset.contact.name
                                   ? asset.contact.name
                                   : asset.contact.type !== null
                                     ? contactTypeLabel(asset.contact.type, t)
                                     : t('fleet_open_contact')}
-                              </button>
+                              </Button>
                             )}
                           </TableCell>
                           <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">

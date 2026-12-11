@@ -9,6 +9,7 @@ import {
   type ConfigSnapshotView,
 } from '../../utils/deviceConfigHistory';
 import { RepeaterPane } from './repeaterPaneShared';
+import { Button } from '../ui/button';
 
 const KIND_TITLE_KEYS: Record<DeviceConfigKind, string> = {
   node_info: 'repeater_node_info_title',
@@ -144,15 +145,17 @@ export function RepeaterConfigHistoryPane({
                   ))}
                 </ul>
                 {snapshots.length > COLLAPSED_COUNT && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="mt-1 text-xs text-primary hover:underline"
+                    className="mt-1 text-xs"
                     onClick={() => toggle(kind)}
                   >
                     {open
                       ? t('repeater_config_history_show_less')
                       : t('repeater_config_history_show_all', { count: snapshots.length })}
-                  </button>
+                  </Button>
                 )}
               </div>
             );

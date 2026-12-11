@@ -108,6 +108,7 @@ import { copyText } from '../utils/clipboard';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
 import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -659,13 +660,15 @@ export function ContactInfoBody({
           <div className="text-tiny text-muted-foreground">
             {t('partial_sync_resolved_soft_note')}
           </div>
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
             className="text-xs text-muted-foreground hover:text-primary underline"
             onClick={handleClearSoftResolution}
           >
             {t('partial_sync_resolved_clear')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -1349,14 +1352,16 @@ function ContactGroupsSection({
           aria-label={t('nav_group_name_placeholder')}
           className="w-full text-sm rounded border border-border bg-background px-2 py-1"
         />
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="text-xs px-2 py-1 rounded border border-border hover:bg-accent transition-colors whitespace-nowrap disabled:opacity-50"
+          className="border-border bg-transparent"
           disabled={!newGroupName.trim()}
           onClick={createAndAdd}
         >
           {t('contact_group_create_and_add')}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -1479,9 +1484,11 @@ export function ContactBeaconHistorySection({
                 ))}
                 <span>{channel}</span>
                 {onNavigateToMessage && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="text-primary underline hover:text-primary/80"
+                    className="underline hover:text-primary/80"
                     onClick={() =>
                       onNavigateToMessage({
                         id: beacon.message_id,
@@ -1492,7 +1499,7 @@ export function ContactBeaconHistorySection({
                     }
                   >
                     {t('map_shared_locations_open_in_chat')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -1500,15 +1507,17 @@ export function ContactBeaconHistorySection({
         })}
       </div>
       {beacons.length > BEACON_HISTORY_PREVIEW && (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
-          className="mt-1 text-xs text-primary underline hover:text-primary/80"
+          className="mt-1 text-xs underline hover:text-primary/80"
           onClick={() => setShowAll((all) => !all)}
         >
           {showAll
             ? t('contact_beacons_show_fewer')
             : t('contact_beacons_show_all', { count: beacons.length })}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -1579,15 +1588,17 @@ export function ContactTrackerFixesSection({ publicKey, t }: { publicKey: string
         ))}
       </div>
       {fixes.length > TRACKER_FIX_PREVIEW && (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
-          className="mt-1 text-xs text-primary underline hover:text-primary/80"
+          className="mt-1 text-xs underline hover:text-primary/80"
           onClick={() => setShowAll((all) => !all)}
         >
           {showAll
             ? t('contact_beacons_show_fewer')
             : t('contact_beacons_show_all', { count: fixes.length })}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -1717,13 +1728,15 @@ function ContactAnnotations({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="mt-1 text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+          className="mt-1 border-border bg-transparent"
           onClick={() => save({ notes: notes.trim() === '' ? null : notes })}
         >
           {t('contact_notes_save')}
-        </button>
+        </Button>
       </div>
 
       {/* Owner info (free text; may be auto-filled from CLI) */}
@@ -1738,13 +1751,15 @@ function ContactAnnotations({
           value={ownerInfo}
           onChange={(e) => setOwnerInfo(e.target.value)}
         />
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="mt-1 text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+          className="mt-1 border-border bg-transparent"
           onClick={() => save({ owner_info: ownerInfo.trim() === '' ? null : ownerInfo })}
         >
           {t('contact_owner_info_save')}
-        </button>
+        </Button>
       </div>
 
       {/* Owner pubkey (existing contact); link opens the DM conversation */}
@@ -1753,9 +1768,11 @@ function ContactAnnotations({
           {t('contact_owner_label')}
         </label>
         {ownerContact && onOpenConversation ? (
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
-            className="text-sm text-primary underline"
+            className="text-sm underline"
             onClick={() => onOpenConversation(ownerContact.public_key)}
             title={t('contact_owner_open_dm')}
           >
@@ -1765,7 +1782,7 @@ function ContactAnnotations({
               ownerContact.last_advert,
               ownerContact.nickname
             )}
-          </button>
+          </Button>
         ) : ownerIsOwnRadio ? (
           <span className="text-sm">{t('contact_owner_own_radio')}</span>
         ) : ownerKey ? (
@@ -1783,23 +1800,27 @@ function ContactAnnotations({
           <p className="text-xs text-destructive mt-0.5">{t('contact_owner_unknown')}</p>
         )}
         <div className="mt-1 flex flex-wrap gap-1">
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors disabled:opacity-50"
+            className="border-border bg-transparent"
             disabled={!ownerKnown}
             onClick={() => save({ owner_key: ownerKey === '' ? null : ownerKey })}
           >
             {t('contact_owner_save')}
-          </button>
+          </Button>
           {canUseOwnKey && (
-            <button
+            <Button
+              variant="outline"
+              size="2xs"
               type="button"
-              className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+              className="border-border bg-transparent"
               onClick={() => setOwnerKey(ownKey)}
               title={t('contact_owner_use_own_radio_hint')}
             >
               {t('contact_owner_use_own_radio')}
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -1810,14 +1831,16 @@ function ContactAnnotations({
           <SectionLabel>{t('contact_owned_nodes')}</SectionLabel>
           <div className="space-y-1">
             {ownedNodes.map((n) => (
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 key={n.public_key}
                 type="button"
-                className="block text-sm text-primary hover:underline truncate"
+                className="block text-sm truncate whitespace-nowrap"
                 onClick={() => onOpenContact?.(n.public_key)}
               >
                 {getContactDisplayName(n.name, n.public_key, n.last_advert, n.nickname)}
-              </button>
+              </Button>
             ))}
           </div>
         </div>
@@ -1849,9 +1872,11 @@ function ContactAnnotations({
           />
         </div>
         <div className="flex gap-2 mt-1">
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+            className="border-border bg-transparent"
             onClick={() =>
               save({
                 manual_lat: manualLat.trim() === '' ? null : Number(manualLat),
@@ -1860,10 +1885,12 @@ function ContactAnnotations({
             }
           >
             {t('contact_manual_location_save')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+            className="border-border bg-transparent"
             onClick={() => {
               setManualLat('');
               setManualLon('');
@@ -1871,7 +1898,7 @@ function ContactAnnotations({
             }}
           >
             {t('common_clear')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -2107,15 +2134,17 @@ function ContactTelemetrySection({
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           {t('contact_telemetry')}
         </button>
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
           onClick={onFetch}
           disabled={loading}
-          className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent disabled:opacity-50 transition-colors flex items-center gap-1"
+          className="border-border flex gap-1 bg-transparent"
         >
           <Activity className="h-3 w-3" />
           {loading ? t('contact_fetching') : t('contact_request')}
-        </button>
+        </Button>
       </div>
 
       {expanded && (

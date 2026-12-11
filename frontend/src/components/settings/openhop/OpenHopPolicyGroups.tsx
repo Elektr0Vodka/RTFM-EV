@@ -44,7 +44,9 @@ function GroupKind({
           <div className="flex items-center gap-2 text-sm">
             <span className="font-medium">{g.friendly_name || g.id}</span>
             <span className="text-xs text-muted-foreground">{g.id}</span>
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
               className="ml-auto text-xs text-destructive underline"
               onClick={async () => {
@@ -57,7 +59,7 @@ function GroupKind({
               }}
             >
               {t('openhop_group_delete')}
-            </button>
+            </Button>
           </div>
           <ul className="flex flex-wrap gap-1">
             {g.entries.map((e) => (

@@ -137,6 +137,7 @@ import {
 import { DistressBadge } from './DistressBadge';
 import { useIsNarrowTouch } from '../map/controls/breakpoints';
 import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 // Narrow touch screens (#390): time and badges kept together as one unit; the
 // gap before it lives on the preceding element so a wrapped unit has no indent.
@@ -906,14 +907,16 @@ function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
   const short = `${value.slice(0, 6)}…${value.slice(-6)}`;
   if (known && deps.onOpenContactInfo) {
     return (
-      <button
+      <Button
+        variant="link"
+        size="inline"
         type="button"
-        className="rounded px-0.5 font-mono text-primary underline hover:text-primary/80"
+        className="rounded px-0.5 font-mono underline hover:text-primary/80"
         title={t('chat_pubkey_open_contact', { name: known.name || short })}
         onClick={() => deps.onOpenContactInfo!(value)}
       >
         {known.name || short}
-      </button>
+      </Button>
     );
   }
   const site = deps.analyzerSites[0];

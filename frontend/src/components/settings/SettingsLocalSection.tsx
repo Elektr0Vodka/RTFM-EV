@@ -191,17 +191,19 @@ function PushDeviceManagement({
                 className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-sm"
               >
                 {resolveConversationName(key, contacts, channels)}
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   type="button"
                   onClick={() => void toggleConversation(key)}
-                  className="rounded-full p-0.5 hover:bg-accent transition-colors"
+                  className="rounded-full"
                   title={t('settings_push_remove_title')}
                   aria-label={t('settings_push_remove_aria', {
                     name: resolveConversationName(key, contacts, channels),
                   })}
                 >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </span>
             ))}
           </div>
@@ -1263,14 +1265,16 @@ export function SettingsLocalSection({
               />
               <span className="text-sm text-muted-foreground">%</span>
             </div>
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={() => commitFontScale(DEFAULT_FONT_SCALE)}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="font-medium disabled:cursor-not-allowed bg-transparent"
               disabled={fontScale === DEFAULT_FONT_SCALE}
             >
               {t('settings_reset')}
-            </button>
+            </Button>
           </div>
           <p className="text-compact text-muted-foreground">
             {t('settings_font_size_description')}

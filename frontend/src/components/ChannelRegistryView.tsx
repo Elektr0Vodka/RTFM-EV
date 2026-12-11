@@ -1862,20 +1862,24 @@ function ChannelRow({
         {liveCount > 0 ? liveCount : '-'}
       </span>
       <span className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-        <button
-          className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-foreground hover:bg-accent"
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="text-muted-foreground hover:text-foreground"
           onClick={() => onEdit(entry)}
           title={t('channel_registry_edit_title')}
         >
           <Edit2 className="h-3 w-3" />
-        </button>
-        <button
-          className="h-5 w-5 flex items-center justify-center rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
           onClick={() => onDelete(entry.channel)}
           title={t('channel_registry_remove_title')}
         >
           <Trash2 className="h-3 w-3" />
-        </button>
+        </Button>
       </span>
     </div>
   );

@@ -24,6 +24,7 @@ import { toast } from '../ui/sonner';
 import { ShareCardDialog } from '../../share/ShareCardDialog';
 import { ExpandableChart } from '../charts/ChartExpand';
 import { useCompanionFilterBuild } from '../../share/cards/useFilterShare';
+import { ToggleChip } from '../ui/toggle-chip';
 
 // meshcomod companion receive filter. Every read and change runs `filter ...` on
 // the radio's own command line, which never transmits.
@@ -516,19 +517,14 @@ export function CompanionFilterSettings({ health }: Props) {
               ) : null}
               <div className="flex gap-1">
                 {RANGES.map((r) => (
-                  <button
+                  <ToggleChip
                     key={r.id}
                     type="button"
-                    aria-pressed={range === r.id}
+                    pressed={range === r.id}
                     onClick={() => setRange(r.id)}
-                    className={`rounded px-2 py-0.5 text-xs ${
-                      range === r.id
-                        ? 'bg-primary font-medium text-primary-foreground'
-                        : 'border border-border bg-background text-muted-foreground hover:bg-accent'
-                    }`}
                   >
                     {t(r.labelKey)}
-                  </button>
+                  </ToggleChip>
                 ))}
               </div>
             </div>

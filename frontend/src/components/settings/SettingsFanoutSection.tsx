@@ -3621,13 +3621,15 @@ export function SettingsFanoutSection({
   if (detailType) {
     return (
       <div className={cn('w-full space-y-4', className)}>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           type="button"
-          className="inline-flex items-center rounded-md border border-warning/50 bg-warning/10 px-3 py-2 text-sm text-warning transition-colors hover:bg-warning/20"
+          className="border-warning/50 bg-warning/10 text-warning hover:bg-warning/20 font-normal"
           onClick={handleBackToList}
         >
           {t('settings_fanout_back_to_list')}
-        </button>
+        </Button>
 
         <div className="space-y-2">
           <Label htmlFor="fanout-edit-name">{t('common_name')}</Label>

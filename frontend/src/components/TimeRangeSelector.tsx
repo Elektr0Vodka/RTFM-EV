@@ -1,6 +1,7 @@
 import { useT } from '../i18n';
 import { BASE_TIME_RANGES, CUSTOM_RANGE_ID, type TimeRange } from '../utils/timeRanges';
 import { DateTimeField } from './DateTimeField';
+import { Button } from './ui/button';
 
 interface TimeRangeSelectorProps {
   value: string;
@@ -90,16 +91,18 @@ export function TimeRangeSelector({
             className="rounded border border-input bg-background px-2 py-0.5 pr-6 text-xs text-foreground"
           />
           {customStart && customEnd && (
-            <button
+            <Button
+              variant="outline"
+              size="2xs"
               onClick={() => {
                 const s = Math.floor(new Date(customStart).getTime() / 1000);
                 const e = Math.floor(new Date(customEnd).getTime() / 1000);
                 if (e > s) onApplyCustom(s, e);
               }}
-              className="rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground hover:bg-accent transition"
+              className="border-border bg-background text-foreground"
             >
               {t('time_range_apply')}
-            </button>
+            </Button>
           )}
         </div>
       )}

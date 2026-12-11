@@ -262,14 +262,16 @@ export function PathModal({
                   )}
                   <div className="flex items-center gap-3 shrink-0 ml-2">
                     {pathData.resolved.hops.length >= 2 && (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
                         onClick={() => watchRoute(pathData.resolved)}
                         title={t('path_modal_watch_route_title')}
-                        className="text-xs text-primary hover:underline cursor-pointer"
+                        className="text-xs cursor-pointer"
                       >
                         {t('path_modal_watch_route_button')}
-                      </button>
+                      </Button>
                     )}
                     {showCopyReverse && (
                       <CopyReversePathButton
@@ -279,12 +281,14 @@ export function PathModal({
                         t={t}
                       />
                     )}
-                    <button
+                    <Button
+                      variant="link"
+                      size="inline"
                       onClick={() => setMapModalIndex(index)}
-                      className="text-xs text-primary hover:underline cursor-pointer"
+                      className="text-xs cursor-pointer"
                     >
                       {t('path_modal_map_route_button')}
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 <PathVisualization
@@ -813,15 +817,17 @@ function HopNode({
               }
             )}
             {!expanded && hop.matches.length > AMBIGUOUS_MATCH_PREVIEW_LIMIT && (
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
-                className="text-xs text-primary hover:underline cursor-pointer"
+                className="text-xs cursor-pointer"
                 onClick={() => setExpanded(true)}
               >
                 {t('path_modal_and_more', {
                   count: hop.matches.length - AMBIGUOUS_MATCH_PREVIEW_LIMIT,
                 })}
-              </button>
+              </Button>
             )}
           </div>
         ) : (
@@ -860,9 +866,11 @@ function HopNode({
 /** Opens Line of sight from the previous path node to this one. */
 function LineOfSightLink({ onOpen, title, t }: HopLineOfSight & { t: TFn }) {
   return (
-    <button
+    <Button
+      variant="link"
+      size="inline"
       type="button"
-      className="ml-1 text-xs text-primary hover:underline cursor-pointer"
+      className="ml-1 text-xs cursor-pointer"
       title={title}
       onClick={(e) => {
         e.stopPropagation();
@@ -870,7 +878,7 @@ function LineOfSightLink({ onOpen, title, t }: HopLineOfSight & { t: TFn }) {
       }}
     >
       {t('los_hop_button')}
-    </button>
+    </Button>
   );
 }
 
@@ -976,16 +984,18 @@ function CopyReversePathButton({
   return (
     // The tooltip sits on a wrapper: some browsers show no title on a disabled button.
     <span title={title}>
-      <button
+      <Button
+        variant="link"
+        size="inline"
         type="button"
         disabled={!result.ok}
         aria-label={t('path_modal_copy_reverse_button')}
         aria-description={title}
         onClick={() => result.ok && onCopy(result.route)}
-        className="text-xs text-primary hover:underline cursor-pointer disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+        className="text-xs cursor-pointer disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
       >
         {t('path_modal_copy_reverse_button')}
-      </button>
+      </Button>
     </span>
   );
 }

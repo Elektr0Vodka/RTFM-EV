@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useT } from '../i18n';
 import { LineOfSightPanel, type LosEndpoint, type LosWorstPoint } from './LineOfSightPanel';
+import { Button } from '../components/ui/button';
 
 /** Points of the map tool: a click fills A, then B; a third click starts over at A. */
 export function nextLosPoints(
@@ -42,23 +43,27 @@ export function LineOfSightMapPanel({
         <span className="text-sm font-semibold">{t('los_title')}</span>
         <div className="flex items-center gap-2">
           {(a || b) && (
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="text-xs text-primary hover:underline"
+              className="text-xs"
               onClick={onClear}
             >
               {t('los_map_clear')}
-            </button>
+            </Button>
           )}
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             type="button"
             aria-label={t('los_map_close')}
             title={t('los_map_close')}
-            className="rounded p-0.5 text-muted-foreground hover:bg-accent/50 hover:text-foreground"
+            className="text-muted-foreground hover:bg-accent/50 hover:text-foreground"
             onClick={onClose}
           >
             <X size={16} aria-hidden />
-          </button>
+          </Button>
         </div>
       </div>
       <div className="overflow-y-auto p-3">

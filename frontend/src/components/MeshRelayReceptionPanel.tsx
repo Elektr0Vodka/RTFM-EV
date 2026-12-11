@@ -27,6 +27,7 @@ import { MeshRelayDetail } from './MeshRelayDetail';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
+import { Button } from './ui/button';
 
 // ─── Types (mirror app/routers/packets.py) ──────────────────────────────────
 
@@ -363,13 +364,15 @@ export function MeshRelayReceptionPanel({
                 {columns.map((col) => (
                   <th key={relayKey(col)} className="py-1 px-2 text-right">
                     {col.resolved_pubkey && onOpenNode ? (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
-                        className="hover:text-primary hover:underline"
+                        className="hover:text-primary text-current"
                         onClick={() => onOpenNode(col.resolved_pubkey as string, col.resolved_name)}
                       >
                         {relayLabel(col)}
-                      </button>
+                      </Button>
                     ) : (
                       <span
                         className={col.last_hop_hex ? 'font-mono' : ''}

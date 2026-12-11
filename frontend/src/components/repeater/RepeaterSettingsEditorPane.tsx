@@ -552,15 +552,17 @@ export function SettingsEditorPane({
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="text-xs font-medium text-muted-foreground">{t(labelKey)}</span>
                 {separateRead && (
-                  <button
+                  <Button
+                    variant="outline"
+                    size="2xs"
                     type="button"
                     onClick={() => void read(defs.map((d) => d.key))}
                     disabled={disabled || reading}
-                    className="rounded border border-border px-1.5 py-0.5 text-xs hover:bg-accent disabled:opacity-50"
+                    className="border-border px-1.5 bg-transparent"
                     aria-label={t('repeater_settings_read_group_label', { group: t(labelKey) })}
                   >
                     {t('repeater_settings_read_group')}
-                  </button>
+                  </Button>
                 )}
               </div>
               {noteKey && <p className="mb-1 text-tiny text-muted-foreground">{t(noteKey)}</p>}
@@ -593,18 +595,20 @@ export function SettingsEditorPane({
                           {formatValue(t, def, current)}
                         </span>
                         {result && <StatusBadge status={result.status} />}
-                        <button
+                        <Button
+                          variant="outline"
+                          size="2xs"
                           type="button"
                           onClick={() => setEditing(def)}
                           disabled={disabled || reading || needsRead}
                           title={lockTitle}
-                          className="rounded border border-border px-1.5 py-0.5 text-xs hover:bg-accent disabled:opacity-50"
+                          className="border-border px-1.5 bg-transparent"
                           aria-label={t('repeater_settings_edit_label', {
                             setting: t(def.labelKey),
                           })}
                         >
                           {t('repeater_settings_edit')}
-                        </button>
+                        </Button>
                       </span>
                     </div>
                   );

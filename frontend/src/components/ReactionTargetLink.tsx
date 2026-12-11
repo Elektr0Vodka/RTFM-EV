@@ -4,6 +4,7 @@ import { api } from '../api';
 import { useT } from '../i18n';
 import type { ReactionTargetResponse } from '../types';
 import { parseSenderFromText } from '../utils/messageParser';
+import { Button } from './ui/button';
 
 // A reaction's target never changes once stored, so resolve each reaction
 // message once per page load. Failed lookups are not cached (retry on remount).
@@ -109,13 +110,15 @@ export function ReactionTargetLink({
     return <span className="text-xs text-muted-foreground">{quoted}</span>;
   }
   return (
-    <button
+    <Button
+      variant="link"
+      size="inline"
       type="button"
       className="text-xs text-muted-foreground underline decoration-dotted underline-offset-2 hover:text-foreground"
       title={t('chat_reaction_jump_title')}
       onClick={() => onJump(target.id)}
     >
       {quoted}
-    </button>
+    </Button>
   );
 }

@@ -2,6 +2,7 @@ import { useT } from '../../i18n';
 import { DateTimeField } from '../../components/DateTimeField';
 import { LINK_AGE_CUSTOM_ID } from '../linkAge';
 import { Checkbox } from '../../components/ui/checkbox';
+import { ToggleChip } from '../../components/ui/toggle-chip';
 
 export interface LinkAgePresetOption {
   id: string;
@@ -46,20 +47,15 @@ export function LinkAgeControl({
         <>
           <div role="group" aria-label={t('map_link_age_label')} className="flex flex-wrap gap-1">
             {presets.map((p) => (
-              <button
+              <ToggleChip
                 key={p.id}
                 type="button"
-                aria-pressed={presetId === p.id}
-                className={
-                  'rounded px-2 py-1 text-xs ' +
-                  (presetId === p.id
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-muted text-muted-foreground')
-                }
+                pressed={presetId === p.id}
+
                 onClick={() => onPreset(p.id)}
               >
                 {t(p.labelKey)}
-              </button>
+              </ToggleChip>
             ))}
           </div>
           {/* A <div>, not a <label>: DateTimeField is composite (see MapView's

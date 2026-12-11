@@ -57,6 +57,7 @@ import { PaneSkeleton } from './ui/skeleton';
 import { SettingsUnsavedProvider, useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
 import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
+import { Button } from './ui/button';
 
 const SettingsModal = lazy(() =>
   import('./SettingsModal').then((m) => ({ default: m.SettingsModal }))
@@ -468,13 +469,15 @@ function AppShellInner({
         </h2>
         {/* The Atlas foot already has a "Back" row. */}
         {!(desktop && atlasShell) && (
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
             onClick={onCloseSettingsView}
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25 transition-colors"
+            className="flex gap-1 bg-status-connected/15 border-status-connected/30 text-status-connected hover:bg-status-connected/25"
           >
             &larr; {t('common_back')}
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto py-1 contain-[layout_paint]">

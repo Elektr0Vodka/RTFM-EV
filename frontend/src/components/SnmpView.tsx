@@ -366,7 +366,9 @@ export function SnmpView({
                           failing ? 'border-l-destructive' : 'border-l-transparent'
                         )}
                       >
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
                           type="button"
                           aria-label={t('snmp_page_open_node', { name })}
                           title={t('snmp_page_open_node', { name })}
@@ -374,10 +376,10 @@ export function SnmpView({
                             e.stopPropagation();
                             onOpenNode(publicKey);
                           }}
-                          className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <ChevronRight className="h-4 w-4" aria-hidden />
-                        </button>
+                        </Button>
                       </td>
                       <TableCell className="whitespace-nowrap px-2 py-1.5">
                         <SnmpStatusBadge status={status} />

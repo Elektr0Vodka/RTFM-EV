@@ -183,13 +183,15 @@ export function PacketFilterModal({
                   />
                   {type}
                 </label>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary"
                   onClick={() => onOnlyType(type)}
                 >
                   {t('packet_filter_only_button')}
-                </button>
+                </Button>
               </span>
             ))}
           </div>
@@ -216,13 +218,15 @@ export function PacketFilterModal({
                   />
                   {bucket}
                 </label>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary"
                   onClick={() => onOnlyHopWidth(bucket)}
                 >
                   {t('packet_filter_only_button')}
-                </button>
+                </Button>
               </span>
             ))}
           </div>
@@ -250,13 +254,15 @@ export function PacketFilterModal({
                     />
                     {bucket === 'Unknown' ? t('packet_filter_sf_unknown') : bucket}
                   </label>
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="text-micro text-muted-foreground hover:text-primary transition-colors"
+                    className="text-micro text-muted-foreground hover:text-primary"
                     onClick={() => onOnlySf(bucket)}
                   >
                     {t('packet_filter_only_button')}
-                  </button>
+                  </Button>
                 </span>
               ))}
             </div>
@@ -284,13 +290,15 @@ export function PacketFilterModal({
                   />
                   {route}
                 </label>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="text-micro text-muted-foreground hover:text-primary transition-colors"
+                  className="text-micro text-muted-foreground hover:text-primary"
                   onClick={() => onOnlyRoute(route)}
                 >
                   {t('packet_filter_only_button')}
-                </button>
+                </Button>
               </span>
             ))}
           </div>
