@@ -814,3 +814,89 @@ class TestSearchEndpoint:
         # Forward results should be ASC
         for i in range(len(results) - 1):
             assert results[i]["received_at"] <= results[i + 1]["received_at"]
+
+
+class TestSearchOrder:
+    """order=oldest on get_all: real oldest-first pages, not a reversed newest page."""
+
+    @pytest.mark.asyncio
+    async def test_oldest_first_offset_paging(self, test_db):
+        ids = []
+        for i in range(5):
+            ids.append(
+                await MessageRepository.create(
+                    msg_type="CHAN",
+                    text=f"needle {i}",
+                    conversation_key=CHAN_KEY,
+                    sender_timestamp=100 + i,
+                    received_at=100 + i,
+                )
+            )
+        newest = await MessageRepository.get_all(q="needle", limit=2)
+        assert [m.id for m in newest] == [ids[4], ids[3]]
+        page1 = await MessageRepository.get_all(q="needle", limit=2, oldest_first=True)
+        page2 = await MessageRepository.get_all(q="needle", limit=2, offset=2, oldest_first=True)
+        page3 = await MessageRepository.get_all(q="needle", limit=2, offset=4, oldest_first=True)
+        assert [m.id for m in page1 + page2 + page3] == ids
+
+    @pytest.mark.asyncio
+    async def test_endpoint_validates_order(self, test_db, client):
+        await MessageRepository.create(
+            msg_type="CHAN",
+            text="needle a",
+            conversation_key=CHAN_KEY,
+            sender_timestamp=100,
+            received_at=100,
+        )
+        await MessageRepository.create(
+            msg_type="CHAN",
+            text="needle b",
+            conversation_key=CHAN_KEY,
+            sender_timestamp=101,
+            received_at=101,
+        )
+        oldest = (await client.get("/api/messages?q=needle&order=oldest")).json()
+        newest = (await client.get("/api/messages?q=needle")).json()
+        assert [m["text"] for m in oldest] == ["needle a", "needle b"]
+        assert [m["text"] for m in newest] == ["needle b", "needle a"]
+        assert (await client.get("/api/messages?order=up")).status_code == 422
+
+
+class TestSearchSortKeys:
+    @pytest.mark.asyncio
+    async def test_sort_by_sender_pages_with_offset(self, test_db):
+        names = ["bob", "Alice", "carol", "Dave"]
+        ids = {}
+        for i, name in enumerate(names):
+            ids[name] = await MessageRepository.create(
+                msg_type="CHAN",
+                text=f"needle {name}",
+                conversation_key=CHAN_KEY,
+                sender_timestamp=100 + i,
+                received_at=100 + i,
+                sender_name=name,
+            )
+        asc = await MessageRepository.get_all(q="needle", sort="sender", oldest_first=True)
+        assert [m.sender_name for m in asc] == ["Alice", "bob", "carol", "Dave"]
+        page2 = await MessageRepository.get_all(
+            q="needle", sort="sender", oldest_first=True, limit=2, offset=2
+        )
+        assert [m.sender_name for m in page2] == ["carol", "Dave"]
+        desc = await MessageRepository.get_all(q="needle", sort="sender", limit=1)
+        assert desc[0].sender_name == "Dave"
+
+    @pytest.mark.asyncio
+    async def test_sort_by_conversation_name_and_endpoint(self, test_db, client):
+        await ChannelRepository.upsert(key=CHAN_KEY, name="#zulu")
+        await ChannelRepository.upsert(key=OTHER_CHAN_KEY, name="#alpha")
+        for key, ts in ((CHAN_KEY, 100), (OTHER_CHAN_KEY, 101)):
+            await MessageRepository.create(
+                msg_type="CHAN",
+                text="needle",
+                conversation_key=key,
+                sender_timestamp=ts,
+                received_at=ts,
+            )
+        rows = (await client.get("/api/messages?q=needle&sort=conversation&order=asc")).json()
+        assert [r["conversation_key"] for r in rows] == [OTHER_CHAN_KEY, CHAN_KEY]
+        assert (await client.get("/api/messages?sort=bogus")).status_code == 422

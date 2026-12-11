@@ -113,11 +113,36 @@ async def list_bookmarks(
     limit: int = Query(default=50, ge=1, le=200),
     before: int | None = Query(default=None, description="Cursor: created_at of last seen"),
     before_id: int | None = Query(default=None, description="Cursor: message id of last seen"),
+    after: int | None = Query(
+        default=None, description="Cursor for order=oldest: created_at of last seen"
+    ),
+    after_id: int | None = Query(
+        default=None, description="Cursor for order=oldest: message id of last seen"
+    ),
     conversation_key: str | None = Query(default=None, description="Only this conversation"),
+    order: Literal["newest", "oldest", "asc", "desc"] = Query(
+        default="newest",
+        description="newest (default) pages with before/before_id, oldest with after/after_id; "
+        "asc/desc are the same as oldest/newest, for the other sorts",
+    ),
+    sort: Literal["time", "message", "conversation", "sender"] = Query(
+        default="time",
+        description="time (when bookmarked, default), message (when received), "
+        "conversation or sender name",
+    ),
+    offset: int = Query(default=0, ge=0, description="Page offset, for every sort but time"),
 ) -> list[BookmarkEntry]:
-    """Bookmarked messages, newest bookmark first."""
+    """Bookmarked messages, newest bookmark first (or oldest first with ``order=oldest``)."""
     return await BookmarkRepository.list(
-        limit=limit, before=before, before_id=before_id, conversation_key=conversation_key
+        limit=limit,
+        before=before,
+        before_id=before_id,
+        after=after,
+        after_id=after_id,
+        oldest_first=order in ("oldest", "asc"),
+        sort=sort,
+        offset=offset,
+        conversation_key=conversation_key,
     )
 
 

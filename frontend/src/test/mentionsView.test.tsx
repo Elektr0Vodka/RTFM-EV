@@ -111,6 +111,11 @@ describe('MentionsView', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Load more results' }));
     await waitFor(() => expect(mockGetMentions).toHaveBeenCalledTimes(2));
-    expect(mockGetMentions.mock.calls[1][0]).toEqual({ limit: 50, before: 1951, before_id: 51 });
+    expect(mockGetMentions.mock.calls[1][0]).toEqual({
+      limit: 50,
+      before: 1951,
+      before_id: 51,
+      order: 'newest',
+    });
   });
 });

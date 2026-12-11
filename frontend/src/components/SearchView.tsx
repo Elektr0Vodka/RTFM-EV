@@ -10,6 +10,10 @@ import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
 import { plainMessageText } from '../utils/chatMarkup';
 import { useChatMarkup } from '../utils/chatMarkupPreference';
+import { useListSortState, type ListSort } from '../utils/listOrderPreference';
+import { ListSortControl } from './ListSortControl';
+
+const SEARCH_SORTS: readonly ListSort[] = ['time', 'conversation', 'sender'];
 
 const SEARCH_PAGE_SIZE = 50;
 const DEBOUNCE_MS = 300;
@@ -103,6 +107,8 @@ export function SearchView({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [offset, setOffset] = useState(0);
+  const sortState = useListSortState('search', SEARCH_SORTS);
+  const { sort, order } = sortState;
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const highlightQuery = getHighlightQuery(debouncedQuery);
@@ -120,7 +126,7 @@ export function SearchView({
     setResults([]);
     setOffset(0);
     setHasMore(false);
-  }, [debouncedQuery, visibilityVersion]);
+  }, [debouncedQuery, visibilityVersion, order, sort]);
 
   useEffect(() => {
     if (!prefillRequest) {
@@ -158,7 +164,16 @@ export function SearchView({
 
     setLoading(true);
     api
-      .getMessages({ q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset: 0 }, controller.signal)
+      .getMessages(
+        {
+          q: debouncedQuery,
+          limit: SEARCH_PAGE_SIZE,
+          offset: 0,
+          order,
+          ...(sort !== 'time' && { sort }),
+        },
+        controller.signal
+      )
       .then((data) => {
         if (abortRef.current !== controller) return;
         setResults(data as SearchResult[]);
@@ -180,7 +195,7 @@ export function SearchView({
       });
 
     return () => controller.abort();
-  }, [debouncedQuery, visibilityVersion]);
+  }, [debouncedQuery, visibilityVersion, order, sort]);
 
   const loadMore = useCallback(() => {
     if (!debouncedQuery || loading) return;
@@ -191,7 +206,16 @@ export function SearchView({
 
     setLoading(true);
     api
-      .getMessages({ q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset }, controller.signal)
+      .getMessages(
+        {
+          q: debouncedQuery,
+          limit: SEARCH_PAGE_SIZE,
+          offset,
+          order,
+          ...(sort !== 'time' && { sort }),
+        },
+        controller.signal
+      )
       .then((data) => {
         if (abortRef.current !== controller) return;
         setResults((prev) => {
@@ -213,7 +237,7 @@ export function SearchView({
           setLoading(false);
         }
       });
-  }, [debouncedQuery, loading, offset]);
+  }, [debouncedQuery, loading, offset, order, sort]);
 
   // Resolve conversation name from contacts/channels
   const getConversationName = useCallback(
@@ -254,7 +278,7 @@ export function SearchView({
       <PageHeader icon={Search} title={t('nav_message_search')} />
 
       {/* Search input */}
-      <div className="px-4 py-3 border-b border-border">
+      <div className="flex flex-col gap-2 px-4 py-3 border-b border-border">
         <Input
           ref={inputRef}
           type="text"
@@ -264,6 +288,7 @@ export function SearchView({
           className="h-9 text-sm"
           aria-label={t('search_input_aria_label')}
         />
+        <ListSortControl state={sortState} sorts={SEARCH_SORTS} />
       </div>
 
       {/* Results */}

@@ -8,6 +8,8 @@ import type { SearchNavigateTarget } from '../SearchView';
 import type { ContactLocationHistoryEntry, TeamBeaconPoint, TrackerPosition } from '../../types';
 import { SectionLabel } from './ContactInfoParts';
 import { Button } from '../ui/button';
+import { ListOrderControl } from '../ListOrderControl';
+import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 
 /**
  * "Resolve name from analyzer" (plan 16 case (a)): for a contact known only by
@@ -21,6 +23,7 @@ import { Button } from '../ui/button';
 export function ContactPositionsSection({ publicKey, t }: { publicKey: string; t: TFn }) {
   const coordinateFormat = useCoordinateFormat();
   const [positions, setPositions] = useState<ContactLocationHistoryEntry[]>([]);
+  const [order, setOrder] = useListOrder('contact-positions');
 
   useEffect(() => {
     let cancelled = false;
@@ -43,8 +46,17 @@ export function ContactPositionsSection({ publicKey, t }: { publicKey: string; t
     <div className="px-5 py-3 border-b border-border" data-testid="contact-positions">
       <SectionLabel>{t('contact_positions_heading')}</SectionLabel>
       <p className="text-xs text-muted-foreground mb-1">{t('contact_positions_note')}</p>
+      {positions.length > 1 && (
+        <div className="mb-1 flex justify-end">
+          <ListOrderControl
+            value={order}
+            onChange={setOrder}
+            data-testid="contact-positions-order"
+          />
+        </div>
+      )}
       <div className="space-y-1">
-        {positions.map((p) => (
+        {inListOrder(positions, order).map((p) => (
           <div
             key={`${p.lat},${p.lon}`}
             className="flex justify-between items-center gap-2 text-sm"
@@ -82,6 +94,7 @@ export function ContactBeaconHistorySection({
   const coordinateFormat = useCoordinateFormat();
   const [beacons, setBeacons] = useState<TeamBeaconPoint[]>([]);
   const [showAll, setShowAll] = useState(false);
+  const [order, setOrder] = useListOrder('contact-beacons');
 
   useEffect(() => {
     let cancelled = false;
@@ -101,11 +114,17 @@ export function ContactBeaconHistorySection({
   }, [publicKey]);
 
   if (beacons.length === 0) return null;
-  const visible = showAll ? beacons : beacons.slice(0, BEACON_HISTORY_PREVIEW);
+  const ordered = inListOrder(beacons, order);
+  const visible = showAll ? ordered : ordered.slice(0, BEACON_HISTORY_PREVIEW);
   return (
     <div className="px-5 py-3 border-b border-border" data-testid="contact-beacons">
       <SectionLabel>{t('contact_beacons_heading')}</SectionLabel>
       <p className="text-xs text-muted-foreground mb-1">{t('contact_beacons_note')}</p>
+      {beacons.length > 1 && (
+        <div className="mb-1 flex justify-end">
+          <ListOrderControl value={order} onChange={setOrder} data-testid="contact-beacons-order" />
+        </div>
+      )}
       <div className="space-y-1.5">
         {visible.map((beacon) => {
           const channel = beacon.conversation_name || beacon.conversation_key.slice(0, 12);
@@ -177,6 +196,7 @@ export function ContactTrackerFixesSection({ publicKey, t }: { publicKey: string
   const coordinateFormat = useCoordinateFormat();
   const [fixes, setFixes] = useState<TrackerPosition[]>([]);
   const [showAll, setShowAll] = useState(false);
+  const [order, setOrder] = useListOrder('contact-tracker-fixes');
 
   useEffect(() => {
     let cancelled = false;
@@ -201,11 +221,21 @@ export function ContactTrackerFixesSection({ publicKey, t }: { publicKey: string
   }, [publicKey]);
 
   if (fixes.length === 0) return null;
-  const visible = showAll ? fixes : fixes.slice(0, TRACKER_FIX_PREVIEW);
+  const ordered = inListOrder(fixes, order);
+  const visible = showAll ? ordered : ordered.slice(0, TRACKER_FIX_PREVIEW);
   return (
     <div className="px-5 py-3 border-b border-border" data-testid="contact-tracker-fixes">
       <SectionLabel>{t('contact_tracker_fixes_heading')}</SectionLabel>
       <p className="text-xs text-muted-foreground mb-1">{t('contact_tracker_fixes_note')}</p>
+      {fixes.length > 1 && (
+        <div className="mb-1 flex justify-end">
+          <ListOrderControl
+            value={order}
+            onChange={setOrder}
+            data-testid="contact-tracker-fixes-order"
+          />
+        </div>
+      )}
       <div className="space-y-1.5">
         {visible.map((fix) => (
           <div
