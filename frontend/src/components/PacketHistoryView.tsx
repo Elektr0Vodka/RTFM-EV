@@ -182,7 +182,7 @@ export function PacketHistoryView({
     }
     return (
       <div className="flex min-h-0 flex-1 flex-col">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
+        <div className="touch-controls flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
           <div className="flex items-center gap-2">
             <Button type="button" variant="outline" size="sm" onClick={toggleSelectAll}>
               {allSelected ? t('packet_deselect_all') : t('packet_select_all')}
@@ -280,7 +280,7 @@ export function PacketHistoryView({
           />
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="touch-controls mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="relative">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <input

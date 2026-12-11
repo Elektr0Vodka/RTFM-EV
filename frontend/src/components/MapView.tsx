@@ -3,23 +3,6 @@ import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Popup as MlPopup, Marker as MlMarker, type Map as MlMap } from 'maplibre-gl';
-import {
-  Zap,
-  Clock,
-  Globe,
-  Radio,
-  MapPinOff,
-  Boxes,
-  MapPin,
-  HelpCircle,
-  Signal,
-  BatteryCharging,
-  Navigation,
-  Crosshair,
-  Orbit,
-  RadioTower,
-  Waypoints,
-} from 'lucide-react';
 import type {
   AdvertLinkEdge,
   Contact,
@@ -28,24 +11,13 @@ import type {
   RadioConfig,
   TrafficLinkEdge,
 } from '../types';
-import {
-  CONTACT_TYPE_CLIENT,
-  CONTACT_TYPE_REPEATER,
-  CONTACT_TYPE_ROOM,
-  CONTACT_TYPE_SENSOR,
-} from '../types';
+import { CONTACT_TYPE_CLIENT } from '../types';
 import { api, isAbortError } from '../api';
 import { formatTime } from '../utils/messageParser';
 import { contactMatchesQuery } from '../utils/pubkey';
-import {
-  isValidLocation,
-  getEffectiveLocation,
-  resolveNodeCoord,
-  hasEffectiveLocation,
-} from '../utils/pathUtils';
+import { isValidLocation, getEffectiveLocation, resolveNodeCoord } from '../utils/pathUtils';
 import { parsePacket } from '../utils/visualizerUtils';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
-import { BASE_TIME_RANGES } from '../utils/timeRanges';
 import { useRawPackets } from '../stores/rawPacketStore';
 import { useIsDarkTheme } from '../hooks/useIsDarkTheme';
 import { useT } from '../i18n';
@@ -57,7 +29,6 @@ import { createNodesLayer } from '../map/layers/nodesLayer';
 import { createNeonNodesOverlay, type NeonNodesOverlay } from '../map/layers/neonNodesLayer';
 import { createTelemetryLayer } from '../map/layers/telemetryLayer';
 import { NodeMapPopup } from '../map/NodeMapPopup';
-import { DateTimeField } from './DateTimeField';
 import {
   effectiveRoleColors,
   getSavedNodeRoleColors,
@@ -83,18 +54,13 @@ import {
   type ScreensaverMode,
 } from '../map/screensaver';
 import { useMapScreensaver } from '../map/useMapScreensaver';
-import { prefersReducedMotion } from '../utils/a11y';
 import {
   LINK_MAX_KM_STORAGE_KEY,
   LINK_MAX_KM_UPPER,
   heardContactsOnly,
   isWithinLinkRange,
 } from '../map/linkDistance';
-import {
-  ARC_FADE_PRESETS_MS,
-  BUFFER_MAX_MS,
-  DEFAULT_ARC_FADE_MS,
-} from '../map/packets/packetAnimMath';
+import { BUFFER_MAX_MS } from '../map/packets/packetAnimMath';
 import { MapLegend } from '../map/controls/legend/MapLegend';
 import { PacketLegend } from '../map/controls/legend/PacketLegend';
 import { createClickAudio, type ClickAudio } from '../map/packets/clickAudio';
@@ -102,16 +68,8 @@ import { createLinksLayer, type ResolveCoord } from '../map/layers/linksLayer';
 import { createAdvertLinksLayer, type LinkClickInfo } from '../map/layers/advertLinksLayer';
 import { createExternalNodesLayer, type ExternalNodeProps } from '../map/layers/externalNodesLayer';
 import { isContactVisibleForFilters, type HeardFilterMode } from '../map/heardFilter';
+import { isRoleVisibleForFilter, serializeHiddenRoles } from '../map/roleFilter';
 import {
-  ROLE_FILTER_TYPES,
-  isRoleVisibleForFilter,
-  parseHiddenRoles,
-  serializeHiddenRoles,
-} from '../map/roleFilter';
-import {
-  POWER_SOURCES,
-  POWER_SOURCE_LABEL_KEY,
-  parseHiddenPowerSources,
   resolvePowerSource,
   serializeHiddenPowerSources,
   type PowerSource,
@@ -122,13 +80,7 @@ import { useTeamBeacons } from '../map/useTeamBeacons';
 import { useTrackers } from '../map/useTrackers';
 import { useGuessedLocations, type GuessSelf } from '../map/useGuessedLocations';
 import { useAdvertPathSummaries } from '../map/useAdvertPathSummaries';
-import {
-  MAX_HOPS_OPTIONS,
-  isMaxHops,
-  latestAdvertHops,
-  passesHopFilter,
-  type MaxHops,
-} from '../map/hopFilter';
+import { isMaxHops, latestAdvertHops, passesHopFilter, type MaxHops } from '../map/hopFilter';
 import { useAntennaRegister } from '../map/useAntennaRegister';
 import { ANTENNA_BANDS, type AntennaBand } from '../map/layers/antennaRegisterLayer';
 import {
@@ -178,9 +130,45 @@ import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
 import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
 import type { Tone } from '../utils/accessibility';
-import { Select } from './ui/select';
-import { Checkbox } from './ui/checkbox';
-import { ToggleChip } from './ui/toggle-chip';
+import {
+  DEFAULT_LOOKBACK_MS,
+  DEFAULT_MAP_SINCE_ID,
+  HEIGHT_REFRESH_MS,
+  MAP_ARC_FADE_STORAGE_KEY,
+  MAP_ARC_WIDTH_STORAGE_KEY,
+  MAP_HEARD_STORAGE_KEY,
+  MAP_HIDDEN_POWER_STORAGE_KEY,
+  MAP_HIDDEN_ROLES_STORAGE_KEY,
+  MAP_HIDE_WRONG_LOCATION_STORAGE_KEY,
+  MAP_LABEL_MODE_STORAGE_KEY,
+  MAP_LINK_WIDTH_STORAGE_KEY,
+  MAP_NEON_NODES_STORAGE_KEY,
+  MAP_NODE_SCALE_STORAGE_KEY,
+  MAP_SINCE_CUSTOM_KEY,
+  MAP_SINCE_CUSTOM_UNTIL_KEY,
+  MAP_SINCE_PRESETS,
+  MAP_SINCE_STORAGE_KEY,
+  MAP_SINCE_TICK_MS,
+  MAP_TELEMETRY_STORAGE_KEY,
+  type MapSinceId,
+  type NodeLabelMode,
+  TELEMETRY_REFRESH_MS,
+  THREE_DAYS_SEC,
+  getSavedArcFadeMs,
+  getSavedHeardMode,
+  getSavedHiddenPower,
+  getSavedHiddenRoles,
+  getSavedHideWrongLocation,
+  getSavedLabelMode,
+  getSavedNeonOn,
+  getSavedNodeScale,
+  getSavedSinceId,
+  getSavedTelemetryOn,
+  getSavedWidthScale,
+} from '../map/mapViewSettings';
+import { resolvePacketContacts } from '../map/resolvePacketContacts';
+import { buildMapExtraFabs } from '../map/controls/mapExtraFabs';
+export { resolvePacketContacts } from '../map/resolvePacketContacts';
 
 interface MapViewProps {
   contacts: Contact[];
@@ -202,221 +190,6 @@ interface MapViewProps {
   mapHomeZoom?: number | null;
   /** Open a chat message (shared-locations popup "Open in chat"). */
   onNavigateToMessage?: (target: SearchNavigateTarget) => void;
-}
-
-// --- "Heard since" filter ---
-// Map adopts the shared base ranges (single source of truth) and keeps its own
-// "All" extra. Custom stays a single "heard since <datetime>" input, which fits
-// the map better than a From/To range.
-type SincePreset = { id: string; labelKey: string; seconds: number | null };
-const MAP_SINCE_PRESETS: SincePreset[] = [
-  ...BASE_TIME_RANGES.map((r) => ({ id: r.id, labelKey: r.labelKey, seconds: r.seconds })),
-  { id: 'all', labelKey: 'time_range_all', seconds: null },
-];
-
-type MapSinceId = string;
-const DEFAULT_MAP_SINCE_ID: MapSinceId = '7d';
-const MAP_SINCE_STORAGE_KEY = 'remoteterm-map-since';
-const MAP_SINCE_CUSTOM_KEY = 'remoteterm-map-since-custom';
-// Optional upper bound for the custom range ("To"); empty = up to now.
-const MAP_SINCE_CUSTOM_UNTIL_KEY = 'remoteterm-map-since-custom-until';
-
-// --- "Heard by server" filter (contacts layer only) ---
-const HEARD_FILTER_MODES = ['all', 'hide', 'only'] as const satisfies readonly HeardFilterMode[];
-const DEFAULT_HEARD_MODE: HeardFilterMode = 'all';
-const MAP_HEARD_STORAGE_KEY = 'remoteterm-map-heard';
-
-// --- Node role filter (repeater / room / companion / sensor toggles) ---
-const MAP_HIDDEN_ROLES_STORAGE_KEY = 'remoteterm-map-hidden-roles';
-
-// --- Power source filter (contact override, else DTIS prefix or power icon in the name) ---
-const MAP_HIDDEN_POWER_STORAGE_KEY = 'remoteterm-map-hidden-power';
-
-const MAP_NODE_SCALE_STORAGE_KEY = 'remoteterm-map-node-scale';
-
-// --- Line / arc thickness (multipliers, 0.5-4x) ---
-const MAP_ARC_WIDTH_STORAGE_KEY = 'remoteterm-map-arc-width';
-const MAP_ARC_FADE_STORAGE_KEY = 'remoteterm-map-arc-fade';
-const MAP_LINK_WIDTH_STORAGE_KEY = 'remoteterm-map-link-width';
-
-// --- Neon node rendering (deck.gl halo+core nodes vs the flat GL circles) ---
-const MAP_NEON_NODES_STORAGE_KEY = 'remoteterm-map-neon-nodes';
-// Roof-height lookups run at most this often (map moves, tile loads, data).
-const HEIGHT_REFRESH_MS = 300;
-
-// --- Node labels (off / advert name / observed-width ID tag) ---
-const MAP_LABEL_MODE_STORAGE_KEY = 'remoteterm-map-label-mode';
-const NODE_LABEL_MODES = ['off', 'name', 'tag'] as const;
-type NodeLabelMode = (typeof NODE_LABEL_MODES)[number];
-
-// --- Telemetry overlay (opt-in, off by default) ---
-const MAP_TELEMETRY_STORAGE_KEY = 'remoteterm-map-telemetry';
-const TELEMETRY_REFRESH_MS = 60_000;
-
-// --- Hide nodes reporting wrong location (opt-in, off by default) ---
-const MAP_HIDE_WRONG_LOCATION_STORAGE_KEY = 'remoteterm-map-hide-wrong-location';
-
-function getSavedHideWrongLocation(): boolean {
-  try {
-    return localStorage.getItem(MAP_HIDE_WRONG_LOCATION_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-const MAP_SINCE_TICK_MS = 60_000;
-
-const THREE_DAYS_SEC = 3 * 24 * 60 * 60;
-const DEFAULT_LOOKBACK_MS = 60 * 60 * 1000; // 1h replay look-back
-
-function getSavedSinceId(): MapSinceId {
-  try {
-    const stored = localStorage.getItem(MAP_SINCE_STORAGE_KEY);
-    if (stored === 'custom') return 'custom';
-    if (stored && MAP_SINCE_PRESETS.some((p) => p.id === stored)) return stored as MapSinceId;
-  } catch {
-    /* ignore */
-  }
-  return DEFAULT_MAP_SINCE_ID;
-}
-
-function getSavedHeardMode(): HeardFilterMode {
-  try {
-    const stored = localStorage.getItem(MAP_HEARD_STORAGE_KEY);
-    if (stored && (HEARD_FILTER_MODES as readonly string[]).includes(stored)) {
-      return stored as HeardFilterMode;
-    }
-  } catch {
-    /* ignore */
-  }
-  return DEFAULT_HEARD_MODE;
-}
-
-function getSavedHiddenRoles(): Set<number> {
-  try {
-    return parseHiddenRoles(localStorage.getItem(MAP_HIDDEN_ROLES_STORAGE_KEY));
-  } catch {
-    return new Set();
-  }
-}
-
-function getSavedHiddenPower(): Set<PowerSource> {
-  try {
-    return parseHiddenPowerSources(localStorage.getItem(MAP_HIDDEN_POWER_STORAGE_KEY));
-  } catch {
-    return new Set();
-  }
-}
-
-function getSavedNodeScale(): number {
-  try {
-    const v = Number(localStorage.getItem(MAP_NODE_SCALE_STORAGE_KEY));
-    if (Number.isFinite(v) && v >= 0.5 && v <= 2.5) return v;
-  } catch {
-    /* ignore */
-  }
-  return 1;
-}
-
-/** Width multiplier (arcs / links), clamped to the slider's 0.5-4x range. */
-function getSavedWidthScale(key: string): number {
-  try {
-    const v = Number(localStorage.getItem(key));
-    if (Number.isFinite(v) && v >= 0.5 && v <= 4) return v;
-  } catch {
-    /* ignore */
-  }
-  return 1;
-}
-
-/** Packet-arc lifetime, restricted to the offered presets. */
-function getSavedArcFadeMs(): number {
-  try {
-    const v = Number(localStorage.getItem(MAP_ARC_FADE_STORAGE_KEY));
-    if ((ARC_FADE_PRESETS_MS as readonly number[]).includes(v)) return v;
-  } catch {
-    /* ignore */
-  }
-  return DEFAULT_ARC_FADE_MS;
-}
-
-function getSavedNeonOn(): boolean {
-  try {
-    return localStorage.getItem(MAP_NEON_NODES_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function getSavedLabelMode(): NodeLabelMode {
-  try {
-    const stored = localStorage.getItem(MAP_LABEL_MODE_STORAGE_KEY);
-    if (stored && (NODE_LABEL_MODES as readonly string[]).includes(stored)) {
-      return stored as NodeLabelMode;
-    }
-  } catch {
-    /* ignore */
-  }
-  return 'off';
-}
-
-function getSavedTelemetryOn(): boolean {
-  try {
-    return localStorage.getItem(MAP_TELEMETRY_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function resolveNameToGps(name: string, nameIndex: Map<string, Contact>): Contact | null {
-  const c = nameIndex.get(name);
-  if (!c) return null;
-  return hasEffectiveLocation(c) ? c : null;
-}
-
-// Which contacts a packet reveals in discovery mode. A contact is revealed only
-// when it can be placed on the map, using the effective location
-// (advertised-wins, manual-fallback) so a manual-only node is discoverable too.
-// Exported for unit testing.
-export function resolvePacketContacts(
-  parsed: ReturnType<typeof parsePacket>,
-  prefixIndex: Map<string, Contact[]>,
-  nameIndex: Map<string, Contact>,
-  myLatLon: [number, number] | null,
-  config?: RadioConfig | null
-): Set<string> {
-  const keys = new Set<string>();
-  if (!parsed) return keys;
-  const sourcePrefixes = parsed.advertPubkey
-    ? [parsed.advertPubkey.slice(0, 12).toLowerCase()]
-    : parsed.srcHash
-      ? [parsed.srcHash.toLowerCase()]
-      : [];
-  for (const prefix of sourcePrefixes) {
-    const matches = prefixIndex.get(prefix);
-    if (matches?.length === 1 && hasEffectiveLocation(matches[0])) {
-      keys.add(matches[0].public_key);
-    }
-  }
-  if (parsed.groupTextSender) {
-    const c = resolveNameToGps(parsed.groupTextSender, nameIndex);
-    if (c) keys.add(c.public_key);
-  }
-  for (const hop of parsed.pathBytes) {
-    if (hop.length < 4) continue;
-    const matches = prefixIndex.get(hop.toLowerCase());
-    if (matches?.length === 1 && hasEffectiveLocation(matches[0])) {
-      keys.add(matches[0].public_key);
-    }
-  }
-  if (myLatLon && config?.public_key) keys.add(config.public_key.toLowerCase());
-  if (parsed.dstHash) {
-    const matches = prefixIndex.get(parsed.dstHash.toLowerCase());
-    if (matches?.length === 1 && hasEffectiveLocation(matches[0])) {
-      keys.add(matches[0].public_key);
-    }
-  }
-  return keys;
 }
 
 export function MapView({
@@ -2207,721 +1980,178 @@ export function MapView({
   }, [mappableContacts, contactByKey, t]);
 
   // Since-filter + packet toggles as extra FAB panels.
-  const extraFabs: ExtraFab[] = useMemo(() => {
-    const sincePanel = (
-      <div className="space-y-2">
-        <div role="group" aria-label={t('map_since_label')} className="flex flex-wrap gap-1">
-          {MAP_SINCE_PRESETS.map((p) => (
-            <ToggleChip
-              key={p.id}
-              type="button"
-              pressed={sinceId === p.id}
-
-              onClick={() => setSinceId(p.id)}
-            >
-              {t(p.labelKey)}
-            </ToggleChip>
-          ))}
-        </div>
-        {/* A <div>, not a <label>: wrapping the composite DateTimeField (text
-            field + calendar button + hidden native input) in a <label> mis-routes
-            clicks to the first input and breaks picking a date. Each field carries
-            its own aria-label. Both bounds are optional: empty From = no lower
-            bound, empty To = up to now. */}
-        <div className="flex flex-col gap-2 text-xs text-muted-foreground">
-          <span>{t('map_custom_button')}</span>
-          <div className="flex flex-col gap-1">
-            <span>{t('time_range_from')}</span>
-            <DateTimeField
-              mode="datetime"
-              fullWidth
-              value={customSince}
-              aria-label={t('map_since_custom_input_aria')}
-              onChange={(v) => {
-                setCustomSince(v);
-                setSinceId('custom');
-              }}
-              className="rounded border border-border bg-background px-2 py-1 pr-7 text-sm"
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <span>{t('time_range_to')}</span>
-            <DateTimeField
-              mode="datetime"
-              fullWidth
-              value={customUntil}
-              aria-label={t('map_since_custom_until_input_aria')}
-              onChange={(v) => {
-                setCustomUntil(v);
-                setSinceId('custom');
-              }}
-              className="rounded border border-border bg-background px-2 py-1 pr-7 text-sm"
-            />
-          </div>
-        </div>
-      </div>
-    );
-    const packetsPanel = (
-      <div className="space-y-2">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            size="sm"
-            checked={showPackets}
-            onChange={(e) => setShowPackets(e.target.checked)}
-          />
-          {t('map_visualize_packets_label')}
-        </label>
-        {showPackets && (
-          <>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={pulsesOn}
-                onChange={(e) => setPulsesOn(e.target.checked)}
-              />
-              {t('map_packets_pulses_label')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox size="sm" checked={glowOn} onChange={(e) => setGlowOn(e.target.checked)} />
-              {t('map_packets_glow_label')}
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span>
-                {t('map_packets_buffer_label')}:{' '}
-                {t('map_packets_buffer_value', { seconds: Math.round(bufferMs / 1000) })}
-              </span>
-              <input
-                type="range"
-                min={0}
-                max={BUFFER_MAX_MS}
-                step={500}
-                value={bufferMs}
-                aria-label={t('map_packets_buffer_label')}
-                onChange={(e) => setBufferMs(Number(e.target.value))}
-              />
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={soundOn}
-                onChange={(e) => setSoundOn(e.target.checked)}
-              />
-              {t('map_packets_sound_label')}
-            </label>
-            {soundOn && (
-              <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-                <span>{t('map_packets_volume_label')}</span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={volume}
-                  aria-label={t('map_packets_volume_label')}
-                  onChange={(e) => setVolume(Number(e.target.value))}
-                />
-              </label>
-            )}
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={discoveryMode}
-                onChange={(e) => setDiscoveryMode(e.target.checked)}
-              />
-              {t('map_discover_nodes_label')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_discover_nodes_help')}</p>
-          </>
-        )}
-      </div>
-    );
-    const heardOptions: { id: HeardFilterMode; labelKey: string }[] = [
-      { id: 'all', labelKey: 'map_heard_all' },
-      { id: 'hide', labelKey: 'map_heard_hide' },
-      { id: 'only', labelKey: 'map_heard_only' },
-    ];
-    const heardPanel = (
-      <div className="space-y-2">
-        <div role="group" aria-label={t('map_heard_label')} className="flex flex-wrap gap-1">
-          {heardOptions.map((o) => (
-            <ToggleChip
-              key={o.id}
-              type="button"
-              pressed={heardFilter === o.id}
-
-              onClick={() => setHeardFilter(o.id)}
-            >
-              {t(o.labelKey)}
-            </ToggleChip>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t('map_heard_help')}</p>
-      </div>
-    );
-    const roleOptions: { type: number; labelKey: string }[] = [
-      { type: CONTACT_TYPE_REPEATER, labelKey: 'map_type_repeater' },
-      { type: CONTACT_TYPE_ROOM, labelKey: 'map_type_room' },
-      { type: CONTACT_TYPE_CLIENT, labelKey: 'map_type_client' },
-      { type: CONTACT_TYPE_SENSOR, labelKey: 'map_type_sensor' },
-    ];
-    const toggleRole = (type: number) =>
-      setHiddenRoles((prev) => {
-        const next = new Set(prev);
-        if (next.has(type)) next.delete(type);
-        else next.add(type);
-        return next;
-      });
-    const hiddenRoleCount = ROLE_FILTER_TYPES.filter((type) => hiddenRoles.has(type)).length;
-    const rolesPanel = (
-      <div className="space-y-2">
-        <div role="group" aria-label={t('map_roles_label')} className="flex flex-col gap-1">
-          {roleOptions.map((o) => (
-            <label key={o.type} className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={!hiddenRoles.has(o.type)}
-                onChange={() => toggleRole(o.type)}
-              />
-              {t(o.labelKey)}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t('map_roles_help')}</p>
-      </div>
-    );
-    const togglePower = (source: PowerSource) =>
-      setHiddenPower((prev) => {
-        const next = new Set(prev);
-        if (next.has(source)) next.delete(source);
-        else next.add(source);
-        return next;
-      });
-    const hiddenPowerCount = POWER_SOURCES.filter((s) => hiddenPower.has(s)).length;
-    const powerPanel = (
-      <div className="space-y-2">
-        <div role="group" aria-label={t('map_power_label')} className="flex flex-col gap-1">
-          {POWER_SOURCES.map((s) => (
-            <label key={s} className="flex items-center gap-2 text-sm">
-              <Checkbox size="sm" checked={!hiddenPower.has(s)} onChange={() => togglePower(s)} />
-              {t(POWER_SOURCE_LABEL_KEY[s])}
-            </label>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t('map_power_help')}</p>
-      </div>
-    );
-    const hopsOptionLabel = (h: MaxHops) =>
-      h === null
-        ? t('map_hops_any')
-        : h === 0
-          ? t('map_hops_direct')
-          : t('map_hops_max', { count: h });
-    const hopsPanel = (
-      <div className="space-y-2">
-        <div role="group" aria-label={t('map_hops_label')} className="flex flex-wrap gap-1">
-          {MAX_HOPS_OPTIONS.map((h) => (
-            <ToggleChip
-              key={h ?? 'any'}
-              type="button"
-              pressed={maxHops === h}
-
-              onClick={() => setMaxHops(h)}
-            >
-              {hopsOptionLabel(h)}
-            </ToggleChip>
-          ))}
-        </div>
-        <p className="text-xs text-muted-foreground">{t('map_hops_help')}</p>
-      </div>
-    );
-    // Show the active timeframe on the Since FAB itself (compact preset code
-    // like "7d"/"All", or a clock icon for a custom range).
-    const sinceValueText =
-      sinceId === 'custom'
-        ? t('map_custom_button')
-        : t(MAP_SINCE_PRESETS.find((p) => p.id === sinceId)?.labelKey ?? 'time_range_all');
-    const sinceIcon =
-      sinceId === 'custom' ? (
-        <Clock size={18} aria-hidden />
-      ) : (
-        <span className="text-xs font-semibold leading-none" aria-hidden>
-          {sinceValueText}
-        </span>
-      );
-    return [
-      {
-        id: 'since',
-        label: `${t('map_since_label')}: ${sinceValueText}`,
-        icon: sinceIcon,
-        panel: sincePanel,
-      },
-      {
-        id: 'packets',
-        label: t('map_visualize_packets_label'),
-        icon: <Zap size={20} aria-hidden />,
-        panel: packetsPanel,
-      },
-      {
-        id: 'heard',
-        label: `${t('map_heard_label')}: ${t(
-          heardOptions.find((o) => o.id === heardFilter)?.labelKey ?? 'map_heard_all'
-        )}`,
-        icon: <Radio size={20} aria-hidden />,
-        panel: heardPanel,
-      },
-      {
-        id: 'roles',
-        label:
-          hiddenRoleCount > 0
-            ? `${t('map_roles_label')} (${ROLE_FILTER_TYPES.length - hiddenRoleCount}/${ROLE_FILTER_TYPES.length})`
-            : t('map_roles_label'),
-        icon: <Boxes size={20} aria-hidden />,
-        panel: rolesPanel,
-      },
-      {
-        id: 'power',
-        label:
-          hiddenPowerCount > 0
-            ? `${t('map_power_label')} (${POWER_SOURCES.length - hiddenPowerCount}/${POWER_SOURCES.length})`
-            : t('map_power_label'),
-        icon: <BatteryCharging size={20} aria-hidden />,
-        panel: powerPanel,
-      },
-      {
-        id: 'hops',
-        label: `${t('map_hops_label')}: ${hopsOptionLabel(maxHops)}`,
-        icon: <Waypoints size={20} aria-hidden />,
-        panel: hopsPanel,
-      },
-      {
-        id: 'external',
-        label: t('map_external_nodes_label'),
-        icon: <Globe size={20} aria-hidden />,
-        panel: (
-          <label className="flex items-center gap-2 text-sm">
-            <Checkbox
-              size="sm"
-              checked={showExternalNodes}
-              onChange={(e) => setShowExternalNodes(e.target.checked)}
-            />
-            {t('map_external_nodes_label')}
-          </label>
-        ),
-      },
-      {
-        id: 'wrong-location',
-        label: t('map_hide_wrong_location_label'),
-        icon: <MapPinOff size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={hideWrongLocation}
-                onChange={(e) => setHideWrongLocation(e.target.checked)}
-              />
-              {t('map_hide_wrong_location_label')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_hide_wrong_location_help')}</p>
-          </div>
-        ),
-      },
-      {
-        id: 'shared-locations',
-        label: t('map_shared_locations_label'),
-        icon: <MapPin size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showSharedLocations}
-                onChange={(e) => setShowSharedLocations(e.target.checked)}
-              />
-              {t('map_shared_locations_enable')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={sharedLocationsAll}
-                disabled={!showSharedLocations}
-                onChange={(e) => setSharedLocationsAll(e.target.checked)}
-              />
-              {t('map_shared_locations_all')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_shared_locations_help')}</p>
-            {showSharedLocations && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('map_shared_locations_count', { count: sharedLocations.length })}
-                {sharedLocationsTruncated && ` ${t('map_shared_locations_truncated')}`}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'beacons',
-        label: t('map_beacons_label'),
-        icon: <Navigation size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showBeacons}
-                onChange={(e) => setShowBeacons(e.target.checked)}
-              />
-              {t('map_beacons_enable')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={beaconTrails}
-                disabled={!showBeacons}
-                onChange={(e) => setBeaconTrails(e.target.checked)}
-              />
-              {t('map_beacons_trails')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_beacons_help')}</p>
-            {showBeacons && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('map_beacons_count', {
-                  senders: beaconSenderCount,
-                  waypoints: beaconWaypointCount,
-                })}
-                {beaconsTruncated && ` ${t('map_beacons_truncated')}`}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'trackers',
-        label: t('map_trackers_label'),
-        icon: <Crosshair size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showTrackers}
-                onChange={(e) => setShowTrackers(e.target.checked)}
-              />
-              {t('map_trackers_enable')}
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={trackerTrails}
-                disabled={!showTrackers}
-                onChange={(e) => setTrackerTrails(e.target.checked)}
-              />
-              {t('map_trackers_trails')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_trackers_help')}</p>
-            {showTrackers && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('map_trackers_count', { trackers: trackerCount, objects: trackerObjectCount })}
-                {trackersTruncated && ` ${t('map_trackers_truncated')}`}
-              </p>
-            )}
-            {showTrackers && (trackerCounts.encrypted ?? 0) > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {t('map_trackers_encrypted', { count: trackerCounts.encrypted })}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'relay-signal',
-        label: t('map_relay_signal_label'),
-        icon: <Signal size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showRelaySignal}
-                onChange={(e) => setShowRelaySignal(e.target.checked)}
-              />
-              {t('map_relay_signal_enable')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_relay_signal_help')}</p>
-            {showRelaySignal && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('map_relay_signal_count', { count: relaySignalPlaced })}
-                {relaySignalUnplaced > 0 &&
-                  ` ${t('map_relay_signal_unplaced', { count: relaySignalUnplaced })}`}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'guessed-locations',
-        label: t('map_guessed_locations_label'),
-        icon: <HelpCircle size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showGuessedLocations}
-                onChange={(e) => setShowGuessedLocations(e.target.checked)}
-              />
-              {t('map_guessed_locations_enable')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_guessed_locations_help')}</p>
-            {showGuessedLocations && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {t('map_guessed_locations_count', { count: guessedLocations.length })}
-              </p>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'antenna-register',
-        label: t('map_antennas_label'),
-        icon: <RadioTower size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={showAntennas}
-                onChange={(e) => setShowAntennas(e.target.checked)}
-              />
-              {t('map_antennas_enable')}
-            </label>
-            <div
-              role="group"
-              aria-label={t('map_antennas_band')}
-              className="flex flex-wrap items-center gap-1"
-            >
-              <span className="text-xs text-muted-foreground mr-1">{t('map_antennas_band')}</span>
-              {ANTENNA_BANDS.map((b) => (
-                <ToggleChip
-                  key={b}
-                  type="button"
-                  pressed={antennaBand === b}
-
-                  onClick={() => setAntennaBand(b)}
-                >
-                  {t('map_antennas_band_mhz', { mhz: b })}
-                </ToggleChip>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t(antennaBand === '433' ? 'map_antennas_help_433' : 'map_antennas_help')}
-            </p>
-            {showAntennas && antennaSitesLoaded && (
-              <p className="text-xs text-muted-foreground" aria-live="polite">
-                {antennaSites.length > 0
-                  ? t('map_antennas_count', { count: antennaSites.length })
-                  : t('map_antennas_empty')}
-              </p>
-            )}
-            <p className="text-xs text-muted-foreground">{t('map_antennas_3d_help')}</p>
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={antennaPatterns}
-                disabled={!showAntennas}
-                onChange={(e) => setAntennaPatterns(e.target.checked)}
-              />
-              {t('map_antennas_patterns_enable')}
-            </label>
-            {antennaPatterns && (
-              <div className="space-y-2 pl-6">
-                <label className="flex items-center gap-2 text-xs">
-                  {t('map_antennas_patterns_zoom')}
-                  <input
-                    type="number"
-                    min={PATTERN_MIN_ZOOM_RANGE[0]}
-                    max={PATTERN_MIN_ZOOM_RANGE[1]}
-                    step={1}
-                    value={antennaPatternZoom}
-                    onChange={(e) => {
-                      const v = Math.round(Number(e.target.value));
-                      if (v >= PATTERN_MIN_ZOOM_RANGE[0] && v <= PATTERN_MIN_ZOOM_RANGE[1]) {
-                        setAntennaPatternZoom(v);
-                      }
-                    }}
-                    className="w-14 rounded border border-input bg-background px-1 py-0.5"
-                  />
-                </label>
-                <label className="flex items-center gap-2 text-xs">
-                  {t('map_antennas_patterns_level')}
-                  <Select
-                    fieldSize="xs"
-                    value={antennaPatternLevel}
-                    onChange={(e) => setAntennaPatternLevel(Number(e.target.value) as PatternLevel)}
-                    className="h-6 px-1 text-[length:inherit] w-auto"
-                  >
-                    {PATTERN_LEVELS_DBM.map((level) => (
-                      <option key={level} value={level}>
-                        {t('map_antennas_level_dbm', { level })}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <p className="text-xs text-muted-foreground">{t('map_antennas_patterns_help')}</p>
-                {showAntennas && (
-                  <p className="text-xs text-muted-foreground" aria-live="polite">
-                    {antennaPatternsBelowZoom
-                      ? t('map_antennas_patterns_zoom_in', { zoom: antennaPatternZoom })
-                      : t('map_antennas_patterns_count', { count: antennaPatternCount })}
-                    {antennaPatternsTruncated && ` ${t('map_antennas_patterns_truncated')}`}
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-        ),
-      },
-      {
-        id: 'screensaver',
-        label: t('map_screensaver_label'),
-        icon: <Orbit size={20} aria-hidden />,
-        panel: (
-          <div className="space-y-2">
-            <label className="flex items-center gap-2 text-sm">
-              <Checkbox
-                size="sm"
-                checked={screensaverOn}
-                onChange={(e) => setScreensaverOn(e.target.checked)}
-              />
-              {t('map_screensaver_enable')}
-            </label>
-            <div
-              role="group"
-              aria-label={t('map_screensaver_mode')}
-              className="flex flex-wrap gap-1"
-            >
-              {SCREENSAVER_MODES.map((m) => (
-                <ToggleChip
-                  key={m}
-                  type="button"
-                  pressed={screensaverMode === m}
-
-                  onClick={() => setScreensaverMode(m)}
-                >
-                  {t(m === 'orbit' ? 'map_screensaver_mode_orbit' : 'map_screensaver_mode_flyover')}
-                </ToggleChip>
-              ))}
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="number"
-                min={SCREENSAVER_MIN_MINUTES}
-                max={SCREENSAVER_MAX_MINUTES}
-                step={1}
-                value={screensaverMinutes}
-                onChange={(e) => {
-                  const v = Math.round(Number(e.target.value));
-                  if (Number.isFinite(v)) {
-                    setScreensaverMinutes(
-                      Math.min(SCREENSAVER_MAX_MINUTES, Math.max(SCREENSAVER_MIN_MINUTES, v))
-                    );
-                  }
-                }}
-                className="w-16 rounded border border-border bg-background px-2 py-1 text-sm"
-              />
-              {t('map_screensaver_idle_minutes')}
-            </label>
-            <p className="text-xs text-muted-foreground">{t('map_screensaver_help')}</p>
-            {prefersReducedMotion() && (
-              <p className="text-xs text-muted-foreground">{t('map_screensaver_reduced_motion')}</p>
-            )}
-          </div>
-        ),
-      },
-    ];
-  }, [
-    t,
-    sinceId,
-    heardFilter,
-    hiddenRoles,
-    hiddenPower,
-    maxHops,
-    setMaxHops,
-    customSince,
-    customUntil,
-    showPackets,
-    discoveryMode,
-    showExternalNodes,
-    pulsesOn,
-    glowOn,
-    bufferMs,
-    soundOn,
-    volume,
-    hideWrongLocation,
-    setBufferMs,
-    setDiscoveryMode,
-    setGlowOn,
-    setPulsesOn,
-    setShowExternalNodes,
-    setShowPackets,
-    setSoundOn,
-    setVolume,
-    showSharedLocations,
-    sharedLocationsAll,
-    sharedLocations.length,
-    sharedLocationsTruncated,
-    showBeacons,
-    beaconTrails,
-    beaconSenderCount,
-    beaconWaypointCount,
-    beaconsTruncated,
-    setShowSharedLocations,
-    setSharedLocationsAll,
-    setShowBeacons,
-    setBeaconTrails,
-    showTrackers,
-    trackerTrails,
-    trackerCount,
-    trackerObjectCount,
-    trackersTruncated,
-    trackerCounts,
-    setShowTrackers,
-    setTrackerTrails,
-    showGuessedLocations,
-    guessedLocations.length,
-    setShowGuessedLocations,
-    showAntennas,
-    antennaSites.length,
-    antennaSitesLoaded,
-    setShowAntennas,
-    antennaBand,
-    setAntennaBand,
-    antennaPatterns,
-    setAntennaPatterns,
-    antennaPatternZoom,
-    setAntennaPatternZoom,
-    antennaPatternLevel,
-    setAntennaPatternLevel,
-    antennaPatternCount,
-    antennaPatternsTruncated,
-    antennaPatternsBelowZoom,
-    showRelaySignal,
-    relaySignalPlaced,
-    relaySignalUnplaced,
-    setShowRelaySignal,
-    screensaverOn,
-    screensaverMode,
-    screensaverMinutes,
-    setScreensaverOn,
-    setScreensaverMode,
-    setScreensaverMinutes,
-  ]);
+  const extraFabs: ExtraFab[] = useMemo(
+    () =>
+      buildMapExtraFabs({
+        antennaBand,
+        antennaPatternCount,
+        antennaPatternLevel,
+        antennaPatternZoom,
+        antennaPatterns,
+        antennaPatternsBelowZoom,
+        antennaPatternsTruncated,
+        antennaSiteCount: antennaSites.length,
+        antennaSitesLoaded,
+        beaconSenderCount,
+        beaconTrails,
+        beaconWaypointCount,
+        beaconsTruncated,
+        bufferMs,
+        customSince,
+        customUntil,
+        discoveryMode,
+        glowOn,
+        guessedLocationCount: guessedLocations.length,
+        heardFilter,
+        hiddenPower,
+        hiddenRoles,
+        hideWrongLocation,
+        maxHops,
+        pulsesOn,
+        relaySignalPlaced,
+        relaySignalUnplaced,
+        screensaverMinutes,
+        screensaverMode,
+        screensaverOn,
+        setAntennaBand,
+        setAntennaPatternLevel,
+        setAntennaPatternZoom,
+        setAntennaPatterns,
+        setBeaconTrails,
+        setBufferMs,
+        setCustomSince,
+        setCustomUntil,
+        setDiscoveryMode,
+        setGlowOn,
+        setHeardFilter,
+        setHiddenPower,
+        setHiddenRoles,
+        setHideWrongLocation,
+        setMaxHops,
+        setPulsesOn,
+        setScreensaverMinutes,
+        setScreensaverMode,
+        setScreensaverOn,
+        setSharedLocationsAll,
+        setShowAntennas,
+        setShowBeacons,
+        setShowExternalNodes,
+        setShowGuessedLocations,
+        setShowPackets,
+        setShowRelaySignal,
+        setShowSharedLocations,
+        setShowTrackers,
+        setSinceId,
+        setSoundOn,
+        setTrackerTrails,
+        setVolume,
+        sharedLocationCount: sharedLocations.length,
+        sharedLocationsAll,
+        sharedLocationsTruncated,
+        showAntennas,
+        showBeacons,
+        showExternalNodes,
+        showGuessedLocations,
+        showPackets,
+        showRelaySignal,
+        showSharedLocations,
+        showTrackers,
+        sinceId,
+        soundOn,
+        t,
+        trackerCount,
+        trackerCounts,
+        trackerObjectCount,
+        trackerTrails,
+        trackersTruncated,
+        volume,
+      }),
+    [
+      t,
+      sinceId,
+      heardFilter,
+      hiddenRoles,
+      hiddenPower,
+      maxHops,
+      setMaxHops,
+      customSince,
+      customUntil,
+      showPackets,
+      discoveryMode,
+      showExternalNodes,
+      pulsesOn,
+      glowOn,
+      bufferMs,
+      soundOn,
+      volume,
+      hideWrongLocation,
+      setBufferMs,
+      setDiscoveryMode,
+      setGlowOn,
+      setPulsesOn,
+      setShowExternalNodes,
+      setShowPackets,
+      setSoundOn,
+      setVolume,
+      showSharedLocations,
+      sharedLocationsAll,
+      sharedLocations.length,
+      sharedLocationsTruncated,
+      showBeacons,
+      beaconTrails,
+      beaconSenderCount,
+      beaconWaypointCount,
+      beaconsTruncated,
+      setShowSharedLocations,
+      setSharedLocationsAll,
+      setShowBeacons,
+      setBeaconTrails,
+      showTrackers,
+      trackerTrails,
+      trackerCount,
+      trackerObjectCount,
+      trackersTruncated,
+      trackerCounts,
+      setShowTrackers,
+      setTrackerTrails,
+      showGuessedLocations,
+      guessedLocations.length,
+      setShowGuessedLocations,
+      showAntennas,
+      antennaSites.length,
+      antennaSitesLoaded,
+      setShowAntennas,
+      antennaBand,
+      setAntennaBand,
+      antennaPatterns,
+      setAntennaPatterns,
+      antennaPatternZoom,
+      setAntennaPatternZoom,
+      antennaPatternLevel,
+      setAntennaPatternLevel,
+      antennaPatternCount,
+      antennaPatternsTruncated,
+      antennaPatternsBelowZoom,
+      showRelaySignal,
+      relaySignalPlaced,
+      relaySignalUnplaced,
+      setShowRelaySignal,
+      screensaverOn,
+      screensaverMode,
+      screensaverMinutes,
+      setScreensaverOn,
+      setScreensaverMode,
+      setScreensaverMinutes,
+    ]
+  );
 
   const theme: 'light' | 'dark' = dark ? 'dark' : 'light';
 
   return (
     <div className="h-full w-full">
       <MapSurface
+        // The screensaver covers the whole window, so it must leave the map's stacking context.
+        className={screensaver.active ? 'isolation-auto' : undefined}
         fabs={{
           layers: true,
           legend: true,

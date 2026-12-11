@@ -66,7 +66,7 @@ interface LineOfSightPanelProps {
   onWorstPoint?: (p: LosWorstPoint | null) => void;
   /** Smaller chart for the floating map panel. */
   compact?: boolean;
-  /** Offer Share: the result as a picture (the dialog; not the map panel). */
+  /** Offer Share: the result as a picture. */
   shareable?: boolean;
 }
 

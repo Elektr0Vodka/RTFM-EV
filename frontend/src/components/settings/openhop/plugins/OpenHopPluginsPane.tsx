@@ -4,6 +4,7 @@ import type { HealthStatus, OpenHopCatalogueEntry, OpenHopPlugin } from '../../.
 import { useT } from '../../../../i18n';
 import { Button } from '../../../ui/button';
 import { PageTabs } from '../../../ui/tabs';
+import { useSettingsLeaveGuard } from '../../settingsUnsavedGuard';
 import { PluginList } from './PluginList';
 import { CatalogueList } from './CatalogueList';
 import { PluginProgressLog } from './PluginProgressLog';
@@ -22,6 +23,7 @@ export function OpenHopPluginsPane({ health }: Props) {
   const t = useT();
   const isOpenHop = health?.radio_device_info?.is_openhop ?? false;
   const [tab, setTab] = useState<PluginsTab>('installed');
+  const leaveGuard = useSettingsLeaveGuard();
   const [plugins, setPlugins] = useState<OpenHopPlugin[]>([]);
   const [catalogue, setCatalogue] = useState<OpenHopCatalogueEntry[] | null>(null);
   const [notConfigured, setNotConfigured] = useState(false);
@@ -99,11 +101,15 @@ export function OpenHopPluginsPane({ health }: Props) {
         <PageTabs
           aria-label={t('openhop_tab_plugins')}
           value={tab}
+          activationMode="manual"
           onValueChange={(id) => {
             // PageTabs reports mousedown and click; open the catalogue once.
             if (id === tab) return;
-            if (id === 'catalogue') openCatalogue();
-            else setTab('installed');
+            if (id !== 'catalogue') return setTab('installed');
+            // Leaving "installed" closes an open plugin settings editor.
+            void leaveGuard().then((ok) => {
+              if (ok) openCatalogue();
+            });
           }}
           items={[
             { value: 'installed', label: t('openhop_plugins_tab_installed') },

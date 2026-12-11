@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { api } from '../api';
+import { requestConversationPreviewRefresh } from '../stores/conversationPreviewStore';
 import {
   getLastMessageTimes,
   setLastMessageTime,
@@ -219,6 +220,9 @@ export function useUnreadCounts(
     } catch (err) {
       console.error('Failed to fetch unreads:', err);
     }
+    // Whatever made the counts stale (a deletion, a spam flag, a hide filter,
+    // a reconnect) can change a conversation's newest message too.
+    requestConversationPreviewRefresh();
     const ac = activeConvRef.current;
     if (!isUnreadTrackedConversation(ac)) return;
     const key = getStateKey(ac.type, ac.id);

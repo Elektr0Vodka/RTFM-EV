@@ -332,6 +332,11 @@ interface SidebarProps {
    * just the tools ('tools'). The two halves sit behind separate tabs there.
    */
   sectionFilter?: 'chats' | 'tools';
+  /**
+   * The chats are in the chat list column (setting "Chat list"): Customize
+   * leaves out the options that only order the sidebar's chat sections.
+   */
+  chatsInColumn?: boolean;
 }
 
 function loadInitialSectionSortOrders(): SidebarSectionSortOrders {
@@ -377,6 +382,7 @@ export const Sidebar = memo(function Sidebar({
   shellHead,
   shellFoot,
   sectionFilter,
+  chatsInColumn = false,
 }: SidebarProps) {
   const t = useT();
   const confirm = useConfirm();
@@ -2178,8 +2184,12 @@ export const Sidebar = memo(function Sidebar({
                 <div className="relative min-w-0">
                   <Input
                     type="text"
-                    placeholder={t('common_search_channels_contacts')}
-                    aria-label={t('a11y_search_conversations')}
+                    placeholder={
+                      chatsInColumn ? t('nav_search_tools') : t('common_search_channels_contacts')
+                    }
+                    aria-label={
+                      chatsInColumn ? t('nav_search_tools') : t('a11y_search_conversations')
+                    }
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className={cn(
@@ -2207,22 +2217,28 @@ export const Sidebar = memo(function Sidebar({
                   aria-label={t('nav_customize_sidebar')}
                   className="px-3 py-3 border-b border-border space-y-4"
                 >
-                  <div>
-                    <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
-                      {t('nav_section_order')}
+                  {chatsInColumn ? (
+                    <p className="text-xs text-muted-foreground">
+                      {t('nav_customize_chats_in_column')}
+                    </p>
+                  ) : (
+                    <div>
+                      <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
+                        {t('nav_section_order')}
+                      </div>
+                      <DragList
+                        items={sectionOrder}
+                        labels={sectionLabels}
+                        onReorder={handleReorderSections}
+                        moveUpLabel={t('nav_move_up')}
+                        moveDownLabel={t('nav_move_down')}
+                        hiddenKeys={hiddenSectionSet}
+                        onToggleHidden={(k) => handleToggleHidden('sections', k)}
+                        showLabel={t('nav_show_entry')}
+                        hideLabel={t('nav_hide_entry')}
+                      />
                     </div>
-                    <DragList
-                      items={sectionOrder}
-                      labels={sectionLabels}
-                      onReorder={handleReorderSections}
-                      moveUpLabel={t('nav_move_up')}
-                      moveDownLabel={t('nav_move_down')}
-                      hiddenKeys={hiddenSectionSet}
-                      onToggleHidden={(k) => handleToggleHidden('sections', k)}
-                      showLabel={t('nav_show_entry')}
-                      hideLabel={t('nav_hide_entry')}
-                    />
-                  </div>
+                  )}
                   <div>
                     <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_tool_order')}
@@ -2256,7 +2272,7 @@ export const Sidebar = memo(function Sidebar({
                       wardriveEnabled={wardriveEnabled}
                     />
                   </div>
-                  <div>
+                  <div hidden={chatsInColumn}>
                     <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
                       {t('nav_favorites_order')}
                     </div>

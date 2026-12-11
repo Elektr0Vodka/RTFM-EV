@@ -7,7 +7,16 @@ import type { Message, MessagePath } from '../types';
  * Subscribers match in memory; nothing reads the database per event.
  */
 export type LiveMessageEvent =
-  | { kind: 'message'; message: Message }
+  | {
+      kind: 'message';
+      message: Message;
+      /**
+       * Hidden from chat by a filter the server also applies to unread counts
+       * (hop width, SF, malformed, name pattern, spam, bot lists, remote CLI).
+       * A muted channel is not hidden.
+       */
+      hidden?: boolean;
+    }
   | { kind: 'acked'; messageId: number; ackCount: number; paths?: MessagePath[] }
   | { kind: 'deleted'; messageId: number }
   | { kind: 'spam'; messageIds: number[]; spam: boolean; duplicate?: boolean }

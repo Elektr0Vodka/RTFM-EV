@@ -123,7 +123,7 @@ export function NodeWatchSettings({
           checked={settings?.push ?? false}
           disabled={!settings}
           onCheckedChange={(checked) => void togglePush(checked === true)}
-          className="mt-0.5"
+          className="touch-checkbox mt-0.5"
         />
         <div className="flex-1 space-y-1">
           <Label htmlFor="node-watch-push">{t('settings_node_watch_push_label')}</Label>

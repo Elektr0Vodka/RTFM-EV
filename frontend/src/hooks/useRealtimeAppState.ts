@@ -283,9 +283,6 @@ export function useRealtimeAppState({
         if (isMessageBlocked(msg, blockedKeysRef.current, blockedNamesRef.current)) {
           return;
         }
-        // MeshDeck columns follow every conversation, not only the open one.
-        emitLiveMessageEvent({ kind: 'message', message: msg });
-
         const isMutedChannel =
           msg.type === 'CHAN' &&
           !!msg.conversation_key &&
@@ -309,6 +306,20 @@ export function useRealtimeAppState({
         // A command another companion sent to our radio (MeshCore 1.18 txt_type 3)
         // is not chat: stored and shown as a line, but never counted or notified.
         const isRemoteCliCommand = msg.txt_type === TXT_TYPE_CLI_COMMAND;
+        // MeshDeck columns and the chat list previews follow every
+        // conversation, not only the open one.
+        emitLiveMessageEvent({
+          kind: 'message',
+          message: msg,
+          hidden:
+            isHopHidden ||
+            isSfHidden ||
+            isMalformedHidden ||
+            isNameHidden ||
+            isSpamHidden ||
+            isBotHidden ||
+            isRemoteCliCommand,
+        });
         const isSilenced =
           isMutedChannel ||
           isHopHidden ||
