@@ -641,6 +641,7 @@
   "fleet_usb_read": "Gerät lesen",
   "fleet_usb_disconnect": "Trennen",
   "fleet_usb_not_connected": "Es ist kein Gerät verbunden.",
+  "fleet_usb_failed": "Der USB-Schritt ist fehlgeschlagen",
   "fleet_usb_reading": {
     "one": "Gerät wird gelesen: {count} Befehl gesendet",
     "other": "Gerät wird gelesen: {count} Befehle gesendet"
@@ -5515,6 +5516,7 @@
   "settings_db_restore_kind_pre_restore": "Pre-Restore",
   "settings_db_restore_kind_other": "sonstige",
   "settings_ha_import_heading": "Aus RemoteTerm importieren (Home Assistant)",
+  "settings_ha_import_failed": "Der Import aus Home Assistant ist fehlgeschlagen",
   "settings_ha_import_desc": "Daten aus dem RemoteTerm Add-on übernehmen: wähle ein Home Assistant Backup mit dem RemoteTerm Add-on oder lass RTFM-EV eines erstellen. Der Import ersetzt diese Datenbank beim Neustart des Add-ons. Die aktuelle Datenbank wird vorher gesichert.",
   "settings_ha_import_confirm": "Diese Datenbank beim Neustart des Add-ons durch die RemoteTerm Daten aus {name} ersetzen? Die aktuelle Datenbank wird vorher gesichert.",
   "settings_ha_import_staged": "Import vorbereitet. Starte das Add-on neu, um ihn anzuwenden.",
