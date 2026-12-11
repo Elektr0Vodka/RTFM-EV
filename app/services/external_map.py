@@ -7,7 +7,7 @@ located nodes locally so the map can overlay nodes RTFM-EV has not heard itself:
   ``/api/v1/nodes``. A bare JSON array of objects with snake_case keys
   (``public_key``, ``type``, ``adv_name``, ``adv_lat``, ``adv_lon``,
   ``updated_date``, ...); ``type`` is the MeshCore advert type (1 companion,
-  2 repeater, 3 room server, 4 sensor). Worldwide, ~50 MB uncompressed.
+  2 repeater, 3 room server, 4 sensor). Worldwide, ~60 MB uncompressed.
 - ``analyzer``: a MeshCore Analyzer ``/api/nodes`` feed at
   ``external_map_sync_url`` (the user's own URL, no default). A bare JSON array with
   PascalCase keys (``ID``, ``Name``, ``Role``, ``Lat``, ``Lon``, ``LastSeen``,
@@ -188,7 +188,7 @@ async def sync_external_map(
             raise ExternalMapSyncError(f"Sync source returned HTTP {response.status_code}")
 
         try:
-            # Off the event loop: map.meshcore.io is ~50 MB of JSON (seconds of
+            # Off the event loop: map.meshcore.io is ~60 MB of JSON (seconds of
             # CPU), which would otherwise stall radio and WebSocket work.
             payload = await asyncio.to_thread(response.json)
         except Exception as exc:

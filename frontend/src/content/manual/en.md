@@ -406,7 +406,7 @@ The map controls are grouped under **Display**, **Size & colors**, **Filters** a
 
 **Analyzer nodes** shows nodes from an external node directory. The directory is only filled when **External analyzer node overlay** is turned on and synced in Settings > Map and location. **Node source** picks where it comes from:
 
-- **MeshCore map (default):** every node on map.meshcore.io, worldwide. It is large: about 20 MB to download and 50 MB unpacked each sync, and the server needs several hundred MB of memory while it imports.
+- **MeshCore map (default):** every node on map.meshcore.io, worldwide. It is large: about 20 MB to download and 60 MB unpacked each sync, and the server needs several hundred MB of memory while it imports.
 - **Analyzer (custom URL):** the node list of a MeshCore Analyzer. Fill in **Analyzer node list URL** (usually the analyzer's address ending in `/api/nodes`).
 
 The line under the settings says where the cached nodes came from. Changing the source does not change the cache until the next sync (**Sync now**, or the auto-sync interval). **Reset to default** goes back to the MeshCore map.

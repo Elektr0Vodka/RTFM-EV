@@ -2674,7 +2674,7 @@
   "settings_external_map_source_label": "Knotenquelle",
   "settings_external_map_source_meshcore_map": "MeshCore-Karte (Standard)",
   "settings_external_map_source_analyzer": "Analyzer (eigene URL)",
-  "settings_external_map_meshcore_map_desc": "Importiert alle Knoten der MeshCore-Karte (map.meshcore.io/api/v1/nodes). Die Liste ist weltweit und groß: etwa 20 MB Download und 50 MB entpackt pro Synchronisierung, und der Server braucht beim Import einige hundert MB Arbeitsspeicher.",
+  "settings_external_map_meshcore_map_desc": "Importiert alle Knoten der MeshCore-Karte (map.meshcore.io/api/v1/nodes). Die Liste ist weltweit und groß: etwa 20 MB Download und 60 MB entpackt pro Synchronisierung, und der Server braucht beim Import einige hundert MB Arbeitsspeicher.",
   "settings_external_map_url_label": "URL der Knotenliste des Analyzers",
   "settings_external_map_analyzer_desc": "Importiert die Knotenliste eines MeshCore Analyzers, meist die Adresse mit /api/nodes am Ende.",
   "settings_external_map_synced": "{count} Knoten synchronisiert",

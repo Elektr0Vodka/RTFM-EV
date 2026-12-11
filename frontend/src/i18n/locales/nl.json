@@ -2674,7 +2674,7 @@
   "settings_external_map_source_label": "Nodebron",
   "settings_external_map_source_meshcore_map": "MeshCore-kaart (standaard)",
   "settings_external_map_source_analyzer": "Analyzer (eigen URL)",
-  "settings_external_map_meshcore_map_desc": "Importeert alle nodes van de MeshCore-kaart (map.meshcore.io/api/v1/nodes). De lijst is wereldwijd en groot: ongeveer 20 MB download en 50 MB uitgepakt per sync, en de server heeft tijdens het importeren enkele honderden MB geheugen nodig.",
+  "settings_external_map_meshcore_map_desc": "Importeert alle nodes van de MeshCore-kaart (map.meshcore.io/api/v1/nodes). De lijst is wereldwijd en groot: ongeveer 20 MB download en 60 MB uitgepakt per sync, en de server heeft tijdens het importeren enkele honderden MB geheugen nodig.",
   "settings_external_map_url_label": "URL van de nodelijst van de analyzer",
   "settings_external_map_analyzer_desc": "Importeert de nodelijst van een MeshCore Analyzer, meestal het adres dat eindigt op /api/nodes.",
   "settings_external_map_synced": "{count} nodes gesynchroniseerd",

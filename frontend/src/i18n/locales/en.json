@@ -2672,7 +2672,7 @@
   "settings_external_map_source_label": "Node source",
   "settings_external_map_source_meshcore_map": "MeshCore map (default)",
   "settings_external_map_source_analyzer": "Analyzer (custom URL)",
-  "settings_external_map_meshcore_map_desc": "Imports every node on the MeshCore map (map.meshcore.io/api/v1/nodes). The list covers the whole world and is large: about 20 MB to download and 50 MB unpacked each sync, and the server needs several hundred MB of memory while it imports.",
+  "settings_external_map_meshcore_map_desc": "Imports every node on the MeshCore map (map.meshcore.io/api/v1/nodes). The list covers the whole world and is large: about 20 MB to download and 60 MB unpacked each sync, and the server needs several hundred MB of memory while it imports.",
   "settings_external_map_url_label": "Analyzer node list URL",
   "settings_external_map_analyzer_desc": "Imports the node list of a MeshCore Analyzer, usually its address ending in /api/nodes.",
   "settings_external_map_synced": "Synced {count} nodes",

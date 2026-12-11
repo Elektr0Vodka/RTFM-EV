@@ -132,7 +132,9 @@ describe('SettingsDatabaseSection analyzer sites editor', () => {
   });
 
   it('saves the analyzer for route checks and packet lookups', async () => {
-    const { onSave } = renderSection(makeSettings({ analyzer_url: 'https://meshcore-analyzer.eu' }));
+    const { onSave } = renderSection(
+      makeSettings({ analyzer_url: 'https://meshcore-analyzer.eu' })
+    );
 
     const input = screen.getByLabelText('Analyzer for route checks and packet lookups');
     expect(input).toHaveValue('https://meshcore-analyzer.eu');

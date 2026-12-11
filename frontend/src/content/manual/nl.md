@@ -406,7 +406,7 @@ De kaartbediening is verdeeld over **Weergave**, **Grootte & kleuren**, **Filter
 
 **Analyzer-nodes** toont nodes uit een externe nodelijst. Die lijst wordt alleen gevuld als **Externe analyzer-node-laag** is aangezet en gesynchroniseerd in Instellingen > Kaart en locatie. **Nodebron** kiest waar die vandaan komt:
 
-- **MeshCore-kaart (standaard):** alle nodes van map.meshcore.io, wereldwijd. De lijst is groot: ongeveer 20 MB download en 50 MB uitgepakt per sync, en de server heeft tijdens het importeren enkele honderden MB geheugen nodig.
+- **MeshCore-kaart (standaard):** alle nodes van map.meshcore.io, wereldwijd. De lijst is groot: ongeveer 20 MB download en 60 MB uitgepakt per sync, en de server heeft tijdens het importeren enkele honderden MB geheugen nodig.
 - **Analyzer (eigen URL):** de nodelijst van een MeshCore Analyzer. Vul **URL van de nodelijst van de analyzer** in (meestal het adres van de analyzer dat eindigt op `/api/nodes`).
 
 De regel onder de instellingen zegt waar de nodes in de cache vandaan komen. Een andere bron kiezen verandert de cache pas bij de volgende sync (**Nu synchroniseren**, of het automatische interval). **Terugzetten naar standaard** gaat terug naar de MeshCore-kaart.

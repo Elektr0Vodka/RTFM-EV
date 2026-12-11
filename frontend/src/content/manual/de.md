@@ -406,7 +406,7 @@ Die Kartenbedienung ist in **Anzeige**, **Größe & Farben**, **Filter** und **O
 
 **Analyzer-Knoten** zeigt Knoten aus einem externen Knotenverzeichnis. Dieses Verzeichnis wird nur gefüllt, wenn **Externe Analyzer-Knotenebene** in Einstellungen > Karte und Standort eingeschaltet und synchronisiert ist. **Knotenquelle** legt fest, woher es kommt:
 
-- **MeshCore-Karte (Standard):** alle Knoten von map.meshcore.io, weltweit. Die Liste ist groß: etwa 20 MB Download und 50 MB entpackt pro Synchronisierung, und der Server braucht beim Import einige hundert MB Arbeitsspeicher.
+- **MeshCore-Karte (Standard):** alle Knoten von map.meshcore.io, weltweit. Die Liste ist groß: etwa 20 MB Download und 60 MB entpackt pro Synchronisierung, und der Server braucht beim Import einige hundert MB Arbeitsspeicher.
 - **Analyzer (eigene URL):** die Knotenliste eines MeshCore Analyzers. Trage **URL der Knotenliste des Analyzers** ein (meist die Adresse des Analyzers mit `/api/nodes` am Ende).
 
 Die Zeile unter den Einstellungen sagt, woher die Knoten im Cache stammen. Eine andere Quelle ändert den Cache erst bei der nächsten Synchronisierung (**Jetzt synchronisieren** oder das automatische Intervall). **Auf Standard zurücksetzen** geht zurück zur MeshCore-Karte.
