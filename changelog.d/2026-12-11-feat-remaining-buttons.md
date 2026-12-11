@@ -9,7 +9,9 @@ Branch `feat/remaining-buttons`. No migration, no backend change.
   icon size (`icon-xs`). 155 hand-made buttons moved onto them, so they share
   one hover, disabled and keyboard focus look. Most keep their size; some move
   by 2px to land on a shared size (for example the OpenHop pane buttons, 24
-  and 26px before, now 24 and 28px).
+  and 26px before, now 24 and 28px). In the Windows 95 theme these buttons
+  keep the shared size instead of growing with the theme's button padding,
+  and the small icon buttons no longer get that padding.
 - **Chip toggles look the same everywhere.** Time windows and filter chips on
   My Node (live signal), the companion filter history, link details,
   Performance, SNMP counters, the map panels (since, heard, hops, antenna band,
