@@ -288,7 +288,11 @@ describe('useDismiss', () => {
       return null;
     }
     render(<Layer />);
-    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    const handled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
     handled.preventDefault();
     document.body.dispatchEvent(handled);
     expect(onDismiss).not.toHaveBeenCalled();

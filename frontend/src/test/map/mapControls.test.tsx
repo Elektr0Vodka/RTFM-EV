@@ -462,7 +462,11 @@ describe('MapControls traffic link mode', () => {
     it('stays open when a dialog above the map already handled the Escape', () => {
       renderControls();
       openDisplay();
-      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
       event.preventDefault();
       document.body.dispatchEvent(event);
       expect(screen.getByTestId('map-panel')).toBeInTheDocument();

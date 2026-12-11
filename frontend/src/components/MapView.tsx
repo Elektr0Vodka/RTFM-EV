@@ -1072,9 +1072,7 @@ export function MapView({
     // neighbour > 300km). The focused node is always exempt, like the heard
     // filter, so a searched/selected node is never silently removed.
     const isHiddenForWrongLocation = (c: Contact) =>
-      hideWrongLocation &&
-      !isExempt(c) &&
-      wrongLocationKeys.has(c.public_key.toLowerCase());
+      hideWrongLocation && !isExempt(c) && wrongLocationKeys.has(c.public_key.toLowerCase());
     // Role toggles hide whole node roles (repeater/room/companion/sensor). The
     // focused node is exempt, like the heard filter, so a searched/selected node
     // is never silently removed by a role being switched off.
@@ -1084,9 +1082,7 @@ export function MapView({
     // DTIS prefix or power icon in the name). The focused node is exempt, like
     // the role filter.
     const isPowerVisible = (c: Contact) =>
-      hiddenPower.size === 0 ||
-      isExempt(c) ||
-      !hiddenPower.has(resolvePowerSource(c));
+      hiddenPower.size === 0 || isExempt(c) || !hiddenPower.has(resolvePowerSource(c));
     // Hops filter by the latest advert's hop count; a node with no stored
     // advert path is hidden while it is active. Nothing is filtered until the
     // advert paths have loaded, and the focused node is exempt.

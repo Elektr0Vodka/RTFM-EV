@@ -146,7 +146,9 @@ describe('MapView filter panels (characterisation)', () => {
       await renderMap();
       openSearch();
       search('zzzz');
-      expect(screen.getByRole('status')).toHaveTextContent('No node with a location matches "zzzz".');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'No node with a location matches "zzzz".'
+      );
       expect((stub as any).flyTo).not.toHaveBeenCalled();
     });
 
@@ -154,9 +156,7 @@ describe('MapView filter panels (characterisation)', () => {
       await renderMap();
       openSearch();
       search('rep');
-      expect((stub as any).flyTo).toHaveBeenCalledWith(
-        expect.objectContaining({ zoom: 13 })
-      );
+      expect((stub as any).flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 13 }));
       expect(screen.queryByRole('searchbox', { name: 'Search' })).not.toBeInTheDocument();
     });
 
@@ -169,7 +169,9 @@ describe('MapView filter panels (characterisation)', () => {
       search('rep');
       expect((stub as any).flyTo).not.toHaveBeenCalled();
       expect(screen.getByRole('status')).toHaveTextContent('1 matching node');
-      fireEvent.click(screen.getByRole('button', { name: /Rep\s*Hidden by a filter, show anyway/ }));
+      fireEvent.click(
+        screen.getByRole('button', { name: /Rep\s*Hidden by a filter, show anyway/ })
+      );
       await waitFor(() => expect(nodeIds()).toEqual(['cli', 'rep']));
       await waitFor(() => expect((stub as any).flyTo).toHaveBeenCalled());
     });
