@@ -18,6 +18,36 @@ function loadSeen(): Set<string> | null {
   }
 }
 
+/** Item kinds that get their own baseline (the prefix of getStateKey). */
+const SEEN_KINDS = ['channel', 'contact'] as const;
+
+/** Kinds whose baseline has not landed yet. Only stored while a fresh browser waits. */
+export const SIDEBAR_SEEN_PENDING_KEY = 'remoteterm-sidebar-seen-pending';
+
+function loadPending(seen: Set<string> | null): Set<string> {
+  // No stored seen list: every kind still waits for its first list.
+  if (seen === null) return new Set(SEEN_KINDS);
+  try {
+    const raw = localStorage.getItem(radioKey(SIDEBAR_SEEN_PENDING_KEY));
+    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    // A stored seen list without this key (every browser before it existed) is complete.
+    return new Set(Array.isArray(parsed) ? parsed.filter((x) => SEEN_KINDS.includes(x)) : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function persistPending(pending: Set<string>): void {
+  try {
+    if (pending.size === 0) localStorage.removeItem(radioKey(SIDEBAR_SEEN_PENDING_KEY));
+    else localStorage.setItem(radioKey(SIDEBAR_SEEN_PENDING_KEY), JSON.stringify([...pending]));
+  } catch {
+    // localStorage may be disabled; keep in-memory only.
+  }
+}
+
+const kindOf = (identity: string): string => identity.slice(0, identity.indexOf('-'));
+
 function persistSeen(seen: Set<string>): void {
   try {
     localStorage.setItem(radioKey(SIDEBAR_SEEN_ITEMS_KEY), JSON.stringify([...seen]));
@@ -40,9 +70,11 @@ export interface SeenItems {
  * items can be surfaced. Identity is the canonical conversation key from
  * getStateKey(type, id).
  *
- * On first run (no stored baseline) the first non-empty identity list is recorded
- * as the baseline, so nothing is flagged new on initial load. Only items that
- * appear after the baseline are new until opened or explicitly cleared.
+ * On first run (no stored baseline) each kind (channels, contacts) records its
+ * own baseline when its first non-empty list arrives, in whatever order the
+ * lists load, so nothing is flagged new on initial load. Until a kind has its
+ * baseline none of its items is new. Only items that appear after the baseline
+ * are new until opened or explicitly cleared.
  */
 export function useSeenItems(
   allIdentities: string[],
@@ -51,14 +83,31 @@ export function useSeenItems(
   const [seen, setSeen] = useState<Set<string> | null>(() => loadSeen());
   const seenRef = useRef<Set<string> | null>(seen);
   seenRef.current = seen;
+  const [pending, setPending] = useState<Set<string>>(() => loadPending(seen));
+  const pendingRef = useRef(pending);
+  pendingRef.current = pending;
 
-  // Baseline: first non-empty identity list with no stored baseline seeds the set.
+  // Baseline: for each kind still waiting, its first non-empty list seeds the set.
   useEffect(() => {
-    if (seenRef.current !== null) return;
-    if (allIdentities.length === 0) return;
-    const baseline = new Set(allIdentities);
+    const waiting = pendingRef.current;
+    if (waiting.size === 0) return;
+    const nextPending = new Set(waiting);
+    const added: string[] = [];
+    for (const kind of waiting) {
+      const ofKind = allIdentities.filter((id) => kindOf(id) === kind);
+      if (ofKind.length === 0) continue;
+      added.push(...ofKind);
+      nextPending.delete(kind);
+    }
+    if (added.length === 0) return;
+    const baseline = new Set(seenRef.current ?? []);
+    for (const id of added) baseline.add(id);
     persistSeen(baseline);
+    persistPending(nextPending);
+    seenRef.current = baseline;
+    pendingRef.current = nextPending;
     setSeen(baseline);
+    setPending(nextPending);
   }, [allIdentities]);
 
   // Mark the active channel/contact conversation seen when viewed. Deferred until
@@ -97,20 +146,20 @@ export function useSeenItems(
 
   const isNew = useCallback(
     (identity: string): boolean => {
-      if (seen === null) return false;
+      if (seen === null || pending.has(kindOf(identity))) return false;
       return !seen.has(identity);
     },
-    [seen]
+    [seen, pending]
   );
 
   const countNew = useCallback(
     (identities: string[]): number => {
       if (seen === null) return 0;
       let count = 0;
-      for (const id of identities) if (!seen.has(id)) count++;
+      for (const id of identities) if (!pending.has(kindOf(id)) && !seen.has(id)) count++;
       return count;
     },
-    [seen]
+    [seen, pending]
   );
 
   return useMemo(() => ({ isNew, countNew, markSeen }), [isNew, countNew, markSeen]);

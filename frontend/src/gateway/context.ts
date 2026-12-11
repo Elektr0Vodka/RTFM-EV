@@ -35,6 +35,7 @@ declare global {
 const PER_RADIO_LOCAL_KEYS = [
   'remoteterm-last-viewed-conversation',
   'remoteterm-sidebar-seen-items',
+  'remoteterm-sidebar-seen-pending',
   'remoteterm-recent-traces',
   'remoteterm-recent-trace-nodes',
   'remoteterm-local-label',
