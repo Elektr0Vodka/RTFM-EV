@@ -45,7 +45,7 @@ class TestMigration107:
             assert {
                 "ux_link_edge_events_pkt_edge",
                 "ix_link_edge_events_ts",
-                "ix_link_edge_events_edge_ts",
+                "ix_link_edge_events_edge_signal",  # _191 replaced the original edge_ts
             } <= names
         finally:
             await conn.close()
