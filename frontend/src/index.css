@@ -1103,3 +1103,23 @@
 .msg-tap-row:not(:focus-within) .msg-actions-below {
   display: none;
 }
+
+/* Touch screens: 44 px hit areas. Mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  /* A toolbar or filter row: every control in it. */
+  .touch-controls :is(button, select, summary, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 2.75rem;
+  }
+  .touch-controls button {
+    min-width: 2.75rem;
+  }
+  .touch-controls label:has(input[type='checkbox']) {
+    min-height: 2.75rem;
+  }
+  /* A lone checkbox (on `Checkbox`): the box keeps its size, the target grows. */
+  .touch-checkbox > input::after {
+    content: '';
+    position: absolute;
+    inset: -0.9375rem;
+  }
+}

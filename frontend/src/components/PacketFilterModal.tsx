@@ -87,7 +87,7 @@ export function PacketFilterModal({
   const t = useT();
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="touch-controls">
         <DialogHeader>
           <DialogTitle>{t('packet_filters_modal_title')}</DialogTitle>
           <DialogDescription>

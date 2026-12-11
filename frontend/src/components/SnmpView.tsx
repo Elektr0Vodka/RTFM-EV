@@ -276,7 +276,7 @@ export function SnmpView({
         title={t('nav_snmp')}
         subtitle={t('snmp_page_intro')}
         actions={
-          <>
+          <div className="touch-controls contents">
             <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
             <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
@@ -293,7 +293,7 @@ export function SnmpView({
                 ? t('snmp_page_poll_all_progress', pollAllProgress)
                 : t('snmp_page_poll_all')}
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -385,7 +385,7 @@ export function SnmpView({
                               e.stopPropagation();
                               onOpenNode(publicKey);
                             }}
-                            className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+                            className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
                           >
                             <ChevronRight className="h-4 w-4" aria-hidden />
                           </button>
@@ -499,6 +499,7 @@ export function SnmpView({
                           type="button"
                           variant="outline"
                           size="xs"
+                          className="pointer-coarse:h-11"
                           disabled={busy || pollAllProgress !== null}
                           onClick={(e) => {
                             e.stopPropagation();

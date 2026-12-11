@@ -275,7 +275,7 @@ export function FleetView({
         title={t('nav_fleet')}
         subtitle={t('fleet_intro')}
         actions={
-          <>
+          <div className="touch-controls contents">
             <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               {t('fleet_refresh')}
@@ -342,7 +342,7 @@ export function FleetView({
               <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               {t('fleet_add')}
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -374,7 +374,7 @@ export function FleetView({
 
         {total > 0 && (
           <>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="touch-controls flex flex-wrap items-center gap-2">
               <Input
                 type="search"
                 data-testid="fleet-search"
@@ -413,8 +413,8 @@ export function FleetView({
               </span>
             </div>
 
-            <details className="text-xs" data-testid="fleet-attention-rules">
-              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+            <details className="touch-controls text-xs" data-testid="fleet-attention-rules">
+              <summary className="cursor-pointer text-muted-foreground hover:text-foreground pointer-coarse:content-center">
                 {t('fleet_attention_rules')}
               </summary>
               <div className="mt-2 flex flex-wrap items-end gap-3">

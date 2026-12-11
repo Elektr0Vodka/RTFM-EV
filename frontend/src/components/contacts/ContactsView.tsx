@@ -497,6 +497,7 @@ export function ContactsView({
         <div role="cell">
           <Checkbox
             size="sm"
+            className="touch-checkbox"
             checked={selected.has(row.key)}
             onCheckedChange={() => toggleRow(row.key)}
             aria-label={t('contacts_page_select_row', { name: row.label })}
@@ -585,6 +586,7 @@ export function ContactsView({
       >
         <div role="cell" className="pt-1">
           <Checkbox
+            className="touch-checkbox"
             checked={selected.has(row.key)}
             onCheckedChange={() => toggleRow(row.key)}
             aria-label={t('contacts_page_select_row', { name: row.label })}
@@ -632,7 +634,7 @@ export function ContactsView({
         <div role="cell" className="flex shrink-0 flex-col">
           <button
             type="button"
-            className="rounded p-2 text-muted-foreground hover:bg-accent"
+            className="rounded p-2 text-muted-foreground hover:bg-accent pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
             aria-label={t('contacts_page_rename_row', { name: row.label })}
             onClick={() => setRenameRow(row)}
           >
@@ -662,7 +664,7 @@ export function ContactsView({
           </span>
         }
         actions={
-          <>
+          <div className="touch-controls contents">
             <Button variant="outline" size="sm" onClick={onAddContact}>
               <UserPlus className="h-4 w-4 sm:mr-1.5" aria-hidden="true" />
               {/* Icon only on phones, so the actions fit on one row. */}
@@ -680,10 +682,10 @@ export function ContactsView({
                 {t('contacts_page_maintenance_button')}
               </span>
             </Button>
-          </>
+          </div>
         }
       >
-        <div className="flex flex-wrap items-center gap-2 pb-3">
+        <div className="touch-controls flex flex-wrap items-center gap-2 pb-3">
           <Input
             type="search"
             className="h-9 w-full sm:w-64"
@@ -780,7 +782,7 @@ export function ContactsView({
 
       {selectedCount > 0 && (
         <div
-          className="flex items-center gap-2 overflow-x-auto border-b border-border bg-muted/40 px-4 py-2 *:shrink-0 sm:flex-wrap"
+          className="touch-controls flex items-center gap-2 overflow-x-auto border-b border-border bg-muted/40 px-4 py-2 *:shrink-0 sm:flex-wrap"
           role="toolbar"
           aria-label={t('contacts_page_bulk_toolbar')}
         >
@@ -932,10 +934,11 @@ export function ContactsView({
             {isMobile ? (
               <div
                 role="row"
-                className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background px-3 py-2 text-xs text-muted-foreground"
+                className="touch-controls sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background px-3 py-2 text-xs text-muted-foreground"
               >
                 <div role="columnheader">
                   <Checkbox
+                    className="touch-checkbox"
                     checked={
                       allVisibleSelected ? true : visibleSelected > 0 ? 'indeterminate' : false
                     }
@@ -981,6 +984,7 @@ export function ContactsView({
                 <div role="columnheader">
                   <Checkbox
                     size="sm"
+                    className="touch-checkbox"
                     checked={
                       allVisibleSelected ? true : visibleSelected > 0 ? 'indeterminate' : false
                     }

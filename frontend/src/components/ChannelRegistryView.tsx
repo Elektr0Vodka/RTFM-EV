@@ -1120,7 +1120,7 @@ export default function ChannelRegistryView({
           </span>
         }
         actions={
-          <>
+          <div className="touch-controls contents">
             <Button
               variant="outline"
               size="xs"
@@ -1230,7 +1230,7 @@ export default function ChannelRegistryView({
               <Plus className="h-3.5 w-3.5 mr-1" />
               {t('channel_registry_add_button')}
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -1275,7 +1275,7 @@ export default function ChannelRegistryView({
       )}
 
       {/* ── Filter bar ───────────────────────────────────────────────────────── */}
-      <div className="px-4 pt-3 pb-2 shrink-0 flex gap-2 flex-wrap items-center">
+      <div className="touch-controls px-4 pt-3 pb-2 shrink-0 flex gap-2 flex-wrap items-center">
         <div className="relative flex-1 min-w-[140px]">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
