@@ -6,6 +6,7 @@ import { CadStreamLog } from './CadStreamLog';
 import { Select } from '../../../ui/select';
 import { Checkbox } from '../../../ui/checkbox';
 import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
+import { Button } from '../../../ui/button';
 
 const SYMBOL_OPTIONS = [1, 2, 4, 8, 16];
 
@@ -137,27 +138,32 @@ export function OpenHopCadPane() {
           </label>
         </div>
         <div className="flex gap-2">
-          <button
+          <Button
+            size="2xs"
             type="button"
-            className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground"
+            className="rounded-md px-3"
             onClick={() => void runCheck()}
           >
             {t('openhop_cad_manual_check')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="rounded-md border border-border px-3 py-1 text-xs"
+            className="rounded-md border-border px-3 bg-transparent"
             onClick={() => void start()}
           >
             {t('openhop_cad_start')}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="rounded-md border border-border px-3 py-1 text-xs"
+            className="rounded-md border-border px-3 bg-transparent"
             onClick={() => void stop()}
           >
             {t('openhop_cad_stop')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -204,32 +210,37 @@ export function OpenHopCadPane() {
               className="mt-0.5 w-20 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
             />
           </label>
-          <button
+          <Button
+            size="2xs"
             type="button"
-            className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground"
+            className="rounded-md px-3"
             onClick={() => setConfirmingSave(true)}
           >
             {t('openhop_cad_save')}
-          </button>
+          </Button>
         </div>
         {confirmingSave && (
           <div className="rounded-md border border-destructive/50 bg-destructive/10 p-2">
             <div className="mb-2 text-xs">{t('openhop_cad_save_confirm')}</div>
             <div className="flex gap-2">
-              <button
+              <Button
+                variant="destructive"
+                size="2xs"
                 type="button"
-                className="rounded-md bg-destructive px-3 py-1 text-xs text-destructive-foreground"
+                className="rounded-md px-3"
                 onClick={() => void save()}
               >
                 {t('openhop_cad_save')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="2xs"
                 type="button"
-                className="rounded-md border border-border px-3 py-1 text-xs"
+                className="rounded-md border-border px-3 bg-transparent"
                 onClick={() => setConfirmingSave(false)}
               >
                 {t('common_cancel')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

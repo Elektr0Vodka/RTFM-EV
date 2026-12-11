@@ -792,15 +792,17 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
                             })
                             .join(' → ');
                           return (
-                            <button
+                            <Button
+                              variant="outline"
+                              size="xs"
                               key={i}
                               type="button"
-                              className="rounded-md border border-border px-2.5 py-1.5 text-xs hover:bg-accent transition-colors truncate max-w-full disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="border-border px-2.5 truncate max-w-full disabled:cursor-not-allowed font-normal bg-transparent"
                               disabled={loading}
                               onClick={() => handleLoadRecentTrace(trace)}
                             >
                               {label}
-                            </button>
+                            </Button>
                           );
                         })}
                       </div>

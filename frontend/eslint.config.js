@@ -174,6 +174,42 @@ const HAND_BUILT_DIALOG_ALLOWED = [
   'src/wardrive/coverage/Intro.tsx', // first-visit note over the coverage map
 ];
 
+// Raw <button> is allowed only in the files listed in shared-controls.json
+// (buttonExceptions, with the reason: list rows, map controls, swatches, tiles,
+// items of the shared tabs and menus). components/ui is not checked.
+const BUTTON_RULE = {
+  selector: "JSXOpeningElement[name.name='button']",
+  message:
+    'Use <Button> from components/ui/button (variant link + size inline for a text link, ' +
+    'size 2xs/xs for a compact text button, icon-xs/icon-sm for an icon button with an ' +
+    'aria-label), <ToggleChip> from components/ui/toggle-chip for an on/off chip, or ' +
+    '<SegmentedControl> for "pick one of N". Exceptions: frontend/shared-controls.json.',
+};
+const BUTTON_EXCEPTIONS = Object.keys(SHARED_CONTROLS.buttonExceptions ?? {});
+
+// One block per file that is on any exception list, with the rules it keeps:
+// ESLint takes the whole rule entry from the last matching block, so a file on
+// two lists needs one block that drops both rules.
+function restrictedFor(file) {
+  const rules = [...I18N_SYNTAX, ...FORM_SYNTAX, TABLE_SYNTAX];
+  if (!CHECKBOX_EXCEPTIONS.includes(file)) rules.push(CHECKBOX_RULE);
+  if (!BUTTON_EXCEPTIONS.includes(file)) rules.push(BUTTON_RULE);
+  if (!HAND_BUILT_MENU_ALLOWED.includes(file)) rules.push(MENU_SYNTAX);
+  if (!HAND_BUILT_DIALOG_ALLOWED.includes(file)) rules.push(DIALOG_SYNTAX);
+  return rules;
+}
+const EXCEPTION_BLOCKS = [
+  ...new Set([
+    ...CHECKBOX_EXCEPTIONS,
+    ...BUTTON_EXCEPTIONS,
+    ...HAND_BUILT_MENU_ALLOWED,
+    ...HAND_BUILT_DIALOG_ALLOWED,
+  ]),
+].map((file) => ({
+  files: [file],
+  rules: { 'no-restricted-syntax': ['error', ...restrictedFor(file)] },
+}));
+
 export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -213,7 +249,7 @@ export default tseslint.config(
   },
   {
     // Form controls come from components/ui so they look the same in every theme:
-    // no raw <select>, <textarea> or <input type="checkbox">.
+    // no raw <select>, <textarea>, <input type="checkbox"> or <button>.
     files: ['src/**/*.tsx'],
     ignores: ['src/test/**', 'src/components/ui/**'],
     rules: {
@@ -222,58 +258,15 @@ export default tseslint.config(
         ...I18N_SYNTAX,
         ...FORM_SYNTAX,
         CHECKBOX_RULE,
+        BUTTON_RULE,
         TABLE_SYNTAX,
         MENU_SYNTAX,
         DIALOG_SYNTAX,
       ],
     },
   },
-  // Files listed in shared-controls.json keep their raw checkboxes.
-  ...(CHECKBOX_EXCEPTIONS.length
-    ? [
-        {
-          files: CHECKBOX_EXCEPTIONS,
-          rules: {
-            'no-restricted-syntax': [
-              'error',
-              ...I18N_SYNTAX,
-              ...FORM_SYNTAX,
-              TABLE_SYNTAX,
-              MENU_SYNTAX,
-              DIALOG_SYNTAX,
-            ],
-          },
-        },
-      ]
-    : []),
-  {
-    // Hand-built panels that the shared menu or dialog cannot be without
-    // distortion. Each keeps every other restriction.
-    files: HAND_BUILT_MENU_ALLOWED,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...I18N_SYNTAX,
-        ...FORM_SYNTAX,
-        CHECKBOX_RULE,
-        TABLE_SYNTAX,
-        DIALOG_SYNTAX,
-      ],
-    },
-  },
-  {
-    files: HAND_BUILT_DIALOG_ALLOWED,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...I18N_SYNTAX,
-        ...FORM_SYNTAX,
-        CHECKBOX_RULE,
-        TABLE_SYNTAX,
-        MENU_SYNTAX,
-      ],
-    },
-  },
+  // Files on an exception list keep every other restriction (see restrictedFor).
+  ...EXCEPTION_BLOCKS,
   {
     files: ['src/**/*.ts'],
     ignores: ['src/test/**'],

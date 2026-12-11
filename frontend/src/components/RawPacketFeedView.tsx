@@ -276,14 +276,16 @@ export function RawPacketFeedView({
               </>
             )}
             {needsGesture && (
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
                 onClick={resumeSignalAudio}
-                className="text-tiny text-warning whitespace-nowrap underline underline-offset-2 hover:text-warning/80"
+                className="text-tiny text-warning underline underline-offset-2 hover:text-warning/80"
                 title={t('packet_sound_needs_gesture_tip')}
               >
                 {t('packet_sound_needs_gesture')}
-              </button>
+              </Button>
             )}
           </div>
         }

@@ -1098,14 +1098,16 @@ export function SettingsLocalSection({
               />
               <span className="text-sm text-muted-foreground">%</span>
             </div>
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               type="button"
               onClick={() => commitFontScale(DEFAULT_FONT_SCALE)}
-              className="inline-flex h-9 items-center justify-center rounded-md border border-input px-3 text-sm font-medium transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-50"
+              className="font-medium disabled:cursor-not-allowed bg-transparent"
               disabled={fontScale === DEFAULT_FONT_SCALE}
             >
               {t('settings_reset')}
-            </button>
+            </Button>
           </div>
           <p className="text-compact text-muted-foreground">
             {t('settings_font_size_description')}

@@ -121,14 +121,16 @@ function BlockRow({
           {block.paths.map((path) => (
             <li key={path} className="flex items-center gap-2">
               <code>{path.split('>').join(' > ')}</code>
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
-                className="underline hover:text-foreground"
+                className="underline hover:text-foreground text-current"
                 disabled={guard.busy}
                 onClick={() => void guard.action('forget_path', { key: block.key, path })}
               >
                 {t('spam_block_forget_path')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

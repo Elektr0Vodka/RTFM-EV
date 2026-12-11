@@ -150,20 +150,24 @@ export function OpenHopPolicyRules({ engine, onChange, vocabulary, ruleStats }: 
                   >
                     &darr;
                   </button>
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="px-1 underline"
+                    className="px-1 underline text-current"
                     onClick={() => setEditing(rule.id)}
                   >
                     {t('openhop_rule_edit')}
-                  </button>
-                  <button
+                  </Button>
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="px-1 text-destructive underline"
                     onClick={() => void deleteRule(rule.id)}
                   >
                     {t('openhop_rule_delete')}
-                  </button>
+                  </Button>
                 </span>
               </div>
             )}

@@ -426,9 +426,9 @@ export function LineOfSightPanel({
       {state.status === 'error' && (
         <div className="flex flex-col gap-1 text-xs" role="alert">
           <span className="text-destructive">{t('los_error')}</span>
-          <button type="button" className="self-start text-primary hover:underline" onClick={retry}>
+          <Button variant="link" size="inline" type="button" className="self-start" onClick={retry}>
             {t('los_retry')}
-          </button>
+          </Button>
         </div>
       )}
       {state.status === 'ready' && !analysis && (

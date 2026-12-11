@@ -46,6 +46,7 @@ import {
 import { cn } from '@/lib/utils';
 import { copyText } from '../utils/clipboard';
 import { openCommandPalette } from '../utils/commandPalette';
+import { Button } from './ui/button';
 
 interface StatusBarProps {
   health: HealthStatus | null;
@@ -259,14 +260,16 @@ export const StatusBar = memo(function StatusBar({
     >
       {/* Mobile menu button - only visible on small screens */}
       {showControls && onMenuClick && (
-        <button
+        <Button
+          variant="ghost"
+          size="icon-xs"
           onClick={onMenuClick}
-          className="md:hidden p-0.5 bg-transparent border-none text-muted-foreground hover:text-foreground cursor-pointer transition-colors pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:md:hidden"
+          className="md:hidden text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center pointer-coarse:md:hidden"
           aria-label={t('a11y_open_menu')}
           data-buddy-anchor={BUDDY_ANCHORS.menu}
         >
           <Menu className="h-4 w-4" />
-        </button>
+        </Button>
       )}
 
       {!topbar && (
@@ -367,11 +370,13 @@ export const StatusBar = memo(function StatusBar({
       {(radioState === 'disconnected' || radioState === 'paused') && (
         // A phone shows the icon only: with the label the bar is wider than the
         // screen, which makes the page wider and drops bottom sheets off it.
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           onClick={handleReconnect}
           disabled={reconnecting}
           title={radioState === 'paused' ? t('common_connect') : t('common_reconnect')}
-          className="shrink-0 px-3 py-1 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border border-warning/20 text-warning rounded-md text-xs cursor-pointer hover:bg-warning/15 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="shrink-0 px-3 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border-warning/20 text-warning rounded-md cursor-pointer hover:bg-warning/15 disabled:cursor-not-allowed"
         >
           <RefreshCw
             className={cn('h-4 w-4 sm:hidden', reconnecting && 'animate-spin')}
@@ -384,7 +389,7 @@ export const StatusBar = memo(function StatusBar({
                 ? t('common_connect')
                 : t('common_reconnect')}
           </span>
-        </button>
+        </Button>
       )}
       {/* Multi-radio mode only; outside showControls so the Atlas strip has it too. */}
       <HeaderRadioMenu />
@@ -393,26 +398,30 @@ export const StatusBar = memo(function StatusBar({
       {showControls && (
         <>
           {/* The palette also opens on Ctrl+K; phones have no room for this. */}
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             type="button"
             onClick={openCommandPalette}
-            className="hidden md:inline-flex p-0.5 items-center justify-center text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:shrink-0 pointer-coarse:size-10"
+            className="hidden md:inline-flex text-muted-foreground hover:text-foreground pointer-coarse:shrink-0 pointer-coarse:size-10"
             title={t('nav_search_anything')}
             aria-label={t('nav_search_anything')}
             aria-keyshortcuts="Control+K Meta+K"
           >
             <Search className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </Button>
           {onOpenChatWindow && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-xs"
               type="button"
               onClick={onOpenChatWindow}
-              className="p-0.5 text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
+              className="text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
               title={t('popout_open_chat_window_title')}
               aria-label={t('popout_open_chat_window')}
             >
               <MessagesSquare className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           )}
           <button
             onClick={onSettingsClick}

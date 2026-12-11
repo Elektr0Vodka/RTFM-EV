@@ -91,17 +91,19 @@ export function PushDeviceManagement({
                 className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-sm"
               >
                 {resolveConversationName(key, contacts, channels)}
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
                   type="button"
                   onClick={() => void toggleConversation(key)}
-                  className="rounded-full p-0.5 hover:bg-accent transition-colors"
+                  className="rounded-full"
                   title={t('settings_push_remove_title')}
                   aria-label={t('settings_push_remove_aria', {
                     name: resolveConversationName(key, contacts, channels),
                   })}
                 >
                   <X className="h-3.5 w-3.5" />
-                </button>
+                </Button>
               </span>
             ))}
           </div>

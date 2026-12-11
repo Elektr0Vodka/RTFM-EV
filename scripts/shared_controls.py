@@ -4,8 +4,10 @@ Usage (from the repo root):
     python scripts/shared_controls.py            # rewrite, then prettier on the changed files
     python scripts/shared_controls.py --dry-run  # list what would change, write nothing
     python scripts/shared_controls.py --only checkbox   # one rewrite: checkbox, button-xs, focus
-    python scripts/shared_controls.py --check    # raw checkboxes left outside the exceptions;
-                                                 # exit 1 if any
+    python scripts/shared_controls.py --check    # raw checkboxes and <button> left outside the
+                                                 # exceptions; exit 1 if any
+    python scripts/shared_controls.py --report   # also list buttons moved by up to 2px, and
+                                                 # those left raw with the reason
     python scripts/shared_controls.py --stats    # counts per pattern (before/after numbers)
 
 Rewrites (outside src/test/, src/components/ui/ and the exceptions in
@@ -23,6 +25,27 @@ frontend/shared-controls.json, which eslint.config.js reads too):
 - button-xs: `<Button size="sm" className="h-7 ...">` becomes size="xs" when
   the result has the same height, padding and font size (h-7, px-2 or the sm
   padding px-3, the text size from the className or text-sm).
+- icon-button: a raw icon-only button (one padding class and one icon, or an
+  `h-5 w-5` box) with an aria-label or title becomes `<Button variant="ghost"
+  size="icon-xs">` (20px) or size="icon-sm" (24px) when its box (icon plus
+  padding) is within 2px of that. Without an accessible name, or further off,
+  it is left and reported.
+- chip: a raw `aria-pressed` button whose className expression styles a 12px
+  chip (`px-2`, `py-0.5` or `py-1`, `text-xs`, a bg-primary or bg-accent on
+  state) becomes `<ToggleChip pressed={...}>` (22px, the shared on/off look).
+  The conditional classes go; other static classes (margins, touch area) stay.
+- link: a raw text link (underline or hover:text-primary, no border or
+  background) becomes `<Button variant="link" size="inline">`. Its colour class
+  stays (no colour: text-current, so it keeps the inherited one). Icon and
+  label rows (`flex`) are left.
+- text-button: a raw bordered or filled text button with px/py padding and a
+  text-xs/text-sm size becomes `<Button size=...>` when its rendered height is
+  within 2px of a shared size (2xs 24, xs 28, sm 36, default 40). Variant from
+  the fill: bg-primary default, bg-destructive destructive, a border outline
+  (bg-transparent added when it had no fill), else ghost. Colour, border-colour,
+  margin and layout classes stay; the larger sizes get font-normal when the
+  button had no weight. Anything further off, or with an inherited font size,
+  is left and reported.
 - focus: the class triple `focus-visible:outline-hidden focus-visible:ring-2
   focus-visible:ring-ring` (with no ring-offset, ring-inset or ring-1 next to
   it) is removed from string literals: the global `:focus-visible` rule in
@@ -335,9 +358,10 @@ def run_prettier(paths: list[Path]) -> int:
     return 0
 
 
-def cmd_rewrite(cfg: dict, only: str | None, dry_run: bool, fmt: bool) -> int:
+def cmd_rewrite(cfg: dict, only: str | None, dry_run: bool, fmt: bool, verbose: bool) -> int:
     total: Counter = Counter()
     changed: list[Path] = []
+    notes: list = []
     exceptions = cfg["checkboxExceptions"]
     for path in source_files():
         text = path.read_bytes().decode("utf-8")
@@ -352,6 +376,20 @@ def cmd_rewrite(cfg: dict, only: str | None, dry_run: bool, fmt: bool) -> int:
         if only in (None, "icon-button"):
             new, c = rewrite_icon_buttons(new, path)
             changes.update(c)
+            new, c, n = rewrite_with(new, path, small_icon_plan, "icon-button-2")
+            changes.update(c)
+            notes += n
+        if only in (None, "chip"):
+            new, c = rewrite_chips(new, path)
+            changes.update(c)
+        if only in (None, "link"):
+            new, c, n = rewrite_with(new, path, link_plan, "link")
+            changes.update(c)
+            notes += n
+        if only in (None, "text-button"):
+            new, c, n = rewrite_with(new, path, text_button_plan, "text-button")
+            changes.update(c)
+            notes += n
         if only in (None, "focus"):
             new, c = rewrite_focus(new)
             changes.update(c)
@@ -365,6 +403,10 @@ def cmd_rewrite(cfg: dict, only: str | None, dry_run: bool, fmt: bool) -> int:
     print(f"\n{sum(total.values())} rewrites in {len(changed)} files")
     for key, n in sorted(total.items()):
         print(f"  {n:5d}  {key}")
+    if notes and verbose:
+        print("\nButtons moved to a shared size, or left raw (with the reason):")
+        for r, line, why in notes:
+            print(f"  {r}:{line}  {why}")
     if changed and fmt and not dry_run:
         return run_prettier(changed)
     return 0
@@ -390,7 +432,27 @@ def cmd_check(cfg: dict) -> int:
     print(f"\nRaw checkboxes outside the exceptions: {len(left)}")
     for r, line in left:
         print(f"  {r}:{line}")
-    return 1 if left else 0
+    button_exc = cfg.get("buttonExceptions", {})
+    buttons = raw_buttons()
+    held = Counter(r for r, _l in buttons if r in button_exc)
+    loose = [b for b in buttons if b[0] not in button_exc]
+    print(f"\nRaw <button> in listed exceptions: {sum(held.values())} in {len(held)} files")
+    print(f"Raw <button> outside the exceptions: {len(loose)}")
+    for r, line in loose:
+        print(f"  {r}:{line}")
+    stale = sorted(set(button_exc) - {r for r, _l in buttons})
+    for r in stale:
+        print(f"  listed but has no raw <button>: {r}")
+    return 1 if left or loose or stale else 0
+
+
+def raw_buttons() -> list[tuple[str, int]]:
+    found = []
+    for path in source_files():
+        text = path.read_bytes().decode("utf-8")
+        for start, _end, _tag in opening_tags(text, "button"):
+            found.append((rel(path), line_of(text, start)))
+    return found
 
 
 def cmd_stats() -> int:
@@ -536,6 +598,355 @@ def rewrite_icon_buttons(text: str, path: Path) -> tuple[str, Counter]:
     return ensure_import("".join(out), path, "button", "Button"), changes
 
 
+# ------------------------------------------------- raw buttons onto <Button>
+
+# Heights (px) of the shared Button sizes a raw text button may land on, and the
+# horizontal padding each size already has.
+BUTTON_SIZES = {"2xs": 24, "xs": 28, "sm": 36, "default": 40}
+SIZE_PX = {"2xs": "px-2", "xs": "px-2", "sm": "px-3", "default": "px-4"}
+SIZE_ROUND = {"2xs": "rounded", "xs": "rounded-md", "sm": "rounded-md", "default": "rounded-md"}
+SIZE_TEXT = {"2xs": "text-xs", "xs": "text-xs", "sm": "text-sm", "default": "text-sm"}
+LINE_HEIGHT = {"text-xs": 16, "text-sm": 20, "text-base": 24}
+SPACING = {"0": 0, "px": 1, "0.5": 2, "1": 4, "1.5": 6, "2": 8, "2.5": 10, "3": 12}
+TOLERANCE = 2  # px a control may move to land on a shared size
+# Theme hooks: classes themes.css styles by name; such buttons stay as they are.
+THEME_HOOKS = ("avatar-action-button", "popout-tool")
+# Classes every Button already has (base classes), dropped from className.
+BASE_DROP = {
+    "transition-colors",
+    "transition",
+    "whitespace-nowrap",
+    "inline-flex",
+    "items-center",
+    "justify-center",
+    "disabled:opacity-50",
+    *FOCUS_TRIPLE,
+}
+TEXT_COLOUR = re.compile(
+    r"^text-(?!(?:xs|sm|base|lg|xl|\dxl|micro|tiny|compact|left|right|center|"
+    r"justify|wrap|nowrap|ellipsis|clip|balance|pretty)$)[a-z]"
+)
+
+
+def classes(tag: str) -> list[str] | None:
+    lit = attr_literal(tag, "className")
+    if top_level_attr(tag, "className") and not lit:
+        return None
+    return lit[2].split() if lit else []
+
+
+def spacing(token: str, prefix: str) -> int | None:
+    m = re.match(r"^" + prefix + r"-(.+)$", token)
+    return SPACING.get(m.group(1)) if m else None
+
+
+def text_button_height(cls: list[str]) -> tuple[int | None, str]:
+    """Rendered height in px of a raw text button, or None with the reason."""
+    for t in cls:
+        if re.match(r"^h-(\d+(?:\.5)?)$", t):
+            return int(float(t[2:]) * 4), ""
+    text = next((t for t in cls if t in LINE_HEIGHT), None)
+    if not text:
+        return None, "font size inherited or without a line height"
+    py = next((spacing(t, "py") for t in cls if t.startswith("py-")), 0)
+    if py is None:
+        return None, "unknown vertical padding"
+    border = 2 if "border" in cls and "border-none" not in cls else 0
+    return LINE_HEIGHT[text] + 2 * py + border, ""
+
+
+def nearest_size(height: int) -> tuple[str | None, int]:
+    best = min(BUTTON_SIZES, key=lambda k: abs(BUTTON_SIZES[k] - height))
+    diff = BUTTON_SIZES[best] - height
+    return (best if abs(diff) <= TOLERANCE else None), diff
+
+
+def variant_for(cls: list[str]) -> tuple[str, set[str], list[str]]:
+    """(variant, classes the variant covers, classes to add)."""
+    if "bg-primary" in cls:
+        return "default", {"bg-primary", "text-primary-foreground", "hover:bg-primary/90"}, []
+    if "bg-destructive" in cls:
+        return (
+            "destructive",
+            {"bg-destructive", "text-destructive-foreground", "hover:bg-destructive/90"},
+            [],
+        )
+    has_bg = any(t.startswith("bg-") for t in cls)
+    if "border" in cls:
+        # outline fills with bg-background; keep the transparent look it had.
+        return (
+            "outline",
+            {"hover:bg-accent", "border", "border-input"},
+            ([] if has_bg else ["bg-transparent"]),
+        )
+    return "ghost", {"hover:bg-accent"}, []
+
+
+def text_button_plan(r: str, tag: str, children: str) -> tuple[dict | None, str]:
+    kind = classify_button(r, tag, children)
+    if kind not in (
+        "text action button (own size)",
+        "custom (chips, badges, swatches, tiles, other sizes)",
+    ):
+        return None, ""
+    cls = classes(tag)
+    if not cls or any(h in cls for h in THEME_HOOKS):
+        return None, ""
+    if is_single_icon(children):
+        return None, ""
+    if not any(t.startswith("px-") for t in cls):
+        return None, ""
+    if not ("border" in cls or any(t.startswith(("bg-", "hover:bg-")) for t in cls)):
+        return None, ""
+    if any(re.match(r"^(p|w|min-h|size)-", t) for t in cls) or "h-full" in cls:
+        return None, ""
+    height, why = text_button_height(cls)
+    if height is None:
+        return None, why
+    size, diff = nearest_size(height)
+    if size is None:
+        return None, f"{height}px, no shared size within {TOLERANCE}px"
+    variant, covered, add = variant_for(cls)
+    drop = set(BASE_DROP) | covered | {SIZE_PX[size], SIZE_ROUND[size], SIZE_TEXT[size]}
+    keep = [t for t in cls if t not in drop and not re.match(r"^(py-|h-\d)", t)]
+    if size != "2xs" and not any(re.match(r"^font-(normal|medium|semibold|bold)$", t) for t in cls):
+        keep.append("font-normal")  # the bigger sizes are font-medium
+    keep += add
+    return {"variant": variant, "size": size, "keep": keep, "diff": diff, "height": height}, ""
+
+
+def link_plan(r: str, tag: str, children: str) -> tuple[dict | None, str]:
+    if classify_button(r, tag, children) != "text link":
+        return None, ""
+    cls = classes(tag)
+    if not cls or any(h in cls for h in THEME_HOOKS):
+        return None, ""
+    if "flex" in cls:
+        return None, "icon and label action row"
+    had_colour = any(TEXT_COLOUR.match(t) for t in cls)
+    drop = set(BASE_DROP) | {"text-primary", "hover:underline"}
+    keep = [t for t in cls if t not in drop]
+    if not had_colour:
+        keep.append("text-current")  # it inherited its colour; keep that
+    if "truncate" in keep:
+        keep.append("whitespace-nowrap")  # the inline size wraps
+    return {"variant": "link", "size": "inline", "keep": keep, "diff": 0}, ""
+
+
+ICON_XS_DROP = ICON_DROP | {
+    "p-0.5",
+    "rounded-sm",
+    "bg-transparent",
+    "border-none",
+    "flex",
+    "inline-flex",
+    "items-center",
+    "justify-center",
+    "h-5",
+    "w-5",
+    "cursor-pointer",
+    *BASE_DROP,
+}
+
+
+ICON_SIZES = {"icon-xs": 20, "icon-sm": 24}
+PAD = {"p-0.5": 2, "p-1": 4, "p-1.5": 6, "p-2": 8}
+
+
+def icon_px(children: str) -> int | None:
+    """Size in px of the one icon a button holds (h-N w-N or size={N})."""
+    body = children.strip()
+    head = body[: tag_end(body, 0)]
+    m = re.search(r"\bh-(3|3\.5|4|5) w-\1\b", head)
+    if m:
+        return int(float(m.group(1)) * 4)
+    m = re.search(r"\bsize=\{(\d+)\}", head)
+    return int(m.group(1)) if m else None
+
+
+def small_icon_plan(r: str, tag: str, children: str) -> tuple[dict | None, str]:
+    """Icon buttons onto icon-xs (20px) or icon-sm (24px) when the box stays within 2px."""
+    kind = classify_button(r, tag, children)
+    cls = classes(tag)
+    if not cls or not is_single_icon(children) or any(h in cls for h in THEME_HOOKS):
+        return None, ""
+    pads = [PAD[t] for t in cls if t in PAD]
+    if kind == "icon button" and len(pads) == 1:
+        icon = icon_px(children)
+        if icon is None:
+            return None, "icon size not readable"
+        box = icon + 2 * pads[0]
+    elif kind.startswith("custom") and {"h-5", "w-5"} <= set(cls) and not pads:
+        box = 20
+    else:
+        return None, ""
+    size = min(ICON_SIZES, key=lambda k: abs(ICON_SIZES[k] - box))
+    diff = ICON_SIZES[size] - box
+    if abs(diff) > TOLERANCE:
+        return None, f"{box}px icon button, no shared size within {TOLERANCE}px"
+    if not (top_level_attr(tag, "aria-label") or top_level_attr(tag, "title")):
+        return None, "icon-only button without an accessible name"
+    keep = [t for t in cls if t not in ICON_XS_DROP and t not in PAD]
+    return {"variant": "ghost", "size": size, "keep": keep, "diff": diff}, ""
+
+
+def rewrite_with(text: str, path: Path, planner, key: str) -> tuple[str, Counter, list]:
+    changes: Counter = Counter()
+    notes = []
+    r = rel(path)
+    out = []
+    last = 0
+    for start, end, tag in opening_tags(text, "button"):
+        if start < last:
+            continue
+        children = button_children(text, end)
+        plan, why = planner(r, tag, children)
+        if plan is None:
+            if why:
+                notes.append((r, line_of(text, start), why))
+            continue
+        lit = attr_literal(tag, "className")
+        keep = plan["keep"]
+        new = tag[: lit[0]] + (f' className="{" ".join(keep)}"' if keep else "") + tag[lit[1] :]
+        attrs = ""
+        if plan["variant"] != "default":
+            attrs += f' variant="{plan["variant"]}"'
+        if plan["size"] != "default":
+            attrs += f' size="{plan["size"]}"'
+        new = "<Button" + attrs + new[len("<button") :]
+        close = text.index("</button>", end)
+        out.append(text[last:start])
+        out.append(new + text[end:close] + "</Button>")
+        last = close + len("</button>")
+        changes[key] += 1
+        if plan.get("diff"):
+            notes.append((r, line_of(text, start), f"moved {plan['diff']:+d}px to {plan['size']}"))
+    if not changes:
+        return text, changes, notes
+    out.append(text[last:])
+    return ensure_import("".join(out), path, "button", "Button"), changes, notes
+
+
+# Classes ToggleChip draws itself; anything else in the static part stays.
+CHIP_DROP = {
+    "rounded",
+    "border",
+    "px-2",
+    "py-0.5",
+    "py-1",
+    "text-xs",
+    "transition",
+    "transition-colors",
+    "font-medium",
+}
+
+
+def brace_end(text: str, start: int) -> int:
+    """Index just past the `}` matching the `{` at `start` (strings skipped)."""
+    depth = 0
+    i = start
+    quote = ""
+    while i < len(text):
+        c = text[i]
+        if quote:
+            if c == "\\":
+                i += 2
+                continue
+            if c == quote:
+                quote = ""
+            elif quote == "`" and text.startswith("${", i):
+                i = brace_end(text, i + 1)
+                continue
+        elif c in "'\"`":
+            quote = c
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    raise ValueError(f"unclosed brace at {start}")
+
+
+def drop_unused_cn(text: str) -> str:
+    """Remove the `cn` import when a rewrite took its last use."""
+    if re.search(r"\bcn\(", text):
+        return text
+    m = re.search(r"^import\s*\{([^}]*)\}\s*from\s*'[^']*lib/utils';[ \t]*\r?\n", text, re.M)
+    if not m:
+        return text
+    names = [n.strip() for n in m.group(1).split(",") if n.strip()]
+    if "cn" not in names:
+        return text
+    names.remove("cn")
+    if not names:
+        return text[: m.start()] + text[m.end() :]
+    new = m.group(0).replace(m.group(1), " " + ", ".join(names) + " ")
+    return text[: m.start()] + new + text[m.end() :]
+
+
+def chip_plan(r: str, tag: str, children: str) -> tuple[dict | None, str]:
+    """A state-styled aria-pressed chip (12px text, px-2) onto ToggleChip."""
+    pressed = top_level_attr(tag, "aria-pressed")
+    cls_attr = top_level_attr(tag, "className")
+    if not pressed or not cls_attr or attr_literal(tag, "className"):
+        return None, ""
+    if (role := attr_literal(tag, "role")) and role[2] in ROLE_ITEMS:
+        return None, ""
+    expr_start = cls_attr.end()
+    if tag[expr_start : expr_start + 1] != "{":
+        return None, ""
+    expr_end = brace_end(tag, expr_start)
+    expr = tag[expr_start + 1 : expr_end - 1]
+    literals = [m.group(0)[1:-1] for m in STRING_RE.finditer(expr)]
+    if not literals:
+        return None, ""
+    tokens = {t.strip("'\"`}") for lit in literals for t in lit.replace("${", " ").split()}
+    if not {"text-xs", "px-2"} <= tokens or not tokens & {"py-0.5", "py-1"}:
+        return None, ""
+    if tokens & {"w-full", "flex-1", "text-left"}:
+        return None, ""
+    if not tokens & {"bg-primary", "bg-accent"}:
+        return None, ""
+    base = literals[0].split("${")[0].split()
+    keep = [t for t in base if t not in CHIP_DROP]
+    return {"keep": keep, "expr": (expr_start, expr_end), "pressed": pressed}, ""
+
+
+def rewrite_chips(text: str, path: Path) -> tuple[str, Counter]:
+    changes: Counter = Counter()
+    r = rel(path)
+    out = []
+    last = 0
+    for start, end, tag in opening_tags(text, "button"):
+        if start < last:
+            continue
+        plan, _why = chip_plan(r, tag, button_children(text, end))
+        if plan is None:
+            continue
+        # className={...}: from the attribute name to the closing brace.
+        cls_m = top_level_attr(tag, "className")
+        keep = plan["keep"]
+        new = (
+            tag[: cls_m.start()]
+            + (f' className="{" ".join(keep)}"' if keep else "")
+            + tag[plan["expr"][1] :]
+        )
+        new = re.sub(r"(\s)aria-pressed=", r"\1pressed=", new, count=1)
+        new = "<ToggleChip" + new[len("<button") :]
+        close = text.index("</button>", end)
+        out.append(text[last:start])
+        out.append(new + text[end:close] + "</ToggleChip>")
+        last = close + len("</button>")
+        changes["chip"] += 1
+    if not changes:
+        return text, changes
+    out.append(text[last:])
+    text = drop_unused_cn("".join(out))
+    return ensure_import(text, path, "toggle-chip", "ToggleChip"), changes
+
+
 def cmd_classify(show: str | None) -> int:
     counts: Counter = Counter()
     for path in source_files():
@@ -567,7 +978,21 @@ def main() -> int:
         metavar="CLASS",
         help="count raw <button> per class; with CLASS, list those sites",
     )
-    parser.add_argument("--only", choices=("checkbox", "button-xs", "icon-button", "focus"))
+    parser.add_argument(
+        "--only",
+        choices=(
+            "checkbox",
+            "button-xs",
+            "icon-button",
+            "chip",
+            "link",
+            "text-button",
+            "focus",
+        ),
+    )
+    parser.add_argument(
+        "--report", action="store_true", help="list buttons moved or left raw, with the reason"
+    )
     parser.add_argument("--no-format", action="store_true", help="skip prettier")
     args = parser.parse_args()
     cfg = load_config()
@@ -577,7 +1002,7 @@ def main() -> int:
         return cmd_stats()
     if args.classify_buttons is not None:
         return cmd_classify(args.classify_buttons or None)
-    return cmd_rewrite(cfg, args.only, args.dry_run, not args.no_format)
+    return cmd_rewrite(cfg, args.only, args.dry_run, not args.no_format, args.report)
 
 
 if __name__ == "__main__":

@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AtSign, X } from 'lucide-react';
 import { useT } from '../i18n';
 import type { Message } from '../types';
+import { Button } from './ui/button';
 
 export interface MentionEvent {
   /** Unique key: messageId */
@@ -70,13 +71,15 @@ export function MentionTicker({ enabled, mentions, onNavigateToMessage }: Props)
               <span className="text-muted-foreground">·</span>
               <span className="text-muted-foreground font-medium">{m.senderName}</span>
               <span className="text-muted-foreground">:</span>
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 onClick={() => onNavigateToMessage(m.channelKey, m.messageId)}
-                className="underline-offset-2 hover:underline cursor-pointer text-foreground max-w-[240px] truncate"
+                className="underline-offset-2 cursor-pointer text-foreground max-w-[240px] truncate whitespace-nowrap"
                 title={m.preview}
               >
                 {m.preview}
-              </button>
+              </Button>
             </span>
           ))}
         </div>

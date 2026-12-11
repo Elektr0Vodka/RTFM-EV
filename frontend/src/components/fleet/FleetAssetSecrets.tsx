@@ -139,15 +139,17 @@ function SecretList({
                 <span className="text-muted-foreground">
                   {formatDateTime(secret.created_at * 1000, { dateStyle: 'medium' })}
                 </span>
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
                   data-testid={`fleet-secret-reveal-${secret.id}`}
                   disabled={busy}
                   onClick={() => toggleReveal(secret.id)}
-                  className="ml-auto text-primary hover:underline"
+                  className="ml-auto"
                 >
                   {secret.id in revealed ? t('fleet_vault_hide') : t('fleet_vault_reveal')}
-                </button>
+                </Button>
                 <button
                   type="button"
                   data-testid={`fleet-secret-delete-${secret.id}`}
