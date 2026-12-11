@@ -206,6 +206,14 @@ async function main() {
         await evaluate(shot.run);
         await sleep(1000);
       }
+      // A scratch backend has no radio, so a "Reconnection failed" toast can
+      // pop up at any moment; it is not part of what a page shows.
+      await evaluate(`(() => {
+        const s = document.createElement('style');
+        s.textContent = '[data-sonner-toaster] { display: none !important; }';
+        document.head.appendChild(s);
+      })()`);
+      await sleep(200);
       // Map tiles compress badly as PNG; those shots are saved as JPEG.
       const shotRes = await send("Page.captureScreenshot", {
         format: shot.jpeg ? "jpeg" : "png",

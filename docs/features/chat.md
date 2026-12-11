@@ -56,7 +56,7 @@ The chat's filter menu can hide spam, duplicates, malformed messages, listed bot
 - **Bookmarks:** messages you bookmarked (the bookmark icon in chat), with an optional note. Click to jump, export as Markdown or CSV. A chat's filter menu has **Bookmarked only**. Bookmarked messages are kept by data retention.
 - **MeshDeck:** columns side by side, each following a channel, a DM or room, or a keyword across the whole mesh or one channel. Live updates with an "N new" pill, per-column sender and hide filters, per-column order (newest or oldest first, most heard, fewest hops), and reordering by drag, menu or **Sort columns**. The column set is stored on the server, so it follows you to every device; on a phone you switch between columns. Read only.
 
-![MeshDeck with columns for three channels and a keyword](../images/meshdeck.png)
+![MeshDeck with a column for each of three channels](../images/meshdeck.png)
 
 ## Share cards
 
@@ -70,4 +70,4 @@ The **Chat window** button in the top bar opens a separate, lighter window with 
 
 On a phone the conversation takes the full width, and the message actions sit under each message.
 
-<img src="../images/phone-chat.png" width="300" alt="A channel conversation on a phone, with the message actions under each message">
+<img src="../images/phone-chat.png" width="300" alt="A channel conversation on a phone, with a reply button beside each message">
