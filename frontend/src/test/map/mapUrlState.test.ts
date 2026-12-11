@@ -80,7 +80,7 @@ describe('map URL state', () => {
   it('builds a full link with the layers', () => {
     window.history.replaceState(null, '', '/#map/focus/abcd');
     const link = mapLinkFor({ since: '24h', layers: new Set(['packets', 'links']) });
-    expect(link).toBe(`${window.location.origin}/?since=24h&layers=pk%2Cln#map/focus/abcd`);
+    expect(link).toBe(`${window.location.origin}/?since=24h&layers=pk,ln#map/focus/abcd`);
   });
 });
 

@@ -164,7 +164,8 @@ function addressWith(p: URLSearchParams): string {
   const rest = new URLSearchParams(window.location.search);
   for (const k of NODE_MAP_URL_KEYS) rest.delete(k);
   for (const [k, v] of p) rest.set(k, v);
-  const q = rest.toString();
+  // Commas are allowed in a query; unescaped they keep `at=` readable.
+  const q = rest.toString().replace(/%2C/gi, ',');
   return `${window.location.pathname}${q ? `?${q}` : ''}${window.location.hash}`;
 }
 
