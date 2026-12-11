@@ -77,6 +77,24 @@ Database migrations run by themselves when the server starts. There is no step t
 
 The app checks GitHub for a newer build and shows a dot on the Settings button when there is one (switch this off with `MESHCORE_UPDATE_CHECK_ENABLED=false`). An installed app (PWA) that stayed open while the server was updated offers a reload.
 
+### An update with a database migration
+
+A migration changes the database file when the new version starts. Most take a fraction of a second. A few have to read or rebuild a whole table, and then the start takes minutes.
+
+- **The app does not answer until the migrations are finished.** The web page does not load and the browser says it cannot connect. The server opens its port only after the database is ready, so this looks like an outage but is not one.
+- **See the progress in the log.** `sudo docker compose logs -f` (or `docker logs -f <container name>`) shows `Applying migration <number>: <name>` when a migration starts and `Applied <N> migration(s), schema now at version <number>` when all are done. A migration that is still working prints nothing between those two lines. On a source install the same lines are in the terminal or service log.
+- **Do not restart or stop the container while a migration runs.** The unfinished step is discarded and the migration starts again from the beginning at the next start, so a restart only adds the time already spent. Wait for the `Applied` line, or for the page to load.
+- **Make a backup first** if you want a way back (see above): there is no step to older versions.
+
+The migrations after number 180 that scale with the size of a table:
+
+| Migration | What it does | Table | Expect |
+|---|---|---|---|
+| 191 | Replaces the index on the link history with one that also holds RSSI and SNR (the old index is dropped, the new one built) | `link_edge_events` | About 4 minutes 14 seconds on a 1 GB database on a desktop PC (measured by the owner on their instance). Longer on a Raspberry Pi or an SD card: not measured |
+| 181 | Fills the Mesh Health "Packet types" rollup from the last 31 days of stored packets, once (only when upgrading from a version before 181) | `raw_packets` | Grows with the number of packets in the last 31 days. Not measured |
+
+All other migrations from 182 to 190 add a column or a small table, or change one settings row, and finish at once whatever the size of the database.
+
 ## Moving to another machine
 
 Stop the server, copy the database (or download a backup), install RTFM-EV on the new machine, put the file at its database path, and start it. The radio's private key is not in the database unless you stored it in the fleet key vault; it stays on the radio.
