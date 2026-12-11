@@ -111,20 +111,22 @@ describe('CrackerPanel performance settings', () => {
       undecrypted: ids,
     }));
     crack.mockResolvedValue({ found: false });
-    cpuCrack.mockImplementation(async (_d: string, _o: unknown, onProgress?: (p: unknown) => void) => {
-      onProgress?.({
-        checked: 10,
-        total: 100,
-        percent: 10,
-        rateKeysPerSec: 2_500_000,
-        etaSeconds: 5,
-        elapsedSeconds: 1,
-        currentLength: 3,
-        currentPosition: 'abc',
-        phase: 'bruteforce',
-      });
-      return new Promise(() => {});
-    });
+    cpuCrack.mockImplementation(
+      async (_d: string, _o: unknown, onProgress?: (p: unknown) => void) => {
+        onProgress?.({
+          checked: 10,
+          total: 100,
+          percent: 10,
+          rateKeysPerSec: 2_500_000,
+          etaSeconds: 5,
+          elapsedSeconds: 1,
+          currentLength: 3,
+          currentPosition: 'abc',
+          phase: 'bruteforce',
+        });
+        return new Promise(() => {});
+      }
+    );
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => ({ ok: true, status: 200, text: async () => 'amsterdam\n' }))
@@ -166,7 +168,10 @@ describe('CrackerPanel performance settings', () => {
   });
 
   it('with the GPU off searches on the chosen number of CPU workers', async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ gpu: 'off', intensity: 'normal', workers: 3 }));
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify({ gpu: 'off', intensity: 'normal', workers: 3 })
+    );
     render(<CrackerPanel channels={[]} onChannelCreate={vi.fn()} visible />);
     await startOnePacket();
 

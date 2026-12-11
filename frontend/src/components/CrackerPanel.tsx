@@ -660,9 +660,7 @@ export function CrackerPanel({
         crackOptionsFor(scopeMethods, nextItem.packet.timestamp, methodsRef.current.ageWindowDays, {
           retryLength: isRetry ? targetLength : undefined,
           // Read per packet: an intensity change applies from the next packet.
-          gpuDispatchMs: onWorkers
-            ? undefined
-            : gpuDispatchMsFor(performanceRef.current.intensity),
+          gpuDispatchMs: onWorkers ? undefined : gpuDispatchMsFor(performanceRef.current.intensity),
         }),
         (prog) => {
           setProgress(prog);
@@ -1201,7 +1199,6 @@ export function CrackerPanel({
           </span>
         )}
 
-
         <Button
           variant="outline"
           size="xs"
@@ -1493,9 +1490,7 @@ export function CrackerPanel({
         <div
           className={cn(
             'text-sm space-y-1.5',
-            nextEngine === null
-              ? 'text-destructive'
-              : 'text-amber-600 dark:text-amber-400 cvd:text-warning'
+            nextEngine === null ? 'text-destructive' : 'text-warning-text'
           )}
           role={nextEngine === null ? 'alert' : 'status'}
         >

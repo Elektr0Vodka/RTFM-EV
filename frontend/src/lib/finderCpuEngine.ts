@@ -238,7 +238,11 @@ export class FinderCpuEngine {
             if (verdict.found) found = verdict;
           }
           const position = nameOf(kind, Math.min(slice.end, end - 1), length) ?? '';
-          report(phase, kind === 'words' ? position.length : kind === 'pairs' ? 0 : length, position);
+          report(
+            phase,
+            kind === 'words' ? position.length : kind === 'pairs' ? 0 : length,
+            position
+          );
         }
       };
       await Promise.all(this.workers.map((_, w) => loop(w)));

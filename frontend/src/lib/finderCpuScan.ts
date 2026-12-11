@@ -54,7 +54,8 @@ export function countPairs(short: readonly string[]): number {
   for (const w of short) atMost[w.length] += 1;
   for (let len = 1; len <= MAX_PAIR_LENGTH; len++) atMost[len] += atMost[len - 1];
   let total = 0;
-  for (const w of short) total += atMost[Math.min(MAX_PAIR_LENGTH - w.length, MAX_PAIR_WORD_LENGTH)];
+  for (const w of short)
+    total += atMost[Math.min(MAX_PAIR_LENGTH - w.length, MAX_PAIR_WORD_LENGTH)];
   return total;
 }
 

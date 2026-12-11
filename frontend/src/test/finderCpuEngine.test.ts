@@ -32,7 +32,12 @@ import {
 function groupTextPacket(name: string, text: string, timestamp = Math.floor(Date.now() / 1000)) {
   const key = deriveKeyFromRoomName('#' + name);
   const body = Buffer.concat([
-    Buffer.from([timestamp & 0xff, (timestamp >> 8) & 0xff, (timestamp >> 16) & 0xff, timestamp >>> 24]),
+    Buffer.from([
+      timestamp & 0xff,
+      (timestamp >> 8) & 0xff,
+      (timestamp >> 16) & 0xff,
+      timestamp >>> 24,
+    ]),
     Buffer.from([0]),
     Buffer.from(text, 'utf8'),
   ]);
@@ -167,8 +172,10 @@ describe('FinderCpuEngine', () => {
     const packet = groupTextPacket('zzzzzz', 'x: y');
     const e = engine(2, []);
     const phases: string[] = [];
-    const run = e.crack(packet.hex, { useDictionary: false, startingLength: 3, maxLength: 4 }, (p) =>
-      phases.push(p.phase)
+    const run = e.crack(
+      packet.hex,
+      { useDictionary: false, startingLength: 3, maxLength: 4 },
+      (p) => phases.push(p.phase)
     );
     setTimeout(() => e.abort(), 300);
     const result = await run;

@@ -116,9 +116,7 @@ export function FinderPerformancePanel({
             ))}
           </Select>
         </div>
-        <p className="text-xs text-muted-foreground">
-          {t('cracker_perf_workers_help', { cores })}
-        </p>
+        <p className="text-xs text-muted-foreground">{t('cracker_perf_workers_help', { cores })}</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
