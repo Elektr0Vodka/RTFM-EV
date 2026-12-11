@@ -177,6 +177,7 @@ import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
 import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
+import { useReachForecastTool } from '../reach/useReachForecastTool';
 import type { Tone } from '../utils/accessibility';
 import { Select } from './ui/select';
 import { Checkbox } from './ui/checkbox';
@@ -1601,9 +1602,20 @@ export function MapView({
     [contactByKey, buildContactPopup]
   );
 
+  // Reach forecast tool (reach/): lazily loaded panel, local only, never transmits.
+  const reachTool = useReachForecastTool({
+    mapRef,
+    config,
+    contacts: mappableContacts,
+    signalColors: mapColors.signal,
+    lineOfSightOn: losOn,
+    setLineOfSight,
+  });
+
   // A node click: a Line of sight point while that tool is on, else the popup.
   const nodeClickRef = useRef<(id: string) => void>(() => {});
   nodeClickRef.current = (id: string) => {
+    if (reachTool.pickContact(contactByKey.get(id))) return;
     if (!losOnRef.current) {
       openContactPopup(id);
       return;
@@ -3020,6 +3032,7 @@ export function MapView({
         onExportGpx={handleExportGpx}
         lineOfSightOn={losOn}
         onToggleLineOfSight={setLineOfSight}
+        toolToggles={[reachTool.toggle]}
         extraFabs={extraFabs}
         legendContent={
           <MapLegend
@@ -3087,6 +3100,7 @@ export function MapView({
             onClose={() => setLineOfSight(false)}
           />
         )}
+        {reachTool.panel}
         {screensaver.active && (
           // Catches the waking click/wheel so it does not also act on the map.
           <div
