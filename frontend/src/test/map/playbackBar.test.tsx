@@ -49,4 +49,13 @@ describe('PlaybackBar', () => {
     fireEvent.click(screen.getByText('Live'));
     expect(h.onLive).toHaveBeenCalledTimes(1);
   });
+
+  // jsdom has no layout: this guards the classes that let the bar wrap inside a
+  // 360-390 px phone instead of pushing Play and the look-back off screen.
+  it('wraps inside the map width instead of overflowing', () => {
+    setup();
+    const bar = screen.getByRole('group', { name: 'Packet playback controls' });
+    expect(bar).toHaveClass('flex-wrap', 'max-w-full');
+    expect(screen.getByLabelText('Playback timeline')).toHaveClass('min-w-0', 'flex-1');
+  });
 });

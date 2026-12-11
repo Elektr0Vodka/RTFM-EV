@@ -68,7 +68,8 @@ export function PlaybackBar({
 
   return (
     <div
-      className="pointer-events-auto flex items-center gap-2 rounded-lg border border-border bg-background/90 px-3 py-2 shadow-lg"
+      // Wraps onto a second row on a phone instead of running off both screen edges.
+      className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-lg border border-border bg-background/90 px-3 py-2 shadow-lg"
       role="group"
       aria-label={t('map_playback_group_aria')}
       onKeyDown={onKeyDown}
@@ -84,7 +85,7 @@ export function PlaybackBar({
 
       <input
         type="range"
-        className="h-1 w-40 cursor-pointer sm:w-56"
+        className="h-1 min-w-0 flex-1 basis-32 cursor-pointer sm:w-56 sm:flex-none sm:basis-auto"
         aria-label={t('map_playback_timeline_aria')}
         min={min}
         max={max}
