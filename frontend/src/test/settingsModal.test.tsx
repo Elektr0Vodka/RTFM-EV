@@ -1513,6 +1513,31 @@ describe('SettingsModal', () => {
     expect(interval).toHaveValue(168);
   });
 
+  it('shows the external node overlay without a radio config', async () => {
+    const status = vi.spyOn(api, 'getExternalMapStatus').mockResolvedValue({
+      enabled: true,
+      count: 7,
+      last_synced_at: 1789237846,
+      interval_hours: 0,
+      source_url: 'https://map.meshcore.io/api/v1/nodes',
+    });
+    const { onSaveAppSettings } = renderModal({ config: null });
+    openSection(/^Map and location$/i);
+
+    expect(screen.getByLabelText('Node source')).toBeInTheDocument();
+    const block = document.getElementById('settings-block-external-map')!;
+    expect(within(block).getByRole('button', { name: 'Sync now' })).toBeEnabled();
+    expect(
+      await screen.findByText(/7 nodes cached from map\.meshcore\.io, last synced/)
+    ).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Node source'), { target: { value: 'analyzer' } });
+    await waitFor(() =>
+      expect(onSaveAppSettings).toHaveBeenCalledWith({ external_map_source: 'analyzer' })
+    );
+    status.mockRestore();
+  });
+
   it('syncs the external map and shows the cached node count', async () => {
     const sync = vi
       .spyOn(api, 'syncExternalMap')

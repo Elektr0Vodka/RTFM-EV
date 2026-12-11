@@ -1,17 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Input } from '../../ui/input';
-import { Label } from '../../ui/label';
-import { Button } from '../../ui/button';
-import { toast } from '../../ui/sonner';
-import { Checkbox } from '../../ui/checkbox';
-import { useT } from '../../../i18n';
-import { api } from '../../../api';
-import { formatDateTime } from '../../../utils/dateTimeFormat';
-import type { AppSettings, AppSettingsUpdate, ExternalMapSource } from '../../../types';
-import { markSettingsSaveErrorHandled } from '../../../utils/settingsSaveError';
-import { Select } from '../../ui/select';
+import { Input } from '../ui/input';
+import { Label } from '../ui/label';
+import { Button } from '../ui/button';
+import { toast } from '../ui/sonner';
+import { Checkbox } from '../ui/checkbox';
+import { useT } from '../../i18n';
+import { api } from '../../api';
+import { formatDateTime } from '../../utils/dateTimeFormat';
+import type { AppSettings, AppSettingsUpdate, ExternalMapSource } from '../../types';
+import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
+import { Select } from '../ui/select';
 
-export type ExternalMapCacheStatus = {
+type ExternalMapCacheStatus = {
   count: number;
   last_synced_at: number | null;
   source_url: string | null;
@@ -28,24 +28,45 @@ function sourceHost(url: string | null): string | null {
 
 /**
  * The External map block: node source (MeshCore map by default, or an analyzer
- * with its node list URL), auto-sync interval (saved on blur) and Sync now. The cache status is loaded by the radio host on mount and
- * handed in, so the request runs whether or not this block is shown.
+ * with its node list URL), auto-sync interval (saved on blur) and Sync now.
+ * Needs app settings only, so it works without a connected radio.
  */
 export function ExternalMapSyncSettings({
   appSettings,
   onSaveAppSettings,
-  status: externalMapStatus,
-  onStatus: setExternalMapStatus,
 }: {
   appSettings: AppSettings;
   onSaveAppSettings: (update: AppSettingsUpdate) => Promise<void>;
-  status: ExternalMapCacheStatus | null;
-  onStatus: (status: ExternalMapCacheStatus) => void;
 }) {
   const t = useT();
   const [externalMapUrl, setExternalMapUrl] = useState('');
   const [externalMapInterval, setExternalMapInterval] = useState('');
   const [externalMapSyncing, setExternalMapSyncing] = useState(false);
+  const [externalMapStatus, setExternalMapStatus] = useState<ExternalMapCacheStatus | null>(null);
+
+  // Load the cache status (node count + last sync) once. Best effort: a failure
+  // here must never break the settings panel.
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      api
+        .getExternalMapStatus()
+        .then((s) => {
+          if (!cancelled)
+            setExternalMapStatus({
+              count: s.count,
+              last_synced_at: s.last_synced_at,
+              source_url: s.source_url,
+            });
+        })
+        .catch(() => {});
+    } catch {
+      // getExternalMapStatus unavailable; leave status unloaded.
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     setExternalMapUrl(appSettings.external_map_sync_url ?? '');

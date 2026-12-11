@@ -250,8 +250,8 @@ frontend/src/
 │   │   ├── SettingsScopeBadge.tsx        # The one scope chip: This browser / Server / Radio
 │   │   ├── settingsSaveStatus.tsx        # useSettingsSaveTracker + SettingsSaveIndicator (saving / saved / failed)
 │   │   ├── settingsUnsavedGuard.tsx      # SettingsUnsavedProvider, useSettingsUnsaved(id, dirty), useSettingsLeaveGuard() (useConfirm)
-│   │   ├── SettingsRadioSection.tsx      # Host of the radio blocks: connection, identity, radios, parameters/location/telemetry (one Save), messaging + regions, external map overlay, advertising, firmware features
-│   │   ├── radio/                        # Pieces of SettingsRadioSection: RadioDetailsCollapsible (radio stats), RadioAdvertisingSettings (advert interval + send buttons, own unsaved guard), ExternalMapSyncSettings (the cache status is still loaded by the host on mount)
+│   │   ├── SettingsRadioSection.tsx      # Host of the radio blocks: connection, identity, radios, parameters/location/telemetry (one Save), messaging + regions, advertising, firmware features
+│   │   ├── radio/                        # Pieces of SettingsRadioSection: RadioDetailsCollapsible (radio stats), RadioAdvertisingSettings (advert interval + send buttons, own unsaved guard)
 │   │   ├── SettingsLocalSection.tsx      # Host of the former Local Configuration blocks (appearance, chat display/parsing, notifications, spam guard switch, units, sign-in redirect); browser and server settings mixed, see the scope badges
 │   │   ├── local/                        # Pieces of SettingsLocalSection: ThemePreview (sample chat, sidebar and banners under the theme picker), PushDeviceManagement (Web Push devices and conversations)
 │   │   ├── SettingsFanoutSection.tsx     # Fanout integrations: list, edit screen, config CRUD; the per-type editors live in fanout/
@@ -260,6 +260,7 @@ frontend/src/
 │   │   ├── ChannelSetsSettings.tsx        # Loadouts (channel sets, plan 08): save named groups of channels + contacts, "Load onto radio" with per-channel slot and per-contact results (/api/channel-sets)
 │   │   ├── LoadoutDisconnectDialog.tsx    # Plan 08 slice 3: Disconnect (Settings > Connection) offers to load a loadout first; asks again when anything failed
 │   │   ├── PartialNodeSyncModal.tsx       # Review + apply soft resolutions of partial nodes vs the external-map cache; lists applied soft links (collapsed) with a per-row remove (DELETE /partial-resolutions/{prefix})
+│   │   ├── ExternalMapSyncSettings.tsx   # External node overlay block, hosted by SettingsMapSection so it works without a radio; loads its own cache status
 │   │   ├── SettingsDatabaseSection.tsx   # Data and storage: DB size, storage cleanup, retention, DM decryption, backup, registry, wordlist, analyzers
 │   │   ├── SettingsAboutSection.tsx     # Version, author, license, links
 │   │   ├── ThemeSelector.tsx           # Color theme picker
