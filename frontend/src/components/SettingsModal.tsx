@@ -329,7 +329,8 @@ export function SettingsModal(props: SettingsModalProps) {
   const renderHost = (host: SettingsHost, section: SettingsSection): ReactNode => {
     switch (host) {
       case 'radio':
-        if (config && appSettings) {
+        if (section === 'map') return null;
+        if (appSettings) {
           return (
             <SettingsRadioSection
               config={config}
@@ -348,7 +349,6 @@ export function SettingsModal(props: SettingsModalProps) {
             />
           );
         }
-        if (section === 'map') return null;
         return (
           <>
             <div className="flex items-center justify-center py-12 text-sm text-muted-foreground">

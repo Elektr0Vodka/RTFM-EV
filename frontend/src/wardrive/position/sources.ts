@@ -3,6 +3,7 @@
 // publishes with a connected GPS, never with Wi-Fi or IP location).
 import type { Fix } from '../messages';
 import { NmeaFixBuilder, NmeaLineReader } from './nmea';
+import { LocalizedError } from '../../utils/localizedError';
 
 const GPS_BAUD = 9600;
 
@@ -50,7 +51,8 @@ export class DevicePosition implements PositionSource {
   private watchId: number | null = null;
 
   async start(onFix: (f: Fix) => void, onError: (e: Error) => void): Promise<void> {
-    if (!navigator.geolocation) throw new Error('Location is not available');
+    if (!navigator.geolocation)
+      throw new LocalizedError('wardrive_position_unavailable', 'Location is not available');
     this.watchId = navigator.geolocation.watchPosition(
       (p) =>
         onFix({
@@ -61,7 +63,12 @@ export class DevicePosition implements PositionSource {
           speedMps: finiteOrNull(p.coords.speed),
           headingDeg: finiteOrNull(p.coords.heading),
         }),
-      (err) => onError(new Error(err.message || 'Location error')),
+      (err) =>
+        onError(
+          err.message
+            ? new Error(err.message)
+            : new LocalizedError('wardrive_position_error', 'Location error')
+        ),
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 15000 }
     );
   }
@@ -78,7 +85,8 @@ export class UsbGpsPosition implements PositionSource {
   private reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
   async start(onFix: (f: Fix) => void, onError: (e: Error) => void): Promise<void> {
-    if (!navigator.serial) throw new Error('Web Serial is not available');
+    if (!navigator.serial)
+      throw new LocalizedError('wardrive_gps_serial_unavailable', 'Web Serial is not available');
     this.port = await navigator.serial.requestPort();
     await this.port.open({ baudRate: GPS_BAUD });
     void this.readLoop(onFix, onError);

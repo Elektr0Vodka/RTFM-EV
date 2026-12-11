@@ -54,8 +54,25 @@ import { Textarea } from '../ui/textarea';
 import { RadioDetailsCollapsible } from './radio/RadioDetailsCollapsible';
 import { RadioAdvertisingSettings } from './radio/RadioAdvertisingSettings';
 
+/**
+ * Stands in for the radio's settings while no radio is connected, so the
+ * blocks that only use server settings can still be shown (disabled). The
+ * blocks that read the radio itself are left out then.
+ */
+const NO_RADIO_CONFIG: RadioConfig = {
+  public_key: '',
+  name: '',
+  lat: 0,
+  lon: 0,
+  tx_power: 0,
+  max_tx_power: 0,
+  radio: { freq: 0, bw: 0, sf: 0, cr: 0 },
+  path_hash_mode: 0,
+  path_hash_mode_supported: false,
+};
+
 export function SettingsRadioSection({
-  config,
+  config: connectedConfig,
   health,
   appSettings,
   pageMode,
@@ -69,7 +86,8 @@ export function SettingsRadioSection({
   onClose,
   className,
 }: {
-  config: RadioConfig;
+  /** Null when no radio is connected. */
+  config: RadioConfig | null;
   health: HealthStatus | null;
   appSettings: AppSettings;
   pageMode: boolean;
@@ -85,6 +103,8 @@ export function SettingsRadioSection({
 }) {
   const t = useT();
   const confirm = useConfirm();
+  const radioMissing = connectedConfig === null;
+  const config = connectedConfig ?? NO_RADIO_CONFIG;
   // Radio config state
   const [name, setName] = useState('');
   const [lat, setLat] = useState('');
@@ -865,7 +885,12 @@ export function SettingsRadioSection({
 
   return (
     <div className={className}>
-      <SettingsBlock id="radio-connection">
+      {radioMissing && (
+        <div className="flex items-center justify-center py-6 text-sm text-muted-foreground">
+          {t('settings_radio_unavailable')}
+        </div>
+      )}
+      <SettingsBlock id="radio-connection" hidden={radioMissing}>
         {/* ── Connection ── */}
         <div className="space-y-3">
           <h3 className="text-base font-semibold tracking-tight">
@@ -918,7 +943,7 @@ export function SettingsRadioSection({
         </div>
       </SettingsBlock>
 
-      <SettingsBlock id="radio-identity">
+      <SettingsBlock id="radio-identity" hidden={radioMissing}>
         {/* ── Identity ── */}
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">
@@ -980,7 +1005,7 @@ export function SettingsRadioSection({
         <RadioIdentitiesSettings health={health} />
       </SettingsBlock>
 
-      <SettingsBlock id="radio-config">
+      <SettingsBlock id="radio-config" hidden={radioMissing}>
         {/* ── Radio Parameters ── */}
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">
@@ -1326,7 +1351,7 @@ export function SettingsRadioSection({
         </p>
       </SettingsBlock>
 
-      <SettingsBlock id="radio-messaging">
+      <SettingsBlock id="radio-messaging" needsRadio={radioMissing}>
         {/* ── Messaging ── */}
         <div className="space-y-2">
           <h3 className="text-base font-semibold tracking-tight">
@@ -1603,7 +1628,7 @@ export function SettingsRadioSection({
         </Button>
       </SettingsBlock>
 
-      <SettingsBlock id="radio-advertising">
+      <SettingsBlock id="radio-advertising" needsRadio={radioMissing}>
         {/* ── Advertising & Discovery ── */}
         <RadioAdvertisingSettings
           appSettings={appSettings}
@@ -1613,7 +1638,7 @@ export function SettingsRadioSection({
         />
       </SettingsBlock>
 
-      <SettingsBlock id="radio-firmware">
+      <SettingsBlock id="radio-firmware" hidden={radioMissing}>
         <MeshcomodSettings health={health} />
         <CompanionFilterSettings health={health} />
         {health?.radio_connected && (
@@ -1630,7 +1655,7 @@ export function SettingsRadioSection({
         <GpsSettings health={health} />
       </SettingsBlock>
 
-      <SettingsBlock id="radio-openhop-link">
+      <SettingsBlock id="radio-openhop-link" needsRadio={radioMissing}>
         <OpenHopSettings
           health={health}
           appSettings={appSettings}
