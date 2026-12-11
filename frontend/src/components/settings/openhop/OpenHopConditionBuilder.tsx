@@ -6,6 +6,7 @@ import type {
 } from '../../../types';
 import { useT } from '../../../i18n';
 import { Select } from '../../ui/select';
+import { Button } from '../../ui/button';
 
 /**
  * Fields OpenHop's policy engine evaluates (repeater/engine.py policy_context plus the
@@ -481,13 +482,15 @@ export function OpenHopConditionList({ items, objects, onChange, vocabulary }: L
           </button>
         </div>
       ))}
-      <button
+      <Button
+        variant="link"
+        size="inline"
         type="button"
-        className="text-xs underline"
+        className="text-xs underline text-current"
         onClick={() => onChange([...items, EMPTY_CONDITION])}
       >
         {t('openhop_rule_add_condition')}
-      </button>
+      </Button>
     </div>
   );
 }

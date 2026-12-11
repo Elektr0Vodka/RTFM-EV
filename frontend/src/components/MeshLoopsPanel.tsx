@@ -25,6 +25,7 @@ import type { Channel, RawPacket } from '../types';
 import { Select } from './ui/select';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 import { SegmentedControl } from './ui/segmented';
+import { Button } from './ui/button';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
 
@@ -437,14 +438,16 @@ export function MeshLoopsPanel({
                   <td className="py-1 pr-2">
                     <div className="font-medium">
                       {p.raw_packet_id != null ? (
-                        <button
+                        <Button
+                          variant="link"
+                          size="inline"
                           type="button"
-                          className="hover:text-primary hover:underline"
+                          className="hover:text-primary text-current"
                           title={t('loop_finder_open_packet')}
                           onClick={() => openRawPacket(p.raw_packet_id as number)}
                         >
                           {p.payload_type}
-                        </button>
+                        </Button>
                       ) : (
                         p.payload_type
                       )}
@@ -468,13 +471,15 @@ export function MeshLoopsPanel({
                     {p.repeats.map((r) => (
                       <div key={r.hop}>
                         {r.public_key && onOpenNode ? (
-                          <button
+                          <Button
+                            variant="link"
+                            size="inline"
                             type="button"
-                            className="hover:text-primary hover:underline"
+                            className="hover:text-primary text-current"
                             onClick={() => onOpenNode(r.public_key as string, r.name)}
                           >
                             {r.name ?? r.hop}
-                          </button>
+                          </Button>
                         ) : (
                           <span className="font-mono">{r.hop}</span>
                         )}

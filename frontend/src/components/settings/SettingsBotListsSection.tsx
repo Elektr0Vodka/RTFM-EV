@@ -215,9 +215,11 @@ export function SettingsBotListsSection({
                   </div>
                 )}
                 {list.review_count > 0 && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="text-xs text-primary underline underline-offset-2"
+                    className="text-xs underline underline-offset-2"
                     aria-label={t('settings_bot_lists_review_aria', {
                       count: list.review_count,
                       name: list.name,
@@ -225,7 +227,7 @@ export function SettingsBotListsSection({
                     onClick={() => setReview({ list, mode: 'review' })}
                   >
                     {t('settings_bot_lists_review_count', { count: list.review_count })}
-                  </button>
+                  </Button>
                 )}
               </div>
               <label className="flex items-center gap-1.5 text-xs">

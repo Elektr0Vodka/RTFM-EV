@@ -973,6 +973,8 @@
   "mesh_health_pagination_range": "{start}–{end} of {total}",
   "mesh_health_pagination_prev": "‹ Prev",
   "mesh_health_pagination_next": "Next ›",
+  "mesh_health_pagination_first": "First page",
+  "mesh_health_pagination_last": "Last page",
   "mesh_health_no_contacts_message": "No contacts heard in the last {window}.",
   "mesh_health_alert_advert_count": {
     "one": "{count} flood advert",

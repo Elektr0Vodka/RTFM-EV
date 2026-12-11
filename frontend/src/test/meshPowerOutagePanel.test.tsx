@@ -63,7 +63,7 @@ describe('MeshPowerOutagePanel table', () => {
     expect(screen.getByText('6–10 of 12')).toBeInTheDocument();
     expect(bodyNames()).toEqual(['Node 06', 'Node 07', 'Node 08', 'Node 09', 'Node 10']);
 
-    fireEvent.click(screen.getByRole('button', { name: '»' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Last page' }));
     expect(bodyNames()).toEqual(['Node 11', 'Node 12']);
   });
 

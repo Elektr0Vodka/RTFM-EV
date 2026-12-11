@@ -132,14 +132,16 @@ export function SpamTunableList({
               <span className="flex items-center gap-2">
                 <TunableControl spec={spec} form={form} backend={backend} />
                 {overridden && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="text-xs text-muted-foreground underline hover:text-foreground"
                     disabled={form.disabled}
                     onClick={() => form.setTunable(spec.key, form.baseline(spec.key))}
                   >
                     {t('spam_setting_reset')}
-                  </button>
+                  </Button>
                 )}
               </span>
             </div>

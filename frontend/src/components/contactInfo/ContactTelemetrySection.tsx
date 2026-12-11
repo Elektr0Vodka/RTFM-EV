@@ -15,6 +15,7 @@ import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFormat';
 import type { Contact, LppSensor, TelemetryHistoryEntry, TelemetryLppSensor } from '../../types';
 import { TIME_MIN_SPAN } from './ContactActivitySections';
+import { Button } from '../ui/button';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -163,15 +164,17 @@ export function ContactTelemetrySection({
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
           {t('contact_telemetry')}
         </button>
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
           onClick={onFetch}
           disabled={loading}
-          className="text-xs px-2 py-0.5 rounded border border-border hover:bg-accent disabled:opacity-50 transition-colors flex items-center gap-1"
+          className="border-border flex gap-1 bg-transparent"
         >
           <Activity className="h-3 w-3" />
           {loading ? t('contact_fetching') : t('contact_request')}
-        </button>
+        </Button>
       </div>
 
       {expanded && (

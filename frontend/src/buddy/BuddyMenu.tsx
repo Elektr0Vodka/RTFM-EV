@@ -13,6 +13,7 @@ import {
   startBuddyTour,
 } from './buddyTour';
 import { BUDDY_TOUR_IDS } from './buddyTourSteps';
+import { Button } from '../components/ui/button';
 
 export type BuddyMenuView = 'menu' | 'recap';
 
@@ -182,13 +183,15 @@ export function BuddyMenu({
       ) : (
         <>
           <div className="flex items-center gap-2 border-b border-border px-1 pb-1 mb-1">
-            <button
+            <Button
+              variant="ghost"
+              size="2xs"
               type="button"
-              className="rounded px-2 py-1 text-xs hover:bg-accent hover:text-accent-foreground"
+              className="hover:text-accent-foreground"
               onClick={() => setView('menu')}
             >
               {t('common_back')}
-            </button>
+            </Button>
             <span className="text-sm font-medium">{t('buddy_recap_title')}</span>
           </div>
           {entries.length === 0 ? (

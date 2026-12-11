@@ -41,6 +41,7 @@ import { Checkbox } from '../../components/ui/checkbox';
 import { MAP_SINCE_PRESETS } from '../mapViewSettings';
 import type { Dispatch, SetStateAction } from 'react';
 import type { TFn } from '../../i18n';
+import { ToggleChip } from '../../components/ui/toggle-chip';
 
 export interface MapExtraFabsInput {
   antennaBand: '868' | '433';
@@ -215,20 +216,15 @@ export function buildMapExtraFabs({
     <div className="space-y-2">
       <div role="group" aria-label={t('map_since_label')} className="flex flex-wrap gap-1">
         {MAP_SINCE_PRESETS.map((p) => (
-          <button
+          <ToggleChip
             key={p.id}
             type="button"
-            aria-pressed={sinceId === p.id}
-            className={
-              'rounded px-2 py-1 text-xs ' +
-              (sinceId === p.id
-                ? 'bg-accent text-accent-foreground'
-                : 'bg-muted text-muted-foreground')
-            }
+            pressed={sinceId === p.id}
+
             onClick={() => setSinceId(p.id)}
           >
             {t(p.labelKey)}
-          </button>
+          </ToggleChip>
         ))}
       </div>
       {/* A <div>, not a <label>: wrapping the composite DateTimeField (text
@@ -348,20 +344,15 @@ export function buildMapExtraFabs({
     <div className="space-y-2">
       <div role="group" aria-label={t('map_heard_label')} className="flex flex-wrap gap-1">
         {heardOptions.map((o) => (
-          <button
+          <ToggleChip
             key={o.id}
             type="button"
-            aria-pressed={heardFilter === o.id}
-            className={
-              'rounded px-2 py-1 text-xs ' +
-              (heardFilter === o.id
-                ? 'bg-accent text-accent-foreground'
-                : 'bg-muted text-muted-foreground')
-            }
+            pressed={heardFilter === o.id}
+
             onClick={() => setHeardFilter(o.id)}
           >
             {t(o.labelKey)}
-          </button>
+          </ToggleChip>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{t('map_heard_help')}</p>
@@ -429,20 +420,15 @@ export function buildMapExtraFabs({
     <div className="space-y-2">
       <div role="group" aria-label={t('map_hops_label')} className="flex flex-wrap gap-1">
         {MAX_HOPS_OPTIONS.map((h) => (
-          <button
+          <ToggleChip
             key={h ?? 'any'}
             type="button"
-            aria-pressed={maxHops === h}
-            className={
-              'rounded px-2 py-1 text-xs ' +
-              (maxHops === h
-                ? 'bg-accent text-accent-foreground'
-                : 'bg-muted text-muted-foreground')
-            }
+            pressed={maxHops === h}
+
             onClick={() => setMaxHops(h)}
           >
             {hopsOptionLabel(h)}
-          </button>
+          </ToggleChip>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">{t('map_hops_help')}</p>
@@ -716,20 +702,15 @@ export function buildMapExtraFabs({
           >
             <span className="text-xs text-muted-foreground mr-1">{t('map_antennas_band')}</span>
             {ANTENNA_BANDS.map((b) => (
-              <button
+              <ToggleChip
                 key={b}
                 type="button"
-                aria-pressed={antennaBand === b}
-                className={
-                  'rounded px-2 py-1 text-xs ' +
-                  (antennaBand === b
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-muted text-muted-foreground')
-                }
+                pressed={antennaBand === b}
+
                 onClick={() => setAntennaBand(b)}
               >
                 {t('map_antennas_band_mhz', { mhz: b })}
-              </button>
+              </ToggleChip>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
@@ -816,20 +797,15 @@ export function buildMapExtraFabs({
           </label>
           <div role="group" aria-label={t('map_screensaver_mode')} className="flex flex-wrap gap-1">
             {SCREENSAVER_MODES.map((m) => (
-              <button
+              <ToggleChip
                 key={m}
                 type="button"
-                aria-pressed={screensaverMode === m}
-                className={
-                  'rounded px-2 py-1 text-xs ' +
-                  (screensaverMode === m
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-muted text-muted-foreground')
-                }
+                pressed={screensaverMode === m}
+
                 onClick={() => setScreensaverMode(m)}
               >
                 {t(m === 'orbit' ? 'map_screensaver_mode_orbit' : 'map_screensaver_mode_flyover')}
-              </button>
+              </ToggleChip>
             ))}
           </div>
           <label className="flex items-center gap-2 text-sm">
