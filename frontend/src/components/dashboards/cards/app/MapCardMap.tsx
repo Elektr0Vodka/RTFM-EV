@@ -44,7 +44,10 @@ export default function MapCardMap({
 
   return (
     <div className="h-full min-h-24 overflow-hidden rounded" role="img" aria-label={label}>
+      {/* No Layers button: a control inside role="img" is hidden from screen
+          readers, and the card is too small for it. */}
       <MiniMap
+        fabs={{}}
         center={[lon, lat]}
         zoom={zoom}
         onReady={onReady}

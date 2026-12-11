@@ -31,7 +31,7 @@ import {
 } from '../utils/crt';
 import { setMapLock2D } from './engine/mapLock2D';
 import { transformTileRequest } from './engine/tileProxy';
-import { setBuildings3D } from './engine/buildings3D';
+import { BUILDINGS_MIN_ZOOM, setBuildings3D } from './engine/buildings3D';
 import { isWebglAvailable } from './engine/webgl';
 import {
   MapControls,
@@ -39,6 +39,7 @@ import {
   type ExtraFab,
   type MapToolToggle,
   type MapLinkMode,
+  type MapSearchResult,
 } from './controls/MapControls';
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -92,7 +93,8 @@ export interface MapSurfaceProps {
   telemetryOn?: boolean;
   onToggleTelemetry?: (on: boolean) => void;
   sidebarOpen?: boolean;
-  onSearch?: (query: string) => void;
+  onSearch?: (query: string) => MapSearchResult | undefined;
+  onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
   toolToggles?: MapToolToggle[];
@@ -194,6 +196,8 @@ export function MapSurface(props: MapSurfaceProps) {
   // on a slow link looks broken. The timer covers a style that never loads, where
   // `load` is never fired and the indicator would stay forever.
   const [mapLoading, setMapLoading] = useState(true);
+  // Below this zoom the 3D buildings toggle draws nothing; the rail says so.
+  const [belowBuildingsZoom, setBelowBuildingsZoom] = useState(false);
   useEffect(() => {
     if (!mapLoading) return;
     const timer = setTimeout(() => setMapLoading(false), MAP_LOADING_MAX_MS);
@@ -214,11 +218,23 @@ export function MapSurface(props: MapSurfaceProps) {
       transformRequest: transformTileRequest,
     });
     mapRef.current = map;
+    const updateBuildingsZoom = () => setBelowBuildingsZoom(map.getZoom() < BUILDINGS_MIN_ZOOM);
+    updateBuildingsZoom();
+    map.on('zoomend', updateBuildingsZoom);
     if (entry.kind === 'vector-recolor') markBasemapApplied(map, rasterFallbackFor(entry));
     else markBasemapApplied(map, entry);
 
+    // MapLibre opens the compact attribution until the first drag; fold it to
+    // its (i) button from the start so it does not sit under the playback bar.
+    const foldAttribution = () =>
+      map
+        .getContainer()
+        .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+        ?.classList.remove('maplibregl-compact-show');
+    map.once('idle', foldAttribution);
     map.on('load', () => {
       setMapLoading(false);
+      foldAttribution();
       setMapLock2D(map, !tilt3D);
       if (entry.kind === 'vector-recolor') {
         applyBasemap(map, entry, {
@@ -329,6 +345,7 @@ export function MapSurface(props: MapSurfaceProps) {
         onToggleTilt={props.onToggleTilt}
         buildings={props.buildings}
         onToggleBuildings={props.onToggleBuildings}
+        buildingsBelowZoom={belowBuildingsZoom}
         nodeScale={props.nodeScale}
         onNodeScale={props.onNodeScale}
         arcWidthScale={props.arcWidthScale}
@@ -365,8 +382,10 @@ export function MapSurface(props: MapSurfaceProps) {
         onToggleTelemetry={props.onToggleTelemetry}
         sidebarOpen={props.sidebarOpen}
         onSearch={props.onSearch}
+        onSearchPick={props.onSearchPick}
         legendContent={props.legendContent}
         extraFabs={props.extraFabs}
+        mapRef={mapRef}
         toolToggles={props.toolToggles}
       />
     </div>

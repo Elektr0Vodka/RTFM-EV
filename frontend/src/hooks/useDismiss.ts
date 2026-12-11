@@ -16,6 +16,9 @@ export interface DismissOptions {
   outside?: boolean;
   /** Which presses count. Default mousedown; touch-first panels add touchstart. */
   outsideEvents?: ('mousedown' | 'touchstart' | 'pointerdown')[];
+  /** Ignore an Escape another layer already handled (`defaultPrevented`, as a
+   *  Radix dialog above this layer does). Default false. */
+  skipHandledEscape?: boolean;
 }
 
 const DEFAULT_EVENTS: DismissOptions['outsideEvents'] = ['mousedown'];
@@ -41,6 +44,7 @@ export function useDismiss({
   escape = true,
   outside = true,
   outsideEvents = DEFAULT_EVENTS,
+  skipHandledEscape = false,
 }: DismissOptions): void {
   const latest = useRef({ onDismiss, inside });
   latest.current = { onDismiss, inside };
@@ -49,7 +53,9 @@ export function useDismiss({
   useEffect(() => {
     if (!enabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') latest.current.onDismiss('escape');
+      if (event.key !== 'Escape') return;
+      if (skipHandledEscape && event.defaultPrevented) return;
+      latest.current.onDismiss('escape');
     };
     const onPress = (event: Event) => {
       const target = event.target as Node | null;
@@ -63,5 +69,5 @@ export function useDismiss({
       if (escape) document.removeEventListener('keydown', onKeyDown);
       if (outside) for (const name of events) document.removeEventListener(name, onPress);
     };
-  }, [enabled, escape, outside, eventsKey]);
+  }, [enabled, escape, outside, eventsKey, skipHandledEscape]);
 }

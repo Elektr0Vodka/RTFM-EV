@@ -1,18 +1,19 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 
 vi.mock('../../map/controls/breakpoints', async (orig) => ({
   ...(await orig<typeof import('../../map/controls/breakpoints')>()),
   useIsCompactMap: vi.fn(() => false),
-  useIsMobile: vi.fn(() => false),
+  useIsSidebarDrawer: vi.fn(() => false),
 }));
 
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { MapControls } from '../../map/controls/MapControls';
-import { useIsCompactMap, useIsMobile } from '../../map/controls/breakpoints';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog';
+import { useIsCompactMap, useIsSidebarDrawer } from '../../map/controls/breakpoints';
 
 const mockCompact = useIsCompactMap as unknown as ReturnType<typeof vi.fn>;
-const mockMobile = useIsMobile as unknown as ReturnType<typeof vi.fn>;
+const mockMobile = useIsSidebarDrawer as unknown as ReturnType<typeof vi.fn>;
 
 const renderControls = (props = {}) =>
   render(
@@ -150,6 +151,14 @@ describe('MapControls', () => {
     expect(stack.className).not.toContain('left-[288px]');
   });
 
+  // Layout itself is checked in a browser (844x390): jsdom has none. This keeps
+  // the rail filling the map height and flowing into a second column.
+  it('lets the rail flow into a second column on a short map', () => {
+    renderControls({ fabs: { layers: true, search: true, tilt: true } });
+    expect(screen.getByTestId('map-fab-stack').className).toContain('bottom-3');
+    expect(screen.getByTestId('map-fab-rail')).toHaveClass('grid', 'grid-flow-col', 'max-h-full');
+  });
+
   it('does not shift the FAB stack when mobile but the sidebar is closed', () => {
     mockMobile.mockReturnValue(true);
     renderControls({ fabs: { search: true }, sidebarOpen: false });
@@ -212,6 +221,8 @@ describe('MapControls', () => {
     // Pinned card is shown with a close (unpin) control.
     const close = screen.getByRole('button', { name: /close pinned legend/i });
     expect(close).toBeInTheDocument();
+    // First placed beside the panel (rail 56 px + 8 + 224 px panel + 8), not on it.
+    expect(close.closest('.z-map-popover')).toHaveStyle({ left: '296px', top: '8px' });
     fireEvent.click(close);
     expect(screen.queryByRole('button', { name: /close pinned legend/i })).not.toBeInTheDocument();
   });
@@ -361,5 +372,141 @@ describe('MapControls traffic link mode', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Overlays' }));
     expect(screen.queryByTestId('link-age-panel')).not.toBeInTheDocument();
+  });
+
+  it('counts active filters on the Filters button and names them', () => {
+    const extraFabs = [
+      { id: 'since', label: 'Since: 30d', icon: null, panel: null, active: true },
+      { id: 'roles', label: 'Node roles (3/4)', icon: null, panel: null, active: true },
+      { id: 'heard', label: 'Heard by server: All', icon: null, panel: null, active: false },
+    ];
+    renderControls({ fabs: {}, extraFabs });
+    const button = screen.getByRole('button', {
+      name: 'Filters, 2 active: Since: 30d, Node roles (3/4)',
+    });
+    expect(button).toHaveAttribute('title', 'Filters, 2 active: Since: 30d, Node roles (3/4)');
+    expect(screen.getByTestId('map-fab-badge-filters')).toHaveTextContent('2');
+  });
+
+  it('shows no badge while every filter is at its default', () => {
+    const extraFabs = [{ id: 'since', label: 'Since: 7d', icon: null, panel: null }];
+    renderControls({ fabs: {}, extraFabs });
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.queryByTestId('map-fab-badge-filters')).not.toBeInTheDocument();
+  });
+
+  it('lists up to 8 search matches, counts the rest and reports a pick', () => {
+    const matches = Array.from({ length: 10 }, (_, i) => ({
+      key: `k${i}`,
+      name: `Rpt ${i}`,
+      hidden: false,
+    }));
+    const onSearchPick = vi.fn();
+    renderControls({
+      fabs: { search: true },
+      onSearch: () => ({ matches, flown: false }),
+      onSearchPick,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    const input = screen.getByRole('searchbox', { name: 'Search' });
+    fireEvent.change(input, { target: { value: 'rpt' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(screen.getByRole('status')).toHaveTextContent('10 matching nodes');
+    const list = screen.getByRole('list', { name: 'Search results' });
+    expect(within(list).getAllByRole('button')).toHaveLength(8);
+    expect(screen.getByText('2 more, type more of the name')).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole('button', { name: 'Rpt 3' }));
+    expect(onSearchPick).toHaveBeenCalledWith('k3', false);
+  });
+
+  it('names the tilt button "3D view" and shows on/off with aria-pressed', () => {
+    const onToggleTilt = vi.fn();
+    renderControls({ fabs: { tilt: true }, tilt3D: false, onToggleTilt });
+    const button = screen.getByRole('button', { name: '3D view' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    expect(onToggleTilt).toHaveBeenCalledWith(true);
+  });
+
+  it('says to zoom in when buildings cannot show at this zoom', () => {
+    const { unmount } = renderControls({ fabs: { buildings: true }, buildings: true });
+    expect(screen.getByRole('button', { name: '3D buildings' })).not.toHaveClass('opacity-60');
+    unmount();
+    renderControls({ fabs: { buildings: true }, buildings: true, buildingsBelowZoom: true });
+    const button = screen.getByRole('button', { name: '3D buildings (zoom in to see them)' });
+    expect(button).toHaveClass('opacity-60');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  describe('closing the desktop panel', () => {
+    const openDisplay = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    };
+
+    it('closes on Escape and puts focus back on its rail button', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.keyDown(screen.getByLabelText('Basemap'), { key: 'Escape' });
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Display' })).toHaveFocus();
+    });
+
+    it('closes from the close button in its header', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+    });
+
+    it('stays open when a dialog above the map already handled the Escape', () => {
+      renderControls();
+      openDisplay();
+      const event = new KeyboardEvent('keydown', {
+        key: 'Escape',
+        bubbles: true,
+        cancelable: true,
+      });
+      event.preventDefault();
+      document.body.dispatchEvent(event);
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('leaves the panel open when Escape closes a dialog opened over the map', () => {
+      render(
+        <Dialog open onOpenChange={() => {}}>
+          <DialogContent>
+            <DialogTitle>Details</DialogTitle>
+            <DialogDescription>node</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      );
+      renderControls();
+      openDisplay();
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'Details' }), { key: 'Escape' });
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('stays open on a press outside the map canvas (popup, playback bar)', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.mouseDown(document.body);
+      fireEvent.click(document.body);
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('closes on a click on the map and stops listening once closed', () => {
+      const handlers: Record<string, () => void> = {};
+      const map = {
+        on: vi.fn((ev: string, cb: () => void) => (handlers[ev] = cb)),
+        off: vi.fn(),
+      };
+      renderControls({ mapRef: { current: map as never } });
+      openDisplay();
+      expect(map.on).toHaveBeenCalledWith('click', expect.any(Function));
+      act(() => handlers.click());
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+      expect(map.off).toHaveBeenCalledWith('click', handlers.click);
+    });
   });
 });

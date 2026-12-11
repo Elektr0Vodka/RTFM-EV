@@ -4,7 +4,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
+import type { Map as MlMap } from 'maplibre-gl';
 import {
   Layers,
   Search,
@@ -30,7 +32,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '../../components/ui/sheet';
-import { useIsCompactMap, useIsMobile } from './breakpoints';
+import { useIsCompactMap, useIsSidebarDrawer } from './breakpoints';
 import { isBool, usePersistedMapSetting } from '../usePersistedMapSetting';
 import { MapLegend } from './legend/MapLegend';
 import { NODE_ROLE_TYPES, DEFAULT_NODE_ROLE_COLORS } from '../layers/nodeRoleColors';
@@ -44,6 +46,8 @@ import {
 } from '../../types';
 import { Select } from '../../components/ui/select';
 import { Checkbox } from '../../components/ui/checkbox';
+import { Button } from '../../components/ui/button';
+import { useDismiss } from '../../hooks/useDismiss';
 
 export type MapLinkMode = 'liveness' | 'advert' | 'traffic';
 
@@ -72,7 +76,20 @@ export interface ExtraFab {
   label: string; // already-resolved label
   icon: ReactNode;
   panel: ReactNode;
+  /** A filter set away from its default; counted on the group's rail button. */
+  active?: boolean;
 }
+
+/** What a map search found among the nodes with a location. */
+export interface MapSearchResult {
+  /** Nodes on the map first; `hidden` = a filter keeps it off the map. */
+  matches: { key: string; name: string; hidden: boolean }[];
+  /** The map already flew to the one clear hit. */
+  flown: boolean;
+}
+
+/** Search results listed at most; the rest is counted. */
+const SEARCH_LIST_MAX = 8;
 
 /** A map tool button (Reach forecast) placed right after Line of sight. */
 export interface MapToolToggle {
@@ -92,6 +109,8 @@ export interface MapControlsProps {
   onToggleTilt?: (on: boolean) => void;
   buildings?: boolean;
   onToggleBuildings?: (on: boolean) => void;
+  /** The map is zoomed out past where buildings are drawn. */
+  buildingsBelowZoom?: boolean;
   nodeScale?: number;
   onNodeScale?: (v: number) => void;
   arcWidthScale?: number;
@@ -134,9 +153,13 @@ export interface MapControlsProps {
   telemetryOn?: boolean;
   onToggleTelemetry?: (on: boolean) => void;
   sidebarOpen?: boolean;
-  onSearch?: (query: string) => void;
+  onSearch?: (query: string) => MapSearchResult | undefined;
+  /** A node picked from the result list; `hidden` asks to show it anyway. */
+  onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
+  /** The map, so a click on it closes the desktop panel. */
+  mapRef?: RefObject<MlMap | null>;
   /** Tool buttons drawn right after Line of sight. */
   toolToggles?: MapToolToggle[];
 }
@@ -147,7 +170,9 @@ const FAB_CLASS =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary';
 
 type PanelPos = { x: number; y: number };
-const DEFAULT_LEGEND_POS: PanelPos = { x: 64, y: 8 };
+// Right of the rail (12 + 44) and a 224px panel beside it (+8 +224 +8), so a
+// newly pinned legend does not cover the panel it was pinned from.
+const DEFAULT_LEGEND_POS: PanelPos = { x: 296, y: 8 };
 const isPanelPos = (v: unknown): v is PanelPos =>
   typeof v === 'object' &&
   v !== null &&
@@ -161,6 +186,8 @@ interface PanelDef {
   label: string;
   icon: ReactNode;
   body: ReactNode;
+  /** Labels of the sections that are set away from their default (filters). */
+  activeLabels?: string[];
 }
 
 /** A floating, draggable copy of a panel body that stays on screen until
@@ -259,10 +286,11 @@ function PinnedPanel({
 export function MapControls(props: MapControlsProps) {
   const t = useT();
   const compact = useIsCompactMap();
-  // The sidebar overlays the FABs only below md (768px), where the persistent
-  // sidebar is hidden and a drawer is used. Tablets/touch laptops keep the
-  // persistent sidebar, so the shift is gated on mobile, not the compact map.
-  const isMobile = useIsMobile();
+  // The sidebar overlays the FABs only where it is the slide-in drawer (below
+  // 768px). Tablets/touch laptops keep the persistent sidebar, so the shift
+  // uses the drawer query itself, not the compact map (or MOBILE_QUERY, which
+  // also matches at exactly 768px where there is no drawer).
+  const isMobile = useIsSidebarDrawer();
   const [openPanel, setOpenPanel] = useState<string | null>(null);
   const [legendPinned, setLegendPinned] = usePersistedMapSetting(
     'remoteterm-map-legend-pinned',
@@ -294,6 +322,7 @@ export function MapControls(props: MapControlsProps) {
     onToggleTilt,
     buildings = false,
     onToggleBuildings,
+    buildingsBelowZoom = false,
     nodeScale = 1,
     onNodeScale,
     arcWidthScale = 1,
@@ -330,12 +359,18 @@ export function MapControls(props: MapControlsProps) {
     onToggleTelemetry,
     sidebarOpen = false,
     onSearch,
+    onSearchPick,
     legendContent,
     extraFabs = [],
+    mapRef,
     toolToggles = [],
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
+  const [searchResult, setSearchResult] = useState<{
+    query: string;
+    result: MapSearchResult;
+  } | null>(null);
 
   const roleLabel: Record<number, string> = {
     [CONTACT_TYPE_CLIENT]: t('map_type_client'),
@@ -349,7 +384,7 @@ export function MapControls(props: MapControlsProps) {
   // Each control's panel body, keyed by control id. Built-in bodies are defined
   // here; the MapView-supplied extra panels are folded in by id below. Group FABs
   // then stack their member sections into one panel.
-  type Section = { id: string; title: string; body: ReactNode };
+  type Section = { id: string; title: string; body: ReactNode; active?: boolean };
   const sectionById: Record<string, Section> = {};
 
   if (fabs.layers) {
@@ -676,7 +711,7 @@ export function MapControls(props: MapControlsProps) {
 
   // Fold the MapView-supplied extra panels (since, packets, heard, external) in by id.
   for (const ex of extraFabs) {
-    sectionById[ex.id] = { id: ex.id, title: ex.label, body: ex.panel };
+    sectionById[ex.id] = { id: ex.id, title: ex.label, body: ex.panel, active: ex.active };
   }
 
   const GROUPS: { id: string; label: string; icon: ReactNode; memberIds: string[] }[] = [
@@ -724,6 +759,7 @@ export function MapControls(props: MapControlsProps) {
       id: g.id,
       label: g.label,
       icon: g.icon,
+      activeLabels: sections.filter((s) => s.active).map((s) => s.title),
       body: (
         <div className="flex flex-col gap-4">
           {sections.map((s) => {
@@ -761,21 +797,71 @@ export function MapControls(props: MapControlsProps) {
       label: t('map_search'),
       icon: <Search size={20} aria-hidden />,
       body: (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSearch?.(searchValue);
-          }}
-        >
-          <input
-            type="search"
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            aria-label={t('map_search')}
-            placeholder={t('map_search')}
-            className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-          />
-        </form>
+        <div className="flex flex-col gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const result = onSearch?.(searchValue);
+              setSearchResult(result ? { query: searchValue.trim(), result } : null);
+              // The map flew to the node: get the panel (a sheet on a phone) out of the way.
+              if (result?.flown) setOpenPanel(null);
+            }}
+          >
+            <input
+              type="search"
+              value={searchValue}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setSearchResult(null);
+              }}
+              aria-label={t('map_search')}
+              placeholder={t('map_search')}
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+            />
+          </form>
+          {searchResult && !searchResult.result.flown && (
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+              {searchResult.result.matches.length === 0 ? (
+                <p role="status">{t('map_search_no_match', { query: searchResult.query })}</p>
+              ) : (
+                <>
+                  <p role="status">
+                    {t('map_search_count', { count: searchResult.result.matches.length })}
+                  </p>
+                  <ul className="flex flex-col gap-0.5" aria-label={t('map_search_results')}>
+                    {searchResult.result.matches.slice(0, SEARCH_LIST_MAX).map((m) => (
+                      <li key={m.key}>
+                        <button
+                          type="button"
+                          className="flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent/50"
+                          onClick={() => {
+                            onSearchPick?.(m.key, m.hidden);
+                            setSearchResult(null);
+                            setOpenPanel(null);
+                          }}
+                        >
+                          <span className="truncate">{m.name}</span>
+                          {m.hidden && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('map_search_hidden_show')}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {searchResult.result.matches.length > SEARCH_LIST_MAX && (
+                    <p>
+                      {t('map_search_more', {
+                        count: searchResult.result.matches.length - SEARCH_LIST_MAX,
+                      })}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       ),
     });
   }
@@ -787,12 +873,15 @@ export function MapControls(props: MapControlsProps) {
     label: string;
     icon: ReactNode;
     active?: boolean;
+    /** Looks muted: switched on but has no effect right now. */
+    dimmed?: boolean;
     onClick: () => void;
   }[] = [];
   if (fabs.tilt) {
     toggles.push({
       id: 'tilt',
-      label: tilt3D ? t('map_3d') : t('map_2d'),
+      // One fixed name; aria-pressed carries on/off (was "2D"/"3D", the state).
+      label: t('map_3d_view'),
       icon: <Rotate3d size={20} aria-hidden />,
       active: tilt3D,
       onClick: () => onToggleTilt?.(!tilt3D),
@@ -801,9 +890,10 @@ export function MapControls(props: MapControlsProps) {
   if (fabs.buildings) {
     toggles.push({
       id: 'buildings',
-      label: t('map_buildings_label'),
+      label: buildingsBelowZoom ? t('map_buildings_zoom_hint') : t('map_buildings_label'),
       icon: <Building2 size={20} aria-hidden />,
       active: buildings,
+      dimmed: buildingsBelowZoom,
       onClick: () => onToggleBuildings?.(!buildings),
     });
   }
@@ -836,35 +926,95 @@ export function MapControls(props: MapControlsProps) {
   }
 
   const activePanel = panels.find((p) => p.id === openPanel) ?? null;
+  // Desktop panel: Escape, a click on the map or its own close button shut it.
+  // The compact bottom sheet does this itself (Radix).
+  const desktopPanelOpen = !compact && activePanel != null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const closePanel = (focusTrigger: boolean) => {
+    const id = openPanel;
+    setOpenPanel(null);
+    if (focusTrigger && id)
+      railRef.current?.querySelector<HTMLElement>(`[data-panel-id="${id}"]`)?.focus();
+  };
+  useDismiss({
+    enabled: desktopPanelOpen,
+    inside: [panelRef, railRef],
+    onDismiss: () => closePanel(true),
+    // Presses on popups, the playback bar or the line of sight panel must not
+    // close it; only a click on the map itself does (below).
+    outside: false,
+    // An Escape that closed a dialog above the map leaves the panel open.
+    skipHandledEscape: true,
+  });
+  useEffect(() => {
+    const map = mapRef?.current;
+    if (!desktopPanelOpen || !map) return;
+    // MapLibre's click: not fired after a drag, nor for presses on popups or
+    // other overlays, so panning the map keeps the panel open.
+    const onMapClick = () => setOpenPanel(null);
+    map.on('click', onMapClick);
+    return () => {
+      map.off('click', onMapClick);
+    };
+  }, [desktopPanelOpen, mapRef]);
 
   return (
     <>
       <div
         data-testid="map-fab-stack"
         className={
-          'pointer-events-none absolute top-3 z-map-chrome flex items-start gap-2 transition-[left] duration-200 ' +
+          // top-3 + bottom-3 give the rail a height to fill, so it can wrap (below).
+          'pointer-events-none absolute bottom-3 top-3 z-map-chrome flex items-start gap-2 transition-[left] duration-200 ' +
           (isMobile && sidebarOpen ? 'left-[288px]' : 'left-3') +
           // The round buttons sit above the bottom sheet, so hide them while it is open.
           (compact && activePanel ? ' invisible' : '')
         }
       >
+        {/* A column of 44 px buttons; on a short map (phone landscape) the rest
+            flows into a second column instead of dropping below the map. */}
         <div
-          className="pointer-events-auto flex flex-col gap-2.5"
+          ref={railRef}
+          data-testid="map-fab-rail"
+          className="pointer-events-auto grid max-h-full grid-flow-col grid-rows-[repeat(auto-fit,2.75rem)] gap-2.5"
           data-buddy-anchor={BUDDY_ANCHORS.mapControls}
         >
-          {panels.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              title={p.label}
-              aria-label={p.label}
-              aria-pressed={openPanel === p.id}
-              className={FAB_CLASS + (openPanel === p.id ? ' border-primary' : '')}
-              onClick={() => setOpenPanel((cur) => (cur === p.id ? null : p.id))}
-            >
-              {p.icon}
-            </button>
-          ))}
+          {panels.map((p) => {
+            const activeCount = p.activeLabels?.length ?? 0;
+            // With filters set, the name says which ones, so they are not
+            // forgotten once the panel is closed.
+            const name =
+              activeCount > 0
+                ? t('map_group_active', {
+                    label: p.label,
+                    count: activeCount,
+                    list: (p.activeLabels ?? []).join(', '),
+                  })
+                : p.label;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                data-panel-id={p.id}
+                title={name}
+                aria-label={name}
+                aria-pressed={openPanel === p.id}
+                className={FAB_CLASS + (openPanel === p.id ? ' border-primary' : '')}
+                onClick={() => setOpenPanel((cur) => (cur === p.id ? null : p.id))}
+              >
+                {p.icon}
+                {activeCount > 0 && (
+                  <span
+                    aria-hidden
+                    data-testid={`map-fab-badge-${p.id}`}
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-tiny font-semibold leading-none text-primary-foreground"
+                  >
+                    {activeCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
           {toggles.map((tg) => (
             <button
               key={tg.id}
@@ -872,7 +1022,11 @@ export function MapControls(props: MapControlsProps) {
               title={tg.label}
               aria-label={tg.label}
               aria-pressed={tg.active === undefined ? undefined : tg.active}
-              className={FAB_CLASS + (tg.active ? ' border-primary text-primary' : '')}
+              className={
+                FAB_CLASS +
+                (tg.active ? ' border-primary text-primary' : '') +
+                (tg.dimmed ? ' opacity-60' : '')
+              }
               onClick={tg.onClick}
             >
               {tg.icon}
@@ -882,9 +1036,22 @@ export function MapControls(props: MapControlsProps) {
 
         {/* Desktop: anchored panel beside the stack. */}
         {!compact && activePanel && (
-          <div className="pointer-events-auto max-h-[70vh] w-56 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg">
+          <div
+            ref={panelRef}
+            data-testid="map-panel"
+            className="pointer-events-auto max-h-[70vh] w-56 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+          >
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-semibold">{activePanel.label}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('common_close')}
+                title={t('common_close')}
+                onClick={() => closePanel(true)}
+              >
+                <X size={16} aria-hidden />
+              </Button>
             </div>
             {activePanel.body}
           </div>

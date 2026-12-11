@@ -50,6 +50,38 @@ describe('MapSurface', () => {
     expect(screen.queryByTestId('map-loading')).not.toBeInTheDocument();
   });
 
+  it('folds the compact attribution to its (i) button once the map has loaded', () => {
+    const container = document.createElement('div');
+    const attrib = document.createElement('details');
+    attrib.className = 'maplibregl-ctrl-attrib maplibregl-compact maplibregl-compact-show';
+    container.appendChild(attrib);
+    (stub as any).getContainer.mockReturnValue(container);
+    render(
+      <I18nProvider>
+        <MapSurface fabs={{ layers: true }} />
+      </I18nProvider>
+    );
+    act(() => stub.fire('load'));
+    expect(attrib).toHaveClass('maplibregl-compact');
+    expect(attrib).not.toHaveClass('maplibregl-compact-show');
+  });
+
+  it('tells the buildings toggle when the map is zoomed out past the buildings', () => {
+    (stub as any).getZoom.mockReturnValue(8);
+    render(
+      <I18nProvider>
+        <MapSurface fabs={{ buildings: true }} buildings onToggleBuildings={vi.fn()} />
+      </I18nProvider>
+    );
+    expect(
+      screen.getByRole('button', { name: '3D buildings (zoom in to see them)' })
+    ).toBeInTheDocument();
+    (stub as any).getZoom.mockReturnValue(13);
+    act(() => stub.fire('zoomend'));
+    expect(screen.getByRole('button', { name: '3D buildings' })).toBeInTheDocument();
+    (stub as any).getZoom.mockReturnValue(8);
+  });
+
   it('removes the map on unmount', () => {
     const { unmount } = render(
       <I18nProvider>
