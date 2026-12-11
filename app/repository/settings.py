@@ -124,7 +124,7 @@ class AppSettingsRepository:
                    wordlist_sync_url, wordlist_sync_urls,
                    analyzer_sites, handy_info, team_beacon,
                    external_map_enabled, external_map_sync_url,
-                   external_map_sync_interval_hours, external_map_source,
+                   external_map_sync_interval_hours, external_map_source, analyzer_url,
                    backup_to_path_enabled, backup_destination_path,
                    backup_schedule_enabled, backup_schedule_interval_hours,
                    backup_schedule_keep,
@@ -592,11 +592,16 @@ class AppSettingsRepository:
         except (KeyError, TypeError):
             external_map_enabled = False
         try:
-            external_map_sync_url = (
-                row["external_map_sync_url"] or "https://meshcore-analyzer.eu/api/nodes"
-            )
+            external_map_sync_url = row["external_map_sync_url"] or ""
         except (KeyError, TypeError):
-            external_map_sync_url = "https://meshcore-analyzer.eu/api/nodes"
+            external_map_sync_url = ""
+        # Analyzer for route checks and who-heard (migration _190 adds the column).
+        try:
+            analyzer_url = row["analyzer_url"]
+        except (KeyError, TypeError):
+            analyzer_url = None
+        if analyzer_url is None:
+            analyzer_url = "https://meshcore-analyzer.eu"
         try:
             external_map_sync_interval_hours = row["external_map_sync_interval_hours"] or 0
         except (KeyError, TypeError):
@@ -767,6 +772,7 @@ class AppSettingsRepository:
             team_beacon=team_beacon,
             external_map_enabled=external_map_enabled,
             external_map_sync_url=external_map_sync_url,
+            analyzer_url=analyzer_url,
             external_map_sync_interval_hours=external_map_sync_interval_hours,
             external_map_source=external_map_source,
             backup_to_path_enabled=backup_to_path_enabled,
@@ -872,6 +878,7 @@ class AppSettingsRepository:
         team_beacon: TeamBeaconSettings | None = None,
         external_map_enabled: bool | None = None,
         external_map_sync_url: str | None = None,
+        analyzer_url: str | None = None,
         external_map_sync_interval_hours: int | None = None,
         external_map_source: str | None = None,
         backup_to_path_enabled: bool | None = None,
@@ -1208,6 +1215,10 @@ class AppSettingsRepository:
             updates.append("external_map_enabled = ?")
             params.append(1 if external_map_enabled else 0)
 
+        if analyzer_url is not None:
+            updates.append("analyzer_url = ?")
+            params.append(analyzer_url)
+
         if external_map_sync_url is not None:
             updates.append("external_map_sync_url = ?")
             params.append(external_map_sync_url)
@@ -1361,6 +1372,7 @@ class AppSettingsRepository:
         team_beacon: TeamBeaconSettings | None = None,
         external_map_enabled: bool | None = None,
         external_map_sync_url: str | None = None,
+        analyzer_url: str | None = None,
         external_map_sync_interval_hours: int | None = None,
         external_map_source: str | None = None,
         backup_to_path_enabled: bool | None = None,
@@ -1464,6 +1476,7 @@ class AppSettingsRepository:
                 team_beacon=team_beacon,
                 external_map_enabled=external_map_enabled,
                 external_map_sync_url=external_map_sync_url,
+                analyzer_url=analyzer_url,
                 external_map_sync_interval_hours=external_map_sync_interval_hours,
                 external_map_source=external_map_source,
                 backup_to_path_enabled=backup_to_path_enabled,

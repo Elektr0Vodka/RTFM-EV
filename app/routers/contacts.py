@@ -1268,7 +1268,7 @@ async def get_contact_route_suggestions(
     result = ContactRouteSuggestions(
         public_key=contact.public_key,
         suggestions=suggestions,
-        analyzer_url=analyzer_base_url(settings.external_map_sync_url),
+        analyzer_url=analyzer_base_url(settings.analyzer_url),
     )
     if validate and suggestions:
         try:

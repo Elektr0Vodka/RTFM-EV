@@ -1,7 +1,7 @@
 """Ask an external analyzer which of its observers heard a packet.
 
 One read-only endpoint of the EU MeshCore Analyzer software is used, on the host
-of the configured external map sync URL (``external_map_sync_url``):
+of the configured analyzer URL (``analyzer_url``):
 
 - ``GET /api/packets/{hash}``: the stored packet with an ``observations`` list,
   one entry per reception by an MQTT observer (``observer_id``,

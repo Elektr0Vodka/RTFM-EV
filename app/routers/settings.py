@@ -742,7 +742,11 @@ class AppSettingsUpdate(BaseModel):
     )
     external_map_sync_url: str | None = Field(
         default=None,
-        description="URL of an external analyzer node directory to sync into the overlay",
+        description="URL of an analyzer node directory, used when external_map_source is 'analyzer'",
+    )
+    analyzer_url: str | None = Field(
+        default=None,
+        description="MeshCore Analyzer asked for route checks and who-heard lookups",
     )
     external_map_sync_interval_hours: int | None = Field(
         default=None,
@@ -1247,6 +1251,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         kwargs["external_map_enabled"] = update.external_map_enabled
     if update.external_map_sync_url is not None:
         kwargs["external_map_sync_url"] = update.external_map_sync_url.strip()
+    if update.analyzer_url is not None:
+        kwargs["analyzer_url"] = update.analyzer_url.strip()
     if update.external_map_sync_interval_hours is not None:
         kwargs["external_map_sync_interval_hours"] = max(
             0, min(168, update.external_map_sync_interval_hours)

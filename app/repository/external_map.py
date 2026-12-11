@@ -149,6 +149,17 @@ class ExternalMapRepository:
         )
 
     @staticmethod
+    async def cached_source() -> str | None:
+        """The URL the cached node set was fetched from, or ``None`` when empty.
+
+        A sync replaces every row, so one row speaks for all of them.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute("SELECT source FROM external_map_nodes LIMIT 1") as cursor:
+                row = await cursor.fetchone()
+        return (row["source"] or None) if row else None
+
+    @staticmethod
     async def status() -> tuple[int, int | None]:
         """Return ``(count, last_synced_at)`` for the cached node set.
 

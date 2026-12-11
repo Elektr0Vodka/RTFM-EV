@@ -2174,7 +2174,7 @@ async def packet_who_heard(request: PacketWhoHeardRequest) -> PacketWhoHeardResp
 
     settings = await AppSettingsRepository.get()
     try:
-        base_url = analyzer_base_url(settings.external_map_sync_url)
+        base_url = analyzer_base_url(settings.analyzer_url)
     except AnalyzerCheckError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

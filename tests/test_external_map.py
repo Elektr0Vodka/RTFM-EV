@@ -128,6 +128,56 @@ class TestSyncSource:
         assert count == 1
         assert calls == [("https://analyzer.example/api/nodes", {})]
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("url", [None, "", "   "])
+    async def test_analyzer_without_a_url_asks_nobody(self, test_db, url):
+        calls: list = []
+        with _patch_client(response=_FakeResponse(payload=[]), calls=calls):
+            with pytest.raises(ExternalMapSyncError, match="No analyzer node list URL"):
+                await sync_external_map(url, "analyzer")
+        assert calls == []
+
+
+class TestDefaults:
+    @pytest.mark.asyncio
+    async def test_fresh_database_imports_from_the_meshcore_map(self, test_db, client):
+        body = (await client.get("/api/settings")).json()
+        assert body["external_map_source"] == "meshcore_map"
+        assert body["external_map_sync_url"] == ""
+        assert body["analyzer_url"] == "https://meshcore-analyzer.eu"
+
+        calls: list = []
+        with _patch_client(response=_FakeResponse(payload=[]), calls=calls):
+            assert (await client.post("/api/external-map/sync")).status_code == 200
+        assert [url for url, _ in calls] == [MESHCORE_MAP_NODES_URL]
+
+    @pytest.mark.asyncio
+    async def test_reset_to_default_goes_back_to_the_meshcore_map(self, test_db, client):
+        await client.patch(
+            "/api/settings",
+            json={
+                "external_map_source": "analyzer",
+                "external_map_sync_url": "https://analyzer.example/api/nodes",
+            },
+        )
+        resp = await client.patch(
+            "/api/settings",
+            json={"external_map_source": "meshcore_map", "external_map_sync_url": ""},
+        )
+        assert resp.json()["external_map_sync_url"] == ""
+
+        calls: list = []
+        with _patch_client(response=_FakeResponse(payload=[]), calls=calls):
+            await client.post("/api/external-map/sync")
+        assert [url for url, _ in calls] == [MESHCORE_MAP_NODES_URL]
+
+    @pytest.mark.asyncio
+    async def test_the_analyzer_url_is_its_own_setting(self, test_db, client):
+        resp = await client.patch("/api/settings", json={"analyzer_url": " https://a.example "})
+        assert resp.json()["analyzer_url"] == "https://a.example"
+        assert resp.json()["external_map_sync_url"] == ""
+        assert resp.json()["external_map_source"] == "meshcore_map"
+
 
 class TestParseNodes:
     def test_keeps_located_nodes_and_normalises(self):
@@ -208,7 +258,10 @@ class TestRepository:
 class TestRouter:
     @pytest.mark.asyncio
     async def test_sync_fetches_and_stores(self, test_db, client):
-        await AppSettingsRepository.update(external_map_source="analyzer")
+        await AppSettingsRepository.update(
+            external_map_source="analyzer",
+            external_map_sync_url="https://analyzer.example/api/nodes",
+        )
         fake = _FakeResponse(
             payload=[
                 {"ID": "a" * 64, "Role": "Repeater", "Lat": 52.0, "Lon": 4.0},
@@ -250,6 +303,17 @@ class TestRouter:
         body = resp.json()
         assert body["count"] == 0
         assert body["enabled"] is False
+        assert body["source_url"] is None
+
+    @pytest.mark.asyncio
+    async def test_status_says_where_the_cached_nodes_came_from(self, test_db, client):
+        await ExternalMapRepository.replace_all(
+            [ExternalMapNode(pubkey="a" * 64, lat=52.0, lon=4.0)],
+            source="https://analyzer.example/api/nodes",
+            synced_at=1,
+        )
+        resp = await client.get("/api/external-map/status")
+        assert resp.json()["source_url"] == "https://analyzer.example/api/nodes"
 
     @pytest.mark.asyncio
     async def test_source_defaults_to_meshcore_map_and_is_patchable(self, test_db, client):

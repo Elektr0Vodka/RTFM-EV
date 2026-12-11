@@ -22,6 +22,7 @@ class ExternalMapStatus(BaseModel):
     count: int
     last_synced_at: int | None
     interval_hours: int
+    source_url: str | None
 
 
 @router.post("/sync", response_model=ExternalMapSyncResponse)
@@ -50,6 +51,7 @@ async def get_status() -> ExternalMapStatus:
         count=count,
         last_synced_at=last_synced_at,
         interval_hours=settings.external_map_sync_interval_hours,
+        source_url=await ExternalMapRepository.cached_source(),
     )
 
 

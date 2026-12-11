@@ -9,7 +9,7 @@ located nodes locally so the map can overlay nodes RTFM-EV has not heard itself:
   ``updated_date``, ...); ``type`` is the MeshCore advert type (1 companion,
   2 repeater, 3 room server, 4 sensor). Worldwide, ~50 MB uncompressed.
 - ``analyzer``: a MeshCore Analyzer ``/api/nodes`` feed at
-  ``external_map_sync_url`` (default: the EU analyzer). A bare JSON array with
+  ``external_map_sync_url`` (the user's own URL, no default). A bare JSON array with
   PascalCase keys (``ID``, ``Name``, ``Role``, ``Lat``, ``Lon``, ``LastSeen``,
   ``AdvertCount``, ``Mobile``); ``Lat``/``Lon`` may be null.
 
@@ -31,7 +31,6 @@ from app.version_info import user_agent
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_EXTERNAL_MAP_URL = "https://meshcore-analyzer.eu/api/nodes"
 MESHCORE_MAP_NODES_URL = "https://map.meshcore.io/api/v1/nodes"
 SOURCE_MESHCORE_MAP = "meshcore_map"
 SOURCE_ANALYZER = "analyzer"
@@ -159,13 +158,15 @@ async def sync_external_map(
     """Fetch, parse, and cache the external node directory.
 
     ``source`` picks the feed: ``meshcore_map`` fetches map.meshcore.io and
-    ignores ``url``; ``analyzer`` fetches ``url`` (or the EU analyzer default).
+    ignores ``url``; ``analyzer`` fetches ``url``.
     Returns ``(node_count, synced_at_epoch)``. Raises ExternalMapSyncError on a
-    transport error, non-200 response, or unparseable body. Serialised so a
+    missing analyzer URL, transport error, non-200 response, or unparseable body. Serialised so a
     manual sync and the periodic loop cannot overlap.
     """
     if source == SOURCE_ANALYZER:
-        target = (url or "").strip() or DEFAULT_EXTERNAL_MAP_URL
+        target = (url or "").strip()
+        if not target:
+            raise ExternalMapSyncError("No analyzer node list URL set")
         parse = _parse_nodes
         # Analyzer requests keep the httpx default User-Agent (unchanged).
         headers: dict[str, str] = {}
