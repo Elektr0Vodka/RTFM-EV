@@ -536,10 +536,9 @@ export function SettingsEditorPane({
         <Button
           type="button"
           variant="outline"
-          size="sm"
+          size="xs"
           onClick={() => void read()}
           disabled={disabled || reading}
-          className="h-7 px-2 text-xs"
         >
           {reading ? t('repeater_settings_reading') : t('repeater_settings_read_all')}
         </Button>

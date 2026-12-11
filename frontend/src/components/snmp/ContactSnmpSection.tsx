@@ -11,6 +11,7 @@ import { SnmpClockState } from './SnmpClockState';
 import { SnmpHistoryChart } from './SnmpHistoryChart';
 import { SnmpValueGroups } from './SnmpValueGroups';
 import { formatSnmpTime } from './snmpFields';
+import { Checkbox } from '../ui/checkbox';
 
 const DEFAULT_PORT = '161';
 const DEFAULT_INTERVAL = '5';
@@ -323,9 +324,9 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
           )}
           <div className="space-y-1">
             <label className="flex items-center gap-2 text-sm" htmlFor="snmp-poll-enabled">
-              <input
+              <Checkbox
+                size="sm"
                 id="snmp-poll-enabled"
-                type="checkbox"
                 checked={form.pollEnabled}
                 onChange={(e) => setForm({ ...form, pollEnabled: e.target.checked })}
               />
@@ -348,9 +349,9 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
           </div>
           <div className="space-y-1">
             <label className="flex items-center gap-2 text-sm" htmlFor="snmp-use-as-telemetry">
-              <input
+              <Checkbox
+                size="sm"
                 id="snmp-use-as-telemetry"
-                type="checkbox"
                 checked={form.useAsTelemetry}
                 onChange={(e) => setForm({ ...form, useAsTelemetry: e.target.checked })}
               />

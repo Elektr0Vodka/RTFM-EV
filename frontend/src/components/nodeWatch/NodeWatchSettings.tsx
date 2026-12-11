@@ -178,8 +178,8 @@ export function NodeWatchSettings({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="sm"
-                      className="ml-auto h-7 gap-1.5 px-2 text-xs"
+                      size="xs"
+                      className="ml-auto gap-1.5"
                       aria-expanded={editing === watch.public_key}
                       data-testid="node-watch-edit"
                       onClick={() =>

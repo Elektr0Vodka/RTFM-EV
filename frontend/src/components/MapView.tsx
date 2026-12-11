@@ -179,6 +179,7 @@ import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
 import type { Tone } from '../utils/accessibility';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 interface MapViewProps {
   contacts: Contact[];
@@ -2267,8 +2268,8 @@ export function MapView({
     const packetsPanel = (
       <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={showPackets}
             onChange={(e) => setShowPackets(e.target.checked)}
           />
@@ -2277,19 +2278,15 @@ export function MapView({
         {showPackets && (
           <>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={pulsesOn}
                 onChange={(e) => setPulsesOn(e.target.checked)}
               />
               {t('map_packets_pulses_label')}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={glowOn}
-                onChange={(e) => setGlowOn(e.target.checked)}
-              />
+              <Checkbox size="sm" checked={glowOn} onChange={(e) => setGlowOn(e.target.checked)} />
               {t('map_packets_glow_label')}
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
@@ -2308,8 +2305,8 @@ export function MapView({
               />
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={soundOn}
                 onChange={(e) => setSoundOn(e.target.checked)}
               />
@@ -2330,8 +2327,8 @@ export function MapView({
               </label>
             )}
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={discoveryMode}
                 onChange={(e) => setDiscoveryMode(e.target.checked)}
               />
@@ -2389,8 +2386,8 @@ export function MapView({
         <div role="group" aria-label={t('map_roles_label')} className="flex flex-col gap-1">
           {roleOptions.map((o) => (
             <label key={o.type} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={!hiddenRoles.has(o.type)}
                 onChange={() => toggleRole(o.type)}
               />
@@ -2414,11 +2411,7 @@ export function MapView({
         <div role="group" aria-label={t('map_power_label')} className="flex flex-col gap-1">
           {POWER_SOURCES.map((s) => (
             <label key={s} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={!hiddenPower.has(s)}
-                onChange={() => togglePower(s)}
-              />
+              <Checkbox size="sm" checked={!hiddenPower.has(s)} onChange={() => togglePower(s)} />
               {t(POWER_SOURCE_LABEL_KEY[s])}
             </label>
           ))}
@@ -2520,8 +2513,8 @@ export function MapView({
         icon: <Globe size={20} aria-hidden />,
         panel: (
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={showExternalNodes}
               onChange={(e) => setShowExternalNodes(e.target.checked)}
             />
@@ -2536,8 +2529,8 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={hideWrongLocation}
                 onChange={(e) => setHideWrongLocation(e.target.checked)}
               />
@@ -2554,16 +2547,16 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showSharedLocations}
                 onChange={(e) => setShowSharedLocations(e.target.checked)}
               />
               {t('map_shared_locations_enable')}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={sharedLocationsAll}
                 disabled={!showSharedLocations}
                 onChange={(e) => setSharedLocationsAll(e.target.checked)}
@@ -2587,16 +2580,16 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showBeacons}
                 onChange={(e) => setShowBeacons(e.target.checked)}
               />
               {t('map_beacons_enable')}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={beaconTrails}
                 disabled={!showBeacons}
                 onChange={(e) => setBeaconTrails(e.target.checked)}
@@ -2623,16 +2616,16 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showTrackers}
                 onChange={(e) => setShowTrackers(e.target.checked)}
               />
               {t('map_trackers_enable')}
             </label>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={trackerTrails}
                 disabled={!showTrackers}
                 onChange={(e) => setTrackerTrails(e.target.checked)}
@@ -2661,8 +2654,8 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showRelaySignal}
                 onChange={(e) => setShowRelaySignal(e.target.checked)}
               />
@@ -2686,8 +2679,8 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showGuessedLocations}
                 onChange={(e) => setShowGuessedLocations(e.target.checked)}
               />
@@ -2709,8 +2702,8 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={showAntennas}
                 onChange={(e) => setShowAntennas(e.target.checked)}
               />
@@ -2751,8 +2744,8 @@ export function MapView({
             )}
             <p className="text-xs text-muted-foreground">{t('map_antennas_3d_help')}</p>
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={antennaPatterns}
                 disabled={!showAntennas}
                 onChange={(e) => setAntennaPatterns(e.target.checked)}
@@ -2814,8 +2807,8 @@ export function MapView({
         panel: (
           <div className="space-y-2">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={screensaverOn}
                 onChange={(e) => setScreensaverOn(e.target.checked)}
               />

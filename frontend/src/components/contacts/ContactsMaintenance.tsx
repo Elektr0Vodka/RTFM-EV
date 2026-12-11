@@ -93,8 +93,8 @@ function BlockedList({
                     </span>
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-7 shrink-0 text-xs"
+                      size="xs"
+                      className="shrink-0 px-3"
                       onClick={() => onUnblockKey(key)}
                     >
                       {t('settings_radioapp_unblock_button')}
@@ -115,8 +115,8 @@ function BlockedList({
                     <span className="min-w-0 flex-1 truncate text-sm">{name}</span>
                     <Button
                       variant="ghost"
-                      size="sm"
-                      className="h-7 shrink-0 text-xs"
+                      size="xs"
+                      className="shrink-0 px-3"
                       onClick={() => onUnblockName(name)}
                     >
                       {t('settings_radioapp_unblock_button')}

@@ -86,10 +86,10 @@ export function SensorDashboardBody({
         />
         <Button
           variant="outline"
-          size="sm"
+          size="xs"
           onClick={loadAll}
           disabled={anyLoading}
-          className="h-7 shrink-0 px-2 text-tiny leading-none border-success text-success hover:bg-success/10 hover:text-success sm:h-8 sm:px-3 sm:text-xs"
+          className="shrink-0 text-tiny leading-none border-success text-success hover:bg-success/10 hover:text-success sm:h-8 sm:px-3 sm:text-xs"
         >
           {anyLoading ? t('common_loading') : t('repeater_load_all')}
         </Button>

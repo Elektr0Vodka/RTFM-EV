@@ -52,6 +52,8 @@ import { copyText } from '../utils/clipboard';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import { Table, TableBody, TableHeader, TableRow } from './ui/table';
+import { SegmentedControl } from './ui/segmented';
+import { Checkbox } from './ui/checkbox';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -476,8 +478,8 @@ export function MeshFilterStatsPanel({
           className="flex items-center gap-1.5 text-xs text-muted-foreground"
           title={t('mesh_filter_scramble_hint')}
         >
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             aria-label={t('mesh_filter_scramble')}
             aria-describedby={scrambleHintId}
             checked={scramble}
@@ -602,23 +604,17 @@ export function MeshFilterStatsPanel({
                   {t(s.labelKey)}
                 </span>
               ))}
-              <div className="flex gap-1 rounded-md bg-muted p-0.5">
-                {(['count', 'share'] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    aria-pressed={trendMode === mode}
-                    onClick={() => setTrendMode(mode)}
-                    className={`rounded px-1.5 py-0.5 text-micro font-medium ${
-                      trendMode === mode
-                        ? 'bg-primary text-primary-foreground'
-                        : 'text-muted-foreground hover:text-foreground'
-                    }`}
-                  >
-                    {t(mode === 'count' ? 'mesh_filter_trend_counts' : 'mesh_filter_trend_share')}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                size="xs"
+                className="flex-nowrap"
+                aria-label={t('mesh_filter_trend_mode_label')}
+                value={trendMode}
+                onValueChange={setTrendMode}
+                options={[
+                  { value: 'count', label: t('mesh_filter_trend_counts') },
+                  { value: 'share', label: t('mesh_filter_trend_share') },
+                ]}
+              />
             </div>
           </div>
           <ZoomableBinChart

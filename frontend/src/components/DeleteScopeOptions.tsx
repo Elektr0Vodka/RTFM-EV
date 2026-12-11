@@ -1,5 +1,6 @@
 import { useT } from '../i18n';
 import type { ContactDeleteOptions } from '../types';
+import { Checkbox } from './ui/checkbox';
 
 interface DeleteScopeOptionsProps {
   value: ContactDeleteOptions;
@@ -47,9 +48,8 @@ export function DeleteScopeOptions({ value, onChange, disabled }: DeleteScopeOpt
       <label
         className={`ml-6 flex items-center gap-2 ${everything ? 'cursor-pointer' : 'opacity-50'}`}
       >
-        <input
-          type="checkbox"
-          className="rounded border-input"
+        <Checkbox
+          size="sm"
           disabled={!everything}
           checked={everything && value.messages}
           onChange={(e) => onChange({ scope: 'all', messages: e.target.checked })}

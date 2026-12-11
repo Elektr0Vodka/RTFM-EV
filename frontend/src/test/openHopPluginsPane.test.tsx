@@ -57,7 +57,7 @@ describe('OpenHopPluginsPane', () => {
       .spyOn(api, 'getOpenHopPluginCatalogue')
       .mockResolvedValue({ success: true, plugins: [] });
     render(<OpenHopPluginsPane health={oh} />);
-    await userEvent.click(await screen.findByRole('button', { name: /catalogue/i }));
+    await userEvent.click(await screen.findByRole('tab', { name: /catalogue/i }));
     await waitFor(() => expect(cat).toHaveBeenCalled());
   });
 
@@ -107,7 +107,7 @@ describe('OpenHopPluginsPane', () => {
     });
     vi.spyOn(api, 'installOpenHopCataloguePlugin').mockResolvedValue({ success: true });
     render(<OpenHopPluginsPane health={oh} />);
-    await userEvent.click(await screen.findByRole('button', { name: /catalogue/i }));
+    await userEvent.click(await screen.findByRole('tab', { name: /catalogue/i }));
     await userEvent.click(await screen.findByRole('button', { name: /^install$/i }));
     const es = MockEventSource.last!;
     expect(es).toBeTruthy();

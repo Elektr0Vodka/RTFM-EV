@@ -11,6 +11,7 @@ import { loadShareBrand } from '../share/shareBrand';
 import { adminCoverageApi } from './wardriveAdminCoverageApi';
 import type { ViewAsChoice } from './WardriveDriversPanel';
 import { Select } from './ui/select';
+import { Button } from './ui/button';
 
 // The map pulls in MapLibre: loaded when the tab opens.
 const CoverageMap = lazy(() =>
@@ -155,15 +156,17 @@ export function WardriveMapPage({
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
-                    <button
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
                       type="button"
-                      className="rounded p-1 hover:bg-muted"
+                      className="hover:bg-muted"
                       aria-label={t('wardrive_live_show', { name: who })}
                       title={t('wardrive_live_show', { name: who })}
                       onClick={() => setFocus({ lat: d.lat, lon: d.lon, nonce: Date.now() })}
                     >
                       <Crosshair className="h-3.5 w-3.5" aria-hidden />
-                    </button>
+                    </Button>
                   </li>
                 );
               })}

@@ -27,6 +27,8 @@ import {
 } from '../utils/filterStatsReport';
 import { Select } from './ui/select';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
+import { SegmentedControl } from './ui/segmented';
+import { Checkbox } from './ui/checkbox';
 
 type TableKey = 'senders' | 'channels' | 'sources';
 
@@ -365,30 +367,20 @@ export function MeshFilterStatsTables({
           {t('mesh_filter_offenders_heading')}
         </span>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-md bg-muted p-0.5">
-            {tables.map((entry) => (
-              <button
-                key={entry.key}
-                type="button"
-                aria-pressed={table === entry.key}
-                onClick={() => setTable(entry.key)}
-                className={`rounded px-2 py-0.5 text-tiny font-medium transition-colors ${
-                  table === entry.key
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {entry.label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            size="xs"
+            className="flex-nowrap"
+            aria-label={t('mesh_filter_offenders_heading')}
+            value={table}
+            onValueChange={setTable}
+            options={tables.map((entry) => ({ value: entry.key, label: entry.label }))}
+          />
           {table === 'channels' && (
             <label className="flex items-center gap-1 text-tiny text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={protectedOnly}
                 onChange={(e) => setProtectedOnly(e.target.checked)}
-                className="rounded"
               />
               {t('mesh_filter_protected_only')}
             </label>

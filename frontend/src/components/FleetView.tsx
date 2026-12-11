@@ -59,6 +59,7 @@ import {
   TableRow,
   TableScroll,
 } from './ui/table';
+import { Checkbox } from './ui/checkbox';
 
 const NO_VALUE = '-';
 
@@ -392,8 +393,8 @@ export function FleetView({
                 ))}
               </Select>
               <label className="flex items-center gap-1.5 text-xs text-foreground">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   data-testid="fleet-attention-only"
                   checked={attentionOnly}
                   onChange={(e) => setAttentionOnly(e.target.checked)}

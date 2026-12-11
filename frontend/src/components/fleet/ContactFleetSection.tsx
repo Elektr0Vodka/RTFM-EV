@@ -72,8 +72,7 @@ export function ContactFleetSection({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-7 px-2 text-xs"
+            size="xs"
             data-testid="contact-fleet-add"
             disabled={adding}
             onClick={() => void add()}
@@ -93,8 +92,7 @@ export function ContactFleetSection({
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-7 px-2 text-xs"
+              size="xs"
               data-testid="contact-fleet-open"
               onClick={() => onOpenFleetAsset(asset.id)}
             >

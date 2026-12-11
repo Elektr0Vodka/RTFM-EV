@@ -144,7 +144,7 @@ export function MeshDeckAddColumnDialog({
                 aria-checked={kind === value}
                 onClick={() => setKind(value)}
                 className={cn(
-                  'flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex flex-1 items-center justify-center gap-1.5 rounded-md border px-2 py-1.5 text-sm transition-colors',
                   kind === value
                     ? 'border-primary bg-primary/15 text-foreground'
                     : 'border-border text-muted-foreground hover:bg-accent'

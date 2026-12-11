@@ -7,6 +7,7 @@ import type { SpamContactList, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { readPaged } from './spamGuardPaging';
+import { Checkbox } from '../ui/checkbox';
 
 const PAGE = 50;
 
@@ -68,8 +69,8 @@ export function SpamTrustedContactsCard({
     <div className="space-y-1.5" data-testid="spam-trusted-contacts">
       <div className="text-sm font-medium text-foreground">{t('spam_contacts_title')}</div>
       <label className="flex items-center gap-2 text-compact text-foreground">
-        <input
-          type="checkbox"
+        <Checkbox
+          size="sm"
           checked={on}
           disabled={disabled}
           onChange={(e) => void guard.save({ ...state.settings, trust_contacts: e.target.checked })}

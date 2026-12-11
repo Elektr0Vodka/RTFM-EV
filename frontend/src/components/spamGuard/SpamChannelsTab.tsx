@@ -7,6 +7,7 @@ import { isPublicChannelKey } from '../../utils/publicChannel';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
+import { Checkbox } from '../ui/checkbox';
 
 /** Search results shown at once; the rest is a matter of typing more. */
 const MAX_CHANNEL_MATCHES = 8;
@@ -120,10 +121,9 @@ export function SpamChannelsTab({
                   </button>
                 </div>
                 <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
-                  <input
+                  <Checkbox
                     id={`${id}-drop-bots`}
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-current"
+                    className="mt-0.5"
                     checked={selected.drop_bots !== false}
                     disabled={disabled}
                     onChange={(e) => setDropBots(selected.key, e.target.checked)}
@@ -131,10 +131,9 @@ export function SpamChannelsTab({
                   <label htmlFor={`${id}-drop-bots`}>{t('spam_channels_drop_bots')}</label>
                 </div>
                 <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
-                  <input
+                  <Checkbox
                     id={`${id}-detect`}
-                    type="checkbox"
-                    className="mt-0.5 h-4 w-4 accent-current"
+                    className="mt-0.5"
                     checked={selected.detect !== false}
                     disabled={disabled}
                     onChange={(e) => setDetect(selected.key, e.target.checked)}
@@ -143,10 +142,9 @@ export function SpamChannelsTab({
                 </div>
                 {askForKey && channel && (
                   <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
-                    <input
+                    <Checkbox
                       id={`${id}-share-key`}
-                      type="checkbox"
-                      className="mt-0.5 h-4 w-4 accent-current"
+                      className="mt-0.5"
                       checked={selected.share_key === true}
                       disabled={disabled}
                       onChange={(e) => setShareKey(channel, e.target.checked)}

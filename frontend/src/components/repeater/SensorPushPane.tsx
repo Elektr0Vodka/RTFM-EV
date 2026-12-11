@@ -10,6 +10,7 @@ import { Switch } from '../ui/switch';
 import { formatLppLabel } from './repeaterPaneShared';
 import { setVisibleInterval } from '../../utils/visibleInterval';
 import { formatTime } from '../../utils/messageParser';
+import { Checkbox } from '../ui/checkbox';
 
 const POLL_MS = 30_000;
 
@@ -192,8 +193,8 @@ export function SensorPushPane({
               return (
                 <li key={key} className="flex flex-wrap items-center gap-2">
                   <label className="flex items-center gap-2">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={ticked}
                       disabled={!isSupported || busy}
                       onChange={() => toggleChannel(c)}

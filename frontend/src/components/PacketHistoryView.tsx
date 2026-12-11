@@ -23,6 +23,7 @@ import { buildPacketPcapng } from '../utils/packetPcapng';
 import type { AppSettingsUpdate, Channel, Contact, RawPacket } from '../types';
 import { useT } from '../i18n';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 const WINDOW_KEY = 'rtfm-packet-history-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -363,11 +364,10 @@ export function PacketHistoryView({
             {t('repeater_refresh')}
           </Button>
           <label className="flex items-center gap-1 text-xs text-foreground cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={autoScroll}
               onChange={(event) => setAutoScroll(event.target.checked)}
-              className="rounded"
             />
             {t('packet_autoscroll_label')}
           </label>

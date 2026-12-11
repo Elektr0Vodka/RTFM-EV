@@ -27,6 +27,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FleetApplyPlanView } from './FleetApplyPlanView';
 import { Select } from '../ui/select';
+import { Checkbox } from '../ui/checkbox';
 
 type VaultState = 'off' | 'locked' | 'open';
 type Busy = 'connect' | 'read' | 'store' | 'plan' | 'apply' | null;
@@ -296,8 +297,8 @@ export function FleetUsbDevice({
           )}
           {match === 'no_key' && (
             <label className="flex items-center gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 data-testid="fleet-usb-set-key"
                 checked={setKey}
                 onChange={(e) => setSetKey(e.target.checked)}
@@ -363,8 +364,8 @@ export function FleetUsbDevice({
                   ))}
                 </Select>
                 <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     data-testid="fleet-usb-allow-key"
                     checked={allowKey}
                     onChange={(e) => {
@@ -375,8 +376,8 @@ export function FleetUsbDevice({
                   {t('fleet_usb_allow_key')}
                 </label>
                 <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     data-testid="fleet-usb-allow-radio"
                     checked={allowRadio}
                     onChange={(e) => {

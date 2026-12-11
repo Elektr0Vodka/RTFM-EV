@@ -107,6 +107,7 @@ import type {
 import { copyText } from '../utils/clipboard';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -1323,15 +1324,13 @@ function ContactGroupsSection({
         <div className="space-y-1.5 mb-2">
           {contactGroups.map((group) => (
             <label key={group.id} className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={group.contact_keys.includes(normalizedKey)}
                 onChange={() =>
                   void onUpdateContactGroups(
                     toggleGroupMember(contactGroups, group.id, 'contact', contactKey)
                   )
                 }
-                className="h-4 w-4 rounded border-input"
               />
               <span className="truncate">{group.name}</span>
             </label>

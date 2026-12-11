@@ -3,6 +3,7 @@ import { Button } from '../../components/ui/button';
 import { destId, type Broker, type BrokerId } from '../forward/brokers';
 import type { ForwardStatus } from '../forward/forwarder';
 import type { BrokerSettings } from '../forward/settings';
+import { Checkbox } from '../../components/ui/checkbox';
 
 // The DMC built-ins keep their translated names; every other broker shows the
 // name the owner gave it.
@@ -55,8 +56,8 @@ export function ForwardPanel({
           return (
             <li key={broker.id} className="space-y-1">
               <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   checked={on}
                   onChange={(e) => onToggle(broker.id, e.target.checked)}
                 />

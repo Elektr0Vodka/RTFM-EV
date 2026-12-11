@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { markSettingsSaveErrorHandled } from '../utils/settingsSaveError';
 import { Select } from './ui/select';
 import { Loading } from './ui/loading';
+import { Checkbox } from './ui/checkbox';
 
 export const REGIONS_REPO_URL = 'https://github.com/marcelverdult/meshcore-regions';
 const REGIONS_REPO_NAME = 'meshcore-regions';
@@ -288,9 +289,8 @@ export function CatalogRegionsDialog({
           ) : tree ? (
             <>
               <label className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="h-3.5 w-3.5"
+                <Checkbox
+                  size="sm"
                   checked={allShownSelected}
                   onChange={toggleAllShown}
                   disabled={selectable.length === 0}
@@ -337,9 +337,8 @@ export function CatalogRegionsDialog({
                           !row.match && 'text-muted-foreground'
                         )}
                       >
-                        <input
-                          type="checkbox"
-                          className="h-3.5 w-3.5"
+                        <Checkbox
+                          size="sm"
                           checked={selected.has(node.code)}
                           onChange={() => toggle(node.code)}
                           disabled={known}

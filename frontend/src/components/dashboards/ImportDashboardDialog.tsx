@@ -9,7 +9,6 @@ import {
   type ParsedImport,
 } from '../../lib/dashboards/shareFormat';
 import type { Dashboard } from '../../types';
-import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import {
   Dialog,
@@ -20,6 +19,7 @@ import {
   DialogTitle,
 } from '../ui/dialog';
 import { toast } from '../ui/sonner';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { Textarea } from '../ui/textarea';
 
 type Source = 'file' | 'code';
@@ -99,13 +99,11 @@ export function ImportDashboardDialog({
     }
   };
 
-  const tabClass = (active: boolean) =>
-    cn(
-      'rounded px-3 py-1 text-sm transition',
-      active
-        ? 'bg-primary text-primary-foreground font-medium'
-        : 'border border-border bg-background text-muted-foreground hover:bg-accent'
-    );
+  const chooseSource = (next: Source) => {
+    if (next === source) return;
+    setSource(next);
+    reset();
+  };
 
   return (
     <Dialog
@@ -120,46 +118,40 @@ export function ImportDashboardDialog({
           <DialogTitle>{t('dashboards_import_title')}</DialogTitle>
           <DialogDescription>{t('dashboards_import_description')}</DialogDescription>
         </DialogHeader>
-        <div role="tablist" aria-label={t('dashboards_import_title')} className="flex gap-1">
-          {(['file', 'code'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={source === value}
-              className={tabClass(source === value)}
-              onClick={() => {
-                setSource(value);
-                reset();
-              }}
-            >
-              {value === 'file' ? t('dashboards_import_tab_file') : t('dashboards_import_tab_code')}
-            </button>
-          ))}
-        </div>
-        <div role="tabpanel">
-          {source === 'file' ? (
-            <input
-              type="file"
-              accept=".json,application/json"
-              aria-label={t('dashboards_import_file_label')}
-              onChange={(e) => onFile(e.target.files?.[0])}
-              className="block w-full text-sm"
-            />
-          ) : (
-            <Textarea
-              value={code}
-              rows={6}
-              aria-label={t('dashboards_import_code_label')}
-              placeholder={t('dashboards_import_code_placeholder')}
-              onChange={(e) => {
-                setCode(e.target.value);
-                check(e.target.value);
-              }}
-              className="break-all font-mono text-xs"
-            />
-          )}
-        </div>
+        <Tabs value={source} onValueChange={(value) => chooseSource(value as Source)}>
+          <TabsList aria-label={t('dashboards_import_title')}>
+            {/* Radix selects on mousedown and keys; a plain click selects too. */}
+            <TabsTrigger value="file" onClick={() => chooseSource('file')}>
+              {t('dashboards_import_tab_file')}
+            </TabsTrigger>
+            <TabsTrigger value="code" onClick={() => chooseSource('code')}>
+              {t('dashboards_import_tab_code')}
+            </TabsTrigger>
+          </TabsList>
+          <TabsContent value={source}>
+            {source === 'file' ? (
+              <input
+                type="file"
+                accept=".json,application/json"
+                aria-label={t('dashboards_import_file_label')}
+                onChange={(e) => onFile(e.target.files?.[0])}
+                className="block w-full text-sm"
+              />
+            ) : (
+              <Textarea
+                value={code}
+                rows={6}
+                aria-label={t('dashboards_import_code_label')}
+                placeholder={t('dashboards_import_code_placeholder')}
+                onChange={(e) => {
+                  setCode(e.target.value);
+                  check(e.target.value);
+                }}
+                className="break-all font-mono text-xs"
+              />
+            )}
+          </TabsContent>
+        </Tabs>
         {result &&
           (result.ok ? (
             <p className="text-sm">

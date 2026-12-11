@@ -13,6 +13,7 @@ import {
   setSoundscapeVolume,
   useSoundscape,
 } from '../soundscape/controller';
+import { Checkbox } from './ui/checkbox';
 
 const preload = () => {
   preloadSoundscape().catch(() => {
@@ -34,7 +35,7 @@ export function SoundscapeMoodPicker({ className }: { className?: string }) {
           aria-checked={mood === m.id}
           onClick={() => setSoundscapeMood(m.id)}
           className={cn(
-            'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-xs text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'flex w-full items-center gap-2 rounded-sm px-2 py-1 text-xs text-left transition-colors hover:bg-accent/50',
             mood === m.id ? 'text-foreground' : 'text-muted-foreground'
           )}
         >
@@ -71,12 +72,7 @@ export function SoundscapeBedToggle({ className }: { className?: string }) {
       className={cn('flex items-center gap-2 text-xs cursor-pointer', className)}
       title={t('soundscape_bed_hint')}
     >
-      <input
-        type="checkbox"
-        checked={bed}
-        onChange={(e) => setSoundscapeBed(e.target.checked)}
-        className="accent-primary"
-      />
+      <Checkbox size="sm" checked={bed} onChange={(e) => setSoundscapeBed(e.target.checked)} />
       <span>{t('soundscape_bed')}</span>
     </label>
   );
@@ -103,7 +99,7 @@ export function SoundscapeMenu() {
         aria-label={label}
         title={label}
         className={cn(
-          'p-0.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center rounded-sm transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+          'p-0.5 pointer-coarse:inline-flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center rounded-sm transition-colors',
           on ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
         )}
       >
@@ -119,7 +115,7 @@ export function SoundscapeMenu() {
           aria-pressed={on}
           onClick={() => setSoundscapeOn(!on)}
           className={cn(
-            'w-full rounded-md px-2 py-1.5 text-xs font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'w-full rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
             on
               ? 'bg-primary/15 text-primary hover:bg-primary/25'
               : 'bg-secondary text-foreground hover:bg-accent'

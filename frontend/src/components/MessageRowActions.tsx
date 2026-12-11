@@ -116,7 +116,7 @@ export function MessageRowActions({
 
   const buttonClass =
     (touch ? 'rounded-md p-2' : 'rounded p-1') +
-    ' text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+    ' text-muted-foreground hover:bg-accent hover:text-foreground';
 
   const iconClass = touch ? 'h-4 w-4' : 'h-3.5 w-3.5';
 

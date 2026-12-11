@@ -136,6 +136,7 @@ import {
 } from '../utils/splitMessages';
 import { DistressBadge } from './DistressBadge';
 import { useIsNarrowTouch } from '../map/controls/breakpoints';
+import { Checkbox } from './ui/checkbox';
 
 // Narrow touch screens (#390): time and badges kept together as one unit; the
 // gap before it lives on the preceding element so a wrapped unit has no indent.
@@ -343,7 +344,7 @@ function MarkerMessage({
   const card = onCoordinateClick ? (
     <button
       type="button"
-      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/50 px-2 py-1 transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex items-center gap-1.5 rounded-md border border-border bg-background/50 px-2 py-1 transition-colors hover:bg-accent"
       onClick={() => onCoordinateClick(marker.lat, marker.lon, mapLabel ?? marker.label)}
       title={t('chat_location_show_on_map')}
       aria-label={t('chat_location_show_on_map_aria', { place: marker.label || coords })}
@@ -761,10 +762,7 @@ function renderHashtag(label: string, key: string, ctx: HashtagRenderCtx): React
       key={`${key}-tag`}
       type="button"
       title={title}
-      className={cn(
-        className,
-        'inline border-0 bg-transparent p-0 align-baseline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
-      )}
+      className={cn(className, 'inline border-0 bg-transparent p-0 align-baseline')}
       onClick={() => ctx.onChannelReferenceClick!(label)}
     >
       {label}
@@ -784,7 +782,7 @@ function renderHashtag(label: string, key: string, ctx: HashtagRenderCtx): React
           aria-label={ctx.addAriaLabel(label)}
           title={ctx.addAriaLabel(label)}
           onClick={() => ctx.onAdd!(label)}
-          className="ml-0.5 inline-flex items-center rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="ml-0.5 inline-flex items-center rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent"
         >
           +
         </button>
@@ -863,10 +861,7 @@ function ContactShareToken({
     return (
       <button
         type="button"
-        className={cn(
-          chipClass,
-          'hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
-        )}
+        className={cn(chipClass, 'hover:bg-accent')}
         title={t('chat_contact_share_open', { name: known.name || name, key: short })}
         onClick={() => deps.onOpenContactInfo!(publicKey)}
         data-testid="contact-share-known"
@@ -891,7 +886,7 @@ function ContactShareToken({
               setAdding(false)
             );
           }}
-          className="rounded border border-border px-1 text-tiny leading-tight text-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className="rounded border border-border px-1 text-tiny leading-tight text-foreground hover:bg-accent disabled:opacity-50"
           title={t('chat_contact_share_add_title', { name, key: short })}
         >
           {t('chat_contact_share_add')}
@@ -913,7 +908,7 @@ function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
     return (
       <button
         type="button"
-        className="rounded px-0.5 font-mono text-primary underline hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="rounded px-0.5 font-mono text-primary underline hover:text-primary/80"
         title={t('chat_pubkey_open_contact', { name: known.name || short })}
         onClick={() => deps.onOpenContactInfo!(value)}
       >
@@ -933,7 +928,7 @@ function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
           href={url}
           target="_blank"
           rel="noopener noreferrer"
-          className="rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="rounded border border-border px-1 text-micro leading-none text-muted-foreground hover:bg-accent"
           title={t('chat_pubkey_lookup_analyzer', { site: site.name })}
           aria-label={t('chat_pubkey_lookup_analyzer', { site: site.name })}
         >
@@ -2573,7 +2568,7 @@ export const MessageList = memo(function MessageList({
           aria-expanded={hopFilterOpen}
           title={t('chat_hop_filter_button')}
           className={cn(
-            'pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card/90 shadow-xs backdrop-blur-sm transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+            'pointer-events-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card/90 shadow-xs backdrop-blur-sm transition-colors hover:bg-accent',
             hiddenHopWidths.size > 0 ||
               hiddenRadioSfs.size > 0 ||
               hideUnscoped ||
@@ -2608,9 +2603,8 @@ export const MessageList = memo(function MessageList({
                 key={width}
                 className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent"
               >
-                <input
-                  type="checkbox"
-                  className="accent-current"
+                <Checkbox
+                  size="sm"
                   checked={hiddenHopWidths.has(width)}
                   onChange={() => toggleHopWidth(width)}
                 />
@@ -2631,9 +2625,8 @@ export const MessageList = memo(function MessageList({
                     key={sf}
                     className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent"
                   >
-                    <input
-                      type="checkbox"
-                      className="accent-current"
+                    <Checkbox
+                      size="sm"
                       checked={hiddenRadioSfs.has(sf)}
                       onChange={() => toggleRadioSf(sf)}
                     />
@@ -2644,12 +2637,7 @@ export const MessageList = memo(function MessageList({
             )}
             <div className="my-1.5 h-px bg-border" />
             <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-              <input
-                type="checkbox"
-                className="accent-current"
-                checked={hideUnscoped}
-                onChange={toggleHideUnscoped}
-              />
+              <Checkbox size="sm" checked={hideUnscoped} onChange={toggleHideUnscoped} />
               {t('chat_filter_hide_unscoped')}
             </label>
             <div className="mt-1 px-1 text-tiny text-muted-foreground">
@@ -2657,12 +2645,7 @@ export const MessageList = memo(function MessageList({
             </div>
             <div className="my-1.5 h-px bg-border" />
             <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-              <input
-                type="checkbox"
-                className="accent-current"
-                checked={hideMalformed}
-                onChange={toggleHideMalformed}
-              />
+              <Checkbox size="sm" checked={hideMalformed} onChange={toggleHideMalformed} />
               {t('chat_filter_hide_malformed')}
             </label>
             <div className="mt-1 px-1 text-tiny text-muted-foreground">
@@ -2672,9 +2655,8 @@ export const MessageList = memo(function MessageList({
               <>
                 <div className="my-1.5 h-px bg-border" />
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    className="accent-current"
+                  <Checkbox
+                    size="sm"
                     checked={hideNameFiltered}
                     onChange={() => onHideNameFilteredChange(!hideNameFiltered)}
                   />
@@ -2689,9 +2671,8 @@ export const MessageList = memo(function MessageList({
               <>
                 <div className="my-1.5 h-px bg-border" />
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    className="accent-current"
+                  <Checkbox
+                    size="sm"
                     checked={hideSpam}
                     onChange={() => onHideSpamChange(!hideSpam)}
                   />
@@ -2706,9 +2687,8 @@ export const MessageList = memo(function MessageList({
               <>
                 <div className="my-1.5 h-px bg-border" />
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    className="accent-current"
+                  <Checkbox
+                    size="sm"
                     checked={hideDuplicates}
                     onChange={() => onHideDuplicatesChange(!hideDuplicates)}
                   />
@@ -2723,9 +2703,8 @@ export const MessageList = memo(function MessageList({
               <>
                 <div className="my-1.5 h-px bg-border" />
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    className="accent-current"
+                  <Checkbox
+                    size="sm"
                     checked={hideBots}
                     onChange={() => onHideBotsChange(!hideBots)}
                   />
@@ -2740,9 +2719,8 @@ export const MessageList = memo(function MessageList({
               <>
                 <div className="my-1.5 h-px bg-border" />
                 <label className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-compact hover:bg-accent">
-                  <input
-                    type="checkbox"
-                    className="accent-current"
+                  <Checkbox
+                    size="sm"
                     checked={bookmarkedOnly}
                     onChange={() => setBookmarkedOnly((on) => !on)}
                   />
@@ -3076,7 +3054,7 @@ export const MessageList = memo(function MessageList({
                   <button
                     type="button"
                     className={cn(
-                      'ml-1.5 inline-flex items-center gap-1 align-middle rounded px-1.5 py-0.5 text-micro uppercase tracking-wider hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                      'ml-1.5 inline-flex items-center gap-1 align-middle rounded px-1.5 py-0.5 text-micro uppercase tracking-wider hover:text-foreground',
                       splitGroup.missing.length > 0
                         ? 'bg-warning/15 text-warning'
                         : 'bg-muted text-muted-foreground'
@@ -3492,7 +3470,7 @@ export const MessageList = memo(function MessageList({
                     <button
                       ref={setUnreadMarkerElement}
                       type="button"
-                      className="my-2 flex w-full items-center gap-3 text-left text-xs font-medium text-primary transition-colors hover:text-primary/80 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="my-2 flex w-full items-center gap-3 text-left text-xs font-medium text-primary transition-colors hover:text-primary/80"
                       onClick={onDismissUnreadMarker}
                     >
                       <span className="h-px flex-1 bg-border" />
@@ -3527,7 +3505,7 @@ export const MessageList = memo(function MessageList({
                     {!msg.outgoing && avatarKey && onOpenContactInfo && (
                       <button
                         type="button"
-                        className="avatar-action-button mt-0.5 shrink-0 rounded-full border-none bg-transparent p-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="avatar-action-button mt-0.5 shrink-0 rounded-full border-none bg-transparent p-0"
                         aria-label={avatarActionLabel}
                         onClick={openSenderInfo}
                       >
@@ -3594,7 +3572,7 @@ export const MessageList = memo(function MessageList({
                         (onOpenContactInfo ? (
                           <button
                             type="button"
-                            className="avatar-action-button shrink-0 rounded-full border-none bg-transparent p-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="avatar-action-button shrink-0 rounded-full border-none bg-transparent p-0"
                             aria-label={avatarActionLabel}
                             onClick={openSenderInfo}
                           >
@@ -3662,7 +3640,7 @@ export const MessageList = memo(function MessageList({
                           (onOpenContactInfo ? (
                             <button
                               type="button"
-                              className="avatar-action-button rounded-full border-none bg-transparent p-0 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                              className="avatar-action-button rounded-full border-none bg-transparent p-0"
                               aria-label={avatarActionLabel}
                               onClick={() =>
                                 onOpenContactInfo(
@@ -3753,7 +3731,7 @@ export const MessageList = memo(function MessageList({
                 setJumpToUnreadDismissed(true);
                 setShowJumpToUnread(false);
               }}
-              className="h-full px-3 text-sm font-medium hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-full px-3 text-sm font-medium hover:bg-accent"
             >
               {t('chat_jump_to_unread')}
             </button>
@@ -3763,7 +3741,7 @@ export const MessageList = memo(function MessageList({
                 setJumpToUnreadDismissed(true);
                 setShowJumpToUnread(false);
               }}
-              className="flex h-full w-9 items-center justify-center border-l border-border text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-full w-9 items-center justify-center border-l border-border text-muted-foreground hover:bg-accent hover:text-foreground"
               aria-label={t('a11y_dismiss_jump_to_unread')}
               title={t('a11y_dismiss_jump_to_unread')}
             >
@@ -3775,7 +3753,7 @@ export const MessageList = memo(function MessageList({
       {showScrollToBottom && (
         <button
           onClick={scrollToBottom}
-          className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-card hover:bg-accent border border-border flex items-center justify-center shadow-lg transition-all hover:scale-105 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute bottom-4 right-4 w-9 h-9 rounded-full bg-card hover:bg-accent border border-border flex items-center justify-center shadow-lg transition-all hover:scale-105"
           title={t('a11y_scroll_to_bottom')}
           aria-label={t('a11y_scroll_to_bottom')}
         >

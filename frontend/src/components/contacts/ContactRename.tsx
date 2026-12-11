@@ -111,15 +111,17 @@ export function ContactRenameButton({ contact, label }: { contact: Contact; labe
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
+      <Button
+        variant="ghost"
+        size="icon-sm"
         type="button"
-        className="shrink-0 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+        className="shrink-0 text-muted-foreground hover:text-foreground"
         aria-label={t('contacts_page_rename_row', { name: label })}
         title={t('contacts_page_rename_title')}
         onClick={() => setOpen(true)}
       >
         <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-      </button>
+      </Button>
       <ContactRenameDialog contact={open ? contact : null} onClose={() => setOpen(false)} />
     </>
   );

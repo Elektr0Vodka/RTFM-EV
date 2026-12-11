@@ -72,7 +72,7 @@ export function GroupDragList<T extends string>({
               <span className="text-tiny text-muted-foreground flex-1 truncate">{title}</span>
               <button
                 type="button"
-                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
                 onClick={() => onReorder(move(groups, i, i - 1))}
                 disabled={i === 0}
                 aria-label={moveUpLabel(title)}
@@ -82,7 +82,7 @@ export function GroupDragList<T extends string>({
               </button>
               <button
                 type="button"
-                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
                 onClick={() => onReorder(move(groups, i, i + 1))}
                 disabled={i === groups.length - 1}
                 aria-label={moveDownLabel(title)}

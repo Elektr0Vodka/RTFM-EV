@@ -87,3 +87,104 @@ export function SegmentedPills({
     </div>
   );
 }
+
+export interface SegmentedControlOption<T extends string> {
+  value: T;
+  label: React.ReactNode;
+  /** Extra content after the label, such as a count. */
+  badge?: React.ReactNode;
+  title?: string;
+  disabled?: boolean;
+  'aria-label'?: string;
+  'data-testid'?: string;
+}
+
+interface SegmentedControlProps<T extends string> {
+  value: T;
+  onValueChange: (value: T) => void;
+  options: readonly SegmentedControlOption<T>[];
+  'aria-label': string;
+  /** xs: 10px text (chart and table toggles); sm: 12px text, like PageTabs. */
+  size?: 'xs' | 'sm';
+  disabled?: boolean;
+  className?: string;
+  'data-testid'?: string;
+}
+
+const SEGMENT_SIZES = {
+  xs: 'px-1.5 py-0.5 text-micro',
+  sm: 'px-2.5 py-1 text-xs',
+} as const;
+
+/**
+ * "Pick one of N" inside a panel: time windows, Count/Share, a type filter.
+ * A group of `aria-pressed` buttons on a muted track, the active one filled.
+ * Every button is a tab stop; Left/Right (and Home/End) move focus along the
+ * group. Content tabs that switch what a page or dialog shows use the tabs in
+ * `tabs.tsx` instead.
+ */
+export function SegmentedControl<T extends string>({
+  value,
+  onValueChange,
+  options,
+  'aria-label': ariaLabel,
+  size = 'sm',
+  disabled,
+  className,
+  'data-testid': testId,
+}: SegmentedControlProps<T>) {
+  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowRight', 'ArrowLeft', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const buttons = Array.from(
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)')
+    );
+    const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (idx < 0 || buttons.length === 0) return;
+    e.preventDefault();
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? buttons.length - 1
+          : (idx + (e.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+    buttons[next].focus();
+  };
+
+  return (
+    <div
+      role="group"
+      aria-label={ariaLabel}
+      data-slot="segmented"
+      data-testid={testId}
+      className={cn('flex w-fit flex-wrap gap-1 rounded-md bg-muted p-0.5', className)}
+      onKeyDown={onKeyDown}
+    >
+      {options.map((opt) => {
+        const active = opt.value === value;
+        return (
+          <button
+            key={opt.value}
+            type="button"
+            aria-pressed={active}
+            aria-label={opt['aria-label']}
+            title={opt.title}
+            disabled={disabled || opt.disabled}
+            data-testid={opt['data-testid']}
+            onClick={() => onValueChange(opt.value)}
+            className={cn(
+              'rounded font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50',
+              SEGMENT_SIZES[size],
+              active
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {opt.label}
+            {opt.badge}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

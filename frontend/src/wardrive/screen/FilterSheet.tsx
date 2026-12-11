@@ -19,6 +19,7 @@ import {
 } from '../filters';
 import { BOTTOM_SHEET_STYLE } from './sheetStyle';
 import { Select } from '../../components/ui/select';
+import { Checkbox } from '../../components/ui/checkbox';
 
 export interface FilterSheetProps {
   open: boolean;
@@ -160,8 +161,8 @@ export function FilterSheet({
         </section>
 
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={filter.directOnly}
             onChange={(e) => onChange({ ...filter, directOnly: e.target.checked })}
           />

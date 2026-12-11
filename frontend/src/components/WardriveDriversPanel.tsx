@@ -9,6 +9,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { Select } from './ui/select';
 import { formatTime } from '../utils/messageParser';
+import { Checkbox } from './ui/checkbox';
 
 const VISIBILITIES: WardriveVisibility[] = ['own', 'groups', 'all'];
 const MIN_PASSWORD = 10;
@@ -216,8 +217,8 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
                   ))}
                 </Select>
                 <label className="flex items-center gap-1.5 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={user.disabled}
                     aria-label={t('settings_wardrive_disabled_for', { name: user.username })}
                     onChange={(e) => void setDisabled(user, e.target.checked)}
@@ -320,8 +321,8 @@ export function WardriveDriversPanel({ onViewAs }: { onViewAs?: (v: ViewAsChoice
               <div className="flex flex-wrap gap-3">
                 {groups.map((group) => (
                   <label key={group.id} className="flex items-center gap-1.5 text-xs">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={group.member_ids.includes(user.id)}
                       aria-label={t('settings_wardrive_member_of', {
                         name: user.username,

@@ -22,6 +22,7 @@ import { api } from '../api';
 import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { fmtLoopStamp } from './MeshLoopsPanel';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
+import { Checkbox } from './ui/checkbox';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
 
@@ -302,8 +303,8 @@ export function MeshScopeAuditPanel({
 
       {unknownRows.length > 0 && (
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={showUnknown}
             onChange={(e) => setShowUnknown(e.target.checked)}
             data-testid="scope-audit-show-unknown"

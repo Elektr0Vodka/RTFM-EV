@@ -248,8 +248,8 @@ export function SettingsBotListsSection({
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-7 text-xs"
+                size="xs"
+                className="px-3"
                 onClick={() => setOpenList(list)}
               >
                 {t('settings_bot_lists_entries_button')}
@@ -258,8 +258,8 @@ export function SettingsBotListsSection({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
+                  size="xs"
+                  className="px-3"
                   disabled={refreshing.includes(list.id)}
                   onClick={() => void refresh(list.id)}
                 >
@@ -268,7 +268,7 @@ export function SettingsBotListsSection({
                     : t('settings_bot_lists_refresh_button')}
                 </Button>
               )}
-              <Button asChild variant="ghost" size="sm" className="h-7 text-xs">
+              <Button asChild variant="ghost" size="xs" className="px-3">
                 <a href={api.botListExportUrl(list.id)} download>
                   {t('settings_bot_lists_export_button')}
                 </a>
@@ -277,8 +277,8 @@ export function SettingsBotListsSection({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
+                  size="xs"
+                  className="px-3"
                   onClick={async () => {
                     const ok = await confirm({
                       description: t('settings_bot_lists_delete_confirm', { name: list.name }),
@@ -336,8 +336,8 @@ export function SettingsBotListsSection({
             <Button
               type="button"
               variant="ghost"
-              size="sm"
-              className="h-7 shrink-0 text-xs"
+              size="xs"
+              className="shrink-0 px-3"
               aria-label={t('settings_bot_lists_exception_remove', { name })}
               onClick={() =>
                 void run(() => api.setBotListExceptions(exceptions.filter((n) => n !== name)))

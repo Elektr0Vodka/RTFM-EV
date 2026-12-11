@@ -17,6 +17,7 @@ import { useLocale, useT } from '../../i18n';
 import { driveLabel, formatDuration } from './format';
 import type { DriveFilter, DrivesApi, WardriveDrive } from './types';
 import { Textarea } from '../../components/ui/textarea';
+import { Checkbox } from '../../components/ui/checkbox';
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -88,8 +89,8 @@ function DriveRow({
   return (
     <li className="space-y-1 rounded-md border border-border p-2 text-sm">
       <div className="flex items-start gap-2">
-        <input
-          type="checkbox"
+        <Checkbox
+          size="sm"
           className="mt-1"
           aria-label={t('wardrive_report_pick', { label })}
           checked={picked}

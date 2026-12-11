@@ -15,6 +15,7 @@ import { PageErrorBoundary } from './PageErrorBoundary';
 import { copyText } from '../utils/clipboard';
 import { isPublicChannelKey } from '../utils/publicChannel';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
 const HopWidthChart = lazy(() =>
@@ -436,15 +437,13 @@ function ChannelGroupsSection({
         <div className="space-y-1.5 mb-2">
           {contactGroups.map((group) => (
             <label key={group.id} className="flex items-center gap-2 text-sm cursor-pointer">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={group.channel_keys.includes(channelKey)}
                 onChange={() =>
                   void onUpdateContactGroups(
                     toggleGroupMember(contactGroups, group.id, 'channel', channelKey)
                   )
                 }
-                className="h-4 w-4 rounded border-input"
               />
               <span className="truncate">{group.name}</span>
             </label>

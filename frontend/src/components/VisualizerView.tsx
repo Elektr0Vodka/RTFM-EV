@@ -59,7 +59,7 @@ export function VisualizerView({ contacts, channels, config }: VisualizerViewPro
         title={paneFullScreen ? t('visualizer_fullscreen_page_title') : t('nav_mesh_visualizer')}
         actions={
           <button
-            className="hidden md:inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="hidden md:inline-flex items-center justify-center rounded-md p-1.5 text-muted-foreground hover:text-foreground transition-colors"
             onClick={toggleFullScreen}
             title={
               paneFullScreen ? t('visualizer_exit_fullscreen') : t('visualizer_fullscreen_title')

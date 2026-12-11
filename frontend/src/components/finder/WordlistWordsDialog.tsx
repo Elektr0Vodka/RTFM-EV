@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '../ui/input';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
+import { Checkbox } from '../ui/checkbox';
 
 const SHOWN_LIMIT = 500;
 
@@ -165,12 +166,11 @@ export function WordlistWordsDialog({
                 {shown.map((word) => (
                   <li key={word} className="flex items-center gap-1 truncate">
                     {editableId !== undefined && (
-                      <input
-                        type="checkbox"
+                      <Checkbox
+                        size="sm"
                         aria-label={word}
                         checked={selected.has(word)}
                         onChange={() => toggle(word)}
-                        className="rounded"
                       />
                     )}
                     <span className="truncate">{word}</span>

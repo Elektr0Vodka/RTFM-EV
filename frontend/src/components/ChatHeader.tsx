@@ -56,6 +56,8 @@ import type {
   RadioConfig,
 } from '../types';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_ROOM } from '../types';
+import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 // The picker brings the map engine (maplibre); loaded on its first open, not with the app.
 const LocationPickerModal = lazy(() =>
@@ -428,7 +430,7 @@ export const ChatHeader = memo(function ChatHeader({
         {conversation.type === 'contact' && onOpenContactInfo && (
           <button
             type="button"
-            className="avatar-action-button shrink-0 cursor-pointer rounded-full border-none bg-transparent p-0 pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="avatar-action-button shrink-0 cursor-pointer rounded-full border-none bg-transparent p-0 pointer-coarse:flex pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
             onClick={() => onOpenContactInfo(conversation.id)}
             title={t('a11y_view_contact_info_title')}
             aria-label={t('a11y_view_info_for', { name: headerTitle })}
@@ -449,7 +451,7 @@ export const ChatHeader = memo(function ChatHeader({
                 {titleClickable ? (
                   <button
                     type="button"
-                    className="flex max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm text-left pointer-coarse:min-h-10 transition-colors hover:text-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex max-w-full min-w-0 items-center gap-1.5 overflow-hidden rounded-sm text-left pointer-coarse:min-h-10 transition-colors hover:text-primary"
                     aria-label={t('a11y_view_info_for', { name: headerTitle })}
                     onClick={handleOpenConversationInfo}
                   >
@@ -562,7 +564,7 @@ export const ChatHeader = memo(function ChatHeader({
           (conversation.type === 'channel' || conversation.type === 'contact') &&
             !isMeshcomodChat && (
               <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => setTempRadioOpen(true)}
                 title={
                   !tempRadioSupported
@@ -594,7 +596,7 @@ export const ChatHeader = memo(function ChatHeader({
               // pane has the same switch and toggle.
               <span className="hidden sm:inline-flex items-center gap-0.5">
                 <button
-                  className="p-1 rounded hover:bg-accent text-tiny font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring text-primary"
+                  className="p-1 rounded hover:bg-accent text-tiny font-medium leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 text-primary"
                   onClick={switchToContactRadio}
                   title={t('chat_contact_radio_switch', { name: conversation.name })}
                   aria-label={t('chat_contact_radio_switch', { name: conversation.name })}
@@ -603,7 +605,7 @@ export const ChatHeader = memo(function ChatHeader({
                   SF{contactRadioProfile.radio.sf}
                 </button>
                 <button
-                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={toggleContactAutoSwitch}
                   title={
                     contactRadioProfile.auto_switch
@@ -627,8 +629,10 @@ export const ChatHeader = memo(function ChatHeader({
         )}
         {overflow(
           conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="disabled:cursor-not-allowed"
               onClick={() => setPathDiscoveryOpen(true)}
               title={
                 activeContactIsPrefixOnly
@@ -639,13 +643,15 @@ export const ChatHeader = memo(function ChatHeader({
               disabled={activeContactIsPrefixOnly}
             >
               <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {overflow(
           conversation.type === 'contact' && !activeContactIsRoomServer && !isMeshcomodChat && (
-            <button
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="disabled:cursor-not-allowed"
               onClick={onTrace}
               title={
                 activeContactIsPrefixOnly
@@ -656,7 +662,7 @@ export const ChatHeader = memo(function ChatHeader({
               disabled={activeContactIsPrefixOnly}
             >
               <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-            </button>
+            </Button>
           )
         )}
         {overflow(
@@ -664,8 +670,10 @@ export const ChatHeader = memo(function ChatHeader({
             activeContact &&
             !isMeshcomodChat &&
             analyzerSites.length > 0 && (
-              <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="disabled:cursor-not-allowed"
                 onClick={() => {
                   if (analyzerSites.length > 1) {
                     // Every site is listed in the contact info pane; choose there.
@@ -686,7 +694,7 @@ export const ChatHeader = memo(function ChatHeader({
                 disabled={activeContactIsPrefixOnly}
               >
                 <ExternalLink className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
+              </Button>
             )
         )}
         {(notificationsSupported ||
@@ -696,7 +704,7 @@ export const ChatHeader = memo(function ChatHeader({
           !activeContactIsRoomServer && (
             <div className="sm:relative" ref={notifDropdownRef}>
               <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
                 onClick={() => setNotifDropdownOpen((v) => !v)}
                 title={t('a11y_notification_settings')}
                 aria-label={t('a11y_notification_settings')}
@@ -723,9 +731,8 @@ export const ChatHeader = memo(function ChatHeader({
                 <div className="absolute left-2 right-2 top-full z-50 mt-1 sm:left-auto sm:right-0 sm:w-72 rounded-md border border-border bg-popover p-3 shadow-lg space-y-3">
                   {notificationsSupported && (
                     <label className="flex items-start gap-2.5 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 accent-primary h-4 w-4 shrink-0"
+                      <Checkbox
+                        className="mt-0.5"
                         checked={notificationsEnabled}
                         disabled={notificationsPermission === 'denied'}
                         onChange={onToggleNotifications}
@@ -744,9 +751,8 @@ export const ChatHeader = memo(function ChatHeader({
                   )}
                   {onToggleSoundMute && (
                     <label className="flex items-start gap-2.5 cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        className="mt-0.5 accent-primary h-4 w-4 shrink-0"
+                      <Checkbox
+                        className="mt-0.5"
                         checked={!!soundMuted}
                         onChange={onToggleSoundMute}
                       />
@@ -762,9 +768,8 @@ export const ChatHeader = memo(function ChatHeader({
                   {pushSupported && onTogglePush && (
                     <>
                       <label className="flex items-start gap-2.5 cursor-pointer group">
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-primary h-4 w-4 shrink-0"
+                        <Checkbox
+                          className="mt-0.5"
                           checked={!!pushEnabledForConversation}
                           onChange={onTogglePush}
                         />
@@ -804,9 +809,8 @@ export const ChatHeader = memo(function ChatHeader({
                     <>
                       <hr className="border-border" />
                       <label className="flex items-start gap-2.5 cursor-pointer group">
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 accent-primary h-4 w-4 shrink-0"
+                        <Checkbox
+                          className="mt-0.5"
                           checked={!!activeChannel?.muted}
                           onChange={() => onToggleMute(conversation.id)}
                         />
@@ -828,7 +832,7 @@ export const ChatHeader = memo(function ChatHeader({
         {overflow(
           setFloodScopeOverride && !isMeshcomodChat && (
             <button
-              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent"
               onClick={handleEditFloodScopeOverride}
               title={t('a11y_set_regional_override')}
               aria-label={t('a11y_set_regional_override')}
@@ -848,7 +852,7 @@ export const ChatHeader = memo(function ChatHeader({
         {overflow(
           showPathHashModeOverride && (
             <button
-              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex shrink-0 items-center gap-1 rounded px-1 py-1 text-lg leading-none transition-colors hover:bg-accent"
               onClick={handleEditPathHashModeOverride}
               title={t('a11y_set_path_hop_width_override')}
               aria-label={t('a11y_set_path_hop_width_override')}
@@ -881,7 +885,7 @@ export const ChatHeader = memo(function ChatHeader({
                       : t('chat_cad_title_off')
                 }
                 className={cn(
-                  'flex shrink-0 items-center rounded px-1.5 py-1 text-tiny font-semibold tracking-wide transition-colors hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex shrink-0 items-center rounded px-1.5 py-1 text-tiny font-semibold tracking-wide transition-colors hover:bg-accent',
                   cadEnabled === true
                     ? 'text-status-connected'
                     : cadEnabled === false
@@ -906,7 +910,7 @@ export const ChatHeader = memo(function ChatHeader({
               title={
                 cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
               }
-              className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="p-1 rounded hover:bg-accent transition-colors"
             >
               <TerminalSquare
                 className={cn(
@@ -923,15 +927,16 @@ export const ChatHeader = memo(function ChatHeader({
             onInsertLocation &&
             !isMeshcomodChat && (
               <div className="sm:relative" ref={locationMenuRef}>
-                <button
-                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => setLocationMenuOpen((v) => !v)}
                   title={t('chat_share_location')}
                   aria-label={t('chat_share_location')}
                   aria-expanded={locationMenuOpen}
                 >
                   <MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                </button>
+                </Button>
                 {locationMenuOpen && (
                   <div
                     className={cn(
@@ -944,7 +949,7 @@ export const ChatHeader = memo(function ChatHeader({
                     {radioLocationAvailable && (
                       <button
                         type="button"
-                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
                         onClick={() => insertRadioLocation()}
                       >
                         {t('chat_insert_my_radio_location')}
@@ -952,7 +957,7 @@ export const ChatHeader = memo(function ChatHeader({
                     )}
                     <button
                       type="button"
-                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
                       onClick={() => insertGpsLocation()}
                       disabled={gettingLocation}
                     >
@@ -963,7 +968,7 @@ export const ChatHeader = memo(function ChatHeader({
                     {contactLocationAvailable && (
                       <button
                         type="button"
-                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                        className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
                         onClick={insertContactLocation}
                       >
                         {t('chat_insert_this_nodes_location')}
@@ -971,7 +976,7 @@ export const ChatHeader = memo(function ChatHeader({
                     )}
                     <button
                       type="button"
-                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                      className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
                       onClick={() => {
                         // This item goes away with its menu; the picker gives
                         // focus back to the button that opened the menu.
@@ -991,7 +996,7 @@ export const ChatHeader = memo(function ChatHeader({
                         {radioLocationAvailable && (
                           <button
                             type="button"
-                            className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                            className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent"
                             onClick={() => insertRadioLocation({ teamBeacon: true })}
                           >
                             {t('chat_team_beacon_radio')}
@@ -999,7 +1004,7 @@ export const ChatHeader = memo(function ChatHeader({
                         )}
                         <button
                           type="button"
-                          className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                          className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-accent disabled:opacity-50"
                           onClick={() => insertGpsLocation({ teamBeacon: true })}
                           disabled={gettingLocation}
                         >
@@ -1014,20 +1019,21 @@ export const ChatHeader = memo(function ChatHeader({
         )}
         {overflow(
           conversation.type === 'channel' && onEditInRegistry && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => onEditInRegistry(conversation.id)}
               title={t('channel_edit_in_registry')}
               aria-label={t('channel_edit_in_registry')}
             >
               <Library className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {(conversation.type === 'channel' || conversation.type === 'contact') && (
           <button
-            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors"
             onClick={() =>
               onToggleFavorite(conversation.type as 'channel' | 'contact', conversation.id)
             }
@@ -1043,9 +1049,11 @@ export const ChatHeader = memo(function ChatHeader({
         )}
         {overflow(
           !(conversation.type === 'channel' && isPublicChannelKey(conversation.id)) && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               data-menu-danger
-              className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive text-lg leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
               onClick={() => {
                 if (conversation.type === 'channel') {
                   onDeleteChannel(conversation.id);
@@ -1057,14 +1065,15 @@ export const ChatHeader = memo(function ChatHeader({
               aria-label={t('common_delete')}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
+            </Button>
           )
         )}
         {narrow && (
           <div ref={moreRef}>
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
-              className="p-1 rounded hover:bg-accent leading-none transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
               onClick={() => {
                 setNotifDropdownOpen(false);
                 setLocationMenuOpen(false);
@@ -1075,7 +1084,7 @@ export const ChatHeader = memo(function ChatHeader({
               aria-expanded={moreOpen}
             >
               <EllipsisVertical className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-            </button>
+            </Button>
             {moreOpen && (
               <div
                 ref={setMoreMenu}

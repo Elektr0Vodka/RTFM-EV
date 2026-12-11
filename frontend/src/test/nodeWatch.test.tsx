@@ -113,9 +113,12 @@ describe('ContactNodeWatchSection', () => {
     expect(await screen.findByTestId('node-watch-open-silent')).toHaveTextContent(
       'Silent for 30 h'
     );
-    fireEvent.change(screen.getByLabelText('Not heard for', { selector: 'input' }), {
-      target: { value: '12' },
-    });
+    fireEvent.change(
+      screen.getByLabelText('Not heard for', { selector: 'input:not([type="checkbox"])' }),
+      {
+        target: { value: '12' },
+      }
+    );
     fireEvent.change(screen.getByLabelText('Battery percent'), { target: { value: '' } });
     fireEvent.click(screen.getByTestId('node-watch-save'));
     await waitFor(() =>

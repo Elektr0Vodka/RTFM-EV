@@ -18,6 +18,7 @@ import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { toast } from './ui/sonner';
 import { Select } from './ui/select';
+import { Checkbox } from './ui/checkbox';
 
 /**
  * A contact's radio settings (spec 4.6): every settings set it was heard on,
@@ -225,12 +226,7 @@ export function ContactRadioProfileSection({ publicKey }: { publicKey: string })
       </div>
 
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          className="h-4 w-4 accent-primary"
-          checked={autoSwitch}
-          onChange={(e) => setAutoSwitch(e.target.checked)}
-        />
+        <Checkbox checked={autoSwitch} onChange={(e) => setAutoSwitch(e.target.checked)} />
         {t('contact_radio_auto_switch')}
       </label>
 

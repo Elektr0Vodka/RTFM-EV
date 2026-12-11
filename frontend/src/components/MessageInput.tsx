@@ -318,7 +318,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             className={cn(
               'absolute bottom-1.5 right-1.5 flex h-7 w-7 items-center justify-center rounded-md',
               'text-muted-foreground hover:text-foreground hover:bg-accent/50 transition-colors',
-              'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              '',
               'disabled:cursor-not-allowed disabled:opacity-50'
             )}
           >

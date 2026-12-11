@@ -171,7 +171,7 @@ export function RepeaterPane({
             onClick={onRefresh}
             disabled={disabled || state.loading}
             className={cn(
-              'p-1 rounded transition-colors disabled:opacity-50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
+              'p-1 rounded transition-colors disabled:opacity-50',
               disabled || state.loading
                 ? 'text-muted-foreground'
                 : 'text-success hover:bg-accent hover:text-success'

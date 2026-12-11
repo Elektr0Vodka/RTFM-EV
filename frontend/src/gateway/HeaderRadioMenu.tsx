@@ -77,7 +77,7 @@ export function HeaderRadioMenu() {
       <DropdownMenuTrigger
         aria-label={t('gateway_switch_radio')}
         title={t('gateway_switch_radio')}
-        className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         <RadioTower className="h-4 w-4" aria-hidden="true" />
         <span className="max-w-32 truncate text-tiny font-medium">{current.name}</span>

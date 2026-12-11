@@ -35,6 +35,7 @@ import { contactTypeLabel } from './ContactInfoBody';
 import { DistBars, StatTile, relTime } from './meshHealthShared';
 import { Select } from './ui/select';
 import { SortableTableHead, Table, TableBody, TableCell, TableHeader, TableRow } from './ui/table';
+import { SegmentedControl } from './ui/segmented';
 
 type Scope = 'infra' | 'all';
 type HeardWithin = '24h' | '7d' | '30d' | 'all';
@@ -96,23 +97,13 @@ function Pill<T extends string>({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit gap-1 rounded-md bg-muted p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-pressed={value === o.id}
-          onClick={() => onChange(o.id)}
-          className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
-            value === o.id
-              ? 'bg-primary text-primary-foreground'
-              : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <SegmentedControl
+      className="flex-nowrap"
+      aria-label={label}
+      value={value}
+      onValueChange={onChange}
+      options={options.map((o) => ({ value: o.id, label: o.label }))}
+    />
   );
 }
 
@@ -517,7 +508,7 @@ export function MeshPowerOutagePanel({
                           onClick={() => onNavigateToMap(n.contact.public_key)}
                           title={t('mesh_health_po_show_on_map')}
                           aria-label={t('mesh_health_po_show_on_map')}
-                          className="rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                          className="text-muted-foreground hover:text-foreground"
                         >
                           <MapPin className="h-3.5 w-3.5" />
                         </button>

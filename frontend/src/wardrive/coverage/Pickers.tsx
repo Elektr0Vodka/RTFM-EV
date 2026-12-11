@@ -8,6 +8,7 @@ import { useT } from '../../i18n';
 import { rssiTier, tierColor } from '../signal';
 import { BAR_BUTTON, Dropdown } from './Dropdown';
 import type { MapDriver, MapPoint } from './types';
+import { Checkbox } from '../../components/ui/checkbox';
 
 /** Above this many rows a short top list is shown first. */
 const TOP_FROM = 8;
@@ -44,8 +45,8 @@ export function DriverPicker({
       key={d.user_id}
       className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted"
     >
-      <input
-        type="checkbox"
+      <Checkbox
+        size="sm"
         checked={selected.includes(d.user_id)}
         onChange={() => toggle(d.user_id)}
       />
@@ -164,7 +165,7 @@ export function TargetPicker({
       : t('wardrive_cov_target_select');
   const row = (r: SenderRow) => (
     <label key={r.id} className="flex items-center gap-2 rounded px-1 py-1 text-sm hover:bg-muted">
-      <input type="checkbox" checked={selected.includes(r.id)} onChange={() => onToggle(r.id)} />
+      <Checkbox size="sm" checked={selected.includes(r.id)} onChange={() => onToggle(r.id)} />
       <i
         className="block h-2 w-2 shrink-0 rounded-full"
         style={{ backgroundColor: tierColor(rssiTier(r.best), cvd) }}

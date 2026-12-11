@@ -228,9 +228,9 @@ export function TempRadioScanTab({ open, normal }: TempRadioScanTabProps) {
               {draft.entries.length > 1 && (
                 <Button
                   type="button"
-                  size="sm"
+                  size="xs"
                   variant="outline"
-                  className="h-7"
+                  className="px-3 text-sm"
                   onClick={() =>
                     setDraft({ ...draft, entries: draft.entries.filter((_, j) => j !== i) })
                   }
@@ -331,8 +331,8 @@ export function TempRadioScanTab({ open, normal }: TempRadioScanTabProps) {
               </span>
               <Button
                 type="button"
-                size="sm"
-                className="h-7"
+                size="xs"
+                className="px-3 text-sm"
                 disabled={busy}
                 aria-label={t('temp_radio_scan_run', { name: list.name })}
                 onClick={() => run(list)}
@@ -341,9 +341,9 @@ export function TempRadioScanTab({ open, normal }: TempRadioScanTabProps) {
               </Button>
               <Button
                 type="button"
-                size="sm"
+                size="xs"
                 variant="outline"
-                className="h-7"
+                className="px-3 text-sm"
                 aria-label={t('temp_radio_scan_edit', { name: list.name })}
                 onClick={() => {
                   setError(null);
@@ -354,9 +354,9 @@ export function TempRadioScanTab({ open, normal }: TempRadioScanTabProps) {
               </Button>
               <Button
                 type="button"
-                size="sm"
+                size="xs"
                 variant="outline"
-                className="h-7"
+                className="px-3 text-sm"
                 disabled={busy}
                 aria-label={t('temp_radio_scan_delete', { name: list.name })}
                 onClick={() => remove(list)}

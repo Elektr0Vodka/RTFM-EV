@@ -607,8 +607,7 @@ function LanScanRow({
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-7 px-2 text-xs"
+            size="xs"
             disabled={saving}
             title={
               snmpState === 'elsewhere' && contact

@@ -70,7 +70,7 @@ describe('SettingsOpenHopSection sub-nav', () => {
       />
     );
     expect(await screen.findByRole('heading', { name: /policy engine/i })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /plugins/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /plugins/i }));
     expect(await screen.findByText(/no plugins installed/i)).toBeInTheDocument();
   });
 
@@ -82,7 +82,7 @@ describe('SettingsOpenHopSection sub-nav', () => {
         onSaveAppSettings={vi.fn()}
       />
     );
-    await userEvent.click(screen.getByRole('button', { name: /^config$/i }));
+    await userEvent.click(screen.getByRole('tab', { name: /^config$/i }));
     expect(await screen.findByText(/operating mode/i)).toBeInTheDocument();
   });
 
@@ -104,7 +104,7 @@ describe('SettingsOpenHopSection sub-nav', () => {
       /^transport$/i,
       /^mqtt$/i,
     ]) {
-      expect(screen.getByRole('button', { name })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name })).toBeInTheDocument();
     }
     expect(screen.getByRole('tablist', { name: /node/i })).toBeInTheDocument();
     expect(screen.getByRole('tablist', { name: /mesh/i })).toBeInTheDocument();
@@ -120,10 +120,10 @@ describe('SettingsOpenHopSection with Spam Guard on', () => {
         onSaveAppSettings={vi.fn()}
       />
     );
-    expect(screen.queryByRole('button', { name: 'Policy' })).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Policy' })).toBeNull();
     expect(screen.getByText(/on the Spam Guard page, under Policy/)).toBeInTheDocument();
     // The first remaining Mesh pane is shown instead.
-    expect(screen.getByRole('button', { name: 'Plugins' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tab', { name: 'Plugins' })).toHaveAttribute('aria-selected', 'true');
     expect(api.getOpenHopPolicy).not.toHaveBeenCalled();
   });
 
@@ -135,7 +135,7 @@ describe('SettingsOpenHopSection with Spam Guard on', () => {
         onSaveAppSettings={vi.fn()}
       />
     );
-    expect(screen.getByRole('button', { name: 'Policy' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tab', { name: 'Policy' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText(/on the Spam Guard page/)).toBeNull();
   });
 });

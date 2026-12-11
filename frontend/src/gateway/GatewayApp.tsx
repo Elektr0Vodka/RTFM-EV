@@ -19,6 +19,7 @@ import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from '../components/ui/select';
 import { Loading } from '../components/ui/loading';
+import { Checkbox } from '../components/ui/checkbox';
 
 const REFRESH_MS = 3000;
 
@@ -375,8 +376,8 @@ function RadioCard({ radio, onChanged }: { radio: GatewayRadioInfo; onChanged: (
         <div className="mt-3 space-y-2" role="group" aria-label={t('gateway_radio_remove')}>
           <p className="text-sm">{t('gateway_remove_confirm', { name: radio.name })}</p>
           <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={deleteData}
               onChange={(e) => setDeleteData(e.target.checked)}
             />

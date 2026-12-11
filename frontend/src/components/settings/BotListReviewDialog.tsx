@@ -146,8 +146,8 @@ export function BotListReviewDialog({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    className="h-7 text-xs"
+                    size="xs"
+                    className="px-3"
                     disabled={busy}
                     aria-label={t('bot_review_confirm_aria', { name: entry.name })}
                     onClick={() => void confirm([entry.name], false)}
@@ -157,8 +157,8 @@ export function BotListReviewDialog({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
+                    size="xs"
+                    className="px-3"
                     disabled={busy}
                     aria-label={t('bot_review_not_a_bot_aria', { name: entry.name })}
                     onClick={() => void notABot(entry.name)}

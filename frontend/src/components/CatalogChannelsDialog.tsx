@@ -11,6 +11,7 @@ import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Loading } from './ui/loading';
+import { Checkbox } from './ui/checkbox';
 
 export const CATALOG_REPO_URL = 'https://github.com/marcelverdult/meshcore-channels';
 const CATALOG_REPO_NAME = 'meshcore-channels';
@@ -278,9 +279,8 @@ export function CatalogChannelsDialog({
           ) : entries ? (
             <>
               <label className="sticky top-0 z-10 flex items-center gap-2 border-b border-border bg-background px-3 py-1.5 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  className="h-3.5 w-3.5"
+                <Checkbox
+                  size="sm"
                   checked={allVisibleSelected}
                   onChange={toggleAllVisible}
                   disabled={selectable.length === 0}
@@ -298,9 +298,9 @@ export function CatalogChannelsDialog({
                           done ? 'cursor-default opacity-60' : 'cursor-pointer'
                         )}
                       >
-                        <input
-                          type="checkbox"
-                          className="mt-0.5 h-3.5 w-3.5"
+                        <Checkbox
+                          size="sm"
+                          className="mt-0.5"
                           checked={selected.has(e.name)}
                           onChange={() => toggle(e.name)}
                           disabled={done}
@@ -344,8 +344,8 @@ export function CatalogChannelsDialog({
                 <div className="p-2 text-center">
                   <Button
                     variant="outline"
-                    size="sm"
-                    className="h-7 text-xs"
+                    size="xs"
+                    className="px-3"
                     onClick={() => setLimit((l) => l + PAGE_SIZE)}
                   >
                     {t('catalog_show_more', { count: filtered.length - visible.length })}

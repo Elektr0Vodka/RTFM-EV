@@ -27,6 +27,7 @@ import type {
 } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
 import { copyText } from '../utils/clipboard';
+import { Button } from './ui/button';
 
 export interface ContactInfoViewProps {
   publicKey: string;
@@ -187,7 +188,7 @@ export function ContactInfoView({
           onClick={onBack}
           aria-label={t('common_back')}
           title={t('common_back')}
-          className="p-1 shrink-0 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          className="p-1 shrink-0 rounded hover:bg-accent transition-colors"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -236,31 +237,33 @@ export function ContactInfoView({
         {(isRepeater || isRoom) && (
           <div className="ml-auto flex items-center gap-0.5">
             {onPathDiscovery && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={() => setPathDiscoveryOpen(true)}
                 title={t('chat_path_discovery_description')}
                 aria-label={t('a11y_path_discovery')}
               >
                 <Route className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-              </button>
+              </Button>
             )}
             {onTrace && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
                 onClick={onTrace}
                 title={t('a11y_direct_trace')}
                 aria-label={t('a11y_direct_trace')}
               >
                 <DirectTraceIcon className="h-4 w-4 text-muted-foreground" />
-              </button>
+              </Button>
             )}
             {notificationsSupported && onToggleNotifications && (
               <button
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="p-1 rounded hover:bg-accent transition-colors"
                 onClick={onToggleNotifications}
                 title={
                   notificationsEnabled
@@ -283,15 +286,17 @@ export function ContactInfoView({
               </button>
             )}
             {onDeleteContact && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                className="hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
                 onClick={() => onDeleteContact(contact.public_key)}
                 title={t('common_delete')}
                 aria-label={t('common_delete')}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -436,7 +441,7 @@ function MinimalTopBar({
         onClick={onBack}
         aria-label={t('common_back')}
         title={t('common_back')}
-        className="p-1 rounded hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="p-1 rounded hover:bg-accent transition-colors"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>

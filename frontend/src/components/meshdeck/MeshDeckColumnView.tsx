@@ -61,6 +61,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { MeshDeckCard } from './MeshDeckCard';
 import { cn } from '@/lib/utils';
+import { Checkbox } from '../ui/checkbox';
 
 /** Within this many pixels of its live edge (top, or bottom when oldest first) a column takes new messages in. */
 const AT_TOP_PX = 24;
@@ -481,7 +482,7 @@ export function MeshDeckColumnView({
           <button
             type="button"
             onClick={jumpToEdge}
-            className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-tiny font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-tiny font-medium text-primary-foreground hover:bg-primary/90"
             data-testid="meshdeck-new-pill"
           >
             {t('meshdeck_new_count', { count: newCount })}
@@ -520,8 +521,8 @@ export function MeshDeckColumnView({
               <legend className="text-xs font-medium">{t('meshdeck_filter_hide')}</legend>
               {hideOptions.map((kind) => (
                 <label key={kind} className="flex items-center gap-2 text-xs">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={column.filter.hide.includes(kind)}
                     onChange={() => toggleHide(kind)}
                   />

@@ -101,7 +101,7 @@ export function MessageTranslationBlock({
             {t(ERROR_KEYS[state.error])}{' '}
             <button
               type="button"
-              className="rounded underline underline-offset-2 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded underline underline-offset-2 hover:text-foreground"
               onClick={onRetry}
             >
               {t('chat_translate_retry')}
@@ -122,7 +122,7 @@ export function MessageTranslationBlock({
       </div>
       <button
         type="button"
-        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
         aria-label={t('chat_translate_hide_action')}
         title={t('chat_translate_hide_action')}
         onClick={onHide}

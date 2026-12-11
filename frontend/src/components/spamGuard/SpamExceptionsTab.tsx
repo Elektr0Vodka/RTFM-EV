@@ -10,6 +10,7 @@ import { SpamKnownPeopleCard } from './SpamKnownPeopleCard';
 import { SpamTrustedContactsCard } from './SpamTrustedContactsCard';
 import { SpamTunableList } from './SpamTunableList';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
+import { Checkbox } from '../ui/checkbox';
 
 /** One exception list (trusted or never-trusted names, never-block repeaters, allowed texts). */
 function ExceptionList({
@@ -121,8 +122,8 @@ export function SpamExceptionsTab({
           onRemove={(sender) => void guard.action('unallow_sender', { sender })}
         >
           <label className="flex items-center gap-2 text-compact text-foreground">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={state.settings.trust_allow_senders}
               disabled={disabled}
               onChange={(e) =>

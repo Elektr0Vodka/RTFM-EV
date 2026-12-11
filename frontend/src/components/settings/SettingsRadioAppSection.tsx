@@ -333,9 +333,9 @@ export function SettingsRadioAppSection({
                       {onToggleTrackedTelemetry && (
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={() => onToggleTrackedTelemetry(key)}
-                          className="h-7 text-xs shrink-0 text-destructive hover:text-destructive"
+                          className="shrink-0 text-destructive hover:text-destructive px-3"
                         >
                           {t('settings_radioapp_remove_button')}
                         </Button>
@@ -446,9 +446,9 @@ export function SettingsRadioAppSection({
                       {onToggleTrackedTelemetryContact && (
                         <Button
                           variant="ghost"
-                          size="sm"
+                          size="xs"
                           onClick={() => onToggleTrackedTelemetryContact(key)}
-                          className="h-7 text-xs shrink-0 text-destructive hover:text-destructive"
+                          className="shrink-0 text-destructive hover:text-destructive px-3"
                         >
                           {t('settings_radioapp_remove_button')}
                         </Button>

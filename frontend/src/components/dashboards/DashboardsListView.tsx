@@ -129,7 +129,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
                 <button
                   type="button"
                   onClick={() => onOpen(d.id, d.name)}
-                  className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent"
                 >
                   <span className="block truncate text-sm font-medium">{d.name}</span>
                   <span className="block text-xs text-muted-foreground">
@@ -163,7 +163,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
                 <button
                   type="button"
                   onClick={() => onOpen(d.id, d.name)}
-                  className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left hover:bg-accent"
                 >
                   <span className="block truncate text-sm font-medium">{d.name}</span>
                   <span className="block text-xs text-muted-foreground">

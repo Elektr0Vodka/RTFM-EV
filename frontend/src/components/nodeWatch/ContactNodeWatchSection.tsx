@@ -157,8 +157,8 @@ export function ContactNodeWatchSection({ publicKey }: { publicKey: string }) {
           <Button
             type="button"
             variant="outline"
-            size="sm"
-            className="h-7 gap-1.5 px-2 text-xs"
+            size="xs"
+            className="gap-1.5"
             data-testid="node-watch-start"
             disabled={busy}
             onClick={() => void run(() => api.putNodeWatch(publicKey))}
@@ -261,8 +261,7 @@ export function ContactNodeWatchSection({ publicKey }: { publicKey: string }) {
           <div className="flex flex-wrap gap-2">
             <Button
               type="button"
-              size="sm"
-              className="h-7 px-2 text-xs"
+              size="xs"
               data-testid="node-watch-save"
               disabled={busy}
               onClick={save}
@@ -272,8 +271,8 @@ export function ContactNodeWatchSection({ publicKey }: { publicKey: string }) {
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-7 gap-1.5 px-2 text-xs"
+              size="xs"
+              className="gap-1.5"
               data-testid="node-watch-stop"
               disabled={busy}
               onClick={() =>

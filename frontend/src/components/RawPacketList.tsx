@@ -10,6 +10,7 @@ import { isDamaged } from '../utils/damagedFrames';
 import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
 import { MessageSfPill } from './RadioSfPill';
+import { Checkbox } from './ui/checkbox';
 
 interface RawPacketListProps {
   packets: RawPacket[];
@@ -374,8 +375,7 @@ export function RawPacketList({
         const className = cn(
           'rounded-md border border-border/50 bg-card px-3 py-2 text-left',
           selectable && 'min-w-0 flex-1',
-          onPacketClick &&
-            'cursor-pointer transition-colors hover:bg-accent/40 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring'
+          onPacketClick && 'cursor-pointer transition-colors hover:bg-accent/40'
         );
 
         const cardEl = onPacketClick ? (
@@ -398,12 +398,12 @@ export function RawPacketList({
         if (selectable) {
           return (
             <div key={key} className="flex items-start gap-2">
-              <input
-                type="checkbox"
+              <Checkbox
+                size="sm"
                 checked={selectedKeys?.has(key) ?? false}
                 onChange={() => onToggleSelect?.(packet)}
                 aria-label={t('packet_select_row_aria')}
-                className="mt-2.5 shrink-0 rounded"
+                className="mt-2.5"
               />
               {cardEl}
             </div>
@@ -418,7 +418,7 @@ export function RawPacketList({
   if (!showScrollToEnds) return listEl;
 
   const buttonClass =
-    'pointer-events-auto rounded-full border border-border bg-card/90 p-1.5 text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent/60 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring';
+    'pointer-events-auto rounded-full border border-border bg-card/90 p-1.5 text-muted-foreground shadow-xs backdrop-blur-sm transition-colors hover:bg-accent/60 hover:text-foreground';
 
   return (
     <div className="relative h-full min-h-0">

@@ -149,8 +149,8 @@ export function SpamProfilesCard({
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-7 text-xs"
+              size="xs"
+              className="px-3"
               disabled={locked}
               onClick={() => void run(() => api.updateFilterProfile(used.id, { capture: true }))}
             >
@@ -159,8 +159,8 @@ export function SpamProfilesCard({
             <Button
               type="button"
               variant="outline"
-              size="sm"
-              className="h-7 text-xs"
+              size="xs"
+              className="px-3"
               disabled={locked}
               onClick={() => void openApply(used)}
             >
@@ -194,8 +194,8 @@ export function SpamProfilesCard({
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    className="h-7 text-xs"
+                    size="xs"
+                    className="px-3"
                     disabled={working || !renaming.name.trim()}
                     onClick={() => void saveName()}
                   >
@@ -204,8 +204,8 @@ export function SpamProfilesCard({
                   <Button
                     type="button"
                     variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
+                    size="xs"
+                    className="px-3"
                     onClick={() => setRenaming(null)}
                   >
                     {t('common_cancel')}
@@ -226,15 +226,15 @@ export function SpamProfilesCard({
                 <Button
                   type="button"
                   variant="outline"
-                  size="sm"
-                  className="h-7 text-xs"
+                  size="xs"
+                  className="px-3"
                   disabled={locked}
                   aria-label={t('spam_profiles_apply_label', { name: profile.name })}
                   onClick={() => void openApply(profile)}
                 >
                   {t('spam_profiles_apply')}
                 </Button>
-                <Button asChild variant="ghost" size="sm" className="h-7 text-xs">
+                <Button asChild variant="ghost" size="xs" className="px-3">
                   <a href={api.filterProfileExportUrl(profile.id)} download>
                     {t('spam_profiles_export')}
                   </a>
@@ -242,8 +242,8 @@ export function SpamProfilesCard({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
+                  size="xs"
+                  className="px-3"
                   disabled={working}
                   onClick={() => setRenaming({ id: profile.id, name: profile.name })}
                 >
@@ -252,8 +252,8 @@ export function SpamProfilesCard({
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
+                  size="xs"
+                  className="px-3"
                   disabled={working}
                   aria-label={t('spam_profiles_delete_label', { name: profile.name })}
                   onClick={() => remove(profile)}

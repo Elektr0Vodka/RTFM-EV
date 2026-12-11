@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { toast } from '../ui/sonner';
 import { useT } from '../../i18n';
+import { Checkbox } from '../ui/checkbox';
 
 /**
  * Opt a tracked repeater into clock sync. With it on, a telemetry cycle that
@@ -53,9 +54,9 @@ export function RepeaterClockSyncToggle({ publicKey }: { publicKey: string }) {
 
   return (
     <label className="flex items-start gap-2 text-xs cursor-pointer">
-      <input
-        type="checkbox"
-        className="mt-0.5 rounded"
+      <Checkbox
+        size="sm"
+        className="mt-0.5"
         checked={enabled}
         disabled={busy}
         onChange={() => void toggle()}

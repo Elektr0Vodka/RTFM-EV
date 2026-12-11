@@ -13,6 +13,7 @@ import { BasemapLoadError } from './basemapLoadError';
 import { getHidePosition, setHidePosition } from './hidePosition';
 import { copyPng, downloadBlob, getShareCapabilities, shareFile } from './shareActions';
 import type { LatLon } from './geo';
+import { Checkbox } from '../components/ui/checkbox';
 
 // The framing map pulls in MapLibre: only loaded when a card is framed.
 const FramingMap = lazy(() => import('./FramingMap'));
@@ -252,8 +253,8 @@ export function ShareCardDialog({
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
             {supportsHidePosition && (
               <label className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   checked={hidePosition}
                   onChange={(e) => {
                     setHide(e.target.checked);
@@ -265,8 +266,8 @@ export function ShareCardDialog({
             )}
             {toggles.map((tg) => (
               <label key={tg.key} className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <Checkbox
+                  size="sm"
                   checked={!!flags[tg.key]}
                   onChange={(e) => setFlags((f) => ({ ...f, [tg.key]: e.target.checked }))}
                 />

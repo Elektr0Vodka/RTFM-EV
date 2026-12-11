@@ -123,9 +123,9 @@ export function TempRadioBanner({ className }: { className?: string }) {
       )}
       <Button
         type="button"
-        size="sm"
+        size="xs"
         variant="outline"
-        className="ml-auto h-7"
+        className="ml-auto px-3 text-sm"
         disabled={busy}
         onClick={restore}
       >

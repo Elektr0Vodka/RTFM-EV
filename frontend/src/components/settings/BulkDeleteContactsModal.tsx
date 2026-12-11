@@ -12,6 +12,7 @@ import type { Contact, ContactDeleteOptions } from '../../types';
 import { handleKeyboardActivate } from '../../utils/a11y';
 import { Select } from '../ui/select';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from '../ui/table';
+import { Checkbox } from '../ui/checkbox';
 
 function contactTypeLabel(t: TFn, type: number): string {
   switch (type) {
@@ -439,7 +440,8 @@ export function BulkDeleteContactsModal({
                         onClick={(e) => handleToggle(c.public_key, e.shiftKey)}
                       >
                         <TableCell className="px-3 py-1.5">
-                          <input
+                          <Checkbox
+                            size="sm"
                             aria-label={t('a11y_select_item', {
                               name: getContactDisplayName(
                                 c.name,
@@ -448,7 +450,6 @@ export function BulkDeleteContactsModal({
                                 c.nickname
                               ),
                             })}
-                            type="checkbox"
                             checked={selectedKeys.has(c.public_key)}
                             onChange={(e) =>
                               handleToggle(
@@ -457,7 +458,6 @@ export function BulkDeleteContactsModal({
                               )
                             }
                             onClick={(e) => e.stopPropagation()}
-                            className="rounded border-input"
                           />
                         </TableCell>
                         <TableCell className="px-3 py-1.5 truncate max-w-40">

@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select } from './ui/select';
 import { formatTime } from '../utils/messageParser';
 import { Table, TableBody, TableCell, TableHeader, TableRow } from './ui/table';
+import { Checkbox } from './ui/checkbox';
 
 const NEW_LIST = 'new';
 
@@ -110,11 +111,10 @@ function WordPicker({
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <label className="flex items-center gap-2 cursor-pointer text-muted-foreground">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={hideKnown}
             onChange={(event) => setHideKnown(event.target.checked)}
-            className="rounded"
           />
           {t('chat_words_hide_known')}
         </label>
@@ -150,12 +150,11 @@ function WordPicker({
               {shown.map((w) => (
                 <TableRow key={w.word} className="border-t border-border">
                   <TableCell className="px-2 py-0.5">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       aria-label={w.word}
                       checked={selected.has(w.word)}
                       onChange={() => toggle(w.word)}
-                      className="rounded"
                     />
                   </TableCell>
                   <TableCell className="px-2 py-0.5 font-mono">{w.word}</TableCell>
@@ -369,11 +368,10 @@ export function ChatWordsDialog({
             ) : (
               <>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={config.enabled}
                     onChange={(event) => setConfig({ ...config, enabled: event.target.checked })}
-                    className="rounded"
                   />
                   {t('chat_words_live_enabled')}
                 </label>
@@ -425,13 +423,12 @@ export function ChatWordsDialog({
                   <p className="text-xs text-muted-foreground">{t('chat_words_exclude_help')}</p>
                 </div>
                 <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={config.mentions_enabled}
                     onChange={(event) =>
                       setConfig({ ...config, mentions_enabled: event.target.checked })
                     }
-                    className="rounded"
                   />
                   {t('chat_words_mentions_enabled')}
                 </label>

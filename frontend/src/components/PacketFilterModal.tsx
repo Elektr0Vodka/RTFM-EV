@@ -7,6 +7,7 @@ import {
   ROUTE_FILTER_TYPES,
 } from '../utils/rawPacketStats';
 import { useT } from '../i18n';
+import { Checkbox } from './ui/checkbox';
 
 export interface PacketFilterModalProps {
   open: boolean;
@@ -96,11 +97,10 @@ export function PacketFilterModal({
         </DialogHeader>
 
         <label className="flex items-center gap-2 rounded-md border border-border/70 bg-card/60 px-3 py-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={groupByHash}
             onChange={(e) => onGroupByHashChange(e.target.checked)}
-            className="rounded"
             aria-label={t('packet_group_by_hash_label')}
           />
           <span>
@@ -113,11 +113,10 @@ export function PacketFilterModal({
 
         {onHideMalformedChange && (
           <label className="flex items-center gap-2 rounded-md border border-border/70 bg-card/60 px-3 py-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={hideMalformed}
               onChange={(e) => onHideMalformedChange(e.target.checked)}
-              className="rounded"
               aria-label={t('packet_hide_malformed_label')}
             />
             <span>
@@ -131,11 +130,10 @@ export function PacketFilterModal({
 
         {onShowDamagedChange && (
           <label className="flex items-center gap-2 rounded-md border border-border/70 bg-card/60 px-3 py-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={showDamaged}
               onChange={(e) => onShowDamagedChange(e.target.checked)}
-              className="rounded"
               aria-label={t('packet_show_damaged_label')}
             />
             <span>
@@ -149,11 +147,10 @@ export function PacketFilterModal({
 
         {onPolicyOnlyChange && (
           <label className="flex items-center gap-2 rounded-md border border-border/70 bg-card/60 px-3 py-2 text-sm cursor-pointer">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={policyOnly}
               onChange={(e) => onPolicyOnlyChange(e.target.checked)}
-              className="rounded"
               aria-label={t('packet_policy_only_label')}
             />
             <span>
@@ -171,12 +168,7 @@ export function PacketFilterModal({
               {t('packet_filter_types_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allTypesEnabled}
-                onChange={onToggleAll}
-                className="rounded"
-              />
+              <Checkbox size="sm" checked={allTypesEnabled} onChange={onToggleAll} />
               {t('packet_filter_all_label')}
             </label>
           </div>
@@ -184,11 +176,10 @@ export function PacketFilterModal({
             {KNOWN_PAYLOAD_TYPES.map((type) => (
               <span key={type} className="inline-flex items-center gap-1 text-xs">
                 <label className="flex items-center gap-1 text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={enabledTypes.has(type)}
                     onChange={() => onToggleType(type)}
-                    className="rounded"
                   />
                   {type}
                 </label>
@@ -210,12 +201,7 @@ export function PacketFilterModal({
               {t('packet_filter_widths_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allHopWidthsEnabled}
-                onChange={onToggleAllHopWidths}
-                className="rounded"
-              />
+              <Checkbox size="sm" checked={allHopWidthsEnabled} onChange={onToggleAllHopWidths} />
               {t('packet_filter_all_widths_label')}
             </label>
           </div>
@@ -223,11 +209,10 @@ export function PacketFilterModal({
             {HOP_BYTE_WIDTH_BUCKETS.map((bucket) => (
               <span key={bucket} className="inline-flex items-center gap-1 text-xs">
                 <label className="flex items-center gap-1 text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={enabledHopWidths.has(bucket)}
                     onChange={() => onToggleHopWidth(bucket)}
-                    className="rounded"
                   />
                   {bucket}
                 </label>
@@ -250,12 +235,7 @@ export function PacketFilterModal({
                 {t('packet_filter_sf_heading')}
               </span>
               <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={allSfsEnabled}
-                  onChange={onToggleAllSfs}
-                  className="rounded"
-                />
+                <Checkbox size="sm" checked={allSfsEnabled} onChange={onToggleAllSfs} />
                 {t('packet_filter_all_sfs_label')}
               </label>
             </div>
@@ -263,11 +243,10 @@ export function PacketFilterModal({
               {SF_FILTER_BUCKETS.map((bucket) => (
                 <span key={bucket} className="inline-flex items-center gap-1 text-xs">
                   <label className="flex items-center gap-1 text-foreground cursor-pointer">
-                    <input
-                      type="checkbox"
+                    <Checkbox
+                      size="sm"
                       checked={enabledSfs.has(bucket)}
                       onChange={() => onToggleSf(bucket)}
-                      className="rounded"
                     />
                     {bucket === 'Unknown' ? t('packet_filter_sf_unknown') : bucket}
                   </label>
@@ -290,12 +269,7 @@ export function PacketFilterModal({
               {t('packet_filter_routes_section')}
             </span>
             <label className="flex items-center gap-1 text-xs text-muted-foreground cursor-pointer">
-              <input
-                type="checkbox"
-                checked={allRoutesEnabled}
-                onChange={onToggleAllRoutes}
-                className="rounded"
-              />
+              <Checkbox size="sm" checked={allRoutesEnabled} onChange={onToggleAllRoutes} />
               {t('packet_filter_all_routes_label')}
             </label>
           </div>
@@ -303,11 +277,10 @@ export function PacketFilterModal({
             {ROUTE_FILTER_TYPES.map((route) => (
               <span key={route} className="inline-flex items-center gap-1 text-xs">
                 <label className="flex items-center gap-1 text-foreground cursor-pointer">
-                  <input
-                    type="checkbox"
+                  <Checkbox
+                    size="sm"
                     checked={enabledRoutes.has(route)}
                     onChange={() => onToggleRoute(route)}
-                    className="rounded"
                   />
                   {route}
                 </label>

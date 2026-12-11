@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { looksLikeCommunityPayload, qrSvgDataUrl, renderQrPng, scanQr } from '../utils/communityQr';
 import { copyText } from '../utils/clipboard';
 import { Textarea } from './ui/textarea';
+import { Checkbox } from './ui/checkbox';
 
 /**
  * meshcore-open communities: join by pasted QR JSON or a scanned QR code, add
@@ -222,20 +223,20 @@ function JoinForm({ onJoined }: { onJoined: (community: Community) => void }) {
       </div>
       {scanning && <CameraScanner onResult={handleScanned} onClose={() => setScanning(false)} />}
       <label className="flex items-start gap-2 cursor-pointer text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
+          size="sm"
           checked={addPublic}
           onChange={(e) => setAddPublic(e.target.checked)}
-          className="mt-0.5 rounded"
+          className="mt-0.5"
         />
         <span>{t('community_add_public_label')}</span>
       </label>
       <label className="flex items-start gap-2 cursor-pointer text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
+          size="sm"
           checked={tryHistorical}
           onChange={(e) => setTryHistorical(e.target.checked)}
-          className="mt-0.5 rounded"
+          className="mt-0.5"
         />
         <div>
           <span>{t('channel_io_decrypt_checkbox_label')}</span>
@@ -467,11 +468,11 @@ function CommunityDetail({
         </div>
         <p className="text-xs text-muted-foreground">{t('community_hashtag_help')}</p>
         <label className="flex items-start gap-2 cursor-pointer text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={tryHistorical}
             onChange={(e) => setTryHistorical(e.target.checked)}
-            className="mt-0.5 rounded"
+            className="mt-0.5"
           />
           <span>{t('channel_io_decrypt_checkbox_label')}</span>
         </label>

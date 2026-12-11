@@ -43,6 +43,7 @@ import {
   CONTACT_TYPE_SENSOR,
 } from '../../types';
 import { Select } from '../../components/ui/select';
+import { Checkbox } from '../../components/ui/checkbox';
 
 export type MapLinkMode = 'liveness' | 'advert' | 'traffic';
 
@@ -381,9 +382,7 @@ export function MapControls(props: MapControlsProps) {
           {onToggleEqualNodeSizes && (
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{t('map_equal_node_sizes_label')}</span>
-              <input
-                type="checkbox"
-                className="h-4 w-4 cursor-pointer"
+              <Checkbox
                 checked={equalNodeSizes}
                 aria-label={t('map_equal_node_sizes_label')}
                 onChange={(e) => onToggleEqualNodeSizes(e.target.checked)}
@@ -393,9 +392,7 @@ export function MapControls(props: MapControlsProps) {
           {onToggleNeon && (
             <label className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
               <span>{t('map_neon_nodes_label')}</span>
-              <input
-                type="checkbox"
-                className="h-4 w-4 cursor-pointer"
+              <Checkbox
                 checked={neonNodes}
                 aria-label={t('map_neon_nodes_label')}
                 onChange={(e) => onToggleNeon(e.target.checked)}
@@ -554,8 +551,8 @@ export function MapControls(props: MapControlsProps) {
       body: (
         <div className="flex flex-col gap-3">
           <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
+              size="sm"
               checked={linksOn}
               onChange={(e) => onToggleLinks?.(e.target.checked)}
             />
@@ -654,8 +651,8 @@ export function MapControls(props: MapControlsProps) {
       title: t('map_telemetry_label'),
       body: (
         <label className="flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
+            size="sm"
             checked={telemetryOn}
             onChange={(e) => onToggleTelemetry?.(e.target.checked)}
           />
