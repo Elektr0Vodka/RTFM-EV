@@ -4,6 +4,8 @@ import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
 import type { SpamGuardMessage, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
+import { ListOrderControl } from '../ListOrderControl';
+import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 import { activityLabel, blockLabel, formatDuration } from './spamGuardText';
 
 const PAGE = 10;
@@ -113,7 +115,12 @@ export function SpamMessagesTab({
   const t = useT();
   const [shown, setShown] = useState(PAGE);
   const [activityShown, setActivityShown] = useState(PAGE);
+  const [order, setOrder] = useListOrder('spam-messages');
+  const [activityOrder, setActivityOrder] = useListOrder('spam-activity');
   const now = Date.now() / 1000;
+  // The server sends both lists newest first.
+  const messages = inListOrder(state.messages, order);
+  const activity = inListOrder(state.activity, activityOrder);
 
   return (
     <div className="space-y-5">
@@ -121,15 +128,22 @@ export function SpamMessagesTab({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-foreground">{t('spam_messages_title')}</h3>
           {state.messages.length > 0 && (
-            <Button
-              size="sm"
-              variant="ghost"
-              title={t('spam_messages_clear_hint')}
-              disabled={guard.busy || !state.enabled}
-              onClick={() => void guard.action('clear_messages')}
-            >
-              {t('spam_list_clear')}
-            </Button>
+            <div className="flex items-center gap-2">
+              <ListOrderControl
+                value={order}
+                onChange={setOrder}
+                data-testid="spam-messages-order"
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                title={t('spam_messages_clear_hint')}
+                disabled={guard.busy || !state.enabled}
+                onClick={() => void guard.action('clear_messages')}
+              >
+                {t('spam_list_clear')}
+              </Button>
+            </div>
           )}
         </div>
         <p className="text-compact text-muted-foreground">{t('spam_messages_desc')}</p>
@@ -137,7 +151,7 @@ export function SpamMessagesTab({
           <p className="text-compact text-muted-foreground">{t('spam_messages_empty')}</p>
         ) : (
           <ul className="space-y-2">
-            {state.messages.slice(0, shown).map((message) => (
+            {messages.slice(0, shown).map((message) => (
               <MessageRow
                 key={`${message.ts}-${message.message_id}-${message.sender}`}
                 message={message}
@@ -182,12 +196,21 @@ export function SpamMessagesTab({
       )}
 
       <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-foreground">{t('spam_activity_title')}</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-semibold text-foreground">{t('spam_activity_title')}</h3>
+          {state.activity.length > 1 && (
+            <ListOrderControl
+              value={activityOrder}
+              onChange={setActivityOrder}
+              data-testid="spam-activity-order"
+            />
+          )}
+        </div>
         {state.activity.length === 0 ? (
           <p className="text-compact text-muted-foreground">{t('spam_activity_empty')}</p>
         ) : (
           <ul className="space-y-1 text-compact text-muted-foreground">
-            {state.activity.slice(0, activityShown).map((entry, index) => (
+            {activity.slice(0, activityShown).map((entry, index) => (
               <li key={`${entry.ts}-${index}`}>
                 {t('spam_activity_line', {
                   time: formatDuration(now - entry.ts, t),

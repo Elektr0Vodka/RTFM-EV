@@ -235,3 +235,101 @@ class TestPictureMessages:
         assert "app_payload" not in listed["message"]
         (again,) = await _messages()
         assert again.mcoimg is not None and again.mcoimg.ok and again.bookmarked
+
+
+class TestOldestFirst:
+    @pytest.mark.asyncio
+    async def test_oldest_first_pages_forwards(self, test_db):
+        ids = [await _msg(f"m{i}") for i in range(4)]
+        for msg_id, created in zip(ids, [100, 200, 200, 300], strict=True):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (created, msg_id),
+                ):
+                    pass
+
+        everything = await BookmarkRepository.list(oldest_first=True)
+        assert [e.message.id for e in everything] == ids
+
+        page = await BookmarkRepository.list(oldest_first=True, limit=2)
+        rest = await BookmarkRepository.list(
+            oldest_first=True, after=page[-1].created_at, after_id=page[-1].message.id
+        )
+        assert [e.message.id for e in page + rest] == ids
+        # The newest-first default is unchanged and ignores the forward cursor.
+        newest = await BookmarkRepository.list(after=100, after_id=ids[0])
+        assert [e.message.id for e in newest] == list(reversed(ids))
+
+    @pytest.mark.asyncio
+    async def test_endpoint_order_parameter(self, test_db, client):
+        ids = [await _msg(f"m{i}") for i in range(2)]
+        for index, msg_id in enumerate(ids):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (100 + index, msg_id),
+                ):
+                    pass
+        newest = (await client.get("/api/bookmarks")).json()
+        oldest = (await client.get("/api/bookmarks?order=oldest")).json()
+        assert [e["message"]["id"] for e in newest] == [ids[1], ids[0]]
+        assert [e["message"]["id"] for e in oldest] == [ids[0], ids[1]]
+        forward = (
+            await client.get(f"/api/bookmarks?order=oldest&after=100&after_id={ids[0]}")
+        ).json()
+        assert [e["message"]["id"] for e in forward] == [ids[1]]
+        assert (await client.get("/api/bookmarks?order=sideways")).status_code == 422
+
+
+class TestSortKeys:
+    @pytest.mark.asyncio
+    async def test_sort_keys_and_offset_paging(self, test_db):
+        await ChannelRepository.upsert(key=CHAN_KEY, name="#zulu")
+        other_key = "CD" * 16
+        await ChannelRepository.upsert(key=other_key, name="#alpha")
+        first = await _msg("one", received_at=300)
+        second = await _msg("two", received_at=100, key=other_key)
+        third = await _msg("three", received_at=200)
+        for msg_id, created in zip([first, second, third], [10, 20, 30], strict=True):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (created, msg_id),
+                ):
+                    pass
+
+        def ids(entries):
+            return [e.message.id for e in entries]
+
+        # Message time: when the message was received, not when it was bookmarked.
+        assert ids(await BookmarkRepository.list(sort="message")) == [first, third, second]
+        assert ids(await BookmarkRepository.list(sort="message", oldest_first=True)) == [
+            second,
+            third,
+            first,
+        ]
+        by_conversation = await BookmarkRepository.list(sort="conversation", oldest_first=True)
+        assert ids(by_conversation)[0] == second  # "#alpha" first
+        assert ids(await BookmarkRepository.list(sort="sender", oldest_first=True)) == [
+            third,
+            second,
+            first,
+        ]  # same sender: newest bookmark first
+        paged = await BookmarkRepository.list(sort="message", limit=2, offset=2)
+        assert ids(paged) == [second]
+
+    @pytest.mark.asyncio
+    async def test_endpoint_sort_and_asc_desc(self, test_db, client):
+        a = await _msg("a", received_at=100)
+        b = await _msg("b", received_at=200)
+        await BookmarkRepository.set(a, None)
+        await BookmarkRepository.set(b, None)
+        asc = (await client.get("/api/bookmarks?sort=message&order=asc")).json()
+        desc = (await client.get("/api/bookmarks?sort=message&order=desc")).json()
+        assert [e["message"]["id"] for e in asc] == [a, b]
+        assert [e["message"]["id"] for e in desc] == [b, a]
+        assert (await client.get("/api/bookmarks?sort=nope")).status_code == 422

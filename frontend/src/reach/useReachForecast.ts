@@ -12,7 +12,13 @@ import {
   TerrainUnavailableError,
   type TerrainSource,
 } from './runReach';
-import { siteGroundM, type SweepLayout, type SweepMode, type SweepParams } from './sweep';
+import {
+  siteGroundM,
+  siteIndoors,
+  type SweepLayout,
+  type SweepMode,
+  type SweepParams,
+} from './sweep';
 import type { GridPlan } from './terrainGrid';
 import type { ReachInputs } from './studies';
 import {
@@ -36,6 +42,8 @@ export interface ReachResult {
   pathLoss: Float32Array;
   mode: SweepMode;
   siteGroundM: number;
+  /** The site antenna is below the surface at its pin (buildings source): counted as indoors. */
+  siteIndoors: boolean;
   source: TerrainSource;
 }
 
@@ -171,6 +179,7 @@ export function useReachForecast(inputs: ReachInputs) {
         }
         const terrainMs = performance.now() - started;
         const ground = siteGroundM(grid);
+        const indoors = siteIndoors(grid, params.txHeightM);
         const t: ReachTimings = { tiles: requests, zoom: grid.plan.zoom, terrainMs, ahnCoverage };
         setTimings(t);
         setRun({ phase: 'preview', fraction: 0 });
@@ -197,6 +206,7 @@ export function useReachForecast(inputs: ReachInputs) {
               pathLoss: pass.pathLoss,
               mode: pass.mode,
               siteGroundM: ground,
+              siteIndoors: indoors,
               source,
             });
           },
