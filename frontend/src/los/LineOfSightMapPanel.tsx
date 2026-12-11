@@ -69,6 +69,7 @@ export function LineOfSightMapPanel({
           radioFreqMhz={radioFreqMhz}
           onWorstPoint={onWorstPoint}
           compact
+          shareable
         />
       </div>
     </div>
