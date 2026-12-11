@@ -95,6 +95,97 @@
   --color-cat-pink: var(--cat-pink);
   --color-cat-rose: var(--cat-rose);
   --color-cat-slate: var(--cat-slate);
+  /* Category text: the category colour pulled toward the text colour. */
+  --color-cat-red-text: color-mix(
+    in oklab,
+    var(--cat-red) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-orange-text: color-mix(
+    in oklab,
+    var(--cat-orange) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-amber-text: color-mix(
+    in oklab,
+    var(--cat-amber) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-yellow-text: color-mix(
+    in oklab,
+    var(--cat-yellow) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-lime-text: color-mix(
+    in oklab,
+    var(--cat-lime) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-green-text: color-mix(
+    in oklab,
+    var(--cat-green) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-emerald-text: color-mix(
+    in oklab,
+    var(--cat-emerald) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-teal-text: color-mix(
+    in oklab,
+    var(--cat-teal) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-cyan-text: color-mix(
+    in oklab,
+    var(--cat-cyan) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-sky-text: color-mix(
+    in oklab,
+    var(--cat-sky) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-blue-text: color-mix(
+    in oklab,
+    var(--cat-blue) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-indigo-text: color-mix(
+    in oklab,
+    var(--cat-indigo) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-violet-text: color-mix(
+    in oklab,
+    var(--cat-violet) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-purple-text: color-mix(
+    in oklab,
+    var(--cat-purple) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-fuchsia-text: color-mix(
+    in oklab,
+    var(--cat-fuchsia) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-pink-text: color-mix(
+    in oklab,
+    var(--cat-pink) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-rose-text: color-mix(
+    in oklab,
+    var(--cat-rose) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
+  --color-cat-slate-text: color-mix(
+    in oklab,
+    var(--cat-slate) var(--cat-text-share),
+    hsl(var(--foreground))
+  );
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
@@ -1093,7 +1184,11 @@
    fields, badge kinds) when the colour does not mean a status. The Tailwind 3
    500 shade on dark surfaces and the 600 shade on light ones, so lines and
    borders stay at least 3:1 where the 500 shade would not. Charts take them
-   from components/charts/chartTheme.ts (CHART_SERIES). */
+   from components/charts/chartTheme.ts (CHART_SERIES).
+
+   Category text: text-cat-<hue>-text, the category colour mixed with the text
+   colour (--cat-text-share of the category colour), at least 4.5:1 on cards,
+   popovers and the page for every hue in all 19 themes. */
 :root {
   --success-text: hsl(var(--success));
   --warning-text: hsl(var(--warning));
@@ -1117,6 +1212,9 @@
   --cat-pink: #ec4899;
   --cat-rose: #f43f5e;
   --cat-slate: #64748b;
+
+  /* Share of the category colour in the category text colours (cat-<hue>-text). */
+  --cat-text-share: 45%;
 }
 
 :root[data-tone='light'] {
@@ -1142,6 +1240,8 @@
   --cat-pink: #db2777;
   --cat-rose: #e11d48;
   --cat-slate: #475569;
+
+  --cat-text-share: 50%;
 }
 
 .chat-markup-colour {

@@ -19,7 +19,7 @@ What it rewrites (outside the skipped folders and the listed exceptions):
   `dark:text-yellow-400/70`), keeping variant prefixes, `!` and the opacity:
   a status hue becomes the status token (`bg-warning/10`; text classes become
   the readable `text-warning-text`), and in the categorical files every hue
-  becomes `cat-<hue>`.
+  becomes `cat-<hue>` (text classes `cat-<hue>-text`).
   In a string it changed, it then drops a `dark:` class that repeats a plain
   one (the app always sets `.dark`, so `dark:` never adds anything) and the
   `cvd:` status classes, which only swapped the palette class for a token.
@@ -161,7 +161,7 @@ def map_palette(m: re.Match, r: str, cfg: dict, changes: Counter) -> str:
     if r in cfg["categoricalFiles"]:
         if hue not in cfg["categoricalHues"]:
             return whole
-        token = f"cat-{hue}"
+        token = f"cat-{hue}-text" if prop == "text" else f"cat-{hue}"
     else:
         status = cfg["statusHues"].get(hue)
         if status is None:
@@ -605,7 +605,7 @@ def contrast_table(cfg: dict) -> None:
     print(
         "theme           tone   ring  "
         + "  ".join(t[2:].ljust(12) for t in text_tokens)
-        + "  cat-* lowest"
+        + "  cat-* lowest      cat-*-text lowest"
     )
     for theme in THEMES:
         tone = tone_of(theme)
@@ -628,11 +628,20 @@ def contrast_table(cfg: dict) -> None:
         cat_worst = min(
             (min(contrast(resolve(v, f"var({c})"), s) for s in surfaces), c[2:]) for c in cats
         )
+        # cat-<hue>-text: the category colour, --cat-text-share of it, mixed
+        # with the text colour (the Tailwind colour in @theme).
+        share = float(v["--cat-text-share"].rstrip("%"))
+        fg = resolve(v, "var(--foreground)")
+        text_worst = min(
+            (min(contrast(mix(resolve(v, f"var({c})"), share, fg), s) for s in surfaces), c[2:])
+            for c in cats
+        )
         ring = min(contrast(resolve(v, "var(--ring)"), s) for s in surfaces)
         print(
             f"{theme:15} {tone:5} {ring:5.2f}  "
             + "  ".join(cells)
-            + f"  {cat_worst[1]} {cat_worst[0]:.2f}"
+            + f"  {cat_worst[1]:10} {cat_worst[0]:.2f}"
+            + f"  {text_worst[1]:10} {text_worst[0]:.2f}"
         )
 
 
