@@ -658,6 +658,7 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_external_map_enable_label',
       'settings_external_map_source_label',
       'settings_external_map_url_label',
+      'settings_external_map_meshcore_map_desc',
       'settings_external_map_interval_label',
       'settings_external_map_desc',
     ],
@@ -1029,6 +1030,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_db_analyzer_node_url_label',
       'settings_db_analyzer_packet_url_label',
       'settings_db_analyzer_channel_url_label',
+      'settings_db_analyzer_lookup_label',
+      'settings_db_analyzer_lookup_desc',
     ],
   },
   // ── About and links ──

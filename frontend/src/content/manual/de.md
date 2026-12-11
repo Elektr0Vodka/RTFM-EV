@@ -390,7 +390,12 @@ Die Kartenbedienung ist in **Anzeige**, **Größe & Farben**, **Filter** und **O
 - **Geschätzte Standorte:** geschätzte Positionen für Knoten ohne Standort, platziert nahe dem/den lokalisierten Repeater(n) in ihren Advert-Pfaden oder, wenn direkt gehört, nahe deinem eigenen Funkgerät; als hohle Markierungen auf jeder Zoomstufe, beschriftet gemäß der Karteneinstellung Beschriftungen. Werden nie gespeichert oder gesendet.
 - **Relay-Signal:** Ringe um Relays, die Flood-Pakete an dein Funkgerät weitergegeben haben, eingefärbt nach durchschnittlichem SNR.
 
-**Analyzer-Knoten** zeigt Knoten aus einem externen Knotenverzeichnis. Dieses Verzeichnis wird nur gefüllt, wenn **Externe Analyzer-Knotenebene** in Einstellungen > Karte und Standort eingeschaltet und synchronisiert ist. **Knotenquelle** legt fest, woher es kommt: **map.meshcore.io** (der Standard, Knoten weltweit, etwa 50 MB pro Synchronisierung) oder **Analyzer**, das von der Analyzer-URL synchronisiert.
+**Analyzer-Knoten** zeigt Knoten aus einem externen Knotenverzeichnis. Dieses Verzeichnis wird nur gefüllt, wenn **Externe Analyzer-Knotenebene** in Einstellungen > Karte und Standort eingeschaltet und synchronisiert ist. **Knotenquelle** legt fest, woher es kommt:
+
+- **MeshCore-Karte (Standard):** alle Knoten von map.meshcore.io, weltweit. Die Liste ist groß: etwa 20 MB Download und 50 MB entpackt pro Synchronisierung, und der Server braucht beim Import einige hundert MB Arbeitsspeicher.
+- **Analyzer (eigene URL):** die Knotenliste eines MeshCore Analyzers. Trage **URL der Knotenliste des Analyzers** ein (meist die Adresse des Analyzers mit `/api/nodes` am Ende).
+
+Die Zeile unter den Einstellungen sagt, woher die Knoten im Cache stammen. Eine andere Quelle ändert den Cache erst bei der nächsten Synchronisierung (**Jetzt synchronisieren** oder das automatische Intervall). **Auf Standard zurücksetzen** geht zurück zur MeshCore-Karte.
 
 ### Pakete visualisieren
 
@@ -622,7 +627,7 @@ Füge ein Rohpaket als Hex ein, um es Byte für Byte entschlüsselt zu sehen.
 
 Jede Paketaufschlüsselung (aus jedem Tab von Pakete oder aus einer Nachricht) hat einen Abschnitt **Wer hat das gehört**. Er zeigt den Paket-Hash, der für jede weitergeleitete Kopie eines Pakets gleich ist, und einen Link zur Seite des Pakets auf jeder Analyzer-Seite, die du mit einer Paketadresse eingerichtet hast (Einstellungen > Daten und Speicher).
 
-**Fragen** sendet diesen Hash an den Analyzer unter der Analyzer-URL der externen Knotenebene (standardmäßig meshcore-analyzer.eu, unabhängig von der Knotenquelle), und listet die Observer dort auf, die das Paket empfangen haben, mit Region, Zeit, RSSI und SNR. So vergleichst du deinen eigenen Empfang mit dem Rest des Netzes. Es wird nichts gesendet, bis du die Schaltfläche drückst, und der Analyzer erhält den Hash, nicht das Paket. Er kennt nur, was seine eigenen Observer gehört haben; eine leere Antwort heißt also nicht, dass niemand das Paket gehört hat.
+**Fragen** sendet diesen Hash an den Analyzer, der als **Analyzer für Routenprüfungen und Paketabfragen** eingestellt ist (Einstellungen > Daten und Speicher > Externe Analyzer; standardmäßig meshcore-analyzer.eu), und listet die Observer dort auf, die das Paket empfangen haben, mit Region, Zeit, RSSI und SNR. So vergleichst du deinen eigenen Empfang mit dem Rest des Netzes. Es wird nichts gesendet, bis du die Schaltfläche drückst, und der Analyzer erhält den Hash, nicht das Paket. Er kennt nur, was seine eigenen Observer gehört haben; eine leere Antwort heißt also nicht, dass niemand das Paket gehört hat.
 
 ### Mesh-Visualisierung
 
@@ -770,7 +775,7 @@ Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirm
 
 ### Daten und Speicher
 
-Datenbankübersicht, Speicherbereinigung, **Datenaufbewahrung**, Sicherung und Wiederherstellung sowie Synchronisationsadressen für das Kanalregister, die Wortliste des Kanalfinders und externe Analyzer.
+Datenbankübersicht, Speicherbereinigung, **Datenaufbewahrung**, Sicherung und Wiederherstellung sowie Synchronisationsadressen für das Kanalregister, die Wortliste des Kanalfinders und externe Analyzer, darunter den Analyzer für Routenprüfungen und Paketabfragen.
 
 ### Info und Links
 

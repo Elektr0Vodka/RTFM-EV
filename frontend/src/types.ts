@@ -1792,7 +1792,10 @@ export interface AppSettings {
   handy_info: HandyInfoSettings;
   team_beacon: TeamBeaconSettings;
   external_map_enabled: boolean;
+  /** Node list to import when external_map_source is 'analyzer'. Empty by default. */
   external_map_sync_url: string;
+  /** Analyzer asked for route checks and who-heard lookups. */
+  analyzer_url: string;
   external_map_sync_interval_hours: number;
   /** Where the "Analyzer nodes" overlay syncs from (backend default 'meshcore_map'). */
   external_map_source: ExternalMapSource;
@@ -2142,6 +2145,8 @@ export interface ExternalMapStatus {
   count: number;
   last_synced_at: number | null;
   interval_hours: number;
+  /** URL the cached nodes were fetched from; null when nothing is cached. */
+  source_url: string | null;
 }
 
 // Partial-node resolution: soft links from a pubkey prefix to a full pubkey,
@@ -2275,6 +2280,7 @@ export interface AppSettingsUpdate {
   team_beacon?: TeamBeaconSettings;
   external_map_enabled?: boolean;
   external_map_sync_url?: string;
+  analyzer_url?: string;
   external_map_sync_interval_hours?: number;
   external_map_source?: ExternalMapSource;
   backup_to_path_enabled?: boolean;

@@ -25,7 +25,7 @@ Decoding of packets from other firmware and apps:
 - With an OpenHop radio, each packet shows the policy rule that decides it; see [Protection](protection.md#spam-guard-on-an-openhop-radio).
 - With meshcomod Full capture on, damaged frames show with **Show damaged frames**; see [meshcomod](contacts-and-radio.md#meshcomod-dmc-ev-firmware).
 
-**Who heard this,** in every packet breakdown: the packet hash, links to its page on your analyzer sites (Settings > Data and storage > External analyzers), and on request the analyzer's observers that received the same packet, with region, time, RSSI and SNR.
+**Who heard this,** in every packet breakdown: the packet hash, links to its page on your analyzer sites (Settings > Data and storage > External analyzers), and on request the analyzer's observers that received the same packet, with region, time, RSSI and SNR. Which analyzer is asked is set under Settings > Data and storage > External analyzers (meshcore-analyzer.eu by default).
 
 ## Trace
 
