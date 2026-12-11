@@ -8,7 +8,9 @@
 // What goes in (map controls audit, decision D8): centre, zoom, bearing,
 // pitch, base map, time window and hidden roles, kept current while the map is
 // open. Which layers are on goes in only through Tools > Copy map link, and is
-// dropped from the address after it has been read.
+// dropped from the address after it has been read. The Reach forecast's share
+// link (`reach`, reach/shareParams.ts) is listed here for the same reason: the
+// tool reads it when the map opens and the next write drops it.
 import {
   CONTACT_TYPE_CLIENT,
   CONTACT_TYPE_REPEATER,
@@ -18,7 +20,16 @@ import {
 import { MAP_SINCE_PRESETS, type MapSinceId } from './mapViewSettings';
 
 /** Query keys owned by the Node Map. */
-export const NODE_MAP_URL_KEYS = ['at', 'base', 'since', 'sfrom', 'sto', 'hide', 'layers'] as const;
+export const NODE_MAP_URL_KEYS = [
+  'at',
+  'base',
+  'since',
+  'sfrom',
+  'sto',
+  'hide',
+  'layers',
+  'reach',
+] as const;
 
 /** Layer ids (as in LAYER_ORDER) and their short codes in `layers=`. */
 export const LAYER_CODES = {

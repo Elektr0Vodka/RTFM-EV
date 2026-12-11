@@ -4,6 +4,7 @@
 
 import { FALLBACK_FREQ_MHZ } from '../los/geometry';
 import type { RadioConfig } from '../types';
+import { AHN_MAX_RADIUS_KM } from './ahnGrid';
 
 export interface ReachSite {
   lat: number;
@@ -26,7 +27,15 @@ export interface ReachInputs {
   rxGainDbi: number;
   rxCableLossDb: number;
   radiusKm: number;
+  /**
+   * Terrain source: 'tiles' (worldwide terrain tiles, terrain only) or 'ahn'
+   * (Netherlands: AHN with buildings and trees, radius up to 5 km). Absent in
+   * studies saved before phase 2: 'tiles'.
+   */
+  terrain?: ReachTerrain;
 }
+
+export type ReachTerrain = 'tiles' | 'ahn';
 
 export const RADIUS_CHOICES_KM = [5, 10, 25, 50] as const;
 export const DEFAULT_RADIUS_KM = 10;
@@ -49,6 +58,7 @@ export function defaultInputs(config?: RadioConfig | null): ReachInputs {
     rxGainDbi: 0,
     rxCableLossDb: 0,
     radiusKm: DEFAULT_RADIUS_KM,
+    terrain: 'tiles',
   };
 }
 
@@ -72,7 +82,7 @@ function storage(): Store | null {
   }
 }
 
-const NUMBER_FIELDS: Array<Exclude<keyof ReachInputs, 'site'>> = [
+const NUMBER_FIELDS: Array<Exclude<keyof ReachInputs, 'site' | 'terrain'>> = [
   'txHeightM',
   'rxHeightM',
   'freqMhz',
@@ -87,27 +97,49 @@ const NUMBER_FIELDS: Array<Exclude<keyof ReachInputs, 'site'>> = [
   'radiusKm',
 ];
 
+/**
+ * Inputs from stored or pasted data, or null when they do not have the right
+ * shape. Only the known fields are kept.
+ */
+export function parseInputs(raw: unknown): ReachInputs | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const inp = raw as Record<string, unknown>;
+  for (const k of NUMBER_FIELDS)
+    if (typeof inp[k] !== 'number' || !Number.isFinite(inp[k])) return null;
+  const site = inp.site as Record<string, unknown> | null | undefined;
+  let parsedSite: ReachSite | null = null;
+  if (site !== null && site !== undefined) {
+    if (
+      typeof site !== 'object' ||
+      typeof site.lat !== 'number' ||
+      typeof site.lon !== 'number' ||
+      !Number.isFinite(site.lat) ||
+      !Number.isFinite(site.lon)
+    )
+      return null;
+    parsedSite = { lat: site.lat, lon: site.lon };
+    if (typeof site.label === 'string' && site.label) parsedSite.label = site.label;
+  }
+  const out = { site: parsedSite } as ReachInputs;
+  for (const k of NUMBER_FIELDS) out[k] = inp[k] as number;
+  out.radiusKm = Math.min(MAX_RADIUS_KM, Math.max(1, out.radiusKm));
+  out.terrain = inp.terrain === 'ahn' ? 'ahn' : 'tiles';
+  if (out.terrain === 'ahn') out.radiusKm = Math.min(AHN_MAX_RADIUS_KM, out.radiusKm);
+  return out;
+}
+
 /** A stored study as typed data, or null when it does not have the right shape. */
 function parseStudy(raw: unknown): ReachStudy | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Record<string, unknown>;
-  const inp = s.inputs as Record<string, unknown> | undefined;
-  if (typeof s.id !== 'string' || typeof s.name !== 'string' || !inp) return null;
-  for (const k of NUMBER_FIELDS)
-    if (typeof inp[k] !== 'number' || !Number.isFinite(inp[k])) return null;
-  const site = inp.site as Record<string, unknown> | null;
-  const okSite =
-    site === null ||
-    (typeof site === 'object' && typeof site.lat === 'number' && typeof site.lon === 'number');
-  if (!okSite) return null;
+  if (typeof s.id !== 'string' || typeof s.name !== 'string') return null;
+  const inputs = parseInputs(s.inputs);
+  if (!inputs) return null;
   return {
     id: s.id,
     name: s.name,
     savedAt: typeof s.savedAt === 'number' ? s.savedAt : 0,
-    inputs: {
-      ...(inp as unknown as ReachInputs),
-      radiusKm: Math.min(MAX_RADIUS_KM, Math.max(1, inp.radiusKm as number)),
-    },
+    inputs,
   };
 }
 

@@ -32,6 +32,8 @@ export const MAX_WORKERS = 4;
 
 /** The tiles a run reads and the credit shown for them. */
 export interface TerrainSource {
+  /** 'tiles': XYZ elevation tiles (terrain only). 'ahn': AHN surface and ground (reach/ahnGrid.ts). */
+  kind: 'tiles' | 'ahn';
   template: string;
   encoding: TileEncoding;
   maxZoom: number;
@@ -52,6 +54,7 @@ function hostOf(url: string): string {
 export function terrainSourceFor(config: ElevationSourceConfig): TerrainSource {
   if (config.source === 'custom' && config.customUrl) {
     return {
+      kind: 'tiles',
       template: config.customUrl,
       encoding: config.customEncoding ?? 'terrarium',
       maxZoom: config.customMaxZoom ?? GLOBAL_TILE_SOURCE.maxZoom,
@@ -60,6 +63,7 @@ export function terrainSourceFor(config: ElevationSourceConfig): TerrainSource {
     };
   }
   return {
+    kind: 'tiles',
     template: GLOBAL_TILE_SOURCE.template,
     encoding: GLOBAL_TILE_SOURCE.encoding,
     maxZoom: GLOBAL_TILE_SOURCE.maxZoom,
@@ -183,7 +187,11 @@ export async function computeReach(
       const w = make();
       // Each worker gets its own copy of the grid, moved rather than copied again.
       const elev = grid.elev.slice();
-      w.postMessage({ type: 'grid', plan: grid.plan, elev }, [elev.buffer]);
+      const ground = grid.ground?.slice();
+      w.postMessage(
+        { type: 'grid', plan: grid.plan, elev, ground },
+        ground ? [elev.buffer, ground.buffer] : [elev.buffer]
+      );
       workers.push(w);
     }
     let nextId = 1;
