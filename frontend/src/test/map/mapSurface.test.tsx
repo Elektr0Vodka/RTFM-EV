@@ -66,6 +66,22 @@ describe('MapSurface', () => {
     expect(attrib).not.toHaveClass('maplibregl-compact-show');
   });
 
+  it('tells the buildings toggle when the map is zoomed out past the buildings', () => {
+    (stub as any).getZoom.mockReturnValue(8);
+    render(
+      <I18nProvider>
+        <MapSurface fabs={{ buildings: true }} buildings onToggleBuildings={vi.fn()} />
+      </I18nProvider>
+    );
+    expect(
+      screen.getByRole('button', { name: '3D buildings (zoom in to see them)' })
+    ).toBeInTheDocument();
+    (stub as any).getZoom.mockReturnValue(13);
+    act(() => stub.fire('zoomend'));
+    expect(screen.getByRole('button', { name: '3D buildings' })).toBeInTheDocument();
+    (stub as any).getZoom.mockReturnValue(8);
+  });
+
   it('removes the map on unmount', () => {
     const { unmount } = render(
       <I18nProvider>

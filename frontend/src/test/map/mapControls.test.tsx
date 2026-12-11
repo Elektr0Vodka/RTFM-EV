@@ -4,16 +4,16 @@ import { act, render, screen, fireEvent, within } from '@testing-library/react';
 vi.mock('../../map/controls/breakpoints', async (orig) => ({
   ...(await orig<typeof import('../../map/controls/breakpoints')>()),
   useIsCompactMap: vi.fn(() => false),
-  useIsMobile: vi.fn(() => false),
+  useIsSidebarDrawer: vi.fn(() => false),
 }));
 
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { MapControls } from '../../map/controls/MapControls';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog';
-import { useIsCompactMap, useIsMobile } from '../../map/controls/breakpoints';
+import { useIsCompactMap, useIsSidebarDrawer } from '../../map/controls/breakpoints';
 
 const mockCompact = useIsCompactMap as unknown as ReturnType<typeof vi.fn>;
-const mockMobile = useIsMobile as unknown as ReturnType<typeof vi.fn>;
+const mockMobile = useIsSidebarDrawer as unknown as ReturnType<typeof vi.fn>;
 
 const renderControls = (props = {}) =>
   render(
@@ -221,6 +221,8 @@ describe('MapControls', () => {
     // Pinned card is shown with a close (unpin) control.
     const close = screen.getByRole('button', { name: /close pinned legend/i });
     expect(close).toBeInTheDocument();
+    // First placed beside the panel (rail 56 px + 8 + 224 px panel + 8), not on it.
+    expect(close.closest('.z-map-popover')).toHaveStyle({ left: '296px', top: '8px' });
     fireEvent.click(close);
     expect(screen.queryByRole('button', { name: /close pinned legend/i })).not.toBeInTheDocument();
   });
@@ -415,6 +417,25 @@ describe('MapControls traffic link mode', () => {
     expect(screen.getByText('2 more, type more of the name')).toBeInTheDocument();
     fireEvent.click(within(list).getByRole('button', { name: 'Rpt 3' }));
     expect(onSearchPick).toHaveBeenCalledWith('k3', false);
+  });
+
+  it('names the tilt button "3D view" and shows on/off with aria-pressed', () => {
+    const onToggleTilt = vi.fn();
+    renderControls({ fabs: { tilt: true }, tilt3D: false, onToggleTilt });
+    const button = screen.getByRole('button', { name: '3D view' });
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(button);
+    expect(onToggleTilt).toHaveBeenCalledWith(true);
+  });
+
+  it('says to zoom in when buildings cannot show at this zoom', () => {
+    const { unmount } = renderControls({ fabs: { buildings: true }, buildings: true });
+    expect(screen.getByRole('button', { name: '3D buildings' })).not.toHaveClass('opacity-60');
+    unmount();
+    renderControls({ fabs: { buildings: true }, buildings: true, buildingsBelowZoom: true });
+    const button = screen.getByRole('button', { name: '3D buildings (zoom in to see them)' });
+    expect(button).toHaveClass('opacity-60');
+    expect(button).toHaveAttribute('aria-pressed', 'true');
   });
 
   describe('closing the desktop panel', () => {

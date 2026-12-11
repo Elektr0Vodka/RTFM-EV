@@ -31,7 +31,7 @@ import {
 } from '../utils/crt';
 import { setMapLock2D } from './engine/mapLock2D';
 import { transformTileRequest } from './engine/tileProxy';
-import { setBuildings3D } from './engine/buildings3D';
+import { BUILDINGS_MIN_ZOOM, setBuildings3D } from './engine/buildings3D';
 import { isWebglAvailable } from './engine/webgl';
 import {
   MapControls,
@@ -194,6 +194,8 @@ export function MapSurface(props: MapSurfaceProps) {
   // on a slow link looks broken. The timer covers a style that never loads, where
   // `load` is never fired and the indicator would stay forever.
   const [mapLoading, setMapLoading] = useState(true);
+  // Below this zoom the 3D buildings toggle draws nothing; the rail says so.
+  const [belowBuildingsZoom, setBelowBuildingsZoom] = useState(false);
   useEffect(() => {
     if (!mapLoading) return;
     const timer = setTimeout(() => setMapLoading(false), MAP_LOADING_MAX_MS);
@@ -214,6 +216,9 @@ export function MapSurface(props: MapSurfaceProps) {
       transformRequest: transformTileRequest,
     });
     mapRef.current = map;
+    const updateBuildingsZoom = () => setBelowBuildingsZoom(map.getZoom() < BUILDINGS_MIN_ZOOM);
+    updateBuildingsZoom();
+    map.on('zoomend', updateBuildingsZoom);
     if (entry.kind === 'vector-recolor') markBasemapApplied(map, rasterFallbackFor(entry));
     else markBasemapApplied(map, entry);
 
@@ -338,6 +343,7 @@ export function MapSurface(props: MapSurfaceProps) {
         onToggleTilt={props.onToggleTilt}
         buildings={props.buildings}
         onToggleBuildings={props.onToggleBuildings}
+        buildingsBelowZoom={belowBuildingsZoom}
         nodeScale={props.nodeScale}
         onNodeScale={props.onNodeScale}
         arcWidthScale={props.arcWidthScale}

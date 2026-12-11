@@ -32,7 +32,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from '../../components/ui/sheet';
-import { useIsCompactMap, useIsMobile } from './breakpoints';
+import { useIsCompactMap, useIsSidebarDrawer } from './breakpoints';
 import { isBool, usePersistedMapSetting } from '../usePersistedMapSetting';
 import { MapLegend } from './legend/MapLegend';
 import { NODE_ROLE_TYPES, DEFAULT_NODE_ROLE_COLORS } from '../layers/nodeRoleColors';
@@ -100,6 +100,8 @@ export interface MapControlsProps {
   onToggleTilt?: (on: boolean) => void;
   buildings?: boolean;
   onToggleBuildings?: (on: boolean) => void;
+  /** The map is zoomed out past where buildings are drawn. */
+  buildingsBelowZoom?: boolean;
   nodeScale?: number;
   onNodeScale?: (v: number) => void;
   arcWidthScale?: number;
@@ -157,7 +159,9 @@ const FAB_CLASS =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-primary';
 
 type PanelPos = { x: number; y: number };
-const DEFAULT_LEGEND_POS: PanelPos = { x: 64, y: 8 };
+// Right of the rail (12 + 44) and a 224px panel beside it (+8 +224 +8), so a
+// newly pinned legend does not cover the panel it was pinned from.
+const DEFAULT_LEGEND_POS: PanelPos = { x: 296, y: 8 };
 const isPanelPos = (v: unknown): v is PanelPos =>
   typeof v === 'object' &&
   v !== null &&
@@ -271,10 +275,11 @@ function PinnedPanel({
 export function MapControls(props: MapControlsProps) {
   const t = useT();
   const compact = useIsCompactMap();
-  // The sidebar overlays the FABs only below md (768px), where the persistent
-  // sidebar is hidden and a drawer is used. Tablets/touch laptops keep the
-  // persistent sidebar, so the shift is gated on mobile, not the compact map.
-  const isMobile = useIsMobile();
+  // The sidebar overlays the FABs only where it is the slide-in drawer (below
+  // 768px). Tablets/touch laptops keep the persistent sidebar, so the shift
+  // uses the drawer query itself, not the compact map (or MOBILE_QUERY, which
+  // also matches at exactly 768px where there is no drawer).
+  const isMobile = useIsSidebarDrawer();
   const [openPanel, setOpenPanel] = useState<string | null>(null);
   const [legendPinned, setLegendPinned] = usePersistedMapSetting(
     'remoteterm-map-legend-pinned',
@@ -306,6 +311,7 @@ export function MapControls(props: MapControlsProps) {
     onToggleTilt,
     buildings = false,
     onToggleBuildings,
+    buildingsBelowZoom = false,
     nodeScale = 1,
     onNodeScale,
     arcWidthScale = 1,
@@ -855,12 +861,15 @@ export function MapControls(props: MapControlsProps) {
     label: string;
     icon: ReactNode;
     active?: boolean;
+    /** Looks muted: switched on but has no effect right now. */
+    dimmed?: boolean;
     onClick: () => void;
   }[] = [];
   if (fabs.tilt) {
     toggles.push({
       id: 'tilt',
-      label: tilt3D ? t('map_3d') : t('map_2d'),
+      // One fixed name; aria-pressed carries on/off (was "2D"/"3D", the state).
+      label: t('map_3d_view'),
       icon: <Rotate3d size={20} aria-hidden />,
       active: tilt3D,
       onClick: () => onToggleTilt?.(!tilt3D),
@@ -869,9 +878,10 @@ export function MapControls(props: MapControlsProps) {
   if (fabs.buildings) {
     toggles.push({
       id: 'buildings',
-      label: t('map_buildings_label'),
+      label: buildingsBelowZoom ? t('map_buildings_zoom_hint') : t('map_buildings_label'),
       icon: <Building2 size={20} aria-hidden />,
       active: buildings,
+      dimmed: buildingsBelowZoom,
       onClick: () => onToggleBuildings?.(!buildings),
     });
   }
@@ -999,7 +1009,11 @@ export function MapControls(props: MapControlsProps) {
               title={tg.label}
               aria-label={tg.label}
               aria-pressed={tg.active === undefined ? undefined : tg.active}
-              className={FAB_CLASS + (tg.active ? ' border-primary text-primary' : '')}
+              className={
+                FAB_CLASS +
+                (tg.active ? ' border-primary text-primary' : '') +
+                (tg.dimmed ? ' opacity-60' : '')
+              }
               onClick={tg.onClick}
             >
               {tg.icon}

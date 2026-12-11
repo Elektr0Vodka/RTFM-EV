@@ -15,13 +15,16 @@ export function buildingsPaint(theme: 'light' | 'dark'): Record<string, unknown>
   };
 }
 
+/** Buildings are drawn from this zoom up; below it the 3D buildings toggle shows nothing. */
+export const BUILDINGS_MIN_ZOOM = 12;
+
 export function buildingsLayerSpec(sourceId: string, theme: 'light' | 'dark') {
   return {
     id: 'buildings-3d',
     type: 'fill-extrusion' as const,
     source: sourceId,
     'source-layer': 'building',
-    minzoom: 12,
+    minzoom: BUILDINGS_MIN_ZOOM,
     paint: buildingsPaint(theme),
   };
 }
