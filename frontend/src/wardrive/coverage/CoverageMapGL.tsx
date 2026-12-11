@@ -103,6 +103,8 @@ export interface CoverageMapGLProps {
   /** Opacity factor of every cell (a reach selection dims them all). */
   cellOpacity?: number;
   onPickNode?(id: string): void;
+  /** The MapLibre map once it has loaded (for the shared navigation group). */
+  onMap?(map: MlMap): void;
   ref?: Ref<CoverageMapHandle>;
 }
 
@@ -150,9 +152,14 @@ export function CoverageMapGL({
   pointOpacity,
   cellOpacity = 1,
   onPickNode,
+  onMap,
   ref,
 }: CoverageMapGLProps) {
   const mapRef = useRef<MlMap | null>(null);
+  const onMapRef = useRef(onMap);
+  useEffect(() => {
+    onMapRef.current = onMap;
+  }, [onMap]);
   const toneRef = useRef<'light' | 'dark'>('dark');
   const [ready, setReady] = useState(false);
   const [styleGen, setStyleGen] = useState(0);
@@ -496,6 +503,7 @@ export function CoverageMapGL({
   const handleReady = useCallback(
     (map: MlMap) => {
       mapRef.current = map;
+      onMapRef.current?.(map);
       ensureLayers(map);
       const m = map as AnyMap;
       m.on('click', 'cov-points', (e: MapLayerMouseEvent) => {

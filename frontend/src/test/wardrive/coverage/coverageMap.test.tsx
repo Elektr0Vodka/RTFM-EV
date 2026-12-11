@@ -285,6 +285,19 @@ describe('coverage map', () => {
     await waitFor(() => expect(gl.overlays?.nodes).toBeNull());
   });
 
+  it('uses the shared navigation group: zoom, North up and 3D view', async () => {
+    const api = fakeApi();
+    await mount(api, 'lat=52.5&lon=5.5&z=12');
+    expect(screen.getByRole('group', { name: 'Map navigation' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'North up' })).toBeInTheDocument();
+    const view3d = screen.getByRole('button', { name: '3D view' });
+    expect(view3d).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(view3d);
+    await waitFor(() => expect(gl.view3d).toBe(true));
+    expect(screen.getByRole('button', { name: '3D view' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('asks to zoom in when the view is too big for the node list', async () => {
     const api = fakeApi();
     await mount(api, 'lat=50&lon=10&z=5');
