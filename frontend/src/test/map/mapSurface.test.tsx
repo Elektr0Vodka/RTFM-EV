@@ -50,6 +50,22 @@ describe('MapSurface', () => {
     expect(screen.queryByTestId('map-loading')).not.toBeInTheDocument();
   });
 
+  it('folds the compact attribution to its (i) button once the map has loaded', () => {
+    const container = document.createElement('div');
+    const attrib = document.createElement('details');
+    attrib.className = 'maplibregl-ctrl-attrib maplibregl-compact maplibregl-compact-show';
+    container.appendChild(attrib);
+    (stub as any).getContainer.mockReturnValue(container);
+    render(
+      <I18nProvider>
+        <MapSurface fabs={{ layers: true }} />
+      </I18nProvider>
+    );
+    act(() => stub.fire('load'));
+    expect(attrib).toHaveClass('maplibregl-compact');
+    expect(attrib).not.toHaveClass('maplibregl-compact-show');
+  });
+
   it('removes the map on unmount', () => {
     const { unmount } = render(
       <I18nProvider>

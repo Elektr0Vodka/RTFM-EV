@@ -215,8 +215,17 @@ export function MapSurface(props: MapSurfaceProps) {
     if (entry.kind === 'vector-recolor') markBasemapApplied(map, rasterFallbackFor(entry));
     else markBasemapApplied(map, entry);
 
+    // MapLibre opens the compact attribution until the first drag; fold it to
+    // its (i) button from the start so it does not sit under the playback bar.
+    const foldAttribution = () =>
+      map
+        .getContainer()
+        .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact-show')
+        ?.classList.remove('maplibregl-compact-show');
+    map.once('idle', foldAttribution);
     map.on('load', () => {
       setMapLoading(false);
+      foldAttribution();
       setMapLock2D(map, !tilt3D);
       if (entry.kind === 'vector-recolor') {
         applyBasemap(map, entry, {

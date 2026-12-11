@@ -2236,7 +2236,8 @@ export function MapView({
         }
       >
         {showPackets && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-map-overlay flex justify-center px-2">
+          // pr-12 keeps the bar clear of the map's (i) attribution button, bottom right.
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-map-overlay flex justify-center pl-2 pr-12">
             <PlaybackBar
               snapshot={playSnap}
               range={playRange}
