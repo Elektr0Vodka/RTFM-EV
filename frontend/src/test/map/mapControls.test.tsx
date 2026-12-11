@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('../../map/controls/breakpoints', async (orig) => ({
   ...(await orig<typeof import('../../map/controls/breakpoints')>()),
@@ -9,6 +9,7 @@ vi.mock('../../map/controls/breakpoints', async (orig) => ({
 
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { MapControls } from '../../map/controls/MapControls';
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog';
 import { useIsCompactMap, useIsMobile } from '../../map/controls/breakpoints';
 
 const mockCompact = useIsCompactMap as unknown as ReturnType<typeof vi.fn>;
@@ -369,5 +370,73 @@ describe('MapControls traffic link mode', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Overlays' }));
     expect(screen.queryByTestId('link-age-panel')).not.toBeInTheDocument();
+  });
+
+  describe('closing the desktop panel', () => {
+    const openDisplay = () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Display' }));
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    };
+
+    it('closes on Escape and puts focus back on its rail button', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.keyDown(screen.getByLabelText('Basemap'), { key: 'Escape' });
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Display' })).toHaveFocus();
+    });
+
+    it('closes from the close button in its header', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+    });
+
+    it('stays open when a dialog above the map already handled the Escape', () => {
+      renderControls();
+      openDisplay();
+      const event = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+      event.preventDefault();
+      document.body.dispatchEvent(event);
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('leaves the panel open when Escape closes a dialog opened over the map', () => {
+      render(
+        <Dialog open onOpenChange={() => {}}>
+          <DialogContent>
+            <DialogTitle>Details</DialogTitle>
+            <DialogDescription>node</DialogDescription>
+          </DialogContent>
+        </Dialog>
+      );
+      renderControls();
+      openDisplay();
+      fireEvent.keyDown(screen.getByRole('dialog', { name: 'Details' }), { key: 'Escape' });
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('stays open on a press outside the map canvas (popup, playback bar)', () => {
+      renderControls();
+      openDisplay();
+      fireEvent.mouseDown(document.body);
+      fireEvent.click(document.body);
+      expect(screen.getByTestId('map-panel')).toBeInTheDocument();
+    });
+
+    it('closes on a click on the map and stops listening once closed', () => {
+      const handlers: Record<string, () => void> = {};
+      const map = {
+        on: vi.fn((ev: string, cb: () => void) => (handlers[ev] = cb)),
+        off: vi.fn(),
+      };
+      renderControls({ mapRef: { current: map as never } });
+      openDisplay();
+      expect(map.on).toHaveBeenCalledWith('click', expect.any(Function));
+      act(() => handlers.click());
+      expect(screen.queryByTestId('map-panel')).not.toBeInTheDocument();
+      expect(map.off).toHaveBeenCalledWith('click', handlers.click);
+    });
   });
 });

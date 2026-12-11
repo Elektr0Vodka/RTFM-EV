@@ -280,4 +280,19 @@ describe('useDismiss', () => {
     fireEvent.touchStart(screen.getByText('outside'));
     expect(onDismiss).toHaveBeenCalledWith('outside');
   });
+
+  it('skips an Escape another layer already handled when asked', () => {
+    const onDismiss = vi.fn();
+    function Layer() {
+      useDismiss({ enabled: true, inside: [], onDismiss, outside: false, skipHandledEscape: true });
+      return null;
+    }
+    render(<Layer />);
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+    handled.preventDefault();
+    document.body.dispatchEvent(handled);
+    expect(onDismiss).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(onDismiss).toHaveBeenCalledWith('escape');
+  });
 });

@@ -374,6 +374,7 @@ export function MapSurface(props: MapSurfaceProps) {
         onSearch={props.onSearch}
         legendContent={props.legendContent}
         extraFabs={props.extraFabs}
+        mapRef={mapRef}
       />
     </div>
   );

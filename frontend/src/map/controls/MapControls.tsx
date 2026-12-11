@@ -4,7 +4,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
+  type RefObject,
 } from 'react';
+import type { Map as MlMap } from 'maplibre-gl';
 import {
   Layers,
   Search,
@@ -44,6 +46,8 @@ import {
 } from '../../types';
 import { Select } from '../../components/ui/select';
 import { Checkbox } from '../../components/ui/checkbox';
+import { Button } from '../../components/ui/button';
+import { useDismiss } from '../../hooks/useDismiss';
 
 export type MapLinkMode = 'liveness' | 'advert' | 'traffic';
 
@@ -128,6 +132,8 @@ export interface MapControlsProps {
   onSearch?: (query: string) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
+  /** The map, so a click on it closes the desktop panel. */
+  mapRef?: RefObject<MlMap | null>;
 }
 
 const FAB_CLASS =
@@ -321,6 +327,7 @@ export function MapControls(props: MapControlsProps) {
     onSearch,
     legendContent,
     extraFabs = [],
+    mapRef,
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
@@ -823,6 +830,38 @@ export function MapControls(props: MapControlsProps) {
   }
 
   const activePanel = panels.find((p) => p.id === openPanel) ?? null;
+  // Desktop panel: Escape, a click on the map or its own close button shut it.
+  // The compact bottom sheet does this itself (Radix).
+  const desktopPanelOpen = !compact && activePanel != null;
+  const panelRef = useRef<HTMLDivElement>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const closePanel = (focusTrigger: boolean) => {
+    const id = openPanel;
+    setOpenPanel(null);
+    if (focusTrigger && id)
+      railRef.current?.querySelector<HTMLElement>(`[data-panel-id="${id}"]`)?.focus();
+  };
+  useDismiss({
+    enabled: desktopPanelOpen,
+    inside: [panelRef, railRef],
+    onDismiss: () => closePanel(true),
+    // Presses on popups, the playback bar or the line of sight panel must not
+    // close it; only a click on the map itself does (below).
+    outside: false,
+    // An Escape that closed a dialog above the map leaves the panel open.
+    skipHandledEscape: true,
+  });
+  useEffect(() => {
+    const map = mapRef?.current;
+    if (!desktopPanelOpen || !map) return;
+    // MapLibre's click: not fired after a drag, nor for presses on popups or
+    // other overlays, so panning the map keeps the panel open.
+    const onMapClick = () => setOpenPanel(null);
+    map.on('click', onMapClick);
+    return () => {
+      map.off('click', onMapClick);
+    };
+  }, [desktopPanelOpen, mapRef]);
 
   return (
     <>
@@ -839,6 +878,7 @@ export function MapControls(props: MapControlsProps) {
         {/* A column of 44 px buttons; on a short map (phone landscape) the rest
             flows into a second column instead of dropping below the map. */}
         <div
+          ref={railRef}
           data-testid="map-fab-rail"
           className="pointer-events-auto grid max-h-full grid-flow-col grid-rows-[repeat(auto-fit,2.75rem)] gap-2.5"
           data-buddy-anchor={BUDDY_ANCHORS.mapControls}
@@ -847,6 +887,7 @@ export function MapControls(props: MapControlsProps) {
             <button
               key={p.id}
               type="button"
+              data-panel-id={p.id}
               title={p.label}
               aria-label={p.label}
               aria-pressed={openPanel === p.id}
@@ -873,9 +914,22 @@ export function MapControls(props: MapControlsProps) {
 
         {/* Desktop: anchored panel beside the stack. */}
         {!compact && activePanel && (
-          <div className="pointer-events-auto max-h-[70vh] w-56 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg">
+          <div
+            ref={panelRef}
+            data-testid="map-panel"
+            className="pointer-events-auto max-h-[70vh] w-56 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg"
+          >
             <div className="mb-2 flex items-center justify-between gap-2">
               <span className="text-sm font-semibold">{activePanel.label}</span>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('common_close')}
+                title={t('common_close')}
+                onClick={() => closePanel(true)}
+              >
+                <X size={16} aria-hidden />
+              </Button>
             </div>
             {activePanel.body}
           </div>
