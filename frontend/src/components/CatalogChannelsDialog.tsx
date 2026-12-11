@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Lock, Search } from 'lucide-react';
+import { Lock, Search } from 'lucide-react';
 
 import { api } from '../api';
 import { useLocale, useT } from '../i18n';
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '
 import { Input } from './ui/input';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
+import { Loading } from './ui/loading';
 import { Checkbox } from './ui/checkbox';
 
 export const CATALOG_REPO_URL = 'https://github.com/marcelverdult/meshcore-channels';
@@ -266,10 +267,7 @@ export function CatalogChannelsDialog({
 
         <div className="min-h-[120px] flex-1 overflow-y-auto rounded-md border border-border">
           {loading ? (
-            <div className="flex items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t('catalog_loading')}
-            </div>
+            <Loading spinner label={t('catalog_loading')} className="p-6" />
           ) : source === 'countries' && !country ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
               {t('catalog_pick_country_hint')}

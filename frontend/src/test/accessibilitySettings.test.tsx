@@ -24,13 +24,13 @@ describe('AccessibilitySettings', () => {
     localStorage.setItem(CVD_MODE_KEY, 'tritan');
     localStorage.setItem(READING_FONT_KEY, 'lexend');
     renderSettings();
-    expect(screen.getByLabelText('Colourblind mode')).toHaveValue('tritan');
+    expect(screen.getByLabelText('Colorblind mode')).toHaveValue('tritan');
     expect(screen.getByLabelText('Reading font')).toHaveValue('lexend');
   });
 
   it('applies and saves a colourblind mode', () => {
     renderSettings();
-    fireEvent.change(screen.getByLabelText('Colourblind mode'), { target: { value: 'deutan' } });
+    fireEvent.change(screen.getByLabelText('Colorblind mode'), { target: { value: 'deutan' } });
     expect(document.documentElement.dataset.cvd).toBe('deutan');
     expect(localStorage.getItem(CVD_MODE_KEY)).toBe('deutan');
   });
@@ -50,7 +50,7 @@ describe('AccessibilitySettings', () => {
       localStorage.setItem(CVD_MODE_KEY, 'protan');
       window.dispatchEvent(new StorageEvent('storage', { key: CVD_MODE_KEY }));
     });
-    expect(screen.getByLabelText('Colourblind mode')).toHaveValue('protan');
+    expect(screen.getByLabelText('Colorblind mode')).toHaveValue('protan');
   });
 
   it('names every option', () => {

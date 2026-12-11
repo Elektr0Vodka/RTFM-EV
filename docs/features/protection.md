@@ -1,0 +1,105 @@
+# Protection
+
+The host repeater, Spam Guard and the chat filters that hide unwanted messages. Spam Guard has its own page in the **Protection** group of the sidebar once it is switched on; the switches are under **Settings > Protection** and **Settings > Host repeater**.
+
+Per-screen detail: User Guide sections Spam Guard, Protection and Bot lists ([English source](../../frontend/src/content/manual/en.md#tools)).
+
+## Host repeater
+
+RTFM-EV can judge every packet its radio receives the way a repeater would: MeshCore forwarding rules, `flood.max`, region and loop settings, the DMC packet filter, DMC duty-cycle region gating, OpenHop-style policy rules (modelled on the [jhuebert/MeshCore](https://github.com/jhuebert/MeshCore) repeater filter) and an advert limiter. Configure it under **Settings > Host repeater**.
+
+- **Shadow mode** shows what would be forwarded or dropped, the host latency and the airtime the forwards would use. It never forwards; only the opt-in neighbour poll (below) transmits.
+- **Armed mode** forwards for real. It needs all of: `MESHCORE_HOST_REPEATER_ENABLED=true`, the admin switch in Settings, a non-OpenHop radio with firmware raw send (companion v1.16+), firmware client repeat off, an EU sub-band whose duty-cycle limit meets the configured minimum, and a confirmation in the browser.
+- It disarms itself when the radio disconnects (opt-in re-arm on reconnect), when firmware client repeat is found on, when the radio's frequency, modulation or identity changes, when raw sends keep failing, when measured transmit airtime over the last hour exceeds the sub-band limit, or when the forward queue is stuck. **Disarm** in Settings and `POST /api/radio/host-repeater/disarm` are the kill switch. It always starts disarmed after a restart, and a **Repeating** badge shows in the top bar while armed.
+- It forwards on the main mesh frequency, like an OpenHop repeater. **Make sure you are allowed to operate a repeater where you are.**
+- **The DMC packet filter** follows the `dmc-observer-dev` firmware: hop and rate limits (with soft cutoff), minimum path hash size, blocked channels, the malformed scan, a per-node advert window, blocked path prefixes, sender and text rules (block, throttle or a share of matches) on Public and watched `#` channels, a message age limit (RTFM-EV also drops messages stamped that far in the future, which the firmware lets through), and a dry-run mode that counts drops without dropping.
+- **Neighbour poll** (opt-in, transmits): every 12 to 336 hours it sends one zero-hop repeater discover and asks each neighbour for its flood regions, like a DMC observer repeater. The neighbours table also fills from zero-hop repeater adverts.
+- With the community MQTT integration, the host repeater can publish the DMC observer `filter` topic (filter counters and region gate state) and this node's own `neighbors` topic. Both are opt-in per integration and only publish while the host repeater is in shadow or armed mode; shadow counters are marked `dryrun`.
+
+## Spam Guard
+
+Spam Guard detects channel spam behaviour and, in Protect mode, keeps the host repeater or a connected OpenHop node from forwarding it. It is modelled on [openhop-spamguard](https://github.com/flackrat/openhop-spamguard) and written from scratch for RTFM-EV. Switch it on under **Settings > Protection > Spam Guard**; a **Spam Guard** page then appears in the sidebar.
+
+> [!IMPORTANT]
+> **A repeater is shared.** What your repeater does not forward disappears for everyone downstream, and they cannot see why. Run Monitor for a day before you switch to Protect.
+
+How it judges:
+
+- **Behaviour, never people or opinions:** the same text under several made-up or brand-new names, floods of copies, repeaters that spam enters the mesh through, and a repeater that keeps changing its identity. There is no "block this sender" button, and every automatic block expires.
+- **Monitor** (the starting mode) detects and shows spam without blocking anything. **Protect** makes the host repeater drop what a block catches. That only has an effect on air while the host repeater is armed; in shadow mode you see what would have been dropped.
+- **Known people** (names seen sending three genuine messages) pass the blocks that hold people. On a fresh start, and after forgetting what it learnt, Spam Guard learns them from the chat RTFM-EV stored in the last day. A regular caught by a block while heard from their usual repeater keeps counting towards known, and regulars saying the same greeting never make a spam campaign. **Lockdown** lets only known names through for a while during a heavy attack. Messages from normal-looking names that were held are listed with **Let through**.
+- **Repeat guard:** one name sending the same message more than 3 times in 10 minutes gets further copies held back for an hour. Their first copies, and anything else they say, still go out; other people quoting it are not affected.
+- **Newer floods:** a real-looking first name with a random tag (`Marco-7fq2k`, not a call sign such as `Jan-pd0abc`) counts as a made-up name, and so does short unreadable text from a name Spam Guard does not know (**Treat unreadable random text as spam**, on by default).
+- **Duplicate suppression** lets the first copy of a longer message through and holds back its repeats for a while. **Block repeats from** chooses whose: other names (default), the same name only, everyone, or everyone except known people and trusted names. A caught repeat carries a Duplicate marker in chat; it is not a spam flag. The minimum message length is a setting (30 characters by default, 5 at the least). Removing a duplicate block by hand forgives the copies seen so far.
+- **Spam, not opinions:** a text you block yourself (Block text, This is spam) only stops names Spam Guard does not know, needs at least 12 characters, and **This is spam** is refused for someone it knows. Every text block, and a repeater block that also stops known people, lasts at most a week.
+- **Big floods:** when at least 12 made-up names arrive through at least 6 repeaters within two minutes, only known people get through for 15 minutes, then it ends by itself (**Short automatic lockdown during a big flood**, on by default). A campaign block that keeps catching three known people heard from their usual repeater stops by itself, because that is ordinary chat.
+- **Bots-only channels:** each protected channel has **Detect spam here** (on by default). Untick it on a channel where you only want listed bots blocked: Spam Guard then stops reading that channel, while **Block listed bots here** still gives it the bot list rule.
+
+In chat:
+
+- Flagged messages carry a Spam marker, and each channel message has **This is spam** / **Not spam**.
+- **Hide spam** hides flagged messages and keeps them out of unread counts, mentions, push notifications and the unread summary. **Hide duplicates** hides the repeats that carry the Duplicate marker.
+
+The page:
+
+- **One tab per protection function:** Overview, Active blocks, Channels, Exceptions, Blocking by source repeater, Blocking by message text, Duplicate suppression and Sender names, so each function can be checked and switched off on its own. Each tab holds its own settings. **Long window (slow spam)** and **Automatic blocks last for** are used by several functions and show on each of those tabs as one shared value. Then Messages, Spam sources, Bot lists and Settings (profiles, evidence log, rules preview, resets). With an OpenHop radio there is also a **Policy** tab.
+- **Exceptions:** the **Known people** list (search, **Add to Trusted names**, **Never trust**, **Forget**); **Trusted names**, your own list, kept through both resets; **Trusted contacts**, which trusts the name of every stored client contact heard by advert (can be switched off; names can be faked); and **Never-trusted names**.
+- **Switch to Protect by itself** (off by default, on the Overview): after a day with at least 10 spam messages it would have stopped, or three quiet days, it switches to Protect and says so in Activity. It waits for you after a **Not spam** on something it would block, or when more than 3 genuine-looking messages were held.
+- **Evidence log and replay** (off by default): keeps every analysed message and your This is spam / Not spam answers for 1 to 30 days. Download it as JSON Lines, optionally scrambled (sender names and @mentions replaced by codes, channel names left out), or replay it against other settings to see what they would have caught, missed or wrongly held. A replay changes nothing. The log never holds a channel key.
+- **Keeping it tidy:** a repeater block you add yourself can be limited to one protected channel. The held list, the recent messages list and single spam sources can be cleared. The spam sources list shows every route spam came in through in the last 7 days. Settings has two separate resets: one forgets everything that was learnt (blocks included), the other puts the settings back to a fresh install.
+
+### Spam Guard on an OpenHop radio
+
+An OpenHop node forwards on its own, so Protect writes the blocks into the node's policy through its API, as rules named `rtfm-spam:...` placed before and after your own rules.
+
+- The end of a rule name says where its block came from: `(yours)`, `(duplicate)`, `(repeat)` or `(auto)`.
+- Every drop rule also says `local_transmission` is not true, so Spam Guard never stops messages from the node's own companions (the one RTFM-EV is connected to included).
+- Your own rules, objects and groups are passed through untouched. Nothing is written to a node that already has `spamguard:` rules.
+- It needs the API URL and token under OpenHop management, switches the node's policy engine on, checks the node every minute and puts its rules back if they were changed there.
+- The rules are removed when you switch to Monitor, pause, switch Spam Guard off, connect another radio or shut RTFM-EV down: an OpenHop rule does not expire by itself.
+- A private channel is only enforced on the node after you agree, per channel, to its key being copied into the node's policy file.
+- In the packet feed each packet shows the policy rule that decides it, for example `Drop rule rtfm-spam:text:7440749b06 (yours)`, in red for a drop. This is worked out from a copy of the node's policy: an indication, the node itself decides. The rule is stored with the packet, so History shows it, can search and filter by rule, and exports it to CSV.
+- With an OpenHop radio the Spam Guard page holds the node's policy editor (the **Policy** tab); Settings > OpenHop shows it only while Spam Guard is off.
+
+Not tested against a real OpenHop node yet.
+
+### Spam Guard profiles
+
+A profile is a saved set of Spam Guard detection settings plus the mode (Monitor or Protect), on the Spam Guard page, Settings tab.
+
+- **Save current as profile** stores what is in force now under a name.
+- **Apply** shows every value that will change, old and new, and then puts the profile's values in place. A profile that switches to Protect asks for confirmation.
+- The card shows the profile **in use**. When the settings changed since, it says "modified" and offers **Save to profile** and **Revert**.
+- **Export** downloads a profile as a JSON file; **Import file** stores one. An imported profile is never applied by importing it.
+
+A profile never holds the protected channels, channel keys, the exception lists, the pause or the evidence log settings, and applying one leaves those as they are. What a profile that switches to Protect does on air was not tested on a real repeater.
+
+## Bot lists
+
+A bot list names known bots: an exact sender name, with an optional public key and note. Lists live on the **Bot lists** tab of the Spam Guard page. They work without Spam Guard: with it switched off the page shows only that tab, reached through **Settings > Protection**, Bot lists, **Open bot lists**.
+
+- **Enable a list** and its senders get a Bot marker in chat. Names are matched exactly and case-sensitively, so a person who uses the same name is marked too. **Never a bot** excepts a name on every list.
+- **Hide bots** (chat filter menu or the Bot lists tab) hides listed senders in chat and keeps them out of unread counts, mentions and notifications. Search still shows them.
+- **Block forwards** (per list, off by default) stops this repeater relaying channel messages from the list's names. It works through Spam Guard in Protect mode, on protected channels that have **Block listed bots here** ticked (on by default). The line under the switch says whether it is active or what it waits for. Other repeaters still relay those messages, and they still arrive here.
+- **Share a list** with **Export** (a JSON file). **Import file** stores such a file as a new list of your own, switched off, so you can read it first.
+- **Subscribe** to a list by its https address. RTFM-EV shows the list before storing it, keeps it read-only and switched off until you enable it, and refreshes it once a day; names a refresh adds are held for your review. The host of the list sees your internet address on each refresh.
+- **One list ships with RTFM-EV.** It is read-only and off until you enable it.
+- **From chat**, a message's actions offer **Add to bot list** and, for a listed name, **Not a bot**.
+
+A bot list does not change what this repeater forwards unless its Block forwards switch is on. That part is tested against the host repeater's engine and a stand-in for the OpenHop policy API, not on air.
+
+## Hide by name pattern
+
+For senders who change their name with every message (`Adriaan257`, `Adriaan502`), which blocking a name cannot catch. Add regular expressions under **Settings > Protection > Hide by name pattern**, one per line (at most 16), and turn on **Hide by name pattern** there or in the chat filter menu.
+
+- A pattern must match the whole name and ignores case: `Adriaan\d+` catches `Adriaan257`, but not `Adriaan` or `MijnAdriaan1`. Use `.*bot.*` to match part of a name.
+- Matching incoming channel messages are hidden in chat and kept out of unread counts, mentions, notifications and unread summaries. They are not deleted, and your own messages are never hidden.
+- Saving the list checks stored messages again, so a new pattern also hides older messages and a removed pattern brings them back.
+- It only hides messages here. They are still forwarded, and the raw packet feed and the chat window still show them.
+
+## Hide malformed and sender clock ahead
+
+**Hide malformed** in the chat filter menu hides channel messages of random characters and messages from a sender whose clock was never set. It also hides messages stamped too far after the time they were received (a sender clock running fast). Set how far under **Settings > Protection > Malformed: sender clock ahead** (minutes, default 60, 0 = off).
+
+- Saving the limit checks stored messages again.
+- With **Treat malformed messages as spam** on in Spam Guard, these messages count there too.

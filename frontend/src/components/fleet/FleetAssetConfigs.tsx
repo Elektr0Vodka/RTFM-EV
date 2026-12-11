@@ -41,6 +41,15 @@ import { downloadFleetFile } from './fleetShared';
 import { FleetLanDevice } from './FleetLanDevice';
 import { FleetUsbDevice } from './FleetUsbDevice';
 import { Select } from '../ui/select';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from '../ui/table';
 
 type VaultState = 'off' | 'locked' | 'open';
 
@@ -107,32 +116,38 @@ function ConfigDiffView({ left, right }: { left: ConfigDocument; right: ConfigDo
           {t('fleet_config_diff_none')}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded border border-border">
-          <table className="w-full text-tiny" data-testid="fleet-config-diff">
-            <thead>
-              <tr className="border-b border-border text-left text-muted-foreground">
-                <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>
-                <th className="px-2 py-1 font-medium">{t('fleet_config_diff_this')}</th>
-                <th className="px-2 py-1 font-medium">{t('fleet_config_diff_other')}</th>
-              </tr>
-            </thead>
-            <tbody>
+        <TableScroll className="rounded border border-border">
+          <Table className="w-full text-tiny" data-testid="fleet-config-diff">
+            <TableHeader>
+              <TableRow className="border-b border-border text-left text-muted-foreground">
+                <TableHead className="px-2 py-1 font-medium">
+                  {t('fleet_config_diff_key')}
+                </TableHead>
+                <TableHead className="px-2 py-1 font-medium">
+                  {t('fleet_config_diff_this')}
+                </TableHead>
+                <TableHead className="px-2 py-1 font-medium">
+                  {t('fleet_config_diff_other')}
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {diff.changed.map((row) => (
-                <tr key={row.path} className="border-b border-border last:border-0">
-                  <td className="break-all px-2 py-1 font-mono text-muted-foreground">
+                <TableRow key={row.path} className="border-b border-border last:border-0">
+                  <TableCell className="break-all px-2 py-1 font-mono text-muted-foreground">
                     {row.path}
-                  </td>
-                  <td className="px-2 py-1">
+                  </TableCell>
+                  <TableCell className="px-2 py-1">
                     <LeafText leaf={row.left} />
-                  </td>
-                  <td className="px-2 py-1">
+                  </TableCell>
+                  <TableCell className="px-2 py-1">
                     <LeafText leaf={row.right} />
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableScroll>
       )}
       <p className="text-muted-foreground">{t('fleet_config_diff_same', { count: diff.same })}</p>
       {diff.uncompared.length > 0 && (
@@ -187,29 +202,37 @@ function ConfigReportedView({
               {t('fleet_config_reported_none')}
             </p>
           ) : (
-            <div className="overflow-x-auto rounded border border-border">
-              <table className="w-full text-tiny" data-testid="fleet-config-reported-diff">
-                <thead>
-                  <tr className="border-b border-border text-left text-muted-foreground">
-                    <th className="px-2 py-1 font-medium">{t('fleet_config_diff_key')}</th>
-                    <th className="px-2 py-1 font-medium">{t('fleet_config_diff_this')}</th>
-                    <th className="px-2 py-1 font-medium">{t('fleet_config_reported_value')}</th>
-                    <th className="px-2 py-1 font-medium">{t('fleet_config_reported_from')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+            <TableScroll className="rounded border border-border">
+              <Table className="w-full text-tiny" data-testid="fleet-config-reported-diff">
+                <TableHeader>
+                  <TableRow className="border-b border-border text-left text-muted-foreground">
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('fleet_config_diff_key')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('fleet_config_diff_this')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('fleet_config_reported_value')}
+                    </TableHead>
+                    <TableHead className="px-2 py-1 font-medium">
+                      {t('fleet_config_reported_from')}
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {different.map((row) => (
-                    <tr key={row.path} className="border-b border-border last:border-0">
-                      <td className="break-all px-2 py-1 font-mono text-muted-foreground">
+                    <TableRow key={row.path} className="border-b border-border last:border-0">
+                      <TableCell className="break-all px-2 py-1 font-mono text-muted-foreground">
                         {row.path}
-                      </td>
-                      <td className="px-2 py-1">
+                      </TableCell>
+                      <TableCell className="px-2 py-1">
                         <LeafText leaf={{ secret: false, text: row.configured }} />
-                      </td>
-                      <td className="px-2 py-1">
+                      </TableCell>
+                      <TableCell className="px-2 py-1">
                         <LeafText leaf={{ secret: false, text: row.reported }} />
-                      </td>
-                      <td className="px-2 py-1 text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-2 py-1 text-muted-foreground">
                         {t('fleet_config_reported_stored', {
                           // A pane is named the way the repeater page names it.
                           source:
@@ -221,12 +244,12 @@ function ConfigReportedView({
                             timeStyle: 'short',
                           }),
                         })}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </TableScroll>
           )}
           {same > 0 && (
             <p className="text-muted-foreground" data-testid="fleet-config-reported-same">
@@ -384,7 +407,7 @@ function ConfigDetail({
           disabled={busy}
           onClick={() => void saveDetails()}
         >
-          {t('fleet_save')}
+          {t('common_save')}
         </Button>
       </div>
 

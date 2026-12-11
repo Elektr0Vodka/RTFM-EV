@@ -170,7 +170,7 @@ export function TapTooltipLayer() {
   return createPortal(
     // pointer-events-none: a tap on the bubble reaches what is under it and
     // closes the bubble, instead of being swallowed.
-    <div className="pointer-events-none fixed inset-0 z-[200]">
+    <div className="pointer-events-none fixed inset-0 z-tap-tooltip">
       <div
         ref={bubbleRef}
         id={TOOLTIP_ID}

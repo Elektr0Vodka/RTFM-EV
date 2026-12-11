@@ -1,4 +1,13 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  memo,
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import {
   Bell,
   BellOff,
@@ -7,6 +16,8 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
+  PanelBottomClose,
+  PanelBottomOpen,
   PanelLeftClose,
   PanelLeftOpen,
   Pencil,
@@ -26,6 +37,8 @@ import {
 } from '../types';
 import { SegmentedPills, type SegmentedOption, type SegmentedUnread } from './ui/segmented';
 import { ContactSfPills } from './RadioSfPill';
+import { OffToolsHint } from './sidebar/OffToolsHint';
+import { useRevealActiveRow } from '../hooks/useRevealActiveRow';
 import { useAllContactSightings } from '../utils/tempRadio';
 
 const CONTACT_SF_FILTER_KEY = 'rtfm-sidebar-contact-sf';
@@ -331,7 +344,7 @@ function loadInitialSectionSortOrders(): SidebarSectionSortOrders {
   return orders;
 }
 
-export function Sidebar({
+export const Sidebar = memo(function Sidebar({
   spamGuardEnabled = false,
   wardriveEnabled = false,
   contacts,
@@ -505,6 +518,7 @@ export function Sidebar({
   const scrollListToTop = useCallback(() => {
     listScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+  useRevealActiveRow(listScrollRef, `${activeConversation?.type}:${activeConversation?.id}`);
 
   const toggleRail = useCallback(() => {
     const next = !railCollapsed;
@@ -1232,9 +1246,12 @@ export function Sidebar({
     onClick,
     iconOnly = false,
     iconTitle,
+    toggle = false,
   }: {
     key: string;
     active?: boolean;
+    /** The row switches a panel on and off instead of opening a page. */
+    toggle?: boolean;
     icon: React.ReactNode;
     label: React.ReactNode;
     onClick: () => void;
@@ -1253,7 +1270,8 @@ export function Sidebar({
           )}
           role="button"
           tabIndex={0}
-          aria-current={active ? 'page' : undefined}
+          aria-current={active && !toggle ? 'page' : undefined}
+          aria-pressed={toggle ? active : undefined}
           aria-label={labelText}
           data-buddy-anchor={toolAnchor(key)}
           title={labelText}
@@ -1274,7 +1292,8 @@ export function Sidebar({
         )}
         role="button"
         tabIndex={0}
-        aria-current={active ? 'page' : undefined}
+        aria-current={active && !toggle ? 'page' : undefined}
+        aria-pressed={toggle ? active : undefined}
         data-buddy-anchor={toolAnchor(key)}
         onKeyDown={handleKeyboardActivate}
         onClick={onClick}
@@ -1283,6 +1302,16 @@ export function Sidebar({
           {icon}
         </span>
         <span className="sidebar-tool-label flex-1 truncate">{label}</span>
+        {/* Sets a panel toggle apart from the page rows around it. */}
+        {toggle &&
+          (active ? (
+            <PanelBottomClose className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          ) : (
+            <PanelBottomOpen
+              className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+              aria-hidden="true"
+            />
+          ))}
       </div>
     );
   };
@@ -1498,6 +1527,7 @@ export function Sidebar({
       return renderSidebarActionRow({
         key: 'tool-cracker',
         active: showCracker,
+        toggle: true,
         icon: <FinderIcon className="h-4 w-4" />,
         iconTitle: t(CHANNEL_FINDER_ENTRY.titleKey),
         label: (
@@ -1654,6 +1684,7 @@ export function Sidebar({
       aria-keyshortcuts={SIDEBAR_TOGGLE_KEY}
       title={isRail ? t('nav_expand_sidebar_shortcut') : t('nav_collapse_sidebar_shortcut')}
       data-testid="sidebar-rail-toggle"
+      data-buddy-anchor={isRail ? BUDDY_ANCHORS.sidebarExpand : undefined}
     >
       {isRail ? (
         <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
@@ -2216,6 +2247,10 @@ export function Sidebar({
                         />
                       )}
                     />
+                    <OffToolsHint
+                      spamGuardEnabled={spamGuardEnabled}
+                      wardriveEnabled={wardriveEnabled}
+                    />
                   </div>
                   <div>
                     <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
@@ -2375,4 +2410,4 @@ export function Sidebar({
       {shellFoot?.(isRail)}
     </nav>
   );
-}
+});

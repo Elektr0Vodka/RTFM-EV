@@ -1,5 +1,14 @@
 import { Map as MapIcon } from 'lucide-react';
-import { lazy, Suspense, useMemo, useRef, useState, type ReactNode, type Ref } from 'react';
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 
 import { ChatHeader } from './ChatHeader';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
@@ -445,6 +454,26 @@ export function ConversationPane({
     !isPrefixOnlyActiveContact &&
     !isMeshcomodChat &&
     isUnknownFullKeyContact(activeContact.public_key, activeContact.last_advert);
+
+  // ChatHeader is a memo boundary: its callbacks keep one reference per conversation.
+  const activeConversationId = activeConversation?.id;
+  const toggleCliConsole = useCallback(
+    () =>
+      setCliConsoleOpenFor((current) =>
+        current === activeConversationId ? null : (activeConversationId ?? null)
+      ),
+    [activeConversationId]
+  );
+  const openChannelInRegistry = useCallback(
+    (channelKey: string) =>
+      onSelectConversation({
+        type: 'channel-registry',
+        id: 'channel-registry',
+        name: t('channel_registry_title'),
+        registryEditKey: channelKey,
+      }),
+    [onSelectConversation, t]
+  );
 
   if (!activeConversation) {
     return (
@@ -940,14 +969,6 @@ export function ConversationPane({
     cliConsoleOpenFor === activeConversation.id;
   const showRoomChat = (!activeContactIsRoom || roomAuthenticated) && !cliConsoleOpen;
 
-  const openChannelInRegistry = (channelKey: string) =>
-    onSelectConversation({
-      type: 'channel-registry',
-      id: 'channel-registry',
-      name: t('channel_registry_title'),
-      registryEditKey: channelKey,
-    });
-
   return (
     <>
       <ChatHeader
@@ -988,11 +1009,7 @@ export function ConversationPane({
         onEditInRegistry={openChannelInRegistry}
         cliConsoleAvailable={cliConsoleAvailable}
         cliConsoleOpen={cliConsoleOpen}
-        onToggleCliConsole={() =>
-          setCliConsoleOpenFor((current) =>
-            current === activeConversation.id ? null : activeConversation.id
-          )
-        }
+        onToggleCliConsole={toggleCliConsole}
       />
       {activeConversation.type === 'contact' && isPrefixOnlyActiveContact && (
         <ContactResolutionBanner variant="prefix-only" />
@@ -1056,6 +1073,7 @@ export function ConversationPane({
           preSorted={preSorted}
           contacts={contacts}
           channels={channels}
+          emptyHint={activeContact ? t('chat_dm_empty_hint') : undefined}
           loading={messagesLoading}
           loadingOlder={loadingOlder}
           hasOlderMessages={hasOlderMessages}

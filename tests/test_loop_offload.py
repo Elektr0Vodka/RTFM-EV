@@ -269,8 +269,8 @@ async def test_shared_locations_offloaded_and_unchanged(monkeypatch):
         for i in range(30)
     ]
 
-    async def get_received_window(**_k):
-        return rows
+    async def get_received_window(**k):
+        return rows[: k["limit"]]
 
     class _Settings:
         pass
@@ -281,8 +281,14 @@ async def test_shared_locations_offloaded_and_unchanged(monkeypatch):
     async def hidden_senders(_s):
         return [], []
 
+    async def count_received_window(**_k):
+        return 26
+
     monkeypatch.setattr(
         shared_locations.MessageRepository, "get_received_window", get_received_window
+    )
+    monkeypatch.setattr(
+        shared_locations.MessageRepository, "count_received_window", count_received_window
     )
     monkeypatch.setattr(shared_locations.AppSettingsRepository, "get", settings_get)
     monkeypatch.setattr(shared_locations.bot_lists, "hidden_senders", hidden_senders)

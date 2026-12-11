@@ -10,6 +10,7 @@ import {
   snmpValueServed,
   type SnmpField,
 } from './snmpFields';
+import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table';
 
 /**
  * The SNMP values of one poll as a dashboard, for the SNMP node page on a wide
@@ -211,18 +212,24 @@ function RadioTrafficCard({ values }: { values: SnmpValues }) {
   return (
     <Card title={t('snmp_latest_radio_traffic')} testId="snmp-group-radio">
       {visibleRows.length > 0 && (
-        <table className="w-full text-xs">
-          <thead>
-            <tr className="text-tiny text-muted-foreground">
+        <Table className="w-full text-xs">
+          <TableHeader>
+            <TableRow className="text-tiny text-muted-foreground">
               <th className="py-1 text-left font-normal" />
-              <th className="px-2 py-1 text-right font-normal">{t('snmp_latest_col_flood')}</th>
-              <th className="px-2 py-1 text-right font-normal">{t('snmp_latest_col_direct')}</th>
-              <th className="px-2 py-1 text-right font-normal">{t('snmp_latest_col_total')}</th>
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead className="px-2 py-1 text-right font-normal">
+                {t('snmp_latest_col_flood')}
+              </TableHead>
+              <TableHead className="px-2 py-1 text-right font-normal">
+                {t('snmp_latest_col_direct')}
+              </TableHead>
+              <TableHead className="px-2 py-1 text-right font-normal">
+                {t('snmp_latest_col_total')}
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visibleRows.map((row) => (
-              <tr key={row.labelKey}>
+              <TableRow key={row.labelKey}>
                 <th
                   scope="row"
                   className="border-t border-border py-1 text-left font-normal text-muted-foreground"
@@ -232,10 +239,10 @@ function RadioTrafficCard({ values }: { values: SnmpValues }) {
                 {cell(row.keys[0])}
                 {cell(row.keys[1])}
                 {cell(row.keys[2])}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
       {figures.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">

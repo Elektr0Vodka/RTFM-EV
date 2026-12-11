@@ -3030,7 +3030,7 @@ export function MapView({
         }
       >
         {showPackets && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-500 flex justify-center px-2">
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-map-overlay flex justify-center px-2">
             <PlaybackBar
               snapshot={playSnap}
               range={playRange}
@@ -3092,7 +3092,7 @@ export function MapView({
           <div
             data-testid="map-screensaver-overlay"
             aria-hidden
-            className="fixed inset-0 z-5000 cursor-none"
+            className="fixed inset-0 z-screensaver cursor-none"
             onPointerDown={(e) => {
               e.preventDefault();
               e.stopPropagation();

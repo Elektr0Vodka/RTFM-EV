@@ -167,7 +167,7 @@ export function ImportDashboardDialog({
           ))}
         <DialogFooter>
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-            {t('dashboards_cancel')}
+            {t('common_cancel')}
           </Button>
           <Button type="button" onClick={doImport} disabled={!result?.ok || busy}>
             {t('dashboards_import_confirm')}

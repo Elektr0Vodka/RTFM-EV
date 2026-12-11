@@ -2,6 +2,7 @@ import { cn } from '@/lib/utils';
 import { RepeaterPane, NotFetched } from './repeaterPaneShared';
 import { useT } from '../../i18n';
 import type { RepeaterAclResponse, PaneState } from '../../types';
+import { Table, TableBody, TableHeader, TableRow } from '../ui/table';
 
 export function AclPane({
   data,
@@ -29,16 +30,16 @@ export function AclPane({
       ) : data.acl.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('repeater_acl_no_entries')}</p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-muted-foreground text-xs">
+        <Table className="w-full text-sm">
+          <TableHeader>
+            <TableRow className="text-left text-muted-foreground text-xs">
               <th className="pb-1 font-medium">{t('common_name')}</th>
               <th className="pb-1 font-medium text-right">{t('repeater_permission_header')}</th>
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {data.acl.map((entry, i) => (
-              <tr key={i} className="border-t border-border/50">
+              <TableRow key={i} className="border-t border-border/50">
                 <td className="py-1">{entry.name || entry.pubkey_prefix}</td>
                 <td className="py-1 text-right">
                   <span
@@ -50,10 +51,10 @@ export function AclPane({
                     {entry.permission_name}
                   </span>
                 </td>
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       )}
     </RepeaterPane>
   );

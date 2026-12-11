@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useDismiss } from '../hooks/useDismiss';
 import { createPortal } from 'react-dom';
 import {
   Antenna,
@@ -124,7 +125,7 @@ interface ChatHeaderProps {
   leading?: ReactNode;
 }
 
-export function ChatHeader({
+export const ChatHeader = memo(function ChatHeader({
   conversation,
   contacts,
   channels,
@@ -238,46 +239,25 @@ export function ChatHeader({
     setMoreOpen(false);
   }, [conversation.id]);
 
-  // Close the overflow menu on outside click or Escape
-  useEffect(() => {
-    if (!moreOpen) return;
-    const onPointer = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMoreOpen(false);
-    };
-    document.addEventListener('mousedown', onPointer);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onPointer);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [moreOpen]);
-
-  // Close location menu on outside click
-  useEffect(() => {
-    if (!locationMenuOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (locationMenuRef.current && !locationMenuRef.current.contains(e.target as Node)) {
-        setLocationMenuOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [locationMenuOpen]);
-
-  // Close notification dropdown on outside click
-  useEffect(() => {
-    if (!notifDropdownOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (notifDropdownRef.current && !notifDropdownRef.current.contains(e.target as Node)) {
-        setNotifDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [notifDropdownOpen]);
+  // The overflow panel closes on a press outside or Escape; the location and
+  // notification panels on a press outside only (as before the shared hook).
+  useDismiss({
+    enabled: moreOpen,
+    inside: [moreRef],
+    onDismiss: () => setMoreOpen(false),
+  });
+  useDismiss({
+    enabled: locationMenuOpen,
+    inside: [locationMenuRef],
+    escape: false,
+    onDismiss: () => setLocationMenuOpen(false),
+  });
+  useDismiss({
+    enabled: notifDropdownOpen,
+    inside: [notifDropdownRef],
+    escape: false,
+    onDismiss: () => setNotifDropdownOpen(false),
+  });
 
   const activeChannel =
     conversation.type === 'channel'
@@ -1170,4 +1150,4 @@ export function ChatHeader({
       )}
     </header>
   );
-}
+});

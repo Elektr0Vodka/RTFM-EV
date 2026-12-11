@@ -248,6 +248,8 @@ export function useRealtimeAppState({
         }
       },
       onError: (error: { message: string; details?: string }) => {
+        // The server words this one itself; there is no key to translate it by.
+        // eslint-disable-next-line no-restricted-syntax
         toast.error(error.message, {
           description: error.details,
         });

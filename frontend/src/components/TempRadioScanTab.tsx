@@ -298,7 +298,7 @@ export function TempRadioScanTab({ open, normal }: TempRadioScanTabProps) {
         )}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" onClick={() => setDraft(null)}>
-            {t('temp_radio_cancel')}
+            {t('common_cancel')}
           </Button>
           <Button type="button" disabled={busy} onClick={save}>
             {t('temp_radio_scan_save')}

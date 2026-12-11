@@ -96,7 +96,7 @@ export function ContactRenameDialog({
               </Button>
             )}
             <Button type="submit" disabled={saving}>
-              {t('contacts_page_rename_save')}
+              {t('common_save')}
             </Button>
           </DialogFooter>
         </form>

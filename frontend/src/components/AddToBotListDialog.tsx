@@ -127,7 +127,7 @@ export function AddToBotListDialog({
         </div>
         <DialogFooter>
           <Button type="button" variant="outline" onClick={onClose}>
-            {t('bot_lists_cancel')}
+            {t('common_cancel')}
           </Button>
           <Button type="button" disabled={!canSave} onClick={() => void save()}>
             {t('bot_lists_add_save')}

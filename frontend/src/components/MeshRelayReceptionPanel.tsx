@@ -26,6 +26,7 @@ import { type TimeWindow, relTime, StatTile } from './meshHealthShared';
 import { MeshRelayDetail } from './MeshRelayDetail';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 
 // ─── Types (mirror app/routers/packets.py) ──────────────────────────────────
 
@@ -354,9 +355,9 @@ export function MeshRelayReceptionPanel({
       )}
       {data.packet_total > 0 && (
         <div className="table-scroll-cue overflow-x-auto">
-          <table className="w-full text-xs" data-testid="relay-reception-pivot">
-            <thead>
-              <tr className="text-left text-muted-foreground">
+          <Table className="w-full text-xs" data-testid="relay-reception-pivot">
+            <TableHeader>
+              <TableRow className="text-left text-muted-foreground">
                 <th className="py-1 pr-2">{t('relay_reception_col_packet')}</th>
                 <th className="py-1 pr-2 text-right">{t('relay_reception_col_copies')}</th>
                 {columns.map((col) => (
@@ -384,16 +385,16 @@ export function MeshRelayReceptionPanel({
                     )}
                   </th>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.packets.map((p) => {
                 const byHop = new Map(p.relays.map((c) => [relayKey(c), c]));
                 const extra = p.relays.filter(
                   (c) => !columns.some((col) => relayKey(col) === relayKey(c))
                 );
                 return (
-                  <tr key={p.payload_hash} className="border-t border-border/60 align-top">
+                  <TableRow key={p.payload_hash} className="border-t border-border/60 align-top">
                     <td className="py-1 pr-2">
                       <div className="font-medium">
                         {p.payload_type}
@@ -412,7 +413,10 @@ export function MeshRelayReceptionPanel({
                     {columns.map((col) => {
                       const cell = byHop.get(relayKey(col));
                       return (
-                        <td key={relayKey(col)} className="py-1 px-2 text-right tabular-nums">
+                        <TableCell
+                          key={relayKey(col)}
+                          className="py-1 px-2 text-right tabular-nums"
+                        >
                           {cell ? (
                             <span title={fmtRssi(cell.best_rssi)}>
                               {formatSNR(cell.best_snr) ?? '—'}
@@ -421,19 +425,19 @@ export function MeshRelayReceptionPanel({
                           ) : (
                             <span className="text-muted-foreground/50">·</span>
                           )}
-                        </td>
+                        </TableCell>
                       );
                     })}
                     {extra.length > 0 && (
-                      <td className="py-1 px-2 text-muted-foreground">
+                      <TableCell className="py-1 px-2 text-muted-foreground">
                         {t('relay_reception_more_relays', { count: extra.length })}
-                      </td>
+                      </TableCell>
                     )}
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           <div
             className="mt-2 flex flex-wrap items-center justify-end gap-2 text-tiny text-muted-foreground"
             data-testid="relay-reception-pager"
@@ -487,10 +491,10 @@ export function MeshRelayReceptionPanel({
       {data.relays.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2">{t('relay_reception_summary_heading')}</h3>
-          <div className="table-scroll-cue overflow-x-auto">
-            <table className="w-full text-xs" data-testid="relay-reception-summary">
-              <thead>
-                <tr className="text-left text-muted-foreground">
+          <TableScroll className="table-scroll-cue" shadow={false}>
+            <Table className="w-full text-xs" data-testid="relay-reception-summary">
+              <TableHeader>
+                <TableRow className="text-left text-muted-foreground">
                   <th className="py-1 pr-2">{t('relay_reception_col_relay')}</th>
                   {(
                     [
@@ -525,16 +529,16 @@ export function MeshRelayReceptionPanel({
                   ))}
                   <th className="py-1 px-2 text-right">{t('relay_reception_col_avg_snr')}</th>
                   <th className="py-1 px-2 text-right">{t('relay_reception_col_packets')}</th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sortedSummary.map((r) => {
                   const key = relayKey(r);
                   const open = expanded.has(key);
                   const name = relayLabel(r);
                   return (
                     <Fragment key={key}>
-                      <tr className="border-t border-border/60">
+                      <TableRow className="border-t border-border/60">
                         <td className="py-1 pr-2">
                           <div className="flex items-center gap-1">
                             <button
@@ -575,42 +579,50 @@ export function MeshRelayReceptionPanel({
                             )}
                           </div>
                         </td>
-                        <td className="py-1 px-2 text-right tabular-nums">{r.receptions}</td>
-                        <td className="py-1 px-2 text-right tabular-nums">
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
+                          {r.receptions}
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
                           {r.first_arrivals}
                           <span className="ml-1 text-muted-foreground">
                             {r.packets > 0
                               ? `${Math.round((r.first_arrivals / r.packets) * 100)}%`
                               : ''}
                           </span>
-                        </td>
-                        <td className="py-1 px-2 text-right tabular-nums">{r.unique_packets}</td>
-                        <td className="py-1 px-2 text-right tabular-nums">
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
+                          {r.unique_packets}
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
                           {formatSNR(r.best_snr) ?? '—'}
-                        </td>
-                        <td className="py-1 px-2 text-right">{relTime(r.last_seen, t)}</td>
-                        <td className="py-1 px-2 text-right tabular-nums">
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right">
+                          {relTime(r.last_seen, t)}
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
                           {formatSNR(r.avg_snr) ?? '—'}
-                        </td>
-                        <td className="py-1 px-2 text-right tabular-nums">{r.packets}</td>
-                      </tr>
+                        </TableCell>
+                        <TableCell className="py-1 px-2 text-right tabular-nums">
+                          {r.packets}
+                        </TableCell>
+                      </TableRow>
                       {open && (
-                        <tr>
-                          <td colSpan={summaryColumns} className="bg-muted/20 p-2">
+                        <TableRow>
+                          <TableCell colSpan={summaryColumns} className="bg-muted/20 p-2">
                             <MeshRelayDetail
                               startTs={data.start_ts}
                               endTs={data.end_ts}
                               relayHexes={r.relay_hexes}
                             />
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       )}
                     </Fragment>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
         </div>
       )}
     </div>

@@ -18,6 +18,7 @@ import {
 import { RADIO_STATE_DOT, RADIO_STATE_LABEL } from './radioState';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from '../components/ui/select';
+import { Loading } from '../components/ui/loading';
 import { Checkbox } from '../components/ui/checkbox';
 
 const REFRESH_MS = 3000;
@@ -359,7 +360,7 @@ function RadioCard({ radio, onChanged }: { radio: GatewayRadioInfo; onChanged: (
         <div className="mt-3">
           <RadioForm
             initial={formFromRadio(radio)}
-            submitLabel={t('gateway_save_radio')}
+            submitLabel={t('common_save')}
             onCancel={() => setMode('view')}
             onSubmit={async (input) => {
               await gatewayApi.updateRadio(radio.id, input);
@@ -453,9 +454,7 @@ export function GatewayApp() {
             {t('gateway_load_failed')}: {loadError}
           </p>
         )}
-        {radios === null && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {radios === null && !loadError && <Loading />}
         {radios?.length === 0 && (
           <p className="text-sm text-muted-foreground">{t('gateway_no_radios')}</p>
         )}

@@ -81,14 +81,6 @@ const fontSizePlugin = {
 const SHARED_CONTROLS = JSON.parse(
   readFileSync(new URL('./shared-controls.json', import.meta.url), 'utf-8')
 );
-const SELECT_RULE = {
-  selector: "JSXOpeningElement[name.name='select']",
-  message: 'Use <Select> from components/ui/select.',
-};
-const TEXTAREA_RULE = {
-  selector: "JSXOpeningElement[name.name='textarea']",
-  message: 'Use <Textarea> from components/ui/textarea.',
-};
 const CHECKBOX_RULE = {
   selector:
     "JSXOpeningElement[name.name='input']:has(JSXAttribute[name.name='type'][value.value='checkbox'])",
@@ -97,6 +89,28 @@ const CHECKBOX_RULE = {
     'Exceptions: frontend/shared-controls.json.',
 };
 const CHECKBOX_EXCEPTIONS = Object.keys(SHARED_CONTROLS.checkboxExceptions);
+// What no-literal-string does not see: English in an attribute, and an error's
+// own text (backend or browser English) used as a toast title.
+const TOAST_ERROR_CALL =
+  "CallExpression[callee.object.name='toast'][callee.property.name=/^(error|warning)$/]";
+const TOAST_MESSAGE =
+  "Give the toast a translated title and put the error's text in `description`.";
+const I18N_SYNTAX = [
+  {
+    selector: `${TOAST_ERROR_CALL} > ConditionalExpression.arguments:first-child[consequent.property.name='message']`,
+    message: TOAST_MESSAGE,
+  },
+  {
+    selector: `${TOAST_ERROR_CALL} > MemberExpression.arguments:first-child[property.name='message']`,
+    message: TOAST_MESSAGE,
+  },
+  {
+    // Two or more words: a sentence, not an example value or a token.
+    selector:
+      'JSXAttribute[name.name=/^(placeholder|title|aria-label|alt|label)$/] > Literal[value=/[A-Za-z]{2,} +[A-Za-z]{2,}/]',
+    message: 'Translate this with t().',
+  },
+];
 
 const CONFIRM_GLOBAL = {
   name: 'confirm',
@@ -122,6 +136,42 @@ const RAW_FETCH_ALLOWED = [
   'src/utils/emojiData.ts', // emoji data (CDN)
   'src/components/CrackerPanel.tsx', // static wordlist files
   'src/hooks/useFaviconBadge.ts', // static favicon file
+];
+
+// Form controls, tables, menus and dialogs come from components/ui. One rule
+// entry holds all of them, so the exception blocks below repeat the rest.
+const FORM_SYNTAX = [
+  {
+    selector: "JSXOpeningElement[name.name='select']",
+    message: 'Use <Select> from components/ui/select.',
+  },
+  {
+    selector: "JSXOpeningElement[name.name='textarea']",
+    message: 'Use <Textarea> from components/ui/textarea.',
+  },
+];
+const TABLE_SYNTAX = {
+  selector: "JSXOpeningElement[name.name='table']",
+  message: 'Use <Table> and <TableScroll> from components/ui/table.',
+};
+const MENU_SYNTAX = {
+  selector: "JSXAttribute[name.name='role'][value.value='menu']",
+  message:
+    'Use DropdownMenu from components/ui/dropdown-menu (or Popover for a panel of controls).',
+};
+const DIALOG_SYNTAX = {
+  selector: "JSXAttribute[name.name='role'][value.value=/^(dialog|alertdialog)$/]",
+  message:
+    'Use Dialog from components/ui/dialog, useConfirm() for a question, or Popover from components/ui/popover.',
+};
+// Hand-built role="menu": placed next to the floating buddy, with its own recap view.
+const HAND_BUILT_MENU_ALLOWED = ['src/buddy/BuddyMenu.tsx'];
+// Hand-built role="dialog": non-modal panels that must leave the page usable.
+const HAND_BUILT_DIALOG_ALLOWED = [
+  'src/buddy/BuddyTourOffer.tsx', // offer strip in the page flow
+  'src/buddy/BuddyTourRunner.tsx', // walkthrough panel that follows its target
+  'src/wardrive/coverage/Cards.tsx', // cards over the coverage map
+  'src/wardrive/coverage/Intro.tsx', // first-visit note over the coverage map
 ];
 
 export default tseslint.config(
@@ -167,7 +217,15 @@ export default tseslint.config(
     files: ['src/**/*.tsx'],
     ignores: ['src/test/**', 'src/components/ui/**'],
     rules: {
-      'no-restricted-syntax': ['error', SELECT_RULE, TEXTAREA_RULE, CHECKBOX_RULE],
+      'no-restricted-syntax': [
+        'error',
+        ...I18N_SYNTAX,
+        ...FORM_SYNTAX,
+        CHECKBOX_RULE,
+        TABLE_SYNTAX,
+        MENU_SYNTAX,
+        DIALOG_SYNTAX,
+      ],
     },
   },
   // Files listed in shared-controls.json keep their raw checkboxes.
@@ -175,10 +233,52 @@ export default tseslint.config(
     ? [
         {
           files: CHECKBOX_EXCEPTIONS,
-          rules: { 'no-restricted-syntax': ['error', SELECT_RULE, TEXTAREA_RULE] },
+          rules: {
+            'no-restricted-syntax': [
+              'error',
+              ...I18N_SYNTAX,
+              ...FORM_SYNTAX,
+              TABLE_SYNTAX,
+              MENU_SYNTAX,
+              DIALOG_SYNTAX,
+            ],
+          },
         },
       ]
     : []),
+  {
+    // Hand-built panels that the shared menu or dialog cannot be without
+    // distortion. Each keeps every other restriction.
+    files: HAND_BUILT_MENU_ALLOWED,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...I18N_SYNTAX,
+        ...FORM_SYNTAX,
+        CHECKBOX_RULE,
+        TABLE_SYNTAX,
+        DIALOG_SYNTAX,
+      ],
+    },
+  },
+  {
+    files: HAND_BUILT_DIALOG_ALLOWED,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...I18N_SYNTAX,
+        ...FORM_SYNTAX,
+        CHECKBOX_RULE,
+        TABLE_SYNTAX,
+        MENU_SYNTAX,
+      ],
+    },
+  },
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/test/**'],
+    rules: { 'no-restricted-syntax': ['error', ...I18N_SYNTAX] },
+  },
   {
     // The browser's own confirm box ignores the theme and the language. Ask with
     // useConfirm() from components/ui/confirm-dialog instead.

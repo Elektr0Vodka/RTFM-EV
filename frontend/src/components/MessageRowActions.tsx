@@ -344,7 +344,7 @@ export function MessageRowActions({
               type="submit"
               className="rounded bg-primary px-2 py-0.5 text-xs text-primary-foreground hover:bg-primary/90"
             >
-              {t('chat_bookmark_note_save')}
+              {t('common_save')}
             </button>
           </div>
         </form>

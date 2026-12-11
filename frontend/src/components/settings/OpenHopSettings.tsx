@@ -124,7 +124,7 @@ export function OpenHopSettings({ health, appSettings, onSaveAppSettings }: Prop
       {error && <p className="text-xs text-destructive">{error}</p>}
 
       <Button type="button" disabled={saving} onClick={save}>
-        {t('settings_openhop_save')}
+        {t('common_save')}
       </Button>
     </div>
   );

@@ -89,7 +89,9 @@ export function NodeWatchSettings({
       setSettings(await api.updateNodeWatchSettings({ push }));
     } catch (err) {
       setSettings(previous);
-      toast.error(err instanceof Error ? err.message : t('node_watch_settings_save_failed'));
+      toast.error(t('node_watch_settings_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 

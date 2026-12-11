@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, ApiError } from '../api';
 import { toast } from '../components/ui/sonner';
+import { useT } from '../i18n';
 import type { SpamGuardSettings, SpamGuardState } from '../types';
 import { subscribeSpamGuardEvents } from '../utils/spamGuardEvents';
 import { setVisibleInterval } from '../utils/visibleInterval';
@@ -20,6 +21,10 @@ const EVENT_DEBOUNCE_MS = 400;
  * answers 409, which reloads so the user sees what changed elsewhere.
  */
 export function useSpamGuard(active = true) {
+  const t = useT();
+  // Read through a ref so `action` and `save` keep their identity.
+  const tRef = useRef(t);
+  tRef.current = t;
   const [state, setState] = useState<SpamGuardState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,7 +62,9 @@ export function useSpamGuard(active = true) {
         setState(outcome.state);
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(tRef.current('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
         return false;
       } finally {
         setBusy(false);
@@ -75,7 +82,9 @@ export function useSpamGuard(active = true) {
         setState(await api.saveSpamGuardSettings(version, settings));
         return true;
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(tRef.current('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
         // 409: saved elsewhere in the meantime, or refused for this radio.
         if (err instanceof ApiError && err.status === 409) await reload();
         return false;

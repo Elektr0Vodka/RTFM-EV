@@ -34,6 +34,8 @@ import {
 } from './snmp/snmpNode';
 import { handleRowKeyboardActivate } from '../utils/a11y';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Loading } from './ui/loading';
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 
 const NO_VALUE = '-';
 
@@ -294,9 +296,7 @@ export function SnmpView({
           </p>
         )}
 
-        {nodes === null && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {nodes === null && !loadError && <Loading />}
 
         {nodes !== null && !hasNodes && (
           <div
@@ -314,10 +314,13 @@ export function SnmpView({
         )}
 
         {hasNodes && (
-          <div className="table-scroll-cue overflow-x-auto rounded-lg border border-border bg-card">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border text-left text-micro text-muted-foreground">
+          <TableScroll
+            className="table-scroll-cue rounded-lg border border-border bg-card"
+            shadow={false}
+          >
+            <Table className="w-full text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border text-left text-micro text-muted-foreground">
                   <th scope="col" className="w-8 px-2 py-1.5">
                     <span className="sr-only">{t('snmp_page_col_details')}</span>
                   </th>
@@ -332,9 +335,9 @@ export function SnmpView({
                   <th scope="col" className="sticky right-0 bg-card px-2 py-1.5">
                     <span className="sr-only">{t('snmp_page_col_actions')}</span>
                   </th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {sorted.map((node) => {
                   const publicKey = node.public_key;
                   const status = snmpNodeStatus(node);
@@ -345,7 +348,7 @@ export function SnmpView({
                   return (
                     // A click anywhere on the row opens the node's page; the
                     // buttons in it stop the click so they keep their own job.
-                    <tr
+                    <TableRow
                       key={publicKey}
                       data-testid={`snmp-node-${publicKey}`}
                       data-status={status}
@@ -376,11 +379,11 @@ export function SnmpView({
                           <ChevronRight className="h-4 w-4" aria-hidden />
                         </button>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      <TableCell className="whitespace-nowrap px-2 py-1.5">
                         <SnmpStatusBadge status={status} />
-                      </td>
+                      </TableCell>
                       {/* A phone wraps the name, so the sticky button does not cover it. */}
-                      <td className="whitespace-nowrap px-2 py-1.5 max-md:min-w-[8.5rem] max-md:whitespace-normal max-md:break-words">
+                      <TableCell className="whitespace-nowrap px-2 py-1.5 max-md:min-w-[8.5rem] max-md:whitespace-normal max-md:break-words">
                         <button
                           type="button"
                           title={t('snmp_page_open_contact', { name })}
@@ -397,21 +400,21 @@ export function SnmpView({
                             {contactTypeLabel(node.type, t)}
                           </span>
                         )}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-1.5 font-mono">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
                         {node.host}:{node.port}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap px-2 py-1.5">
                         {node.poll_enabled
                           ? t('snmp_page_schedule_minutes', {
                               minutes: node.poll_interval_minutes,
                             })
                           : t('snmp_page_schedule_off')}
-                      </td>
-                      <td className="whitespace-nowrap px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap px-2 py-1.5">
                         {node.last_ok_at ? formatSnmpTime(node.last_ok_at) : NO_VALUE}
-                      </td>
-                      <td className="px-2 py-1.5">
+                      </TableCell>
+                      <TableCell className="px-2 py-1.5">
                         {node.last_error ? (
                           <span className="flex flex-col text-destructive">
                             <span className="max-w-[18rem] truncate" title={node.last_error}>
@@ -426,7 +429,7 @@ export function SnmpView({
                         ) : (
                           NO_VALUE
                         )}
-                      </td>
+                      </TableCell>
                       {VALUE_COLUMNS.map((field) => (
                         <td
                           key={field.key}
@@ -466,12 +469,12 @@ export function SnmpView({
                           </p>
                         )}
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
         )}
       </PageBody>
     </PageShell>

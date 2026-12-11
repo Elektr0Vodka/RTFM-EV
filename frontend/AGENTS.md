@@ -366,9 +366,26 @@ High-level state is delegated to hooks:
 
 `App.tsx` intentionally still does the final `AppShell` prop assembly. That composition layer is considered acceptable here because it keeps the shell contract visible in one place and avoids a prop-bundling hook with little original logic.
 
-**The overheard packet stream is the one piece of app state that deliberately does not live in React.** It is held in `stores/rawPacketStore.ts` and read through `useSyncExternalStore`, because it updates several times a second with every packet the node hears - far more often than anything else - and only a few surfaces consume it (`MapView`, `VisualizerView`, `RawPacketFeedView`, `CrackerPanel`, and `PacketFeedStatsPanel` on the Mesh Trends Live tab). Held in `App` state it re-rendered the entire tree, including `MessageList`, which is neither memoized nor cheap on a long history.
+**The overheard packet stream is the one piece of app state that deliberately does not live in React.** It is held in `stores/rawPacketStore.ts` and read through `useSyncExternalStore`, because it updates several times a second with every packet the node hears - far more often than anything else - and only a few surfaces consume it (`MapView`, `VisualizerView`, `RawPacketFeedView`, `CrackerPanel`, and `PacketFeedStatsPanel` on the Mesh Trends Live tab). Held in `App` state it re-rendered the entire tree, including `MessageList`.
 
 That gives the store a load-bearing invariant: **no ancestor of `MessageList` may call `useRawPackets()` / `useRawPacketStatsSession()`.** Nothing about the prop signatures enforces it - an innocuous-looking subscription added to `App`, `AppShell`, or `ConversationPane` silently restores the original slowdown. `src/test/appPacketIsolation.test.tsx` pins it by mounting the real ancestor chain and asserting `MessageList` does not re-render when packets arrive; it carries a negative control so the assertion cannot pass vacuously. Reach for packets in a new view by subscribing in that view, never by lifting them up.
+
+### Memo boundaries and state in `App.tsx`
+
+Every state change in `App` re-renders `App`, `AppShell` and `ConversationPane`. The heavy children below them are memo boundaries, so they redraw only when their own props change:
+
+- `Sidebar`: unread counts, recency order, contacts, channels and settings. Not on health updates.
+- `StatusBar`: health and config. Not on messages or contact updates.
+- `ChatHeader`: the conversation, contacts, radio connected, the quick-switch button (one element per "other chats unread" value). Not on health or messages.
+- `MessageList`: messages and contacts of the open chat. Not on health or messages in another chat. Inside it, each rendered row is kept with the inputs it was built from (`rowShared` for the list, `rowInputs` for the row) and reused while they are unchanged, so a new message renders one row. A contact change rebuilds the visible rows, which is what keeps names and nicknames current.
+
+`src/test/appRenderBoundaries.test.tsx` mounts the real `App` with a mocked API and replays live events (packets, adverts, messages, typing, health), counting renders of each boundary. `src/test/messageListRowCache.test.tsx` covers row reuse (new message, ack, nickname, unread divider). Set `WHY_RENDER=<file>` when running the first to list the props that broke a boundary, and `RENDER_COUNTS_OUT=<file>` to keep the counts.
+
+Rules for adding state or props:
+- A prop passed to a boundary keeps its reference while unchanged: `useCallback` for handlers, a module-level constant for an empty fallback (`appSettings?.x ?? NO_STRINGS`, never `?? []`), `useMemo` for derived arrays and objects, and a ref when a handler only needs the latest value at call time (`contactsRef`, `activeConversationRef`, the battery ref in `useConversationActions`). One inline arrow or fresh array silently redraws the whole subtree on every App render.
+- A context provider value is memoised (`useMemo`), or every consumer redraws on each App render.
+- State that changes several times a second does not go in `App`: keep it in a store with a subscribing leaf, as `stores/rawPacketStore.ts` does.
+- A new value a row reads in `MessageList` goes in `rowShared` (list-wide) or `rowInputs` (per row); a value missing there leaves rows showing stale content.
 
 `ConversationPane.tsx` owns the main active-conversation surface branching:
 - empty state
@@ -423,21 +440,21 @@ A buddy-led tour of the app. It never blocks the page (no backdrop, no focus tra
 
 - State (`buddyTour.ts`, `useBuddyTour`): `idle`, `offer`, `running`, `paused`. localStorage `rtfm-buddy-tour` holds `{ status: offer | paused | done | declined | existing, step }`. `running` lives in memory only, and every stop is stored as `paused`, so a reload during a tour comes back paused at that stop.
 - Fresh install (`buddyTourBoot.ts`): the FIRST import of `main.tsx` (also before `gateway/bootstrap`, which writes a marker key on the first load in multi-radio mode), with no imports of its own. It writes `offer` when localStorage holds no app data and `existing` otherwise, once. Other modules write defaults while they load (the theme, the sidebar state), so anything imported before it would make every browser look like an existing user. Keys that can exist before the app ran go in `NOT_APP_DATA`.
-- Stops (`buddyTourSteps.ts`): one row per stop with `page` (opened through the `BuddyHost` navigation props) and `anchors` in order of preference. The first anchor on screen wins, which is how one table serves the classic layout, Atlas, the sidebar rail and both phone layouts (there the sidebar stops fall back to the menu button or an Atlas tab; the drawer is a modal sheet and is not opened). No anchor on screen: text only, the buddy stays home. `needsChannel` stops are left out when there is no channel. A new stop needs a row and `buddy_tour_<id>_title` / `_text` in every locale.
-- Runner (`BuddyTourRunner.tsx`, rendered by `ActiveBuddy` while running): re-reads the target every 300 ms and on resize, scrolls a target that is rendered but out of view into view once per stop, and waits up to 2.5 s for the target of a page that is still loading. Placement is pure geometry in `buddyTourPlacement.ts`: the buddy stands beside the target and outside the `nav` / `header` / `aside` / `form` / dialog it is part of; the panel goes next to the buddy, clear of the target. Once the user drags the buddy it stays put for that stop.
+- Stops (`buddyTourSteps.ts`): one row per stop with `page` (opened through the `BuddyHost` navigation props) and `anchors` in order of preference. The first anchor on screen wins, which is how one table serves the classic layout, Atlas, the sidebar rail and both phone layouts (there the sidebar stops fall back to the menu button or an Atlas tab; the drawer is a modal sheet and is not opened). A stop about a sidebar Tools row falls back to the Tools section (`sidebar-tools`), because the row is not rendered while Tools (folded by default) or its group is folded, or the tool is hidden. While the sidebar is the collapsed rail, the `sidebar` and `conversations` stops point at its expand button (`sidebar-expand`, set by `Sidebar` only then); a stop's `textVariants` gives an anchor its own text, `buddy_tour_<id>_<variant>_text`. No anchor on screen: text only, the buddy stays home. `needsChannel` stops are left out when there is no channel. A new stop needs a row and `buddy_tour_<id>_title` / `_text` in every locale.
+- Runner (`BuddyTourRunner.tsx`, rendered by `ActiveBuddy` while running): re-reads the target every 300 ms and on resize, scrolls a target that is rendered but out of view into view, and again during the first 10 s if the loading page pushes it away (any wheel, touch, pointer or key input ends that), and waits up to 2.5 s for the target of a page that is still loading. A block taller than half the screen counts as on screen when its top is, even if its middle is not. Placement is pure geometry in `buddyTourPlacement.ts`: the buddy stands beside the target and outside the `nav` / `header` / `aside` / `form` / dialog it is part of; the panel goes next to the buddy, clear of the target. Once the user drags the buddy it stays put for that stop.
 - Movement (`glideTo` in `buddyMotion.ts`): a CSS transition on the buddy element plus the character's own `Move<direction>` animation when it has one, not the library's `moveTo()` (that one is queued behind speech and cannot be redirected). `prefers-reduced-motion` makes it a jump. Clearing the inline transition does not stop a transition that is already running; a later glide retargets it.
 - `BuddyHost` gate: `offer` renders only the card (no sprite is loaded). `running` without an active buddy mounts `ActiveBuddy` with the default buddy and `tourOnly`: `talker` is null, so nothing is said or polled, and the buddy is disposed when the tour stops. The preference and the discovered flag are not written.
 - With an active buddy, a running tour counts as quiet: `say()` holds lines back and the summary follows when it ends. Lines still waiting in the agent's queue when a tour starts are held back too (`waitingRef`), then `agent.stop()` empties the queue; the step that is running is left to complete, because the clippyjs queue stays blocked if its `complete` is never called. The click menu stays closed, the idle tricks pause, and the saved position is not written during a tour. A right-click or "Hide until reload" pauses the tour.
 - Add-on tours (`BUDDY_TOURS` in `buddyTourSteps.ts`): `main` (the walkthrough), `mc118` (MeshCore 1.18 companion) and `meshcomod`. Each has its own localStorage key (`buddyTourStorageKey`: `rtfm-buddy-tour` for `main`, `rtfm-buddy-tour-<id>` for the others) and its own paused stop; one runs at a time (`getRunningBuddyTour`), and starting another leaves the first paused. Stop ids are unique over all tours (`buddyTourOfStep`). `getBuddyTourState(tour)` defaults to `main`, so the walkthrough API is unchanged.
 - Radio features: `BuddyHost` passes `radio_device_info` (`cli_supported`, `is_meshcomod`, `companion_filter_supported`) and the cached `useMeshcomodConfig` CAD flag to `noteBuddyTourRadio`. Features only switch on during a page load, so a reconnect does not take stops away halfway. `isBuddyTourAvailable` gates an add-on tour (`mc118` needs `cli`, `meshcomod` needs `meshcomod`); stops use `needs` (`channel`, `cli`, `cad`, `filter`, `contact`, `sensor`, `meshcomodContact`) and `buddyTourStepsFor` leaves out a stop with a missing need. The first time a feature is seen and the tour has no stored status, it is stored as `offer`.
 - Cards: `getBuddyTourOffer` returns the first tour in `BUDDY_TOUR_IDS` that is `offer` and available. The `main` card renders alone (fresh install, no buddy loaded); an add-on card renders next to an active buddy. After "Not now" or "Don't ask again" on any card no other card shows on that page load.
-- Contacts (`pickBuddyTourContacts`): the most recently heard companion with a full key (never meshcomod's command contact, key prefix `4d455348434d` = "MESHCM", which RTFM-EV lists as an ordinary companion), the most recently heard sensor, and that command contact. Pages `contact`, `contact-info`, `sensor` and `meshcomod-contact` open them; `radio-settings` opens Settings > Radio.
+- Contacts (`pickBuddyTourContacts`): the most recently heard companion with a full key (never meshcomod's command contact, key prefix `4d455348434d` = "MESHCM", which RTFM-EV lists as an ordinary companion), the most recently heard sensor, and that command contact. Pages `contact`, `contact-info`, `sensor` and `meshcomod-contact` open them; `radio-settings` opens Settings > Radio and calls `requestSettingsSection('radio')` (`utils/settingsNavigation.ts`) so the phone layout, a list of folded sections, unfolds it.
 - Anchors of the add-on tours (`BUDDY_ANCHORS`): `cli-radio` (`CompanionCliConsole` with the radio target), `chat-cli-toggle` and `chat-cad` (`ChatHeader`), `contact-remote-cli`, `sensor-panel`, `settings-meshcomod`, `cfilter` (the filter card's heading row: the card is taller than a screen and an anchor whose centre is off screen does not count), `cfilter-counters`, `cfilter-backup`.
 - Not observable in jsdom: the travel itself and the layout. A hidden browser tab freezes CSS transitions (the buddy's box stays at its start while `style.left` already has the destination), so check movement in a visible window.
 
 ### Initial load + realtime
 
-- Initial data: REST fetches (`api.ts`) for config/settings/channels/contacts/unreads.
+- Initial data: REST fetches (`api.ts`) for config/settings/channels/contacts/unreads. `index.html` starts the first of them before the bundle loads (`window.__prefetch`, read by `prefetch.ts`). The recent raw packets that seed `stores/rawPacketStore.ts` are not needed for the first screen: `App.tsx` requests them after the contacts are in and the page is idle (the chat popup never does).
 - WebSocket: realtime deltas/events.
 - On reconnect, the app refetches channels and contacts, refreshes unread counts, and reconciles the active conversation to recover disconnect-window drift.
 - On WS connect, backend sends `health` only; contacts/channels still come from REST.
@@ -540,6 +557,7 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - Search: the bar at the top of the page filters blocks by section name, block title and the registry `searchKeys` (labels and descriptions), translated with the active `t`, case and accent insensitive, every word must match (`searchSettings`). A hit opens its section (desktop: `onSectionChange`; phone: expands it) and scrolls to `#settings-block-<id>` with a short outline (`.settings-block-flash`). Add the label and description keys of a new control to its block's `searchKeys`.
 - Save feedback: `SettingsModal` wraps `onSaveAppSettings`, `onSave` and `onSetPrivateKey` with `useSettingsSaveTracker().track`, which hands the same promise back, so callers, toasts and `markSettingsSaveErrorHandled` behave as before; the indicator next to the search field reads Saving... / Saved (2.5 s) / Save failed. Saves that do not go through these props (fanout, distress, node watch, SNMP agent, ...) keep their own toasts and do not drive the indicator.
 - Unsaved guard: `AppShell` wraps itself in `SettingsUnsavedProvider` and routes section changes, Back, the status-bar Settings toggle, buddy jumps and the phone drawer's conversation pick through `useSettingsLeaveGuard()`, which asks with `useConfirm()` while any form reported `useSettingsUnsaved(id, true)`. Collapsing a phone accordion section asks too. Every form with its own Save button reports (give a new one a `useSettingsUnsaved` call; controls that save on change need nothing): radio config, private key, messaging/flood and advert interval, radio notes, OpenHop connection, map home point, LOS custom tiles, tile cache limits, the fanout editor, the channel set editor, clock-ahead limit, name filter, team beacon, SNMP agent, analyzer site edit row, wardrive calibration and analyzer region, host repeater (an untouched region pre-fill does not count) and the OpenHop policy, rule, radio, MQTT, plugin settings and CAD forms. Dialogs are modal and do not report. Switching tabs inside the OpenHop section is not guarded. A browser back/forward or a typed hash is not guarded.
+- Loading: `SettingsModal` imports each section component with `lazy`, so opening Settings loads the shell and the sections on screen. Search reads only `settingsRegistry.ts`, which holds no section code. A search hit keeps looking for its block for up to 5 s while the section loads. Tests that read a section synchronously show each section once first (see `settingsModal.test.tsx`).
 - Hash and aliases: `#settings/<section>`; `parseHashSettingsSection` resolves the old keys through `LEGACY_SETTINGS_SECTION_ALIASES` (`local` > `appearance`, `radio-app` > `contacts`, `fanout` > `integrations`, `database` > `data`, `handy-info` > `about`), and `useAppShell` rewrites the hash to the current key.
 
 ### Radio settings behavior
@@ -1148,6 +1166,8 @@ Do not rely on old class-only layout assumptions.
 - Phones: `QuickSwitchButton` (`md:hidden`) is passed by `AppShell` to `ConversationPane` as `chatHeaderLeading`, which `ChatHeader` renders before the avatar. It opens `QuickSwitcherSheet` (bottom sheet, state in `AppShell`); "All chats" closes it and opens the drawer (Chats tab under Atlas).
 - Below `md` (`useIsSidebarDrawer`) `ChatHeader` keeps only the bell, the favorite star and a "More actions" button. Every other button is `createPortal`ed into the menu through `overflow(...)`, so a new header button goes inside `overflow(...)` unless it must stay in the row. Menu rows are the same elements, labelled by CSS from their `aria-label` (`.chat-header-menu` in `index.css`). Buddy anchors on those buttons are not in the DOM while the menu is closed.
 - Touch hit areas (40px, same glyph size) use `pointer-coarse:` variants and `.chat-header-actions` in `index.css`; mouse layouts are unchanged. A wide table in a sideways scroll box gets `table-scroll-cue` for the edge shadow on phone widths.
+- On a narrow touch screen a message shows only Reply; the other actions (`.msg-actions-below`) appear while the message has focus, which a tap gives it (`.msg-tap-row` in `index.css`).
+- The sidebar scrolls the open page's row into view when it is off screen (`hooks/useRevealActiveRow.ts`).
 - Not observable in jsdom: the real widths, the scroll split in the rail and the label position. Check those in a browser.
 
 ### Theme-driven layout (Atlas shell)
@@ -1188,11 +1208,12 @@ Every full-page view (anything `ConversationPane` opens that is not a chat) is b
 - `PageTabs`: the page-level tab strip, built on Radix Tabs (`role="tablist"`/`tab`, arrow keys and Home/End move and select, a plain click selects too). Give it `value`, `onValueChange`, `items` (`{ value, label, badge? }`) and an `aria-label`. From md up the tabs wrap; below md they are one strip that scrolls sideways and keeps the active tab in view, with `pointer-coarse:min-h-10` touch targets. The page renders the open tab's content itself. Tests select a tab with `getByRole('tab', { name })`.
 - The default `TabsList`/`TabsTrigger` look is for tabs inside dialogs (New message, Temporary radio settings, Import a dashboard, Channel Import / Export, the Visualizer's phone pane switch). Radix selects on mousedown and keys; add `onClick` that selects too when a plain click must work (see `ImportDashboardDialog`). Sub-navigation inside a settings section uses `PageTabs` (OpenHop rows and its Plugins pane).
 - "Pick one of N" inside a panel (Count/Share, a width, a type filter, a time window) is not a tab: use `SegmentedControl` (see Form controls).
+- On phones the shell puts "Switch chat" before the title of every page without `onBack` (`PageLeadingContext`, `components/ui/page-leading.ts`, provided by `AppShell`).
 - Not converted on purpose: chats and contact/repeater views (`ChatHeader`, `ContactInfoView`, `RepeaterDashboard`, own header with avatar and conversation actions), the chat popup, Settings (own navigation), and the Wardrive tab bodies (they sit inside the Wardrive page).
 
 ### Form controls
 
-New code uses the shared components in `components/ui/`, not raw elements. ESLint (`no-restricted-syntax` in `eslint.config.js`) fails on a raw `<select>`, `<textarea>` or `<input type="checkbox">` outside `components/ui/`. Raw checkboxes are allowed only in files listed in `frontend/shared-controls.json` (`checkboxExceptions`, path relative to `frontend/` with the reason; empty today).
+New code uses the shared components in `components/ui/`, not raw elements. ESLint (`no-restricted-syntax` in `eslint.config.js`) fails on a raw `<select>`, `<textarea>`, `<input type="checkbox">` or `<table>`, and on a hand-built `role="menu"` or `role="dialog"`, outside `components/ui/` and the exception lists in `eslint.config.js`. Raw checkboxes are allowed only in files listed in `frontend/shared-controls.json` (`checkboxExceptions`, path relative to `frontend/` with the reason; empty today).
 
 - `Select` (`ui/select.tsx`): a styled **native** select, so phones keep their own picker and handlers read `e.target.value`. `fieldSize` is `default` (h-10, like `Input`), `lg` (h-11), `sm` (h-9) or `xs` (h-8, dense tables and toolbars). It is `w-full`; pass `className="w-auto"` for an inline one. The prop is not called `size` because that is a native attribute.
 - `Textarea` (`ui/textarea.tsx`): `fieldSize` is `default`, `sm` or `xs`; height comes from `rows`.
@@ -1210,6 +1231,27 @@ Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `selec
 
 - `StatTile` (`ui/stat-tile.tsx`): a figure with an uppercase caption and an optional line under it, in the Mesh Health look. `meshHealthShared.tsx` re-exports it for the Mesh Health panels. The My Node, Live stats, Performance, Antenna test, Spam Guard and OpenHop tiles have other classes and keep their own.
 - `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-micro font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
+
+### Menus and popovers (`ui/dropdown-menu.tsx`, `ui/popover.tsx`, `hooks/useDismiss.ts`)
+
+- **DropdownMenu** for a list of actions or choices under a button: `DropdownMenu` (wrapper, `relative` by default; `open`/`onOpenChange` or uncontrolled), `DropdownMenuTrigger` (`asChild` keeps your own button), `DropdownMenuContent` (placement classes from the caller, e.g. `right-0 mt-1 w-48`), `DropdownMenuItem` (`role` `menuitem`, `menuitemradio` or `menuitemcheckbox`; `asChild` for a link; `keepOpen`), `DropdownMenuSeparator`, `DropdownMenuLabel`. Keys: arrows, Home, End; Enter, Space or ArrowDown on the trigger opens it on the first item, ArrowUp on the last; Escape closes and returns focus to the trigger; Tab and a press outside close it. A chosen item closes the menu and returns focus.
+- **Popover** for a panel of controls (checkboxes, a slider, a form): same parts (`Popover`, `PopoverTrigger`, `PopoverContent`, `usePopoverClose`), `role="dialog"` (give it an `aria-label`), non-modal, no arrow-key handling.
+- Both draw the panel in place, not in a portal, so it stacks like the hand-built panels did, and shift sideways to stay 8px inside the screen on a phone. `outsideEvents={['mousedown', 'touchstart']}` for panels that also closed on a touch.
+- **`useDismiss({ enabled, inside, onDismiss, escape, outside, outsideEvents })`** closes any other overlay on Escape or a press outside the `inside` elements. Its listeners are on `document` in the bubble phase like the copies it replaced, so the Escape order is unchanged: a Radix dialog (capture phase) closes first, a panel that stops Escape on itself (buddy tour) keeps the layers below open, and two open document-level layers both close on one Escape (`test/uiOverlay.test.tsx`).
+- Kept hand-built (ESLint exceptions in `eslint.config.js`): `BuddyMenu` (placed next to the floating buddy, own recap view; uses `useDismiss` and `moveMenuFocus` from `ui/overlay.tsx`), and the non-modal `role="dialog"` panels `BuddyTourOffer`, `BuddyTourRunner`, `wardrive/coverage/Cards.tsx`, `wardrive/coverage/Intro.tsx`. The chat header overflow (a portal target for the header's own buttons), its location and notification panels and the chat filter panel stay hand-built on `useDismiss`; the bookmark note popover in `MessageRowActions` keeps its own Escape (an outside press must not drop the typed note).
+
+### Empty and loading states (`ui/empty-state.tsx`, `ui/loading.tsx`)
+
+- `EmptyState`: `icon` (lucide), `title`, optional `description` (smaller line), `action` (a button), `className` (padding, `flex-1`, a dashed frame `rounded-lg border border-dashed border-border p-6`), `iconClassName`, `textClassName`. Centred, `text-sm text-muted-foreground`. Text comes translated from the caller.
+- `Loading`: the muted `text-sm` loading line in a `role="status"`; `label` defaults to `common_loading`, `spinner` adds a spinning icon. Layout-shaped placeholders stay `Skeleton`/`PaneSkeleton` (see Loading placeholders); a busy button keeps its own spinner.
+
+### Tables (`ui/table.tsx`)
+
+ESLint fails on a raw `<table>`. Use `TableScroll` > `Table` > `TableHeader`/`TableBody` > `TableRow` > `TableHead`/`TableCell`. Defaults are the common look (`Table` `w-full text-xs`, `TableHead` `px-2 py-1 font-medium`, `TableCell` `px-2 py-1`); a caller class wins (tailwind-merge), `w-auto` for a table that should not fill the width. `TableScroll` scrolls sideways and shows a shadow at an edge with hidden columns; its `className` goes on the scrolling box (border, rounding, background), `outerClassName` on the positioned box around it (flex sizing). A box that already has `table-scroll-cue` passes `shadow={false}`. `SortableTableHead` (`sort` `asc`/`desc`/null, `onSort`) sets `aria-sort`, is focusable and sorts on click, Enter and Space; the arrow is the caller's. Cells without both paddings stay raw `<th>`/`<td>` inside the shared table. The Contact Manager and the packet feed are virtualised lists, not tables.
+
+### Stacking (z-index)
+
+Never type a z-index (`z-[200]`, `z-1300`). The scale lives in `index.css` (CSS variables plus utilities), bottom up: page content `z-0`..`z-30`; `z-40` Atlas status bar; `z-50` dialogs, sheets, menus and popovers; `z-rail-tooltip` 60; `z-tap-tooltip` 200; `z-map-overlay` 500, `z-map-chrome` 1200, `z-map-panel` 1250, `z-map-popover` 1300 (map layers, above Leaflet's panes and controls, inside the map's container); `z-screensaver` 5000; buddy 9996 (`BUDDY_Z_INDEX`) and the CRT overlays 9997/9998; toasts on top with sonner's own value.
 
 ### Calling the backend (`api.ts`)
 
@@ -1416,8 +1458,34 @@ file, so provider tests read Dutch or German text at once;
 
 Wording: labels, headings and buttons use sentence case ("Last heard", "Add
 channel"); page, product and protocol names keep their capitals ("Mesh Health",
-"Spam Guard", "MeshCore"). Say "advert" (not "advertisement"), "favorite" and
-"Sync now", and write an ellipsis as `...`.
+"Spam Guard", "MeshCore"). English strings use American spelling ("color",
+"neighbor", "canceled"), and an ellipsis is written `...`. Buttons that only say
+Cancel or Save use `common_cancel` / `common_save`; do not add another key for
+the same word.
+
+### Glossary (English UI terms)
+
+| Say | Not | Meaning |
+| --- | --- | --- |
+| advert | advertisement | a node's announcement packet |
+| node | device | anything on the mesh |
+| contact | | a node (person or machine) stored in the app |
+| companion | client | the node type a person chats from |
+| repeater | relay | the node type; "relay" only for the act or role of forwarding a packet |
+| room server | room | the node type; "room" only inside its name |
+| channel | group | a shared chat; "group" is a contact group or a sidebar tool group |
+| packet | raw packet | "raw packet" only where it contrasts with a decoded message |
+| favorite | favourite | |
+| Sync now | Sync Now | |
+| settings | configuration, config | the app's own options; "config" for a radio's or repeater's configuration |
+| Remove / Delete / Clear | | Remove takes something off a list and keeps it; Delete destroys it; Clear empties a field or a whole list |
+
+### What lint catches
+
+Besides JSX text (`i18next/no-literal-string`), ESLint fails on a `placeholder`,
+`title`, `aria-label`, `alt` or `label` literal of two or more words, and on an
+error's own `.message` used as a toast title. Write
+`toast.error(t('..._failed'), { description: err instanceof Error ? err.message : undefined })`.
 
 Rules for new strings:
 

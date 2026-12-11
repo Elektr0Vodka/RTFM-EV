@@ -46,10 +46,16 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
         setEntries(stored);
         setLoaded(true);
       })
-      .catch((err) => toast.error(err instanceof Error ? err.message : String(err)));
+      .catch((err) =>
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        })
+      );
     return () => {
       cancelled = true;
     };
+    // Not on `t`: a language switch must not reset the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listId]);
 
   const trimmed = name.trim();
@@ -154,7 +160,7 @@ export function BotListDialog({ list, onClose }: { list: BotList | null; onClose
           </Button>
           {editable && (
             <Button type="button" disabled={busy} onClick={() => void save()}>
-              {t('bot_list_dialog_save')}
+              {t('common_save')}
             </Button>
           )}
         </DialogFooter>

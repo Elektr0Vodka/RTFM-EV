@@ -1,6 +1,7 @@
 // A button with a panel under it, closed by Escape or a press outside. The
 // coverage map's bar pickers use it; on a phone the panel takes the width.
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { useDismiss } from '../../hooks/useDismiss';
 
 export function Dropdown({
   open,
@@ -18,23 +19,12 @@ export function Dropdown({
   wide?: boolean;
 }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent | TouchEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onOpenChange(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onOpenChange(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('touchstart', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open, onOpenChange]);
+  useDismiss({
+    enabled: open,
+    inside: [ref],
+    outsideEvents: ['mousedown', 'touchstart'],
+    onDismiss: () => onOpenChange(false),
+  });
   return (
     <div ref={ref} className="relative">
       {button}

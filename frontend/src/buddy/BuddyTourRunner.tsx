@@ -4,6 +4,7 @@ import type { SettingsSection } from '../components/settings/settingsConstants';
 import { useT } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
 import { getContactDisplayName } from '../utils/pubkey';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import type { BuddyAgent } from './agents';
 import { findAnchorElement } from './buddyAnchors';
 import type { BuddyPage } from './buddyCatalog';
@@ -34,6 +35,13 @@ const GESTURE_MAX_MS = 2000;
 const TRACK_MS = 300;
 /** A stop that opens a page waits this long for its target before it goes without one. */
 const ANCHOR_WAIT_MS = 2500;
+/**
+ * For this long a target that is pushed out of view is scrolled back: the page
+ * around it may still be loading (dashboard cards above it change height).
+ */
+const SETTLE_MS = 10000;
+/** The user moving the page ends that early. */
+const USER_MOVES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 /** The ring is drawn this far outside the target. */
 const RING_PAD_PX = 4;
 /** A target that moved less than this is the same target. */
@@ -79,10 +87,25 @@ function visiblePart(rect: DOMRect): Box {
 }
 
 interface TourTarget {
+  /** Which of the stop's anchors it is. */
+  anchor: string;
   el: Element;
   box: Box;
   /** The bar or panel around it, or null. */
   around: Box | null;
+}
+
+/**
+ * A block taller than half the screen whose top is on screen. Its middle can be
+ * below the fold even when scrolled to (the unfolded Tools section in a low
+ * window), but there is plenty of it to point at.
+ */
+function tallBlockOnScreen(el: Element): { el: Element; rect: DOMRect } | null {
+  const rect = el.getBoundingClientRect();
+  const x = rect.left + rect.width / 2;
+  const tall = rect.height > window.innerHeight / 2;
+  const topShows = rect.top >= 0 && rect.top < window.innerHeight;
+  return tall && topShows && x >= 0 && x <= window.innerWidth ? { el, rect } : null;
 }
 
 /**
@@ -95,10 +118,11 @@ function findTarget(step: BuddyTourStep, reveal: (el: Element) => void): TourTar
     const rendered = findAnchorElement(anchor, true);
     if (!rendered) continue;
     reveal(rendered.el);
-    const found = findAnchorElement(anchor);
+    const found = findAnchorElement(anchor) ?? tallBlockOnScreen(rendered.el);
     if (!found) continue;
     const surroundings = found.el.closest(SURROUNDINGS);
     return {
+      anchor,
       el: found.el,
       box: visiblePart(found.rect),
       around: surroundings ? visiblePart(surroundings.getBoundingClientRect()) : null,
@@ -162,6 +186,8 @@ export function BuddyTourRunner({
   // Where the buddy was when the tour started; it goes back there afterwards.
   const [home] = useState(() => buddySpot(agent));
   const [target, setTarget] = useState<Box | null>(null);
+  // Some stops word their text after what they point at.
+  const [anchor, setAnchor] = useState<string | null>(null);
   const [buddyBox, setBuddyBox] = useState<Box>(() => ({
     left: home?.x ?? 0,
     top: home?.y ?? 0,
@@ -251,6 +277,7 @@ export function BuddyTourRunner({
         now.onOpenSettings('appearance');
         break;
       case 'radio-settings':
+        requestSettingsSection('radio');
         now.onOpenSettings('radio');
         break;
       case 'contact':
@@ -279,10 +306,20 @@ export function BuddyTourRunner({
     let dragged = false;
     let cancelGlide = () => {};
     let cancelGesture = () => {};
+    let userMoved = false;
+    const onUserMove = () => {
+      userMoved = true;
+    };
 
-    // Scrolled into view once per stop: after that the user's scrolling wins.
+    // Scrolled into view once per stop, and again while the page settles if the
+    // target is pushed away. After that the user's scrolling wins.
     const reveal = (target: Element) => {
-      if (target === scrolledTo) return;
+      if (target === scrolledTo) {
+        const settled = userMoved || Date.now() - startedAt >= SETTLE_MS;
+        const rect = target.getBoundingClientRect();
+        const middle = rect.top + rect.height / 2;
+        if (settled || (middle >= 0 && middle <= window.innerHeight)) return;
+      }
       scrolledTo = target;
       if (typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -301,6 +338,7 @@ export function BuddyTourRunner({
       current = box;
       currentViewport = size;
       setTarget(box);
+      setAnchor(found?.anchor ?? null);
       setViewport(size);
       if (dragged) return;
 
@@ -339,15 +377,19 @@ export function BuddyTourRunner({
     window.addEventListener('resize', track);
     el.addEventListener('mousedown', onPress);
     window.addEventListener('mouseup', onRelease);
+    for (const type of USER_MOVES) window.addEventListener(type, onUserMove, true);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener('resize', track);
       el.removeEventListener('mousedown', onPress);
       window.removeEventListener('mouseup', onRelease);
+      for (const type of USER_MOVES) window.removeEventListener(type, onUserMove, true);
       cancelGlide();
       cancelGesture();
     };
   }, [agent, home, step]);
+
+  const textKey = buddyTourTextKey(step, anchor);
 
   // The panel's size follows the text of the stop, the language and a narrow screen.
   useLayoutEffect(() => {
@@ -358,7 +400,7 @@ export function BuddyTourRunner({
     setPanelSize((size) =>
       size.width === width && size.height === height ? size : { width, height }
     );
-  }, [step, t, viewport.width]);
+  }, [step, textKey, t, viewport.width]);
 
   const panelSpot = placePanel(buddyBox, panelSize, viewport, target);
   const last = index === steps.length - 1;
@@ -405,7 +447,7 @@ export function BuddyTourRunner({
           </span>
         </div>
         <p aria-live="polite" className="mt-1 text-sm leading-relaxed">
-          {t(buddyTourTextKey(step))}
+          {t(textKey)}
         </p>
         {/* Two groups that wrap as a whole: the long Dutch and German labels do not fit one row on a phone. */}
         <div className="mt-3 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">

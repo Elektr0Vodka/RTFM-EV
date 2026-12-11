@@ -140,13 +140,13 @@ describe('MessageRowActions share', () => {
         <MessageRowActions onDelete={() => {}} />
       </I18nProvider>
     );
-    expect(screen.queryByTitle('Share how this message travelled')).toBeNull();
+    expect(screen.queryByTitle('Share how this message traveled')).toBeNull();
     rerender(
       <I18nProvider>
         <MessageRowActions onShare={onShare} />
       </I18nProvider>
     );
-    await userEvent.click(screen.getByTitle('Share how this message travelled'));
+    await userEvent.click(screen.getByTitle('Share how this message traveled'));
     expect(onShare).toHaveBeenCalled();
   });
 });

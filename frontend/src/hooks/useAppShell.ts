@@ -6,6 +6,7 @@ import { getSavedRenderRichPayloads } from '../utils/richPayloadPreference';
 import { getSavedShowPathHopWidth } from '../utils/pathHopWidthPreference';
 import { getSavedLocationMapPreview } from '../utils/locationPreviewPreference';
 import type { SettingsSection } from '../components/settings/settingsConstants';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import { parseHashSettingsSection, updateSettingsHash, pushSettingsHash } from '../utils/urlHash';
 
 interface UseAppShellResult {
@@ -96,6 +97,13 @@ export function useAppShell(): UseAppShellResult {
     setSidebarOpen(false);
   }, [handleCloseSettingsView, showSettings]);
 
+  // A `#settings/<section>` link the app was opened with: the phone layout is a
+  // list of folded sections, so ask for that one to be unfolded.
+  const linkedSectionRef = useRef(initialSettingsSection);
+  useEffect(() => {
+    if (linkedSectionRef.current) requestSettingsSection(linkedSectionRef.current);
+  }, []);
+
   // Respond to browser back/forward navigating into or out of settings
   useEffect(() => {
     const handlePopstate = () => {
@@ -104,6 +112,7 @@ export function useAppShell(): UseAppShellResult {
         // Don't set pushedSettingsEntryRef here - the user arrived via
         // back/forward, not by opening settings.  Closing settings should
         // replaceState, not history.back(), to avoid popping an unrelated entry.
+        requestSettingsSection(section);
         startTransition(() => {
           setShowSettings(true);
           setSettingsSection(section);

@@ -1,4 +1,5 @@
 import {
+  memo,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -10,6 +11,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
+import { useDismiss } from '../hooks/useDismiss';
 import type {
   AnalyzerSite,
   Channel,
@@ -144,6 +146,8 @@ interface MessageListProps {
   messages: Message[];
   contacts: Contact[];
   channels?: Channel[];
+  /** Second line under "No messages yet". */
+  emptyHint?: string;
   loading: boolean;
   loadingOlder?: boolean;
   hasOlderMessages?: boolean;
@@ -582,6 +586,9 @@ export interface HashtagRenderCtx {
 }
 
 const EMPTY_NAME_SET: Set<string> = new Set();
+// Defaults with one reference: a fresh [] per render would rebuild every row.
+const NO_CHANNELS: Channel[] = [];
+const NO_ANALYZER_SITES: AnalyzerSite[] = [];
 
 const GROUP_DATA_IMAGE_RE = /^\[image\] id=([0-9a-f]+) chunks=(\d+)$/;
 const GROUP_DATA_BLOB_RE = /^\[data\] type=0x([0-9A-Fa-f]+)(?: sub=0x([0-9A-Fa-f]+))? len=(\d+)/;
@@ -1372,10 +1379,21 @@ function hasUnexpectedControlChars(text: string): boolean {
   return false;
 }
 
-export function MessageList({
+/** A rendered message row and the inputs it was built from. */
+interface CachedRow {
+  inputs: readonly unknown[];
+  element: ReactNode;
+}
+
+function sameValues(a: readonly unknown[], b: readonly unknown[]): boolean {
+  return a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
+}
+
+export const MessageList = memo(function MessageList({
   messages,
   contacts,
-  channels = [],
+  channels = NO_CHANNELS,
+  emptyHint,
   loading,
   loadingOlder = false,
   hasOlderMessages = false,
@@ -1415,7 +1433,7 @@ export function MessageList({
   parsePubkeys = false,
   parseCoordinates = false,
   linkifyUrls = true,
-  analyzerSites = [],
+  analyzerSites = NO_ANALYZER_SITES,
   showUrlPreviews = false,
   radioName,
   config,
@@ -1461,6 +1479,12 @@ export function MessageList({
   const pendingBottomScrollRef = useRef(false);
   const [bottomScrollNonce, setBottomScrollNonce] = useState(0);
   const virtualSpacerRef = useRef<HTMLDivElement>(null);
+  // Rendered rows by message id with the inputs they were built from; see the
+  // row loop. A new message then renders one row instead of every visible one.
+  const rowCacheRef = useRef<{ shared: readonly unknown[]; rows: Map<number, CachedRow> }>({
+    shared: [],
+    rows: new Map(),
+  });
   // Distance from the scroll container's content origin down to the first row.
   // Non-zero because the container carries p-4 and can show a loading/older
   // banner above the rows; see the scrollMargin note on the virtualizer.
@@ -1582,7 +1606,9 @@ export function MessageList({
         setBotListsState(await api.setBotListExceptions([...exceptions, name]));
         toast.success(t('bot_lists_not_a_bot_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -1595,7 +1621,9 @@ export function MessageList({
         await api.spamGuardAction('add_known', { sender: name });
         toast.success(t('chat_add_to_known_toast', { name }));
       } catch (err) {
-        toast.error(err instanceof Error ? err.message : String(err));
+        toast.error(t('common_action_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
       }
     },
     [t]
@@ -1609,16 +1637,12 @@ export function MessageList({
   }, [hideMalformed, onHideMalformedChange]);
 
   // Close the hop-size filter panel on an outside click.
-  useEffect(() => {
-    if (!hopFilterOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (hopFilterRef.current && !hopFilterRef.current.contains(e.target as Node)) {
-        setHopFilterOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [hopFilterOpen]);
+  useDismiss({
+    enabled: hopFilterOpen,
+    inside: [hopFilterRef],
+    escape: false,
+    onDismiss: () => setHopFilterOpen(false),
+  });
 
   // Capture scroll state in the scroll handler BEFORE any state updates
   const scrollStateRef = useRef({
@@ -1866,17 +1890,18 @@ export function MessageList({
   }, [renderChatMarkup, sortedMessages, contacts, radioName]);
   // Where to look for a reaction target this client never received: the
   // channel page on the first analyzer site with a usable channel template.
+  // Keyed on the channel, not the message array: one object while messages arrive.
+  const lookupChannelKey = messages[0]?.type === 'CHAN' ? messages[0].conversation_key : null;
   const reactionAnalyzerLookup = useMemo<ReactionAnalyzerLookup | undefined>(() => {
-    const first = messages[0];
-    if (!first || first.type !== 'CHAN') return undefined;
-    const channel = channels.find((c) => c.key === first.conversation_key);
+    if (lookupChannelKey === null) return undefined;
+    const channel = channels.find((c) => c.key === lookupChannelKey);
     if (!channel) return undefined;
     for (const site of analyzerSites) {
       const url = buildChannelLookupUrl(site, channel);
       if (url) return { url, siteName: site.name };
     }
     return undefined;
-  }, [messages, channels, analyzerSites]);
+  }, [lookupChannelKey, channels, analyzerSites]);
   const tokenDeps = useMemo<TokenDeps>(
     () => ({ contacts, onOpenContactInfo, onCoordinateClick, analyzerSites, onAddSharedContact }),
     [contacts, onOpenContactInfo, onCoordinateClick, analyzerSites, onAddSharedContact]
@@ -2064,7 +2089,7 @@ export function MessageList({
   // Jump from a reaction to the message it reacts to. A target that is already
   // loaded is scrolled to here: routing it through targetMessageId would clear the
   // list for an around-load that the immediate "target reached" then cancels.
-  const jumpToMessage = useCallback(
+  const jumpToMessageNow = useCallback(
     (messageId: number) => {
       const rowId = rowIdFor(messageId);
       const index = rowMessages.findIndex((msg) => msg.id === rowId);
@@ -2077,6 +2102,10 @@ export function MessageList({
     },
     [rowMessages, rowIdFor, scrollToIndex, onJumpToMessage]
   );
+  // One reference for the rows: the cached ones keep the handler they were built with.
+  const jumpToMessageRef = useRef(jumpToMessageNow);
+  jumpToMessageRef.current = jumpToMessageNow;
+  const jumpToMessage = useCallback((messageId: number) => jumpToMessageRef.current(messageId), []);
 
   // Scroll to target message and highlight it
   useLayoutEffect(() => {
@@ -2453,6 +2482,7 @@ export function MessageList({
     return (
       <div className="flex-1 overflow-y-auto p-5 text-center text-muted-foreground">
         {t('chat_no_messages_yet')}
+        {emptyHint && <p className="mt-1 text-xs">{emptyHint}</p>}
       </div>
     );
   }
@@ -2472,6 +2502,55 @@ export function MessageList({
     if (isCorruptChannelMessage) return `corrupt:${msg.id}`;
     return '__unknown__';
   };
+
+  // Every value of this component that a row reads, apart from the row's own
+  // inputs below. The helpers above (getContact, getSenderInfo, ...) are new
+  // functions each render but read only contacts, channels, config and t. When
+  // any of these changes, every row is built again.
+  const rowShared = [
+    t,
+    layout,
+    narrowTouch,
+    contacts,
+    channels,
+    config,
+    radioName,
+    renderRichPayloads,
+    renderChatMarkup,
+    showSmazIndicator,
+    showUrlPreviews,
+    spamGuardEnabled,
+    translateEnabled,
+    botLists,
+    hashtagCtx,
+    entityOpts,
+    tokenDeps,
+    reactionAnalyzerLookup,
+    selfSenderInfo,
+    translations.states,
+    translations.translate,
+    translations.hide,
+    jumpToMessage,
+    toggleSplitGroup,
+    markNotABot,
+    addToKnown,
+    virtualizer.measureElement,
+    onCoordinateClick,
+    onOpenContactInfo,
+    onSenderClick,
+    onReactToMessage,
+    onReplyToMessage,
+    onRetryDirectMessage,
+    onMarkUnreadFromMessage,
+    onDeleteMessage,
+    onSpamFeedback,
+    onDismissUnreadMarker,
+    onResendChannelMessage,
+  ];
+  const rowCache = rowCacheRef.current;
+  const reuseRows = sameValues(rowCache.shared, rowShared);
+  const builtRows = new Map<number, CachedRow>();
+  rowCacheRef.current = { shared: rowShared, rows: builtRows };
 
   return (
     <div className="flex-1 overflow-hidden relative">
@@ -2717,6 +2796,37 @@ export function MessageList({
                   />
                 </div>
               );
+            }
+            // The row's own inputs. With these and rowShared unchanged the row
+            // from the last render is reused as is.
+            const rowSplitGroup = splitGrouping.groups.get(msg.id);
+            const rowQuote = renderChatMarkup
+              ? resolveReplyQuote(
+                  rowSplitGroup
+                    ? rowSplitGroup.text
+                    : msg.type === 'PRIV'
+                      ? msg.text
+                      : parseSenderFromText(msg.text).content,
+                  { id: msg.id, time: msg.received_at },
+                  quoteCandidates,
+                  replyAnchorOf(msg)
+                )
+              : null;
+            const rowInputs = [
+              msg,
+              rowMessages[index - 1],
+              index,
+              virtualRow.start - scrollMargin,
+              rowSplitGroup,
+              expandedSplitGroups.has(msg.id),
+              highlightedMessageId === msg.id,
+              unreadMarkerIndex === index ? setUnreadMarkerElement : null,
+              rowQuote ? JSON.stringify(rowQuote) : null,
+            ];
+            const cachedRow = reuseRows ? rowCache.rows.get(msg.id) : undefined;
+            if (cachedRow && sameValues(cachedRow.inputs, rowInputs)) {
+              builtRows.set(msg.id, cachedRow);
+              return cachedRow.element;
             }
             // For DMs, look up contact; for channel messages, use parsed sender
             const contact = msg.type === 'PRIV' ? getContact(msg.conversation_key) : null;
@@ -2985,15 +3095,7 @@ export function MessageList({
               ) : (
                 label
               );
-            const quote =
-              !richPayload && renderChatMarkup
-                ? resolveReplyQuote(
-                    content,
-                    { id: msg.id, time: msg.received_at },
-                    quoteCandidates,
-                    replyAnchorOf(msg)
-                  )
-                : null;
+            const quote = !richPayload ? rowQuote : null;
             const body = (
               <>
                 {richPayload ||
@@ -3219,12 +3321,16 @@ export function MessageList({
               onToggleBookmark: !isReactionPayload(mContent)
                 ? () =>
                     void toggleMessageBookmark(m).catch((err: unknown) =>
-                      toast.error(err instanceof Error ? err.message : String(err))
+                      toast.error(t('common_action_failed'), {
+                        description: err instanceof Error ? err.message : undefined,
+                      })
                     )
                 : undefined,
               onSaveBookmarkNote: (note) =>
                 void saveMessageBookmarkNote(m, note).catch((err: unknown) =>
-                  toast.error(err instanceof Error ? err.message : String(err))
+                  toast.error(t('common_action_failed'), {
+                    description: err instanceof Error ? err.message : undefined,
+                  })
                 ),
               onMarkSpam:
                 spamFeedbackFor(m) && !m.spam ? () => onSpamFeedback?.(m, true) : undefined,
@@ -3277,6 +3383,7 @@ export function MessageList({
                 onReply={undefined}
                 touch
                 alignEnd={msg.outgoing}
+                className="msg-actions-below"
               />
             );
 
@@ -3344,7 +3451,7 @@ export function MessageList({
               </div>
             );
 
-            return (
+            const rowElement = (
               // Absolutely positioned so the scroll container keeps a stable total height
               // while only the visible window is mounted. `flex flex-col` matters: it makes
               // child margins (group spacing, the unread divider) part of the measured height.
@@ -3449,8 +3556,11 @@ export function MessageList({
                   // left like the rest and differ by their tint.
                   <div
                     data-message-id={msg.id}
+                    // A tap focuses the message, which shows its actions.
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'msg-card group relative w-full max-w-3xl rounded-xl px-3.5 py-2.5',
+                      narrowTouch && 'msg-tap-row outline-hidden',
                       msg.outgoing ? 'bg-msg-outgoing' : 'bg-msg-incoming',
                       !isFirstMessage && 'mt-1.5',
                       highlightedMessageId === msg.id && 'message-highlight'
@@ -3506,7 +3616,7 @@ export function MessageList({
                           onReply={undefined}
                           touch
                           alignEnd
-                          className="ml-auto!"
+                          className="msg-actions-below ml-auto!"
                         />
                       )}
                     </div>
@@ -3515,9 +3625,10 @@ export function MessageList({
                 ) : (
                   <div
                     data-message-id={msg.id}
+                    tabIndex={narrowTouch ? -1 : undefined}
                     className={cn(
                       'group flex items-start',
-                      narrowTouch ? 'max-w-[95%]' : 'max-w-[85%]',
+                      narrowTouch ? 'msg-tap-row max-w-[95%] outline-hidden' : 'max-w-[85%]',
                       msg.outgoing && 'flex-row-reverse self-end',
                       isFirstInGroup && !isFirstMessage && 'mt-3'
                     )}
@@ -3583,6 +3694,8 @@ export function MessageList({
                 )}
               </div>
             );
+            builtRows.set(msg.id, { inputs: rowInputs, element: rowElement });
+            return rowElement;
           })}
         </div>
         {loadingNewer && (
@@ -3735,4 +3848,4 @@ export function MessageList({
       <AddToBotListDialog message={botDialogFor} onClose={() => setBotDialogFor(null)} />
     </div>
   );
-}
+});

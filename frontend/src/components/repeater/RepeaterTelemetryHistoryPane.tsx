@@ -21,7 +21,7 @@ import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
 import { lppDisplayUnit } from './repeaterPaneShared';
 import { RepeaterClockSyncToggle } from './RepeaterClockSyncToggle';
-import { formatDateTime } from '../../utils/dateTimeFormat';
+import { formatShortDateTime } from '../../utils/dateTimeFormat';
 import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { useT, type TFn } from '../../i18n';
 import {
@@ -84,15 +84,6 @@ function assignLppKeys(
     const n = (counts.get(base) ?? 0) + 1;
     counts.set(base, n);
     return { sensor: s, key: n === 1 ? base : `${base}_${n}`, occurrence: n };
-  });
-}
-
-function formatTime(ts: number): string {
-  return formatDateTime(new Date(ts * 1000), {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
   });
 }
 
@@ -649,7 +640,7 @@ export function TelemetryHistoryPane({
     return (
       <div style={{ ...CHART_TOOLTIP_STYLE.contentStyle, padding: '6px 9px' }}>
         <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
-          {formatTime(Number(label))}
+          {formatShortDateTime(Number(label))}
         </div>
         {fromSnmp && (
           <div style={{ ...CHART_TOOLTIP_STYLE.labelStyle, marginBottom: 4 }}>
@@ -892,7 +883,7 @@ export function TelemetryHistoryPane({
                     tick={CHART_AXIS_TICK}
                     tickLine={false}
                     axisLine={false}
-                    tickFormatter={formatTime}
+                    tickFormatter={formatShortDateTime}
                   />
                   <YAxis
                     yAxisId="left"
@@ -964,7 +955,7 @@ export function TelemetryHistoryPane({
                       travellerWidth={8}
                       stroke="hsl(var(--muted-foreground))"
                       fill="hsl(var(--muted))"
-                      tickFormatter={(ts) => formatTime(Number(ts))}
+                      tickFormatter={(ts) => formatShortDateTime(Number(ts))}
                       startIndex={brushStart}
                       endIndex={brushEnd}
                       onChange={handleBrushChange}

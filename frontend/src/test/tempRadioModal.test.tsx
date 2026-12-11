@@ -172,7 +172,7 @@ describe('TempRadioModal', () => {
 
   it('offers the polls opt-in', async () => {
     renderModal();
-    await userEvent.click(screen.getByLabelText(/sensor subscriptions and neighbour polls/i));
+    await userEvent.click(screen.getByLabelText(/sensor subscriptions and neighbor polls/i));
     await userEvent.click(screen.getByRole('button', { name: /^switch$/i }));
     await waitFor(() => expect(mocks.api.startTempRadio).toHaveBeenCalledTimes(1));
     expect(mocks.api.startTempRadio.mock.calls[0][0].opt_ins.polls).toBe(true);

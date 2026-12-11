@@ -108,7 +108,7 @@ export function RailConversations({
         createPortal(
           <div
             aria-hidden="true"
-            className="pointer-events-none fixed z-[60] max-w-60 -translate-y-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
+            className="pointer-events-none fixed z-rail-tooltip max-w-60 -translate-y-1/2 truncate rounded-md border border-border bg-popover px-2 py-1 text-xs text-popover-foreground shadow-md"
             style={{ top: tip.top, left: tip.left }}
           >
             {tip.name}

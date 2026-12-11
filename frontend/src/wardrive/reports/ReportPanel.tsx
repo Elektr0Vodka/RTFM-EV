@@ -21,6 +21,7 @@ import {
   type WardriveReport,
 } from './types';
 import { Select } from '../../components/ui/select';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../components/ui/table';
 
 const EXPORT_LABEL: Record<ExportKind, string> = {
   'receptions.csv': 'wardrive_report_export_receptions',
@@ -284,21 +285,21 @@ export function ReportPanel({
             {report.nodes.length === 0 ? (
               <p className="text-xs text-muted-foreground">{t('wardrive_report_no_nodes')}</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="text-left text-muted-foreground">
+              <TableScroll>
+                <Table className="w-full text-xs">
+                  <TableHeader>
+                    <TableRow className="text-left text-muted-foreground">
                       <th className="pr-2 font-normal">{t('wardrive_report_col_node')}</th>
                       <th className="pr-2 font-normal">{t('wardrive_report_col_heard')}</th>
                       <th className="pr-2 font-normal">{t('wardrive_report_col_best')}</th>
                       <th className="pr-2 font-normal">{t('wardrive_report_col_median')}</th>
                       <th className="pr-2 font-normal">{t('wardrive_report_col_cells')}</th>
                       <th className="font-normal">{t('wardrive_report_col_farthest')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {report.nodes.map((n) => (
-                      <tr key={n.id}>
+                      <TableRow key={n.id}>
                         <td className="max-w-[10rem] truncate pr-2" title={n.id}>
                           {nodeLabel(n)}
                         </td>
@@ -309,11 +310,11 @@ export function ReportPanel({
                         <td className="tabular-nums">
                           {n.farthest_m === null ? '-' : formatDistance(n.farthest_m / 1000, unit)}
                         </td>
-                      </tr>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </TableScroll>
             )}
             {s.receptions > s.attributed && (
               <p className="text-xs text-muted-foreground">

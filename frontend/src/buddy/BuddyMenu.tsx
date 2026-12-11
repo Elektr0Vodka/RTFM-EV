@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { moveMenuFocus } from '../components/ui/overlay';
+import { useDismiss } from '../hooks/useDismiss';
 import { useT } from '../i18n';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import type { BuddyTarget } from './buddyCatalog';
@@ -74,23 +76,8 @@ export function BuddyMenu({
   );
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    // A press on the buddy itself is its own business (drag, or close and reopen).
-    const onMouseDown = (event: MouseEvent) => {
-      const target = event.target as Node | null;
-      if (target && (rootRef.current?.contains(target) || anchor.contains(target))) return;
-      onClose();
-    };
-    document.addEventListener('keydown', onKeyDown);
-    document.addEventListener('mousedown', onMouseDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('mousedown', onMouseDown);
-    };
-  }, [anchor, onClose]);
+  // A press on the buddy itself is its own business (drag, or close and reopen).
+  useDismiss({ enabled: true, inside: [rootRef, anchor], onDismiss: onClose });
 
   // Keyboard focus lands in the menu, so Escape and Tab work from the start.
   useEffect(() => {
@@ -110,6 +97,9 @@ export function BuddyMenu({
       data-buddy-menu={view}
       className="fixed w-64 max-h-[60vh] overflow-y-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg"
       style={{ ...placeBy(anchor), zIndex }}
+      onKeyDown={(event) => {
+        if (moveMenuFocus(rootRef.current, event.key)) event.preventDefault();
+      }}
     >
       {view === 'menu' ? (
         <>

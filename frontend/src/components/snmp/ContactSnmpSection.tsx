@@ -366,7 +366,7 @@ export function ContactSnmpSection({ contact }: { contact: Contact }) {
           )}
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={saving}>
-              {saving ? t('snmp_saving') : t('snmp_save')}
+              {saving ? t('snmp_saving') : t('common_save')}
             </Button>
             <Button
               type="button"

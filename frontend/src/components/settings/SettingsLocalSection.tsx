@@ -372,7 +372,9 @@ export function SettingsLocalSection({
       await api.uploadMentionSound(file);
       onSaveAppSettings?.({ mention_sound_choice: 'custom' });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_mention_sound_upload_error'));
+      toast.error(t('settings_mention_sound_upload_error'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setSoundUploadBusy(false);
     }
@@ -1293,7 +1295,7 @@ function ThemePreview({ className }: { className?: string }) {
 
   return (
     <div className={`rounded-lg border border-border bg-card p-3 ${className ?? ''}`}>
-      {/* eslint-disable i18next/no-literal-string -- canonical style reference: illustrative samples, not product copy */}
+      {/* eslint-disable i18next/no-literal-string, no-restricted-syntax -- canonical style reference: illustrative samples, not product copy */}
       <p className="text-xs text-muted-foreground mb-3">
         Preview alert, message, sidebar, and badge contrast for the selected theme.
       </p>
@@ -1614,7 +1616,7 @@ function PreviewTextRow({
     </div>
   );
 }
-/* eslint-enable i18next/no-literal-string */
+/* eslint-enable i18next/no-literal-string, no-restricted-syntax */
 
 function PreviewBanner({ children, className }: { children: React.ReactNode; className: string }) {
   return <div className={`rounded-md px-3 py-2 text-xs ${className}`}>{children}</div>;

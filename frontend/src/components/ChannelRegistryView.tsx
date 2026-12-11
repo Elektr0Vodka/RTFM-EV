@@ -53,6 +53,7 @@ import { DateTimeField } from './DateTimeField';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+import { EmptyState } from './ui/empty-state';
 import { Checkbox } from './ui/checkbox';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -650,7 +651,7 @@ function EditChannelModal({
             {t('common_cancel')}
           </Button>
           <Button size="sm" onClick={handleSave}>
-            {t('channel_registry_save')}
+            {t('common_save')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1444,11 +1445,12 @@ export default function ChannelRegistryView({
 
       {/* ── Empty state ──────────────────────────────────────────────────────── */}
       {registry.length === 0 && (
-        <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground text-sm px-8 text-center">
-          <Hash className="h-8 w-8 opacity-40" />
-          <p>{t('channel_registry_empty_title')}</p>
-          <p className="text-xs">{t('channel_registry_empty_description')}</p>
-        </div>
+        <EmptyState
+          icon={Hash}
+          title={t('channel_registry_empty_title')}
+          description={t('channel_registry_empty_description')}
+          className="flex-1 px-8 py-0"
+        />
       )}
 
       {/* ── No results ───────────────────────────────────────────────────────── */}

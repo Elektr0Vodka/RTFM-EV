@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsModal } from '../components/SettingsModal';
 import type {
@@ -11,7 +11,10 @@ import type {
   RadioConfig,
   RadioConfigUpdate,
 } from '../types';
-import type { SettingsSection } from '../components/settings/settingsConstants';
+import {
+  SETTINGS_SECTION_ORDER,
+  type SettingsSection,
+} from '../components/settings/settingsConstants';
 import {
   LAST_VIEWED_CONVERSATION_KEY,
   REOPEN_LAST_CONVERSATION_KEY,
@@ -26,6 +29,7 @@ import {
   MIN_FONT_SCALE,
 } from '../utils/fontScale';
 import { confirmMock } from './confirmMock';
+import { requestSettingsSection } from '../utils/settingsNavigation';
 import { SettingsUnsavedProvider } from '../components/settings/settingsUnsavedGuard';
 import { SettingsAppShellGuardProbe } from './settingsGuardProbe';
 
@@ -283,6 +287,31 @@ const NEVER_SYNCED_PRESETS = {
 };
 
 describe('SettingsModal', () => {
+  // Sections load lazily. Show each once so every test below renders them
+  // synchronously, as the assertions expect.
+  beforeAll(async () => {
+    vi.spyOn(api, 'getFanoutConfigs').mockResolvedValue([]);
+    vi.spyOn(api, 'getRadioPresets').mockResolvedValue(NEVER_SYNCED_PRESETS);
+    for (const section of SETTINGS_SECTION_ORDER) {
+      const { view } = renderModal({
+        pageMode: true,
+        externalSidebarNav: true,
+        desktopSection: section,
+      });
+      // A cold import of a section can take long while the whole suite runs.
+      // Unmount even when the wait fails: a modal left mounted would take the
+      // section another test requests (settingsNavigation).
+      try {
+        await waitFor(() => expect(screen.queryByText('Loading app settings...')).toBeNull(), {
+          timeout: 30_000,
+        });
+      } finally {
+        view.unmount();
+      }
+    }
+    vi.restoreAllMocks();
+  }, 240_000);
+
   beforeEach(() => {
     vi.spyOn(api, 'getFanoutConfigs').mockResolvedValue([]);
     vi.spyOn(api, 'getRadioPresets').mockResolvedValue(NEVER_SYNCED_PRESETS);
@@ -1343,5 +1372,22 @@ describe('SettingsModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'leave' }));
       await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
     });
+  });
+});
+
+describe('SettingsModal section asked for from outside', () => {
+  const radioButton = () => screen.getByRole('button', { name: /^Radio$/i });
+
+  it('unfolds it in the phone list when it opens', () => {
+    requestSettingsSection('radio');
+    renderModal({ mobile: true, externalSidebarNav: true, desktopSection: 'radio' });
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('unfolds it when the list is already open', () => {
+    renderModal({ mobile: true, externalSidebarNav: true, desktopSection: 'radio' });
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'false');
+    act(() => requestSettingsSection('radio'));
+    expect(radioButton()).toHaveAttribute('aria-expanded', 'true');
   });
 });

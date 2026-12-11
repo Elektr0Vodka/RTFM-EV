@@ -189,21 +189,21 @@ describe('Sidebar rail chats', () => {
     const bobButton = screen.getByRole('button', { name: 'Bob' });
 
     fireEvent.mouseEnter(bobButton);
-    expect(document.body.querySelector('.fixed.z-\\[60\\]')).toHaveTextContent('Bob');
+    expect(document.body.querySelector('.fixed.z-rail-tooltip')).toHaveTextContent('Bob');
     fireEvent.mouseLeave(bobButton);
-    expect(document.body.querySelector('.fixed.z-\\[60\\]')).toBeNull();
+    expect(document.body.querySelector('.fixed.z-rail-tooltip')).toBeNull();
 
     fireEvent.focus(bobButton);
-    expect(document.body.querySelector('.fixed.z-\\[60\\]')).toHaveTextContent('Bob');
+    expect(document.body.querySelector('.fixed.z-rail-tooltip')).toHaveTextContent('Bob');
     fireEvent.blur(bobButton);
-    expect(document.body.querySelector('.fixed.z-\\[60\\]')).toBeNull();
+    expect(document.body.querySelector('.fixed.z-rail-tooltip')).toBeNull();
   });
 
   it('keeps the name beside a focused entry when the rail scrolls, hides it for hover', () => {
     localStorage.setItem(RAIL_KEY, 'true');
     renderSidebar();
     const rail = screen.getByTestId('rail-conversations');
-    const tipNode = () => document.body.querySelector('.fixed.z-\\[60\\]');
+    const tipNode = () => document.body.querySelector('.fixed.z-rail-tooltip');
     const bobButton = screen.getByRole('button', { name: 'Bob' });
 
     act(() => bobButton.focus());
@@ -264,6 +264,18 @@ describe('Sidebar rail default by width', () => {
 
     renderSidebar();
     expect(screen.getByLabelText('Search conversations')).toBeInTheDocument();
+  });
+
+  it('marks the expand button for the buddy tour, only while collapsed', () => {
+    localStorage.setItem(RAIL_KEY, 'true');
+    renderSidebar();
+    const expand = screen.getByRole('button', { name: 'Expand sidebar' });
+    expect(expand).toHaveAttribute('data-buddy-anchor', 'sidebar-expand');
+
+    fireEvent.click(expand);
+    expect(screen.getByRole('button', { name: 'Collapse sidebar' })).not.toHaveAttribute(
+      'data-buddy-anchor'
+    );
   });
 
   it('never shows the rail or the toggle in the phone drawer', () => {

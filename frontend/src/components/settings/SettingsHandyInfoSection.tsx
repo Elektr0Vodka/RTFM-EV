@@ -687,9 +687,9 @@ export function SettingsHandyInfoSection({
 
           <DialogFooter>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              {t('settings_handy_cancel')}
+              {t('common_cancel')}
             </Button>
-            <Button onClick={submitForm}>{t('settings_handy_save')}</Button>
+            <Button onClick={submitForm}>{t('common_save')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

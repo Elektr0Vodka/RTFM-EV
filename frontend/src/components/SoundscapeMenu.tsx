@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AudioLines, Check } from 'lucide-react';
 
 import { useT } from '../i18n';
 import { cn } from '@/lib/utils';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { MOODS } from '../soundscape/rules';
 import {
   preloadSoundscape,
@@ -86,38 +87,15 @@ export function SoundscapeMenu() {
   const t = useT();
   const { on } = useSoundscape();
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const handlePointer = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointer);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handlePointer);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [open]);
 
   const label = `${t('soundscape_title')}: ${t(on ? 'soundscape_state_on' : 'soundscape_state_off')}`;
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => {
-          preload();
-          setOpen((v) => !v);
-        }}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        onClick={preload}
         onPointerEnter={preload}
         onFocus={preload}
-        aria-haspopup="menu"
-        aria-expanded={open}
         aria-label={label}
         title={label}
         className={cn(
@@ -126,52 +104,48 @@ export function SoundscapeMenu() {
         )}
       >
         <AudioLines className="h-4 w-4" aria-hidden="true" />
-      </button>
+      </PopoverTrigger>
 
-      {open && (
-        <div
-          role="menu"
-          aria-label={t('soundscape_title')}
-          className="absolute right-0 mt-1 w-56 rounded-md border border-border bg-card p-2 shadow-lg z-50 space-y-2"
+      <PopoverContent
+        aria-label={t('soundscape_title')}
+        className="right-0 mt-1 w-56 bg-card p-2 space-y-2"
+      >
+        <button
+          type="button"
+          aria-pressed={on}
+          onClick={() => setSoundscapeOn(!on)}
+          className={cn(
+            'w-full rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
+            on
+              ? 'bg-primary/15 text-primary hover:bg-primary/25'
+              : 'bg-secondary text-foreground hover:bg-accent'
+          )}
         >
-          <button
-            type="button"
-            role="menuitemcheckbox"
-            aria-checked={on}
-            onClick={() => setSoundscapeOn(!on)}
-            className={cn(
-              'w-full rounded-md px-2 py-1.5 text-xs font-medium transition-colors',
-              on
-                ? 'bg-primary/15 text-primary hover:bg-primary/25'
-                : 'bg-secondary text-foreground hover:bg-accent'
-            )}
-          >
-            {t(on ? 'soundscape_stop' : 'soundscape_play')}
-          </button>
-          <SoundscapeBedToggle className="px-1 text-muted-foreground" />
-          <div className="border-t border-border pt-2">
-            <div className="px-1 pb-1 text-tiny font-medium text-muted-foreground">
-              {t('soundscape_mood')}
-            </div>
-            <SoundscapeMoodPicker />
+          {t(on ? 'soundscape_stop' : 'soundscape_play')}
+        </button>
+        <SoundscapeBedToggle className="px-1 text-muted-foreground" />
+        <div className="border-t border-border pt-2">
+          <div className="px-1 pb-1 text-tiny font-medium text-muted-foreground">
+            {t('soundscape_mood')}
           </div>
-          <div className="border-t border-border pt-2 px-1">
-            <div className="pb-1 text-tiny font-medium text-muted-foreground">
-              {t('soundscape_volume')}
-            </div>
-            <SoundscapeVolume />
-          </div>
-          <div className="border-t border-border pt-2 px-1">
-            <a
-              href="#soundscape"
-              onClick={() => setOpen(false)}
-              className="text-xs text-primary underline-offset-2 hover:underline"
-            >
-              {t('soundscape_open_page')}
-            </a>
-          </div>
+          <SoundscapeMoodPicker />
         </div>
-      )}
-    </div>
+        <div className="border-t border-border pt-2 px-1">
+          <div className="pb-1 text-tiny font-medium text-muted-foreground">
+            {t('soundscape_volume')}
+          </div>
+          <SoundscapeVolume />
+        </div>
+        <div className="border-t border-border pt-2 px-1">
+          <a
+            href="#soundscape"
+            onClick={() => setOpen(false)}
+            className="text-xs text-primary underline-offset-2 hover:underline"
+          >
+            {t('soundscape_open_page')}
+          </a>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }

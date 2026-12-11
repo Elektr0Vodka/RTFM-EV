@@ -384,7 +384,7 @@ export function TempRadioModal({ open, onOpenChange, normal, initial }: TempRadi
                 </Button>
               )}
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-                {t('temp_radio_cancel')}
+                {t('common_cancel')}
               </Button>
               <Button type="button" disabled={busy} onClick={submit}>
                 {mode === 'normal' ? t('temp_radio_save_new_normal') : t('temp_radio_start')}

@@ -43,7 +43,9 @@ describe('useAppSettings tracked telemetry toggle errors', () => {
       await result.current.handleToggleTrackedTelemetryContact('AA'.repeat(32));
     });
 
-    expect(mocks.toast.error).toHaveBeenCalledWith('Contact not found');
+    expect(mocks.toast.error).toHaveBeenCalledWith('Failed to update tracked contact telemetry', {
+      description: 'Contact not found',
+    });
   });
 
   it('shows the server error text for a repeater toggle failure', async () => {
@@ -56,7 +58,9 @@ describe('useAppSettings tracked telemetry toggle errors', () => {
       await result.current.handleToggleTrackedTelemetry('bb'.repeat(32));
     });
 
-    expect(mocks.toast.error).toHaveBeenCalledWith('Limit of 8 tracked repeaters reached');
+    expect(mocks.toast.error).toHaveBeenCalledWith('Failed to update tracked telemetry', {
+      description: 'Limit of 8 tracked repeaters reached',
+    });
   });
 
   it('falls back to the generic message on a network failure', async () => {
@@ -67,6 +71,8 @@ describe('useAppSettings tracked telemetry toggle errors', () => {
       await result.current.handleToggleTrackedTelemetryContact('cc'.repeat(32));
     });
 
-    expect(mocks.toast.error).toHaveBeenCalledWith('Failed to update tracked contact telemetry');
+    expect(mocks.toast.error).toHaveBeenCalledWith('Failed to update tracked contact telemetry', {
+      description: undefined,
+    });
   });
 });

@@ -481,7 +481,7 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
                 className="w-full"
                 onClick={() => abortRef.current?.abort()}
               >
-                {t('antenna_test_cancel')}
+                {t('common_cancel')}
               </Button>
             </>
           ) : runState.phase === 'stopped' ? (

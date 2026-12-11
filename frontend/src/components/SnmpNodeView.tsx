@@ -44,6 +44,7 @@ import {
 import { SnmpStatusBadge, applySnmpPoll, snmpNodeName, snmpNodeStatus } from './snmp/snmpNode';
 import { listReboots, ratePoints, toChartPoints, type SnmpReboot } from './snmp/snmpSeries';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Loading } from './ui/loading';
 
 const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -706,9 +707,7 @@ export function SnmpNodeView({
             {t('snmp_page_load_failed', { error: loadError })}
           </p>
         )}
-        {node === undefined && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {node === undefined && !loadError && <Loading />}
         {node === null && (
           <div
             className="rounded-lg border border-border bg-card px-4 py-6 text-sm text-muted-foreground"
@@ -747,9 +746,7 @@ export function SnmpNodeView({
                 {t('snmp_node_history_failed', { error: historyError })}
               </p>
             )}
-            {history === null && !historyError && (
-              <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-            )}
+            {history === null && !historyError && <Loading />}
 
             {awaitingCustom && (
               <p className="text-sm text-muted-foreground" data-testid="snmp-node-custom-hint">

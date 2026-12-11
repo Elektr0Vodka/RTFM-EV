@@ -25,6 +25,7 @@ import { Checkbox } from './ui/checkbox';
 import { Input } from './ui/input';
 import { Label } from './ui/label';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import { Table, TableBody, TableHead, TableHeader, TableRow, TableScroll } from './ui/table';
 
 const POLL_MS = 1000;
 // Contact types that can carry SNMP settings (same list as the server's).
@@ -433,31 +434,31 @@ export function LanScanView({
                 {running ? t('lan_scan_none_yet') : t('lan_scan_none')}
               </p>
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-border bg-card">
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
-                      <th scope="col" className="px-2 py-1.5 font-medium">
+              <TableScroll className="rounded-lg border border-border bg-card">
+                <Table className="w-full text-xs">
+                  <TableHeader>
+                    <TableRow className="border-b border-border text-left text-micro uppercase tracking-wide text-muted-foreground">
+                      <TableHead scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_address')}
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_device')}
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_found_by')}
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_firmware')}
-                      </th>
-                      <th scope="col" className="px-2 py-1.5 font-medium">
+                      </TableHead>
+                      <TableHead scope="col" className="px-2 py-1.5 font-medium">
                         {t('lan_scan_col_contact')}
-                      </th>
+                      </TableHead>
                       <th scope="col" className="px-2 py-1.5">
                         <span className="sr-only">{t('lan_scan_col_actions')}</span>
                       </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {hosts.map((host) => (
                       <LanScanRow
                         key={host.ip}
@@ -471,9 +472,9 @@ export function LanScanView({
                         onSetUpSnmp={(target) => void setUpSnmp(target)}
                       />
                     ))}
-                  </tbody>
-                </table>
-              </div>
+                  </TableBody>
+                </Table>
+              </TableScroll>
             )}
           </div>
         )}

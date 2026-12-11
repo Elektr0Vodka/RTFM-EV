@@ -23,6 +23,7 @@ import { RawPacketDetailModal } from './RawPacketDetailModal';
 import { toast } from './ui/sonner';
 import type { Channel, RawPacket } from '../types';
 import { Select } from './ui/select';
+import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
 import { SegmentedControl } from './ui/segmented';
 
 // ─── Types (mirror app/routers/analysis.py) ─────────────────────────────────
@@ -420,19 +421,19 @@ export function MeshLoopsPanel({
         <div className="text-sm text-muted-foreground">{t('loop_finder_empty')}</div>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-xs" data-testid="loop-finder-packets">
-            <thead>
-              <tr className="text-left text-muted-foreground">
+          <Table className="w-full text-xs" data-testid="loop-finder-packets">
+            <TableHeader>
+              <TableRow className="text-left text-muted-foreground">
                 <th className="py-1 pr-2">{t('loop_finder_col_packet')}</th>
                 <th className="py-1 pr-2">{t('loop_finder_col_kind')}</th>
                 <th className="py-1 pr-2">{t('loop_finder_col_path')}</th>
                 <th className="py-1 pr-2">{t('loop_finder_col_repeated')}</th>
                 <th className="py-1 pl-2 text-right">{t('loop_finder_col_copies')}</th>
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {data.packets.map((p) => (
-                <tr key={p.payload_hash} className="border-t border-border/60 align-top">
+                <TableRow key={p.payload_hash} className="border-t border-border/60 align-top">
                   <td className="py-1 pr-2">
                     <div className="font-medium">
                       {p.raw_packet_id != null ? (
@@ -487,10 +488,10 @@ export function MeshLoopsPanel({
                     ))}
                   </td>
                   <td className="py-1 pl-2 text-right tabular-nums">{p.looped_copies}</td>
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
           {pageCount > 1 && (
             <div className="mt-2 flex items-center justify-end gap-2 text-tiny text-muted-foreground">
               <span className="tabular-nums">
@@ -528,21 +529,21 @@ export function MeshLoopsPanel({
       {data.nodes.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold mb-2">{t('loop_finder_nodes_heading')}</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs" data-testid="loop-finder-nodes">
-              <thead>
-                <tr className="text-left text-muted-foreground">
+          <TableScroll>
+            <Table className="w-full text-xs" data-testid="loop-finder-nodes">
+              <TableHeader>
+                <TableRow className="text-left text-muted-foreground">
                   <th className="py-1 pr-2">{t('loop_finder_col_node')}</th>
                   <th className="py-1 px-2">{t('loop_finder_col_id')}</th>
                   <th className="py-1 px-2 text-right">{t('loop_finder_kind_loop')}</th>
                   <th className="py-1 px-2 text-right">{t('loop_finder_kind_probable')}</th>
                   <th className="py-1 px-2 text-right">{t('loop_finder_kind_possible')}</th>
                   <th className="py-1 pl-2 text-right">{t('loop_finder_col_last_seen')}</th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.nodes.map((n) => (
-                  <tr key={n.public_key ?? n.hop} className="border-t border-border/60">
+                  <TableRow key={n.public_key ?? n.hop} className="border-t border-border/60">
                     <td className="py-1 pr-2">
                       {n.public_key && onOpenNode ? (
                         <button
@@ -558,16 +559,20 @@ export function MeshLoopsPanel({
                         </span>
                       )}
                     </td>
-                    <td className="py-1 px-2 font-mono">{n.hop}</td>
-                    <td className="py-1 px-2 text-right tabular-nums">{n.loop}</td>
-                    <td className="py-1 px-2 text-right tabular-nums">{n.probable}</td>
-                    <td className="py-1 px-2 text-right tabular-nums">{n.possible}</td>
+                    <TableCell className="py-1 px-2 font-mono">{n.hop}</TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">{n.loop}</TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">
+                      {n.probable}
+                    </TableCell>
+                    <TableCell className="py-1 px-2 text-right tabular-nums">
+                      {n.possible}
+                    </TableCell>
                     <td className="py-1 pl-2 text-right">{relTime(n.last_seen, t)}</td>
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
         </div>
       )}
 

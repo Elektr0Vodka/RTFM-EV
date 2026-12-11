@@ -57,7 +57,9 @@ export function AntennaRegisterSyncCard() {
       if (timerRef.current != null) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(poll, POLL_MS);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings_antennas_sync_failed_generic'));
+      toast.error(t('settings_antennas_sync_failed_generic'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     } finally {
       setStarting(false);
     }

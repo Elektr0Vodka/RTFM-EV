@@ -1698,7 +1698,9 @@ function ContactAnnotations({
       await api.updateContactAnnotations(contact.public_key, update);
       toast.success(t('contact_annotations_saved'));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('contact_annotations_save_failed'));
+      toast.error(t('contact_annotations_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
     }
   };
 
@@ -2229,8 +2231,12 @@ function ContactTelemetrySection({
                               allowDataOverflow
                               domain={domain}
                               tickFormatter={(timestamp: number) => {
-                                const d = new Date(timestamp * 1000);
-                                return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${d.getMinutes().toString().padStart(2, '0')}`;
+                                return formatDateTime(timestamp * 1000, {
+                                  month: 'numeric',
+                                  day: 'numeric',
+                                  hour: '2-digit',
+                                  minute: '2-digit',
+                                });
                               }}
                               tick={CHART_AXIS_TICK}
                               tickLine={false}

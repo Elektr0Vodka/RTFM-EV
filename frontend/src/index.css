@@ -155,6 +155,54 @@
 }
 
 /*
+  Stacking scale. Use these named layers, never a hand-typed z-[...] or a
+  large number. From the bottom up:
+    content            z-0 .. z-30 (Tailwind's own steps, inside a page)
+    z-40               Atlas status bar (themes.css)
+    z-50               dialogs, sheets, dropdown menus and popovers
+    z-rail-tooltip     60: the icon rail's hover label, above an open sheet
+    z-tap-tooltip      200: touch tooltips, above dialogs
+    z-map-overlay      500: hints drawn over the map (Leaflet panes are 200..700)
+    z-map-chrome       1200: the map's control bar, above Leaflet's controls (1000)
+    z-map-panel        1250: panels docked on the map (line of sight)
+    z-map-popover      1300: popovers opened from the map's controls
+    z-screensaver      5000: the full-screen map screensaver
+    9996 .. 9998       buddy (BUDDY_Z_INDEX in buddy/BuddyHost.tsx), CRT overlays (themes.css)
+  Toasts (sonner) sit above all of these with the library's own z-index.
+  The map layers stack inside the map's container; they only beat z-50 there.
+*/
+:root {
+  --z-rail-tooltip: 60;
+  --z-tap-tooltip: 200;
+  --z-map-overlay: 500;
+  --z-map-chrome: 1200;
+  --z-map-panel: 1250;
+  --z-map-popover: 1300;
+  --z-screensaver: 5000;
+}
+@utility z-rail-tooltip {
+  z-index: var(--z-rail-tooltip);
+}
+@utility z-tap-tooltip {
+  z-index: var(--z-tap-tooltip);
+}
+@utility z-map-overlay {
+  z-index: var(--z-map-overlay);
+}
+@utility z-map-chrome {
+  z-index: var(--z-map-chrome);
+}
+@utility z-map-panel {
+  z-index: var(--z-map-panel);
+}
+@utility z-map-popover {
+  z-index: var(--z-map-popover);
+}
+@utility z-screensaver {
+  z-index: var(--z-screensaver);
+}
+
+/*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
   looks the same as it did with Tailwind CSS v3.
@@ -1047,4 +1095,10 @@
 :root[data-tone='light'] .chat-markup-colour[data-colour='bk'] {
   background-color: transparent;
   padding: 0;
+}
+
+/* Phone portrait chat: a message's actions (all but Reply) show once it is
+   tapped, so they do not double the height of every message. */
+.msg-tap-row:not(:focus-within) .msg-actions-below {
+  display: none;
 }
