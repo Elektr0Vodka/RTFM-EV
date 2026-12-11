@@ -273,6 +273,7 @@ import type {
 } from './types';
 import { reportHttpFailure } from './utils/authRedirect';
 import { fleetVaultHeaders } from './utils/fleetVault';
+import type { ListOrderParam, ListSort } from './utils/listOrderPreference';
 import type { WardriveLiveDriver } from './wardrive/api';
 
 const API_BASE = './api';
@@ -1098,7 +1099,10 @@ export const api = {
       /** Cursor for `order: 'oldest'`: the last mention shown. */
       after?: number;
       after_id?: number;
-      order?: 'newest' | 'oldest';
+      order?: ListOrderParam;
+      /** Name sorts page with `offset`. */
+      sort?: ListSort;
+      offset?: number;
     },
     signal?: AbortSignal
   ) => {
@@ -1108,7 +1112,9 @@ export const api = {
     if (params?.before_id !== undefined) searchParams.set('before_id', params.before_id.toString());
     if (params?.after !== undefined) searchParams.set('after', params.after.toString());
     if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
-    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
+    if (params?.order && params.order !== 'newest') searchParams.set('order', params.order);
+    if (params?.sort && params.sort !== 'time') searchParams.set('sort', params.sort);
+    if (params?.offset) searchParams.set('offset', params.offset.toString());
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages/mentions${query ? `?${query}` : ''}`, { signal });
   },
@@ -1173,7 +1179,8 @@ export const api = {
       after_id?: number;
       q?: string;
       /** 'oldest': page with `offset` (or `after`) from the oldest message. */
-      order?: 'newest' | 'oldest';
+      order?: ListOrderParam;
+      sort?: ListSort;
     },
     signal?: AbortSignal
   ) => {
@@ -1187,7 +1194,8 @@ export const api = {
     if (params?.after !== undefined) searchParams.set('after', params.after.toString());
     if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
     if (params?.q) searchParams.set('q', params.q);
-    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
+    if (params?.order && params.order !== 'newest') searchParams.set('order', params.order);
+    if (params?.sort && params.sort !== 'time') searchParams.set('sort', params.sort);
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages${query ? `?${query}` : ''}`, { signal });
   },
@@ -1205,7 +1213,10 @@ export const api = {
       /** Cursor for `order: 'oldest'`: the last bookmark shown. */
       after?: number;
       after_id?: number;
-      order?: 'newest' | 'oldest';
+      order?: ListOrderParam;
+      /** `time` is when bookmarked. Every sort but `time` pages with `offset`. */
+      sort?: ListSort;
+      offset?: number;
       conversation_key?: string;
     },
     signal?: AbortSignal
@@ -1216,7 +1227,9 @@ export const api = {
     if (params?.before_id !== undefined) searchParams.set('before_id', params.before_id.toString());
     if (params?.after !== undefined) searchParams.set('after', params.after.toString());
     if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
-    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
+    if (params?.order && params.order !== 'newest') searchParams.set('order', params.order);
+    if (params?.sort && params.sort !== 'time') searchParams.set('sort', params.sort);
+    if (params?.offset) searchParams.set('offset', params.offset.toString());
     if (params?.conversation_key) searchParams.set('conversation_key', params.conversation_key);
     const query = searchParams.toString();
     return fetchJson<BookmarkEntry[]>(`/bookmarks${query ? `?${query}` : ''}`, { signal });

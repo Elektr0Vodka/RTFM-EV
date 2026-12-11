@@ -18,6 +18,7 @@ import {
   listOrderKey,
   setSavedListOrder,
   useListOrder,
+  useListSortState,
 } from '../utils/listOrderPreference';
 import type {
   BookmarkEntry,
@@ -359,5 +360,105 @@ describe('FleetAssetTimeline order', () => {
     expect(ids()).toEqual(['3', '2', '1']);
     fireEvent.click(screen.getByRole('button', { name: 'Oldest first' }));
     expect(ids()).toEqual(['1', '2', '3']);
+  });
+});
+
+describe('sort by', () => {
+  const pickSort = (value: string) =>
+    fireEvent.change(screen.getByLabelText('Sort by'), { target: { value } });
+
+  it('keeps the sort key and the name direction per list, with a safe fallback', () => {
+    localStorage.setItem('rtfm-list-sort-mentions', 'message'); // not offered by Mentions
+    const { result } = renderHook(() => useListSortState('mentions', ['time', 'sender']));
+    expect(result.current.sort).toBe('time');
+    expect(result.current.order).toBe('newest');
+    act(() => result.current.setSort('sender'));
+    expect(result.current.sort).toBe('sender');
+    expect(result.current.order).toBe('asc');
+    act(() => result.current.setNameDirection('desc'));
+    expect(result.current.order).toBe('desc');
+    act(() => result.current.setSort('time'));
+    expect(localStorage.getItem('rtfm-list-sort-mentions')).toBeNull();
+    expect(result.current.order).toBe('newest');
+  });
+
+  it('Mentions: a name sort asks the server for it and pages by offset', async () => {
+    const page = Array.from({ length: 50 }, (_, i) => message(i + 1));
+    const spy = vi.spyOn(api, 'getMentions').mockResolvedValueOnce(page).mockResolvedValue([]);
+    render(
+      <MentionsView contacts={[]} channels={[]} radioName="MyNode" onNavigateToMessage={vi.fn()} />
+    );
+    await screen.findByText('number 1');
+    pickSort('sender');
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls[1][0]).toEqual({ limit: 50, order: 'asc', sort: 'sender' });
+    await waitFor(() => expect(screen.queryByText('Loading...')).toBeNull());
+    fireEvent.click(screen.getByRole('button', { name: 'Z to A' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(3));
+    expect(spy.mock.calls[2][0]).toEqual({ limit: 50, order: 'desc', sort: 'sender' });
+    expect(localStorage.getItem('rtfm-list-sort-mentions')).toBe('sender');
+    expect(localStorage.getItem('rtfm-list-dir-mentions')).toBe('desc');
+  });
+
+  it('Mentions: load more on a name sort sends the number of rows shown', async () => {
+    localStorage.setItem('rtfm-list-sort-mentions', 'conversation');
+    const page = Array.from({ length: 50 }, (_, i) => message(i + 1));
+    const spy = vi.spyOn(api, 'getMentions').mockResolvedValueOnce(page).mockResolvedValue([]);
+    render(
+      <MentionsView contacts={[]} channels={[]} radioName="MyNode" onNavigateToMessage={vi.fn()} />
+    );
+    await screen.findByText('number 1');
+    fireEvent.click(screen.getByRole('button', { name: 'Load more results' }));
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls[1][0]).toEqual({
+      limit: 50,
+      order: 'asc',
+      sort: 'conversation',
+      offset: 50,
+    });
+  });
+
+  it('Bookmarks: offers message time and sends it', async () => {
+    const entry = (id: number): BookmarkEntry => ({
+      message: { ...message(id), bookmarked: true },
+      note: null,
+      created_at: 1_000 + id,
+      conversation_name: '#ops',
+    });
+    const spy = vi.spyOn(api, 'getBookmarks').mockResolvedValue([entry(1)]);
+    render(<BookmarksView contacts={[]} channels={[]} onSelect={vi.fn()} />);
+    await screen.findAllByTestId('bookmark-row');
+    expect(screen.getByRole('option', { name: 'Bookmarked' })).toBeInTheDocument();
+    pickSort('message');
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls[1][0]).toEqual({ limit: 50, order: 'newest', sort: 'message' });
+    pickSort('conversation');
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(3));
+    expect(spy.mock.calls[2][0]).toEqual({ limit: 50, order: 'asc', sort: 'conversation' });
+  });
+
+  it('Search: sends the sort and goes back to page one', async () => {
+    vi.useFakeTimers();
+    try {
+      const spy = vi.spyOn(api, 'getMessages').mockResolvedValue([message(1, { text: 'needle' })]);
+      render(<SearchView contacts={[]} channels={[]} onNavigateToMessage={vi.fn()} />);
+      fireEvent.change(screen.getByLabelText('Search messages'), { target: { value: 'needle' } });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(400);
+      });
+      pickSort('sender');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(0);
+      });
+      expect(spy.mock.calls[1][0]).toEqual({
+        q: 'needle',
+        limit: 50,
+        offset: 0,
+        order: 'asc',
+        sort: 'sender',
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

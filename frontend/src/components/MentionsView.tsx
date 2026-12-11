@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AtSign, RefreshCw } from 'lucide-react';
 
 import { api, isAbortError } from '../api';
@@ -10,8 +10,14 @@ import { MentionPill } from './MentionPill';
 import type { SearchNavigateTarget } from './SearchView';
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
-import { ListOrderControl } from './ListOrderControl';
-import { useListOrder, type ListOrder } from '../utils/listOrderPreference';
+import { ListSortControl } from './ListSortControl';
+import { useListSortState, type ListOrderParam, type ListSort } from '../utils/listOrderPreference';
+
+const MENTION_SORTS: readonly ListSort[] = ['time', 'conversation', 'sender'];
+interface MentionView {
+  sort: ListSort;
+  order: ListOrderParam;
+}
 import { cn } from '@/lib/utils';
 import { Loading } from './ui/loading';
 import { EmptyState } from './ui/empty-state';
@@ -57,9 +63,11 @@ export function MentionsView({
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
-  const [order, setOrder] = useListOrder('mentions');
+  const sortState = useListSortState('mentions', MENTION_SORTS);
+  const { sort, order } = sortState;
+  const view = useMemo<MentionView>(() => ({ sort, order }), [sort, order]);
 
-  const load = useCallback(async (after: Message | null, listOrder: ListOrder) => {
+  const load = useCallback(async (after: Message | null, listView: MentionView, loaded: number) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -67,13 +75,21 @@ export function MentionsView({
     setError(null);
     try {
       // The cursor is the last row shown: older than it when newest first, newer when oldest first.
-      const cursor = after
-        ? listOrder === 'oldest'
-          ? { after: after.received_at, after_id: after.id }
-          : { before: after.received_at, before_id: after.id }
-        : {};
+      // A name sort has no time cursor: it pages by how many rows are shown.
+      const cursor = !after
+        ? {}
+        : listView.sort !== 'time'
+          ? { sort: listView.sort, offset: loaded }
+          : listView.order === 'oldest'
+            ? { after: after.received_at, after_id: after.id }
+            : { before: after.received_at, before_id: after.id };
       const page = await api.getMentions(
-        { limit: PAGE_SIZE, ...cursor, order: listOrder },
+        {
+          limit: PAGE_SIZE,
+          ...cursor,
+          order: listView.order,
+          ...(listView.sort !== 'time' && { sort: listView.sort }),
+        },
         controller.signal
       );
       if (abortRef.current !== controller) return;
@@ -96,9 +112,9 @@ export function MentionsView({
   }, []);
 
   useEffect(() => {
-    void load(null, order);
+    void load(null, view, 0);
     return () => abortRef.current?.abort();
-  }, [load, radioName, order]);
+  }, [load, radioName, view]);
 
   const conversationName = useCallback(
     (message: Message): string => {
@@ -142,12 +158,11 @@ export function MentionsView({
         }
         actions={
           <>
-            <ListOrderControl value={order} onChange={setOrder} />
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => void load(null, order)}
+              onClick={() => void load(null, view, 0)}
               disabled={loading}
               aria-label={t('mentions_refresh')}
               title={t('mentions_refresh')}
@@ -159,6 +174,9 @@ export function MentionsView({
       />
 
       <PageBody padded={false}>
+        <div className="border-b border-border/50 px-4 py-2">
+          <ListSortControl state={sortState} sorts={MENTION_SORTS} />
+        </div>
         {!radioName && (
           <div className="p-8 text-center text-muted-foreground text-sm">
             {t('mentions_no_radio_name')}
@@ -226,7 +244,9 @@ export function MentionsView({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void load(mentions[mentions.length - 1] ?? null, order)}
+              onClick={() =>
+                void load(mentions[mentions.length - 1] ?? null, view, mentions.length)
+              }
             >
               {t('search_load_more')}
             </Button>

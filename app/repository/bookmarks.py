@@ -5,7 +5,7 @@ from typing import Any
 
 from app.database import db
 from app.models import BookmarkEntry
-from app.repository.messages import MessageRepository
+from app.repository.messages import MessageRepository, name_sort_expr
 
 
 def _clean_note(note: str | None) -> str | None:
@@ -83,18 +83,36 @@ class BookmarkRepository:
         after: int | None = None,
         after_id: int | None = None,
         oldest_first: bool = False,
+        sort: str = "time",
+        offset: int = 0,
     ) -> list[BookmarkEntry]:
         """Bookmarks, newest bookmark first (or oldest first with ``oldest_first``).
 
         ``before``/``before_id`` page backwards on ``(created_at, message_id)``,
         ``after``/``after_id`` page forwards in the oldest-first order;
-        ``conversation_key`` limits the list to one conversation.
+        ``conversation_key`` limits the list to one conversation. ``sort`` is ``time``
+        (when bookmarked), ``message`` (when the message was received), ``conversation``
+        or ``sender``; every key but ``time`` pages with ``offset`` and ``oldest_first``
+        then means ascending (A to Z, oldest message first).
         """
         query = f"{_SELECT} WHERE 1=1"
         params: list[Any] = []
         if conversation_key is not None:
             query += " AND m.conversation_key = ?"
             params.append(conversation_key)
+        if sort != "time":
+            direction = "ASC" if oldest_first else "DESC"
+            if sort == "message":
+                expr = "m.received_at"
+            else:
+                expr = name_sort_expr(sort, "m", "channels", "contacts")
+            query += f" ORDER BY {expr} {direction}, b.created_at DESC, b.message_id DESC"
+            query += " LIMIT ? OFFSET ?" if limit > 0 else " LIMIT -1 OFFSET ?"
+            params.extend([limit, offset] if limit > 0 else [offset])
+            async with db.readonly() as conn:
+                async with conn.execute(query, params) as cursor:
+                    rows = await cursor.fetchall()
+            return [_row_to_entry(row) for row in rows]
         if oldest_first:
             if after is not None:
                 if after_id is not None:

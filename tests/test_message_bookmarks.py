@@ -282,3 +282,54 @@ class TestOldestFirst:
         ).json()
         assert [e["message"]["id"] for e in forward] == [ids[1]]
         assert (await client.get("/api/bookmarks?order=sideways")).status_code == 422
+
+
+class TestSortKeys:
+    @pytest.mark.asyncio
+    async def test_sort_keys_and_offset_paging(self, test_db):
+        await ChannelRepository.upsert(key=CHAN_KEY, name="#zulu")
+        other_key = "CD" * 16
+        await ChannelRepository.upsert(key=other_key, name="#alpha")
+        first = await _msg("one", received_at=300)
+        second = await _msg("two", received_at=100, key=other_key)
+        third = await _msg("three", received_at=200)
+        for msg_id, created in zip([first, second, third], [10, 20, 30], strict=True):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (created, msg_id),
+                ):
+                    pass
+
+        def ids(entries):
+            return [e.message.id for e in entries]
+
+        # Message time: when the message was received, not when it was bookmarked.
+        assert ids(await BookmarkRepository.list(sort="message")) == [first, third, second]
+        assert ids(await BookmarkRepository.list(sort="message", oldest_first=True)) == [
+            second,
+            third,
+            first,
+        ]
+        by_conversation = await BookmarkRepository.list(sort="conversation", oldest_first=True)
+        assert ids(by_conversation)[0] == second  # "#alpha" first
+        assert ids(await BookmarkRepository.list(sort="sender", oldest_first=True)) == [
+            third,
+            second,
+            first,
+        ]  # same sender: newest bookmark first
+        paged = await BookmarkRepository.list(sort="message", limit=2, offset=2)
+        assert ids(paged) == [second]
+
+    @pytest.mark.asyncio
+    async def test_endpoint_sort_and_asc_desc(self, test_db, client):
+        a = await _msg("a", received_at=100)
+        b = await _msg("b", received_at=200)
+        await BookmarkRepository.set(a, None)
+        await BookmarkRepository.set(b, None)
+        asc = (await client.get("/api/bookmarks?sort=message&order=asc")).json()
+        desc = (await client.get("/api/bookmarks?sort=message&order=desc")).json()
+        assert [e["message"]["id"] for e in asc] == [a, b]
+        assert [e["message"]["id"] for e in desc] == [b, a]
+        assert (await client.get("/api/bookmarks?sort=nope")).status_code == 422

@@ -31,6 +31,19 @@ _SHOWN_SENDER = (
 )
 
 
+# Sort keys of the Mentions, Bookmarks and Search lists that order by a name.
+NAME_SORTS = ("conversation", "sender")
+
+
+def name_sort_expr(sort: str, message: str, channels: str, contacts: str) -> str:
+    """SQL expression for a name sort: the conversation's name or the sender's name."""
+    if sort == "conversation":
+        return (
+            f"COALESCE({channels}.name, {contacts}.name, {message}.conversation_key) COLLATE NOCASE"
+        )
+    return f"COALESCE({message}.sender_name, '') COLLATE NOCASE"
+
+
 class MessageRepository:
     @dataclass
     class _SearchQuery:
@@ -838,6 +851,8 @@ class MessageRepository:
         after: int | None = None,
         after_id: int | None = None,
         oldest_first: bool = False,
+        sort: str = "time",
+        offset: int = 0,
         blocked_keys: list[str] | None = None,
         blocked_names: list[str] | None = None,
         hidden_hop_widths: list[int] | None = None,
@@ -852,12 +867,20 @@ class MessageRepository:
         reactions) and leaves out what the chat hides (blocked senders, hidden
         hop widths and SFs, malformed, name-filtered and spam when hidden, CLI traffic).
         ``before``/``before_id`` page backwards. With ``oldest_first`` the list runs
-        oldest to newest and ``after``/``after_id`` page forwards.
+        oldest to newest and ``after``/``after_id`` page forwards. ``sort`` of
+        ``conversation`` or ``sender`` orders by that name instead (``oldest_first``
+        then means A to Z) and pages with ``offset``.
         """
         token = f"@[{name}]"
         query = (
             f"SELECT {MessageRepository._message_select('m')} FROM messages m "
-            "WHERE m.outgoing = 0 AND INSTR(LOWER(m.text), LOWER(?)) > 0 "
+            + (
+                "LEFT JOIN contacts ON m.type = 'PRIV' AND m.conversation_key = contacts.public_key "
+                "LEFT JOIN channels ON m.type = 'CHAN' AND m.conversation_key = channels.key "
+                if sort == "conversation"
+                else ""
+            )
+            + "WHERE m.outgoing = 0 AND INSTR(LOWER(m.text), LOWER(?)) > 0 "
             "AND NOT is_reaction_text(m.text)"
         )
         params: list[Any] = [token]
@@ -877,6 +900,15 @@ class MessageRepository:
         ):
             if clause:
                 query += f" AND {clause}"
+        if sort in NAME_SORTS:
+            direction = "ASC" if oldest_first else "DESC"
+            expr = name_sort_expr(sort, "m", "channels", "contacts")
+            query += f" ORDER BY {expr} {direction}, m.received_at DESC, m.id DESC LIMIT ? OFFSET ?"
+            params.extend([limit, offset])
+            async with db.heavy_readonly() as conn:
+                async with conn.execute(query, params) as cursor:
+                    rows = await cursor.fetchall()
+            return [MessageRepository._row_to_message(row) for row in rows]
         if oldest_first:
             if after is not None and after_id is not None:
                 query += " AND (m.received_at > ? OR (m.received_at = ? AND m.id > ?))"
@@ -908,6 +940,7 @@ class MessageRepository:
         blocked_keys: list[str] | None = None,
         blocked_names: list[str] | None = None,
         oldest_first: bool = False,
+        sort: str = "time",
     ) -> list[Message]:
         search_query = MessageRepository._parse_search_query(q) if q else None
         query = (
@@ -963,6 +996,20 @@ class MessageRepository:
             escaped_q = MessageRepository._escape_like(search_query.free_text)
             query += " AND messages.text LIKE ? ESCAPE '\\' COLLATE NOCASE"
             params.append(f"%{escaped_q}%")
+
+        if sort in NAME_SORTS:
+            # Name orders page with offset only; the cursors are time based.
+            direction = "ASC" if oldest_first else "DESC"
+            expr = name_sort_expr(sort, "messages", "channels", "contacts")
+            query += (
+                f" ORDER BY {expr} {direction}, messages.received_at DESC, messages.id DESC"
+                " LIMIT ? OFFSET ?"
+            )
+            params.extend([limit, offset])
+            async with db.readonly() as conn:
+                async with conn.execute(query, params) as cursor:
+                    rows = await cursor.fetchall()
+            return [MessageRepository._row_to_message(row) for row in rows]
 
         # Forward cursor (after/after_id) - mutually exclusive with before/before_id.
         # Either half works alone: after_id alone pages by id, after alone by time.

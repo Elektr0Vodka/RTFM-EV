@@ -123,3 +123,29 @@ async def test_endpoint_order_parameter(test_db):
         assert [m.id for m in await call("newest")] == [second]
         assert [m.id for m in await call("oldest")] == [first]
         assert [m.id for m in await call("oldest", 100, first)] == [second]
+
+
+@pytest.mark.asyncio
+async def test_sort_by_sender_and_conversation_pages_with_offset(test_db):
+    from app.repository import ChannelRepository
+
+    await ChannelRepository.upsert(key=CHAN, name="#zulu")
+    other = "BB" * 16
+    await ChannelRepository.upsert(key=other, name="#alpha")
+    a = await _msg("x: @[MyNode] 1", 100, sender_name="bob")
+    b = await _msg("x: @[MyNode] 2", 101, sender_name="Alice", key=other)
+    c = await _msg("x: @[MyNode] 3", 102, sender_name="carol")
+
+    by_sender = await MessageRepository.get_mentions("MyNode", sort="sender", oldest_first=True)
+    assert [m.id for m in by_sender] == [b, a, c]  # case-insensitive A to Z
+    descending = await MessageRepository.get_mentions("MyNode", sort="sender")
+    assert [m.id for m in descending] == [c, a, b]
+    page2 = await MessageRepository.get_mentions(
+        "MyNode", sort="sender", oldest_first=True, limit=2, offset=2
+    )
+    assert [m.id for m in page2] == [c]
+    by_conversation = await MessageRepository.get_mentions(
+        "MyNode", sort="conversation", oldest_first=True
+    )
+    assert by_conversation[0].id == b  # "#alpha" before "#zulu"
+    assert {m.id for m in by_conversation} == {a, b, c}

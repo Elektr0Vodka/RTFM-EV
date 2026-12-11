@@ -860,3 +860,43 @@ class TestSearchOrder:
         assert [m["text"] for m in oldest] == ["needle a", "needle b"]
         assert [m["text"] for m in newest] == ["needle b", "needle a"]
         assert (await client.get("/api/messages?order=up")).status_code == 422
+
+
+class TestSearchSortKeys:
+    @pytest.mark.asyncio
+    async def test_sort_by_sender_pages_with_offset(self, test_db):
+        names = ["bob", "Alice", "carol", "Dave"]
+        ids = {}
+        for i, name in enumerate(names):
+            ids[name] = await MessageRepository.create(
+                msg_type="CHAN",
+                text=f"needle {name}",
+                conversation_key=CHAN_KEY,
+                sender_timestamp=100 + i,
+                received_at=100 + i,
+                sender_name=name,
+            )
+        asc = await MessageRepository.get_all(q="needle", sort="sender", oldest_first=True)
+        assert [m.sender_name for m in asc] == ["Alice", "bob", "carol", "Dave"]
+        page2 = await MessageRepository.get_all(
+            q="needle", sort="sender", oldest_first=True, limit=2, offset=2
+        )
+        assert [m.sender_name for m in page2] == ["carol", "Dave"]
+        desc = await MessageRepository.get_all(q="needle", sort="sender", limit=1)
+        assert desc[0].sender_name == "Dave"
+
+    @pytest.mark.asyncio
+    async def test_sort_by_conversation_name_and_endpoint(self, test_db, client):
+        await ChannelRepository.upsert(key=CHAN_KEY, name="#zulu")
+        await ChannelRepository.upsert(key=OTHER_CHAN_KEY, name="#alpha")
+        for key, ts in ((CHAN_KEY, 100), (OTHER_CHAN_KEY, 101)):
+            await MessageRepository.create(
+                msg_type="CHAN",
+                text="needle",
+                conversation_key=key,
+                sender_timestamp=ts,
+                received_at=ts,
+            )
+        rows = (await client.get("/api/messages?q=needle&sort=conversation&order=asc")).json()
+        assert [r["conversation_key"] for r in rows] == [OTHER_CHAN_KEY, CHAN_KEY]
+        assert (await client.get("/api/messages?sort=bogus")).status_code == 422

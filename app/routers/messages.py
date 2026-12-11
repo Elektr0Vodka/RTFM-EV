@@ -136,10 +136,15 @@ async def list_mentions(
     after_id: int | None = Query(
         default=None, description="Cursor for order=oldest: id of the last mention shown"
     ),
-    order: Literal["newest", "oldest"] = Query(
+    order: Literal["newest", "oldest", "asc", "desc"] = Query(
         default="newest",
-        description="newest (default) pages with before/before_id, oldest with after/after_id",
+        description="newest (default) pages with before/before_id, oldest with after/after_id; "
+        "asc/desc are the same as oldest/newest, for the name sorts",
     ),
+    sort: Literal["time", "conversation", "sender"] = Query(
+        default="time", description="time (default), or the conversation or sender name"
+    ),
+    offset: int = Query(default=0, ge=0, description="Page offset, for the name sorts"),
 ) -> list[Message]:
     """Incoming messages that mention the connected radio's name (``@[name]``), newest first.
 
@@ -161,7 +166,9 @@ async def list_mentions(
         before_id=before_id,
         after=after,
         after_id=after_id,
-        oldest_first=order == "oldest",
+        oldest_first=order in ("oldest", "asc"),
+        sort=sort,
+        offset=offset,
         blocked_keys=blocked_keys,
         blocked_names=blocked_names,
         hidden_hop_widths=settings.hidden_hop_widths or None,
@@ -346,10 +353,15 @@ async def list_messages(
         default=None, description="Forward cursor: id of last seen message"
     ),
     q: str | None = Query(default=None, description="Full-text search query"),
-    order: Literal["newest", "oldest"] = Query(
+    order: Literal["newest", "oldest", "asc", "desc"] = Query(
         default="newest",
         description="Order of the page: newest first (default) or oldest first. "
-        "Page with offset, or with after/after_id (always oldest first).",
+        "Page with offset, or with after/after_id (always oldest first). "
+        "asc/desc are the same as oldest/newest, for the name sorts.",
+    ),
+    sort: Literal["time", "conversation", "sender"] = Query(
+        default="time",
+        description="time (default), or the conversation or sender name (pages with offset)",
     ),
 ) -> list[Message]:
     """List messages from the database."""
@@ -368,7 +380,8 @@ async def list_messages(
         q=q,
         blocked_keys=blocked_keys,
         blocked_names=blocked_names,
-        oldest_first=order == "oldest",
+        oldest_first=order in ("oldest", "asc"),
+        sort=sort,
     )
 
 
