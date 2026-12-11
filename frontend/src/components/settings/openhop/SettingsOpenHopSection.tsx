@@ -10,6 +10,7 @@ import { OpenHopCadPane } from './cad/OpenHopCadPane';
 import { OpenHopTransportPane } from './transport/OpenHopTransportPane';
 import { OpenHopMqttPane } from './mqtt/OpenHopMqttPane';
 import { PageTabs } from '../../ui/tabs';
+import { SettingsUnsavedScope, useSettingsLeaveGuard } from '../settingsUnsavedGuard';
 
 interface Props {
   health: HealthStatus | null;
@@ -33,13 +34,30 @@ const MESH_TABS: OpenHopTab[] = ['policy', 'plugins', 'transport', 'mqtt'];
  * Policy tab), so the Policy pane is left out here and a line says where it is.
  */
 export function SettingsOpenHopSection(props: Props) {
+  // The scope limits the tab switch question to edits made in the open pane.
+  return (
+    <SettingsUnsavedScope>
+      <OpenHopTabs {...props} />
+    </SettingsUnsavedScope>
+  );
+}
+
+function OpenHopTabs(props: Props) {
   const t = useT();
+  const leaveGuard = useSettingsLeaveGuard();
   const isOpenHop = props.health?.radio_device_info?.is_openhop ?? false;
   const policyElsewhere = props.appSettings.spam_guard_enabled ?? false;
   const [chosen, setTab] = useState<OpenHopTab>('policy');
   if (!isOpenHop) return null;
   const meshTabs = MESH_TABS.filter((id) => id !== 'policy' || !policyElsewhere);
   const tab = chosen === 'policy' && policyElsewhere ? meshTabs[0] : chosen;
+
+  const switchTab = (next: OpenHopTab) => {
+    if (next === tab) return;
+    void leaveGuard().then((ok) => {
+      if (ok) setTab(next);
+    });
+  };
 
   const labels: Record<OpenHopTab, string> = {
     policy: t('openhop_tab_policy'),
@@ -58,7 +76,8 @@ export function SettingsOpenHopSection(props: Props) {
       <PageTabs
         aria-label={title}
         value={tab}
-        onValueChange={setTab}
+        onValueChange={switchTab}
+        activationMode="manual"
         items={tabs.map((id) => ({ value: id, label: labels[id] }))}
       />
     </div>

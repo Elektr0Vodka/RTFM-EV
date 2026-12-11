@@ -39,6 +39,32 @@ export function SettingsUnsavedProvider({ children }: { children: ReactNode }) {
   return <UnsavedContext.Provider value={value}>{children}</UnsavedContext.Provider>;
 }
 
+/**
+ * A part of a section with its own sub-navigation (the OpenHop tabs). Forms
+ * inside report here and to the page, so `useSettingsLeaveGuard()` called inside
+ * only asks about edits that switching the sub-navigation would drop.
+ */
+export function SettingsUnsavedScope({ children }: { children: ReactNode }) {
+  const parent = useContext(UnsavedContext);
+  const dirtyRef = useRef(new Set<string>());
+  const value = useMemo<UnsavedRegistry>(
+    () => ({
+      setDirty: (id, dirty) => {
+        if (dirty) dirtyRef.current.add(id);
+        else dirtyRef.current.delete(id);
+        parent?.setDirty(id, dirty);
+      },
+      hasUnsaved: () => dirtyRef.current.size > 0,
+      clear: () => {
+        dirtyRef.current.forEach((id) => parent?.setDirty(id, false));
+        dirtyRef.current.clear();
+      },
+    }),
+    [parent]
+  );
+  return <UnsavedContext.Provider value={value}>{children}</UnsavedContext.Provider>;
+}
+
 /** Reports a form's unsaved state; the entry is dropped when the form unmounts. */
 export function useSettingsUnsaved(id: string, dirty: boolean): void {
   const registry = useContext(UnsavedContext);
