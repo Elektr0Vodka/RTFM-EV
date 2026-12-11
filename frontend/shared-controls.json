@@ -101,6 +101,7 @@
     "src/map/controls/MapControls.tsx": "6 map or Wardrive canvas controls; 3 items of a menu, tab or radio group",
     "src/map/controls/PlaybackBar.tsx": "3 map or Wardrive canvas controls",
     "src/popout/ChatPopoutShell.tsx": "4 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px; 2 own-size controls (20px or 32px boxes, glyph buttons, avatars, inherited font size) that would move more than 2px; 1 list rows or full-width option tiles",
+    "src/reach/ReachForecastTool.tsx": "1 list rows or full-width option tiles",
     "src/wardrive/coverage/Cards.tsx": "6 map or Wardrive canvas controls",
     "src/wardrive/coverage/CoverageMap.tsx": "11 map or Wardrive canvas controls",
     "src/wardrive/coverage/CoverageScreen.tsx": "1 map or Wardrive canvas controls",

@@ -20,6 +20,10 @@ export const RADIO_PRESETS: RadioPreset[] = [
   { name: 'EU/UK (Deprecated)', freq: 869.525, bw: 250, sf: 11, cr: 5 },
   { name: 'Switzerland', freq: 869.618, bw: 62.5, sf: 8, cr: 8 },
   { name: 'Czech Republic (Narrow)', freq: 869.432, bw: 62.5, sf: 7, cr: 5 },
+  // Values from MeshCore's preset API (docs/radio_presets.md points to
+  // https://api.meshcore.nz/api/v1/config, suggested_radio_settings), read 2026-12-11.
+  { name: 'Netherlands', freq: 869.618, bw: 62.5, sf: 7, cr: 5 },
+  { name: 'Netherlands (Limburg)', freq: 869.618, bw: 62.5, sf: 8, cr: 8 },
   { name: 'EU 433MHz Long Range', freq: 433.65, bw: 250, sf: 11, cr: 5 },
   { name: 'EU 433MHz (Narrow)', freq: 433.65, bw: 62.5, sf: 8, cr: 8 },
   { name: 'Portugal 433MHz', freq: 433.375, bw: 62.5, sf: 9, cr: 6 },
