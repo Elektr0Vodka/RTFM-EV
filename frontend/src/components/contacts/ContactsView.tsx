@@ -1,7 +1,7 @@
 // Contacts page (Library): every contact in one table, with search, filters,
 // sort, bulk actions, rename and export. Nothing here transmits over RF:
 // trace, path discovery, telemetry and login stay on the contact info page.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   ArrowDown,
@@ -199,14 +199,30 @@ export function ContactsView({
   const visibleSelected = rows.reduce((n, r) => n + (selected.has(r.key) ? 1 : 0), 0);
   const allVisibleSelected = rows.length > 0 && visibleSelected === rows.length;
 
-  const toggleRow = useCallback((key: string) => {
+  // The row whose box was clicked last: where a shift-click range starts.
+  const rangeAnchorRef = useRef<string | null>(null);
+  const toggleRow = (key: string, shiftKey: boolean) => {
+    const anchor = rangeAnchorRef.current;
+    rangeAnchorRef.current = key;
+    const from = shiftKey ? rows.findIndex((r) => r.key === anchor) : -1;
+    const to = rows.findIndex((r) => r.key === key);
+    const range =
+      from >= 0 && to >= 0
+        ? rows.slice(Math.min(from, to), Math.max(from, to) + 1).map((r) => r.key)
+        : [key];
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
+      // The whole range takes the state the clicked box gets.
+      const select = !prev.has(key);
+      for (const k of range) {
+        if (select) next.add(k);
+        else next.delete(k);
+      }
       return next;
     });
-  }, []);
+  };
+  const onRowCheckbox = (key: string) => (e: ChangeEvent<HTMLInputElement>) =>
+    toggleRow(key, (e.nativeEvent as MouseEvent).shiftKey === true);
 
   const toggleAllVisible = () => {
     setSelected((prev) => {
@@ -499,7 +515,7 @@ export function ContactsView({
             size="sm"
             className="touch-checkbox"
             checked={selected.has(row.key)}
-            onCheckedChange={() => toggleRow(row.key)}
+            onChange={onRowCheckbox(row.key)}
             aria-label={t('contacts_page_select_row', { name: row.label })}
           />
         </div>
@@ -588,7 +604,7 @@ export function ContactsView({
           <Checkbox
             className="touch-checkbox"
             checked={selected.has(row.key)}
-            onCheckedChange={() => toggleRow(row.key)}
+            onChange={onRowCheckbox(row.key)}
             aria-label={t('contacts_page_select_row', { name: row.label })}
           />
         </div>

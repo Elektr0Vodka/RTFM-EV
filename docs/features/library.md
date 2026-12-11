@@ -10,7 +10,7 @@ Per-screen detail: User Guide section Tools ([English source](../../frontend/src
 
 Every contact the app knows in one table (`#contacts`): name, type, shortened public key, last and first heard, hops, whether it is on the radio, favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and sort on any column. On a phone the rows become cards with a **Sort by** menu.
 
-- **Bulk actions:** tick contacts to favorite or unfavorite, block or unblock, add to or remove from a group, set radio residency (Auto, Pinned, App only) or delete them, with a progress bar and a list of what failed. These change only your own radio's contact list; nothing is sent over the air.
+- **Bulk actions:** tick contacts to favorite or unfavorite, block or unblock, add to or remove from a group, set radio residency (Auto, Pinned, App only) or delete them (Shift-click a second box to tick everything in between), with a progress bar and a list of what failed. These change only your own radio's contact list; nothing is sent over the air.
 - **Export:** **CSV** and **JSON** of the ticked contacts, or of everything the filters show.
 - **Local names:** give a contact a name of your own (the pencil on its row, or next to the name in Contact info). It is shown across the app; the advertised name stays visible and searchable, and only the advertised name ever goes over the air. **Use advertised name** removes it.
 - **Blocked and cleanup:** the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**. These used to be under Settings > Contacts and channels.
