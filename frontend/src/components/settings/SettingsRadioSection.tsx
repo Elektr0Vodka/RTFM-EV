@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { ChevronDown, Download, MapPinned, Upload } from 'lucide-react';
+import { Download, MapPinned, Upload } from 'lucide-react';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Button } from '../ui/button';
@@ -40,7 +40,6 @@ import type {
   AppSettings,
   AppSettingsUpdate,
   ChannelSet,
-  ExternalMapSource,
   HealthStatus,
   RadioContactOccupancy,
   RadioAdvertMode,
@@ -48,152 +47,16 @@ import type {
   RadioConfigUpdate,
   RadioPresetEntry,
   RadioPresetsStore,
-  RadioStatsSnapshot,
 } from '../../types';
 import { markSettingsSaveErrorHandled } from '../../utils/settingsSaveError';
 import { Select } from '../ui/select';
 import { Textarea } from '../ui/textarea';
-
-function formatUptime(secs: number): string {
-  const days = Math.floor(secs / 86400);
-  const hours = Math.floor((secs % 86400) / 3600);
-  const minutes = Math.floor((secs % 3600) / 60);
-  if (days > 0) return `${days}d ${hours}h ${minutes}m`;
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
-}
-
-function formatAirtime(secs: number): string {
-  if (secs < 60) return `${secs}s`;
-  const hours = Math.floor(secs / 3600);
-  const minutes = Math.floor((secs % 3600) / 60);
-  if (hours > 0) return `${hours}h ${minutes}m`;
-  return `${minutes}m`;
-}
-
-function StatRow({ label, value, warn }: { label: string; value: string; warn?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-2 py-0.5">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span
-        className={`text-xs font-mono tabular-nums ${warn ? 'text-warning font-semibold' : ''}`}
-      >
-        {value}
-      </span>
-    </div>
-  );
-}
-
-function RadioDetailsCollapsible({ stats }: { stats: RadioStatsSnapshot }) {
-  const t = useT();
-  const age = stats.timestamp ? Math.max(0, Math.floor(Date.now() / 1000) - stats.timestamp) : null;
-  const packets = {
-    recv: stats.packets_recv,
-    sent: stats.packets_sent,
-    flood_tx: stats.flood_tx,
-    direct_tx: stats.direct_tx,
-    flood_rx: stats.flood_rx,
-    direct_rx: stats.direct_rx,
-  };
-
-  return (
-    <details className="group">
-      <summary className="text-sm font-medium text-foreground cursor-pointer select-none flex items-center gap-1">
-        <ChevronDown className="h-3 w-3 transition-transform group-open:rotate-0 -rotate-90" />
-        {t('settings_radio_details_heading')}
-      </summary>
-      <div className="mt-2 space-y-2 rounded-md border border-input bg-muted/20 p-3">
-        {age !== null && (
-          <p className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
-            {age < 5
-              ? t('settings_radio_updated_just_now')
-              : t('settings_radio_updated_seconds_ago', { age })}
-          </p>
-        )}
-
-        {/* Core */}
-        {stats.uptime_secs != null && (
-          <StatRow
-            label={t('settings_radio_stat_uptime')}
-            value={formatUptime(stats.uptime_secs)}
-          />
-        )}
-        {stats.battery_mv != null && stats.battery_mv > 0 && (
-          <StatRow
-            label={t('settings_radio_stat_battery')}
-            value={`${(stats.battery_mv / 1000).toFixed(2)}V`}
-          />
-        )}
-        {stats.queue_len != null && (
-          <StatRow
-            label={t('settings_radio_stat_tx_queue')}
-            value={`${stats.queue_len} / 16`}
-            warn={stats.queue_len >= 14}
-          />
-        )}
-        {stats.errors != null && (
-          <StatRow
-            label={t('settings_radio_stat_errors')}
-            value={String(stats.errors)}
-            warn={stats.errors > 0}
-          />
-        )}
-
-        {/* RF */}
-        {stats.noise_floor != null && (
-          <StatRow
-            label={t('settings_radio_stat_noise_floor')}
-            value={`${stats.noise_floor} dBm`}
-          />
-        )}
-        {stats.last_rssi != null && (
-          <StatRow label={t('settings_radio_stat_last_rssi')} value={`${stats.last_rssi} dBm`} />
-        )}
-        {stats.last_snr != null && (
-          <StatRow label={t('settings_radio_stat_last_snr')} value={`${stats.last_snr} dB`} />
-        )}
-
-        {/* Airtime */}
-        {(stats.tx_air_secs != null || stats.rx_air_secs != null) && (
-          <>
-            {stats.tx_air_secs != null && (
-              <StatRow
-                label={t('settings_radio_stat_tx_airtime')}
-                value={formatAirtime(stats.tx_air_secs)}
-              />
-            )}
-            {stats.rx_air_secs != null && (
-              <StatRow
-                label={t('settings_radio_stat_rx_airtime')}
-                value={formatAirtime(stats.rx_air_secs)}
-              />
-            )}
-          </>
-        )}
-
-        {/* Packets */}
-        {packets.recv != null && (
-          <StatRow label={t('settings_radio_stat_packets_received')} value={String(packets.recv)} />
-        )}
-        {packets.sent != null && (
-          <StatRow label={t('settings_radio_stat_packets_sent')} value={String(packets.sent)} />
-        )}
-        {packets.flood_tx != null && (
-          <StatRow label={t('settings_radio_stat_flood_tx')} value={String(packets.flood_tx)} />
-        )}
-        {packets.flood_rx != null && (
-          <StatRow label={t('settings_radio_stat_flood_rx')} value={String(packets.flood_rx)} />
-        )}
-        {packets.direct_tx != null && (
-          <StatRow label={t('settings_radio_stat_direct_tx')} value={String(packets.direct_tx)} />
-        )}
-        {packets.direct_rx != null && (
-          <StatRow label={t('settings_radio_stat_direct_rx')} value={String(packets.direct_rx)} />
-        )}
-      </div>
-    </details>
-  );
-}
+import { RadioDetailsCollapsible } from './radio/RadioDetailsCollapsible';
+import { RadioAdvertisingSettings } from './radio/RadioAdvertisingSettings';
+import {
+  ExternalMapSyncSettings,
+  type ExternalMapCacheStatus,
+} from './radio/ExternalMapSyncSettings';
 
 export function SettingsRadioSection({
   config,
@@ -272,7 +135,6 @@ export function SettingsRadioSection({
   const [identityError, setIdentityError] = useState<string | null>(null);
 
   // Flood & advert control state
-  const [advertIntervalHours, setAdvertIntervalHours] = useState('0');
   const [floodScope, setFloodScope] = useState('');
   const [knownRegions, setKnownRegions] = useState('');
   const [maxRadioContacts, setMaxRadioContacts] = useState('');
@@ -292,16 +154,8 @@ export function SettingsRadioSection({
   const [floodError, setFloodError] = useState<string | null>(null);
   const [regionSyncUrl, setRegionSyncUrl] = useState('');
   const [regionSyncing, setRegionSyncing] = useState(false);
-  const [externalMapUrl, setExternalMapUrl] = useState('');
-  const [externalMapInterval, setExternalMapInterval] = useState('');
-  const [externalMapSyncing, setExternalMapSyncing] = useState(false);
-  const [externalMapStatus, setExternalMapStatus] = useState<{
-    count: number;
-    last_synced_at: number | null;
-  } | null>(null);
+  const [externalMapStatus, setExternalMapStatus] = useState<ExternalMapCacheStatus | null>(null);
 
-  // Advertise state
-  const [advertisingMode, setAdvertisingMode] = useState<RadioAdvertMode | null>(null);
   const [connectionBusy, setConnectionBusy] = useState(false);
   // Loadouts offered before a disconnect (plan 08 slice 3); non-null = prompt open.
   const [disconnectLoadouts, setDisconnectLoadouts] = useState<ChannelSet[] | null>(null);
@@ -324,13 +178,10 @@ export function SettingsRadioSection({
   }, [config]);
 
   useEffect(() => {
-    setAdvertIntervalHours(String(Math.round(appSettings.advert_interval / 3600)));
     setFloodScope(stripRegionScopePrefix(appSettings.flood_scope));
     setKnownRegions((appSettings.known_regions ?? []).join('\n'));
     setMaxRadioContacts(String(appSettings.max_radio_contacts));
     setRegionSyncUrl(appSettings.region_sync_url ?? '');
-    setExternalMapUrl(appSettings.external_map_sync_url ?? '');
-    setExternalMapInterval(String(appSettings.external_map_sync_interval_hours ?? 0));
   }, [appSettings]);
 
   // Load the external-map cache status (node count + last sync) once. Best
@@ -628,39 +479,6 @@ export function SettingsRadioSection({
     }
   };
 
-  const [advertIntervalBusy, setAdvertIntervalBusy] = useState(false);
-  const [advertIntervalError, setAdvertIntervalError] = useState<string | null>(null);
-
-  const handleSaveAdvertInterval = async () => {
-    setAdvertIntervalError(null);
-    setAdvertIntervalBusy(true);
-
-    try {
-      const hours = parseInt(advertIntervalHours, 10);
-      const newAdvertInterval = isNaN(hours) ? 0 : hours * 3600;
-      if (newAdvertInterval !== appSettings.advert_interval) {
-        await onSaveAppSettings({ advert_interval: newAdvertInterval });
-      }
-      toast.success(t('settings_radio_toast_advert_interval_saved'));
-    } catch (err) {
-      markSettingsSaveErrorHandled(err);
-      setAdvertIntervalError(
-        err instanceof Error ? err.message : t('settings_radio_failed_to_save')
-      );
-    } finally {
-      setAdvertIntervalBusy(false);
-    }
-  };
-
-  const handleAdvertise = async (mode: RadioAdvertMode) => {
-    setAdvertisingMode(mode);
-    try {
-      await onAdvertise(mode);
-    } finally {
-      setAdvertisingMode(null);
-    }
-  };
-
   const [dutchSeeding, setDutchSeeding] = useState(false);
   const [catalogRegionsOpen, setCatalogRegionsOpen] = useState(false);
 
@@ -730,66 +548,6 @@ export function SettingsRadioSection({
       toast.error(t('settings_radio_toast_region_sync_url_save_failed'), {
         description: err instanceof Error ? err.message : undefined,
       });
-    }
-  };
-
-  const handleSaveExternalMapUrl = async () => {
-    const trimmed = externalMapUrl.trim();
-    setExternalMapUrl(trimmed);
-    if (trimmed === (appSettings.external_map_sync_url ?? '')) return;
-    try {
-      await onSaveAppSettings({ external_map_sync_url: trimmed });
-    } catch (err) {
-      markSettingsSaveErrorHandled(err);
-      setExternalMapUrl(appSettings.external_map_sync_url ?? '');
-      toast.error(t('settings_external_map_save_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
-  };
-
-  const handleSaveExternalMapInterval = async () => {
-    const parsed = parseInt(externalMapInterval, 10);
-    const value = isNaN(parsed) ? 0 : Math.max(0, Math.min(168, parsed));
-    setExternalMapInterval(String(value));
-    if (value === (appSettings.external_map_sync_interval_hours ?? 0)) return;
-    try {
-      await onSaveAppSettings({ external_map_sync_interval_hours: value });
-    } catch (err) {
-      markSettingsSaveErrorHandled(err);
-      setExternalMapInterval(String(appSettings.external_map_sync_interval_hours ?? 0));
-      toast.error(t('settings_external_map_save_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
-  };
-
-  const externalMapSource: ExternalMapSource = appSettings.external_map_source ?? 'meshcore_map';
-
-  const handleSaveExternalMapSource = async (value: ExternalMapSource) => {
-    if (value === externalMapSource) return;
-    try {
-      await onSaveAppSettings({ external_map_source: value });
-    } catch (err) {
-      markSettingsSaveErrorHandled(err);
-      toast.error(t('settings_external_map_save_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    }
-  };
-
-  const handleSyncExternalMap = async () => {
-    setExternalMapSyncing(true);
-    try {
-      const res = await api.syncExternalMap();
-      setExternalMapStatus({ count: res.count, last_synced_at: res.synced_at });
-      toast.success(t('settings_external_map_synced', { count: res.count }));
-    } catch (err) {
-      toast.error(t('settings_external_map_sync_failed'), {
-        description: err instanceof Error ? err.message : undefined,
-      });
-    } finally {
-      setExternalMapSyncing(false);
     }
   };
 
@@ -1126,12 +884,9 @@ export function SettingsRadioSection({
     floodScope !== stripRegionScopePrefix(appSettings.flood_scope) ||
     knownRegions !== (appSettings.known_regions ?? []).join('\n') ||
     maxRadioContacts !== String(appSettings.max_radio_contacts);
-  const advertIntervalDirty =
-    advertIntervalHours !== String(Math.round(appSettings.advert_interval / 3600));
   useSettingsUnsaved('radio-config', configDirty && !busy && !rebooting);
   useSettingsUnsaved('radio-private-key', privateKey.trim() !== '');
   useSettingsUnsaved('radio-messaging', messagingDirty && !floodBusy);
-  useSettingsUnsaved('radio-advert-interval', advertIntervalDirty && !advertIntervalBusy);
 
   return (
     <div className={className}>
@@ -1874,164 +1629,22 @@ export function SettingsRadioSection({
       </SettingsBlock>
 
       <SettingsBlock id="external-map">
-        <div className="space-y-2 rounded-md border border-input bg-muted/20 p-3">
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleSyncExternalMap}
-              disabled={
-                externalMapSyncing || (externalMapSource === 'analyzer' && !externalMapUrl.trim())
-              }
-            >
-              {externalMapSyncing
-                ? t('settings_external_map_sync_button_loading')
-                : t('settings_external_map_sync_button')}
-            </Button>
-          </div>
-          <label className="flex items-center gap-2">
-            <Checkbox
-              id="external-map-enabled"
-              checked={appSettings.external_map_enabled}
-              onCheckedChange={(checked) =>
-                onSaveAppSettings({ external_map_enabled: checked === true })
-              }
-            />
-            <span className="text-compact">{t('settings_external_map_enable_label')}</span>
-          </label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Label htmlFor="external-map-source" className="text-compact">
-              {t('settings_external_map_source_label')}
-            </Label>
-            <Select
-              fieldSize="xs"
-              id="external-map-source"
-              value={externalMapSource}
-              onChange={(e) => handleSaveExternalMapSource(e.target.value as ExternalMapSource)}
-              className="w-auto"
-            >
-              <option value="meshcore_map">{t('settings_external_map_source_meshcore_map')}</option>
-              <option value="analyzer">{t('settings_external_map_source_analyzer')}</option>
-            </Select>
-          </div>
-          <Label htmlFor="external-map-url" className="text-compact">
-            {t('settings_external_map_url_label')}
-          </Label>
-          <Input
-            id="external-map-url"
-            type="url"
-            value={externalMapUrl}
-            placeholder="https://meshcore-analyzer.eu/api/nodes"
-            onChange={(e) => setExternalMapUrl(e.target.value)}
-            onBlur={handleSaveExternalMapUrl}
-            className="font-mono text-xs"
-          />
-          <div className="flex items-center gap-2">
-            <Label htmlFor="external-map-interval" className="text-compact">
-              {t('settings_external_map_interval_label')}
-            </Label>
-            <Input
-              id="external-map-interval"
-              type="number"
-              min={0}
-              max={168}
-              value={externalMapInterval}
-              onChange={(e) => setExternalMapInterval(e.target.value)}
-              onBlur={handleSaveExternalMapInterval}
-              className="w-20 text-xs"
-            />
-          </div>
-          <p className="text-compact text-muted-foreground">
-            {externalMapStatus && externalMapStatus.last_synced_at
-              ? t('settings_external_map_status', {
-                  count: externalMapStatus.count,
-                  when: formatDateTime(new Date(externalMapStatus.last_synced_at * 1000), {
-                    year: 'numeric',
-                    month: 'numeric',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                    second: '2-digit',
-                  }),
-                })
-              : t('settings_external_map_never_synced')}
-          </p>
-          <p className="text-compact text-muted-foreground">{t('settings_external_map_desc')}</p>
-        </div>
+        <ExternalMapSyncSettings
+          appSettings={appSettings}
+          onSaveAppSettings={onSaveAppSettings}
+          status={externalMapStatus}
+          onStatus={setExternalMapStatus}
+        />
       </SettingsBlock>
 
       <SettingsBlock id="radio-advertising">
         {/* ── Advertising & Discovery ── */}
-        <div className="space-y-5">
-          <h3 className="text-base font-semibold tracking-tight">
-            {t('settings_radio_advertising_heading')}
-          </h3>
-
-          <div className="space-y-2">
-            <Label htmlFor="advert-interval">{t('settings_radio_advert_interval_label')}</Label>
-            <div className="flex items-center gap-2">
-              <Input
-                id="advert-interval"
-                type="number"
-                min="0"
-                value={advertIntervalHours}
-                onChange={(e) => setAdvertIntervalHours(e.target.value)}
-                className="w-28"
-              />
-              <span className="text-sm text-muted-foreground">
-                {t('settings_radio_hours_off_suffix')}
-              </span>
-            </div>
-            <p className="text-compact text-muted-foreground">
-              {t('settings_radio_advert_interval_desc')}
-            </p>
-            {advertIntervalError && (
-              <div className="text-sm text-destructive" role="alert">
-                {advertIntervalError}
-              </div>
-            )}
-            <Button
-              onClick={handleSaveAdvertInterval}
-              disabled={advertIntervalBusy}
-              className="w-full"
-            >
-              {advertIntervalBusy
-                ? t('settings_radio_saving')
-                : t('settings_radio_save_advert_interval_button')}
-            </Button>
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="text-sm font-semibold">{t('settings_radio_send_advert_heading')}</h4>
-            <p className="text-compact text-muted-foreground">
-              {t('settings_radio_send_advert_desc')}
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button
-                onClick={() => handleAdvertise('flood')}
-                disabled={advertisingMode !== null || !health?.radio_connected}
-                className="w-full bg-warning hover:bg-warning/90 text-warning-foreground"
-              >
-                {advertisingMode === 'flood'
-                  ? t('common_sending')
-                  : t('settings_radio_send_flood_button')}
-              </Button>
-              <Button
-                onClick={() => handleAdvertise('zero_hop')}
-                disabled={advertisingMode !== null || !health?.radio_connected}
-                className="w-full"
-              >
-                {advertisingMode === 'zero_hop'
-                  ? t('common_sending')
-                  : t('settings_radio_send_zerohop_button')}
-              </Button>
-            </div>
-            {!health?.radio_connected && (
-              <p className="text-sm text-destructive">{t('settings_radio_not_connected')}</p>
-            )}
-          </div>
-        </div>
+        <RadioAdvertisingSettings
+          appSettings={appSettings}
+          health={health}
+          onSaveAppSettings={onSaveAppSettings}
+          onAdvertise={onAdvertise}
+        />
       </SettingsBlock>
 
       <SettingsBlock id="radio-firmware">
