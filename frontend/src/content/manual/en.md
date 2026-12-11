@@ -440,7 +440,7 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 ### Reach forecast
 
-**Reach forecast** (in **Tools** on the map, next to Line of sight) shows where a node placed at one site could be heard, as a map overlay. Click the map or a node to place the site, find a node by name, use **My radio**, or type coordinates (latitude, longitude). Drag the pin to move it. It and Line of sight switch each other off.
+**Reach forecast** (in **Tools** on the map, next to Line of sight) shows where a node placed at one site could be heard, as a map overlay. Click the map or a node to place the site, find a node by name, use **My radio**, or type coordinates (latitude, longitude). Drag the pin to move it. It and Line of sight switch each other off. A contact's info page with a known position has **Reach forecast from here** under its location; it opens the Node Map in a new tab with the forecast on that position.
 
 Set the **site antenna above ground** and the **receiver above ground** (every spot is checked at that height), the radio settings (your radio's by default; **Preset** fills them from the preset list), **TX power**, the antenna gains (0 dBi by default, so the forecast does not flatter: enter your own antennas) and cable losses, and the **radius** (5, 10, 25 or 50 km). The panel shows the ground height at the site.
 

@@ -440,7 +440,7 @@ Grenzen: die Höhe ist blanker Boden aus einem digitalen Höhenmodell, gelesen m
 
 ### Reichweitenprognose
 
-**Reichweitenprognose** (unter **Werkzeuge** auf der Karte, neben Sichtlinie) zeigt als Kartenebene, wo ein Knoten an einem Standort gehört werden könnte. Auf die Karte oder einen Knoten klicken, um den Standort zu setzen, einen Knoten nach Namen suchen, **Mein Funkgerät** nutzen oder Koordinaten eingeben (Breite, Länge). Die Nadel lässt sich verschieben. Dieses Werkzeug und Sichtlinie schalten sich gegenseitig aus.
+**Reichweitenprognose** (unter **Werkzeuge** auf der Karte, neben Sichtlinie) zeigt als Kartenebene, wo ein Knoten an einem Standort gehört werden könnte. Auf die Karte oder einen Knoten klicken, um den Standort zu setzen, einen Knoten nach Namen suchen, **Mein Funkgerät** nutzen oder Koordinaten eingeben (Breite, Länge). Die Nadel lässt sich verschieben. Dieses Werkzeug und Sichtlinie schalten sich gegenseitig aus. Die Info eines Kontakts mit bekannter Position hat unter dem Standort **Reichweitenprognose von hier**; sie öffnet die Node Map in einem neuen Tab mit der Prognose auf dieser Position.
 
 Einstellen: **Antenne am Standort über Grund** und **Empfänger über Grund** (jeder Punkt wird in dieser Höhe geprüft), die Funkeinstellungen (standardmäßig die des eigenen Funkgeräts; **Voreinstellung** füllt sie aus der Liste), **Sendeleistung**, Antennengewinne (standardmäßig 0 dBi, damit die Prognose nicht schönt: eigene Antennen eintragen) und Kabelverluste sowie den **Radius** (5, 10, 25 oder 50 km). Das Feld zeigt die Bodenhöhe am Standort.
 

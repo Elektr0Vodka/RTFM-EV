@@ -1533,6 +1533,7 @@
   "repeater_owner_info_conflict": "Repeater meldt \"{{fetched}}\"; opgeslagen eigenaarinfo is \"{{stored}}\".",
   "repeater_owner_info_override": "Opgeslagen eigenaarinfo overschrijven",
   "contact_view_on_map": "Bekijk op kaart",
+  "contact_reach_forecast_title": "Open de Node Map met de bereikverwachting op de positie van deze node",
   "contact_favorite_ack_hint": "Favoriete contacten blijven geladen op de radio voor ACK-ondersteuning",
   "contact_groups_heading": "Groepen",
   "contact_group_create_and_add": "Aanmaken & toevoegen",

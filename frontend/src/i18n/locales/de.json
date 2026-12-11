@@ -1533,6 +1533,7 @@
   "repeater_owner_info_conflict": "Repeater meldet \"{{fetched}}\"; gespeicherte Besitzerinfo ist \"{{stored}}\".",
   "repeater_owner_info_override": "Gespeicherte Besitzerinfo überschreiben",
   "contact_view_on_map": "Auf der Karte anzeigen",
+  "contact_reach_forecast_title": "Node Map mit der Reichweitenprognose auf der Position dieses Knotens öffnen",
   "contact_favorite_ack_hint": "Favorisierte Kontakte bleiben auf dem Funkgerät geladen, um ACK zu unterstützen",
   "contact_groups_heading": "Gruppen",
   "contact_group_create_and_add": "Erstellen & hinzufügen",

@@ -1531,6 +1531,7 @@
   "repeater_owner_info_conflict": "Repeater reports \"{{fetched}}\"; saved owner info is \"{{stored}}\".",
   "repeater_owner_info_override": "Override saved owner info",
   "contact_view_on_map": "View on map",
+  "contact_reach_forecast_title": "Open the Node Map with the Reach forecast on this node's position",
   "contact_favorite_ack_hint": "Favorite contacts stay loaded on the radio for ACK support",
   "contact_groups_heading": "Groups",
   "contact_group_create_and_add": "Create & add",

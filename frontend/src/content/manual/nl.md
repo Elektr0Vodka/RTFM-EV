@@ -440,7 +440,7 @@ Beperkingen: de hoogte is kale grond uit een digitaal hoogtemodel, gelezen op on
 
 ### Bereikverwachting
 
-**Bereikverwachting** (in **Hulpmiddelen** op de kaart, naast Zichtlijn) toont als laag op de kaart waar een node op één locatie gehoord zou kunnen worden. Klik op de kaart of een node om de locatie te kiezen, zoek een node op naam, gebruik **Mijn radio** of vul coördinaten in (breedtegraad, lengtegraad). Sleep de speld om hem te verplaatsen. Dit hulpmiddel en Zichtlijn zetten elkaar uit.
+**Bereikverwachting** (in **Hulpmiddelen** op de kaart, naast Zichtlijn) toont als laag op de kaart waar een node op één locatie gehoord zou kunnen worden. Klik op de kaart of een node om de locatie te kiezen, zoek een node op naam, gebruik **Mijn radio** of vul coördinaten in (breedtegraad, lengtegraad). Sleep de speld om hem te verplaatsen. Dit hulpmiddel en Zichtlijn zetten elkaar uit. De info van een contact met een bekende positie heeft **Bereikverwachting vanaf hier** onder de locatie; die opent de Node Map in een nieuw tabblad met de verwachting op die positie.
 
 Stel de **antenne locatie boven grond** en de **ontvanger boven grond** in (elke plek wordt op die hoogte bekeken), de radio-instellingen (standaard die van je radio; **Voorinstelling** vult ze uit de lijst met voorinstellingen), het **zendvermogen**, de antenneversterkingen (standaard 0 dBi, zodat de verwachting niet te mooi uitvalt: vul je eigen antennes in) en kabelverliezen, en de **straal** (5, 10, 25 of 50 km). Het paneel toont de grondhoogte op de locatie.
 
