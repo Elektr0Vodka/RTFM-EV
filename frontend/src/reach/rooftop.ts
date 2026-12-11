@@ -8,8 +8,9 @@
 // Network: GET requests to 3D BAG and PDOK only, on the user's click.
 
 import { fetchAhnGroundAt, fetchAhnHeights } from '../los/ahn';
-import { fetchBuildingsAt, type BuildingSet } from '../los/bag3d';
+import { footprintDistanceM, type BuildingSet } from '../los/bag3d';
 import type { LatLon } from '../los/geometry';
+import { buildingsNearSite } from './siteCover';
 
 /** 3D BAG's licence (CC BY 4.0) asks for this credit (docs.3dbag.nl/en/copyright). */
 export const BAG3D_CREDIT = '© 3DBAG by tudelft3d and 3DGI';
@@ -36,7 +37,11 @@ export interface RooftopDeps {
 }
 
 const defaultDeps: RooftopDeps = {
-  buildingsAt: fetchBuildingsAt,
+  // The same lookup (and cache) the forecast uses, so one request serves both.
+  buildingsAt: async (p) => {
+    const set = await buildingsNearSite(p);
+    return { ...set, buildings: set.buildings.filter((b) => footprintDistanceM(b, p) === 0) };
+  },
   groundAt: async (p) => (await fetchAhnGroundAt([p]))[0],
   surfaceAt: async (p) =>
     (

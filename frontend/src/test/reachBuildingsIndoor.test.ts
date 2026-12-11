@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { planAhnGrid } from '../reach/ahnGrid';
 import { buildingEntryLossDb } from '../reach/buildingEntry';
 import {
-  siteIndoors,
+  siteCovered,
   siteSurfaceAboveGroundM,
   sweepLayout,
   sweepRadials,
@@ -85,13 +85,13 @@ describe('reach sweep: site antenna inside a building (buildings source)', () =>
     const g = flat();
     box(g, -8, 8, -8, 8, 100); // a 100 m tower, 16 m square, on the pin
     expect(siteSurfaceAboveGroundM(g)).toBeCloseTo(100, 5);
-    expect(siteIndoors(g, 10)).toBe(true);
-    expect(siteIndoors(g, 30)).toBe(true);
-    expect(siteIndoors(g, 110)).toBe(false); // on top of it
-    expect(siteIndoors(flat(), 2)).toBe(false); // open ground
+    expect(siteCovered(g, 10)).toBe(true);
+    expect(siteCovered(g, 30)).toBe(true);
+    expect(siteCovered(g, 110)).toBe(false); // on top of it
+    expect(siteCovered(flat(), 2)).toBe(false); // open ground
     // Terrain tiles: no separate ground, never indoors.
     const tiles: TerrainGrid = { plan: g.plan, elev: g.elev };
-    expect(siteIndoors(tiles, 10)).toBe(false);
+    expect(siteCovered(tiles, 10)).toBe(false);
   });
 
   it('inside a tower among street canyons: the tower is no obstacle, the entry loss is added', () => {
@@ -111,7 +111,7 @@ describe('reach sweep: site antenna inside a building (buildings source)', () =>
   it('the tower still shadows when the antenna stands outside it', () => {
     const g = flat();
     box(g, 40, 56, -8, 8, 100); // the tower 40 m east of an outdoor site
-    expect(siteIndoors(g, 10)).toBe(false);
+    expect(siteCovered(g, 10)).toBe(false);
     const east = radial(g, params(10), 90);
     const west = radial(g, params(10), 270);
     expect(excess(east, 600)).toBeGreaterThan(25);
