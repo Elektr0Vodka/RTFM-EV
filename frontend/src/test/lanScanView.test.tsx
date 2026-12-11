@@ -261,6 +261,33 @@ describe('LanScanView', () => {
     expect(onOpenContactInfo).toHaveBeenCalledWith(KEY);
   });
 
+  it('words a refusal with a server code in the page language', async () => {
+    mocks.startLanScan.mockRejectedValue(
+      Object.assign(new Error('8.8.8.8: only local network addresses can be scanned'), {
+        code: 'scan_not_local',
+        params: { entry: '8.8.8.8' },
+      })
+    );
+    renderView();
+    const input = await screen.findByLabelText('Addresses');
+    await waitFor(() => expect(input).toHaveValue('192.168.1.0/24'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start scan' }));
+    expect(
+      await screen.findByText('Scan failed: 8.8.8.8: only local network addresses can be scanned.')
+    ).toBeInTheDocument();
+  });
+
+  it('shows the server text for a code it does not know', async () => {
+    mocks.startLanScan.mockRejectedValue(
+      Object.assign(new Error('a brand new refusal'), { code: 'scan_from_the_future' })
+    );
+    renderView();
+    const input = await screen.findByLabelText('Addresses');
+    await waitFor(() => expect(input).toHaveValue('192.168.1.0/24'));
+    fireEvent.click(screen.getByRole('button', { name: 'Start scan' }));
+    expect(await screen.findByText('Scan failed: a brand new refusal')).toBeInTheDocument();
+  });
+
   it('names the radio left out of the app port check', async () => {
     mocks.lanScanStatus.mockResolvedValue(status({ companion: true, skipped: ['192.168.1.60'] }));
     renderView();

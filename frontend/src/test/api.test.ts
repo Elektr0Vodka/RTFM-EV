@@ -166,6 +166,31 @@ describe('fetchJson (via api methods)', () => {
       );
     });
 
+    it('keeps the English detail and reads a code with its params', async () => {
+      installMockFetch();
+      mockFetch.mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        statusText: '',
+        text: () =>
+          Promise.resolve(
+            JSON.stringify({
+              detail: 'x: not an IPv4 address or network',
+              code: 'scan_target_invalid',
+              params: { entry: 'x' },
+            })
+          ),
+      });
+
+      const error = (await api.getHealth().catch((err: Error) => err)) as Error & {
+        code?: string;
+        params?: Record<string, string>;
+      };
+      expect(error.message).toBe('x: not an IPv4 address or network');
+      expect(error.code).toBe('scan_target_invalid');
+      expect(error.params).toEqual({ entry: 'x' });
+    });
+
     it('uses statusText when error text is empty', async () => {
       installMockFetch();
       mockFetch.mockResolvedValueOnce({

@@ -59,18 +59,39 @@ _SPLIT_RE = re.compile(r"[\s,;]+")
 
 
 class ScanTargetError(ValueError):
-    """The targets text names something that may not be scanned."""
+    """The targets text names something that may not be scanned.
+
+    ``code`` is a stable machine code and ``params`` the variable parts of the
+    text; the frontend words them in the user's language. The message stays
+    English for the API ``detail`` and the logs.
+    """
+
+    def __init__(self, message: str, code: str, params: dict[str, str | int] | None = None):
+        super().__init__(message)
+        # The text meant for the API response, kept apart from str(exc) so the
+        # router returns this fixed wording and never an exception rendering.
+        self.message = message
+        self.code = code
+        self.params = params or {}
 
 
 class ScanBusyError(RuntimeError):
     """A scan is already running."""
 
+    code = "scan_busy"
+    params: dict[str, str | int] = {}
+    message = "a scan is already running"
+
 
 def _check_address(address: ipaddress.IPv4Address, text: str) -> None:
     if address.is_multicast or address.is_unspecified or address.is_reserved:
-        raise ScanTargetError(f"{text}: not a unicast address")
+        raise ScanTargetError(f"{text}: not a unicast address", "scan_not_unicast", {"entry": text})
     if not (address.is_private or address.is_loopback or address.is_link_local):
-        raise ScanTargetError(f"{text}: only local network addresses can be scanned")
+        raise ScanTargetError(
+            f"{text}: only local network addresses can be scanned",
+            "scan_not_local",
+            {"entry": text},
+        )
 
 
 def parse_targets(text: str) -> list[str]:
@@ -82,23 +103,37 @@ def parse_targets(text: str) -> list[str]:
     """
     entries = [entry for entry in _SPLIT_RE.split(text.strip()) if entry]
     if not entries:
-        raise ScanTargetError("enter an address or a network such as 192.168.1.0/24")
+        raise ScanTargetError(
+            "enter an address or a network such as 192.168.1.0/24", "scan_targets_empty"
+        )
     found: set[ipaddress.IPv4Address] = set()
     for entry in entries:
         try:
             network = ipaddress.ip_network(entry, strict=False)
         except ValueError as exc:
-            raise ScanTargetError(f"{entry}: not an IPv4 address or network") from exc
+            raise ScanTargetError(
+                f"{entry}: not an IPv4 address or network", "scan_target_invalid", {"entry": entry}
+            ) from exc
         if not isinstance(network, ipaddress.IPv4Network):
-            raise ScanTargetError(f"{entry}: only IPv4 can be scanned")
+            raise ScanTargetError(
+                f"{entry}: only IPv4 can be scanned", "scan_target_not_ipv4", {"entry": entry}
+            )
         if network.num_addresses > MAX_SCAN_HOSTS * 4:
-            raise ScanTargetError(f"{entry}: network too large (at most {MAX_SCAN_HOSTS} hosts)")
+            raise ScanTargetError(
+                f"{entry}: network too large (at most {MAX_SCAN_HOSTS} hosts)",
+                "scan_network_too_large",
+                {"entry": entry, "max": MAX_SCAN_HOSTS},
+            )
         hosts = list(network.hosts()) if network.prefixlen < 31 else list(network)
         for address in hosts:
             _check_address(address, entry)
             found.add(address)
             if len(found) > MAX_SCAN_HOSTS:
-                raise ScanTargetError(f"too many addresses (at most {MAX_SCAN_HOSTS} per scan)")
+                raise ScanTargetError(
+                    f"too many addresses (at most {MAX_SCAN_HOSTS} per scan)",
+                    "scan_too_many_addresses",
+                    {"max": MAX_SCAN_HOSTS},
+                )
     return [str(address) for address in sorted(found)]
 
 
@@ -279,9 +314,9 @@ async def start_scan(
     """Start a scan in the background and return its job at once."""
     global _job, _task
     if _job is not None and _job.running:
-        raise ScanBusyError("a scan is already running")
+        raise ScanBusyError(ScanBusyError.message)
     if not snmp and not companion and not webconfig:
-        raise ScanTargetError("choose at least one check")
+        raise ScanTargetError("choose at least one check", "scan_no_check")
     targets = parse_targets(targets_text)
     skipped = sorted((await own_radio_addresses()) & set(targets)) if companion else []
     job = ScanJob(

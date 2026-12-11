@@ -11,7 +11,8 @@ import ipaddress
 import logging
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 from app.models import (
     LanScanCompanionResult,
@@ -32,6 +33,15 @@ from app.services.lan_discovery import ScanBusyError, ScanJob, ScanTargetError
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/lan-discovery", tags=["lan-discovery"])
+
+
+def _coded_error(status_code: int, exc: ScanBusyError | ScanTargetError) -> JSONResponse:
+    """FastAPI's ``{"detail": "<English text>"}`` plus a stable ``code`` and its
+    ``params``, so the page can word the refusal in the user's language."""
+    return JSONResponse(
+        status_code=status_code,
+        content={"detail": exc.message, "code": exc.code, "params": exc.params},
+    )
 
 
 async def _match_contact(
@@ -139,8 +149,11 @@ async def get_scan() -> LanScanStatus | None:
 
 
 @router.post("/scan", response_model=LanScanStatus)
-async def start_scan(request: LanScanRequest) -> LanScanStatus:
-    """Start a scan in the background. Poll ``GET /scan`` for progress."""
+async def start_scan(request: LanScanRequest) -> LanScanStatus | JSONResponse:
+    """Start a scan in the background. Poll ``GET /scan`` for progress.
+
+    A refusal (409 busy, 400 bad targets or no check) answers ``detail`` (English)
+    with ``code`` and ``params``."""
     try:
         job = await lan_discovery.start_scan(
             request.targets,
@@ -153,9 +166,9 @@ async def start_scan(request: LanScanRequest) -> LanScanStatus:
             webconfig_port=request.webconfig_port,
         )
     except ScanBusyError as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        return _coded_error(409, exc)
     except ScanTargetError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        return _coded_error(400, exc)
     return await _status(job)
 
 

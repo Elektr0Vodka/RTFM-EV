@@ -10,7 +10,6 @@ import json
 import struct
 
 import pytest
-from fastapi import HTTPException
 
 from app.config import settings
 from app.models import LanScanRequest
@@ -414,22 +413,29 @@ class TestParseTargets:
         assert len(parse_targets("192.168.50.0/24")) == 254
 
     @pytest.mark.parametrize(
-        "text",
+        "text, code, params",
         [
-            "",
-            "8.8.8.8",
-            "1.1.1.0/24",
-            "fe80::1",
-            "node.lan",
-            "192.168.1.0/16",
-            "10.0.0.0/21",
-            "224.0.0.1",
-            "192.168.1.300",
+            ("", "scan_targets_empty", {}),
+            ("8.8.8.8", "scan_not_local", {"entry": "8.8.8.8"}),
+            ("1.1.1.0/24", "scan_not_local", {"entry": "1.1.1.0/24"}),
+            ("fe80::1", "scan_target_not_ipv4", {"entry": "fe80::1"}),
+            ("node.lan", "scan_target_invalid", {"entry": "node.lan"}),
+            (
+                "192.168.1.0/16",
+                "scan_network_too_large",
+                {"entry": "192.168.1.0/16", "max": lan_discovery.MAX_SCAN_HOSTS},
+            ),
+            ("10.0.0.0/21", "scan_too_many_addresses", {"max": lan_discovery.MAX_SCAN_HOSTS}),
+            ("224.0.0.1", "scan_not_unicast", {"entry": "224.0.0.1"}),
+            ("192.168.1.300", "scan_target_invalid", {"entry": "192.168.1.300"}),
         ],
     )
-    def test_rejects(self, text):
-        with pytest.raises(ScanTargetError):
+    def test_rejects_with_a_code(self, text, code, params):
+        with pytest.raises(ScanTargetError) as exc:
             parse_targets(text)
+        assert exc.value.code == code
+        assert exc.value.params == params
+        assert str(exc.value)  # the English text stays
 
 
 # --- API --------------------------------------------------------------------
@@ -554,12 +560,20 @@ class TestScanApi:
 
     @pytest.mark.asyncio
     async def test_bad_targets_and_no_checks(self):
-        with pytest.raises(HTTPException) as exc:
-            await start_scan(LanScanRequest(targets="8.8.8.8"))
-        assert exc.value.status_code == 400
-        with pytest.raises(HTTPException) as exc:
-            await start_scan(LanScanRequest(targets="10.0.0.1", snmp=False, companion=False))
-        assert exc.value.status_code == 400
+        response = await start_scan(LanScanRequest(targets="8.8.8.8"))
+        assert response.status_code == 400
+        assert json.loads(response.body) == {
+            "detail": "8.8.8.8: only local network addresses can be scanned",
+            "code": "scan_not_local",
+            "params": {"entry": "8.8.8.8"},
+        }
+        response = await start_scan(LanScanRequest(targets="10.0.0.1", snmp=False, companion=False))
+        assert response.status_code == 400
+        assert json.loads(response.body) == {
+            "detail": "choose at least one check",
+            "code": "scan_no_check",
+            "params": {},
+        }
 
     @pytest.mark.asyncio
     async def test_second_scan_while_running_and_cancel(self, monkeypatch):
@@ -568,9 +582,13 @@ class TestScanApi:
 
         monkeypatch.setattr(lan_discovery, "probe_snmp", slow_snmp)
         await start_scan(LanScanRequest(targets="10.0.0.0/30"))
-        with pytest.raises(HTTPException) as exc:
-            await start_scan(LanScanRequest(targets="10.0.0.1"))
-        assert exc.value.status_code == 409
+        response = await start_scan(LanScanRequest(targets="10.0.0.1"))
+        assert response.status_code == 409
+        assert json.loads(response.body) == {
+            "detail": "a scan is already running",
+            "code": "scan_busy",
+            "params": {},
+        }
         status = await cancel_scan()
         assert status is not None
         assert status.cancelled and not status.running
