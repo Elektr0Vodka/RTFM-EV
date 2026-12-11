@@ -38,7 +38,7 @@ import { ANTENNA_BANDS } from '../layers/antennaRegisterLayer';
 import { PATTERN_LEVELS_DBM, PATTERN_MIN_ZOOM_RANGE, type PatternLevel } from '../antennaPatterns';
 import { Select } from '../../components/ui/select';
 import { Checkbox } from '../../components/ui/checkbox';
-import { MAP_SINCE_PRESETS } from '../mapViewSettings';
+import { DEFAULT_HEARD_MODE, DEFAULT_MAP_SINCE_ID, MAP_SINCE_PRESETS } from '../mapViewSettings';
 import type { Dispatch, SetStateAction } from 'react';
 import type { TFn } from '../../i18n';
 
@@ -467,6 +467,8 @@ export function buildMapExtraFabs({
       id: 'since',
       label: `${t('map_since_label')}: ${sinceValueText}`,
       icon: sinceIcon,
+      // "All" hides nothing, so only a window other than the default counts.
+      active: sinceId !== DEFAULT_MAP_SINCE_ID && sinceId !== 'all',
       panel: sincePanel,
     },
     {
@@ -481,6 +483,7 @@ export function buildMapExtraFabs({
         heardOptions.find((o) => o.id === heardFilter)?.labelKey ?? 'map_heard_all'
       )}`,
       icon: <Radio size={20} aria-hidden />,
+      active: heardFilter !== DEFAULT_HEARD_MODE,
       panel: heardPanel,
     },
     {
@@ -490,6 +493,7 @@ export function buildMapExtraFabs({
           ? `${t('map_roles_label')} (${ROLE_FILTER_TYPES.length - hiddenRoleCount}/${ROLE_FILTER_TYPES.length})`
           : t('map_roles_label'),
       icon: <Boxes size={20} aria-hidden />,
+      active: hiddenRoleCount > 0,
       panel: rolesPanel,
     },
     {
@@ -499,12 +503,14 @@ export function buildMapExtraFabs({
           ? `${t('map_power_label')} (${POWER_SOURCES.length - hiddenPowerCount}/${POWER_SOURCES.length})`
           : t('map_power_label'),
       icon: <BatteryCharging size={20} aria-hidden />,
+      active: hiddenPowerCount > 0,
       panel: powerPanel,
     },
     {
       id: 'hops',
       label: `${t('map_hops_label')}: ${hopsOptionLabel(maxHops)}`,
       icon: <Waypoints size={20} aria-hidden />,
+      active: maxHops !== null,
       panel: hopsPanel,
     },
     {
@@ -526,6 +532,7 @@ export function buildMapExtraFabs({
       id: 'wrong-location',
       label: t('map_hide_wrong_location_label'),
       icon: <MapPinOff size={20} aria-hidden />,
+      active: hideWrongLocation,
       panel: (
         <div className="space-y-2">
           <label className="flex items-center gap-2 text-sm">

@@ -4054,6 +4054,7 @@
   "map_controls_title": "Kaartbediening",
   "map_group_display": "Weergave",
   "map_group_filters": "Filters",
+  "map_group_active": "{label}, {count} actief: {list}",
   "map_group_overlays": "Overlays",
   "map_group_style": "Grootte & kleuren",
   "map_arc_fade_label": "Spoor vervagen na",

@@ -108,6 +108,10 @@ describe('MapView filter panels (characterisation)', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Repeater' }));
     await waitFor(() => expect(nodeIds()).toEqual(['cli']));
     expect(screen.getByText('Node roles (3/4)')).toBeInTheDocument();
+    // The rail button keeps saying so after the panel closes.
+    expect(
+      screen.getByRole('button', { name: 'Filters, 1 active: Node roles (3/4)' })
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Repeater' }));
     await waitFor(() => expect(nodeIds()).toEqual(['cli', 'rep']));
     expect(screen.getByText('Node roles')).toBeInTheDocument();

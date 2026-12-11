@@ -372,6 +372,27 @@ describe('MapControls traffic link mode', () => {
     expect(screen.queryByTestId('link-age-panel')).not.toBeInTheDocument();
   });
 
+  it('counts active filters on the Filters button and names them', () => {
+    const extraFabs = [
+      { id: 'since', label: 'Since: 30d', icon: null, panel: null, active: true },
+      { id: 'roles', label: 'Node roles (3/4)', icon: null, panel: null, active: true },
+      { id: 'heard', label: 'Heard by server: All', icon: null, panel: null, active: false },
+    ];
+    renderControls({ fabs: {}, extraFabs });
+    const button = screen.getByRole('button', {
+      name: 'Filters, 2 active: Since: 30d, Node roles (3/4)',
+    });
+    expect(button).toHaveAttribute('title', 'Filters, 2 active: Since: 30d, Node roles (3/4)');
+    expect(screen.getByTestId('map-fab-badge-filters')).toHaveTextContent('2');
+  });
+
+  it('shows no badge while every filter is at its default', () => {
+    const extraFabs = [{ id: 'since', label: 'Since: 7d', icon: null, panel: null }];
+    renderControls({ fabs: {}, extraFabs });
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
+    expect(screen.queryByTestId('map-fab-badge-filters')).not.toBeInTheDocument();
+  });
+
   describe('closing the desktop panel', () => {
     const openDisplay = () => {
       fireEvent.click(screen.getByRole('button', { name: 'Display' }));

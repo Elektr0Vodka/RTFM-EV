@@ -76,6 +76,8 @@ export interface ExtraFab {
   label: string; // already-resolved label
   icon: ReactNode;
   panel: ReactNode;
+  /** A filter set away from its default; counted on the group's rail button. */
+  active?: boolean;
 }
 
 export interface MapControlsProps {
@@ -156,6 +158,8 @@ interface PanelDef {
   label: string;
   icon: ReactNode;
   body: ReactNode;
+  /** Labels of the sections that are set away from their default (filters). */
+  activeLabels?: string[];
 }
 
 /** A floating, draggable copy of a panel body that stays on screen until
@@ -344,7 +348,7 @@ export function MapControls(props: MapControlsProps) {
   // Each control's panel body, keyed by control id. Built-in bodies are defined
   // here; the MapView-supplied extra panels are folded in by id below. Group FABs
   // then stack their member sections into one panel.
-  type Section = { id: string; title: string; body: ReactNode };
+  type Section = { id: string; title: string; body: ReactNode; active?: boolean };
   const sectionById: Record<string, Section> = {};
 
   if (fabs.layers) {
@@ -671,7 +675,7 @@ export function MapControls(props: MapControlsProps) {
 
   // Fold the MapView-supplied extra panels (since, packets, heard, external) in by id.
   for (const ex of extraFabs) {
-    sectionById[ex.id] = { id: ex.id, title: ex.label, body: ex.panel };
+    sectionById[ex.id] = { id: ex.id, title: ex.label, body: ex.panel, active: ex.active };
   }
 
   const GROUPS: { id: string; label: string; icon: ReactNode; memberIds: string[] }[] = [
@@ -719,6 +723,7 @@ export function MapControls(props: MapControlsProps) {
       id: g.id,
       label: g.label,
       icon: g.icon,
+      activeLabels: sections.filter((s) => s.active).map((s) => s.title),
       body: (
         <div className="flex flex-col gap-4">
           {sections.map((s) => {
@@ -883,20 +888,42 @@ export function MapControls(props: MapControlsProps) {
           className="pointer-events-auto grid max-h-full grid-flow-col grid-rows-[repeat(auto-fit,2.75rem)] gap-2.5"
           data-buddy-anchor={BUDDY_ANCHORS.mapControls}
         >
-          {panels.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              data-panel-id={p.id}
-              title={p.label}
-              aria-label={p.label}
-              aria-pressed={openPanel === p.id}
-              className={FAB_CLASS + (openPanel === p.id ? ' border-primary' : '')}
-              onClick={() => setOpenPanel((cur) => (cur === p.id ? null : p.id))}
-            >
-              {p.icon}
-            </button>
-          ))}
+          {panels.map((p) => {
+            const activeCount = p.activeLabels?.length ?? 0;
+            // With filters set, the name says which ones, so they are not
+            // forgotten once the panel is closed.
+            const name =
+              activeCount > 0
+                ? t('map_group_active', {
+                    label: p.label,
+                    count: activeCount,
+                    list: (p.activeLabels ?? []).join(', '),
+                  })
+                : p.label;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                data-panel-id={p.id}
+                title={name}
+                aria-label={name}
+                aria-pressed={openPanel === p.id}
+                className={FAB_CLASS + (openPanel === p.id ? ' border-primary' : '')}
+                onClick={() => setOpenPanel((cur) => (cur === p.id ? null : p.id))}
+              >
+                {p.icon}
+                {activeCount > 0 && (
+                  <span
+                    aria-hidden
+                    data-testid={`map-fab-badge-${p.id}`}
+                    className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-tiny font-semibold leading-none text-primary-foreground"
+                  >
+                    {activeCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
           {toggles.map((tg) => (
             <button
               key={tg.id}

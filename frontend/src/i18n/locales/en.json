@@ -4052,6 +4052,7 @@
   "map_controls_title": "Map controls",
   "map_group_display": "Display",
   "map_group_filters": "Filters",
+  "map_group_active": "{label}, {count} active: {list}",
   "map_group_overlays": "Overlays",
   "map_group_style": "Size & colors",
   "map_arc_fade_label": "Trail fade-out",
