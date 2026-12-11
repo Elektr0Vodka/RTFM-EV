@@ -13,3 +13,7 @@ Branch `test/minors-6-component-tests`. Test files only: no production code, no 
 - One known bug is recorded as an expected failure (`it.fails`): the My Node
   stored statistics request does not check the HTTP status, so an error
   response is read as statistics.
+
+### Dashboards
+
+- Fixed: when the stored statistics request failed, the My Node Stats card read the error as data and crashed on its DB tab. It now shows the error.

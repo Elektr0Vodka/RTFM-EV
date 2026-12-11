@@ -220,6 +220,10 @@ export function useBins(tr: DashboardTimeRange): BinsState {
 async function fetchHistoricalStats(tr: DashboardTimeRange): Promise<HistoricalStatsResponse> {
   const r = resolveDashboardRange(tr, nowSeconds());
   const res = await apiFetch(`/packets/historical-stats?start_ts=${r.startTs}&end_ts=${r.endTs}`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body?.detail ?? `HTTP ${res.status}`);
+  }
   return (await res.json()) as HistoricalStatsResponse;
 }
 

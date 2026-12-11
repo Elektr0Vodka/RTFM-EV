@@ -247,11 +247,9 @@ describe('My Node stats card', () => {
     expect(screen.getByText('No session data yet')).toBeInTheDocument();
   });
 
-  // BUG (not fixed here): fetchHistoricalStats in mynode/data/queries.ts reads the
-  // body without checking res.ok, so an HTTP error body ({detail}) is taken for
-  // statistics. The Stats card then renders total_packets.toLocaleString() on
-  // undefined and throws. Expected: the hook reports the failure as an error.
-  it.fails('reports an HTTP error of the stored statistics as an error (known bug)', async () => {
+  // An HTTP error body ({detail}) must not be taken for statistics: the Stats
+  // card would render total_packets.toLocaleString() on undefined and throw.
+  it('reports an HTTP error of the stored statistics as an error', async () => {
     hstatsStatus = 500;
     const { result } = renderHook(() => useHistoricalStats(preset('14d')), { wrapper: Wrap });
     await waitFor(() =>
