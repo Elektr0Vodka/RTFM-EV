@@ -4027,6 +4027,14 @@
   "map_basemap_label": "Basiskarte",
   "map_legend": "Legende",
   "map_search": "Suche",
+  "map_search_no_match": "Kein Knoten mit Standort passt zu \"{query}\".",
+  "map_search_count": {
+    "one": "{count} passender Knoten",
+    "other": "{count} passende Knoten"
+  },
+  "map_search_results": "Suchergebnisse",
+  "map_search_hidden_show": "Durch einen Filter ausgeblendet, trotzdem zeigen",
+  "map_search_more": "{count} weitere, mehr vom Namen eingeben",
   "map_2d": "2D",
   "map_3d": "3D",
   "map_buildings_label": "3D-Gebäude",

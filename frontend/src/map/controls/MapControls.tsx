@@ -80,6 +80,17 @@ export interface ExtraFab {
   active?: boolean;
 }
 
+/** What a map search found among the nodes with a location. */
+export interface MapSearchResult {
+  /** Nodes on the map first; `hidden` = a filter keeps it off the map. */
+  matches: { key: string; name: string; hidden: boolean }[];
+  /** The map already flew to the one clear hit. */
+  flown: boolean;
+}
+
+/** Search results listed at most; the rest is counted. */
+const SEARCH_LIST_MAX = 8;
+
 export interface MapControlsProps {
   fabs: FabConfig;
   basemaps?: BasemapOption[];
@@ -131,7 +142,9 @@ export interface MapControlsProps {
   telemetryOn?: boolean;
   onToggleTelemetry?: (on: boolean) => void;
   sidebarOpen?: boolean;
-  onSearch?: (query: string) => void;
+  onSearch?: (query: string) => MapSearchResult | undefined;
+  /** A node picked from the result list; `hidden` asks to show it anyway. */
+  onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
   /** The map, so a click on it closes the desktop panel. */
@@ -329,12 +342,17 @@ export function MapControls(props: MapControlsProps) {
     onToggleTelemetry,
     sidebarOpen = false,
     onSearch,
+    onSearchPick,
     legendContent,
     extraFabs = [],
     mapRef,
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
+  const [searchResult, setSearchResult] = useState<{
+    query: string;
+    result: MapSearchResult;
+  } | null>(null);
 
   const roleLabel: Record<number, string> = {
     [CONTACT_TYPE_CLIENT]: t('map_type_client'),
@@ -761,21 +779,71 @@ export function MapControls(props: MapControlsProps) {
       label: t('map_search'),
       icon: <Search size={20} aria-hidden />,
       body: (
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSearch?.(searchValue);
-          }}
-        >
-          <input
-            type="search"
-            value={searchValue}
-            onChange={(e) => setSearchValue(e.target.value)}
-            aria-label={t('map_search')}
-            placeholder={t('map_search')}
-            className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
-          />
-        </form>
+        <div className="flex flex-col gap-2">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const result = onSearch?.(searchValue);
+              setSearchResult(result ? { query: searchValue.trim(), result } : null);
+              // The map flew to the node: get the panel (a sheet on a phone) out of the way.
+              if (result?.flown) setOpenPanel(null);
+            }}
+          >
+            <input
+              type="search"
+              value={searchValue}
+              onChange={(e) => {
+                setSearchValue(e.target.value);
+                setSearchResult(null);
+              }}
+              aria-label={t('map_search')}
+              placeholder={t('map_search')}
+              className="w-full rounded border border-border bg-background px-2 py-1.5 text-sm"
+            />
+          </form>
+          {searchResult && !searchResult.result.flown && (
+            <div className="flex flex-col gap-1 text-xs text-muted-foreground">
+              {searchResult.result.matches.length === 0 ? (
+                <p role="status">{t('map_search_no_match', { query: searchResult.query })}</p>
+              ) : (
+                <>
+                  <p role="status">
+                    {t('map_search_count', { count: searchResult.result.matches.length })}
+                  </p>
+                  <ul className="flex flex-col gap-0.5" aria-label={t('map_search_results')}>
+                    {searchResult.result.matches.slice(0, SEARCH_LIST_MAX).map((m) => (
+                      <li key={m.key}>
+                        <button
+                          type="button"
+                          className="flex w-full flex-col items-start rounded px-2 py-1.5 text-left text-sm text-foreground hover:bg-accent/50"
+                          onClick={() => {
+                            onSearchPick?.(m.key, m.hidden);
+                            setSearchResult(null);
+                            setOpenPanel(null);
+                          }}
+                        >
+                          <span className="truncate">{m.name}</span>
+                          {m.hidden && (
+                            <span className="text-xs text-muted-foreground">
+                              {t('map_search_hidden_show')}
+                            </span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  {searchResult.result.matches.length > SEARCH_LIST_MAX && (
+                    <p>
+                      {t('map_search_more', {
+                        count: searchResult.result.matches.length - SEARCH_LIST_MAX,
+                      })}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </div>
       ),
     });
   }

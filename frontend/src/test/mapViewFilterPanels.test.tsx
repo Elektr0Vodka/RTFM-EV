@@ -133,4 +133,45 @@ describe('MapView filter panels (characterisation)', () => {
     fireEvent.click(box);
     expect(box).toBeChecked();
   });
+
+  describe('search', () => {
+    const search = (query: string) => {
+      const input = screen.getByRole('searchbox', { name: 'Search' });
+      fireEvent.change(input, { target: { value: query } });
+      fireEvent.submit(input.closest('form')!);
+    };
+    const openSearch = () => fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+
+    it('says so when nothing matches', async () => {
+      await renderMap();
+      openSearch();
+      search('zzzz');
+      expect(screen.getByRole('status')).toHaveTextContent('No node with a location matches "zzzz".');
+      expect((stub as any).flyTo).not.toHaveBeenCalled();
+    });
+
+    it('flies to the one match and closes the panel', async () => {
+      await renderMap();
+      openSearch();
+      search('rep');
+      expect((stub as any).flyTo).toHaveBeenCalledWith(
+        expect.objectContaining({ zoom: 13 })
+      );
+      expect(screen.queryByRole('searchbox', { name: 'Search' })).not.toBeInTheDocument();
+    });
+
+    it('names a match a filter hides and shows it on request', async () => {
+      await renderMap();
+      openGroup('Filters');
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Repeater' }));
+      await waitFor(() => expect(nodeIds()).toEqual(['cli']));
+      openSearch();
+      search('rep');
+      expect((stub as any).flyTo).not.toHaveBeenCalled();
+      expect(screen.getByRole('status')).toHaveTextContent('1 matching node');
+      fireEvent.click(screen.getByRole('button', { name: /Rep\s*Hidden by a filter, show anyway/ }));
+      await waitFor(() => expect(nodeIds()).toEqual(['cli', 'rep']));
+      await waitFor(() => expect((stub as any).flyTo).toHaveBeenCalled());
+    });
+  });
 });

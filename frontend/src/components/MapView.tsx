@@ -122,7 +122,7 @@ import {
   ingestPacketIntoPacketNetwork,
   projectPacketNetwork,
 } from '../networkGraph/packetNetworkGraph';
-import type { ExtraFab, MapLinkMode } from '../map/controls/MapControls';
+import type { ExtraFab, MapLinkMode, MapSearchResult } from '../map/controls/MapControls';
 import { buildNodesGpx, gpxExportFilename } from '../utils/gpxExport';
 import { contactTypeLabel } from './ContactInfoBody';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
@@ -1058,7 +1058,13 @@ export function MapView({
     };
   }, [linksOn, linkMode, linkMaxKm, linkWindow.since, linkWindow.until]);
 
+  // A node picked from search although a filter hides it ("show anyway"): it is
+  // exempt from every filter, like the focused node, until another pick.
+  const [searchRevealKey, setSearchRevealKey] = useState<string | null>(null);
+
   const mappableContacts = useMemo(() => {
+    const isExempt = (c: Contact) =>
+      c.public_key === focusedKey || c.public_key === searchRevealKey;
     const isBlocked = (c: Contact) =>
       (blockedKeys?.length && blockedKeys.includes(c.public_key.toLowerCase())) ||
       (blockedNames?.length && c.name != null && blockedNames.includes(c.name));
@@ -1067,19 +1073,19 @@ export function MapView({
     // filter, so a searched/selected node is never silently removed.
     const isHiddenForWrongLocation = (c: Contact) =>
       hideWrongLocation &&
-      c.public_key !== focusedKey &&
+      !isExempt(c) &&
       wrongLocationKeys.has(c.public_key.toLowerCase());
     // Role toggles hide whole node roles (repeater/room/companion/sensor). The
     // focused node is exempt, like the heard filter, so a searched/selected node
     // is never silently removed by a role being switched off.
     const isRoleVisible = (c: Contact) =>
-      c.public_key === focusedKey || isRoleVisibleForFilter(c.type, hiddenRoles);
+      isExempt(c) || isRoleVisibleForFilter(c.type, hiddenRoles);
     // Power toggles hide nodes by their power source (manual override, else
     // DTIS prefix or power icon in the name). The focused node is exempt, like
     // the role filter.
     const isPowerVisible = (c: Contact) =>
       hiddenPower.size === 0 ||
-      c.public_key === focusedKey ||
+      isExempt(c) ||
       !hiddenPower.has(resolvePowerSource(c));
     // Hops filter by the latest advert's hop count; a node with no stored
     // advert path is hidden while it is active. Nothing is filtered until the
@@ -1087,7 +1093,7 @@ export function MapView({
     const isHopVisible = (c: Contact) =>
       maxHops === null ||
       advertHopsByKey === null ||
-      c.public_key === focusedKey ||
+      isExempt(c) ||
       passesHopFilter(advertHopsByKey.get(c.public_key.toLowerCase()), maxHops);
     // Project the effective location (advertised-wins, manual-fallback) onto
     // lat/lon so a node with only manual coordinates is placed and rendered by
@@ -1101,7 +1107,7 @@ export function MapView({
       return contacts
         .filter(
           (c) =>
-            discoveredKeys.has(c.public_key) &&
+            (discoveredKeys.has(c.public_key) || c.public_key === searchRevealKey) &&
             !isBlocked(c) &&
             !isHiddenForWrongLocation(c) &&
             isRoleVisible(c) &&
@@ -1118,7 +1124,7 @@ export function MapView({
           isContactVisibleForFilters({
             lastSeen: c.last_seen,
             mode: heardFilter,
-            isFocused: c.public_key === focusedKey,
+            isFocused: isExempt(c),
             isWithinSinceWindow: isWithinSinceWindow(c.last_seen),
           }) &&
           !isHiddenForWrongLocation(c) &&
@@ -1131,6 +1137,7 @@ export function MapView({
   }, [
     contacts,
     focusedKey,
+    searchRevealKey,
     heardFilter,
     hiddenRoles,
     hiddenPower,
@@ -1936,18 +1943,53 @@ export function MapView({
     return () => clearTimeout(timer);
   }, [focusedKey, openContactPopup]);
 
-  const handleSearch = useCallback(
-    (query: string) => {
+  // Search every node with a location (blocked ones aside), not only the ones
+  // the filters leave on the map, so a hidden match can be named and shown.
+  const flyToContact = useCallback(
+    (key: string) => {
       const map = mapRef.current;
-      if (!map || !query.trim()) return;
-      const q = query.trim().toLowerCase();
-      const match = mappableContacts.find((c) => contactMatchesQuery(c, q));
-      if (match && match.lat != null && match.lon != null) {
-        map.flyTo({ center: [match.lon, match.lat], zoom: 13 });
-        openContactPopup(match.public_key);
-      }
+      const contact = contactByKey.get(key);
+      const loc = contact ? getEffectiveLocation(contact) : null;
+      if (!map || !loc) return;
+      map.flyTo({ center: [loc.lon, loc.lat], zoom: 13 });
+      openContactPopup(key);
     },
-    [mappableContacts, openContactPopup]
+    [contactByKey, openContactPopup]
+  );
+
+  const handleSearch = useCallback(
+    (query: string): MapSearchResult | undefined => {
+      const q = query.trim().toLowerCase();
+      if (!q) return undefined;
+      const shown = new Set(mappableContacts.map((c) => c.public_key));
+      const blocked = (c: Contact) =>
+        (blockedKeys?.length && blockedKeys.includes(c.public_key.toLowerCase())) ||
+        (blockedNames?.length && c.name != null && blockedNames.includes(c.name));
+      const matches = contacts
+        .filter((c) => contactMatchesQuery(c, q) && !blocked(c) && getEffectiveLocation(c))
+        .map((c) => ({
+          key: c.public_key,
+          name: c.nickname?.trim() || c.name || c.public_key.slice(0, 12),
+          hidden: !shown.has(c.public_key),
+        }))
+        // Nodes on the map first, then by name.
+        .sort((a, b) => Number(a.hidden) - Number(b.hidden) || a.name.localeCompare(b.name));
+      // One clear hit (the only match, or the only exact name) goes straight there.
+      const exact = matches.filter((m) => m.name.toLowerCase() === q);
+      const single = matches.length === 1 ? matches[0] : exact.length === 1 ? exact[0] : null;
+      if (single && !single.hidden) flyToContact(single.key);
+      return { matches, flown: single != null && !single.hidden };
+    },
+    [contacts, mappableContacts, blockedKeys, blockedNames, flyToContact]
+  );
+
+  const handleSearchPick = useCallback(
+    (key: string, hidden: boolean) => {
+      if (hidden) setSearchRevealKey(key);
+      // Let the revealed node reach the node layer before its popup opens.
+      setTimeout(() => flyToContact(key), hidden ? 100 : 0);
+    },
+    [flyToContact]
   );
 
   // Export exactly the nodes the map currently shows under its active filters
@@ -2223,6 +2265,7 @@ export function MapView({
         onToggleTelemetry={setTelemetryOn}
         sidebarOpen={sidebarOpen}
         onSearch={handleSearch}
+        onSearchPick={handleSearchPick}
         onExportGpx={handleExportGpx}
         lineOfSightOn={losOn}
         onToggleLineOfSight={setLineOfSight}

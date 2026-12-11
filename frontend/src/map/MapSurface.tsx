@@ -38,6 +38,7 @@ import {
   type FabConfig,
   type ExtraFab,
   type MapLinkMode,
+  type MapSearchResult,
 } from './controls/MapControls';
 
 setWorkerUrl(maplibreWorkerUrl);
@@ -91,7 +92,8 @@ export interface MapSurfaceProps {
   telemetryOn?: boolean;
   onToggleTelemetry?: (on: boolean) => void;
   sidebarOpen?: boolean;
-  onSearch?: (query: string) => void;
+  onSearch?: (query: string) => MapSearchResult | undefined;
+  onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
   onExportGpx?: () => void;
@@ -372,6 +374,7 @@ export function MapSurface(props: MapSurfaceProps) {
         onToggleTelemetry={props.onToggleTelemetry}
         sidebarOpen={props.sidebarOpen}
         onSearch={props.onSearch}
+        onSearchPick={props.onSearchPick}
         legendContent={props.legendContent}
         extraFabs={props.extraFabs}
         mapRef={mapRef}

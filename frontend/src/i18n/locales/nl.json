@@ -4027,6 +4027,14 @@
   "map_basemap_label": "Basiskaart",
   "map_legend": "Legenda",
   "map_search": "Zoeken",
+  "map_search_no_match": "Geen node met een locatie past bij \"{query}\".",
+  "map_search_count": {
+    "one": "{count} gevonden node",
+    "other": "{count} gevonden nodes"
+  },
+  "map_search_results": "Zoekresultaten",
+  "map_search_hidden_show": "Verborgen door een filter, toch tonen",
+  "map_search_more": "Nog {count}, typ meer van de naam",
   "map_2d": "2D",
   "map_3d": "3D",
   "map_buildings_label": "3D-gebouwen",

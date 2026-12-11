@@ -4025,6 +4025,14 @@
   "map_basemap_label": "Basemap",
   "map_legend": "Legend",
   "map_search": "Search",
+  "map_search_no_match": "No node with a location matches \"{query}\".",
+  "map_search_count": {
+    "one": "{count} matching node",
+    "other": "{count} matching nodes"
+  },
+  "map_search_results": "Search results",
+  "map_search_hidden_show": "Hidden by a filter, show anyway",
+  "map_search_more": "{count} more, type more of the name",
   "map_2d": "2D",
   "map_3d": "3D",
   "map_buildings_label": "3D buildings",

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, within } from '@testing-library/react';
 
 vi.mock('../../map/controls/breakpoints', async (orig) => ({
   ...(await orig<typeof import('../../map/controls/breakpoints')>()),
@@ -391,6 +391,30 @@ describe('MapControls traffic link mode', () => {
     renderControls({ fabs: {}, extraFabs });
     expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument();
     expect(screen.queryByTestId('map-fab-badge-filters')).not.toBeInTheDocument();
+  });
+
+  it('lists up to 8 search matches, counts the rest and reports a pick', () => {
+    const matches = Array.from({ length: 10 }, (_, i) => ({
+      key: `k${i}`,
+      name: `Rpt ${i}`,
+      hidden: false,
+    }));
+    const onSearchPick = vi.fn();
+    renderControls({
+      fabs: { search: true },
+      onSearch: () => ({ matches, flown: false }),
+      onSearchPick,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    const input = screen.getByRole('searchbox', { name: 'Search' });
+    fireEvent.change(input, { target: { value: 'rpt' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(screen.getByRole('status')).toHaveTextContent('10 matching nodes');
+    const list = screen.getByRole('list', { name: 'Search results' });
+    expect(within(list).getAllByRole('button')).toHaveLength(8);
+    expect(screen.getByText('2 more, type more of the name')).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole('button', { name: 'Rpt 3' }));
+    expect(onSearchPick).toHaveBeenCalledWith('k3', false);
   });
 
   describe('closing the desktop panel', () => {
