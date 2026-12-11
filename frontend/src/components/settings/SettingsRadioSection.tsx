@@ -193,7 +193,11 @@ export function SettingsRadioSection({
         .getExternalMapStatus()
         .then((s) => {
           if (!cancelled)
-            setExternalMapStatus({ count: s.count, last_synced_at: s.last_synced_at });
+            setExternalMapStatus({
+              count: s.count,
+              last_synced_at: s.last_synced_at,
+              source_url: s.source_url,
+            });
         })
         .catch(() => {});
     } catch {

@@ -15,6 +15,7 @@ router = APIRouter(prefix="/external-map", tags=["external-map"])
 class ExternalMapSyncResponse(BaseModel):
     count: int
     synced_at: int
+    source_url: str | None
 
 
 class ExternalMapStatus(BaseModel):
@@ -39,7 +40,11 @@ async def trigger_sync() -> ExternalMapSyncResponse:
         )
     except ExternalMapSyncError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
-    return ExternalMapSyncResponse(count=count, synced_at=synced_at)
+    return ExternalMapSyncResponse(
+        count=count,
+        synced_at=synced_at,
+        source_url=await ExternalMapRepository.cached_source(),
+    )
 
 
 @router.get("/status", response_model=ExternalMapStatus)

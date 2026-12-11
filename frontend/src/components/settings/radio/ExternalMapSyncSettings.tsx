@@ -14,11 +14,21 @@ import { Select } from '../../ui/select';
 export type ExternalMapCacheStatus = {
   count: number;
   last_synced_at: number | null;
+  source_url: string | null;
 };
 
+/** Host of the URL the cached nodes came from, or null when it cannot be read. */
+function sourceHost(url: string | null): string | null {
+  try {
+    return url ? new URL(url).host || null : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * The External map block: analyzer source, URL and auto-sync interval (saved on
- * blur) and Sync now. The cache status is loaded by the radio host on mount and
+ * The External map block: node source (MeshCore map by default, or an analyzer
+ * with its node list URL), auto-sync interval (saved on blur) and Sync now. The cache status is loaded by the radio host on mount and
  * handed in, so the request runs whether or not this block is shown.
  */
 export function ExternalMapSyncSettings({
@@ -87,11 +97,38 @@ export function ExternalMapSyncSettings({
     }
   };
 
+  const handleResetExternalMapSource = async () => {
+    try {
+      await onSaveAppSettings({ external_map_source: 'meshcore_map', external_map_sync_url: '' });
+    } catch (err) {
+      markSettingsSaveErrorHandled(err);
+      toast.error(t('settings_external_map_save_failed'), {
+        description: err instanceof Error ? err.message : undefined,
+      });
+    }
+  };
+
+  const cachedFrom = sourceHost(externalMapStatus?.source_url ?? null);
+  const lastSynced = externalMapStatus?.last_synced_at
+    ? formatDateTime(new Date(externalMapStatus.last_synced_at * 1000), {
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+        second: '2-digit',
+      })
+    : null;
+
   const handleSyncExternalMap = async () => {
     setExternalMapSyncing(true);
     try {
       const res = await api.syncExternalMap();
-      setExternalMapStatus({ count: res.count, last_synced_at: res.synced_at });
+      setExternalMapStatus({
+        count: res.count,
+        last_synced_at: res.synced_at,
+        source_url: res.source_url,
+      });
       toast.success(t('settings_external_map_synced', { count: res.count }));
     } catch (err) {
       toast.error(t('settings_external_map_sync_failed'), {
@@ -143,19 +180,35 @@ export function ExternalMapSyncSettings({
           <option value="meshcore_map">{t('settings_external_map_source_meshcore_map')}</option>
           <option value="analyzer">{t('settings_external_map_source_analyzer')}</option>
         </Select>
+        {(externalMapSource !== 'meshcore_map' || appSettings.external_map_sync_url) && (
+          <Button type="button" variant="ghost" size="sm" onClick={handleResetExternalMapSource}>
+            {t('settings_reset_to_default')}
+          </Button>
+        )}
       </div>
-      <Label htmlFor="external-map-url" className="text-compact">
-        {t('settings_external_map_url_label')}
-      </Label>
-      <Input
-        id="external-map-url"
-        type="url"
-        value={externalMapUrl}
-        placeholder="https://meshcore-analyzer.eu/api/nodes"
-        onChange={(e) => setExternalMapUrl(e.target.value)}
-        onBlur={handleSaveExternalMapUrl}
-        className="font-mono text-xs"
-      />
+      {externalMapSource === 'analyzer' ? (
+        <>
+          <Label htmlFor="external-map-url" className="text-compact">
+            {t('settings_external_map_url_label')}
+          </Label>
+          <Input
+            id="external-map-url"
+            type="url"
+            value={externalMapUrl}
+            placeholder="https://analyzer.example.org/api/nodes"
+            onChange={(e) => setExternalMapUrl(e.target.value)}
+            onBlur={handleSaveExternalMapUrl}
+            className="font-mono text-xs"
+          />
+          <p className="text-compact text-muted-foreground">
+            {t('settings_external_map_analyzer_desc')}
+          </p>
+        </>
+      ) : (
+        <p className="text-compact text-muted-foreground">
+          {t('settings_external_map_meshcore_map_desc')}
+        </p>
+      )}
       <div className="flex items-center gap-2">
         <Label htmlFor="external-map-interval" className="text-compact">
           {t('settings_external_map_interval_label')}
@@ -172,18 +225,17 @@ export function ExternalMapSyncSettings({
         />
       </div>
       <p className="text-compact text-muted-foreground">
-        {externalMapStatus && externalMapStatus.last_synced_at
-          ? t('settings_external_map_status', {
-              count: externalMapStatus.count,
-              when: formatDateTime(new Date(externalMapStatus.last_synced_at * 1000), {
-                year: 'numeric',
-                month: 'numeric',
-                day: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-                second: '2-digit',
-              }),
-            })
+        {externalMapStatus && lastSynced
+          ? cachedFrom
+            ? t('settings_external_map_status_from', {
+                count: externalMapStatus.count,
+                source: cachedFrom,
+                when: lastSynced,
+              })
+            : t('settings_external_map_status', {
+                count: externalMapStatus.count,
+                when: lastSynced,
+              })
           : t('settings_external_map_never_synced')}
       </p>
       <p className="text-compact text-muted-foreground">{t('settings_external_map_desc')}</p>

@@ -533,6 +533,63 @@ describe('SettingsModal', () => {
     });
   });
 
+  it('shows the MeshCore map as the default node source, without a URL field', () => {
+    renderModal();
+    openRadioSection();
+
+    const sourceSelect = screen.getByLabelText('Node source') as HTMLSelectElement;
+    expect(sourceSelect.selectedOptions[0]).toHaveTextContent('MeshCore map (default)');
+    expect(screen.queryByLabelText('Analyzer node list URL')).not.toBeInTheDocument();
+    expect(screen.getByText(/about 20 MB to download/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset to default' })).not.toBeInTheDocument();
+  });
+
+  it('asks for a URL when the node source is an analyzer, with no analyzer filled in', () => {
+    renderModal({ appSettings: { ...baseSettings, external_map_source: 'analyzer' } });
+    openRadioSection();
+
+    const url = screen.getByLabelText('Analyzer node list URL');
+    expect(url).toHaveValue('');
+    expect(url).toHaveAttribute('placeholder', 'https://analyzer.example.org/api/nodes');
+    expect(screen.queryByText(/about 20 MB to download/)).not.toBeInTheDocument();
+  });
+
+  it('resets the node source to the MeshCore map', async () => {
+    const { onSaveAppSettings } = renderModal({
+      appSettings: {
+        ...baseSettings,
+        external_map_source: 'analyzer',
+        external_map_sync_url: 'https://analyzer.example.org/api/nodes',
+      },
+    });
+    openRadioSection();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to default' }));
+
+    await waitFor(() => {
+      expect(onSaveAppSettings).toHaveBeenCalledWith({
+        external_map_source: 'meshcore_map',
+        external_map_sync_url: '',
+      });
+    });
+  });
+
+  it('says where the cached external nodes came from', async () => {
+    vi.spyOn(api, 'getExternalMapStatus').mockResolvedValue({
+      enabled: true,
+      count: 12,
+      last_synced_at: 1789237846,
+      interval_hours: 0,
+      source_url: 'https://analyzer.example.org/api/nodes',
+    });
+    renderModal();
+    openRadioSection();
+
+    expect(
+      await screen.findByText(/12 nodes cached from analyzer\.example\.org, last synced/)
+    ).toBeInTheDocument();
+  });
+
   it('toggles chat pubkey parsing through onSaveAppSettings', async () => {
     const { onSaveAppSettings } = renderModal();
     openLocalSection();
@@ -1432,9 +1489,12 @@ describe('SettingsModal', () => {
 
   it('saves the external map URL trimmed and the interval clamped on blur', async () => {
     const onSaveAppSettings = vi.fn(async (_update: AppSettingsUpdate) => {});
-    renderModal({ onSaveAppSettings });
+    renderModal({
+      appSettings: { ...baseSettings, external_map_source: 'analyzer' },
+      onSaveAppSettings,
+    });
     openRadioSection();
-    const url = screen.getByLabelText(/^Analyzer URL/);
+    const url = screen.getByLabelText('Analyzer node list URL');
     fireEvent.change(url, { target: { value: '  https://map.example  ' } });
     fireEvent.blur(url);
     await waitFor(() =>

@@ -272,6 +272,7 @@ class TestRouter:
             resp = await client.post("/api/external-map/sync")
         assert resp.status_code == 200
         assert resp.json()["count"] == 1  # unlocated node dropped
+        assert resp.json()["source_url"] == "https://analyzer.example/api/nodes"
 
     @pytest.mark.asyncio
     async def test_sync_upstream_error_is_502(self, test_db, client):
