@@ -53,32 +53,52 @@ export function normalStamp(
   return current ?? null;
 }
 
-/** True when a stamp exists and differs from normal (null normal: unknown, no pill). */
+/**
+ * Same frequency, bandwidth and SF (the backend's tolerance, as in
+ * `stampsEqual`). The coding rate is left out: a LoRa packet carries its own
+ * coding rate in its header, so two radios that differ only in CR still hear
+ * each other. A CR-only difference is therefore not "other settings" for a pill.
+ */
+export function sameChannel(a: RadioStamp, b: RadioStamp): boolean {
+  return stampsEqual({ ...a, cr: b.cr }, b);
+}
+
+/** True when a stamp exists and is on another channel than normal (null normal: unknown, no pill). */
 export function isNonNormal(
   stamp: RadioStamp | null | undefined,
   normal: RadioStamp | null
 ): boolean {
   if (!stamp || !normal) return false;
-  return !stampsEqual(stamp, normal);
+  return !sameChannel(stamp, normal);
 }
 
 /**
  * Pill labels for a set of settings: `SF8`, plus the frequency when two of the
- * shown sets share an SF (`SF8 869.618`).
+ * shown sets share an SF (`SF8 869.618`), plus the bandwidth and then the
+ * coding rate when that still leaves two the same, so no two pills read alike.
  */
 export function pillLabels(stamps: RadioStamp[]): string[] {
-  const sfCounts = new Map<number, number>();
-  for (const stamp of stamps) sfCounts.set(stamp.sf, (sfCounts.get(stamp.sf) ?? 0) + 1);
-  return stamps.map((stamp) =>
-    (sfCounts.get(stamp.sf) ?? 0) > 1
-      ? `SF${stamp.sf} ${Number(stamp.freq.toFixed(3))}`
-      : `SF${stamp.sf}`
-  );
+  const parts: ((stamp: RadioStamp) => string)[] = [
+    (stamp) => String(Number(stamp.freq.toFixed(3))),
+    (stamp) => `${Number(stamp.bw.toFixed(3))}k`,
+    (stamp) => `CR${stamp.cr}`,
+  ];
+  let labels = stamps.map((stamp) => `SF${stamp.sf}`);
+  for (const part of parts) {
+    const counts = new Map<string, number>();
+    for (const label of labels) counts.set(label, (counts.get(label) ?? 0) + 1);
+    if ([...counts.values()].every((n) => n === 1)) break;
+    labels = labels.map((label, i) =>
+      (counts.get(label) ?? 0) > 1 ? `${label} ${part(stamps[i])}` : label
+    );
+  }
+  return labels;
 }
 
 /**
- * The settings sets a contact pill row shows: every distinct sighting when at
- * least one differs from normal, else none.
+ * The settings sets a contact pill row shows: every distinct channel (see
+ * `sameChannel`) it was heard on when at least one differs from normal, else
+ * none. Sets that differ only in coding rate count once.
  */
 export function contactPillStamps(
   sightings: ContactRadioSighting[],
@@ -88,9 +108,9 @@ export function contactPillStamps(
   const distinct: RadioStamp[] = [];
   for (const s of sightings) {
     const stamp = { freq: s.freq, bw: s.bw, sf: s.sf, cr: s.cr };
-    if (!distinct.some((d) => stampsEqual(d, stamp))) distinct.push(stamp);
+    if (!distinct.some((d) => sameChannel(d, stamp))) distinct.push(stamp);
   }
-  return distinct.some((stamp) => !stampsEqual(stamp, normal)) ? distinct : [];
+  return distinct.some((stamp) => !sameChannel(stamp, normal)) ? distinct : [];
 }
 
 /** Packet filter buckets: one per SF, plus Unknown for rows from before stamps existed. */
