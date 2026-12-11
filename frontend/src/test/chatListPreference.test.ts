@@ -12,7 +12,7 @@ import {
 describe('chat list mode', () => {
   beforeEach(() => localStorage.clear());
 
-  it('is the separate column when nothing is stored', () => {
+  it('is the separate column when nothing is stored (a browser from before the new default)', () => {
     expect(getSavedChatListMode()).toBe('column');
   });
 

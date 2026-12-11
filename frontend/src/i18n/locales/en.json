@@ -9221,5 +9221,13 @@
   "settings_chat_list_description": "The column needs a screen 1100 px or wider; narrower screens and phones always show the chats in the sidebar. Saved in this browser.",
   "nav_customize_chats_in_column": "Your chats are in the chat list column (Settings > Appearance and accessibility > Chat list), so the section order and favorites order do not apply here. Contact groups show as filters in that column.",
   "buddy_tour_conversations_column_text": "All your chats are listed here, newest first, with the last message of each. The pills filter channels, contacts, favorites and your contact groups. The button at the top folds the list to a strip.",
-  "nav_search_tools": "Search tools..."
+  "nav_search_tools": "Search tools...",
+  "nav_rail_finder_running": "{name}, Channel Finder running",
+  "settings_collapsed_sidebar_label": "Collapsed sidebar",
+  "settings_collapsed_sidebar_groups": "Groups",
+  "settings_collapsed_sidebar_tools": "Every tool",
+  "settings_collapsed_sidebar_description": "What the sidebar shows for the tools while it is collapsed. Groups: one icon per group, with a menu of its tools. Every tool: one icon per tool. Saved in this browser.",
+  "buddy_tour_tools_groups_text": "Each icon is a group of tools. Click one to see its pages, such as My Node, Mesh Health, Packets and Message Search. Expand the sidebar to see them all by name.",
+  "buddy_tour_my_node_group_text": "This is your own node. Your radio's details live on this page. While the sidebar is collapsed, My Node is in the menu of this icon.",
+  "buddy_tour_guide_group_text": "The User Guide explains everything in more detail. While the sidebar is collapsed, it is in the menu of this icon. You can start this walkthrough again from there. That was the tour. Have fun!"
 }

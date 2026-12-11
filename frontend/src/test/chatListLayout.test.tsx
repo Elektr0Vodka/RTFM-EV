@@ -152,6 +152,7 @@ import {
   setSavedChatListMode,
   setSavedLastChat,
 } from '../utils/chatListPreference';
+import { setSavedRailToolsMode } from '../utils/railToolsPreference';
 import { applyTheme } from '../utils/theme';
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Conversations' });
@@ -386,6 +387,45 @@ describe('chat list layout', () => {
     fireEvent.click(chatsEntry()!);
     expect(columnShown()).toBe(true);
   }, 60_000);
+
+  it.each([
+    ['original', 'groups'],
+    ['original', 'tools'],
+    ['mceu-dark', 'groups'],
+    ['mceu-dark', 'tools'],
+  ] as const)(
+    'shows chats in the rail only where the column cannot (%s, %s)',
+    async (theme, railTools) => {
+      state.wide = true;
+      applyTheme(theme);
+      setSavedRailToolsMode(railTools);
+      localStorage.setItem('remoteterm-sidebar-rail-collapsed', 'true');
+      await renderApp();
+      const railChats = () => within(sidebar()).queryByTestId('rail-conversations');
+      for (const hash of ['#map', `#channel/${CHANNEL_A}/Alpha`]) {
+        await goTo(hash);
+        for (const mode of ['column', 'column-chats', 'sidebar'] as const) {
+          act(() => setSavedChatListMode(mode));
+          expect(railChats() !== null, `${mode} ${hash}`).toBe(mode === 'sidebar');
+          expect(chatsEntry() !== null, `${mode} ${hash}`).toBe(mode === 'column-chats');
+        }
+      }
+    },
+    60_000
+  );
+
+  it.each(['column', 'column-chats', 'sidebar'] as const)(
+    'keeps the chats in the rail below 1100 px with %s',
+    async (mode) => {
+      state.wide = false;
+      setSavedChatListMode(mode);
+      localStorage.setItem('remoteterm-sidebar-rail-collapsed', 'true');
+      await renderApp();
+      const rail = within(sidebar()).getByTestId('rail-conversations');
+      expect(within(rail).getByRole('button', { name: /^Bravo/ })).toBeInTheDocument();
+    },
+    60_000
+  );
 
   it('works the same for only with chats in the Atlas layout', async () => {
     state.wide = true;

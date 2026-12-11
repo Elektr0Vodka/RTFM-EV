@@ -26,8 +26,8 @@ const MODES: { value: ChatListMode; labelKey: string; hintKey: string }[] = [
 ];
 
 /**
- * Setting "Chat list": a separate column with previews (the default), that
- * column only while a chat is open, or the chats in the sidebar. Per browser;
+ * Setting "Chat list": a separate column with previews, that column only while a
+ * chat is open (what a new browser starts with), or the chats in the sidebar. Per browser;
  * applies on screens of 1100 px and wider.
  */
 export function ChatListSettings() {

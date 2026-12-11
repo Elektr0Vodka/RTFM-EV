@@ -6,8 +6,14 @@
  * means the app has stored nothing in this browser yet, and other modules
  * write their defaults to localStorage as they load. A browser that already
  * holds app data when this first runs is an existing user and is never asked.
+ *
+ * A fresh browser also starts with the chat list column shown only with chats;
+ * browsers that were already in use keep the column on every page.
  */
 export const BUDDY_TOUR_KEY = 'rtfm-buddy-tour';
+
+/** CHAT_LIST_MODE_KEY in utils/chatListPreference.ts (no imports here). */
+const CHAT_LIST_MODE_KEY = 'rtfm-chat-list-mode';
 
 /** Keys that can exist before the app ever ran (written by index.html's login redirect). */
 const NOT_APP_DATA = new Set(['remoteterm-auth-redirect-url']);
@@ -24,6 +30,7 @@ export function markBuddyTourInstall(storage: Storage): void {
     }
   }
   storage.setItem(BUDDY_TOUR_KEY, JSON.stringify({ status: fresh ? 'offer' : 'existing' }));
+  if (fresh) storage.setItem(CHAT_LIST_MODE_KEY, 'column-chats');
 }
 
 try {

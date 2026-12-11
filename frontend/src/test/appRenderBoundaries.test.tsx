@@ -62,6 +62,10 @@ vi.mock('../components/Sidebar', async (orig) => {
   const m = await orig<typeof import('../components/Sidebar')>();
   return { ...m, Sidebar: await mocks.counted('Sidebar', m.Sidebar) };
 });
+vi.mock('../components/sidebar/RailToolGroups', async (orig) => {
+  const m = await orig<typeof import('../components/sidebar/RailToolGroups')>();
+  return { ...m, RailToolGroups: await mocks.counted('RailToolGroups', m.RailToolGroups) };
+});
 vi.mock('../components/StatusBar', async (orig) => {
   const m = await orig<typeof import('../components/StatusBar')>();
   return { ...m, StatusBar: await mocks.counted('StatusBar', m.StatusBar) };
@@ -398,6 +402,31 @@ describe('render counts per live event', () => {
         });
       }
     });
+    // Collapsed sidebar with group icons: live events redraw the sidebar, not the
+    // group icons, and a flyout redraws neither the sidebar nor the page.
+    const main = document.querySelector('main');
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: '[' });
+    });
+    await measure('i rail groups: message other chat x10', async () => {
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          handler<(m: unknown) => void>('onMessage')(message(CHANNEL_B, 3, `rail ${i}`));
+        });
+      }
+    });
+    await measure('j rail groups: open and close a flyout', async () => {
+      const map = screen.getByRole('button', { name: 'Map' });
+      await act(async () => {
+        fireEvent.click(map);
+      });
+      expect(screen.getByRole('menu', { name: 'Map' })).toBeInTheDocument();
+      await act(async () => {
+        fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+      });
+    });
+    expect(screen.queryByRole('menu', { name: 'Map' })).toBeNull();
+    expect(document.querySelector('main')).toBe(main);
     // Boot: recent packets are not needed for the first screen and load after the contacts.
     expect(mocks.bootOrder.lastIndexOf('contacts')).toBeLessThan(
       mocks.bootOrder.indexOf('recent-packets')
@@ -437,6 +466,11 @@ describe('render counts per live event', () => {
     }
     expect(counts('h chats-only hidden: health x10').Sidebar ?? 0).toBe(0);
     expect(counts('h chats-only hidden: health x10').ChatListColumn ?? 0).toBe(0);
+    expect(counts('i rail groups: message other chat x10').Sidebar).toBe(10);
+    expect(counts('i rail groups: message other chat x10').RailToolGroups ?? 0).toBe(0);
+    for (const name of ['Sidebar', 'RailToolGroups', 'ConversationPane', 'StatusBar']) {
+      expect(counts('j rail groups: open and close a flyout')[name] ?? 0, name).toBe(0);
+    }
     // (The column itself may render twice for an event: once for its props
     // and once when the virtualizer re-reads the reordered rows.)
     expect(counts('b message other chat x10').ChatListColumn).toBeLessThanOrEqual(20);

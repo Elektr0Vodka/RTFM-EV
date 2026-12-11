@@ -9226,5 +9226,13 @@
   "settings_chat_list_description": "De kolom heeft een scherm van 1100 px of breder nodig; smallere schermen en telefoons tonen de chats altijd in de zijbalk. Opgeslagen in deze browser.",
   "nav_customize_chats_in_column": "Je chats staan in de chatlijstkolom (Instellingen > Weergave en toegankelijkheid > Chatlijst), dus de sectievolgorde en de volgorde van favorieten gelden hier niet. Contactgroepen staan als filters in die kolom.",
   "buddy_tour_conversations_column_text": "Al je chats staan hier, nieuwste eerst, met het laatste bericht van elke chat. De knoppen filteren op kanalen, contacten, favorieten en je contactgroepen. Met de knop bovenaan klap je de lijst in tot een strook.",
-  "nav_search_tools": "Hulpmiddelen zoeken..."
+  "nav_search_tools": "Hulpmiddelen zoeken...",
+  "nav_rail_finder_running": "{name}, Kanaalzoeker is actief",
+  "settings_collapsed_sidebar_label": "Ingeklapte zijbalk",
+  "settings_collapsed_sidebar_groups": "Groepen",
+  "settings_collapsed_sidebar_tools": "Elk hulpmiddel",
+  "settings_collapsed_sidebar_description": "Wat de zijbalk voor de hulpmiddelen toont als hij is ingeklapt. Groepen: één pictogram per groep, met een menu van de hulpmiddelen erin. Elk hulpmiddel: één pictogram per hulpmiddel. Opgeslagen in deze browser.",
+  "buddy_tour_tools_groups_text": "Elk pictogram is een groep hulpmiddelen. Klik erop om de pagina’s te zien, zoals Mijn node, Meshgezondheid, Pakketten en Berichten zoeken. Klap de zijbalk uit om ze allemaal bij naam te zien.",
+  "buddy_tour_my_node_group_text": "Dit is je eigen node. Op deze pagina vind je de gegevens van je radio. Als de zijbalk is ingeklapt, staat Mijn node in het menu van dit pictogram.",
+  "buddy_tour_guide_group_text": "De gebruikershandleiding legt alles uitgebreider uit. Als de zijbalk is ingeklapt, staat hij in het menu van dit pictogram. Van daaruit kun je deze rondleiding opnieuw starten. Dat was de rondleiding. Veel plezier!"
 }

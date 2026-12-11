@@ -50,6 +50,7 @@ import {
   buddyTourTitleKey,
 } from '../buddy/buddyTourSteps';
 import { ManualView } from '../components/ManualView';
+import { CHAT_LIST_MODE_KEY, getSavedChatListMode } from '../utils/chatListPreference';
 import { applyTheme } from '../utils/theme';
 
 const ALICE_KEY = 'a1'.repeat(32);
@@ -212,6 +213,18 @@ describe('fresh-install check', () => {
   it('does not count the login redirect note as app data', () => {
     firstLoad({ 'remoteterm-auth-redirect-url': '/#map' });
     expect(stored()).toEqual({ status: 'offer' });
+  });
+
+  it('starts a new browser with the chat list only with chats, and leaves others alone', () => {
+    firstLoad();
+    expect(getSavedChatListMode()).toBe('column-chats');
+
+    firstLoad({ 'remoteterm-theme': 'light' });
+    expect(localStorage.getItem(CHAT_LIST_MODE_KEY)).toBeNull();
+    expect(getSavedChatListMode()).toBe('column');
+
+    firstLoad({ 'remoteterm-theme': 'light', [CHAT_LIST_MODE_KEY]: 'sidebar' });
+    expect(getSavedChatListMode()).toBe('sidebar');
   });
 
   it('decides only once', () => {

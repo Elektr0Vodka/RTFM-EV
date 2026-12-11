@@ -20,6 +20,7 @@ import { SettingsBlock } from './SettingsBlock';
 import { SettingsScopeBadge } from './SettingsScopeBadge';
 import { AccessibilitySettings } from './AccessibilitySettings';
 import { ChatListSettings } from './ChatListSettings';
+import { CollapsedSidebarSettings } from './CollapsedSidebarSettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
 import { NodeWatchSettings } from '../nodeWatch/NodeWatchSettings';
 import { cn } from '../../lib/utils';
@@ -1033,6 +1034,10 @@ export function SettingsLocalSection({
 
       <SettingsBlock id="chat-list">
         <ChatListSettings />
+      </SettingsBlock>
+
+      <SettingsBlock id="collapsed-sidebar">
+        <CollapsedSidebarSettings />
       </SettingsBlock>
 
       <SettingsBlock id="font-size">

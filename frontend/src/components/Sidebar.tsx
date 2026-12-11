@@ -128,8 +128,11 @@ import {
   replaceGroupOrder,
   type NavGroupId,
 } from '../navigation/pageRegistry';
+import { ChannelFinderLabel } from './sidebar/ChannelFinderLabel';
 import { RailConversations } from './sidebar/RailConversations';
+import { RailToolGroups } from './sidebar/RailToolGroups';
 import { buildQuickConversations } from '../utils/quickConversations';
+import { useRailToolsMode } from '../utils/railToolsPreference';
 import { isSidebarToggleShortcut, SIDEBAR_TOGGLE_KEY } from '../utils/sidebarShortcut';
 import { SIDEBAR_DRAWER_QUERY, useIsSidebarAutoRail } from '../map/controls/breakpoints';
 import { useT, type TFn } from '../i18n';
@@ -465,6 +468,7 @@ export const Sidebar = memo(function Sidebar({
   const [railPreference, setRailPreference] = useState<boolean | null>(loadRailPreference);
   const autoRail = useIsSidebarAutoRail();
   const railCollapsed = railPreference ?? autoRail;
+  const railToolsMode = useRailToolsMode();
   // Per-group collapse state (client-local, like every other section).
   const [groupCollapsed, setGroupCollapsed] = useState<Record<string, boolean>>(loadGroupCollapsed);
   const [toolGroupCollapsed, setToolGroupCollapsed] =
@@ -671,10 +675,13 @@ export const Sidebar = memo(function Sidebar({
     });
   };
 
-  const handleSelectConversation = (conversation: Conversation) => {
-    setSearchQuery('');
-    onSelectConversation(conversation);
-  };
+  const handleSelectConversation = useCallback(
+    (conversation: Conversation) => {
+      setSearchQuery('');
+      onSelectConversation(conversation);
+    },
+    [onSelectConversation]
+  );
 
   const isActive = (
     type:
@@ -1348,13 +1355,23 @@ export const Sidebar = memo(function Sidebar({
     ];
     const count = keys.reduce((total, key) => total + (unreadCounts[key] || 0), 0);
     const isMention = keys.some((key) => mentions[key]);
+    // Red like the rows: a mention, or any unread direct message.
+    const highlight =
+      isMention ||
+      contacts.some(
+        (c) =>
+          c.type !== CONTACT_TYPE_REPEATER &&
+          c.type !== CONTACT_TYPE_ROOM &&
+          unreadCounts[getStateKey('contact', c.public_key)] > 0 &&
+          !isContactBlocked(c)
+      );
     const name = t('nav_tab_chats');
     const unread = t('a11y_unread_messages', { count });
     const label =
       count <= 0
         ? name
         : t(isMention ? 'nav_quick_item_mention' : 'nav_quick_item_unread', { name, unread });
-    const badgeColor = isMention
+    const badgeColor = highlight
       ? 'bg-badge-mention text-badge-mention-foreground'
       : 'bg-badge-unread/90 text-badge-unread-foreground';
     return renderSidebarActionRow({
@@ -1609,19 +1626,7 @@ export const Sidebar = memo(function Sidebar({
         toggle: true,
         icon: <FinderIcon className="h-4 w-4" />,
         iconTitle: t(CHANNEL_FINDER_ENTRY.titleKey),
-        label: (
-          <>
-            {t(showCracker ? CHANNEL_FINDER_ENTRY.hideTitleKey : CHANNEL_FINDER_ENTRY.titleKey)}
-            <span
-              className={cn(
-                'ml-1 text-tiny',
-                crackerRunning ? 'text-primary' : 'text-muted-foreground'
-              )}
-            >
-              {t(crackerRunning ? 'chat_cracker_status_running' : 'chat_cracker_status_idle')}
-            </span>
-          </>
-        ),
+        label: <ChannelFinderLabel open={showCracker} running={crackerRunning} />,
         onClick: onToggleCracker,
         iconOnly,
       });
@@ -1679,8 +1684,18 @@ export const Sidebar = memo(function Sidebar({
   const availableToolOrder = toolOrder.filter((k) =>
     isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
-  const visibleToolOrder = availableToolOrder.filter((k) => !hiddenToolSet.has(k));
-  const visibleToolGroups = groupToolKeys(visibleToolOrder, toolGroupOrder);
+  // Memoised for RailToolGroups, which is a memo boundary.
+  const visibleToolGroups = useMemo(
+    () =>
+      groupToolKeys(
+        toolOrder.filter(
+          (k) =>
+            isToolAvailable(k, { spamGuardEnabled, wardriveEnabled }) && !hidden.tools.includes(k)
+        ),
+        toolGroupOrder
+      ),
+    [toolOrder, toolGroupOrder, hidden.tools, spamGuardEnabled, wardriveEnabled]
+  );
   const customizeToolGroups = groupToolKeys(availableToolOrder, toolGroupOrder);
   // Tools are shown under their group (page registry); each group folds on its own.
   const toolRows = !query
@@ -1710,19 +1725,22 @@ export const Sidebar = memo(function Sidebar({
         );
       })
     : [];
-  // The rail has no room for headings: a thin rule between groups instead.
-  const toolIconRows = visibleToolGroups.map(({ group, keys }, i) => (
-    <div key={`tool-icons-${group}`} role="group" aria-label={t(NAV_GROUP_TITLE_KEYS[group])}>
-      {i > 0 && <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />}
-      {keys.map((k) => buildToolRow(k, true))}
-    </div>
-  ));
+  // Rail with every tool: no room for headings, so a thin rule between groups.
+  const renderToolIcons = () =>
+    visibleToolGroups.map(({ group, keys }, i) => (
+      <div key={`tool-icons-${group}`} role="group" aria-label={t(NAV_GROUP_TITLE_KEYS[group])}>
+        {i > 0 && <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />}
+        {keys.map((k) => buildToolRow(k, true))}
+      </div>
+    ));
 
   // Rail chats: favourites, then recent conversations, capped so the rail
-  // never holds more than a short list (it also scrolls on its own).
+  // never holds more than a short list (it also scrolls on its own). Not while
+  // the chat list column carries the chats.
+  const showRailChats = isRail && !chatsInColumn;
   const railLists = useMemo(
     () =>
-      isRail
+      showRailChats
         ? buildQuickConversations({
             contacts,
             channels,
@@ -1739,7 +1757,7 @@ export const Sidebar = memo(function Sidebar({
           })
         : null,
     [
-      isRail,
+      showRailChats,
       contacts,
       channels,
       lastMessageTimes,
@@ -2199,9 +2217,16 @@ export const Sidebar = memo(function Sidebar({
             {railToggle}
           </div>
           {/* Tools and chats share the height: each scrolls on its own and
-              neither shrinks below a few rows. */}
+              neither shrinks below a few rows. The short list of group icons
+              stays whole for longer: it leaves 8rem for this button and a few
+              chats. */}
           <div
-            className="flex-[0_1_auto] min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1"
+            className={cn(
+              'min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1',
+              showRailChats && railToolsMode === 'groups'
+                ? 'flex-none max-h-[calc(100%-8rem)]'
+                : 'flex-[0_1_auto]'
+            )}
             data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
           >
             {onOpenChats && (
@@ -2210,7 +2235,18 @@ export const Sidebar = memo(function Sidebar({
                 <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />
               </>
             )}
-            {toolIconRows}
+            {railToolsMode === 'groups' ? (
+              <RailToolGroups
+                groups={visibleToolGroups}
+                activeConversation={activeConversation}
+                onSelect={handleSelectConversation}
+                finderOpen={showCracker}
+                finderRunning={crackerRunning}
+                onToggleFinder={onToggleCracker}
+              />
+            ) : (
+              renderToolIcons()
+            )}
           </div>
           {railLists && (
             <RailConversations

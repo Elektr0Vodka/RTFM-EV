@@ -1,6 +1,6 @@
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_SENSOR, type Contact } from '../types';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
-import { BUDDY_ANCHORS, tabAnchor, toolAnchor } from './buddyAnchors';
+import { BUDDY_ANCHORS, railGroupAnchor, tabAnchor, toolAnchor } from './buddyAnchors';
 
 /**
  * The tours the buddy can give: the walkthrough of the app, and two add-on
@@ -110,19 +110,28 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
   {
     id: 'tools',
     page: null,
-    anchors: [BUDDY_ANCHORS.sidebarTools, tabAnchor('more'), BUDDY_ANCHORS.menu],
+    anchors: [
+      BUDDY_ANCHORS.railGroups,
+      BUDDY_ANCHORS.sidebarTools,
+      tabAnchor('more'),
+      BUDDY_ANCHORS.menu,
+    ],
+    textVariants: { [BUDDY_ANCHORS.railGroups]: 'groups' },
   },
   {
     id: 'my_node',
     page: 'node',
     // The row is gone while Tools or its group is folded (Tools starts folded)
-    // or when the user hid it: the Tools section stands in.
+    // or when the user hid it: the Tools section stands in. In the collapsed
+    // sidebar it is behind its group's icon.
     anchors: [
       toolAnchor('tool-my-node'),
+      railGroupAnchor('my-node'),
       tabAnchor('node'),
       BUDDY_ANCHORS.sidebarTools,
       BUDDY_ANCHORS.menu,
     ],
+    textVariants: { [railGroupAnchor('my-node')]: 'group' },
   },
   {
     id: 'settings',
@@ -135,10 +144,12 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
     page: 'manual',
     anchors: [
       toolAnchor('tool-manual'),
+      railGroupAnchor('manual'),
       tabAnchor('more'),
       BUDDY_ANCHORS.sidebarTools,
       BUDDY_ANCHORS.menu,
     ],
+    textVariants: { [railGroupAnchor('manual')]: 'group' },
   },
 ];
 
