@@ -3343,6 +3343,9 @@ export interface ReachMeasuredLink {
 
 export interface ReachMeasuredLinks {
   node: string;
+  /** The window: measurements of the last this many days. */
+  days: number;
+  since: number;
   links: ReachMeasuredLink[];
 }
 

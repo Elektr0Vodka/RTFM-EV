@@ -1,5 +1,7 @@
 """Tests for GET /api/reach/measured-links (Reach forecast calibration)."""
 
+import time
+
 import pytest
 
 from app.models import ContactUpsert
@@ -9,9 +11,11 @@ SELF = "aa" * 32
 RPT = "bb" * 32
 NODE = "cc" * 32
 OTHER = "cd" * 32
+# A day ago: inside the default 30-day window.
+T0 = int(time.time()) - 86400
 
 
-async def _edge(dbi, pid, a, b, snr=None, rssi=None, ts=1000):
+async def _edge(dbi, pid, a, b, snr=None, rssi=None, ts=T0):
     lo, hi = sorted((a, b))
     async with dbi.tx() as conn:
         await conn.execute(
@@ -22,7 +26,7 @@ async def _edge(dbi, pid, a, b, snr=None, rssi=None, ts=1000):
         )
 
 
-async def _signal(dbi, observer, subject, source, snr, rssi=None, ts=1000):
+async def _signal(dbi, observer, subject, source, snr, rssi=None, ts=T0):
     async with dbi.tx() as conn:
         await conn.execute(
             "INSERT INTO link_signal (observer_pubkey, subject_pubkey, source, snr, rssi, "
@@ -34,10 +38,10 @@ async def _signal(dbi, observer, subject, source, snr, rssi=None, ts=1000):
 @pytest.mark.asyncio
 async def test_edges_win_over_traffic_and_are_never_added(test_db, client):
     # RPT <-> SELF in both stores: the edge log is used, the traffic rows are not added.
-    await _edge(test_db, 1, SELF, RPT, snr=4.0, rssi=-100, ts=1000)
-    await _edge(test_db, 2, SELF, RPT, snr=6.0, rssi=-90, ts=2000)
-    await _edge(test_db, 3, SELF, RPT, ts=3000)  # no signal: not counted
-    await _signal(test_db, SELF, RPT, "traffic", 1.0, -120, ts=4000)
+    await _edge(test_db, 1, SELF, RPT, snr=4.0, rssi=-100, ts=T0 + 1000)
+    await _edge(test_db, 2, SELF, RPT, snr=6.0, rssi=-90, ts=T0 + 2000)
+    await _edge(test_db, 3, SELF, RPT, ts=T0 + 3000)  # no signal: not counted
+    await _signal(test_db, SELF, RPT, "traffic", 1.0, -120, ts=T0 + 4000)
 
     body = (await client.get(f"/api/reach/measured-links?node={RPT}")).json()
     assert body["node"] == RPT
@@ -46,7 +50,7 @@ async def test_edges_win_over_traffic_and_are_never_added(test_db, client):
     assert link["source"] == "edges"
     assert (link["rssi_samples"], link["rssi_mean"]) == (2, -95.0)
     assert (link["snr_samples"], link["snr_mean"]) == (2, 5.0)
-    assert link["last_seen"] == 4000
+    assert link["last_seen"] == T0 + 4000
 
 
 @pytest.mark.asyncio
@@ -99,3 +103,46 @@ async def test_key_is_case_insensitive_and_validated(test_db, client):
     for bad in ("bb", "zz" * 32, ""):
         r = await client.get(f"/api/reach/measured-links?node={bad}")
         assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_only_the_window_counts(test_db, client):
+    old = int(time.time()) - 40 * 86400
+    await _edge(test_db, 1, SELF, RPT, snr=1.0, rssi=-110, ts=old)
+    await _edge(test_db, 2, SELF, RPT, snr=3.0, rssi=-100)
+    await _signal(test_db, RPT, NODE[:8], "repeater_query", 6.0, ts=old)
+    await _signal(test_db, SELF, RPT, "traffic", 2.0, -105, ts=old)
+
+    body = (await client.get(f"/api/reach/measured-links?node={RPT}")).json()
+    assert body["days"] == 30
+    [link] = body["links"]
+    assert (link["peer"], link["rssi_samples"], link["rssi_mean"]) == (SELF, 1, -100.0)
+
+    wide = (await client.get(f"/api/reach/measured-links?node={RPT}&days=60")).json()
+    assert {x["peer"] for x in wide["links"]} == {SELF, NODE[:8]}
+    assert next(x for x in wide["links"] if x["peer"] == SELF)["rssi_samples"] == 2
+    for bad in (0, 366):
+        r = await client.get(f"/api/reach/measured-links?node={RPT}&days={bad}")
+        assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_every_read_is_an_index_seek(test_db):
+    """No part of the three queries scans a table; edges seek (a, b, ts) per pair."""
+    from app.repository.reach_calibration import EDGES_SQL, REPORTED_SQL, TRAFFIC_SQL
+
+    async with test_db.readonly() as conn:
+        plans = {}
+        for name, sql, args in (
+            ("edges", EDGES_SQL, {"node": RPT, "since": T0}),
+            ("traffic", TRAFFIC_SQL, (RPT, T0, RPT, RPT, T0)),
+            ("reported", REPORTED_SQL, (RPT, T0, T0, RPT, RPT)),
+        ):
+            async with conn.execute(f"EXPLAIN QUERY PLAN {sql}", args) as cur:
+                plans[name] = [r[3] for r in await cur.fetchall()]
+    for name, details in plans.items():
+        table_reads = [d for d in details if " link_" in d]
+        assert table_reads, (name, details)
+        assert all(d.startswith("SEARCH") and "INDEX" in d for d in table_reads), (name, details)
+    pair_seeks = [d for d in plans["edges"] if "(a_pubkey=? AND b_pubkey=? AND ts>?)" in d]
+    assert len(pair_seeks) == 2, plans["edges"]

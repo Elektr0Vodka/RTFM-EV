@@ -9071,7 +9071,7 @@
   "reach_cal_noise_note": "This is the noise at your own radio: right for what it hears at its own site, a guess anywhere else.",
   "reach_cal_loading": "Reading measurements",
   "reach_cal_no_node": "The site is not on a known node, so nothing has been measured from here. Pick a node or My radio as the site.",
-  "reach_cal_node": "Measurements of {name}",
+  "reach_cal_node": "Measurements of {name} from the last {days} days",
   "reach_cal_links": "Direct links",
   "reach_cal_links_unavailable": "The measured links could not be read.",
   "reach_cal_links_none": "No measured direct link with RSSI to a located node inside the radius.",

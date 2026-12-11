@@ -9076,7 +9076,7 @@
   "reach_cal_noise_note": "Dit is de ruis bij je eigen radio: juist voor wat die op zijn eigen plek hoort, elders een schatting.",
   "reach_cal_loading": "Metingen lezen",
   "reach_cal_no_node": "De locatie staat niet op een bekende node, dus vanaf hier is niets gemeten. Kies een node of Mijn radio als locatie.",
-  "reach_cal_node": "Metingen van {name}",
+  "reach_cal_node": "Metingen van {name} uit de afgelopen {days} dagen",
   "reach_cal_links": "Directe verbindingen",
   "reach_cal_links_unavailable": "De gemeten verbindingen konden niet gelezen worden.",
   "reach_cal_links_none": "Geen gemeten directe verbinding met RSSI naar een node met locatie binnen de straal.",

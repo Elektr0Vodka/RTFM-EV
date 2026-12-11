@@ -9076,7 +9076,7 @@
   "reach_cal_noise_note": "Das ist das Rauschen an deinem eigenen Funkgerät: richtig für das, was es an seinem eigenen Standort hört, anderswo eine Schätzung.",
   "reach_cal_loading": "Messungen werden gelesen",
   "reach_cal_no_node": "Der Standort liegt auf keinem bekannten Knoten, daher wurde von hier nichts gemessen. Wähle einen Knoten oder Mein Funkgerät als Standort.",
-  "reach_cal_node": "Messungen von {name}",
+  "reach_cal_node": "Messungen von {name} aus den letzten {days} Tagen",
   "reach_cal_links": "Direkte Verbindungen",
   "reach_cal_links_unavailable": "Die gemessenen Verbindungen konnten nicht gelesen werden.",
   "reach_cal_links_none": "Keine gemessene direkte Verbindung mit RSSI zu einem Knoten mit Position im Radius.",

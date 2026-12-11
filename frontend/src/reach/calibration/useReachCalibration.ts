@@ -1,7 +1,7 @@
 // Reach forecast calibration: the reads behind the "How good is this forecast
 // here" section. All GET requests to this app's own backend:
 // - /api/statistics/noise-floor for the last 24 hours (the noise floor option);
-// - /api/reach/measured-links for the node standing on the site;
+// - /api/reach/measured-links for the node standing on the site (last CALIBRATION_DAYS days);
 // - /api/wardrive-admin/map/points (only when the Wardrive plugin is on) for
 //   receptions heard straight from that node inside the disc.
 // Nothing is written, nothing goes over the radio.
@@ -22,6 +22,10 @@ import {
   type KnownPosition,
   type WardriveReception,
 } from './calibration';
+
+/** Measurements (links and Wardrive) of the last this many days: old ones say
+ * little about today's antennas, and the window bounds the server's read. */
+export const CALIBRATION_DAYS = 30;
 
 /** The measured noise floor is the median of this window. */
 export const NOISE_WINDOW_S = 24 * 3600;
@@ -87,7 +91,7 @@ function useMeasuredLinks(key: string | null): LoadState<ReachMeasuredLink[]> {
     let live = true;
     (async () => {
       try {
-        const res = await api.getReachMeasuredLinks(key);
+        const res = await api.getReachMeasuredLinks(key, CALIBRATION_DAYS);
         if (live) setState({ key, value: { status: 'ready', data: res.links } });
       } catch {
         if (live) setState({ key, value: { status: 'unavailable' } });
@@ -133,7 +137,7 @@ function useWardriveFrom(
         const page = await fetchAllPoints(
           adminCoverageApi(),
           {
-            since: '0',
+            since: String(Math.floor(Date.now() / 1000) - CALIBRATION_DAYS * 86400),
             until: String(Math.floor(Date.now() / 1000)),
             sender: senderIdsFor(key),
             bbox,

@@ -293,6 +293,7 @@ describe('calibration section', () => {
     );
     const box = screen.getByTestId('reach-cal-links');
     expect(box.textContent).toContain('5 links (50 packets)');
+    expect(screen.getByText('Measurements of Ridge from the last 30 days')).toBeTruthy();
     expect(box.textContent).toContain('Forecast minus measured: +10 dB on average');
     expect(box.textContent).toContain('too optimistic');
     expect(box.textContent).toContain('out of reach in the forecast: 0 of 5');
@@ -411,13 +412,15 @@ describe('calibration reads', () => {
     );
     expect(result.current.node?.name).toBe('Base');
     await waitFor(() => expect(result.current.links.status).toBe('ready'));
-    expect(apiMock.getReachMeasuredLinks).toHaveBeenCalledWith(KEY);
+    expect(apiMock.getReachMeasuredLinks).toHaveBeenCalledWith(KEY, 30);
     expect(result.current.byNode.get('bb'.repeat(32))?.rssi_mean).toBe(-100);
     await waitFor(() => expect(result.current.wardrive.status).toBe('unavailable'));
     const path = apiMock.wardriveAdmin.mock.calls[0][0] as string;
     expect(path).toContain('/map/points?');
     expect(path).toContain('sender=ab12&sender=ab12cd');
-    expect(path).toContain('since=0');
+    const since = Number(new URLSearchParams(path.split('?')[1]).get('since'));
+    expect(Math.floor(Date.now() / 1000) - since).toBeGreaterThanOrEqual(30 * 86400);
+    expect(Math.floor(Date.now() / 1000) - since).toBeLessThan(30 * 86400 + 60);
   });
 
   it('asks nothing when the site is not on a node', () => {

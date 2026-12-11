@@ -17,7 +17,11 @@ import {
   type CalibrationSummary,
   type ForecastGrid,
 } from './calibration';
-import type { NoiseFloorOption, ReachCalibrationData } from './useReachCalibration';
+import {
+  CALIBRATION_DAYS,
+  type NoiseFloorOption,
+  type ReachCalibrationData,
+} from './useReachCalibration';
 
 /** A mean error within this many dB reads as "about right". */
 export const CLOSE_ENOUGH_DB = 3;
@@ -189,7 +193,9 @@ export function ReachCalibrationSection({
         </p>
       ) : (
         <>
-          <p className="text-xs">{t('reach_cal_node', { name: node.name })}</p>
+          <p className="text-xs">
+            {t('reach_cal_node', { name: node.name, days: CALIBRATION_DAYS })}
+          </p>
           <div className="space-y-0.5">
             <h4 className="text-xs font-medium">{t('reach_cal_links')}</h4>
             {links.status === 'unavailable' ? (
