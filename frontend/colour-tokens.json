@@ -194,6 +194,7 @@
     "src/components/LocationPickerModal.tsx": "Map markers and paint over the map tiles.",
     "src/components/dashboards/cards/app/MapCardMap.tsx": "Map markers and paint over the map tiles.",
     "src/components/spamGuard/SpamSourcesMap.tsx": "Map markers over the map tiles.",
+    "src/reach/useReachMapLayer.ts": "Site pin drawn over the map tiles.",
     "src/map/routeMapVisuals.ts": "Route colours drawn on the map (MapLibre paint); colourblind mode swaps them through utils/cvd/palettes.ts."
   },
   "valueExceptions": {
