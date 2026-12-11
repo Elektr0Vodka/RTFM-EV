@@ -11,6 +11,1635 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-12 (Calmer collapsed sidebar)
+
+Branch `feat/sidebar-rail-groups`. No migration.
+
+### Frontend
+- **The collapsed sidebar shows one icon per tool group** instead of one per
+  tool: 7 icons instead of 25 with every feature on. An icon opens a menu beside
+  it with the tools of that group, in your own order and without hidden tools.
+  It works by mouse and keyboard (Enter, Space or right arrow opens, up and down
+  move, Escape or left arrow closes).
+- The group with the open page is marked, and so is the open tool in its menu. A
+  dot on the Library icon shows that the Channel Finder is running. A group with
+  one visible tool opens that tool directly.
+- New setting **Collapsed sidebar** (Settings > Appearance and accessibility):
+  **Groups** (default) or **Every tool**, saved per browser.
+- The guided walkthrough points at the group icons while the sidebar is
+  collapsed.
+- **No chat avatars in the collapsed sidebar while the chat list column has the
+  chats** (both column choices, from 1100 px wide). With "In the sidebar" and on
+  narrower screens they stay.
+- The **Chats** entry turns red for an unread direct message too, not only for a
+  mention, like the other unread marks.
+- The expanded sidebar and the phone menu are otherwise unchanged.
+- **New browsers start with the chat list "Separate column, only with chats"**:
+  the column shows with a chat open and tool pages get the full width. A browser
+  that used RTFM-EV before keeps what it had.
+
+### Docs
+- User Guide (EN/NL/DE), `docs/features/interface-and-settings.md`,
+  `docs/features/chat.md`, `frontend/AGENTS.md`.
+
+## Update 2026-12-12 (order choice for the lists that only ran newest first)
+
+Branch: `feat/list-sort-order`
+
+### Lists
+
+- Mentions, Bookmarks (the page and a chat's "Bookmarked only" view), Message Search, the Spam Guard Messages, held and activity lists, a contact's positions, TEAM beacons and tracker fixes, and the fleet asset log now have a **Newest first / Oldest first** switch, the same wording MeshDeck and the Packets pages use.
+- The default is what each list always did (newest first). The choice is remembered per list in this browser (`rtfm-list-order-<list>` in localStorage).
+- Oldest first is real, not a reversed newest page: the server sorts, so **Load more results** goes on from the oldest message, mention or bookmark.
+- Mentions, Bookmarks and Message Search also have **Sort by**: Time, Conversation or Sender (Bookmarks: Bookmarked, Message time, Conversation, Sender). Name sorts run A to Z or Z to A, case-insensitive, and the choice is kept per list in this browser. The server does the sorting, so Load more works in every sort.
+- The normal chat, MeshDeck's per-column order and the Packets order are unchanged.
+
+### API
+
+- `GET /api/messages/mentions`, `GET /api/bookmarks` and `GET /api/messages` take `order=newest|oldest` (default `newest`, anything else is a 422). Mentions and bookmarks page oldest first with `after` / `after_id`; message search keeps `offset`.
+- The same three endpoints take `sort` (`time` default; `conversation`, `sender`; bookmarks also `message`). Name sorts accept `order=asc|desc`, page with `offset` and use a temporary sort over the matching rows, so they cost more than the time sorts on a very large history. The queries use the same indexes in both directions (no temporary sort).
+
+### Docs
+
+- The buddy tips and the notes under the lists say "newest first by default"; the User Guide (EN/NL/DE) and `docs/features/chat.md` describe the switch.
+
+## Update 2026-12-12 (Reach forecast: an antenna inside a building)
+
+Branch `fix/reach-buildings-dense-centres`. No migration, no backend change.
+
+### Frontend
+- **Reach forecast, Netherlands buildings source: an antenna lower than the
+  roof at its own point now counts as indoors.** Before, the AHN surface of
+  that building walled the antenna in: at 10 m inside the Utrecht Dom tower
+  the forecast reached 2.3 % of a 2 km disc. Now that building is no
+  obstacle and every point gets the ITU-R P.2109 median building entry loss
+  instead (about 14 dB at 869 MHz): 29.8 % at 10 m, 58.6 % at 30 m (was
+  3.2 %). The panel says so under the site. Sites on open ground, receivers
+  and the terrain-tiles source are unchanged.
+- The dense-town-centre warning is reworded to what the numbers show: a
+  street site in the Utrecht centre gives 78 % at 10 m and 95 % at 30 m; the
+  model only counts diffraction over roofs, so with the antenna below the
+  rooftops it is on the low side. A multiple knife-edge method was tried on
+  failing paths and gave more loss, not less.
+
+### Docs
+- User Guide (EN/NL/DE), `docs/features/map.md`, `frontend/AGENTS.md`.
+
+## Update 2026-12-12 (Radio settings pill: coding rate alone is not other settings)
+
+Branch: `fix/radio-pill-coding-rate`
+
+### Chat list and contacts
+
+- Fixed: a contact could show two radio settings pills with the same text (for example `SF7 869.618` twice) in the chat list and the sidebar. They were two stored settings sets that differ only in coding rate. A coding rate difference no longer counts as "other settings" for a pill, because a LoRa packet carries its own coding rate and radios that differ only in coding rate still hear each other. The same applies to the pill on messages and packets.
+- Where several settings sets are listed (the contact's radio settings section), pills that would read alike now also show the bandwidth and, if needed, the coding rate.
+
+## Update 2026-12-11 (Reach forecast: how good is this forecast here)
+
+Branch `feat/reach-forecast-phase-3`. No migration.
+
+### Map
+- **Reach forecast** has a new section, **How good is this forecast here**.
+  When the site is on a known node (a contact or your radio) it compares the
+  drawn forecast with what the app has measured: that node's direct links
+  with a measured RSSI to located nodes inside the radius, and, with the
+  Wardrive plugin on, Wardrive receptions heard straight from that node,
+  averaged per forecast cell, both from the last 30 days. It reports how
+  many were compared, the mean of forecast minus measured with its spread,
+  and how many really heard links or places the forecast calls out of reach,
+  and says plainly when there are fewer than 5. It is shown only, never applied to the forecast.
+- The known nodes list shows a node's measured RSSI and SNR (or the SNR from
+  a repeater's neighbour list) next to the forecast level.
+- New option, off by default: **Use my radio's measured noise floor** puts
+  the median noise floor of the last 24 hours in place of the thermal noise
+  floor where it is higher.
+
+### Backend
+- New read-only endpoint `GET /api/reach/measured-links?node=<key>&days=30`:
+  the measured direct links of one node from the link edge log and
+  `link_signal`, only of the last `days` days (default 30, at most 365), each
+  read on an index. It never transmits.
+
+## Update 2026-12-11 (Reach forecast phase 2)
+
+Branch `feat/reach-forecast-phase-2`. No migration, no backend change.
+
+### Map
+- **Reach forecast: Netherlands buildings and trees.** A new Terrain choice
+  reads the AHN height model from PDOK at 2 to 5 m per cell (radius 1, 2 or
+  5 km): buildings and trees block the signal, receivers and the site antenna
+  stand on the bare ground, water falls back to the terrain tiles. Netherlands
+  only; elsewhere the choice is off.
+- **Rooftop pick** (Netherlands): the 3D BAG roof (or the AHN surface) at the
+  site minus the AHN ground, plus a typed mast height, sets the antenna height;
+  the panel shows the ground height used and its source.
+- **Compare** up to three forecasts on the map, with a **Difference** view
+  (where only one reaches) and a **Best of** view, with areas in km².
+- **Export** the bands shown as **GeoJSON** or **KML**.
+- **Copy link** (opens the tool with the same settings on this instance) and
+  **Copy parameters** / **Paste parameters** between instances. Both contain
+  the site position, as the panel says.
+- Node popup **More** menu: **Reach forecast from here**.
+
+## Update 2026-12-11 (Doc screenshots retaken, docs/retake-screenshots)
+
+No migration. No new dependency.
+
+### Documentation
+
+- Retook the documentation screenshots that no longer matched the app (chat
+  list column, grouped sidebar, current wording and message layout):
+  chat-channel, chat-channel-mceu-dark, contact-manager, fleet, meshdeck,
+  mesh-health-adverts, mesh-health-relay-reception, packets-history, settings
+  and phone-chat. All show only the seeded demo data.
+- Captions of the chat, MeshDeck and phone chat images now describe what the
+  new images show.
+- `scripts/demo/take_doc_screenshots.mjs` hides toasts before each capture, so
+  the scratch backend's "Reconnection failed" notice no longer lands in a shot.
+
+## Update 2026-12-11 (Map controls phase 4: one store for map settings, node popup actions, playback store, feat/map-controls-phase-4)
+
+No migration of the database. No new dependency.
+
+### Node Map
+
+- **Map settings in one place.** Every per-browser map setting (filters,
+  layers, styles, screensaver, base map, legend, folded rows, last position)
+  is now kept in one browser entry, `remoteterm-map-prefs`, instead of 55
+  separate keys in three formats. The first time the map opens, settings saved
+  by an older version are taken over, so nothing is lost; the old entries are
+  left in place.
+- **Node popup actions.** Message (or Open room), Details and Message owner are
+  buttons; Line of sight from here, Orbit, Flyover and Triangulate are under a
+  **More** menu.
+- **Smoother packet replay.** The replay clock no longer re-renders the whole
+  map view several times a second; only the playback bar updates.
+
+## Update 2026-12-11 (Map controls phase 3: map links, one time window, Wardrive navigation, Auto base map, feat/map-controls-phase-3)
+
+No migration. No new dependency.
+
+### Node Map
+
+- **Map links.** The page address now holds the view (centre, zoom, rotation,
+  tilt), the base map, the time window and the hidden roles, so a reload or a
+  bookmark opens the same map. **Tools > Copy map link** copies that address
+  with the layers that are on. A link's values apply to that visit only and
+  are not saved as your own settings until you change something. The keys sit
+  in the query string beside `#map` and leave the address when the map closes.
+  The link contains the map position.
+- **One time window.** Filters > Since is now **Time window**, with a note on
+  what it applies to (nodes, shared locations, beacons, trackers, relay signal
+  and links). Links can still have their own window in their settings; while
+  they do, a **Links: ...** chip shows it on the map and its x puts links back
+  on the map's window. Guessed locations say in their row that they always use
+  the last 24 hours.
+- **Auto base map.** The default base map is now **Auto (follows the theme)**:
+  Nova dark on a dark theme, OpenFreeMap Positron on a light one. A base map
+  you picked before stays.
+- **Small maps** (contact info, paths, traces, dashboard cards and the other
+  embedded maps) have no Layers button any more and use the Node Map's base
+  map; only the Node Map saves a choice.
+- The stored legend position (`remoteterm-map-legend-pos`), unused since the
+  docked legend, is removed from the browser when the map opens.
+
+### Wardrive
+
+- The coverage map uses the Node Map's navigation buttons (zoom, North up,
+  3D view) at the top right, with Node positions under them, instead of its
+  own rail.
+
+## Update 2026-12-11 (Map controls: phase 2, regrouped)
+
+Branch: `feat/map-controls-phase-2`. Frontend only, no migration. Every map
+setting keeps its stored key and value; the buttons are in new places.
+
+### Map
+
+- A search box is always at the top of the Node Map (on a phone: the
+  magnifier at the top left). The filters that are set show under it as chips:
+  the x on a chip resets that filter, **Reset all** resets them all, a click on
+  the chip opens Filters.
+- The left rail has four buttons instead of ten: **Layers** (basemap, labels
+  and every overlay as one switch per row, with its help behind an (i) and its
+  own settings behind an arrow), **Filters** (with the number of active
+  filters), **Map settings** (node size and colours, packet arc width and trail
+  fade-out, link line width, 3D buildings, screensaver) and **Tools** (Line of
+  sight, Reach forecast, Export GPX, Fullscreen).
+- **Analyzer nodes** moved from Filters to Layers; **Discover nodes** moved from
+  the packet options to Filters (it still needs Visualize packets on).
+- A navigation group on the right: zoom in and out, a compass that resets north
+  and tilt, **3D view** and **Home** (the home point from Settings > Map and
+  location, else all nodes).
+- One 3D control: **3D view** tilts and rotates the map, and buildings are drawn
+  while it is on when **3D buildings in 3D view** (Map settings) is on. A saved
+  "3D buildings on, tilt off" now shows no buildings until 3D view is switched
+  on.
+- The legend sits at the bottom left as a **Legend** button with its card above
+  it, and explains only what is on the map: besides nodes and packets also
+  links, battery badges, relay rings, guessed locations, shared locations,
+  beacons, trackers, analyzer nodes and antenna masts. It is no longer a
+  draggable card; a saved legend position is not used.
+- Panels are wider (320 px), move focus into themselves when they open, and are
+  named for screen readers; the buttons that open them say whether they are
+  open.
+- Phone and touch tablet: a bar at the bottom of the map opens Layers, Filters
+  and Map settings as a sheet over half the screen, so the map stays visible
+  and usable above it; drag or press the handle for a taller sheet. Zoom
+  buttons are left out there (pinch to zoom), and the legend is at the end of
+  the Layers sheet.
+- A mouse user on a 768 to 1024 px window now gets the desktop panels instead
+  of the phone sheets.
+- The Line of sight and Reach forecast panels open left of the navigation
+  group.
+
+### Shared controls
+
+- New in `components/ui`: `MapControlButton` and `MapControlGroup`,
+  `FloatingPanel`, `BottomSheet` (half and full height), `Slider`, `SettingRow`
+  and `FilterChip`.
+
+### Documentation
+
+- User Guide (EN, NL, DE) map controls section, `docs/features/map.md` and
+  `frontend/AGENTS.md` describe the new layout. The screenshots
+  `docs/images/node-map.jpg` and `docs/images/phone-map.png` show the old
+  controls and need to be taken again.
+
+## Update 2026-12-11 (Chat list column only with chats)
+
+Branch `feat/chat-list-only-on-chats`. No migration.
+
+### Frontend
+- **Third choice for "Chat list": "Separate column, only with chats".** The
+  column shows while a channel, a contact chat or a contact's info page is
+  open. Every other page (map, Mesh Health, Packets, Contacts, Settings and so
+  on) gets the full width. The column's search, filter, scroll position and
+  folded state are kept while it is hidden.
+- In that mode the sidebar has a **Chats** entry, also in the collapsed rail,
+  with the total unread count. It opens the chat that was open last, or the
+  first one in the list.
+- The setting is now a list of three options with a line of explanation each.
+  "Separate column" stays the default and behaves as before, and so does "In
+  the sidebar". Nothing changes below 1100 px or on phones.
+- The guided walkthrough points its "Your conversations" stop at the Chats
+  entry while the column is hidden.
+
+### Docs
+- User Guide (EN/NL/DE) "Chat list", `docs/features/chat.md`,
+  `docs/features/interface-and-settings.md`, `frontend/AGENTS.md`.
+
+## Update 2026-12-11 (Channel Finder performance settings)
+
+Branch `feat/channel-finder-controls`. No migration.
+
+### Channel Finder
+- New **Performance** block (folded away by default, also in the finder
+  window): **GPU** Auto or Off (CPU only), **GPU intensity** Light (0.25 s per
+  GPU batch), Normal (1 s, the default) or Turbo (10 s), and the number of
+  **CPU workers** (Auto = logical cores minus one, up to the cores the browser
+  reports). **Reset to defaults** puts them back. Remembered in the browser
+  (`meshcore-finder-performance`). With the defaults the finder runs exactly
+  as before: the GPU through the cracker library, same options.
+- The **Turbo mode** checkbox is now the Turbo intensity.
+- Without WebGPU the finder no longer refuses to start: it searches on CPU
+  workers (Web Workers in the browser), much slower. GPU Off does the same on
+  purpose. Found names are checked by the cracker library itself, so the
+  timestamp, UTF-8 and sender checks are unchanged.
+- While searching, the progress line shows what it runs on (GPU, or CPU with
+  the worker count) next to the keys per second. GPU and worker settings are
+  locked during a search; the intensity applies from the next packet.
+
+## Update 2026-12-11 (Map controls: phase 1 fixes)
+
+Branch: `fix/map-controls-phase-1`. Frontend only, no migration.
+
+### Map
+
+- The packet playback bar fits a phone: when the map is too narrow for one
+  row it wraps onto two, so Play/Pause and the look-back menu stay on screen at
+  360 and 390 px.
+- On a short map (a phone on its side) the control rail continues in a second
+  column, so 3D view, 3D buildings, Fullscreen, Line of sight and Export GPX
+  can be reached again. The desktop rail looks as before.
+- A desktop map panel now closes with Escape, a click on the map or the new
+  close button in its header. Panning the map, or a click in a node popup, the
+  playback bar or the Line of sight panel, leaves it open. An Escape that closes
+  a dialog above the map leaves the panel open.
+- The Filters button shows how many filters are set, and its name and tooltip
+  list them ("Filters, 2 active: Since: 24h, Node roles (3/4)").
+- Search says when nothing matches, lists up to 8 matches when there are
+  several, and also finds nodes a filter hides: "Hidden by a filter, show
+  anyway" puts such a node on the map until another node is picked. A single
+  match still flies straight to the node, and the panel then closes.
+- The tilt button is always called "3D view" (on/off is its pressed state)
+  instead of "2D"/"3D". The 3D buildings button is dimmed below zoom 12, where
+  buildings are not drawn, and says to zoom in.
+- The map attribution starts folded to its (i) button, and the playback bar
+  keeps clear of it.
+- A newly pinned legend opens beside the open panel instead of on top of it.
+- At exactly 768 px the rail no longer moves aside for a sidebar drawer that
+  is not there.
+- The dashboard map card has no Layers button any more (it sat inside the
+  card's image role, hidden from screen readers).
+
+### Documentation
+
+- User Guide (EN, NL, DE): the map controls section describes the buttons as
+  they are (3D view, 3D buildings, Fullscreen, Line of sight and Export GPX are
+  rail buttons, not part of Display), how a panel closes, the filter count and
+  search.
+
+## Update 2026-12-11 (Map node overlay settings without a radio, fix/map-overlay-without-radio)
+
+No migration. No new dependency.
+
+### Map and location
+
+- **External analyzer node overlay shows without a connected radio.** The block
+  was part of the radio settings, so it vanished from Settings > Map and
+  location while no radio config was available, although it only uses server
+  settings. It now sits above Units and coordinates.
+
+## Update 2026-12-11 (Map node import no longer shows an analyzer address, fix/external-map-default-source)
+
+Migration `_190` (`app_settings.analyzer_url`). No new dependency.
+
+### Map and location
+
+- **The node import has no analyzer address by default.** Since 2026-10-19 the
+  nodes already came from map.meshcore.io, but Settings still showed
+  `https://meshcore-analyzer.eu/api/nodes` in a URL field next to it, because
+  the same field also named the analyzer for route checks and packet lookups.
+- **Node source** now reads **MeshCore map (default)** or **Analyzer (custom
+  URL)**. The URL field only shows for the second one and is empty until you
+  fill it in. The MeshCore map choice says how large the list is.
+- **Reset to default** goes back to the MeshCore map.
+- The status line says where the cached nodes came from. Nodes cached from an
+  analyzer stay until you press **Sync now**.
+
+### Data and storage
+
+- **Analyzer for route checks and packet lookups** is now its own setting under
+  External analyzers (default `https://meshcore-analyzer.eu`).
+
+### Upgrading
+
+- Never changed the URL: the node import URL is emptied, route checks and packet
+  lookups keep asking meshcore-analyzer.eu.
+- Set your own URL: it is kept, and its host is copied to the new analyzer
+  setting. Nothing you reach changes.
+- API: `external_map_sync_url` no longer picks the analyzer host; use
+  `analyzer_url`. `GET /api/external-map/status` has a new `source_url`.
+
+## Update 2026-12-11 (Colour rule: Reach forecast pin, codemod regex)
+
+Branch `fix/colour-rule-after-reach`. No migration. Nothing changes on screen.
+
+### Developers
+- The Reach forecast site pin (`src/reach/useReachMapLayer.ts`) is listed in
+  `frontend/colour-tokens.json` as a map marker drawn over the tiles. Reach
+  forecast and the colour tokens merged at the same time, so the colour lint
+  rule flagged its three classes on main.
+- `scripts/colour_tokens.py`: the pattern that finds chart series arrays no
+  longer has two adjacent optional whitespace runs (CodeQL `py/redos`). It
+  matches the same arrays.
+
+## Update 2026-12-11 (colour tokens)
+
+Branch `feat/colour-tokens`. Frontend only, no migration.
+
+### Look and feel
+
+- Status text (warnings, "active", "saved", region notes) now uses one readable colour per status: the theme's own status colour on dark themes, and a darker shade on light themes, at least 4.5:1 on every theme. Before, several of these were light yellow or green on white (under 2:1 on the light themes).
+- Category colours (the byte fields in the raw packet inspector, chart series on Contact info, Mesh Trends, Mesh Health, repeater telemetry, SNMP and My Node) keep their hue on every page and use a darker shade on light themes, so lines and borders stand out from white cards.
+- The TransportFlood and TransportDirect badges in the packet list use a category text colour that is at least 4.5:1 on every theme (the purple badge was 2.5:1 on the light themes).
+- Paper Grove: the keyboard focus outline is a little darker, 3.3:1 against the page (was 2.98:1).
+- On dark themes a few colours moved to the theme's status colour or the 500 shade of their hue: status text from the lighter 300/400 shades, the inspector's selected-field borders and rings from the 600 shade, the hourly-activity lines on Contact info from blue-600 and orange-600.
+- The live dot on the map's playback bar uses the theme's error colour and its text colour.
+- Map paint and markers, share cards, Wardrive, the QR code, avatars and the packet-type colours keep their own colours.
+
+### Developers
+
+- New colour tokens in `src/index.css`: `text-success-text`, `text-warning-text`, `text-info-text`, `cat-<hue>` (18 category colours), `text-cat-<hue>-text` (category text), and `text-region-override`. Charts take category colours from `CAT` and the shared series lists in `components/charts/chartTheme.ts`.
+- `scripts/colour_tokens.py` rewrites palette classes and palette hex strings to the tokens (`--check` lists what is left, `--dry-run`, `--stats`, `--contrast`). Mapping and exceptions: `frontend/colour-tokens.json`.
+- ESLint rule `local/no-hard-coded-colour` fails on new palette classes and colour literals outside the exceptions.
+- `themes.css`: Monochrome's rules that repeated its own token values on `.bg-card`, `.bg-popover`, `.bg-primary` and the bubbles are gone; the remaining utility-class selectors draw theme chrome (gradients, glass, bevels, radii).
+
+## Update 2026-12-11 (Reach forecast on the map)
+
+Branch `feat/reach-forecast`. No migration, no backend change.
+
+### Map
+- **Reach forecast**, a new map tool next to Line of sight: a theoretical,
+  terrain-only forecast of where a node at one site could be heard, drawn as
+  three margin bands (good, fair, weak). Free-space loss plus one equivalent
+  knife edge per path (ITU-R P.526, with its eq. 57 taper for terrain with
+  several ridges) and earth curvature, against the LoRa
+  sensitivity from spreading factor and bandwidth. Site from a map or node
+  click, a node search, your radio or typed coordinates; heights, radio
+  settings (prefilled, with the preset list), TX power, gains (0 dBi by
+  default), cable losses and a radius of 5 to 50 km. Computed in the browser
+  in Web Workers, preview first; power, gain, SF and bandwidth only recolour.
+  Lists the known nodes inside with their margin, keeps named studies in the
+  browser, and shares as an image (without base map and coordinates when Hide
+  my position is on). It never transmits; without terrain data it refuses.
+
+### Radio presets
+- Added MeshCore's **Netherlands** (869.618 MHz, 62.5 kHz, SF7, CR5) and
+  **Netherlands (Limburg)** (869.618 MHz, 62.5 kHz, SF8, CR8) presets to the
+  built-in list.
+
+## Update 2026-12-11 (Shared buttons for links, compact actions and chips)
+
+Branch `feat/remaining-buttons`. No migration, no backend change.
+
+### Frontend
+- **Links, compact text buttons and small icon buttons use the shared
+  button.** The button gets a link look (`variant="link" size="inline"`, the
+  surrounding font size), a 24px compact size (`2xs`, 12px text) and a 20px
+  icon size (`icon-xs`). 155 hand-made buttons moved onto them, so they share
+  one hover, disabled and keyboard focus look. Most keep their size; some move
+  by 2px to land on a shared size (for example the OpenHop pane buttons, 24
+  and 26px before, now 24 and 28px). In the Windows 95 theme these buttons
+  keep the shared size instead of growing with the theme's button padding,
+  and the small icon buttons no longer get that padding.
+- **Chip toggles look the same everywhere.** Time windows and filter chips on
+  My Node (live signal), the companion filter history, link details,
+  Performance, SNMP counters, the map panels (since, heard, hops, antenna band,
+  screensaver mode, link age) and the shared time range picker are one
+  `ToggleChip`: 22px, a border in both states, filled when on. Screen readers
+  hear on or off on each (the time range picker did not say this before).
+- **First and last page buttons** in the Mesh Health adverts and power outage
+  tables now have a name for screen readers.
+- **New hand-made buttons fail the lint.** A raw `<button>` is allowed only in
+  the files listed in `frontend/shared-controls.json`, each with its reason
+  (list rows, map and Wardrive controls, menu and tab items, and controls that
+  would change size by more than 2px). `python scripts/shared_controls.py`
+  does the conversions again after a merge; `--check` lists what is left.
+
+## Update 2026-12-11 (Large frontend components split into smaller files)
+
+Branch `refactor/split-large-components`. No migration, no backend change, no change in behaviour or layout.
+
+### Frontend (code structure)
+- **Fanout settings**: each integration editor (private MQTT, Home Assistant, community MQTT, observer poll, map upload, Apprise, webhook, SQS), the create dialog and the scope selector now live in `components/settings/fanout/`, with the type definitions, save normalisation and list summaries as plain modules. `SettingsFanoutSection.tsx` went from 4008 to 730 lines.
+- **Map**: the stored map choices, the packet contact resolver and the filter and overlay panels moved into `map/` (`mapViewSettings.ts`, `resolvePacketContacts.ts`, `controls/mapExtraFabs.tsx`). `MapView.tsx` went from 3106 to 2310 lines.
+- **Contact info**: telemetry, notes, activity, location, groups and nearest repeaters sections moved into `components/contactInfo/`. `ContactInfoBody.tsx` went from 2318 to 901 lines.
+- **Radio settings**: radio details, the Advertising block and the External map block moved into `components/settings/radio/`.
+- **Channel registry**: helpers, table rows, the edit modal and the add dialog moved into `components/channelRegistry/`.
+- **Local settings**: the theme preview and the Web Push device list moved into `components/settings/local/`.
+- **Message list**: the message content renderers (payloads, tokens, markup, replies, badges, `MessageCardBody`) moved into `components/messageList/`. The list component, its memo boundary and row cache are unchanged.
+- Old import paths still work (re-exports). New characterisation tests were added before each move, plus unit tests for the moved helpers and tests for `ChannelImportExportModal` and `MeshRequestsPanel`.
+
+## Update 2026-12-11 (Chat list column)
+
+Branch `feat/chat-list-column`. No migration.
+
+### Frontend
+- **Chats in their own column on desktop.** From 1100 px wide the chats get a
+  column between the sidebar and the conversation, and the sidebar keeps only
+  the navigation (Add channel/contact, the Tools groups, Settings). Each row
+  shows the contact's avatar or a colored channel tile, the name (nickname
+  first), the time of the last message and that message on one line as
+  "sender: text" ("You:" for your own), with unread counts, mute state and
+  "new" dots. Favorites first, then newest message; sort by name instead.
+  Filter pills All, Channels, Contacts, Favorites plus one per contact group,
+  a search by name, nickname or key, Mark all as read, keyboard navigation
+  (arrows, Home, End, Enter), and a fold button that collapses it to a strip
+  of avatars with unread dots. The list is virtualised; a new message redraws
+  only its own row. Previews update live from the WebSocket.
+- **Setting "Chat list"** under Settings > Appearance and accessibility:
+  "Separate column" (default) or "In the sidebar". Saved per browser.
+  Narrower screens, tablets and phones keep the chats in the sidebar, rail
+  and drawer as before. Works in the classic and the Atlas layout.
+- The guided walkthrough points its "Your conversations" stop at the column.
+
+### Backend
+- **`GET /api/read-state/previews`**: the newest shown message of every
+  conversation (text cut to 100 characters, sender, own or not, time). Same
+  hide filters as the unread counts; never returns text for a channel without
+  a stored key. One index seek per conversation: about 31 ms for 4,000
+  conversations and 137,000 messages on a synthetic database (`/unreads` on
+  the same data: about 212 ms, unchanged and still free of message text).
+
+### Docs
+- User Guide (EN/NL/DE) "Chat list", `docs/features/chat.md`,
+  `docs/features/interface-and-settings.md`, `frontend/AGENTS.md`,
+  `app/AGENTS.md`.
+
+## Update 2026-12-11 (Frontend fixes: map stacking, unsaved settings, phone tables)
+
+Branch: `fix/frontend-minors-5`. Frontend only, no migration.
+
+### Map
+
+- On a phone the map's control buttons no longer draw on top of the menu drawer or on top of dialogs.
+
+### Settings
+
+- Switching tabs in the OpenHop section asks before it drops unsaved edits.
+- Browser Back/Forward and a typed address ask before leaving a settings section with unsaved edits.
+- Going Back from Settings to a page other than the one you came from now shows that page.
+
+### Phones and touch
+
+- Fleet, SNMP and Mesh Health > Relay reception fit a phone screen: the key columns stay, the other details are listed under each row.
+- Larger touch targets (44 px) on the Channel Registry toolbar and filters, Contact Manager controls and checkboxes, Fleet and SNMP buttons, packet filters and the Watches checkbox. Mouse layouts are unchanged.
+
+### Fleet
+
+- The name column is wider. The public key column only shows on screens 1536 px and wider (it is also on the asset's page).
+
+### Contact Manager
+
+- Shift-click a second checkbox to tick or clear everything in between.
+
+### Languages
+
+- Errors from Fleet over USB, device onboarding, radio config import, Home Assistant import and OpenHop config import/export start with a translated line; the original message follows.
+
+## Update 2026-12-11 (Line of sight: Share in the map tool)
+
+Branch `fix/los-share-map-panel`. No migration.
+
+### Map
+- Line of sight: the map tool's panel now has the **Share** button too. It
+  makes the same picture of the result as the line of sight window that opens
+  from a contact or a hop. A point clicked on the map has no name, so the
+  picture shows it as A or B with its coordinates.
+
+## Update 2026-12-11 (Shared tabs, checkboxes, buttons and focus)
+
+Branch `feat/shared-controls-adoption`. No migration and no backend change.
+
+### Look and feel
+- **One checkbox look.** Every checkbox is now the themed box of the theme
+  (border and tick in the theme colour). The ones that used the browser's own
+  box are 1 px larger (13 to 14 px); nothing else moves. They still work with
+  their labels, the keyboard and shift-click.
+- **One keyboard focus ring.** Moving through the app with Tab now shows the
+  same 2 px ring in the theme's ring colour on every control, also on the many
+  buttons that had none or the browser's own. The CRT and Windows 95 themes
+  keep their own focus style.
+- **Tabs and switches.** Channel Import / Export and Import a dashboard use
+  the same tabs as the other dialogs (they were underlined or bordered
+  buttons). The OpenHop settings rows and its Plugins pane use the page tab
+  strip; arrow keys move between tabs. The Mesh Health toggles (prefix width,
+  power outage, loop kind, packet types, filter tables and trend) share one
+  switch control; the arrow keys move along it.
+- **Small buttons.** Dense toolbar buttons and the small icon buttons in the
+  chat header, contact and repeater pages, Contact Manager, Power outage and
+  the Wardrive map page use the shared button sizes: the same size, or 2 px
+  larger where the icon was 14 px.
+
+### Developers
+- New in `components/ui/`: `SegmentedControl`, `Button` sizes `xs` and
+  `icon-sm`, `Input` `fieldSize` (`default`, `sm`, `xs`); `Checkbox` is a
+  native input underneath (`onChange` and `onCheckedChange` both work).
+- ESLint fails on a raw `<input type="checkbox">` outside `components/ui/`;
+  exceptions go in `frontend/shared-controls.json`.
+- Global `:focus-visible` rule in `src/index.css`; the 129 per-element rings
+  that repeated it are gone.
+- Codemod `python scripts/shared_controls.py` (`--dry-run`, `--only`,
+  `--check`, `--stats`, `--classify-buttons`). See `frontend/AGENTS.md`, Form
+  controls.
+
+## Update 2026-12-11 (Shared menus, popovers, tables, empty and loading states)
+
+Branch `feat/menus-tables-empty-states`. No migration, no new dependency.
+
+### Interface
+- Menus (language, radio switcher, dashboard and MeshDeck menus) now work
+  from the keyboard: arrow keys, Home and End move between items, Enter or
+  Space on the button opens the menu on its first item, Escape closes it and
+  puts focus back on the button, Tab leaves it. A menu that would stick out of
+  a phone screen is moved back in.
+- The emoji picker, the sound menu in the header and the MeshDeck column
+  filter are popovers: Escape closes them and returns focus to their button.
+  The sound panel's Play button is now a toggle button (it was announced as a
+  menu item).
+- Wide tables show a soft shadow at the edge that has more columns behind it.
+- Loading lines and "nothing here" messages use one shared look.
+
+### Developers
+- New in `components/ui/`: `DropdownMenu`, `Popover`, `EmptyState`,
+  `Loading` and the table set (`TableScroll`, `Table`, `TableHeader`,
+  `TableBody`, `TableRow`, `TableHead`, `TableCell`, `SortableTableHead`), and
+  the `useDismiss` hook for Escape and outside-press closing.
+- A named z-index scale (`z-rail-tooltip`, `z-tap-tooltip`, `z-map-overlay`,
+  `z-map-chrome`, `z-map-panel`, `z-map-popover`, `z-screensaver`) replaces
+  the hand-typed values.
+- ESLint fails on a raw `<table>`, a hand-built `role="menu"` or
+  `role="dialog"` outside the listed exception files.
+
+### Docs
+- `frontend/AGENTS.md`: menus and popovers, empty and loading states,
+  tables, the z-index scale and the new lint rules.
+
+## Update 2026-12-11 (Fewer redraws and less boot work in the frontend)
+
+Branch `perf/frontend-redraw-boot`. No migration, no backend change.
+
+### Frontend
+- **Live events redraw only what they change.** The sidebar, status bar,
+  chat header and message list now skip a redraw when their own data did not
+  change. A health update redraws the status bar only; a message in another
+  chat redraws the sidebar only; a contact update no longer redraws the status
+  bar. Four settings contexts no longer hand out a new value on every render.
+  In a test that mounts the whole app, 10 health updates went from 10 redraws
+  each of sidebar, chat header and message list (180 message rows) to none.
+  In Chrome with 3,000 contacts, 10 health updates took about 530 ms of
+  script time before and about 20 ms now; 10 messages in the open chat about
+  920 ms before and about 590 ms now.
+- **A new message draws one row.** The message list keeps each drawn row and
+  reuses it while nothing it shows changed, so a message arriving in the open
+  chat draws that row instead of every visible one (10 messages: 270 row
+  redraws before, 10 now). Delivery marks, the unread divider, replies and
+  contact names and nicknames still update.
+- **Recent packets load after the first screen.** The packet history that
+  fills the packet views, map and status bar sparkline is now requested once
+  the contacts are in and the page is idle, so it no longer competes with what
+  the first screen needs (on a test database: 42 KB and one request moved out
+  of the startup burst).
+- **Settings load per section.** Opening Settings loads the page shell and the
+  section on screen instead of every section at once (Settings code on first
+  open: 94 KB compressed before, 10 KB plus the section shown now). Settings
+  search still finds every section.
+
+## Update 2026-12-11 (walkthrough on a collapsed sidebar)
+
+Branch: `fix/buddy-tour-rail-steps`. No migration.
+
+### Desktop buddy
+
+- With the sidebar collapsed to the icon rail, the "Add and search" and "Your conversations" steps of the walkthrough point at the expand button and say to expand the sidebar (EN, NL, DE). They pointed at nothing. After expanding, the step shows its usual text.
+
+## Update 2026-12-11 (frontend minors, round 4)
+
+Branch `fix/frontend-minors-4`. No migration.
+
+### Navigation
+
+- The classic header has a "Search anything" button (desktop widths) that opens the command palette.
+- The Channel Finder row in the sidebar is marked as a panel toggle (pressed state and a panel icon).
+- Customize sidebar says how to switch on Spam Guard and Wardrive while they are off.
+- The sidebar scrolls the open page's row into view.
+
+### Chat and desktop
+
+- The analyzer button's tooltip is shorter, and an empty direct chat says how to start it.
+- The message box is no longer focused automatically on touch screens, so tablets do not open the keyboard.
+- The last hand-formatted dates follow the date and time setting.
+- Mentions shows how many there are.
+
+### Phone
+
+- A message shows its actions when tapped; Reply stays visible.
+- Tool pages have a "Switch chat" button.
+- The app name is no longer cut off: the language button shows the flag only.
+- A link to a Settings section opens that section.
+- The Power outage table drops the Role and Island columns; time range chips are easier to hit.
+- Integration status is written out, not only a colored dot.
+
+### Language
+
+- Error pop-ups have a translated title, with the server's own text underneath.
+- Two texts named the old "Radio-App Management" section; they point at the current ones.
+- English uses American spelling. One shared key each for Cancel and Save; 88 unused translation keys removed.
+- Lint now fails on English attribute text and on raw error text as a toast title.
+
+## Update 2026-12-11 (backend audit leftovers)
+
+Branch `perf/backend-leftovers-2`. No migration.
+
+### Performance
+
+- `GET /api/messages/locations` filters candidate messages in SQL and builds
+  them off the event loop. The response is unchanged. On a synthetic database
+  with 60,000 messages: 1.8 s to 0.57 s, longest event-loop stall 1.36 s to
+  49 ms. Not measured on a Raspberry Pi.
+- Measured and left alone: GZip already runs in a worker thread for large
+  responses, and JSON encoding is a small share of the largest endpoints.
+
+### Logging
+
+- Map upload dry run: INFO now has one summary line per upload; the signed
+  payload moved to DEBUG (`MESHCORE_LOG_LEVEL=DEBUG`). The settings text says so.
+
+### Code and docs
+
+- `BatteryChemistry` is defined once, in `frontend/src/types.ts`.
+- `docs/sources-of-truth.md` says that file paths belong to the repository named
+  in their entry.
+
+## Update 2026-12-10 (README and docs split)
+
+Branch: `docs/readme-docs-rewrite`. No migration.
+
+### Documentation
+
+- `README.md` is now a short front page: what RTFM-EV is and who it is for,
+  the feature areas in one table, a quick start, links and credits.
+- Everything else moved into `docs/`, with an index at `docs/README.md`:
+  install pages (source and systemd, Docker, Home Assistant add-on),
+  configuration (every environment variable from `app/config.py`, with default
+  and effect, including `MESHCORE_SKIP_POST_CONNECT_SYNC` and the add-on
+  variables that were not documented), security with HTTPS and reverse proxies,
+  backup, restore, data retention and upgrades, troubleshooting and FAQ,
+  multiple radios, feature guides that follow the sidebar groups (chat,
+  contacts and radio, map, monitor, packet tools, network and assets,
+  protection, library, interface and settings, wardrive) and integration pages
+  (MQTT and automation, Home Assistant MQTT discovery, SNMP agent, TAK,
+  companion bridge, metrics and API).
+- `README_ADVANCED.md` and `README_HA.md` are pointer pages now: every old
+  heading is kept and links to its new place, so old links and anchors work.
+- The data retention table lists all rows the app has (link traffic history,
+  relay receptions, hourly relay history, device history and wardrive were
+  missing).
+- The documentation site also publishes the `docs/` pages and has a Docs entry
+  in its menu.
+- User Guide (EN, NL, DE): the Mesh Health list names the Packet types and
+  Firmware updates tabs, the integrations list names Observer poll readings,
+  and the sidebar customize text uses the group name Packet tools.
+
+- New screenshots in `docs/images/` (desktop 1440 x 900 and phone 390 x 844)
+  in the README and the feature pages, every one with alt text. They show only
+  invented demo data. The old `app_screenshot.png` is removed.
+- The docs use the labels of the current app (after the label capitalisation
+  change) and describe the Contact Manager page.
+
+### Tooling
+
+- `scripts/demo/seed_demo_db.py` creates a new scratch database with invented
+  demo data (40 nodes, channels with a conversation, packets through the app's
+  own pipeline, telemetry, fleet assets); `scripts/demo/take_doc_screenshots.mjs`
+  takes the documentation screenshots from a scratch instance with headless
+  Chrome. How to run both: `docs/images/README.md`.
+
+- `scripts/build/check_doc_links.py` checks every relative link, image and
+  heading anchor in the READMEs, `docs/` and the User Guide;
+  `tests/test_check_doc_links.py` runs it in CI.
+- Log messages, the Docker compose example and the service installer point at
+  the new pages instead of the old README sections. The Home Assistant link in
+  Settings > Integrations opens the new Home Assistant page.
+
+## Update 2026-12-10 (guided tours after the regroup)
+
+Branch: `fix/buddy-tours-after-regroup`. No migration.
+
+### Desktop buddy
+
+- The walkthrough points at the Tools section when the My Node or User Guide row is not on screen (Tools starts folded). It pointed at nothing.
+- The Settings stop points at the More tab in the Atlas phone layout.
+- The Tools stop also works in a low window with all tool groups open.
+- On a phone the add-on tours unfold Settings > Radio, so their stops there have something to point at.
+- A stop on a page that is still loading (the command line on My Node) is scrolled back into view when the loading pushes it away.
+- Walkthrough and Settings tip texts name what exists now: Packets instead of Mesh Trends and Packet Feed, and the "This browser", "Server" and "Radio" labels instead of Local Configuration (EN, NL, DE).
+
+## Update 2026-12-10 (font-size tokens)
+
+Branch `feat/font-size-tokens`. Frontend only, no migration.
+
+### Look and feel
+
+- Text sizes come from one small scale: `text-micro` (10px), `text-tiny` (11px), `text-xs` (12px), `text-compact` (13px) and Tailwind's `text-sm` and up. 939 hand-typed sizes in 187 files now use it. At the default font size the text is the same size as before.
+- Text that was set in px (badges, chart captions, Mesh Health and Performance tiles, 211 places) now follows the font-size setting in Settings, like the rest of the page.
+- Two one-off sizes moved to the nearest step: 10.4px to 10px and 11.2px to 11px. 16 places that used 12px through `text-[0.75rem]` now use `text-xs`, which also sets Tailwind's 16px line height.
+- Chart text drawn in SVG units, Recharts ticks, map markers, the Wardrive page and a few glyphs in fixed-size boxes keep their own sizes.
+
+### Developers
+
+- `scripts/font_size_tokens.py` rewrites hand-typed sizes to the tokens (`--check` lists what is left, `--dry-run`, `--stats`). Mapping and exceptions: `frontend/font-size-tokens.json`.
+- ESLint rule `local/no-arbitrary-font-size` fails on new `text-[..]` sizes and literal `fontSize` values outside the exceptions.
+- `cn()` knows the new tokens, so a token next to a text colour keeps both.
+
+## Update 2026-12-10 (Contact Manager page and local contact names)
+
+Branch `feat/contacts-page`. Migration `_189` (`contacts.nickname`). No new dependency.
+
+### Contact Manager
+- New page **Contact Manager** in the Library group (`#contacts`; sidebar, rail
+  and command palette): every contact in one table with name, type, public key
+  (short, copy button), last heard, first heard, hops, on radio (with pinned or
+  app only), favorite, blocked and groups. Search by name, local name or key;
+  filter by type, state (favorite, blocked, on radio, pinned, app only) and
+  group; sort on every column. Rows are windowed, so a few thousand contacts
+  stay smooth. On a phone the rows become cards with a sort menu.
+- Bulk actions on the selection: favorite and unfavorite, block and unblock,
+  add to or remove from a contact group, radio residency (auto, pinned, app
+  only) and delete (with the same scope choice as the existing bulk delete).
+  Favorite, radio residency, block and delete ask first and say when the
+  radio's contact list changes. Long runs show progress and a list of the
+  contacts that failed. Nothing on the page transmits.
+- Export the selection, or everything the filters show, as CSV or JSON:
+  the table fields plus local name, notes, owner, owner key, positions and
+  power source. Contacts hold only public keys; nothing secret is exported.
+- **Add contact** and **Import link** buttons open the existing New message
+  dialog on its contact tabs. A row opens Contact info.
+- **Blocked and cleanup** holds the blocked keys and names with unblock, the
+  bulk delete by date and the name lookup for unnamed contacts. These moved
+  from Settings > Contacts and channels, which now links to the page.
+
+### Local contact names
+- Rename a contact from its row or from the Contact info header. The name is
+  stored in the app (`contacts.nickname`), adverts never change it, and
+  clearing it shows the advertised name again. The sidebar, chat, Contact
+  info, Node Map, Message Search, the command palette and Web Push DM titles
+  show it; the advertised name stays visible as "Advertises as ..." and stays
+  searchable.
+- A local name is never sent over the air: a click on a sender and a DM reply
+  mention the advertised name, and fanout keeps the advertised name.
+
+### Backend
+- `POST /contacts/bulk-favorite` and `POST /contacts/bulk-radio-policy`:
+  database only, plus loading new favorites onto the radio's contact list as
+  the single toggle does.
+- `POST /contacts/{key}/annotations` takes `nickname` (max 64, blank clears).
+
+### Docs
+- User Guide (EN/NL/DE) Contacts and nodes: Contact Manager and local names.
+  README feature list, `frontend/AGENTS.md`, `app/AGENTS.md`.
+
+## Update 2026-12-10 (frontend leftovers, third batch)
+
+Branch: `fix/frontend-leftovers-3`. Frontend only, no migration.
+
+### Settings
+
+- Leaving a section now asks first for every form with its own Save button, not only the radio, map home point and integration forms: host repeater, the OpenHop connection, policy, rule, radio, MQTT, plugin and CAD forms, SNMP agent, team beacon, name filter, clock-ahead limit, channel sets, radio notes, analyzer site editing, line of sight tiles, tile cache limits and the wardrive calibration and region. Controls that save on change are unchanged.
+
+### Chat
+
+- A mention shows as `@Name` instead of `@[Name]`, in chat and on the Mentions page. What is stored and sent is the same.
+
+### Wording
+
+- Menu, sidebar and settings labels use sentence case in English and Dutch ("Save radio config", "Add channel/contact"). The two page names that differed from the rest are now "Network Scan" and "Knowledge Base". "Advertisement" reads "advert" and "Favourites" reads "Favorites".
+
+### Phone layout
+
+- The status bar no longer runs wider than the screen while the radio is disconnected (Reconnect is an icon there). That overflow also pushed the bottom of the Switch chat sheet off screen.
+- Wardrive map: the toolbar takes two rows; the view, group and radio selects open from one button.
+- SNMP and Fleet lists: node names are readable and rows are shorter.
+- Host repeater: the per-type limits table fits without scrolling sideways.
+
+### Development
+
+- `appStartupHash.test.tsx` no longer loads three real pages, which made one of its tests take up to 12 seconds in a full run.
+- The radio config and OpenHop config downloads use `utils/download`.
+
+## Update 2026-12-10 (Sidebar tool groups can be moved)
+
+Branch `feat/sidebar-group-order`. No migration, no new dependency, no backend change.
+
+### Sidebar
+- Customize sidebar: each tool group heading under Tool Order (Chat tools, Map,
+  Monitor, Packet tools, Network and assets, Protection, Library) has a drag handle
+  and up/down buttons that move the whole group. The first group cannot move
+  up, the last cannot move down. Tools still move within their group.
+- The chosen group order applies to the sidebar, the collapsed rail, the phone
+  drawer and the command palette (Ctrl+K). It is saved with the tool order on
+  the server, so it survives a reload and follows you to other browsers.
+- Orders saved before this change show the groups in the default order, as
+  before. "Reset to defaults" also resets the group order.
+
+## Update 2026-12-10 (fewer, tabbed pages for monitoring and packets)
+
+Branch: `feat/monitor-packet-pages`. No migration.
+
+### Navigation
+
+- Packet Feed, Packet History and Analyze Packet are one **Packets** page
+  with three tabs: Live feed, History and Analyze. The open tab is in the
+  address (`#packets`, `#packets/history`, `#packets/analyze`), so a tab can
+  be bookmarked and survives a reload. The old links `#raw`,
+  `#packet-history` and `#analyze` open their tab. Switching tabs keeps the
+  live packets: the feed shows the same list when you come back. History and
+  Analyze still load only when first opened.
+- Mesh Trends is the **Trends** tab of Mesh Health. Every Mesh Health tab
+  now has its own address (`#mesh-health/loops` and so on); plain
+  `#mesh-health` opens the tab used last, as before, and `#mesh-trends` opens
+  Trends.
+- New **Watches** page in the Monitor group: the watched nodes with their
+  state and recent alerts, the Web Push switch, **Edit rules** and
+  **Stop watching** per node, and **Watch another node** by name or public
+  key. Route watch stays a Mesh Health tab (its push alerts open Mesh
+  Health); the page has a button to it, and the buddy's route alerts now open
+  that tab. Settings > Notifications and sound keeps the Node watch push
+  switch and links to the page.
+- The sidebar group that holds Packets, Trace and Mesh Discovery is called
+  **Packet tools**, so it no longer has the same name as the page. Trace and
+  Mesh Discovery stay pages of their own: both send over the radio.
+- A custom sidebar order keeps working: Packets takes the place of the first
+  old packet tool, Mesh Health that of Mesh Trends. Hiding one of the old
+  pages does not hide the page that holds it now.
+
+### Docs
+
+- User Guide (EN, NL, DE): Packets, Trends, Watches and the tab addresses.
+  README feature list and `frontend/AGENTS.md` (tabbed pages in the page
+  registry, how to merge a page into another as a tab).
+
+## Update 2026-12-10 (settings grouped by task)
+
+Branch: `feat/settings-by-task`. No migration, no backend change.
+
+### Settings
+
+- Sections are grouped by what you want to do: Radio, Connection, Host
+  repeater, OpenHop, Messages and chat, Notifications and sound, Contacts and
+  channels, Protection, Map and location, Appearance and accessibility,
+  Integrations, Wardrive, Data and storage, About and links. "Local
+  Configuration", "Radio-App Management", "MQTT & Automation", "Database" and
+  "Handy Info" are gone; their content moved into these sections. Nothing that
+  is saved, or when it is saved, changed.
+- Moved: Connection and Radios from Radio to Connection; the external analyzer
+  node overlay from Radio to Map and location; Sign-in Redirect to Connection;
+  chat display, chat parsing and Replace as you Type to Messages and chat; the
+  mention sound, distress alerts, node watch, new node notifications and Web
+  Push to Notifications and sound; the Spam Guard switch and bot lists link,
+  Hide by name pattern and Malformed: sender clock ahead to Protection; distance
+  units and coordinate format to Map and location; TEAM beacon, TAK Stream,
+  companion bridge and SNMP agent to Integrations; the Ollama settings to
+  Messages and chat; Handy Info into About and links as "Links and external
+  tools".
+- Old links still work: `#settings/local`, `#settings/radio-app`,
+  `#settings/fanout`, `#settings/database` and `#settings/handy-info` open the
+  section that now holds that content.
+- Every group shows where it is kept: This browser, Server or Radio. The
+  "These settings apply only to this device/browser" note is gone; it was wrong
+  for about a third of that section.
+- A search field at the top finds settings by name or description in the
+  language you use, across all sections.
+- Changes that save themselves show Saving..., Saved or Save failed next to the
+  search field.
+- Leaving a section with unsaved edits (radio settings, the map home point, an
+  integration being edited) asks first.
+
+### Docs
+
+- User Guide, README, README_ADVANCED, README_HA and `frontend/AGENTS.md` use
+  the new section names.
+
+## Update 2026-12-10 (Frontend code health: one API path, shared helpers, chart theme)
+
+Branch `fix/frontend-code-health`. No migration. Nothing changes on screen.
+
+### Frontend
+- **One way to call the backend.** The Mesh Health panels, the dashboard
+  cards, the Mesh summary share card and the file uploads in `api.ts` now go
+  through `apiFetch` in `api.ts` instead of calling `fetch` themselves. Each
+  keeps its own messages. A lost reverse-proxy session (401, or a 403 from
+  the proxy) now leads to the sign-in page from these screens too, as it
+  already did everywhere else. ESLint now refuses a raw `fetch(` outside the
+  API clients and the few files that load external or static files.
+- **Shared helpers.** File downloads, export file name stamps, CSV cells,
+  byte-to-hex and the map distance each have one implementation in
+  `utils/` (`download`, `timeStamp`, `csv`, `hex`, `geo`) instead of
+  identical copies in several files.
+- **Shared tile, chip and chart style.** The Mesh Health stat tile and the
+  small loop and scope chips live in `components/ui/`; the chart tooltip,
+  axis, grid and colours come from `components/charts/chartTheme.ts`.
+  Every value is the one the screens used before.
+- **Faster frontend tests.** The test suite runs in Vitest's `vmThreads` pool,
+  which sets up the browser environment once per worker instead of once per
+  test file. A full run went from about 16 minutes to under 3 on the same
+  machine.
+
+## Update 2026-12-10 (frontend minor fixes, second batch)
+
+Branch `fix/frontend-minors-2`. Frontend only, no migration.
+
+### Chat and wording
+
+- The Mentions page draws `@[Name]` the same way chat does, for every name, not only your own.
+- The login status on repeaters and room servers, new message notification titles and the "x ago" text in the Mesh Visualizer are translated (EN, NL, DE).
+- Labels, headings and buttons inside pages use sentence case ("Last heard", "Add channel"). Page names keep their capitals. One term per concept: "advert", "favorite", "Sync now", and `...` for the ellipsis.
+- More timestamps follow the date and time setting: antenna test runs, chat word learning, remote CLI commands, sensor push, Spam Guard and the Wardrive drivers list.
+- The Public channel is labelled "Public" in its info pane instead of "Private key".
+
+### New
+
+- A list of keyboard shortcuts. Press `?`, or use **Keyboard shortcuts** at the top of the User Guide.
+- The map shows "Loading map..." until its first full render.
+
+### Phone
+
+- Mesh Visualizer: the controls and legend start closed, so the graph is visible. A choice you saved earlier is kept.
+- Channel Registry: the channel name column no longer shrinks to nothing; the table scrolls sideways inside its own box.
+- Wardrive map tab: the introduction is hidden and the empty "On the road now" list takes one line, so the map starts higher.
+- Larger axis labels on the My Node charts, and 10px instead of 8 to 9px on the labels around them and the advert heatmap.
+
+### Small fixes
+
+- Mesh Health no longer shows the refresh note on tabs that have no time range.
+- The telemetry history tooltip in the map popup follows the theme.
+
+## Update 2026-12-10 (tools grouped by task, one page registry)
+
+Branch: `feat/nav-page-registry`. No migration.
+
+### Navigation
+
+- The sidebar's Tools are grouped by task: Chat tools (Message Search,
+  Mentions, Bookmarks, MeshDeck), Map (Node Map, Mesh Visualizer, Wardrive),
+  Monitor (My Node, Dashboards, Mesh Health, Mesh Trends, Performance,
+  Soundscape), Packets (Packet Feed, Packet History, Analyze Packet, Trace,
+  Mesh Discovery), Network and assets (Fleet, SNMP, Network scan), Protection
+  (Spam Guard) and Library (Channel Registry, Channel Finder, Knowledge base,
+  User Guide). Before, all 26 were one flat list.
+- Each group heading folds its group, and the sidebar remembers which groups
+  are folded. The narrow rail keeps every icon, with a thin rule between
+  groups. A group with nothing in it (Protection while Spam Guard is off) is
+  left out.
+- Customize sidebar shows the tool order per group; a tool moves within its
+  group. A custom tool order you saved before keeps its order inside each
+  group.
+- The command palette lists the same pages under the same group names as the
+  sidebar, instead of one Tools list.
+- The Atlas phone tab bar calls the map "Node Map", the name the sidebar,
+  palette and page header already use (it said "Map").
+
+### Developers
+
+- `navigation/pageRegistry.ts` declares every full-page view once: hashes
+  (with the old aliases), title, icon, group, feature switch and lazy view.
+  The sidebar, command palette, URL hash parsing, router, Atlas tab bar and
+  buddy page tips read from it, so a new page is one entry plus its render
+  branch in `ConversationPane`. Every old address keeps working.
+
+## Update 2026-12-10 (backend: WAL limit, cache sizes on small hosts, short reads first)
+
+Branch: `perf/backend-minors`. No migration.
+
+### Database
+
+- The database's write-ahead log file is cut back to 64 MB after a checkpoint.
+  Before, a log that grew while a long read was running kept its largest size
+  on disk.
+- SQLite page caches are sized from the host's memory (the container's memory
+  limit when one is set). Hosts with 3 GB or more keep 64 MB per connection
+  (256 MB in total). A 1 GB Raspberry Pi now uses 112 MB, a 2 GB one 160 MB.
+  The first reader keeps a large cache and serves all sequential reads.
+  `MESHCORE_SQLITE_CACHE_KB` sets one size for every connection. The sizes in
+  use are logged at start.
+- Long analytics reads (map links, channel stats, retention stats, mentions,
+  located nodes and a few others) can use at most two of the three reader
+  connections at once, so short reads such as settings and the packet path no
+  longer wait behind them.
+
+### API
+
+- The first request for `/openapi.json` (the API docs) builds the schema in a
+  worker thread instead of blocking every other request for a few seconds.
+  The content is unchanged.
+
+### Logging
+
+- New `MESHCORE_ACCESS_LOG`: `quiet` leaves out the per-request lines of
+  successful GET requests (mostly the browser's polling), `off` drops all
+  access lines. The default `all` logs every request as before.
+
+## Update 2026-12-10 (one page layout and one tab style)
+
+Branch: `feat/page-shell-tabs`. No migration.
+
+### Pages
+
+- Every tool page opens with the same header: the page's sidebar icon, the
+  title, an optional line of explanation and the page's buttons on the right.
+  Before, some pages had an icon (in two sizes) and most had none, and a few
+  pages drew their title differently (Soundscape, Visualizer).
+- The page content has the same padding on every page, and the header stays in
+  place while the content scrolls (Link detail scrolled the header away).
+- Pages opened from another page (Fleet asset, templates and onboarding, SNMP
+  node, link detail) have the same back arrow in the same place.
+- Node map has the same header; the map itself still fills the rest.
+
+### Tabs
+
+- Mesh Health, Performance, Mesh Trends, Spam Guard, Wardrive and Trace use one
+  tab style: a row of pills with the open tab filled. Before there were four
+  (pills, underlines, highlighted buttons and the dialog tabs).
+- The tabs work with the arrow keys and Home/End, and screen readers announce
+  them as tabs. On a phone they are one row that scrolls sideways and keeps the
+  open tab in view, as on Mesh Health.
+
+## Update 2026-12-10 (shared form controls)
+
+Branch `feat/form-primitives`. No migration.
+
+### Interface
+
+- Drop-down menus and multi-line text boxes now look the same across the app, with the same border, corner radius, keyboard focus ring, disabled look and invalid look as the text fields. They are still the browser's own controls, so phones keep their native picker.
+- Checkboxes in Settings now use the same themed checkbox as the rest of Settings. The two bulk delete lists keep the browser's checkbox, because they support Shift-click range selection.
+- The "remote CLI" and "sensor push" toggles are now real switches.
+
+### Development
+
+- New `Select`, `Textarea` and `Switch` components in `frontend/src/components/ui/`; `Checkbox` gained a small size.
+- ESLint rejects a raw `<select>` or `<textarea>` outside `components/ui/`.
+
+## Update 2026-12-10 (themed confirm box and standard dialog sizes)
+
+Branch: `feat/confirm-dialog`. Frontend only, no migration.
+
+### Confirm questions
+
+- Every "are you sure" question now uses the app's own dialog instead of the browser's grey box, so it follows the theme and the app language.
+- Destructive questions have a red button and start with Cancel selected. Escape or a click outside cancels.
+- The OpenHop "delete rule" and "delete group" questions are now real sentences in English, Dutch and German.
+
+### Dialogs
+
+- Dialog widths come from one scale (small to full screen) instead of twenty different settings. Some dialogs are a little wider or narrower than before.
+- The "pick a location" window is now a normal dialog: Escape closes it, keyboard focus stays inside it, and it no longer covers other dialogs.
+
+## Update 2026-12-10 (small usability and accessibility fixes)
+
+Branch: `fix/frontend-minors`. No migration.
+
+### Tour offer
+
+- The "New here?" offer is a bar at the bottom of the window instead of a card
+  floating over the page, so it no longer covers buttons or values, and dialogs
+  open above it.
+
+### Copying
+
+- Every copy button also works when the app is opened over plain http. The
+  "copied" message shows only after the copy succeeded.
+
+### Translations
+
+- Messages, tooltips, loading texts and labels that were always English are now
+  translated (Dutch and German), among them the radio, notification, trace and
+  discovery messages and the Close button of dialogs.
+
+### Links
+
+- An unknown address after `#` now says "Page not found" before showing a chat.
+- `#settings/handy-info` opens that settings section again after a reload.
+
+### Accessibility
+
+- Form fields and icon buttons that had no name for screen readers have one.
+- Clickable table rows and sortable column headers work with Tab and Enter.
+- With "reduce motion" set in the operating system, animations stop, the mention
+  ticker stands still (scroll it by hand) and the map screensaver no longer
+  starts by itself.
+
+### Cleanup
+
+- Removed unused API client functions and an unused packet filter module.
+
+## Update 2026-12-10 (phone layout fixes)
+
+Branch: `fix/phone-layout`. Frontend only, no migration.
+
+### Chat header
+
+- On phone widths the header keeps the notification bell and the favorite star;
+  every other button is in a new "More actions" menu with a label per row, with
+  Delete set apart at the bottom. The contact name is readable again (it was
+  squeezed to nothing in direct messages).
+
+### Mesh Health
+
+- The tabs have their own row below the title. On a phone they are one strip
+  that scrolls sideways and keeps the active tab in view, so the pinned header
+  is about a third of its old height.
+- On desktop the "auto-refresh 30s" label is no longer squeezed onto three lines.
+
+### Node Map
+
+- On phones and tablets the round map buttons are hidden while a control sheet
+  is open, and the sheet has side padding, so no setting is covered or clipped.
+
+### Touch screens
+
+- The buttons in the top bar and the chat header have hit areas of 40 px. Icons
+  keep their size and mouse layouts do not change.
+- In the always-visible message actions on a phone, delete sits apart from the
+  other icons.
+
+### Wide tables
+
+- On phone widths the SNMP, Fleet, Power Outage, Relay reception and Host
+  repeater rule tables show a shadow on the side that has more columns.
+
+### Settings
+
+- The "Back to Chat" button is now called "Back": it returns to the page you
+  came from, which is not always a chat.
+
+## Update 2026-12-10 (Backend: fewer event-loop stalls and table scans)
+
+Branch `perf/backend-leftovers`. No migration, no new dependency.
+
+### Map and analysis
+- Advert links, traffic links, the partial-resolution preview and the location
+  parsing behind the shared-locations map layer now do their number crunching
+  in a worker thread. Radio events, WebSocket updates and other requests no
+  longer wait up to a second or more while one of these runs. The answers are
+  unchanged.
+
+### Status pages
+- Retention tab: row counts are kept for up to 60 s instead of scanning every
+  table on each open. Running a prune shows its effect at once; other new or
+  deleted rows show within a minute.
+- Antenna register and analyzer map status: the node count is kept until the
+  next sync instead of being counted on every call.
+- Map tile cache stats come from running totals instead of walking the whole
+  tile folder on every call. Clearing the cache recounts.
+
+### Background jobs
+- Learn from chat no longer writes its settings row every 30 s when nothing
+  changed (also when switched off). The "last run" time in its dialog still
+  moves on.
+- The scheduled backup makes its first check 180 s after start instead of
+  60 s, so it no longer runs in the same moment as Node watch every five
+  minutes. The check interval is unchanged.
+
+### Database
+- The first planner-statistics run after an update (no statistics yet) no
+  longer blocks message and packet storage for its whole duration (85 s on a
+  1 GB database). Each index is analyzed in its own short step, and writes go
+  in between. Later runs are unchanged.
+
+### Docker
+- The container no longer syncs dependencies at start. Before, every start
+  downloaded ruff, pyright and pygments, and without network the container
+  did not start at all. Compose files that override the command with
+  `uv run uvicorn ...` are covered too.
+
+## Update 2026-12-10 (Less render and per-event work in the frontend)
+
+Branch `perf/frontend-render-cost`. No migration, no backend change.
+
+### Frontend
+- **Unchanged health events no longer re-render the app.** The server sends
+  `health` on many events, often with the same content. The app now keeps the
+  current health object when nothing in it changed, so the tree below it does
+  not re-render (in a test: 10 identical events caused 10 child renders before,
+  0 now). A changed field (radio stats, a fanout status) still updates as before.
+- **Sidebar contact list builds faster.** Duplicate contacts and channels are
+  dropped with a set instead of a scan per item, and every name sort shares one
+  collator. Same order as before. On a real list of 1,304 contacts the contact
+  dedupe and sort went from about 11 ms to about 2 ms.
+- **Message list looks contacts up by key and name.** Lookups go through an
+  index built once per contact list instead of a linear search per row and per
+  token. With 1,304 contacts and 200 direct messages one re-render compared
+  about 335,000 contacts before, none now.
+- **Live packet statistics cost the same at any session length.** Recording a
+  packet no longer copies and scans up to 20,000 stored observations; the copy
+  is made only when a stats view reads it. The top bar packet sparkline counts
+  only what it draws instead of building the full statistics every 2 seconds.
+  The numbers shown are unchanged. At the 20,000 cap a packet took about
+  0.78 ms before and 0.02 ms now; a sparkline refresh about 7 ms before and
+  about 1.3 ms now.
+- **One unread-counts request at startup instead of three.** Opening the
+  default conversation at startup and the contact and channel lists arriving
+  no longer trigger extra `/api/read-state/unreads` requests. Leaving a
+  conversation while a request is in flight still fetches a fresh answer, so a
+  stale snapshot is never applied.
+- **Polling pauses in a background tab.** Views that poll the server (Mesh
+  Health panels, Spam Guard, host repeater stats, OpenHop system, SNMP pages,
+  network scan, sensor push, map advert paths, My Node noise floor, dashboard
+  card refresh, gateway radio list, buddy battery and SNMP checks) and the top
+  bar sparkline stop while the page is hidden. When the page shows again they
+  refresh once if a refresh was missed, then carry on at their normal pace.
+
+## Update 2026-12-10 (usability quick wins)
+
+Branch: `fix/ux-quick-wins`. No migration.
+
+### Sidebar
+
+- By default the chat sections come first and Tools sits below them, collapsed.
+  A saved section order or collapse state is kept as it was.
+
+### Page names
+
+- Each page now has one name, the one in the sidebar: Node Map, Mesh
+  Visualizer, Trace, Packet Feed and Spam Guard (also the heading in Settings).
+- "Channel Registry" and "Favorite Room Servers" are translated.
+
+### Command palette
+
+- Lists every tool in the sidebar and every settings section. Tools of
+  switched-off features stay hidden.
+- Removed the second "(ACL login + load all)" entry per repeater, so nothing in
+  the palette transmits. Log in and load from the repeater page.
+
+### Settings
+
+- A failed save now shows an error and the screen goes back to the stored value.
+- Save and Reboot, Set Private Key and Reboot, Delete undecrypted packets and
+  Purge archival packets ask for confirmation first.
+
+## Update 2026-12-10 (Faster first load: smaller main bundle, precompressed files)
+
+Branch `perf/frontend-bundle`. No migration, no new dependency.
+
+### Performance
+- The app's main script is about 60% smaller (4.97 MB to about 2.05 MB; about
+  1.40 MB to about 0.47 MB on the wire with brotli). Phones and Pi-hosted
+  instances start faster.
+- Dutch and German translations are loaded only for users who choose them.
+  A saved Dutch or German choice is fetched alongside the main script, and the
+  app waits for it (up to 3 seconds) instead of showing English first. If the
+  language cannot be loaded when switching, the app stays in the current
+  language and says so.
+- The map engine and the chart library now load with the first map, chart or
+  contact/channel info panel that needs them, instead of with the app. The
+  contact info pane, the location picker, the line of sight dialog and the
+  channel pane's hop-width chart show a short loading state on first open.
+- The build now writes brotli (`.br`) and gzip (`.gz`) copies of its scripts,
+  styles and data files, and the server sends those to browsers that accept
+  them. Before, the server gzipped the main script on every load, which took
+  0.5 to 1 second of CPU on a desktop and more on a Pi. Builds without these
+  copies (older prebuilt releases, other build setups) are served as before.
+- A full `npm run build` takes a little longer because of the compression
+  step (about 9 seconds on the test desktop; slower machines take longer).
+
+## Update 2026-12-10 (Backend: faster map links, unread counts and settings reads)
+
+Branch `perf/backend-read-path`. No migration, no new dependency. From the
+2026-12-09 audit (backend findings F1, F2, F4, F12).
+
+### Map
+- Traffic links for a narrow time window read through the time index instead of
+  walking the whole link table. A window that covers at most half of the stored
+  span uses `ix_link_edge_events_ts`; an unwindowed or wider window keeps the
+  old plan. Same rows as before. On a snapshot of a 1 GB database: 24 h window
+  2.7 s to 0.003 s, 7 d 0.35 s to 0.025 s. A 30 d window on that warm snapshot
+  went from 0.7 s to 2.0 s; on a cold, disk-bound database the time index was
+  the faster of the two at 30 d as well.
+
+### Chat
+- Unread counts read only the unread tail of each conversation instead of every
+  message of a type. Same result as before (counts, mentions, oldest unread,
+  last message times). On the same snapshot: 0.09 to 0.34 s down to about
+  0.01 s per call.
+
+### Backend
+- App settings are kept in memory after the first read. A settings write drops
+  the copy, so the next read sees the change. 200 reads: 0.44 s to 0.06 s, and
+  background loops no longer wait for a database reader to read settings.
+- Planner statistics: `PRAGMA optimize` runs 30 s after start and after each
+  retention prune (row limit 400 per index). First run on the 1 GB snapshot
+  took 3.1 s.
+
+### Docs
+- `app/AGENTS.md`: settings cache rule for new writers, statistics upkeep, the
+  link window index rule.
+
+## Update 2026-12-09 (Dashboards: cards fill their grid cells in view mode)
+
+Branch `fix/dashboard-card-gaps`. No migration, no new dependency.
+
+### Dashboards
+- Cards that draw their own box (all My Node cards) now fill their whole grid
+  cell in view mode, as they do in edit mode. Before, the box stopped at the
+  card's content and left a gap of up to one grid row below it, so cards did
+  not line up with their neighbours. Card sizes and positions are unchanged;
+  only the box is drawn at the cell's full height.
+
+## Update 2026-12-09 (Spam Guard: control over Known people)
+
+Branch `feat/known-people-control`. No migration, no new dependency.
+
+### Spam Guard
+- New setting **Learn Known people by itself** (Exceptions tab, next to "known
+  after"; tunable `learn_known`, default on). Off: Spam Guard adds no new names
+  to Known people and counts no messages, including no seeding from stored chat
+  on a start or reset. Names already listed stay until they age out or
+  **Forget** is clicked. New people never become known by themselves while it
+  is off.
+- New message action **Add to Known people** on incoming channel messages with a
+  sender name, shown while Spam Guard is on. It makes the name known at once
+  (its count is set to the "known after" number; a higher count is kept), with
+  learning on or off. Refused for a blank name or a name on Never-trusted
+  names. Hand-added names age out like learnt ones. The activity feed shows
+  "{sender} added to Known people by hand". Backend: `POST /spam-guard/action`
+  op `add_known`.
+
+### Docs
+- Manual (EN/NL/DE), Spam Guard Exceptions: the new switch and the message
+  button. `app/AGENTS.md`: seeding is skipped while `learn_known` is off.
+
+## Update 2026-12-09 (MeshDeck: refill after reconnect)
+
+Branch `fix/meshdeck-reconnect-refill`. No migration, no new dependency.
+
+### MeshDeck
+- Columns fetch their newest page again after the WebSocket reconnects and
+  merge it in, so messages sent while it was down show up. Older pages stay
+  loaded; a column scrolled away from its live edge holds the new ones behind
+  the **N new** pill. Uses the `reconnected` live message event added for the
+  dashboard Channel feed card.
+
+### Docs
+- Manual (EN/NL/DE), MeshDeck: columns refill after a reconnect.
+
+## Update 2026-12-09 (Dashboards: small follow-ups)
+
+Branch `fix/dashboards-minors`. No migration, no new dependency.
+
+### Dashboards
+- **New dashboard** and **Rename** ask for the name in an in-app dialog
+  instead of the browser prompt: the field takes at most 60 characters, Enter
+  submits, Cancel closes. Delete and Reset keep their confirm question.
+- App cards (SNMP values, Map) and entity cards now share one node picker:
+  search by name or the start of the key, the node type next to each row, at
+  most 50 rows with a "Showing 50 of N" note, a loading and error state, and no
+  row marked as chosen when the stored key is not in the list.
+- Entity cards set to the own radio's battery, noise floor, airtime or RX
+  errors follow the dashboard's **Radio** picker on a multi-radio install, as
+  the My Node cards do. Packets per hour still reads the default radio
+  (`/statistics` has no per-radio split).
+- Entity card settings put a node's current name in the card as soon as they
+  open, so **Apply** without an edit no longer keeps an outdated name. That
+  name is what an import on another install shows for an unknown node.
+- The **Channel feed** card fetches the channel history again after the
+  WebSocket reconnects, so messages that arrived while it was down show up
+  without reopening the dashboard. The reconnect is passed on as a new
+  `reconnected` live message event.
+
+### Docs
+- Manual (EN/NL/DE), Dashboards: the name dialog, and which own-radio entity
+  metrics follow the Radio picker.
+
+## Update 2026-12-09 (Dashboards: edit buttons name the card)
+
+Branch `fix/dashboards-card-labels`. No migration.
+
+### Dashboards
+- In edit mode, the move, resize, settings and remove buttons of an entity
+  card now name that card, for example "Settings for Value: Repeater X ·
+  Battery" or "Remove Gauge: Roof", instead of "Settings for Value" on every
+  value card. Screen readers and button tooltips can tell cards of one kind
+  apart. The visible card titles are unchanged.
+- Card types can give each card its own name (`cardLabel` in the card
+  registry); cards without one keep their type title.
+
+## Update 2026-12-09 (Dashboards: app cards)
+
+Branch `feat/dashboards-app-cards`. No migration, no new dependency.
+
+### Dashboards
+- **Seven app cards** in the card catalog, all read-only:
+  - **Packet types**, **Request volume** and **Spam & bots trend**: the
+    Mesh Health charts. They follow the dashboard's time range (custom ranges
+    included) or a range of their own; windows of an hour or less refresh
+    every 30 seconds. Packet types splits by type, route or hash size, as
+    lines or stacked; the spam trend shows counts or shares.
+  - **SNMP values**: the newest stored poll of one node, as a list or as the
+    SNMP page's wide layout. Never polls.
+  - **Map**: a small map on the own radio or a chosen node, with a zoom
+    level. MapLibre loads only when a map card is on the page.
+  - **Channel feed**: one channel's messages as in a Mesh Deck column, kept
+    current by the live message events, with Mesh Deck's hide options. The
+    export drops the channel key: a hashtag channel is found again by its
+    name on import, a private channel is picked again in the card settings.
+  - **Node watch**: watched nodes and their open alerts, alerts first,
+    optionally alerts only.
+- A card about one node stores its public key and name; an unknown key shows
+  "Node not known on this install" with the name, and the node is picked
+  again in the card settings.
+- Cards that read the same source (SNMP nodes, contacts, channels, radio
+  config, Node watch, one Mesh Health report per window) fetch it once.
+- Mesh Deck message cards can be shown without the open-chat button
+  (used by the feed); Mesh Deck itself is unchanged.
+
+### Docs
+- README and the user guide (English, Dutch, German) describe the app cards.
+
+## Update 2026-12-08 (Dashboards: My Node cards)
+
+Branch `feat/dashboards-mynode-cards`. No migration, no backend change.
+
+### Dashboards
+- **My Node is the built-in dashboard.** `#node` and the sidebar My Node
+  entry open it. Until you edit it, it shows the old My Node page in the
+  same order. **Edit** moves, resizes, removes or adds cards; the **...**
+  menu has **Reset to default** (no Rename or Delete). It is listed first on
+  the Dashboards page. Its time range is still remembered in this browser.
+- **23 My Node cards** in the catalog: node identity, activity summary, the
+  nine Live Activity charts (bytes, packets, packet types, SNR, RSSI, noise
+  floor, airtime, receive errors, battery), stats, session breakdowns, live
+  signal, directly heard radar, most active and strongest neighbours, radio
+  details, the radio command line, network totals, nodes heard, busiest
+  channels and path hash width.
+- **Per-chart time range**: a chart card follows the dashboard time range or
+  its own (card settings); the card shows its own range next to the title.
+  The 1y window is available on every dashboard.
+- **Radio picker** in the dashboard header on installs with more than one
+  radio, for the cards that read the own radio (battery, noise floor,
+  airtime, receive errors, RSSI overlay).
+- Cards with nothing to show (for example receive errors on a radio that
+  does not count them) are left out outside edit mode and the cards next to
+  them close the gap; My Node cards grow to fit their content. Tablets keep
+  wide cards on a full row.
+- **Refresh** button in the dashboard header reloads every card's data.
+- Every data source loads once per time range and radio, however many cards
+  use it.
+- **Docs**: README and the user guide (English, Dutch, German).
+- Local only: nothing is sent over the radio; the radio command line card
+  runs commands on your own radio, as the My Node page did.
+
+## Update 2026-12-08 (Dashboards: entity cards)
+
+Branch `feat/dashboards-entity-cards`. No migration and no backend change.
+
+### Dashboards
+- **Entity cards** in the card catalog: **Value**, **Gauge**, **Graph** and
+  **Status**. Each shows one metric of one node, or of your own radio. The
+  card settings pick the node (search by name or key prefix, at most 50 rows
+  shown, or **Own radio**), the metric, and a label.
+- **Metrics** come from data RTFM-EV already stores: LPP sensors from contact
+  telemetry (per channel), repeater telemetry (repeaters only), SNMP values,
+  last heard, Node watch alerts, and the SNR and RSSI of packets a repeater or
+  room server relayed (relay reception history). Own radio: battery, noise
+  floor, TX and RX airtime, RX errors, packets per hour (default radio).
+- **Value** shows the newest reading with unit and age; **Gauge** a half-circle
+  scale (own min/max or the metric's usual range) that turns amber outside the
+  thresholds; **Graph** the metric over the dashboard's or its own time range,
+  with the zoom and "+" panel of the other charts; **Status** OK, Warning or
+  Stale (newest reading older than a set number of minutes).
+- **Read-only**: entity cards and their settings only send GET requests to
+  this server. They never ask a node for telemetry and never poll SNMP. Cards
+  on the same node share one request per source. With nothing stored, a card
+  links to where collection is switched on (the node's info page, its SNMP
+  page, or the sensor).
+- **Sharing**: a card stores the node's public key and name. On an install
+  that does not know the key it shows "Node not known on this install" with
+  the name; the settings search starts with that name.
+- **Docs**: README and the user guide (English, Dutch, German).
+
+## Update 2026-12-08 (Dashboards: build your own pages)
+
+Branch `feat/dashboards-ui`. No migration (the dashboards table comes with
+`feat/dashboards-api`). New dependency: `react-grid-layout` 2.4.0.
+
+### Dashboards
+- **Tools > Dashboards**, a new tool row right after My Node. The page lists
+  your dashboards with **New dashboard**, **Import** and **Change order**;
+  each dashboard also gets its own row under Dashboards in the sidebar.
+  Links: `#dashboards` and `#dashboard/<id>`.
+- **Edit mode** on a dashboard: **Add card** from a catalog grouped by kind,
+  drag a card by its title bar, resize it from its corner, change its
+  settings or remove it. Every card also has move, wider/narrower and
+  taller/shorter buttons for keyboard and touch. **Done** saves the whole
+  dashboard in one request, **Cancel** drops the changes.
+- **Starter cards**: Note (your own plain text, line breaks kept, no HTML)
+  and Battery (own radio), the latest battery voltage with its age. Cards
+  that need the same data share one request.
+- **Sharing**: the **...** menu has Export file (`.json`) and Copy code (an
+  `RTFMDASH1:` text code), plus Rename, Duplicate and Delete. Import checks a
+  file or code before anything is created: a file from a newer version is
+  refused with a message, a broken code says so. Cards this version does not
+  know are kept, shown as "not supported by this version" and exported again
+  unchanged. Channel keys are never exported.
+- **Phones**: cards stack in one column (top to bottom, then left to right).
+  Edit mode there changes order and height only. Tablets show two cards per
+  row.
+- **Docs**: README and the user guide (English, Dutch, German) describe
+  Dashboards.
+- Local only: nothing on a dashboard is sent over the radio.
+
+## Update 2026-12-08 (Dashboards: storage and API)
+
+Branch `feat/dashboards-api`. Migration `_188` (`dashboards`).
+
+### Backend
+- **Dashboards table and API for user-built pages.** New table `dashboards`
+  holds one JSON document per dashboard (cards with their grid position and
+  their own settings), with a built-in "My Node" row (`my-node`) seeded by the
+  migration. `/api/dashboards` lists, creates (empty or from an imported
+  document), saves, reorders and deletes dashboards; the built-in one cannot
+  be deleted or renamed and can be reset to the default layout. The server
+  checks the document (format `rtfm-ev-dashboard` version 1, a 12-column grid,
+  card sizes, at most 60 cards and 8 KB of settings per card, at most 50
+  dashboards) and refuses a document from a newer version with a clear
+  message. Card types it does not know are kept unchanged. Local only:
+  nothing is sent over RF. The pages themselves follow in the frontend change.
+
+## Update 2026-12-08 (Mesh Health charts keep their size)
+
+Branch `fix/mesh-health-chart-size`. No migration.
+
+### Mesh Health
+- **Charts no longer grow with the page width.** Since pages use the full
+  desktop width, the charts on Packet types, Requests, Spam & bots and the
+  advert RSSI/SNR scatter were stretched to fill it: about 760 px tall on a
+  1920 px screen, with axis labels about five times their normal size. They
+  now draw at their real width with a fixed height (200 px, the scatter
+  240 px) and normal-size labels, on desktop, tablet and phone. The "+"
+  panel still shows them larger. Zoom, pan, hover and Share work as before.
+
 ## Update 2026-12-08 (Channel Finder: historical scan, search methods, list controls, pop-out window)
 
 Branch `feat/finder-historical-scan`. No migration. Read only: it reads stored
