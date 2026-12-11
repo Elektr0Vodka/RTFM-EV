@@ -37,6 +37,7 @@ import {
   MapControls,
   type FabConfig,
   type ExtraFab,
+  type MapToolToggle,
   type MapLinkMode,
 } from './controls/MapControls';
 
@@ -94,6 +95,7 @@ export interface MapSurfaceProps {
   onSearch?: (query: string) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
+  toolToggles?: MapToolToggle[];
   onExportGpx?: () => void;
   lineOfSightOn?: boolean;
   onToggleLineOfSight?: (on: boolean) => void;
@@ -365,6 +367,7 @@ export function MapSurface(props: MapSurfaceProps) {
         onSearch={props.onSearch}
         legendContent={props.legendContent}
         extraFabs={props.extraFabs}
+        toolToggles={props.toolToggles}
       />
     </div>
   );

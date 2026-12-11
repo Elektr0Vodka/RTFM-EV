@@ -1253,7 +1253,7 @@ describe('SettingsModal', () => {
 
   it('resets a synced preset list back to the built-in list', async () => {
     vi.spyOn(api, 'getRadioPresets').mockResolvedValue({
-      entries: [{ name: 'Netherlands', freq: 869.618, bw: 62.5, sf: 7, cr: 5 }],
+      entries: [{ name: 'Hungary', freq: 869.618, bw: 62.5, sf: 7, cr: 5 }],
       info_message: 'Synced earlier.',
       synced_at: 1700000000,
       source_url: 'https://api.meshcore.nz/api/v1/config',
@@ -1266,7 +1266,7 @@ describe('SettingsModal', () => {
     openRadioSection();
 
     await waitFor(() => {
-      expect(screen.getByRole('option', { name: 'Netherlands' })).toBeInTheDocument();
+      expect(screen.getByRole('option', { name: 'Hungary' })).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'Reset to built-in' }));
@@ -1277,7 +1277,7 @@ describe('SettingsModal', () => {
     await waitFor(() => {
       expect(screen.getByRole('option', { name: 'USA/Canada' })).toBeInTheDocument();
     });
-    expect(screen.queryByRole('option', { name: 'Netherlands' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Hungary' })).not.toBeInTheDocument();
   });
 
   it('shows an error and keeps the list when sync fails', async () => {

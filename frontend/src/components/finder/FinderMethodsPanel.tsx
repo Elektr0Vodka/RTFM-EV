@@ -178,7 +178,7 @@ export function FinderMethodsPanel({
         </TableBody>
       </Table>
       {SCOPES.filter((scope) => searchesNothing(methods[scope])).map((scope) => (
-        <p key={scope} className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
+        <p key={scope} className="text-xs text-warning-text">
           {t('cracker_methods_nothing', { scope: scopeLabel(scope) })}
         </p>
       ))}

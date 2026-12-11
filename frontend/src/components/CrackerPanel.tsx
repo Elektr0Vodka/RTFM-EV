@@ -1289,9 +1289,7 @@ export function CrackerPanel({
             </p>
           )}
           {!decryptHistorical && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
-              {t('cracker_historical_backfill_off')}
-            </p>
+            <p className="text-xs text-warning-text">{t('cracker_historical_backfill_off')}</p>
           )}
         </div>
       )}

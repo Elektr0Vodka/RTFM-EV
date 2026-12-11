@@ -97,9 +97,9 @@ function getRouteTypeColor(routeType: string): string {
     case 'Direct':
       return 'bg-success/20 text-success';
     case 'TransportFlood':
-      return 'bg-purple-500/20 text-purple-400';
+      return 'bg-cat-purple/20 text-cat-purple-text';
     case 'TransportDirect':
-      return 'bg-orange-500/20 text-orange-400'; // cvd-decorative: labelled route-type badge
+      return 'bg-cat-orange/20 text-cat-orange-text'; // cvd-decorative: labelled route-type badge
     default:
       return 'bg-muted text-muted-foreground';
   }

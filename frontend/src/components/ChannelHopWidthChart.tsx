@@ -11,9 +11,9 @@ import { ExpandableChart } from './charts/ChartExpand';
 
 function hopWidthSegments(t: TFn) {
   return [
-    { key: 'single_byte', label: t('channel_hop_width_1byte'), color: '#22c55e' },
-    { key: 'double_byte', label: t('channel_hop_width_2byte'), color: '#0ea5e9' },
-    { key: 'triple_byte', label: t('channel_hop_width_3byte'), color: '#8b5cf6' },
+    { key: 'single_byte', label: t('channel_hop_width_1byte'), color: 'var(--cat-green)' },
+    { key: 'double_byte', label: t('channel_hop_width_2byte'), color: 'var(--cat-sky)' },
+    { key: 'triple_byte', label: t('channel_hop_width_3byte'), color: 'var(--cat-violet)' },
   ] as const;
 }
 
