@@ -2972,6 +2972,22 @@ class UnreadCounts(BaseModel):
     )
 
 
+class ConversationPreview(BaseModel):
+    """The newest shown message of one conversation, for the chat list."""
+
+    message_id: int
+    text: str = Field(description="Message text, cut to 100 characters, as stored")
+    sender_name: str | None = None
+    outgoing: bool = False
+    received_at: int
+
+
+class ConversationPreviews(BaseModel):
+    """Newest shown message per conversation (stateKey -> preview)."""
+
+    previews: dict[str, ConversationPreview] = Field(default_factory=dict)
+
+
 class AnalyzerSite(BaseModel):
     """A user-configured external MeshCore analyzer site for node/packet lookup.
 

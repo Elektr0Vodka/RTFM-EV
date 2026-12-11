@@ -38,6 +38,8 @@ import type {
 } from '../types';
 import { handleRowKeyboardActivate } from '../utils/a11y';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
+import { ToggleChip } from './ui/toggle-chip';
+import { Button } from './ui/button';
 
 const PAGE = 50;
 // Windows up to this long default to hourly buckets, longer ones to daily.
@@ -230,14 +232,16 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
         }
         actions={
           canWatch && (
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="text-xs font-normal text-primary hover:underline"
+              className="text-xs font-normal"
               title={t('link_detail_watch_route_title')}
               onClick={watchAsRoute}
             >
               {t('path_modal_watch_route_button')}
-            </button>
+            </Button>
           )
         }
       />
@@ -309,20 +313,15 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
             <span className="text-xs font-medium">{t('link_detail_traffic_title')}</span>
             <div className="flex gap-1">
               {(['hour', 'day'] as const).map((bk) => (
-                <button
+                <ToggleChip
                   key={bk}
                   type="button"
-                  aria-pressed={bucket === bk}
-                  className={
-                    'rounded px-2 py-0.5 text-xs ' +
-                    (bucket === bk
-                      ? 'bg-accent text-accent-foreground'
-                      : 'bg-muted text-muted-foreground')
-                  }
+                  pressed={bucket === bk}
+
                   onClick={() => setBucket(bk)}
                 >
                   {t(bk === 'hour' ? 'link_detail_bucket_hour' : 'link_detail_bucket_day')}
-                </button>
+                </ToggleChip>
               ))}
             </div>
           </div>
@@ -472,13 +471,15 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
             </Table>
           </TableScroll>
           {hasMore && (
-            <button
+            <Button
+              variant="link"
+              size="inline"
               type="button"
-              className="mt-2 text-xs text-primary hover:underline"
+              className="mt-2 text-xs"
               onClick={loadMore}
             >
               {t('link_detail_load_more')}
-            </button>
+            </Button>
           )}
         </section>
       </PageBody>

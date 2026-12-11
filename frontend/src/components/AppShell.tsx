@@ -40,7 +40,9 @@ import { PageLeadingContext } from './ui/page-leading';
 import { useT } from '../i18n';
 import { useThemeLayout } from '../hooks/useThemeLayout';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
-import { useIsMobile } from '../map/controls/breakpoints';
+import { useIsChatListColumnWidth, useIsMobile } from '../map/controls/breakpoints';
+import { ChatListColumn } from './chatlist/ChatListColumn';
+import { useChatListMode } from '../utils/chatListPreference';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
 import { PhoneDrawerHead } from './shell/PhoneDrawerHead';
 import { AtlasSidebarFoot, AtlasSidebarHead } from './shell/AtlasSidebar';
@@ -54,9 +56,14 @@ import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
-import { SettingsUnsavedProvider, useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
+import {
+  SettingsUnsavedProvider,
+  useSettingsHistoryGuard,
+  useSettingsLeaveGuard,
+} from './settings/settingsUnsavedGuard';
 import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
+import { Button } from './ui/button';
 
 const SettingsModal = lazy(() =>
   import('./SettingsModal').then((m) => ({ default: m.SettingsModal }))
@@ -165,6 +172,7 @@ function AppShellInner({
 }: AppShellProps) {
   // Every way out of a settings section goes through the unsaved-edits guard.
   const leaveSettingsGuard = useSettingsLeaveGuard();
+  useSettingsHistoryGuard(showSettings ? settingsSection : null);
   const onSettingsSectionChange = useCallback(
     (section: SettingsSection) => {
       if (!showSettings || section === settingsSection) {
@@ -196,6 +204,12 @@ function AppShellInner({
   const isMobile = useIsMobile();
   const atlasShell = themeLayout === 'atlas' && !isMobile;
   const atlasPhone = themeLayout === 'atlas' && isMobile;
+  // Setting "Chat list": as its own column from CHAT_LIST_COLUMN_QUERY up (the
+  // sidebar then shows navigation only); narrower screens keep it in the
+  // sidebar, the rail and the drawer. Settings has its own navigation instead.
+  const chatListMode = useChatListMode();
+  const chatListColumnWidth = useIsChatListColumnWidth();
+  const chatListColumn = chatListMode === 'column' && chatListColumnWidth && !showSettings;
   const [drawerTab, setDrawerTab] = useState<'chats' | 'more'>('chats');
   // Owned here, not by the bar or the sidebar foot that opens it: picking a
   // theme with another layout unmounts whichever of the two opened it.
@@ -468,13 +482,15 @@ function AppShellInner({
         </h2>
         {/* The Atlas foot already has a "Back" row. */}
         {!(desktop && atlasShell) && (
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
             onClick={onCloseSettingsView}
-            className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25 transition-colors"
+            className="flex gap-1 bg-status-connected/15 border-status-connected/30 text-status-connected hover:bg-status-connected/25"
           >
             &larr; {t('common_back')}
-          </button>
+          </Button>
         )}
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto py-1 contain-[layout_paint]">
@@ -533,6 +549,8 @@ function AppShellInner({
         forceExpanded={forceExpanded}
         shellHead={desktop && atlasShell ? atlasHead : undefined}
         shellFoot={desktop && atlasShell ? atlasFoot : undefined}
+        sectionFilter={desktop && chatListColumn ? 'tools' : undefined}
+        chatsInColumn={desktop && chatListColumn}
       />
     );
   };
@@ -562,6 +580,24 @@ function AppShellInner({
 
       <div className="flex flex-1 overflow-hidden">
         <div className="hidden md:block min-h-0 overflow-hidden">{renderSidebar(false)}</div>
+        {chatListColumn && (
+          <div className="min-h-0 shrink-0 overflow-hidden">
+            <ChatListColumn
+              contacts={sidebarProps.contacts}
+              channels={sidebarProps.channels}
+              activeConversation={sidebarProps.activeConversation}
+              onSelectConversation={sidebarProps.onSelectConversation}
+              lastMessageTimes={sidebarProps.lastMessageTimes}
+              unreadCounts={sidebarProps.unreadCounts}
+              mentions={sidebarProps.mentions}
+              onMarkAllRead={sidebarProps.onMarkAllRead}
+              isConversationNotificationsEnabled={sidebarProps.isConversationNotificationsEnabled}
+              blockedKeys={sidebarProps.blockedKeys}
+              blockedNames={sidebarProps.blockedNames}
+              contactGroups={sidebarProps.contactGroups}
+            />
+          </div>
+        )}
 
         <Sheet open={sidebarOpen} onOpenChange={onSidebarOpenChange}>
           <SheetContent

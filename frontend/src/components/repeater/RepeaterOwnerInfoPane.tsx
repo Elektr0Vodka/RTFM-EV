@@ -1,6 +1,7 @@
 import { RepeaterPane, NotFetched, KvRow } from './repeaterPaneShared';
 import { useT } from '../../i18n';
 import type { RepeaterOwnerInfoResponse, PaneState } from '../../types';
+import { Button } from '../ui/button';
 
 function LabeledBlock({ label, value }: { label: string; value: string }) {
   return (
@@ -60,13 +61,15 @@ export function OwnerInfoPane({
                 })}
               </p>
               {publicKey && onSaveOwnerInfo && (
-                <button
+                <Button
+                  variant="outline"
+                  size="2xs"
                   type="button"
-                  className="mt-1 text-xs px-2 py-0.5 rounded border border-border hover:bg-accent transition-colors"
+                  className="mt-1 border-border bg-transparent"
                   onClick={() => onSaveOwnerInfo(publicKey, data.owner_info!)}
                 >
                   {t('repeater_owner_info_override')}
-                </button>
+                </Button>
               )}
             </div>
           )}

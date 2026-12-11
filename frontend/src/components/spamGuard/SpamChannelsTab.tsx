@@ -110,7 +110,9 @@ export function SpamChannelsTab({
                   <span className={channel ? 'text-foreground' : 'text-muted-foreground'}>
                     {channel ? name : t('spam_channels_missing', { name })}
                   </span>
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="text-compact text-muted-foreground underline hover:text-destructive"
                     aria-label={t('spam_channels_remove_label', { name })}
@@ -118,7 +120,7 @@ export function SpamChannelsTab({
                     onClick={() => removeChannel(selected.key)}
                   >
                     {t('spam_channels_remove')}
-                  </button>
+                  </Button>
                 </div>
                 <div className="mt-1 flex items-start gap-2 text-compact text-muted-foreground">
                   <Checkbox

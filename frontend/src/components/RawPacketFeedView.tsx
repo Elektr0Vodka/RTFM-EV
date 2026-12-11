@@ -236,7 +236,7 @@ export function RawPacketFeedView({
         title={t(tabs ? 'nav_packets' : 'nav_packet_feed')}
         tabs={tabs}
         actions={
-          <>
+          <div className="touch-controls contents">
             <Button
               type="button"
               variant={soundOn ? 'default' : 'outline'}
@@ -276,19 +276,21 @@ export function RawPacketFeedView({
               </>
             )}
             {needsGesture && (
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
                 onClick={resumeSignalAudio}
-                className="text-tiny text-warning whitespace-nowrap underline underline-offset-2 hover:text-warning/80"
+                className="text-tiny text-warning underline underline-offset-2 hover:text-warning/80"
                 title={t('packet_sound_needs_gesture_tip')}
               >
                 {t('packet_sound_needs_gesture')}
-              </button>
+              </Button>
             )}
-          </>
+          </div>
         }
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="relative">
             <input
               type="text"

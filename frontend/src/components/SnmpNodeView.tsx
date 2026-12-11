@@ -45,6 +45,7 @@ import { SnmpStatusBadge, applySnmpPoll, snmpNodeName, snmpNodeStatus } from './
 import { listReboots, ratePoints, toChartPoints, type SnmpReboot } from './snmp/snmpSeries';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Loading } from './ui/loading';
+import { ToggleChip } from './ui/toggle-chip';
 
 const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -673,20 +674,14 @@ export function SnmpNodeView({
               >
                 <span>{t('snmp_node_counters')}</span>
                 {(['rates', 'totals'] as const).map((mode) => (
-                  <button
+                  <ToggleChip
                     key={mode}
                     type="button"
-                    aria-pressed={counterMode === mode}
+                    pressed={counterMode === mode}
                     onClick={() => changeCounterMode(mode)}
-                    className={cn(
-                      'rounded px-2 py-0.5 text-xs transition',
-                      counterMode === mode
-                        ? 'bg-primary font-medium text-primary-foreground'
-                        : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-                    )}
                   >
                     {t(mode === 'rates' ? 'snmp_node_counters_rates' : 'snmp_node_counters_totals')}
-                  </button>
+                  </ToggleChip>
                 ))}
               </div>
               <div className="ml-auto flex items-center gap-2">

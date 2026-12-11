@@ -3,6 +3,7 @@ import { Checkbox } from '../ui/checkbox';
 import { PACKET_LEGEND_ITEMS } from '../../utils/visualizerUtils';
 import { NODE_LEGEND_ITEMS } from './shared';
 import { useT } from '../../i18n';
+import { Button } from '../ui/button';
 
 // PACKET_LEGEND_ITEMS/NODE_LEGEND_ITEMS (utils/visualizerUtils.ts, ./shared.ts)
 // are shared, non-i18n data modules outside this migration's scope. Map their
@@ -395,20 +396,24 @@ export function VisualizerControls({
                     />
                   </div>
                 </div>
-                <button
+                <Button
+                  variant="ghost"
+                  size="xs"
                   onClick={onExpandContract}
-                  className="mt-1 px-3 py-1.5 bg-primary/20 hover:bg-primary/30 text-primary rounded text-xs transition-colors"
+                  className="mt-1 px-3 bg-primary/20 hover:bg-primary/30 text-primary rounded font-normal"
                   title={t('visualizer_controls_expand_contract_title')}
                 >
                   {t('visualizer_controls_expand_contract_button')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="outline"
+                  size="xs"
                   onClick={onClearAndReset}
-                  className="mt-1 rounded border border-warning/40 bg-warning/10 px-3 py-1.5 text-warning text-xs transition-colors hover:bg-warning/20"
+                  className="mt-1 rounded border-warning/40 bg-warning/10 px-3 text-warning hover:bg-warning/20 font-normal"
                   title={t('visualizer_controls_clear_reset_title')}
                 >
                   {t('visualizer_controls_clear_reset_button')}
-                </button>
+                </Button>
               </div>
               <div className="border-t border-border pt-2 mt-1">
                 <div>{t('visualizer_controls_nodes_stat', { count: nodeCount })}</div>

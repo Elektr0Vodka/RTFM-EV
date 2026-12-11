@@ -11,6 +11,7 @@ import {
   type SnmpField,
 } from './snmpFields';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '../ui/table';
+import { Button } from '../ui/button';
 
 /**
  * The SNMP values of one poll as a dashboard, for the SNMP node page on a wide
@@ -169,14 +170,16 @@ function DropBars({ keys, values }: { keys: string[]; values: SnmpValues }) {
         </div>
       )}
       {zeroCount > 0 && (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
           aria-expanded={showZero}
           onClick={() => setShowZero((prev) => !prev)}
-          className="mt-1.5 text-tiny text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+          className="mt-1.5 text-tiny text-muted-foreground underline-offset-2 hover:text-foreground"
         >
           {showZero ? t('snmp_latest_zero_hide') : t('snmp_latest_zero_show', { count: zeroCount })}
-        </button>
+        </Button>
       )}
     </div>
   );

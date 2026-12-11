@@ -82,6 +82,41 @@ vi.mock('../components/MessageInput', async (orig) => {
   const m = await orig<typeof import('../components/MessageInput')>();
   return { ...m, MessageInput: await mocks.counted('MessageInput', m.MessageInput) };
 });
+vi.mock('../components/chatlist/ChatListColumn', async (orig) => {
+  const m = await orig<typeof import('../components/chatlist/ChatListColumn')>();
+  return { ...m, ChatListColumn: await mocks.counted('ChatListColumn', m.ChatListColumn) };
+});
+vi.mock('../components/chatlist/ChatListRow', async (orig) => {
+  const m = await orig<typeof import('../components/chatlist/ChatListRow')>();
+  return { ...m, ChatListRow: await mocks.counted('ChatListRow', m.ChatListRow) };
+});
+// jsdom has no layout: mount the first rows of the chat list the way a screen would.
+vi.mock('@tanstack/react-virtual', async (orig) => {
+  const m = await orig<typeof import('@tanstack/react-virtual')>();
+  const latest = new WeakMap<object, Parameters<typeof m.useVirtualizer>[0]>();
+  const useVirtualizer = (opts: Parameters<typeof m.useVirtualizer>[0]) => {
+    const real = m.useVirtualizer(opts);
+    if (!opts.getItemKey) return real;
+    // Patch the instance (it is stable across renders, like the real one).
+    latest.set(real, opts);
+    real.getVirtualItems = Object.assign(
+      () => {
+        const o = latest.get(real)!;
+        return Array.from({ length: Math.min(o.count, 30) }, (_, index) => ({
+          index,
+          key: o.getItemKey!(index),
+          start: index * 58,
+          end: (index + 1) * 58,
+          size: 58,
+          lane: 0,
+        }));
+      },
+      { updateDeps: real.getVirtualItems.updateDeps }
+    );
+    return real;
+  };
+  return { ...m, useVirtualizer };
+});
 vi.mock('../components/MessageRowActions', async (orig) => {
   const m = await orig<typeof import('../components/MessageRowActions')>();
   return { ...m, MessageRowActions: await mocks.counted('Row', m.MessageRowActions) };
@@ -210,6 +245,7 @@ vi.mock('../api', () => {
 });
 
 import { App } from '../App';
+import { CHAT_LIST_COLUMN_QUERY } from '../map/controls/breakpoints';
 
 interface Sample {
   counts: Record<string, number>;
@@ -238,6 +274,12 @@ describe('render counts per live event', () => {
       vi.fn(async () => new Response('[]', { headers: { 'content-type': 'application/json' } }))
     );
     window.location.hash = `#channel/${CHANNEL_A}/Alpha`;
+    // A desktop wide enough for the chat list column (the default setting).
+    const original = window.matchMedia;
+    vi.stubGlobal('matchMedia', (query: string) => {
+      const result = original(query);
+      return query === CHAT_LIST_COLUMN_QUERY ? { ...result, matches: true } : result;
+    });
   });
   afterAll(() => {
     vi.unstubAllGlobals();
@@ -347,6 +389,19 @@ describe('render counts per live event', () => {
     expect(counts('c message open chat x10').ChatHeader ?? 0).toBe(0);
     // Contact updates: never the status bar.
     expect(counts('a2 contact adverts x10').StatusBar ?? 0).toBe(0);
+    // The chat list column: a message redraws the column and the rows that
+    // changed or moved, not every row on screen; health and typing never.
+    expect(screen.getByTestId('chat-list-column')).toBeInTheDocument();
+    // (The column itself may render twice for an event: once for its props
+    // and once when the virtualizer re-reads the reordered rows.)
+    expect(counts('b message other chat x10').ChatListColumn).toBeLessThanOrEqual(20);
+    // One row per message: the conversation it belongs to.
+    expect(counts('b message other chat x10').ChatListRow).toBeLessThanOrEqual(10);
+    expect(counts('c message open chat x10').ChatListRow).toBeLessThanOrEqual(10);
+    // An advert redraws the row of that contact only, also when the order moves.
+    expect(counts('a2 contact adverts x10').ChatListRow).toBeLessThanOrEqual(10);
+    expect(counts('e health x10').ChatListColumn ?? 0).toBe(0);
+    expect(counts('d typing x20').ChatListColumn ?? 0).toBe(0);
     // Typing stays inside the composer.
     expect(counts('d typing x20').Sidebar ?? 0).toBe(0);
     expect(counts('d typing x20').MessageList ?? 0).toBe(0);

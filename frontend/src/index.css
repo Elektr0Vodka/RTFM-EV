@@ -285,7 +285,8 @@
     z-screensaver      5000: the full-screen map screensaver
     9996 .. 9998       buddy (BUDDY_Z_INDEX in buddy/BuddyHost.tsx), CRT overlays (themes.css)
   Toasts (sonner) sit above all of these with the library's own z-index.
-  The map layers stack inside the map's container; they only beat z-50 there.
+  The map layers stack inside the map's container (MapSurface is `isolate`),
+  so a z-50 drawer or dialog outside it always draws above the whole map.
 */
 :root {
   --z-rail-tooltip: 60;
@@ -1294,4 +1295,24 @@
    tapped, so they do not double the height of every message. */
 .msg-tap-row:not(:focus-within) .msg-actions-below {
   display: none;
+}
+
+/* Touch screens: 44 px hit areas. Mouse layouts are unchanged. */
+@media (pointer: coarse) {
+  /* A toolbar or filter row: every control in it. */
+  .touch-controls :is(button, select, summary, input:not([type='checkbox'], [type='radio'])) {
+    min-height: 2.75rem;
+  }
+  .touch-controls button {
+    min-width: 2.75rem;
+  }
+  .touch-controls label:has(input[type='checkbox']) {
+    min-height: 2.75rem;
+  }
+  /* A lone checkbox (on `Checkbox`): the box keeps its size, the target grows. */
+  .touch-checkbox > input::after {
+    content: '';
+    position: absolute;
+    inset: -0.9375rem;
+  }
 }

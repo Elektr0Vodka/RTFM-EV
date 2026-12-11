@@ -12,11 +12,11 @@ import { CHART_COLORS } from '../charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../../api';
 import { useT, type TFn } from '../../i18n';
-import { cn } from '@/lib/utils';
 import type { NoiseFloorSample, RawPacket } from '../../types';
 import { typeColor } from './packetTypeColors';
 import { ExpandableChart } from '../charts/ChartExpand';
 import { setVisibleInterval } from '../../utils/visibleInterval';
+import { ToggleChip } from '../ui/toggle-chip';
 
 const WINDOW_MINUTES = [2, 5, 15] as const;
 const DEFAULT_WINDOW_MINUTES = 5;
@@ -188,20 +188,14 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
         <span className="text-sm font-semibold text-foreground">{t('node_signal_title')}</span>
         <div className="flex gap-1" role="group" aria-label={t('node_signal_window_label')}>
           {WINDOW_MINUTES.map((minutes) => (
-            <button
+            <ToggleChip
               key={minutes}
               type="button"
-              aria-pressed={windowMinutes === minutes}
+              pressed={windowMinutes === minutes}
               onClick={() => setWindowMinutes(minutes)}
-              className={cn(
-                'rounded px-2 py-0.5 text-xs',
-                windowMinutes === minutes
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
-              )}
             >
               {t('node_signal_window_minutes', { minutes })}
-            </button>
+            </ToggleChip>
           ))}
         </div>
       </div>

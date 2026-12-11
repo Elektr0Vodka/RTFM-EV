@@ -889,7 +889,9 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                       </span>
                     </>
                   )}
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     className="text-xs text-destructive underline"
                     onClick={() =>
@@ -897,7 +899,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
                     }
                   >
                     {t('settings_host_repeater_channel_remove')}
-                  </button>
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -1025,9 +1027,15 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
       {hr.remoteChanged && (
         <p className="text-sm text-warning-text">
           {t('settings_host_repeater_remote_changed')}{' '}
-          <button type="button" className="underline" onClick={() => void hr.reload()}>
+          <Button
+            variant="link"
+            size="inline"
+            type="button"
+            className="underline text-current"
+            onClick={() => void hr.reload()}
+          >
             {t('settings_host_repeater_reload')}
-          </button>
+          </Button>
         </p>
       )}
       {errors.length > 0 && (

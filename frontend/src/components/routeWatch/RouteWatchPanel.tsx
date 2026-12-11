@@ -282,15 +282,21 @@ function RouteCard({
           </span>
         )}
         <div className="ml-auto flex gap-2 text-xs">
-          <button type="button" className="text-primary hover:underline" onClick={onEdit}>
+          <Button variant="link" size="inline" type="button" onClick={onEdit}>
             {t('route_watch_edit')}
-          </button>
-          <button type="button" className="text-primary hover:underline" onClick={onToggle}>
+          </Button>
+          <Button variant="link" size="inline" type="button" onClick={onToggle}>
             {route.enabled ? t('route_watch_disable') : t('route_watch_enable')}
-          </button>
-          <button type="button" className="text-destructive hover:underline" onClick={onDelete}>
+          </Button>
+          <Button
+            variant="link"
+            size="inline"
+            type="button"
+            className="text-destructive"
+            onClick={onDelete}
+          >
             {t('route_watch_delete')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -328,16 +334,18 @@ function RouteCard({
 
       {status && status.recent.length > 0 && (
         <div>
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
-            className="text-xs text-primary hover:underline"
+            className="text-xs"
             onClick={() => setShowMatches((v) => !v)}
             aria-expanded={showMatches}
           >
             {showMatches
               ? t('route_watch_matches_hide')
               : t('route_watch_matches_show', { count: status.recent.length })}
-          </button>
+          </Button>
           {showMatches && (
             <ul className="mt-1 space-y-0.5 text-xs" data-testid="route-watch-matches">
               {status.recent.map((match) => (
@@ -349,13 +357,14 @@ function RouteCard({
                     {t('route_watch_match_copies', { count: match.copies })}
                   </span>
                   {match.raw_packet_id !== null && (
-                    <button
+                    <Button
+                      variant="link"
+                      size="inline"
                       type="button"
-                      className="text-primary hover:underline"
                       onClick={() => onOpenMatch(match)}
                     >
                       {t('route_watch_match_open')}
-                    </button>
+                    </Button>
                   )}
                 </li>
               ))}

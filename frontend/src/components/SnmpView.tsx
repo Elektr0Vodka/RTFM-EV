@@ -36,6 +36,7 @@ import { handleRowKeyboardActivate } from '../utils/a11y';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Loading } from './ui/loading';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
+import { useIsPhoneTable } from '../map/controls/breakpoints';
 
 const NO_VALUE = '-';
 
@@ -142,6 +143,7 @@ export function SnmpView({
   onOpenNode: (publicKey: string) => void;
 }) {
   const t = useT();
+  const phone = useIsPhoneTable();
   const [nodes, setNodes] = useState<SnmpNodeOverview[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [sortKey, setSortKey] = useState('status');
@@ -239,6 +241,12 @@ export function SnmpView({
   };
 
   const hasNodes = sorted.length > 0;
+  // A phone keeps status, node and the poll button; the latest values go under
+  // the node's name.
+  const baseColumns = phone
+    ? BASE_COLUMNS.filter((column) => column.key === 'status' || column.key === 'name')
+    : BASE_COLUMNS;
+  const valueColumns = phone ? [] : VALUE_COLUMNS;
   // Long labels wrap, so eleven value columns do not push the table off screen.
   const headerCell = (key: string, label: string, align?: 'right') => (
     <th
@@ -268,7 +276,7 @@ export function SnmpView({
         title={t('nav_snmp')}
         subtitle={t('snmp_page_intro')}
         actions={
-          <>
+          <div className="touch-controls contents">
             <SnmpRefreshSelect value={refreshSeconds} onChange={setRefreshSeconds} />
             <Button type="button" variant="outline" size="sm" onClick={() => void load()}>
               <RefreshCw className="mr-1.5 h-3.5 w-3.5" aria-hidden />
@@ -285,7 +293,7 @@ export function SnmpView({
                 ? t('snmp_page_poll_all_progress', pollAllProgress)
                 : t('snmp_page_poll_all')}
             </Button>
-          </>
+          </div>
         }
       />
 
@@ -321,11 +329,13 @@ export function SnmpView({
             <Table className="w-full text-xs">
               <TableHeader>
                 <TableRow className="border-b border-border text-left text-micro text-muted-foreground">
-                  <th scope="col" className="w-8 px-2 py-1.5">
-                    <span className="sr-only">{t('snmp_page_col_details')}</span>
-                  </th>
-                  {BASE_COLUMNS.map((column) => headerCell(column.key, t(column.labelKey)))}
-                  {VALUE_COLUMNS.map((field) =>
+                  {!phone && (
+                    <th scope="col" className="w-8 px-2 py-1.5">
+                      <span className="sr-only">{t('snmp_page_col_details')}</span>
+                    </th>
+                  )}
+                  {baseColumns.map((column) => headerCell(column.key, t(column.labelKey)))}
+                  {valueColumns.map((field) =>
                     headerCell(
                       field.key,
                       t(field.labelKey),
@@ -360,29 +370,39 @@ export function SnmpView({
                         failing ? 'bg-destructive/10' : 'hover:bg-background'
                       )}
                     >
-                      <td
+                      {!phone && (
+                        <td
+                          className={cn(
+                            'border-l-4 px-2 py-1.5',
+                            failing ? 'border-l-destructive' : 'border-l-transparent'
+                          )}
+                        >
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            type="button"
+                            aria-label={t('snmp_page_open_node', { name })}
+                            title={t('snmp_page_open_node', { name })}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenNode(publicKey);
+                            }}
+                            className="text-muted-foreground hover:text-foreground pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
+                          >
+                            <ChevronRight className="h-4 w-4" aria-hidden />
+                          </Button>
+                        </td>
+                      )}
+                      <TableCell
                         className={cn(
-                          'border-l-4 px-2 py-1.5',
-                          failing ? 'border-l-destructive' : 'border-l-transparent'
+                          'whitespace-nowrap px-2 py-1.5',
+                          phone && 'border-l-4',
+                          phone && (failing ? 'border-l-destructive' : 'border-l-transparent')
                         )}
                       >
-                        <button
-                          type="button"
-                          aria-label={t('snmp_page_open_node', { name })}
-                          title={t('snmp_page_open_node', { name })}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onOpenNode(publicKey);
-                          }}
-                          className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-                        >
-                          <ChevronRight className="h-4 w-4" aria-hidden />
-                        </button>
-                      </td>
-                      <TableCell className="whitespace-nowrap px-2 py-1.5">
                         <SnmpStatusBadge status={status} />
                       </TableCell>
-                      {/* A phone wraps the name, so the sticky button does not cover it. */}
+                      {/* A narrow screen wraps the name, so the sticky button does not cover it. */}
                       <TableCell className="whitespace-nowrap px-2 py-1.5 max-md:min-w-[8.5rem] max-md:whitespace-normal max-md:break-words">
                         <button
                           type="button"
@@ -400,37 +420,63 @@ export function SnmpView({
                             {contactTypeLabel(node.type, t)}
                           </span>
                         )}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
-                        {node.host}:{node.port}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap px-2 py-1.5">
-                        {node.poll_enabled
-                          ? t('snmp_page_schedule_minutes', {
-                              minutes: node.poll_interval_minutes,
-                            })
-                          : t('snmp_page_schedule_off')}
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap px-2 py-1.5">
-                        {node.last_ok_at ? formatSnmpTime(node.last_ok_at) : NO_VALUE}
-                      </TableCell>
-                      <TableCell className="px-2 py-1.5">
-                        {node.last_error ? (
-                          <span className="flex flex-col text-destructive">
-                            <span className="max-w-[18rem] truncate" title={node.last_error}>
-                              {node.last_error}
-                            </span>
-                            {node.last_error_at && (
-                              <span className="text-micro opacity-80">
-                                {formatSnmpTime(node.last_error_at)}
+                        {phone && (
+                          <span className="mt-1 block text-muted-foreground">
+                            {node.last_ok_at && (
+                              <span className="block">
+                                {t('snmp_page_col_last_ok')}: {formatSnmpTime(node.last_ok_at)}
                               </span>
                             )}
+                            {node.last_error && (
+                              <span className="block text-destructive">{node.last_error}</span>
+                            )}
+                            {VALUE_COLUMNS.filter((field) => values[field.key] != null).map(
+                              (field) => (
+                                <span key={field.key} className="block">
+                                  {t(field.labelKey)}:{' '}
+                                  <span className="font-mono text-foreground">
+                                    {formatSnmpValue(field, values)}
+                                  </span>
+                                </span>
+                              )
+                            )}
                           </span>
-                        ) : (
-                          NO_VALUE
                         )}
                       </TableCell>
-                      {VALUE_COLUMNS.map((field) => (
+                      {!phone && (
+                        <>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
+                            {node.host}:{node.port}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
+                            {node.poll_enabled
+                              ? t('snmp_page_schedule_minutes', {
+                                  minutes: node.poll_interval_minutes,
+                                })
+                              : t('snmp_page_schedule_off')}
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap px-2 py-1.5">
+                            {node.last_ok_at ? formatSnmpTime(node.last_ok_at) : NO_VALUE}
+                          </TableCell>
+                          <TableCell className="px-2 py-1.5">
+                            {node.last_error ? (
+                              <span className="flex flex-col text-destructive">
+                                <span className="max-w-[18rem] truncate" title={node.last_error}>
+                                  {node.last_error}
+                                </span>
+                                {node.last_error_at && (
+                                  <span className="text-micro opacity-80">
+                                    {formatSnmpTime(node.last_error_at)}
+                                  </span>
+                                )}
+                              </span>
+                            ) : (
+                              NO_VALUE
+                            )}
+                          </TableCell>
+                        </>
+                      )}
+                      {valueColumns.map((field) => (
                         <td
                           key={field.key}
                           data-testid={`snmp-cell-${field.key}`}
@@ -455,6 +501,7 @@ export function SnmpView({
                           type="button"
                           variant="outline"
                           size="xs"
+                          className="pointer-coarse:h-11"
                           disabled={busy || pollAllProgress !== null}
                           onClick={(e) => {
                             e.stopPropagation();

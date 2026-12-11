@@ -4,6 +4,7 @@ import { useT } from '../i18n';
 import type { ContactRouteSuggestion, ContactRouteSuggestions } from '../types';
 import { formatTime } from '../utils/messageParser';
 import { toast } from './ui/sonner';
+import { Button } from './ui/button';
 
 type Validation = NonNullable<ContactRouteSuggestion['validation']>;
 
@@ -122,15 +123,17 @@ export function ContactRouteSuggestionsSection({ publicKey }: { publicKey: strin
         <h3 className="text-micro uppercase tracking-wider text-muted-foreground font-medium">
           {t('contact_route_suggestions')}
         </h3>
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
-          className="text-xs text-muted-foreground hover:text-primary transition-colors disabled:opacity-50"
+          className="text-xs text-muted-foreground hover:text-primary"
           disabled={checking}
           onClick={() => void check()}
           title={t('contact_route_check_title', { host })}
         >
           {checking ? t('contact_route_check_busy') : t('contact_route_check')}
-        </button>
+        </Button>
       </div>
       <p className="text-xs text-muted-foreground my-1.5">
         {t('contact_route_suggestions_hint', { host })}
@@ -147,15 +150,17 @@ export function ContactRouteSuggestionsSection({ publicKey }: { publicKey: strin
                   {t('contact_route_suggestion_in_use')}
                 </span>
               ) : (
-                <button
+                <Button
+                  variant="outline"
+                  size="2xs"
                   type="button"
-                  className="shrink-0 rounded-md border border-border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                  className="shrink-0 rounded-md border-border text-muted-foreground hover:text-foreground bg-transparent"
                   disabled={applying !== null}
                   onClick={() => void use(s)}
                   title={t('contact_route_suggestion_use_title')}
                 >
                   {t('contact_route_suggestion_use')}
-                </button>
+                </Button>
               )}
             </div>
             <div className="text-xs text-muted-foreground">

@@ -89,7 +89,7 @@ function getAvatarText(name: string | null, publicKey: string): string {
  * Generate a consistent HSL color from a public key.
  * Uses saturation and lightness ranges that work well for backgrounds.
  */
-function getAvatarColor(publicKey: string): {
+export function getAvatarColor(publicKey: string): {
   background: string;
   text: string;
 } {

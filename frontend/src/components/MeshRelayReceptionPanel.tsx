@@ -27,6 +27,8 @@ import { MeshRelayDetail } from './MeshRelayDetail';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
+import { useIsPhoneTable } from '../map/controls/breakpoints';
+import { Button } from './ui/button';
 
 // ─── Types (mirror app/routers/packets.py) ──────────────────────────────────
 
@@ -188,6 +190,9 @@ function fmtRssi(rssi: number | null): string {
   return rssi === null ? '' : `${rssi} dBm`;
 }
 
+/** The per-relay columns a phone keeps besides the relay name. */
+const PHONE_SUMMARY_KEYS = new Set<SummarySort>(['receptions', 'best_snr', 'last_seen']);
+
 export function MeshRelayReceptionPanel({
   selectedWindow,
   refreshKey,
@@ -195,6 +200,7 @@ export function MeshRelayReceptionPanel({
   onOpenNode,
 }: Props) {
   const t = useT();
+  const phone = useIsPhoneTable();
   const [data, setData] = useState<RelayReceptionResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -332,7 +338,9 @@ export function MeshRelayReceptionPanel({
   const pageCount = Math.max(1, Math.ceil(data.packet_total / pageSize));
   const pageFrom = data.packet_total === 0 ? 0 : data.packet_offset + 1;
   const pageTo = data.packet_offset + data.packets.length;
-  const summaryColumns = 8;
+  const summaryColumns = phone ? 1 + PHONE_SUMMARY_KEYS.size : 8;
+  // On a phone each packet lists its relays under it instead of one column each.
+  const pivotColumns = phone ? [] : columns;
 
   return (
     <div className="space-y-6">
@@ -360,16 +368,18 @@ export function MeshRelayReceptionPanel({
               <TableRow className="text-left text-muted-foreground">
                 <th className="py-1 pr-2">{t('relay_reception_col_packet')}</th>
                 <th className="py-1 pr-2 text-right">{t('relay_reception_col_copies')}</th>
-                {columns.map((col) => (
+                {pivotColumns.map((col) => (
                   <th key={relayKey(col)} className="py-1 px-2 text-right">
                     {col.resolved_pubkey && onOpenNode ? (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
-                        className="hover:text-primary hover:underline"
+                        className="hover:text-primary text-current"
                         onClick={() => onOpenNode(col.resolved_pubkey as string, col.resolved_name)}
                       >
                         {relayLabel(col)}
-                      </button>
+                      </Button>
                     ) : (
                       <span
                         className={col.last_hop_hex ? 'font-mono' : ''}
@@ -408,9 +418,19 @@ export function MeshRelayReceptionPanel({
                         })}
                         {p.preview ? ` · ${p.preview}` : ''}
                       </div>
+                      {phone &&
+                        p.relays.map((cell) => (
+                          <div key={relayKey(cell)} className="flex justify-between gap-2 pl-2">
+                            <span className="break-all">{relayLabel(cell)}</span>
+                            <span className="shrink-0 tabular-nums" title={fmtRssi(cell.best_rssi)}>
+                              {formatSNR(cell.best_snr) ?? '—'}
+                              {cell.count > 1 ? ` ×${cell.count}` : ''}
+                            </span>
+                          </div>
+                        ))}
                     </td>
                     <td className="py-1 pr-2 text-right tabular-nums">{p.copies}</td>
-                    {columns.map((col) => {
+                    {pivotColumns.map((col) => {
                       const cell = byHop.get(relayKey(col));
                       return (
                         <TableCell
@@ -428,7 +448,7 @@ export function MeshRelayReceptionPanel({
                         </TableCell>
                       );
                     })}
-                    {extra.length > 0 && (
+                    {!phone && extra.length > 0 && (
                       <TableCell className="py-1 px-2 text-muted-foreground">
                         {t('relay_reception_more_relays', { count: extra.length })}
                       </TableCell>
@@ -512,23 +532,29 @@ export function MeshRelayReceptionPanel({
                       ['best_snr', t('relay_reception_col_best_snr'), undefined],
                       ['last_seen', t('relay_reception_col_last_seen'), undefined],
                     ] as [SummarySort, string, string | undefined][]
-                  ).map(([key, label, title]) => (
-                    <th key={key} className="py-1 px-2 text-right">
-                      <button
-                        type="button"
-                        title={title}
-                        className={
-                          summarySort === key ? 'text-foreground' : 'hover:text-foreground'
-                        }
-                        onClick={() => setSummarySort(key)}
-                      >
-                        {label}
-                        {summarySort === key ? ' ▼' : ''}
-                      </button>
-                    </th>
-                  ))}
-                  <th className="py-1 px-2 text-right">{t('relay_reception_col_avg_snr')}</th>
-                  <th className="py-1 px-2 text-right">{t('relay_reception_col_packets')}</th>
+                  )
+                    .filter(([key]) => !phone || PHONE_SUMMARY_KEYS.has(key))
+                    .map(([key, label, title]) => (
+                      <th key={key} className="py-1 px-2 text-right">
+                        <button
+                          type="button"
+                          title={title}
+                          className={
+                            summarySort === key ? 'text-foreground' : 'hover:text-foreground'
+                          }
+                          onClick={() => setSummarySort(key)}
+                        >
+                          {label}
+                          {summarySort === key ? ' ▼' : ''}
+                        </button>
+                      </th>
+                    ))}
+                  {!phone && (
+                    <>
+                      <th className="py-1 px-2 text-right">{t('relay_reception_col_avg_snr')}</th>
+                      <th className="py-1 px-2 text-right">{t('relay_reception_col_packets')}</th>
+                    </>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -582,29 +608,37 @@ export function MeshRelayReceptionPanel({
                         <TableCell className="py-1 px-2 text-right tabular-nums">
                           {r.receptions}
                         </TableCell>
-                        <TableCell className="py-1 px-2 text-right tabular-nums">
-                          {r.first_arrivals}
-                          <span className="ml-1 text-muted-foreground">
-                            {r.packets > 0
-                              ? `${Math.round((r.first_arrivals / r.packets) * 100)}%`
-                              : ''}
-                          </span>
-                        </TableCell>
-                        <TableCell className="py-1 px-2 text-right tabular-nums">
-                          {r.unique_packets}
-                        </TableCell>
+                        {!phone && (
+                          <>
+                            <TableCell className="py-1 px-2 text-right tabular-nums">
+                              {r.first_arrivals}
+                              <span className="ml-1 text-muted-foreground">
+                                {r.packets > 0
+                                  ? `${Math.round((r.first_arrivals / r.packets) * 100)}%`
+                                  : ''}
+                              </span>
+                            </TableCell>
+                            <TableCell className="py-1 px-2 text-right tabular-nums">
+                              {r.unique_packets}
+                            </TableCell>
+                          </>
+                        )}
                         <TableCell className="py-1 px-2 text-right tabular-nums">
                           {formatSNR(r.best_snr) ?? '—'}
                         </TableCell>
                         <TableCell className="py-1 px-2 text-right">
                           {relTime(r.last_seen, t)}
                         </TableCell>
-                        <TableCell className="py-1 px-2 text-right tabular-nums">
-                          {formatSNR(r.avg_snr) ?? '—'}
-                        </TableCell>
-                        <TableCell className="py-1 px-2 text-right tabular-nums">
-                          {r.packets}
-                        </TableCell>
+                        {!phone && (
+                          <>
+                            <TableCell className="py-1 px-2 text-right tabular-nums">
+                              {formatSNR(r.avg_snr) ?? '—'}
+                            </TableCell>
+                            <TableCell className="py-1 px-2 text-right tabular-nums">
+                              {r.packets}
+                            </TableCell>
+                          </>
+                        )}
                       </TableRow>
                       {open && (
                         <TableRow>

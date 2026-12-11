@@ -204,7 +204,7 @@
     "src/components/settings/SettingsMapSection.tsx": {
       "#3b82f6": "Draggable home marker on the map (MapLibre marker colour)."
     },
-    "src/components/ContactInfoBody.tsx": {
+    "src/components/contactInfo/ContactTelemetrySection.tsx": {
       "#3b82f6": "Contact marker on the mini map (marker CSS over the tiles).",
       "#1d4ed8": "Contact marker on the mini map (marker CSS over the tiles)."
     },

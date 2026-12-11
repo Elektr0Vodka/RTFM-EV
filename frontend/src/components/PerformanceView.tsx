@@ -31,6 +31,8 @@ import {
 } from './performance/PerfSections';
 import { fmtCount, fmtMb, fmtMs, fmtPct } from './performance/perfFormat';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './performance/perfTypes';
+import { ToggleChip } from './ui/toggle-chip';
+import { Button } from './ui/button';
 
 type PerfTab =
   | 'overview'
@@ -172,15 +174,17 @@ export function PerformanceView() {
             <span className="hidden text-micro text-muted-foreground sm:inline">
               {t('perf_auto_refresh')}
             </span>
-            <button
+            <Button
+              variant="ghost"
+              size="2xs"
               type="button"
               onClick={() => setRefreshKey((k) => k + 1)}
               disabled={loading}
-              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40 pointer-coarse:min-h-10"
+              className="flex gap-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40 pointer-coarse:min-h-10"
             >
               <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
               {t('repeater_refresh')}
-            </button>
+            </Button>
           </>
         }
         tabs={
@@ -209,19 +213,14 @@ export function PerformanceView() {
           aria-label={t('perf_range_label')}
         >
           {RANGES.map((r) => (
-            <button
+            <ToggleChip
               key={r.id}
               type="button"
               onClick={() => setRange(r.id)}
-              aria-pressed={range === r.id}
-              className={`rounded border px-2 py-0.5 text-xs transition-colors ${
-                range === r.id
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border text-muted-foreground hover:text-foreground'
-              }`}
+              pressed={range === r.id}
             >
               {t(r.labelKey)}
-            </button>
+            </ToggleChip>
           ))}
           <span className="ml-auto text-micro text-muted-foreground">
             {t('perf_sampling_note')}

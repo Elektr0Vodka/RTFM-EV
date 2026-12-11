@@ -50,6 +50,7 @@ import {
 } from '../lib/finderMethods';
 import { Select } from './ui/select';
 import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 /** How often the main tab re-checks an open finder window. */
 const FINDER_RECHECK_MS = 10_000;
@@ -1092,21 +1093,25 @@ export function CrackerPanel({
       )}
       <div className="flex items-center gap-3 flex-wrap">
         {!inPopout && (
-          <button
+          <Button
+            variant="outline"
+            size="xs"
             type="button"
             onClick={handlePopOut}
-            className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+            className="px-3 text-sm rounded border-border bg-muted font-normal"
           >
             {t('cracker_popout_button')}
-          </button>
+          </Button>
         )}
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => setShowMethods((v) => !v)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
         >
           {t('cracker_methods_button')}
-        </button>
+        </Button>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
           <Checkbox
@@ -1145,10 +1150,12 @@ export function CrackerPanel({
           {t('cracker_turbo_mode_label')}
         </label>
 
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={handleSyncFromChannels}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
         >
           {t('cracker_sync_from_channels_label')}
           {registryWordCount > 0 && (
@@ -1156,32 +1163,38 @@ export function CrackerPanel({
               {t('cracker_wordlist_registry_count', { count: registryWordCount })}
             </span>
           )}
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => setShowWordlists((v) => !v)}
           disabled={isRunning}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 text-sm rounded border-border bg-muted disabled:cursor-not-allowed font-normal"
         >
           {t('cracker_wordlists_button')}
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => setShowHistorical((v) => !v)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
         >
           {t('cracker_historical_button')}
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => setShowChatWords(true)}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
         >
           {t('chat_words_button')}
-        </button>
+        </Button>
       </div>
 
       {showMethods && <FinderMethodsPanel methods={methods} onChange={setMethods} />}

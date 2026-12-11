@@ -123,7 +123,7 @@ export function NodeWatchSettings({
           checked={settings?.push ?? false}
           disabled={!settings}
           onCheckedChange={(checked) => void togglePush(checked === true)}
-          className="mt-0.5"
+          className="touch-checkbox mt-0.5"
         />
         <div className="flex-1 space-y-1">
           <Label htmlFor="node-watch-push">{t('settings_node_watch_push_label')}</Label>
@@ -164,13 +164,15 @@ export function NodeWatchSettings({
                 >
                   <div className="flex flex-wrap items-center gap-1.5">
                     {onOpenContactInfo ? (
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
-                        className="text-sm font-medium hover:text-primary hover:underline"
+                        className="text-sm font-medium hover:text-primary text-current"
                         onClick={() => onOpenContactInfo(watch.public_key, name)}
                       >
                         {name}
-                      </button>
+                      </Button>
                     ) : (
                       <span className="text-sm font-medium">{name}</span>
                     )}

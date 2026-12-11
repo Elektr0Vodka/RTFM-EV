@@ -11,6 +11,7 @@ import {
   type RadarData,
   type RadarView,
 } from './radar';
+import { Button } from '../../ui/button';
 
 interface Props {
   data: RadarData;
@@ -124,22 +125,26 @@ export function DirectRadar({ data }: Props) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-center justify-end gap-1 px-1">
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="rounded border border-border px-2 py-0.5 text-xs text-foreground"
+          className="border-border text-foreground bg-transparent"
           onClick={() => setZoom((z) => clampZoom(z * 1.5))}
           aria-label={t('node_radar_zoom_in')}
         >
           +
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="rounded border border-border px-2 py-0.5 text-xs text-foreground"
+          className="border-border text-foreground bg-transparent"
           onClick={() => setZoom((z) => clampZoom(z / 1.5))}
           aria-label={t('node_radar_zoom_out')}
         >
           -
-        </button>
+        </Button>
         <span className="text-micro tabular-nums text-muted-foreground">
           {t('node_radar_zoom_level', { current: zoom.toFixed(1), max: RADAR_MAX_ZOOM })}
         </span>

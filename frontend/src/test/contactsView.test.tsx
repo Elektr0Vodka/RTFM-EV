@@ -132,6 +132,26 @@ describe('ContactsView', () => {
     expect(rowNames()).toEqual(['Carol']);
   });
 
+  it('selects and clears a range with shift-click, in the order shown', () => {
+    setup();
+    const box = (name: string) => screen.getByRole('checkbox', { name: `Select ${name}` });
+    // Shown order: Mum, Bob, Carol.
+    fireEvent.click(box('Mum'));
+    fireEvent.click(box('Carol'), { shiftKey: true });
+    for (const name of ['Mum', 'Bob', 'Carol']) expect(box(name)).toBeChecked();
+
+    // Backwards, from the box clicked last.
+    fireEvent.click(box('Bob'), { shiftKey: true });
+    expect(box('Mum')).toBeChecked();
+    expect(box('Bob')).not.toBeChecked();
+    expect(box('Carol')).not.toBeChecked();
+
+    // Without shift only that row changes.
+    fireEvent.click(box('Carol'));
+    expect(box('Bob')).not.toBeChecked();
+    expect(box('Carol')).toBeChecked();
+  });
+
   it('opens the contact info page from a row', () => {
     const props = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Bob' }));
