@@ -8,7 +8,7 @@
  * - Does NOT mark the message as read - it only surfaces the mention
  * - Clicking a mention navigates to the channel at that specific message
  * - Dismiss button hides the ticker until a new mention arrives
- * - Callers expire entries (see App.tsx); the component just renders what it is given
+ * - Callers expire entries (see hooks/useMentionTicker.ts); the component just renders what it is given
  */
 
 import { useEffect, useRef, useState } from 'react';
