@@ -20,6 +20,7 @@ vi.mock('../utils/clipboard', () => ({
 import * as maplibre from 'maplibre-gl';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { MapView } from '../components/MapView';
+import { savedMapPref } from './mapPrefsTestUtils';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_REPEATER, type Contact } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -93,9 +94,9 @@ describe('MapView map link', () => {
     const chips = screen.getByRole('group', { name: 'Active filters' });
     expect(within(chips).getByText('Time window: 24h')).toBeInTheDocument();
     // Not saved as the user's own choices.
-    expect(localStorage.getItem('remoteterm-map-since')).toBe('all');
-    expect(localStorage.getItem('remoteterm-map-hidden-roles')).toBeNull();
-    expect(localStorage.getItem('remoteterm-map-links')).toBeNull();
+    expect(savedMapPref('since')).toBe('all');
+    expect(savedMapPref('hidden-roles')).toBeUndefined();
+    expect(savedMapPref('links')).toBeUndefined();
     // The address keeps the view, base map, window and roles, not the layers.
     await waitFor(() =>
       expect(new URLSearchParams(window.location.search).get('base')).toBe('auto')
@@ -108,7 +109,7 @@ describe('MapView map link', () => {
     expect(window.location.hash).toBe('#map');
     // A change is saved and written.
     fireEvent.click(within(chips).getByRole('button', { name: 'Remove Time window: 24h' }));
-    expect(localStorage.getItem('remoteterm-map-since')).toBe('7d');
+    expect(savedMapPref('since')).toBe('7d');
     expect(new URLSearchParams(window.location.search).get('since')).toBe('7d');
   });
 

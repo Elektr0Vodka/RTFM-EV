@@ -14,6 +14,7 @@ vi.mock('../map/engine/webgl', () => ({ isWebglAvailable: () => true }));
 import * as maplibre from 'maplibre-gl';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { MapView } from '../components/MapView';
+import { savedMapPref } from './mapPrefsTestUtils';
 import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_REPEATER, type Contact } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -110,12 +111,12 @@ describe('MapView filter panels (characterisation)', () => {
         name: '24h',
       })
     ).toHaveAttribute('aria-pressed', 'true');
-    expect(localStorage.getItem('remoteterm-map-since')).toBe('24h');
+    expect(savedMapPref('since')).toBe('24h');
     // Shown as a chip on the map, and named on the Filters button.
     const chips = screen.getByRole('group', { name: 'Active filters' });
     expect(within(chips).getByText('Time window: 24h')).toBeInTheDocument();
     fireEvent.click(within(chips).getByRole('button', { name: 'Remove Time window: 24h' }));
-    expect(localStorage.getItem('remoteterm-map-since')).toBe('7d');
+    expect(savedMapPref('since')).toBe('7d');
   });
 
   it('roles panel hides a role from the node layer and counts it in the title', async () => {

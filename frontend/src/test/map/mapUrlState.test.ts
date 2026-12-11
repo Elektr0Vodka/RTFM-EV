@@ -8,6 +8,7 @@ import {
   writeMapUrlState,
 } from '../../map/mapUrlState';
 import { usePersistedMapSetting, isBool } from '../../map/usePersistedMapSetting';
+import { getMapPref, setMapPref } from '../../map/mapPrefs';
 import {
   AUTO_BASEMAP_ID,
   getSavedBasemapId,
@@ -85,28 +86,30 @@ describe('map URL state', () => {
 });
 
 describe('persisted map setting with a link override', () => {
+  const saved = () =>
+    getMapPref('sound', null as boolean | null, (v): v is boolean | null => typeof v === 'boolean');
   it('uses the override without saving it until the value changes', () => {
-    localStorage.setItem('k', 'false');
-    const { result } = renderHook(() => usePersistedMapSetting('k', false, isBool, true));
+    setMapPref('sound', false);
+    const { result } = renderHook(() => usePersistedMapSetting('sound', false, isBool, true));
     expect(result.current[0]).toBe(true);
-    expect(localStorage.getItem('k')).toBe('false');
+    expect(saved()).toBe(false);
     act(() => result.current[1](false));
-    expect(localStorage.getItem('k')).toBe('false');
+    expect(saved()).toBe(false);
     act(() => result.current[1](true));
-    expect(localStorage.getItem('k')).toBe('true');
+    expect(saved()).toBe(true);
   });
 
   it('saves as before without an override', () => {
-    const { result } = renderHook(() => usePersistedMapSetting('k', false, isBool));
+    const { result } = renderHook(() => usePersistedMapSetting('sound', false, isBool));
     act(() => result.current[1](true));
-    expect(localStorage.getItem('k')).toBe('true');
+    expect(saved()).toBe(true);
   });
 });
 
 describe('Auto base map (follows the theme)', () => {
   it('is the default when nothing is saved, and a saved choice stays', () => {
     expect(getSavedBasemapId()).toBe(AUTO_BASEMAP_ID);
-    localStorage.setItem('remoteterm-map-layer', 'nova');
+    setMapPref('layer', 'nova');
     expect(getSavedBasemapId()).toBe('nova');
   });
 

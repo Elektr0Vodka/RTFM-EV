@@ -2,6 +2,7 @@ import type { StyleSpecification, Map as MlMap } from 'maplibre-gl';
 import { recolorNovaDark, recolorNovaTinted } from './novaRecolor';
 import { proxiedUrl } from './tileProxy';
 import { isDarkTheme } from '../../utils/theme';
+import { getMapPref, setMapPref } from '../mapPrefs';
 
 export type BasemapKind = 'vector' | 'vector-recolor' | 'raster';
 
@@ -201,7 +202,8 @@ export const BASEMAPS: BasemapEntry[] = [
 
 /** Fallback entry for an unknown id (and the dark half of Auto). */
 export const DEFAULT_BASEMAP_ID = 'nova';
-export const BASEMAP_STORAGE_KEY = 'remoteterm-map-layer';
+/** Name of the base map choice in the map's preference store (mapPrefs). */
+export const BASEMAP_STORAGE_KEY = 'layer';
 /** "Auto (follow theme)": Nova Dark on a dark theme, Positron on a light one.
  *  The default when nothing is saved; not an entry in BASEMAPS. */
 export const AUTO_BASEMAP_ID = 'auto';
@@ -256,16 +258,10 @@ export function rasterFallbackFor(entry: BasemapEntry): BasemapEntry {
 }
 
 export function getSavedBasemapId(): string {
-  try {
-    const stored = localStorage.getItem(BASEMAP_STORAGE_KEY);
-    // The former CARTO layer had id 'dark'; migrate a saved selection to the
-    // replacement Esri dark basemap so users keep a dark map after the swap.
-    if (stored === 'dark') return 'darkgray';
-    if (isBasemapChoice(stored)) return stored;
-  } catch {
-    /* ignore */
-  }
-  return AUTO_BASEMAP_ID;
+  // A saved 'dark' (the former CARTO layer) is migrated to 'darkgray' by mapPrefs.
+  return getMapPref('layer', AUTO_BASEMAP_ID, (v: unknown): v is string =>
+    typeof v === 'string' ? isBasemapChoice(v) : false
+  );
 }
 
 /** The saved choice as the basemap it draws now (Auto resolved by the theme). */
@@ -274,11 +270,7 @@ export function getSavedBasemap(): BasemapEntry {
 }
 
 export function saveBasemapId(id: string): void {
-  try {
-    localStorage.setItem(BASEMAP_STORAGE_KEY, id);
-  } catch {
-    /* ignore */
-  }
+  setMapPref('layer', id);
 }
 
 // --- applyBasemap: switch basemaps with a no-op guard + overlay re-apply ---

@@ -7,10 +7,14 @@
  *  - 'last'  restore the camera the browser saved locally on the last visit
  *
  * The home coordinate + mode live server-side; the frequently-updated "last
- * view" is per-browser and stored in localStorage. This module is pure (apart
- * from the two localStorage helpers) so the startup decision is unit-testable
+ * view" is per-browser and kept in the map's preference store. This module is pure (apart
+ * from the two preference helpers) so the startup decision is unit-testable
  * without a live MapLibre instance.
  */
+
+import { getMapPref, setMapPref, type MapPrefName } from './mapPrefs';
+
+const isAnything = (v: unknown): v is unknown => v !== undefined;
 
 export type MapHomeMode = 'auto' | 'home' | 'last';
 
@@ -27,8 +31,8 @@ export interface MapHomeSettings {
   zoom: number | null;
 }
 
-/** localStorage key holding the last camera when mode is 'last'. */
-export const MAP_LAST_VIEW_STORAGE_KEY = 'remoteterm-map-last-view';
+/** Name of the last camera (mode 'last') in the map's preference store. */
+export const MAP_LAST_VIEW_STORAGE_KEY: MapPrefName = 'last-view';
 
 /** Zoom used in 'home' mode when no home zoom has been saved yet. */
 export const DEFAULT_HOME_ZOOM = 11;
@@ -83,26 +87,21 @@ export function resolveHomeView(
   return null;
 }
 
-/** Read the last saved camera from localStorage, or null when absent/invalid. */
+/** Read the last saved camera, or null when absent/invalid. */
 export function readLastView(): MapCamera | null {
-  try {
-    const raw = localStorage.getItem(MAP_LAST_VIEW_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as MapCamera;
-    return isValidCamera(parsed)
-      ? { center: [parsed.center[0], parsed.center[1]], zoom: parsed.zoom }
-      : null;
-  } catch {
-    return null;
-  }
+  const parsed = getMapPref<unknown>(
+    MAP_LAST_VIEW_STORAGE_KEY,
+    null,
+    isAnything
+  ) as MapCamera | null;
+  if (!parsed || typeof parsed !== 'object') return null;
+  return isValidCamera(parsed)
+    ? { center: [parsed.center[0], parsed.center[1]], zoom: parsed.zoom }
+    : null;
 }
 
-/** Persist the last camera to localStorage (best-effort; ignores failures). */
+/** Persist the last camera (best-effort; ignores failures). */
 export function writeLastView(cam: MapCamera): void {
   if (!isValidCamera(cam)) return;
-  try {
-    localStorage.setItem(MAP_LAST_VIEW_STORAGE_KEY, JSON.stringify(cam));
-  } catch {
-    /* ignore (private mode / quota) */
-  }
+  setMapPref(MAP_LAST_VIEW_STORAGE_KEY, cam);
 }

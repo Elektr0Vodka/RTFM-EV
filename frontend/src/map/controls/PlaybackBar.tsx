@@ -3,6 +3,7 @@ import { Play, Pause, Radio } from 'lucide-react';
 import { useT } from '../../i18n';
 import { SPEEDS } from '../packets/packetAnimMath';
 import type { PlaybackSnapshot } from '../packets/playbackController';
+import { usePlaybackState, type PlaybackStore } from '../packets/playbackStore';
 import { Select } from '../../components/ui/select';
 
 export interface LookbackOption {
@@ -141,4 +142,14 @@ export function PlaybackBar({
       </Select>
     </div>
   );
+}
+
+/** The playback bar reading its clock and range from the map's playback store,
+ *  so the clock ticking re-renders only this bar, not the map view. */
+export function StorePlaybackBar({
+  store,
+  ...props
+}: Omit<PlaybackBarProps, 'snapshot' | 'range'> & { store: PlaybackStore }) {
+  const { snapshot, range } = usePlaybackState(store);
+  return <PlaybackBar snapshot={snapshot} range={range} {...props} />;
 }

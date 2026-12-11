@@ -22,6 +22,7 @@ import { useRawPackets } from '../stores/rawPacketStore';
 import { useIsDarkTheme } from '../hooks/useIsDarkTheme';
 import { useT } from '../i18n';
 import { MapSurface } from '../map/MapSurface';
+import { getMapPref, setMapPref } from '../map/mapPrefs';
 import { Link2 } from 'lucide-react';
 import { copyText } from '../utils/clipboard';
 import { toast } from './ui/sonner';
@@ -53,9 +54,9 @@ import { createPacketTimeline, type PacketTimeline } from '../map/packets/packet
 import {
   createPlaybackController,
   type PlaybackController,
-  type PlaybackSnapshot,
 } from '../map/packets/playbackController';
-import { LOOKBACK_OPTIONS, PlaybackBar } from '../map/controls/PlaybackBar';
+import { LOOKBACK_OPTIONS, StorePlaybackBar } from '../map/controls/PlaybackBar';
+import { createPlaybackStore } from '../map/packets/playbackStore';
 import { isBool, isNumberIn, isOneOf, usePersistedMapSetting } from '../map/usePersistedMapSetting';
 import {
   SCREENSAVER_DEFAULT_MINUTES,
@@ -80,12 +81,8 @@ import { createLinksLayer, type ResolveCoord } from '../map/layers/linksLayer';
 import { createAdvertLinksLayer, type LinkClickInfo } from '../map/layers/advertLinksLayer';
 import { createExternalNodesLayer, type ExternalNodeProps } from '../map/layers/externalNodesLayer';
 import { isContactVisibleForFilters, type HeardFilterMode } from '../map/heardFilter';
-import { isRoleVisibleForFilter, serializeHiddenRoles } from '../map/roleFilter';
-import {
-  resolvePowerSource,
-  serializeHiddenPowerSources,
-  type PowerSource,
-} from '../utils/powerSource';
+import { isRoleVisibleForFilter } from '../map/roleFilter';
+import { resolvePowerSource, type PowerSource } from '../utils/powerSource';
 import { computeWrongLocationKeys } from '../map/wrongLocation';
 import { useSharedLocations } from '../map/useSharedLocations';
 import { useTeamBeacons } from '../map/useTeamBeacons';
@@ -276,7 +273,7 @@ export function MapView({
   const [customSince, setCustomSince] = useState(() => {
     if (urlInit.since) return urlInit.customFrom ?? '';
     try {
-      return localStorage.getItem(MAP_SINCE_CUSTOM_KEY) ?? '';
+      return getMapPref(MAP_SINCE_CUSTOM_KEY, '', isStr);
     } catch {
       return '';
     }
@@ -284,79 +281,56 @@ export function MapView({
   const [customUntil, setCustomUntil] = useState(() => {
     if (urlInit.since) return urlInit.customUntil ?? '';
     try {
-      return localStorage.getItem(MAP_SINCE_CUSTOM_UNTIL_KEY) ?? '';
+      return getMapPref(MAP_SINCE_CUSTOM_UNTIL_KEY, '', isStr);
     } catch {
       return '';
     }
   });
   const [nowSec, setNowSec] = useState(() => Date.now() / 1000);
   const [showPackets, setShowPackets] = usePersistedMapSetting(
-    'remoteterm-map-show-packets',
+    'show-packets',
     false,
     isBool,
     urlLayer('packets')
   );
-  const [discoveryMode, setDiscoveryMode] = usePersistedMapSetting(
-    'remoteterm-map-discovery',
-    false,
-    isBool
-  );
+  const [discoveryMode, setDiscoveryMode] = usePersistedMapSetting('discovery', false, isBool);
   const [discoveredKeys, setDiscoveredKeys] = useState<Set<string>>(new Set());
-  const [pulsesOn, setPulsesOn] = usePersistedMapSetting('remoteterm-map-pulses', true, isBool);
-  const [glowOn, setGlowOn] = usePersistedMapSetting('remoteterm-map-glow', true, isBool);
+  const [pulsesOn, setPulsesOn] = usePersistedMapSetting('pulses', true, isBool);
+  const [glowOn, setGlowOn] = usePersistedMapSetting('glow', true, isBool);
   const [bufferMs, setBufferMs] = usePersistedMapSetting(
-    'remoteterm-map-packet-buffer',
+    'packet-buffer',
     0,
     isNumberIn(0, BUFFER_MAX_MS)
   );
   const [lookbackMs, setLookbackMs] = usePersistedMapSetting(
-    'remoteterm-map-lookback',
+    'lookback',
     DEFAULT_LOOKBACK_MS,
     isOneOf(LOOKBACK_OPTIONS.map((o) => o.ms))
   );
-  const [soundOn, setSoundOn] = usePersistedMapSetting('remoteterm-map-sound', false, isBool);
-  const [volume, setVolume] = usePersistedMapSetting(
-    'remoteterm-map-volume',
-    0.3,
-    isNumberIn(0, 1)
-  );
-  const [playSnap, setPlaySnap] = useState<PlaybackSnapshot>({
-    mode: 'live',
-    currentMs: 0,
-    rate: 1,
-    playing: true,
-  });
-  const [playRange, setPlayRange] = useState<{ minMs: number; maxMs: number }>({
-    minMs: 0,
-    maxMs: 0,
-  });
-  const [tilt3D, setTilt3D] = usePersistedMapSetting('remoteterm-map-tilt-3d', false, isBool);
-  const [screensaverOn, setScreensaverOn] = usePersistedMapSetting(
-    'remoteterm-map-screensaver',
-    false,
-    isBool
-  );
+  const [soundOn, setSoundOn] = usePersistedMapSetting('sound', false, isBool);
+  const [volume, setVolume] = usePersistedMapSetting('volume', 0.3, isNumberIn(0, 1));
+  // Replay clock and range for the playback bar: a store outside React, so the
+  // clock ticking does not re-render this view (audit F10).
+  const [playbackStore] = useState(createPlaybackStore);
+  const [tilt3D, setTilt3D] = usePersistedMapSetting('tilt-3d', false, isBool);
+  const [screensaverOn, setScreensaverOn] = usePersistedMapSetting('screensaver', false, isBool);
   const [screensaverMode, setScreensaverMode] = usePersistedMapSetting<ScreensaverMode>(
-    'remoteterm-map-screensaver-mode',
+    'screensaver-mode',
     'orbit',
     isOneOf(SCREENSAVER_MODES)
   );
   const [screensaverMinutes, setScreensaverMinutes] = usePersistedMapSetting(
-    'remoteterm-map-screensaver-minutes',
+    'screensaver-minutes',
     SCREENSAVER_DEFAULT_MINUTES,
     isNumberIn(SCREENSAVER_MIN_MINUTES, SCREENSAVER_MAX_MINUTES)
   );
   // "3D buildings in 3D view" (Map settings): buildings are drawn only while
   // the 3D view is on, from zoom 12.
-  const [buildings, setBuildings] = usePersistedMapSetting(
-    'remoteterm-map-buildings',
-    false,
-    isBool
-  );
+  const [buildings, setBuildings] = usePersistedMapSetting('buildings', false, isBool);
   const buildingsDrawn = tilt3D && buildings;
   const [nodeScale, setNodeScale] = useState(getSavedNodeScale);
   const [equalNodeSizes, setEqualNodeSizes] = usePersistedMapSetting(
-    'remoteterm-map-equal-node-sizes',
+    'equal-node-sizes',
     false,
     isBool
   );
@@ -385,19 +359,14 @@ export function MapView({
     () => urlLayer('telemetry') ?? getSavedTelemetryOn()
   );
   const [latestTelemetry, setLatestTelemetry] = useState<Record<string, LatestTelemetry>>({});
-  const [linksOn, setLinksOn] = usePersistedMapSetting(
-    'remoteterm-map-links',
-    false,
-    isBool,
-    urlLayer('links')
-  );
+  const [linksOn, setLinksOn] = usePersistedMapSetting('links', false, isBool, urlLayer('links'));
   const [linkMode, setLinkMode] = usePersistedMapSetting<MapLinkMode>(
-    'remoteterm-map-link-mode',
+    'link-mode',
     'liveness',
     isOneOf(['liveness', 'advert', 'traffic'] as const)
   );
   const [linkConfidence, setLinkConfidence] = usePersistedMapSetting<1 | 2 | 3>(
-    'remoteterm-map-link-confidence',
+    'link-confidence',
     2,
     isOneOf([1, 2, 3] as const)
   );
@@ -426,96 +395,88 @@ export function MapView({
   // filter, which needs the implausibly long edges to spot bad coordinates.
   const [wrongLocationEdges, setWrongLocationEdges] = useState<AdvertLinkEdge[]>([]);
   const [showExternalNodes, setShowExternalNodes] = usePersistedMapSetting(
-    'remoteterm-map-external-nodes',
+    'external-nodes',
     false,
     isBool,
     urlLayer('external')
   );
   const [externalNodes, setExternalNodes] = useState<ExternalMapNode[]>([]);
   const [showSharedLocations, setShowSharedLocations] = usePersistedMapSetting(
-    'remoteterm-map-shared-locations',
+    'shared-locations',
     false,
     isBool,
     urlLayer('shared-locations')
   );
   // Off = newest share per sender; on = every share in the window.
   const [sharedLocationsAll, setSharedLocationsAll] = usePersistedMapSetting(
-    'remoteterm-map-shared-locations-all',
+    'shared-locations-all',
     false,
     isBool
   );
   const [showBeacons, setShowBeacons] = usePersistedMapSetting(
-    'remoteterm-map-beacons',
+    'beacons',
     false,
     isBool,
     urlLayer('beacons')
   );
   // Off = newest beacon per sender; on = every beacon in the window, as a track.
-  const [beaconTrails, setBeaconTrails] = usePersistedMapSetting(
-    'remoteterm-map-beacons-trails',
-    false,
-    isBool
-  );
+  const [beaconTrails, setBeaconTrails] = usePersistedMapSetting('beacons-trails', false, isBool);
   const [showTrackers, setShowTrackers] = usePersistedMapSetting(
-    'remoteterm-map-trackers',
+    'trackers',
     false,
     isBool,
     urlLayer('trackers')
   );
   // Off = newest fix per tracker; on = every fix in the window, as a track.
   const [trackerTrails, setTrackerTrails] = usePersistedMapSetting(
-    'remoteterm-map-trackers-trails',
+    'trackers-trails',
     false,
     isBool
   );
   const [showGuessedLocations, setShowGuessedLocations] = usePersistedMapSetting(
-    'remoteterm-map-guessed-locations',
+    'guessed-locations',
     false,
     isBool,
     urlLayer('guessed-locations')
   );
   // Hops filter: only nodes whose latest heard advert came within this many
   // hops (null = any). Shares the advert-path fetch with guessed locations.
-  const [maxHops, setMaxHops] = usePersistedMapSetting<MaxHops>(
-    'remoteterm-map-max-hops',
-    null,
-    isMaxHops
-  );
+  const [maxHops, setMaxHops] = usePersistedMapSetting<MaxHops>('max-hops', null, isMaxHops);
   const advertPathSummaries = useAdvertPathSummaries(showGuessedLocations || maxHops !== null);
   const advertHopsByKey = useMemo(
     () => (advertPathSummaries ? latestAdvertHops(advertPathSummaries) : null),
     [advertPathSummaries]
   );
   const [showAntennas, setShowAntennas] = usePersistedMapSetting(
-    'remoteterm-map-antenna-register',
+    'antenna-register',
     false,
     isBool,
     urlLayer('antenna-register')
   );
   // Which mesh band's neighbours the antenna layer shows.
   const [antennaBand, setAntennaBand] = usePersistedMapSetting<AntennaBand>(
-    'remoteterm-map-antenna-register-band',
+    'antenna-register-band',
     '868',
     isOneOf(ANTENNA_BANDS)
   );
   // Estimated radiation patterns: on/off, from which zoom, and the edge level.
   const [antennaPatterns, setAntennaPatterns] = usePersistedMapSetting(
-    'remoteterm-map-antenna-patterns',
+    'antenna-patterns',
     false,
     isBool
   );
   const [antennaPatternZoom, setAntennaPatternZoom] = usePersistedMapSetting(
-    'remoteterm-map-antenna-patterns-zoom',
+    'antenna-patterns-zoom',
     DEFAULT_PATTERN_MIN_ZOOM,
     isNumberIn(PATTERN_MIN_ZOOM_RANGE[0], PATTERN_MIN_ZOOM_RANGE[1])
   );
   const [antennaPatternLevel, setAntennaPatternLevel] = usePersistedMapSetting<PatternLevel>(
-    'remoteterm-map-antenna-patterns-level',
+    'antenna-patterns-level',
     DEFAULT_PATTERN_LEVEL,
     isOneOf(PATTERN_LEVELS_DBM)
   );
   const [showRelaySignal, setShowRelaySignal] = usePersistedMapSetting(
-    'remoteterm-map-relay-signal',
+    'relay-signal',
     false,
     isBool,
     urlLayer('relay-signal')
@@ -787,7 +748,7 @@ export function MapView({
   useEffect(() => {
     arcFadeMsRef.current = arcFadeMs;
     try {
-      localStorage.setItem(MAP_ARC_FADE_STORAGE_KEY, String(arcFadeMs));
+      setMapPref(MAP_ARC_FADE_STORAGE_KEY, arcFadeMs);
     } catch {
       /* ignore */
     }
@@ -926,9 +887,9 @@ export function MapView({
       hold.since = false;
     }
     try {
-      localStorage.setItem(MAP_SINCE_STORAGE_KEY, sinceId);
-      localStorage.setItem(MAP_SINCE_CUSTOM_KEY, customSince);
-      localStorage.setItem(MAP_SINCE_CUSTOM_UNTIL_KEY, customUntil);
+      setMapPref(MAP_SINCE_STORAGE_KEY, sinceId);
+      setMapPref(MAP_SINCE_CUSTOM_KEY, customSince);
+      setMapPref(MAP_SINCE_CUSTOM_UNTIL_KEY, customUntil);
     } catch {
       /* ignore */
     }
@@ -936,7 +897,7 @@ export function MapView({
 
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_HEARD_STORAGE_KEY, heardFilter);
+      setMapPref(MAP_HEARD_STORAGE_KEY, heardFilter);
     } catch {
       /* ignore */
     }
@@ -949,7 +910,7 @@ export function MapView({
       hold.roles = false;
     }
     try {
-      localStorage.setItem(MAP_HIDDEN_ROLES_STORAGE_KEY, serializeHiddenRoles(hiddenRoles));
+      setMapPref(MAP_HIDDEN_ROLES_STORAGE_KEY, [...hiddenRoles]);
     } catch {
       /* ignore */
     }
@@ -957,7 +918,7 @@ export function MapView({
 
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_HIDDEN_POWER_STORAGE_KEY, serializeHiddenPowerSources(hiddenPower));
+      setMapPref(MAP_HIDDEN_POWER_STORAGE_KEY, [...hiddenPower]);
     } catch {
       /* ignore */
     }
@@ -965,7 +926,7 @@ export function MapView({
 
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_HIDE_WRONG_LOCATION_STORAGE_KEY, hideWrongLocation ? '1' : '0');
+      setMapPref(MAP_HIDE_WRONG_LOCATION_STORAGE_KEY, hideWrongLocation);
     } catch {
       /* ignore */
     }
@@ -973,7 +934,7 @@ export function MapView({
 
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_NODE_SCALE_STORAGE_KEY, String(nodeScale));
+      setMapPref(MAP_NODE_SCALE_STORAGE_KEY, nodeScale);
     } catch {
       /* ignore */
     }
@@ -982,7 +943,7 @@ export function MapView({
   // Persist + apply the packet-arc width multiplier.
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_ARC_WIDTH_STORAGE_KEY, String(arcWidthScale));
+      setMapPref(MAP_ARC_WIDTH_STORAGE_KEY, arcWidthScale);
     } catch {
       /* ignore */
     }
@@ -992,7 +953,7 @@ export function MapView({
   // Persist + apply the link-line width multiplier (liveness + advert layers).
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_LINK_WIDTH_STORAGE_KEY, String(linkWidthScale));
+      setMapPref(MAP_LINK_WIDTH_STORAGE_KEY, linkWidthScale);
     } catch {
       /* ignore */
     }
@@ -1004,7 +965,7 @@ export function MapView({
   // Persist the label mode and push it to the live layer.
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_LABEL_MODE_STORAGE_KEY, labelMode);
+      setMapPref(MAP_LABEL_MODE_STORAGE_KEY, labelMode);
     } catch {
       /* ignore */
     }
@@ -1019,7 +980,7 @@ export function MapView({
     const hold = urlHoldRef.current;
     if (hold.telemetry && telemetryOn !== urlInit.layers?.has('telemetry')) hold.telemetry = false;
     try {
-      if (!hold.telemetry) localStorage.setItem(MAP_TELEMETRY_STORAGE_KEY, telemetryOn ? '1' : '0');
+      if (!hold.telemetry) setMapPref(MAP_TELEMETRY_STORAGE_KEY, telemetryOn);
     } catch {
       /* ignore */
     }
@@ -1267,9 +1228,7 @@ export function MapView({
     if (controller && maxMs) {
       controller.setRange(minMs, maxMs);
       controller.setNewest(maxMs);
-      setPlayRange((prev) =>
-        prev.minMs === minMs && prev.maxMs === maxMs ? prev : { minMs, maxMs }
-      );
+      playbackStore.setRange({ minMs, maxMs });
     }
     if (soundOn && added > 0 && controller?.snapshot().mode === 'live') {
       clickAudioRef.current?.play();
@@ -1300,6 +1259,7 @@ export function MapView({
       });
     }
   }, [
+    playbackStore,
     rawPackets,
     showPackets,
     ensureTimeline,
@@ -1927,7 +1887,7 @@ export function MapView({
   // Toggle between the flat GL circle nodes and the deck.gl neon overlay.
   useEffect(() => {
     try {
-      localStorage.setItem(MAP_NEON_NODES_STORAGE_KEY, neonNodes ? '1' : '0');
+      setMapPref(MAP_NEON_NODES_STORAGE_KEY, neonNodes);
     } catch {
       /* ignore */
     }
@@ -1984,26 +1944,19 @@ export function MapView({
             heightAt: buildingHeightsRef.current?.heightAt,
           })
         );
-        // Mirror the snapshot to React for the PlaybackBar, throttled so the
-        // 60fps clock does not re-render the tree every frame.
+        // Hand the clock to the playback bar's store, throttled so the 60fps
+        // clock does not re-render the bar every frame.
         const now = performance.now();
         if (now - snapPushRef.current > 150) {
           snapPushRef.current = now;
-          setPlaySnap((prev) =>
-            prev.mode === snap.mode &&
-            prev.currentMs === snap.currentMs &&
-            prev.rate === snap.rate &&
-            prev.playing === snap.playing
-              ? prev
-              : snap
-          );
+          playbackStore.setSnapshot(snap);
         }
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [showPackets, bufferMs]);
+  }, [showPackets, bufferMs, playbackStore]);
 
   useEffect(() => {
     return () => {
@@ -2511,44 +2464,43 @@ export function MapView({
               compactControls ? 'bottom-14 pl-2' : 'bottom-4 pl-14'
             )}
           >
-            <PlaybackBar
-              snapshot={playSnap}
-              range={playRange}
+            <StorePlaybackBar
+              store={playbackStore}
               lookbackMs={lookbackMs}
               onLookback={setLookbackMs}
               onPlay={() => {
                 const c = controllerRef.current;
                 if (c) {
                   c.play();
-                  setPlaySnap(c.snapshot());
+                  playbackStore.setSnapshot(c.snapshot());
                 }
               }}
               onPause={() => {
                 const c = controllerRef.current;
                 if (c) {
                   c.pause();
-                  setPlaySnap(c.snapshot());
+                  playbackStore.setSnapshot(c.snapshot());
                 }
               }}
               onSeek={(ms) => {
                 const c = controllerRef.current;
                 if (c) {
                   c.seek(ms);
-                  setPlaySnap(c.snapshot());
+                  playbackStore.setSnapshot(c.snapshot());
                 }
               }}
               onRate={(r) => {
                 const c = controllerRef.current;
                 if (c) {
                   c.setRate(r);
-                  setPlaySnap(c.snapshot());
+                  playbackStore.setSnapshot(c.snapshot());
                 }
               }}
               onLive={() => {
                 const c = controllerRef.current;
                 if (c) {
                   c.goLive();
-                  setPlaySnap(c.snapshot());
+                  playbackStore.setSnapshot(c.snapshot());
                 }
               }}
             />
