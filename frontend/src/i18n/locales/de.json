@@ -3939,6 +3939,8 @@
   "map_popup_reading_age": "Messung {age}",
   "map_popup_no_readings": "Noch keine Messwerte",
   "map_popup_links": "Verbindungen auf Karte",
+  "map_popup_more": "Mehr",
+  "map_popup_more_label": "Weitere Aktionen für diesen Knoten",
   "map_popup_links_value": {
     "one": "{count} Knoten",
     "other": "{count} Knoten"

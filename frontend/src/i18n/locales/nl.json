@@ -3939,6 +3939,8 @@
   "map_popup_reading_age": "Meting {age}",
   "map_popup_no_readings": "Nog geen metingen",
   "map_popup_links": "Verbindingen op kaart",
+  "map_popup_more": "Meer",
+  "map_popup_more_label": "Meer acties voor deze node",
   "map_popup_links_value": {
     "one": "{count} node",
     "other": "{count} nodes"
