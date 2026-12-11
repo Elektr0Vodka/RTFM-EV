@@ -10,6 +10,7 @@ import {
   Cable,
   Car,
   ChartNetwork,
+  ChartNoAxesColumn,
   ClipboardList,
   Columns3,
   Cpu,
@@ -17,14 +18,20 @@ import {
   Gauge,
   LayoutDashboard,
   Library,
+  LibraryBig,
   Link2,
   LockOpen,
   Logs,
   Map,
+  MapPinned,
+  MessageSquareText,
   Network,
+  Package,
   Radar,
   Router,
   Search,
+  Server,
+  Shield,
   ShieldCheck,
   type LucideIcon,
 } from 'lucide-react';
@@ -70,6 +77,17 @@ export const NAV_GROUP_TITLE_KEYS: Record<NavGroupId, string> = {
   network: 'nav_group_network',
   protect: 'nav_group_protect',
   library: 'nav_group_library',
+};
+
+/** Icon of each group in the collapsed sidebar; none is also a page's icon. */
+export const NAV_GROUP_ICONS: Record<NavGroupId, LucideIcon> = {
+  'chat-tools': MessageSquareText,
+  map: MapPinned,
+  monitor: ChartNoAxesColumn,
+  packets: Package,
+  network: Server,
+  protect: Shield,
+  library: LibraryBig,
 };
 
 /** A feature switch a page depends on; the page is only offered while it is on. */

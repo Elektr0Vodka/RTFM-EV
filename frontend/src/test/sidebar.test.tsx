@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../api';
 import { Sidebar } from '../components/Sidebar';
+import { setSavedRailToolsMode } from '../utils/railToolsPreference';
 import {
   CONTACT_TYPE_CLIENT,
   CONTACT_TYPE_REPEATER,
@@ -1109,7 +1110,7 @@ describe('Sidebar customisation (plan 17)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     expect(screen.queryByLabelText('Search conversations')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Favorites' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Node Map' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Map' })).toBeInTheDocument();
   });
 
   it('ignores rail state and hides the toggle when forceExpanded', () => {
@@ -1347,7 +1348,8 @@ describe('Sidebar tool groups (page registry)', () => {
     expect(screen.queryByRole('button', { name: 'Packets' })).not.toBeInTheDocument();
   });
 
-  it('keeps every tool icon on the rail, grouped', () => {
+  it('keeps every tool icon on the rail, grouped, with Collapsed sidebar: Every tool', () => {
+    setSavedRailToolsMode('tools');
     renderSidebar();
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }));
     within(toolGroup('Packet tools')).getByRole('button', { name: 'Packets' });
@@ -1394,6 +1396,7 @@ describe('Sidebar tool groups (page registry)', () => {
   });
 
   it('renders the stored group order in the sidebar and the rail', () => {
+    setSavedRailToolsMode('tools');
     renderSidebar({
       sidebarToolOrder: [
         'group:library',

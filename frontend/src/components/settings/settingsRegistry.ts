@@ -755,6 +755,19 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'collapsed-sidebar',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'settings_collapsed_sidebar_label',
+    scopes: ['browser'],
+    searchKeys: [
+      'settings_collapsed_sidebar_label',
+      'settings_collapsed_sidebar_groups',
+      'settings_collapsed_sidebar_tools',
+      'settings_collapsed_sidebar_description',
+    ],
+  },
+  {
     id: 'font-size',
     section: 'appearance',
     host: 'local',

@@ -120,7 +120,8 @@ export function OverlayRoot({
 
   useDismiss({
     enabled: open,
-    inside: [rootRef],
+    // The panel too: it may be drawn in a portal (the sidebar rail's flyouts).
+    inside: [rootRef, contentRef],
     outsideEvents,
     onDismiss: (reason) => (reason === 'escape' ? closeAndReturn() : setOpen(false)),
   });

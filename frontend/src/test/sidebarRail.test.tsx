@@ -143,7 +143,7 @@ describe('Sidebar rail chats', () => {
         .map((b) => b.getAttribute('aria-label'))
     ).toEqual(['#ops, 1 unread message', 'Alice, 3 unread messages', 'Bob']);
     // Tools come first in the rail, the chats below them.
-    const mapTool = screen.getByRole('button', { name: 'Node Map' });
+    const mapTool = screen.getByRole('button', { name: 'Map' });
     expect(mapTool.compareDocumentPosition(rail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 

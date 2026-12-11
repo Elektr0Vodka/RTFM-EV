@@ -18,6 +18,10 @@ export const CHAT_LIST_SORT_KEY = 'rtfm-chat-list-sort';
 export const CHAT_LIST_LAST_CHAT_KEY = 'rtfm-chat-list-last-chat';
 const CHANGE_EVENT = 'rtfm-chat-list-change';
 
+/**
+ * Used when nothing is stored: a browser from before new installs started with
+ * `column-chats` (buddy/buddyTourBoot.ts stores that on the very first load).
+ */
 export const DEFAULT_CHAT_LIST_MODE: ChatListMode = 'column';
 
 function read(key: string): string | null {

@@ -1,7 +1,8 @@
 /**
  * Elements the desktop buddy can gesture toward. A component tags an element
  * with `data-buddy-anchor="<id>"`; the buddy looks it up at the moment it
- * speaks. The attribute does nothing else.
+ * speaks. An element can carry several ids, separated by spaces. The attribute
+ * does nothing else.
  */
 export const BUDDY_ANCHOR_ATTR = 'data-buddy-anchor';
 
@@ -18,6 +19,8 @@ export const BUDDY_ANCHORS = {
   /** The button that expands the sidebar, only while it is the collapsed rail. */
   sidebarExpand: 'sidebar-expand',
   sidebarTools: 'sidebar-tools',
+  /** The group icons of the collapsed sidebar (setting "Collapsed sidebar": Groups). */
+  railGroups: 'rail-groups',
   /** The chat list column (setting "Chat list": separate column), expanded or as its strip. */
   chatList: 'chat-list',
   /** The sidebar's "Chats" entry (setting "Chat list": only with chats). */
@@ -54,6 +57,14 @@ export function toolAnchor(key: string): string {
   return key;
 }
 
+/**
+ * Anchor id of the collapsed sidebar's group icon that holds this tool
+ * ("my-node"). The icon carries one for each visible tool in its menu.
+ */
+export function railGroupAnchor(toolKey: string): string {
+  return `rail-group:${toolKey}`;
+}
+
 /** Anchor id of a tab in the Atlas phone tab bar. */
 export function tabAnchor(tab: string): string {
   return `tab-${tab}`;
@@ -72,7 +83,8 @@ export function findAnchorElement(
 ): { el: Element; rect: DOMRect } | null {
   if (typeof document === 'undefined') return null;
   for (const el of document.querySelectorAll(`[${BUDDY_ANCHOR_ATTR}]`)) {
-    if (el.getAttribute(BUDDY_ANCHOR_ATTR) !== anchor || el.closest('[inert]')) continue;
+    const ids = (el.getAttribute(BUDDY_ANCHOR_ATTR) ?? '').split(' ');
+    if (!ids.includes(anchor) || el.closest('[inert]')) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
     const x = rect.left + rect.width / 2;

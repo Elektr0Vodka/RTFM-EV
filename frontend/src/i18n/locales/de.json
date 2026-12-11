@@ -9217,5 +9217,13 @@
   "settings_chat_list_description": "Die Spalte braucht einen Bildschirm ab 1100 px; schmalere Bildschirme und Handys zeigen die Chats immer in der Seitenleiste. Wird in diesem Browser gespeichert.",
   "nav_customize_chats_in_column": "Deine Chats stehen in der Spalte Chatliste (Einstellungen > Darstellung und Barrierefreiheit > Chatliste), daher gelten Abschnittsreihenfolge und Favoriten-Reihenfolge hier nicht. Kontaktgruppen erscheinen dort als Filter.",
   "buddy_tour_conversations_column_text": "Hier stehen alle deine Chats, die neuesten zuerst, mit der letzten Nachricht jedes Chats. Die Schaltflächen filtern nach Kanälen, Kontakten, Favoriten und deinen Kontaktgruppen. Mit der Schaltfläche oben klappst du die Liste zu einem Streifen ein.",
-  "nav_search_tools": "Werkzeuge durchsuchen..."
+  "nav_search_tools": "Werkzeuge durchsuchen...",
+  "nav_rail_finder_running": "{name}, Kanalfinder läuft",
+  "settings_collapsed_sidebar_label": "Eingeklappte Seitenleiste",
+  "settings_collapsed_sidebar_groups": "Gruppen",
+  "settings_collapsed_sidebar_tools": "Jedes Werkzeug",
+  "settings_collapsed_sidebar_description": "Was die Seitenleiste für die Werkzeuge zeigt, wenn sie eingeklappt ist. Gruppen: ein Symbol pro Gruppe, mit einem Menü ihrer Werkzeuge. Jedes Werkzeug: ein Symbol pro Werkzeug. Wird in diesem Browser gespeichert.",
+  "buddy_tour_tools_groups_text": "Jedes Symbol ist eine Gruppe von Werkzeugen. Klicke darauf, um ihre Seiten zu sehen, etwa Mein Knoten, Mesh-Zustand, Pakete und Nachrichtensuche. Klappe die Seitenleiste aus, um alle mit Namen zu sehen.",
+  "buddy_tour_my_node_group_text": "Das ist dein eigener Knoten. Auf dieser Seite findest du die Daten deines Funkgeräts. Bei eingeklappter Seitenleiste steht Mein Knoten im Menü dieses Symbols.",
+  "buddy_tour_guide_group_text": "Das Benutzerhandbuch erklärt alles ausführlicher. Bei eingeklappter Seitenleiste steht es im Menü dieses Symbols. Von dort kannst du diese Tour erneut starten. Das war die Tour. Viel Spaß!"
 }
