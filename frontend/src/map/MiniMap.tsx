@@ -21,14 +21,17 @@ export interface MiniMapProps {
 }
 
 /** Thin MapSurface preset for small embeds: fixed centre or fit-to-markers, no
- *  packet overlays, Layers FAB on by default. Consumers draw their own
+ *  packet overlays and no controls by default. The base map follows the Node
+ *  Map's choice (a small map never changes it). Consumers draw their own
  *  markers/lines as GL layers via onReady. */
+const NO_FABS: FabConfig = {};
+
 export function MiniMap({
   center,
   zoom = 11,
   fitPoints,
   fitMaxZoom = 13,
-  fabs = { layers: true },
+  fabs = NO_FABS,
   onReady,
   onBasemapReapply,
   onBasemapTone,

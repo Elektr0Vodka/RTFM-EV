@@ -4,7 +4,7 @@ import { isValidLocation } from '../utils/pathUtils';
 import type { ResolvedPath, SenderInfo } from '../utils/pathUtils';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
-import { getBasemap, getSavedBasemapId } from '../map/engine/basemaps';
+import { getSavedBasemap } from '../map/engine/basemaps';
 import { getHopColor, getRouteColor, markerEl, readableLabelColor } from '../map/routeMapVisuals';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 
@@ -79,7 +79,7 @@ export function PathRouteMap({
   // saved basemap because the map's load handler keeps the first render's
   // drawRoute; later switches arrive through onBasemapTone.
   const [basemapTone, setBasemapTone] = useState<'light' | 'dark'>(
-    () => getBasemap(getSavedBasemapId()).tone ?? 'dark'
+    () => getSavedBasemap().tone ?? 'dark'
   );
   const singleLineColor = basemapTone === 'dark' ? '#e2e8f0' : '#1e293b';
   // Colourblind mode: hop, endpoint and route colours from the palette for the

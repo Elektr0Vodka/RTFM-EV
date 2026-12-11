@@ -9,6 +9,7 @@ import './maplibreTheme.css';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import { useT } from '../i18n';
 import { useIsDarkTheme } from '../hooks/useIsDarkTheme';
+import { isDarkTheme } from '../utils/theme';
 import { cn } from '../lib/utils';
 import {
   BASEMAPS,
@@ -16,6 +17,8 @@ import {
   novaBasemap,
   getSavedBasemapId,
   saveBasemapId,
+  resolveBasemapId,
+  AUTO_BASEMAP_ID,
   rasterStyle,
   rasterFallbackFor,
   applyBasemap,
@@ -62,6 +65,11 @@ export interface MapSurfaceProps {
   /** Called with the selected basemap's tone on mount and on every basemap
    *  switch, so overlays can pick a colour that contrasts with the map. */
   onBasemapTone?: (tone: 'light' | 'dark') => void;
+  /** Base map choice for this load only (a map link); not saved until the
+   *  user picks one. Unknown ids are ignored. */
+  initialBasemapId?: string;
+  /** Called when the user picks a base map (Auto or a basemap id). */
+  onBasemapChange?: (id: string) => void;
   className?: string;
   children?: ReactNode;
   // Control passthrough to MapControls.
@@ -138,15 +146,24 @@ function novaTintFromPrefs(): NovaTint | undefined {
   return { id: p, hue: CRT_PHOSPHOR_HUE[p], desaturate: p === 'white' };
 }
 
-/** Resolve a basemap id to an entry, applying the CRT tint to Nova Dark only. */
-export function resolveBasemapEntry(id: string): BasemapEntry {
-  const entry = getBasemap(id);
+/** Resolve a basemap choice to an entry: Auto by the theme, then the CRT tint
+ *  on Nova Dark only. */
+export function resolveBasemapEntry(
+  id: string,
+  theme: 'light' | 'dark' = isDarkTheme() ? 'dark' : 'light'
+): BasemapEntry {
+  const entry = getBasemap(resolveBasemapId(id, theme));
   if (entry.id === 'nova') {
     const tint = novaTintFromPrefs();
     if (tint) return novaBasemap(tint);
   }
   return entry;
 }
+
+const BASEMAP_CHOICES = [
+  { id: AUTO_BASEMAP_ID, label: 'map_layer_auto' },
+  ...BASEMAPS.map((b) => ({ id: b.id, label: b.label })),
+];
 
 export function MapSurface(props: MapSurfaceProps) {
   const {
@@ -171,7 +188,20 @@ export function MapSurface(props: MapSurfaceProps) {
   // probe (a new WebGL context) on every render, and the live packet overlay
   // re-renders several times a second; Chrome then force-lost the map's context.
   const [webglOk] = useState(isWebglAvailable);
-  const [selectedBasemapId, setSelectedBasemapId] = useState<string>(() => getSavedBasemapId());
+  const [selectedBasemapId, setSelectedBasemapId] = useState<string>(
+    () => props.initialBasemapId ?? getSavedBasemapId()
+  );
+  // Only a pick in the Layers panel is saved: a link's base map is for this
+  // load, and small maps without a picker never write the Node Map's choice.
+  const onBasemapChange = props.onBasemapChange;
+  const selectBasemap = useCallback(
+    (id: string) => {
+      setSelectedBasemapId(id);
+      saveBasemapId(id);
+      onBasemapChange?.(id);
+    },
+    [onBasemapChange]
+  );
   // The overlay re-apply callback changes identity whenever its inputs change
   // (every few seconds while live packets run). Keep it in a ref so a new
   // callback never re-applies the basemap: after a raster fallback that retried
@@ -224,7 +254,7 @@ export function MapSurface(props: MapSurfaceProps) {
   // Create the map once.
   useEffect(() => {
     if (!webglOk || !containerRef.current) return;
-    const entry = resolveBasemapEntry(selectedBasemapId);
+    const entry = resolveBasemapEntry(selectedBasemapId, theme);
     const map = new MlMap({
       container: containerRef.current,
       style: initialStyleFor(entry),
@@ -305,10 +335,9 @@ export function MapSurface(props: MapSurfaceProps) {
     }
     const map = mapRef.current;
     if (!map) return;
-    saveBasemapId(selectedBasemapId);
     // applyBasemap no-ops when the entry's signature is unchanged, so a tintSig
     // bump on a non-Nova basemap costs nothing.
-    applyBasemap(map, resolveBasemapEntry(selectedBasemapId), {
+    applyBasemap(map, resolveBasemapEntry(selectedBasemapId, theme), {
       reapplyOverlays,
       theme,
       buildingsOn: buildings,
@@ -319,8 +348,8 @@ export function MapSurface(props: MapSurfaceProps) {
   // Report the basemap tone (raster fallbacks are tone-matched, so it holds
   // even when a vector style falls back).
   useEffect(() => {
-    onBasemapTone?.(getBasemap(selectedBasemapId).tone ?? 'dark');
-  }, [selectedBasemapId, onBasemapTone]);
+    onBasemapTone?.(getBasemap(resolveBasemapId(selectedBasemapId, theme)).tone ?? 'dark');
+  }, [selectedBasemapId, theme, onBasemapTone]);
 
   if (!webglOk) {
     return (
@@ -362,9 +391,9 @@ export function MapSurface(props: MapSurfaceProps) {
       {children}
       <MapControls
         fabs={fabs}
-        basemaps={BASEMAPS.map((b) => ({ id: b.id, label: b.label }))}
+        basemaps={BASEMAP_CHOICES}
         selectedBasemapId={selectedBasemapId}
-        onSelectBasemap={setSelectedBasemapId}
+        onSelectBasemap={selectBasemap}
         tilt3D={props.tilt3D}
         onToggleTilt={props.onToggleTilt}
         buildings={props.buildingsPref ?? props.buildings}
