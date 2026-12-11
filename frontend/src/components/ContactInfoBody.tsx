@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Ban, ExternalLink, Mountain, Search, Star } from 'lucide-react';
+import { Ban, ExternalLink, Mountain, Radar, Search, Star } from 'lucide-react';
 import { contactTypeLabel } from '../utils/contactTypeLabel';
 import { api } from '../api';
 import { formatTime } from '../utils/messageParser';
@@ -22,6 +22,7 @@ import {
 import { buildNodeLookupUrl } from '../utils/analyzerLink';
 import { buildTriangulatorUrl } from '../utils/triangulatorLink';
 import { getMapFocusHash } from '../utils/urlHash';
+import { reachLinkAtSite } from '../reach/shareParams';
 import { handleKeyboardActivate } from '../utils/a11y';
 import { useT, type TFn } from '../i18n';
 import { ContactRenameButton } from './contacts/ContactRename';
@@ -445,6 +446,21 @@ export function ContactInfoBody({
               />
             </>
           )}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="mt-2 -ml-2 gap-2"
+            data-testid="contact-reach-forecast"
+            onClick={() => {
+              const url = reachLinkAtSite(effectiveLocation, config);
+              if (url) window.open(url, '_blank');
+            }}
+            title={t('contact_reach_forecast_title')}
+          >
+            <Radar className="h-5 w-5 text-muted-foreground" aria-hidden="true" />
+            {t('reach_popup_from_here')}
+          </Button>
         </div>
       )}
 

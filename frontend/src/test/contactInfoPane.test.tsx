@@ -300,6 +300,28 @@ describe('ContactInfoPane', () => {
     expect(text.indexOf('52.3821, 6.6611')).toBeLessThan(text.indexOf('52.1000, 4.3000'));
   });
 
+  it('offers the Reach forecast on a contact with a position, and hides it without one', async () => {
+    const located = createContact({ lat: 52.3821, lon: 6.6611 });
+    getContactAnalytics.mockResolvedValue(createAnalytics(located));
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+
+    const { unmount } = render(<ContactInfoPane {...baseProps} contactKey={located.public_key} />);
+    const button = await screen.findByTestId('contact-reach-forecast');
+    button.click();
+    expect(openSpy).toHaveBeenCalledTimes(1);
+    const url = String(openSpy.mock.calls[0][0]);
+    expect(url).toContain('?reach=1,52.3821,6.6611,');
+    expect(url.endsWith('#map')).toBe(true);
+    openSpy.mockRestore();
+    unmount();
+
+    const unlocated = createContact();
+    getContactAnalytics.mockResolvedValue(createAnalytics(unlocated));
+    render(<ContactInfoPane {...baseProps} contactKey={unlocated.public_key} />);
+    await screen.findByLabelText('Notes');
+    expect(screen.queryByTestId('contact-reach-forecast')).not.toBeInTheDocument();
+  });
+
   it('shows no Positions section without stored positions', async () => {
     const contact = createContact();
     getContactAnalytics.mockResolvedValue(createAnalytics(contact));

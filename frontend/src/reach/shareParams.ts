@@ -12,7 +12,8 @@
 // Parameters: JSON with a type tag and the same fields by name, for pasting
 // into the panel of another instance.
 
-import { parseInputs, type ReachInputs } from './studies';
+import { defaultInputs, parseInputs, type ReachInputs } from './studies';
+import type { RadioConfig } from '../types';
 
 export const REACH_URL_KEY = 'reach';
 export const REACH_PARAMS_TYPE = 'rtfm-ev-reach-forecast';
@@ -86,6 +87,21 @@ export function reachLinkFor(inputs: ReachInputs, loc: Location = window.locatio
   // Commas are allowed in a query; unescaped they keep the value readable.
   const q = p.toString().replace(/%2C/gi, ',');
   return `${loc.origin}${loc.pathname}?${q}${loc.hash || '#map'}`;
+}
+
+/**
+ * A link that opens the Node Map with the Reach forecast on this site and the
+ * default inputs (the connected radio's where known). For a place outside the
+ * map, such as a contact's info page.
+ */
+export function reachLinkAtSite(
+  site: { lat: number; lon: number },
+  config?: RadioConfig | null,
+  loc: Pick<Location, 'origin' | 'pathname'> = window.location
+): string | null {
+  const value = encodeReachParam({ ...defaultInputs(config), site });
+  if (!value) return null;
+  return `${loc.origin}${loc.pathname}?${REACH_URL_KEY}=${value}#map`;
 }
 
 /** The inputs as JSON text, without the site's name. */

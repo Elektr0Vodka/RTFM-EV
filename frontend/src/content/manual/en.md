@@ -440,7 +440,7 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 ### Reach forecast
 
-**Reach forecast** (in **Tools** on the map, next to Line of sight) shows where a node placed at one site could be heard, as a map overlay. Click the map or a node to place the site, find a node by name, use **My radio**, or type coordinates (latitude, longitude). Drag the pin to move it. It and Line of sight switch each other off.
+**Reach forecast** (in **Tools** on the map, next to Line of sight) shows where a node placed at one site could be heard, as a map overlay. Click the map or a node to place the site, find a node by name, use **My radio**, or type coordinates (latitude, longitude). Drag the pin to move it. It and Line of sight switch each other off. A contact's info page with a known position has **Reach forecast from here** under its location; it opens the Node Map in a new tab with the forecast on that position.
 
 Set the **site antenna above ground** and the **receiver above ground** (every spot is checked at that height), the radio settings (your radio's by default; **Preset** fills them from the preset list), **TX power**, the antenna gains (0 dBi by default, so the forecast does not flatter: enter your own antennas) and cable losses, and the **radius** (5, 10, 25 or 50 km). The panel shows the ground height at the site.
 
@@ -764,6 +764,7 @@ Open Settings with the button in the top bar. The sections are grouped by task; 
 - **Show mention ticker** and **Auto-add mentioned channels to registry**.
 - On meshcomod (DMC-EV) firmware, a **Meshcomod (DMC-EV)** panel with CAD and GPS controls. Builds with the receive filter add a **Companion receive filter** card: filter settings, sender and text rules, blocked path prefixes, hidden-message counters with a history chart, and a per-radio backup you can restore after a flash. It runs on the radio and never transmits.
 - meshcomod also lists a **Meshcomod** contact. Its chat is your radio's own command line: what you send there (`help`, `status`, `wifi scan`, `wifi status`, `tcp on`/`off`, `ble on`/`off`, `ota check` and more) runs on the radio and never goes out over LoRa, and the radio answers in the same chat. Buttons above the chat put a common command in the message box. Commands that restart the radio or can cut the app off from it (`reboot`, `bootloader`, `ota update`, `wifi off`, `wifi clear`, `tcp off`, `ble off`) ask first. The command line in **Settings > Radio** and on **My Node** takes these commands too: it sends them to the Meshcomod contact and shows the answer, which also lands in this chat. The chat is not sent to MQTT, Home Assistant or other integrations, and gives no notifications; trace, path discovery, telemetry and the permission switches are hidden for this contact.
+- Without a connected radio the **Messaging**, **Advertising & discovery** and OpenHop link blocks stay visible, disabled, with a note that they need a connected radio. The blocks that read the radio itself are left out until one is connected.
 
 ### Connection
 

@@ -1,6 +1,6 @@
 // The coverage map's UI with the map glue mocked: what it asks the server
 // for, what it hands the map, and what it says.
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { CoverageMapGLProps } from '../../../wardrive/coverage/CoverageMapGL';
@@ -134,6 +134,31 @@ beforeEach(() => {
 });
 
 describe('coverage map', () => {
+  it('shows zoom buttons with a mouse and leaves them out on a touch screen, like the Node Map', async () => {
+    await mount(fakeApi());
+    expect(screen.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
+    cleanup();
+
+    const original = globalThis.matchMedia;
+    globalThis.matchMedia = ((query: string) => ({
+      matches: query.includes('pointer: coarse'),
+      media: query,
+      onchange: null,
+      addListener: () => {},
+      removeListener: () => {},
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      dispatchEvent: () => false,
+    })) as typeof globalThis.matchMedia;
+    try {
+      await mount(fakeApi());
+      expect(screen.queryByRole('button', { name: 'Zoom in' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Zoom out' })).not.toBeInTheDocument();
+    } finally {
+      globalThis.matchMedia = original;
+    }
+  });
+
   it('asks for the cells of both sizes in view, with the filters from the URL', async () => {
     const api = fakeApi();
     await mount(api, 'types=Advert&lat=52.5&lon=5.5&z=12');
