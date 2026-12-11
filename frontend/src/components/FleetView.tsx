@@ -59,6 +59,7 @@ import {
   TableRow,
   TableScroll,
 } from './ui/table';
+import { useIsPhoneTable } from '../map/controls/breakpoints';
 import { Checkbox } from './ui/checkbox';
 
 const NO_VALUE = '-';
@@ -101,6 +102,10 @@ const CSV_HEADER_KEYS: Record<FleetCsvColumn, string> = {
   updated_at: 'fleet_csv_updated_at',
 };
 
+// A phone shows these; serial and site move under the name, the rest is on the
+// asset's own page.
+const PHONE_COLUMNS = new Set<FleetSortKey>(['status', 'name', 'last_seen', 'battery']);
+
 function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
@@ -134,6 +139,7 @@ export function FleetView({
   onOpenContactInfo: (publicKey: string) => void;
 }) {
   const t = useT();
+  const phone = useIsPhoneTable();
   const [assets, setAssets] = useState<FleetAsset[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -260,6 +266,7 @@ export function FleetView({
   };
 
   const total = assets?.length ?? 0;
+  const columns = phone ? COLUMNS.filter((column) => PHONE_COLUMNS.has(column.key)) : COLUMNS;
 
   return (
     <PageShell>
@@ -462,7 +469,7 @@ export function FleetView({
                 <Table className="w-full text-xs">
                   <TableHeader>
                     <TableRow className="border-b border-border text-left text-micro text-muted-foreground">
-                      {COLUMNS.map((column) => (
+                      {columns.map((column) => (
                         <TableHead
                           key={column.key}
                           scope="col"
@@ -485,12 +492,14 @@ export function FleetView({
                           </button>
                         </TableHead>
                       ))}
-                      <TableHead
-                        scope="col"
-                        className="px-2 py-1.5 align-bottom font-medium uppercase tracking-wide"
-                      >
-                        {t('fleet_field_public_key')}
-                      </TableHead>
+                      {!phone && (
+                        <TableHead
+                          scope="col"
+                          className="px-2 py-1.5 align-bottom font-medium uppercase tracking-wide max-2xl:hidden"
+                        >
+                          {t('fleet_field_public_key')}
+                        </TableHead>
+                      )}
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -537,7 +546,7 @@ export function FleetView({
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="px-2 py-1.5 max-md:min-w-[12rem]">
+                          <TableCell className={cn('px-2 py-1.5', !phone && 'min-w-[14rem]')}>
                             <button
                               type="button"
                               title={t('fleet_open_asset', { name })}
@@ -558,7 +567,7 @@ export function FleetView({
                                   e.stopPropagation();
                                   onOpenContactInfo(asset.public_key as string);
                                 }}
-                                className="ml-1.5 text-primary hover:underline max-md:ml-0 max-md:block max-md:text-left"
+                                className="block text-left text-primary hover:underline"
                               >
                                 {asset.label && asset.contact.name
                                   ? asset.contact.name
@@ -567,19 +576,28 @@ export function FleetView({
                                     : t('fleet_open_contact')}
                               </button>
                             )}
+                            {phone && (asset.org_serial || asset.site_name) && (
+                              <span className="block text-muted-foreground">
+                                {[asset.org_serial, asset.site_name].filter(Boolean).join(' · ')}
+                              </span>
+                            )}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
-                            {asset.org_serial ?? NO_VALUE}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap px-2 py-1.5">
-                            {asset.model ?? NO_VALUE}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap px-2 py-1.5">
-                            {asset.assigned_to ?? NO_VALUE}
-                          </TableCell>
-                          <TableCell className="whitespace-nowrap px-2 py-1.5">
-                            {asset.site_name ?? NO_VALUE}
-                          </TableCell>
+                          {!phone && (
+                            <>
+                              <TableCell className="whitespace-nowrap px-2 py-1.5 font-mono">
+                                {asset.org_serial ?? NO_VALUE}
+                              </TableCell>
+                              <TableCell className="whitespace-nowrap px-2 py-1.5">
+                                {asset.model ?? NO_VALUE}
+                              </TableCell>
+                              <TableCell className="whitespace-nowrap px-2 py-1.5">
+                                {asset.assigned_to ?? NO_VALUE}
+                              </TableCell>
+                              <TableCell className="whitespace-nowrap px-2 py-1.5">
+                                {asset.site_name ?? NO_VALUE}
+                              </TableCell>
+                            </>
+                          )}
                           <TableCell className="whitespace-nowrap px-2 py-1.5">
                             {asset.contact
                               ? relTime(asset.contact.last_seen, t)
@@ -594,27 +612,31 @@ export function FleetView({
                                 })
                               : NO_VALUE}
                           </TableCell>
-                          <td
-                            className={cn(
-                              'whitespace-nowrap px-2 py-1.5',
-                              firmwareOff && 'text-warning'
-                            )}
-                          >
-                            {firmware ?? NO_VALUE}
-                          </td>
-                          <TableCell className="whitespace-nowrap px-2 py-1.5">
-                            {asset.last_maintenance
-                              ? formatDateTime(asset.last_maintenance * 1000, {
-                                  dateStyle: 'medium',
-                                })
-                              : NO_VALUE}
-                          </TableCell>
-                          <TableCell
-                            className="whitespace-nowrap px-2 py-1.5 font-mono text-muted-foreground"
-                            title={asset.public_key ?? undefined}
-                          >
-                            {asset.public_key ? asset.public_key.slice(0, 12) : NO_VALUE}
-                          </TableCell>
+                          {!phone && (
+                            <>
+                              <td
+                                className={cn(
+                                  'whitespace-nowrap px-2 py-1.5',
+                                  firmwareOff && 'text-warning'
+                                )}
+                              >
+                                {firmware ?? NO_VALUE}
+                              </td>
+                              <TableCell className="whitespace-nowrap px-2 py-1.5">
+                                {asset.last_maintenance
+                                  ? formatDateTime(asset.last_maintenance * 1000, {
+                                      dateStyle: 'medium',
+                                    })
+                                  : NO_VALUE}
+                              </TableCell>
+                              <TableCell
+                                className="whitespace-nowrap px-2 py-1.5 font-mono text-muted-foreground max-2xl:hidden"
+                                title={asset.public_key ?? undefined}
+                              >
+                                {asset.public_key ? asset.public_key.slice(0, 12) : NO_VALUE}
+                              </TableCell>
+                            </>
+                          )}
                         </TableRow>
                       );
                     })}
