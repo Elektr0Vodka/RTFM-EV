@@ -36,6 +36,7 @@ vi.mock('../share/cards/chartCapture', async (orig) => ({
 }));
 
 import { LineOfSightDialog } from '../los/LineOfSightDialog';
+import { LineOfSightMapPanel } from '../los/LineOfSightMapPanel';
 import type { LosCardText } from '../share/cards/lineOfSightRender';
 
 // The component loads LineOfSightPanel lazily (it brings maplibre/recharts).
@@ -144,5 +145,24 @@ describe('Line of sight on a very short path', () => {
     expect(verdict).toHaveTextContent('Fresnel zone obstructed');
     expect(verdict).toHaveTextContent('% of the first Fresnel zone');
     expect(verdict).not.toHaveTextContent('Too short');
+  });
+  it('offers Share in the map tool panel too', async () => {
+    const b = { lat: 52.37, lon: 5.22 };
+    fetchElevationProfile.mockResolvedValue(profileFor(RICHARD_A, b, GLOBAL_MPP));
+    render(
+      <LineOfSightMapPanel
+        a={RICHARD_A}
+        b={b}
+        onWorstPoint={vi.fn()}
+        onClear={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+    await screen.findByTestId('los-verdict');
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(renderLosCard).toHaveBeenCalled());
+    const text = renderLosCard.mock.calls[0][2] as LosCardText;
+    // A point clicked on the map has no name: the card says B.
+    expect(text.verdict.label).toBe('Fresnel zone obstructed');
   });
 });
