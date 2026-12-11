@@ -872,8 +872,13 @@ class MessageRepository:
         then means A to Z) and pages with ``offset``.
         """
         token = f"@[{name}]"
+        # A name order has to read every incoming message. Without NOT INDEXED the
+        # planner picks idx_messages_unread_covering for ``outgoing = 0``, which
+        # costs a random table lookup per row (5 to 6 s on a million messages,
+        # against 1.2 to 1.9 s for the plain table scan).
         query = (
             f"SELECT {MessageRepository._message_select('m')} FROM messages m "
+            + ("NOT INDEXED " if sort in NAME_SORTS else "")
             + (
                 "LEFT JOIN contacts ON m.type = 'PRIV' AND m.conversation_key = contacts.public_key "
                 "LEFT JOIN channels ON m.type = 'CHAN' AND m.conversation_key = channels.key "
@@ -1006,7 +1011,8 @@ class MessageRepository:
                 " LIMIT ? OFFSET ?"
             )
             params.extend([limit, offset])
-            async with db.readonly() as conn:
+            # Sorts every match, so it usually reads the whole table: a heavy read.
+            async with db.heavy_readonly() as conn:
                 async with conn.execute(query, params) as cursor:
                     rows = await cursor.fetchall()
             return [MessageRepository._row_to_message(row) for row in rows]

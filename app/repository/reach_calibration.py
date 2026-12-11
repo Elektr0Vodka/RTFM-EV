@@ -36,10 +36,11 @@ def _merge_mean(
 # the b side through ix_link_edge_events_ts costs one random lookup per row of
 # the whole window (3.3 s for 365 days on 500,000 rows here, slower than the
 # full scan it replaces). Instead the other ends are walked as a skip-scan of
-# ix_link_edge_events_edge_ts (a_pubkey, b_pubkey, ts): `lo` lists the distinct
-# a_pubkey below the node, `hi` the distinct b_pubkey of rows with
-# a_pubkey = node, one index seek each; then every pair is a seek on
-# (a_pubkey=?, b_pubkey=?, ts>=?). CROSS JOIN keeps that loop order.
+# ix_link_edge_events_edge_signal (a_pubkey, b_pubkey, ts, rssi, snr; migration
+# _191): `lo` lists the distinct a_pubkey below the node, `hi` the distinct
+# b_pubkey of rows with a_pubkey = node, one index seek each; then every pair is
+# a seek on (a_pubkey=?, b_pubkey=?, ts>=?) that never reads the table. CROSS
+# JOIN keeps that loop order.
 EDGES_SQL = """
 WITH RECURSIVE
   lo(k) AS (
@@ -60,12 +61,12 @@ SELECT peer, COUNT(rssi) AS rssi_n, AVG(rssi) AS rssi_avg,
        COUNT(snr) AS snr_n, AVG(snr) AS snr_avg, MAX(ts) AS last
 FROM (
   SELECT e.a_pubkey AS peer, e.rssi, e.snr, e.ts
-  FROM lo CROSS JOIN link_edge_events e INDEXED BY ix_link_edge_events_edge_ts
+  FROM lo CROSS JOIN link_edge_events e INDEXED BY ix_link_edge_events_edge_signal
   WHERE e.a_pubkey = lo.k AND e.b_pubkey = :node AND e.ts >= :since
     AND (e.rssi IS NOT NULL OR e.snr IS NOT NULL)
   UNION ALL
   SELECT e.b_pubkey AS peer, e.rssi, e.snr, e.ts
-  FROM hi CROSS JOIN link_edge_events e INDEXED BY ix_link_edge_events_edge_ts
+  FROM hi CROSS JOIN link_edge_events e INDEXED BY ix_link_edge_events_edge_signal
   WHERE e.a_pubkey = :node AND e.b_pubkey = hi.k AND e.ts >= :since
     AND (e.rssi IS NOT NULL OR e.snr IS NOT NULL)
 )

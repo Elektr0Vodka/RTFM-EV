@@ -128,7 +128,8 @@ async def test_only_the_window_counts(test_db, client):
 
 @pytest.mark.asyncio
 async def test_every_read_is_an_index_seek(test_db):
-    """No part of the three queries scans a table; edges seek (a, b, ts) per pair."""
+    """No part of the three queries scans a table; edges seek (a, b, ts) per pair
+    and take the signal from the index (migration _191)."""
     from app.repository.reach_calibration import EDGES_SQL, REPORTED_SQL, TRAFFIC_SQL
 
     async with test_db.readonly() as conn:
@@ -146,3 +147,4 @@ async def test_every_read_is_an_index_seek(test_db):
         assert all(d.startswith("SEARCH") and "INDEX" in d for d in table_reads), (name, details)
     pair_seeks = [d for d in plans["edges"] if "(a_pubkey=? AND b_pubkey=? AND ts>?)" in d]
     assert len(pair_seeks) == 2, plans["edges"]
+    assert all("COVERING INDEX" in d for d in pair_seeks), pair_seeks

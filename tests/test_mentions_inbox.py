@@ -149,3 +149,26 @@ async def test_sort_by_sender_and_conversation_pages_with_offset(test_db):
     )
     assert by_conversation[0].id == b  # "#alpha" before "#zulu"
     assert {m.id for m in by_conversation} == {a, b, c}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("sort", ["conversation", "sender"])
+async def test_name_sort_scans_the_table_not_an_index(test_db, sort):
+    """``outgoing = 0`` must not pull the name sorts onto idx_messages_unread_covering,
+    which costs a random table lookup per row (4 times slower on a million messages)."""
+    for i in range(20):
+        await _msg(f"Bob: @[MyNode] {i}", 100 + i)
+    async with test_db.tx() as conn:
+        async with conn.execute("ANALYZE"):
+            pass
+    statements: list[str] = []
+    async with test_db.readonly() as conn:
+        await conn.set_trace_callback(statements.append)
+    rows = await MessageRepository.get_mentions("MyNode", sort=sort)
+    assert len(rows) == 20
+    async with test_db.readonly() as conn:
+        await conn.set_trace_callback(None)
+        [sql] = [s for s in statements if "FROM messages m" in s]
+        async with conn.execute("EXPLAIN QUERY PLAN " + sql) as cur:
+            plan = [row[3] for row in await cur.fetchall()]
+    assert "SCAN m" in plan, plan
