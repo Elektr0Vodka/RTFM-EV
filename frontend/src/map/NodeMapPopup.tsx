@@ -138,6 +138,8 @@ export interface NodeMapPopupProps {
   onFlyover?: () => void;
   /** Start the Line of sight tool with this node as point A; omitted hides the button. */
   onLineOfSight?: () => void;
+  /** "Reach forecast from here": open the Reach forecast tool with this node as the site. */
+  onReachForecast?: () => void;
   /** Advert copies heard per hour (contact analytics); omitted = row hidden. */
   loadAdvertRate?: (signal: AbortSignal) => Promise<number | null>;
 }
@@ -201,6 +203,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
     onOrbit,
     onFlyover,
     onLineOfSight,
+    onReachForecast,
     loadAdvertRate,
   } = props;
   const [advertRate, setAdvertRate] = useState<number | null>(null);
@@ -496,7 +499,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
           <ActionButton onClick={onOpenDetails}>{t('map_node_details')}</ActionButton>
         )}
         {onOpenOwner && <ActionButton onClick={onOpenOwner}>{t('map_owner_link')}</ActionButton>}
-        {(onLineOfSight || onOrbit || onFlyover || triangulateUrl) && (
+        {(onLineOfSight || onReachForecast || onOrbit || onFlyover || triangulateUrl) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -513,6 +516,11 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
               {onLineOfSight && (
                 <DropdownMenuItem onClick={onLineOfSight}>
                   {t('los_popup_from_here')}
+                </DropdownMenuItem>
+              )}
+              {onReachForecast && (
+                <DropdownMenuItem onClick={onReachForecast}>
+                  {t('reach_popup_from_here')}
                 </DropdownMenuItem>
               )}
               {onOrbit && (

@@ -82,6 +82,28 @@ export async function fetchBuildingsAlong(a: LatLon, b: LatLon): Promise<Buildin
   return parseBuildings(await res.json());
 }
 
+/** The buildings whose footprint contains a point (Reach forecast's rooftop pick). */
+export function bag3dPointUrl(p: LatLon): string {
+  const params = new URLSearchParams({
+    service: 'WFS',
+    version: '2.0.0',
+    request: 'GetFeature',
+    typeNames: 'BAG3D:lod12',
+    outputFormat: 'application/json',
+    srsName: 'EPSG:4326',
+    propertyName: 'geom,b3_h_max',
+    count: '10',
+    CQL_FILTER: `INTERSECTS(geom, SRID=4326;POINT(${p.lon} ${p.lat}))`,
+  });
+  return `${BAG3D_WFS}?${params.toString()}`;
+}
+
+export async function fetchBuildingsAt(p: LatLon): Promise<BuildingSet> {
+  const res = await fetch(bag3dPointUrl(p), { mode: 'cors', credentials: 'omit' });
+  if (!res.ok) throw new Error(`3D BAG: HTTP ${res.status}`);
+  return parseBuildings(await res.json());
+}
+
 function inRing(ring: Array<[number, number]>, x: number, y: number): boolean {
   let inside = false;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

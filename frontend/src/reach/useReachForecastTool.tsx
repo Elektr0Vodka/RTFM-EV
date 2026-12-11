@@ -3,7 +3,16 @@
 // node clicks forwarded to the tool, and the lazily loaded panel. The tool
 // itself (ReachForecastTool) only loads when it is first switched on.
 
-import { Suspense, lazy, useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type RefObject,
+} from 'react';
 import { Radar } from 'lucide-react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { useT } from '../i18n';
@@ -11,7 +20,8 @@ import type { MapToolToggle } from '../map/controls/MapControls';
 import type { Contact, RadioConfig } from '../types';
 import { getEffectiveLocation } from '../utils/pathUtils';
 import type { ReachNode } from './ReachForecastTool';
-import type { ReachSite } from './studies';
+import { reachInputsFromAddress } from './shareParams';
+import { defaultInputs, type ReachInputs, type ReachSite } from './studies';
 
 const ReachForecastTool = lazy(() => import('./ReachForecastTool'));
 
@@ -22,6 +32,8 @@ export interface UseReachForecastToolOptions {
   signalColors: { bad: string; mid: string; good: string };
   lineOfSightOn: boolean;
   setLineOfSight: (on: boolean) => void;
+  /** The map has loaded: a share link in the address opens the tool then. */
+  mapReady?: boolean;
 }
 
 function nodeName(c: Contact): string {
@@ -39,6 +51,24 @@ export function useReachForecastTool(opts: UseReachForecastToolOptions) {
     if (lineOfSightOn && on) setOn(false);
   }
   const pickRef = useRef<((site: ReachSite) => void) | null>(null);
+  // Inputs to open with: a share link (`reach=` in the address, read once on
+  // mount; the map drops the key from the address afterwards) or a node's
+  // "Reach forecast from here".
+  const [initial, setInitial] = useState<ReachInputs | null>(() => {
+    try {
+      return reachInputsFromAddress();
+    } catch {
+      return null;
+    }
+  });
+  const [linkPending, setLinkPending] = useState(initial !== null);
+  const { mapReady } = opts;
+  useEffect(() => {
+    if (!linkPending || !mapReady) return;
+    setLinkPending(false);
+    setLineOfSight(false);
+    setOn(true);
+  }, [linkPending, mapReady, setLineOfSight]);
 
   const toggle: MapToolToggle = useMemo(
     () => ({
@@ -52,6 +82,20 @@ export function useReachForecastTool(opts: UseReachForecastToolOptions) {
       },
     }),
     [on, t, setLineOfSight]
+  );
+
+  /** Open the tool with this site (a node popup's "Reach forecast from here"). */
+  const openAt = useCallback(
+    (site: ReachSite) => {
+      if (on && pickRef.current) {
+        pickRef.current(site);
+        return;
+      }
+      setInitial({ ...defaultInputs(opts.config), site });
+      setLineOfSight(false);
+      setOn(true);
+    },
+    [on, opts.config, setLineOfSight]
   );
 
   /** A node click while the tool is on: that node becomes the site. Returns false when off. */
@@ -83,10 +127,14 @@ export function useReachForecastTool(opts: UseReachForecastToolOptions) {
         nodes={nodes}
         signalColors={opts.signalColors}
         pickRef={pickRef}
-        onClose={() => setOn(false)}
+        initialInputs={initial}
+        onClose={() => {
+          setOn(false);
+          setInitial(null);
+        }}
       />
     </Suspense>
   ) : null;
 
-  return { on, toggle, pickContact, panel };
+  return { on, toggle, pickContact, openAt, panel };
 }

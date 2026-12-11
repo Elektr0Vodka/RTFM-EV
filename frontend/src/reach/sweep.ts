@@ -108,9 +108,14 @@ export function radialPixels(
   return out;
 }
 
-/** Ground at the site (metres), for the panel. */
+/** The bare-ground grid: `ground` when the grid carries one, else the grid itself. */
+function groundGrid(grid: TerrainGrid): TerrainGrid {
+  return grid.ground ? { plan: grid.plan, elev: grid.ground } : grid;
+}
+
+/** Ground at the site (metres): the base of the site antenna, shown in the panel. */
 export function siteGroundM(grid: TerrainGrid): number {
-  return sampleGrid(grid, grid.plan.siteX, grid.plan.siteY);
+  return sampleGrid(groundGrid(grid), grid.plan.siteX, grid.plan.siteY);
 }
 
 /**
@@ -137,6 +142,9 @@ export function sweepRadials(
   // Index 0 is the site; 1..steps the samples.
   const dist = new Float64Array(steps + 1);
   const g = new Float64Array(steps + 1);
+  // Receiver ground: the same as g unless the grid has a separate bare ground.
+  const bare = grid.ground ? groundGrid(grid) : null;
+  const gr = bare ? new Float64Array(steps + 1) : g;
   const fspl = new Float64Array(steps + 1);
   for (let j = 1; j <= steps; j++) {
     dist[j] = j * stepM;
@@ -148,7 +156,9 @@ export function sweepRadials(
     radialPixels(grid, params, layout, r, pos);
     for (let j = 1; j <= steps; j++) {
       const d = dist[j];
-      g[j] = sampleGrid(grid, pos[(j - 1) * 2], pos[(j - 1) * 2 + 1]) - (d * d) / twoRe;
+      const drop = (d * d) / twoRe;
+      g[j] = sampleGrid(grid, pos[(j - 1) * 2], pos[(j - 1) * 2 + 1]) - drop;
+      if (bare) gr[j] = sampleGrid(bare, pos[(j - 1) * 2], pos[(j - 1) * 2 + 1]) - drop;
     }
     const base = (r - r0) * steps;
     // Steepest slope from the site over points 1..j-1, and where it is.
@@ -157,7 +167,7 @@ export function sweepRadials(
     let hullLen = 0;
     for (let j = 1; j <= steps; j++) {
       const d = dist[j];
-      const hr = g[j] + params.rxHeightM;
+      const hr = gr[j] + params.rxHeightM;
       let loss: number;
       if (d < minDistM) {
         loss = NaN;
