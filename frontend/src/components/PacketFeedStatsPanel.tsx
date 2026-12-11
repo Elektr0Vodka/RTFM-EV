@@ -1,4 +1,9 @@
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_STYLE,
+  CHART_SERIES,
+} from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 import {
@@ -45,7 +50,7 @@ import { useT, type TFn } from '../i18n';
 // renders the same live/historical breakdowns whether it is shown on the Mesh
 // Trends "Live" tab or anywhere else.
 
-const TIMELINE_FILL_COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
+const TIMELINE_FILL_COLORS = CHART_SERIES;
 
 /**
  * Build a stable name→color mapping so the same type always gets the same

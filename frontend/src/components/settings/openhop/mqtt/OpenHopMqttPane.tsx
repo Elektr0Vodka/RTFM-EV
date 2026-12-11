@@ -3,6 +3,7 @@ import { api } from '../../../../api';
 import type { OpenHopMqttConfigBody } from '../../../../types';
 import { useT } from '../../../../i18n';
 import { useSettingsUnsaved } from '../../settingsUnsavedGuard';
+import { Button } from '../../../ui/button';
 
 /**
  * OpenHop MQTT config pane. Shows MQTT runtime status (read-only), edits the
@@ -131,30 +132,35 @@ export function OpenHopMqttPane() {
           <div className="rounded-md border border-destructive/50 bg-destructive/10 p-2">
             <div className="mb-2 text-xs">{t('openhop_mqtt_save_confirm')}</div>
             <div className="flex gap-2">
-              <button
+              <Button
+                variant="destructive"
+                size="2xs"
                 type="button"
-                className="rounded-md bg-destructive px-3 py-1 text-xs text-destructive-foreground"
+                className="rounded-md px-3"
                 onClick={() => void save()}
               >
                 {t('openhop_mqtt_save')}
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="outline"
+                size="2xs"
                 type="button"
-                className="rounded-md border border-border px-3 py-1 text-xs"
+                className="rounded-md border-border px-3 bg-transparent"
                 onClick={() => setConfirmSave(false)}
               >
                 {t('common_cancel')}
-              </button>
+              </Button>
             </div>
           </div>
         ) : (
-          <button
+          <Button
+            size="2xs"
             type="button"
-            className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground"
+            className="rounded-md px-3"
             onClick={() => setConfirmSave(true)}
           >
             {t('openhop_mqtt_save')}
-          </button>
+          </Button>
         )}
       </div>
 
@@ -162,29 +168,35 @@ export function OpenHopMqttPane() {
         <div className="text-xs text-muted-foreground">{t('openhop_mqtt_publish_note')}</div>
         {confirmPublish ? (
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="destructive"
+              size="2xs"
               type="button"
-              className="rounded-md bg-destructive px-3 py-1 text-xs text-destructive-foreground"
+              className="rounded-md px-3"
               onClick={() => void publish()}
             >
               {t('openhop_mqtt_publish')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
+              size="2xs"
               type="button"
-              className="rounded-md border border-border px-3 py-1 text-xs"
+              className="rounded-md border-border px-3 bg-transparent"
               onClick={() => setConfirmPublish(false)}
             >
               {t('common_cancel')}
-            </button>
+            </Button>
           </div>
         ) : (
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="rounded-md border border-border px-3 py-1 text-xs"
+            className="rounded-md border-border px-3 bg-transparent"
             onClick={() => setConfirmPublish(true)}
           >
             {t('openhop_mqtt_publish')}
-          </button>
+          </Button>
         )}
       </div>
 

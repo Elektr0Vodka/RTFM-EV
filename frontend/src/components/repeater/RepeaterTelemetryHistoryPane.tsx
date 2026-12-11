@@ -59,19 +59,34 @@ interface BuiltinMetricConfig {
 }
 
 const BUILTIN_METRIC_CONFIG: Record<BuiltinMetric, BuiltinMetricConfig> = {
-  battery_volts: { labelKey: 'repeater_metric_voltage', unit: 'V', color: '#22c55e' },
-  noise_floor_dbm: { labelKey: 'repeater_noise_floor_label', unit: 'dBm', color: '#8b5cf6' },
-  packets: { labelKey: 'repeater_packets_label', unit: '', color: '#0ea5e9' },
-  recv_errors: { labelKey: 'repeater_rx_errors_label', unit: '', color: '#ef4444' },
-  uptime_seconds: { labelKey: 'repeater_uptime_label', unit: 's', color: '#f59e0b' },
-  neighbor_count: { labelKey: 'repeater_metric_neighbor_count', unit: '', color: '#06b6d4' },
-  region_count: { labelKey: 'repeater_metric_region_count', unit: '', color: '#a855f7' },
+  battery_volts: { labelKey: 'repeater_metric_voltage', unit: 'V', color: 'var(--cat-green)' },
+  noise_floor_dbm: {
+    labelKey: 'repeater_noise_floor_label',
+    unit: 'dBm',
+    color: 'var(--cat-violet)',
+  },
+  packets: { labelKey: 'repeater_packets_label', unit: '', color: 'var(--cat-sky)' },
+  recv_errors: { labelKey: 'repeater_rx_errors_label', unit: '', color: 'var(--cat-red)' },
+  uptime_seconds: { labelKey: 'repeater_uptime_label', unit: 's', color: 'var(--cat-amber)' },
+  neighbor_count: {
+    labelKey: 'repeater_metric_neighbor_count',
+    unit: '',
+    color: 'var(--cat-cyan)',
+  },
+  region_count: { labelKey: 'repeater_metric_region_count', unit: '', color: 'var(--cat-purple)' },
 };
 
 const BUILTIN_METRICS: BuiltinMetric[] = Object.keys(BUILTIN_METRIC_CONFIG) as BuiltinMetric[];
 
 // Stable color rotation for dynamic LPP sensors
-const LPP_COLORS = ['#ec4899', '#14b8a6', '#f97316', '#6366f1', '#84cc16', '#e11d48'];
+const LPP_COLORS = [
+  'var(--cat-pink)',
+  'var(--cat-teal)',
+  'var(--cat-orange)',
+  'var(--cat-indigo)',
+  'var(--cat-lime)',
+  'var(--cat-rose)',
+];
 
 /** Assign disambiguated flat keys to an array of LPP sensors.
  *  First occurrence keeps the base key; duplicates of the same (type, channel) get _2, _3, etc. */
@@ -418,7 +433,7 @@ export function TelemetryHistoryPane({
         : (lppMetrics.find((m) => m.key === activeMetric)?.config ?? {
             label: activeMetric,
             unit: '',
-            color: '#888',
+            color: 'hsl(var(--muted-foreground))',
           }),
     [isBuiltin, activeMetric, lppMetrics, t]
   );
@@ -495,28 +510,28 @@ export function TelemetryHistoryPane({
       return [
         {
           key: 'packets_received',
-          color: seriesColor(0, '#0ea5e9'),
+          color: seriesColor(0, 'var(--cat-sky)'),
           axis: 'left' as const,
           line: false,
           label: t('repeater_series_received'),
         },
         {
           key: 'packets_sent',
-          color: seriesColor(1, '#f43f5e'),
+          color: seriesColor(1, 'var(--cat-rose)'),
           axis: 'left' as const,
           line: false,
           label: t('repeater_series_sent'),
         },
         {
           key: 'packets_received_delta',
-          color: seriesColor(2, '#14b8a6'),
+          color: seriesColor(2, 'var(--cat-teal)'),
           axis: 'right' as const,
           line: true,
           label: t('repeater_series_received_delta'),
         },
         {
           key: 'packets_sent_delta',
-          color: seriesColor(3, '#f59e0b'),
+          color: seriesColor(3, 'var(--cat-amber)'),
           axis: 'right' as const,
           line: true,
           label: t('repeater_series_sent_delta'),
@@ -527,14 +542,14 @@ export function TelemetryHistoryPane({
       return [
         {
           key: 'recv_errors',
-          color: seriesColor(0, '#ef4444'),
+          color: seriesColor(0, 'var(--cat-red)'),
           axis: 'left' as const,
           line: false,
           label: t('repeater_rx_errors_label'),
         },
         {
           key: 'recv_error_pct',
-          color: seriesColor(1, '#f59e0b'),
+          color: seriesColor(1, 'var(--cat-amber)'),
           axis: 'right' as const,
           line: false,
           label: t('repeater_series_error_rate'),
@@ -801,7 +816,7 @@ export function TelemetryHistoryPane({
               variant="outline"
               onClick={handleToggle}
               disabled={toggling}
-              className="border-green-600/50 text-green-600 hover:bg-green-600/10 cvd:border-success/50 cvd:text-success cvd:hover:bg-success/10"
+              className="border-success/50 text-success-text hover:bg-success/10"
             >
               {toggling ? t('repeater_updating') : t('repeater_opt_in_tracking_button')}
             </Button>

@@ -73,6 +73,7 @@ import {
   ContactPositionsSection,
   ContactTrackerFixesSection,
 } from './contactInfo/ContactLocationSections';
+import { Button } from './ui/button';
 export { SectionLabel, InfoItem } from './contactInfo/ContactInfoParts';
 export {
   ChannelAttributionWarning,
@@ -617,13 +618,15 @@ export function ContactInfoBody({
           <div className="text-tiny text-muted-foreground">
             {t('partial_sync_resolved_soft_note')}
           </div>
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
             className="text-xs text-muted-foreground hover:text-primary underline"
             onClick={handleClearSoftResolution}
           >
             {t('partial_sync_resolved_clear')}
-          </button>
+          </Button>
         </div>
       )}
 

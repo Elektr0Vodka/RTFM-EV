@@ -155,14 +155,22 @@ export function ActivityChartsSection({
             ariaLabel={t('a11y_messages_per_hour')}
             points={analytics.hourly_activity}
             series={[
-              { key: 'last_24h_count', color: '#2563eb', label: t('common_last_24h') },
-              { key: 'last_week_average', color: '#ea580c', label: t('contact_7_day_avg') },
-              { key: 'all_time_average', color: '#64748b', label: t('contact_all_time_avg') },
+              { key: 'last_24h_count', color: 'var(--cat-blue)', label: t('common_last_24h') },
+              {
+                key: 'last_week_average',
+                color: 'var(--cat-orange)',
+                label: t('contact_7_day_avg'),
+              },
+              {
+                key: 'all_time_average',
+                color: 'var(--cat-slate)',
+                label: t('contact_all_time_avg'),
+              },
             ]}
             legendItems={[
-              { label: t('common_last_24h'), color: '#2563eb' },
-              { label: t('contact_7_day_avg'), color: '#ea580c' },
-              { label: t('contact_all_time_avg'), color: '#64748b' },
+              { label: t('common_last_24h'), color: 'var(--cat-blue)' },
+              { label: t('contact_7_day_avg'), color: 'var(--cat-orange)' },
+              { label: t('contact_all_time_avg'), color: 'var(--cat-slate)' },
             ]}
             valueFormatter={(value) => value.toFixed(value % 1 === 0 ? 0 : 1)}
             tickFormatter={(bucket) =>
@@ -182,7 +190,9 @@ export function ActivityChartsSection({
             ready={ready}
             ariaLabel={t('a11y_messages_per_week')}
             points={analytics.weekly_activity}
-            series={[{ key: 'message_count', color: '#16a34a', label: t('contact_messages') }]}
+            series={[
+              { key: 'message_count', color: 'var(--cat-green)', label: t('contact_messages') },
+            ]}
             valueFormatter={(value) => value.toFixed(0)}
             tickFormatter={(bucket) =>
               formatDateTime(new Date(bucket.bucket_start * 1000), {

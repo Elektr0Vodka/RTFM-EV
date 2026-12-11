@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { GripVertical, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Button } from '../ui/button';
 
 interface DragListProps<T extends string> {
   items: T[];
@@ -105,26 +106,30 @@ export function DragList<T extends string>({
                 )}
               </button>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="icon-xs"
               type="button"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
+              className="text-muted-foreground hover:text-foreground disabled:opacity-30"
               onClick={() => onReorder(move(items, i, i - 1))}
               disabled={i === 0}
               aria-label={moveUpLabel}
               title={moveUpLabel}
             >
               <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon-xs"
               type="button"
-              className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
+              className="text-muted-foreground hover:text-foreground disabled:opacity-30"
               onClick={() => onReorder(move(items, i, i + 1))}
               disabled={i === items.length - 1}
               aria-label={moveDownLabel}
               title={moveDownLabel}
             >
               <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            </Button>
           </li>
         );
       })}

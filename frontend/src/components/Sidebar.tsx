@@ -1782,8 +1782,10 @@ export const Sidebar = memo(function Sidebar({
               </button>
             )}
             {onClearSection && (
-              <button
-                className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors"
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="text-muted-foreground/60 hover:text-foreground"
                 onClick={(e) => {
                   e.stopPropagation();
                   onClearSection();
@@ -1792,7 +1794,7 @@ export const Sidebar = memo(function Sidebar({
                 title={t('nav_section_mark_read_seen')}
               >
                 <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             )}
             {newCount > 0 && (
               <span
@@ -1964,8 +1966,10 @@ export const Sidebar = memo(function Sidebar({
               channelsUnreadCount,
               channelsHasMention,
               onOpenChannelImportExport ? (
-                <button
-                  className="bg-transparent text-muted-foreground/60 p-0.5 rounded hover:text-foreground transition-colors"
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-muted-foreground/60 hover:text-foreground"
                   onClick={(e) => {
                     e.stopPropagation();
                     onOpenChannelImportExport();
@@ -1974,7 +1978,7 @@ export const Sidebar = memo(function Sidebar({
                   title={t('nav_channel_io_title')}
                 >
                   <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
+                </Button>
               ) : null,
               channelRows.length,
               channelsNewCount,
@@ -2315,9 +2319,11 @@ export const Sidebar = memo(function Sidebar({
                           ) : (
                             <span className="text-compact flex-1 truncate">{group.name}</span>
                           )}
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
                             type="button"
-                            className="p-0.5 rounded text-muted-foreground hover:text-foreground"
+                            className="text-muted-foreground hover:text-foreground"
                             onClick={() => {
                               setEditingGroupId(group.id);
                               setGroupNameDraft(group.name);
@@ -2326,16 +2332,18 @@ export const Sidebar = memo(function Sidebar({
                             title={t('nav_group_rename_label', { name: group.name })}
                           >
                             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <button
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
                             type="button"
-                            className="p-0.5 rounded text-muted-foreground hover:text-destructive"
+                            className="text-muted-foreground hover:text-destructive"
                             onClick={() => handleDeleteGroup(group.id, group.name)}
                             aria-label={t('nav_group_delete_label', { name: group.name })}
                             title={t('nav_group_delete_label', { name: group.name })}
                           >
                             <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
+                          </Button>
                         </li>
                       ))}
                     </ul>

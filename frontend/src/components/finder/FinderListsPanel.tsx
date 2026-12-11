@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useT } from '../../i18n';
 import type { SourceKey } from '../../lib/wordlistLayout';
 import { Checkbox } from '../ui/checkbox';
+import { Button } from '../ui/button';
 
 export interface ListRow {
   key: SourceKey;
@@ -119,14 +120,16 @@ export function FinderListsPanel({
                 {t('cracker_list_download')}
               </button>
               {row.customId !== undefined && (
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
-                  className="text-xs text-destructive hover:underline"
+                  className="text-xs text-destructive"
                   aria-label={t('cracker_lists_delete_named', { name: row.label })}
                   onClick={() => onDelete(row.customId as number)}
                 >
                   {t('cracker_wordlist_delete')}
-                </button>
+                </Button>
               )}
             </span>
           </li>
@@ -159,12 +162,14 @@ export function FinderListsPanel({
           accept=".txt,text/plain"
           className="text-xs text-muted-foreground"
         />
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="submit"
-          className="px-2 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="text-sm rounded border-border bg-muted font-normal"
         >
           {t('cracker_wordlist_upload_label')}
-        </button>
+        </Button>
       </form>
     </div>
   );

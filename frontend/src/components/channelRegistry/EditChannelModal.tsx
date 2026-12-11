@@ -144,7 +144,7 @@ export function EditChannelModal({
         <div className="space-y-3 py-1">
           {/* Dutch geo auto-fill banner */}
           {geoFill && (
-            <div className="flex items-center justify-between gap-2 rounded border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded border border-info/30 bg-info/5 px-3 py-2 text-xs">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="text-lg leading-none">🇳🇱</span>
                 <span className="text-muted-foreground">
@@ -154,7 +154,7 @@ export function EditChannelModal({
                   <span className="font-medium text-foreground">{geoFill.region}</span>
                   {', '}
                   {/* cvd-decorative: highlight next to a text label */}
-                  <span className="text-orange-600 dark:text-orange-400 font-medium">
+                  <span className="text-warning-text font-medium">
                     {t('channel_registry_geo_vr_label')} {geoMatch?.veiligheidsregio}
                   </span>
                 </span>
@@ -312,7 +312,7 @@ export function EditChannelModal({
                     className={cn(
                       'inline-flex items-center rounded px-1.5 py-0.5 text-micro font-medium',
                       isVeiligheidsregio(s)
-                        ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400 ring-1 ring-orange-500/30' // cvd-decorative: labelled region chip
+                        ? 'bg-warning/15 text-warning-text ring-1 ring-warning/30' // cvd-decorative: labelled region chip
                         : 'bg-muted text-muted-foreground'
                     )}
                   >

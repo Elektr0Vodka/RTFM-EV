@@ -487,11 +487,8 @@ export const ChatHeader = memo(function ChatHeader({
                 title={t('a11y_set_regional_override')}
                 aria-label={t('a11y_set_regional_override')}
               >
-                <Globe2
-                  className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--region-override))]"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 truncate text-tiny font-medium text-[hsl(var(--region-override))]">
+                <Globe2 className="h-3.5 w-3.5 shrink-0 text-region-override" aria-hidden="true" />
+                <span className="min-w-0 truncate text-tiny font-medium text-region-override">
                   {activeFloodScopeBadge}
                 </span>
               </button>
@@ -563,8 +560,10 @@ export const ChatHeader = memo(function ChatHeader({
         {overflow(
           (conversation.type === 'channel' || conversation.type === 'contact') &&
             !isMeshcomodChat && (
-              <button
-                className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="disabled:cursor-not-allowed"
                 onClick={() => setTempRadioOpen(true)}
                 title={
                   !tempRadioSupported
@@ -584,7 +583,7 @@ export const ChatHeader = memo(function ChatHeader({
                   )}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             )
         )}
         {overflow(
@@ -604,8 +603,10 @@ export const ChatHeader = memo(function ChatHeader({
                 >
                   SF{contactRadioProfile.radio.sf}
                 </button>
-                <button
-                  className="p-1 rounded hover:bg-accent text-lg leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  className="disabled:cursor-not-allowed"
                   onClick={toggleContactAutoSwitch}
                   title={
                     contactRadioProfile.auto_switch
@@ -623,7 +624,7 @@ export const ChatHeader = memo(function ChatHeader({
                     )}
                     aria-hidden="true"
                   />
-                </button>
+                </Button>
               </span>
             )
         )}
@@ -790,16 +791,18 @@ export const ChatHeader = memo(function ChatHeader({
                       {onOpenPushSettings && (
                         <p className="text-xs text-muted-foreground leading-snug mt-1.5">
                           {t('chat_manage_web_push_devices_in')}{' '}
-                          <button
+                          <Button
+                            variant="link"
+                            size="inline"
                             type="button"
                             onClick={() => {
                               setNotifDropdownOpen(false);
                               onOpenPushSettings();
                             }}
-                            className="text-primary hover:underline transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+                            className="focus-visible:ring-1"
                           >
                             {t('nav_settings_local_link')}
-                          </button>
+                          </Button>
                           .
                         </p>
                       )}
@@ -838,11 +841,11 @@ export const ChatHeader = memo(function ChatHeader({
               aria-label={t('a11y_set_regional_override')}
             >
               <Globe2
-                className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-[hsl(var(--region-override))]' : 'text-muted-foreground'}`}
+                className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-region-override' : 'text-muted-foreground'}`}
                 aria-hidden="true"
               />
               {activeFloodScopeBadge && (
-                <span className="hidden text-tiny font-medium text-[hsl(var(--region-override))] sm:inline">
+                <span className="hidden text-tiny font-medium text-region-override sm:inline">
                   {activeFloodScopeBadge}
                 </span>
               )}
@@ -899,7 +902,9 @@ export const ChatHeader = memo(function ChatHeader({
         )}
         {overflow(
           showCliToggle && (
-            <button
+            <Button
+              variant="ghost"
+              size="icon-sm"
               type="button"
               data-buddy-anchor={BUDDY_ANCHORS.chatCli}
               onClick={() => onToggleCliConsole?.()}
@@ -910,7 +915,6 @@ export const ChatHeader = memo(function ChatHeader({
               title={
                 cliConsoleOpen ? t('companion_cli_toggle_close') : t('companion_cli_toggle_open')
               }
-              className="p-1 rounded hover:bg-accent transition-colors"
             >
               <TerminalSquare
                 className={cn(
@@ -919,7 +923,7 @@ export const ChatHeader = memo(function ChatHeader({
                 )}
                 aria-hidden="true"
               />
-            </button>
+            </Button>
           )
         )}
         {overflow(

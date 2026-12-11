@@ -99,9 +99,7 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
     <div className="space-y-3">
       <p className="text-xs text-muted-foreground">{t('settings_host_repeater_regions_desc')}</p>
       {prefilled && (
-        <p className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
-          {t('settings_host_repeater_regions_prefilled')}
-        </p>
+        <p className="text-xs text-warning-text">{t('settings_host_repeater_regions_prefilled')}</p>
       )}
       {rows.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('settings_host_repeater_regions_empty')}</p>
@@ -166,7 +164,9 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                       </Select>
                     </td>
                     <td>
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
                         className="text-xs text-destructive underline"
                         aria-label={t('settings_host_repeater_region_remove_label', {
@@ -175,7 +175,7 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                         onClick={() => removeRegion(region.name)}
                       >
                         {t('settings_host_repeater_region_remove')}
-                      </button>
+                      </Button>
                     </td>
                   </TableRow>
                 );

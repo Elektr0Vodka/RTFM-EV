@@ -76,6 +76,64 @@ const fontSizePlugin = {
   },
 };
 
+// Colours come from the theme tokens (text-warning-text, bg-success/10,
+// border-cat-sky, var(--cat-sky), hsl(var(--primary)), ...), never a palette
+// class or a colour literal. The exceptions are shared with the codemod,
+// scripts/colour_tokens.py, which uses the same patterns.
+const COLOURS = JSON.parse(readFileSync(new URL('./colour-tokens.json', import.meta.url), 'utf-8'));
+const COLOUR_HUES =
+  'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|' +
+  'cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
+const COLOUR_PROPS = String.raw`text|bg|border(?:-[trblxyse])?|ring(?:-offset)?|fill|stroke|from|via|to|outline|decoration|divide|accent|caret|shadow|placeholder`;
+const COLOUR_PATTERNS = [
+  // Palette classes, white and black included: `hover:bg-green-600/10`, `text-white`.
+  String.raw`(?<![\w/-])(?:[\w-]+:)*!?(?:${COLOUR_PROPS})-(?:(?:${COLOUR_HUES})-\d{2,3}|white|black)(?:/\d+)?(?![\w/-])`,
+  // Arbitrary colour values: `text-[#fff]`, `bg-[rgb(0,0,0)]`, `text-[hsl(var(--x))]`.
+  String.raw`(?<![\w/-])(?:[\w-]+:)*!?(?:${COLOUR_PROPS})-\[(?:#|rgba?\(|hsla?\()[^\]\s]*\](?:/\d+)?`,
+  // Hex colours, not an issue reference such as `issue #123`.
+  String.raw`(?<![\w&#/])(?<!(?:issue|PR|pull|upstream|see)\s*)#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])`,
+  // Colour functions with literal numbers (`hsl(var(--x))` is a token, fine).
+  String.raw`\b(?:rgba?|hsla?)\(\s*-?[\d.][^)]*\)`,
+].map((p) => new RegExp(p, 'gi'));
+const COLOUR_MESSAGE =
+  'Use a colour token (text-warning-text, bg-success/10, border-cat-sky, var(--cat-sky), ' +
+  'hsl(var(--primary))) instead of a palette class or a colour literal. ' +
+  'Exceptions: frontend/colour-tokens.json; see frontend/AGENTS.md "Colour tokens".';
+const colourFileException = (file) =>
+  Object.keys(COLOURS.dirExceptions).some((d) => file.startsWith(d)) ||
+  file in COLOURS.fileExceptions;
+const noHardCodedColour = {
+  meta: { type: 'suggestion', schema: [] },
+  create(context) {
+    const file = path.relative(context.cwd, context.filename).split(path.sep).join('/');
+    if (colourFileException(file)) return {};
+    const allowed = COLOURS.valueExceptions[file] ?? {};
+    const scan = (node, text) => {
+      for (const re of COLOUR_PATTERNS) {
+        for (const m of text.matchAll(re)) {
+          if (m[0] in allowed) continue;
+          // A shadow is drawn in black with alpha on every theme.
+          if (/shadow/i.test(text.slice(0, m.index).split(';').pop())) continue;
+          context.report({ node, message: `${COLOUR_MESSAGE} Found: ${m[0]}` });
+        }
+      }
+    };
+    return {
+      Literal(node) {
+        if (typeof node.value === 'string') scan(node, node.value);
+      },
+      TemplateElement(node) {
+        scan(node, node.value.raw);
+      },
+    };
+  },
+};
+// One plugin object for the local rules: flat config refuses two different
+// objects under the same plugin name.
+const localPlugin = {
+  rules: { ...fontSizePlugin.rules, 'no-hard-coded-colour': noHardCodedColour },
+};
+
 // Raw checkboxes are allowed only in the files listed here (with a reason). The
 // codemod scripts/shared_controls.py reads the same list.
 const SHARED_CONTROLS = JSON.parse(
@@ -174,6 +232,42 @@ const HAND_BUILT_DIALOG_ALLOWED = [
   'src/wardrive/coverage/Intro.tsx', // first-visit note over the coverage map
 ];
 
+// Raw <button> is allowed only in the files listed in shared-controls.json
+// (buttonExceptions, with the reason: list rows, map controls, swatches, tiles,
+// items of the shared tabs and menus). components/ui is not checked.
+const BUTTON_RULE = {
+  selector: "JSXOpeningElement[name.name='button']",
+  message:
+    'Use <Button> from components/ui/button (variant link + size inline for a text link, ' +
+    'size 2xs/xs for a compact text button, icon-xs/icon-sm for an icon button with an ' +
+    'aria-label), <ToggleChip> from components/ui/toggle-chip for an on/off chip, or ' +
+    '<SegmentedControl> for "pick one of N". Exceptions: frontend/shared-controls.json.',
+};
+const BUTTON_EXCEPTIONS = Object.keys(SHARED_CONTROLS.buttonExceptions ?? {});
+
+// One block per file that is on any exception list, with the rules it keeps:
+// ESLint takes the whole rule entry from the last matching block, so a file on
+// two lists needs one block that drops both rules.
+function restrictedFor(file) {
+  const rules = [...I18N_SYNTAX, ...FORM_SYNTAX, TABLE_SYNTAX];
+  if (!CHECKBOX_EXCEPTIONS.includes(file)) rules.push(CHECKBOX_RULE);
+  if (!BUTTON_EXCEPTIONS.includes(file)) rules.push(BUTTON_RULE);
+  if (!HAND_BUILT_MENU_ALLOWED.includes(file)) rules.push(MENU_SYNTAX);
+  if (!HAND_BUILT_DIALOG_ALLOWED.includes(file)) rules.push(DIALOG_SYNTAX);
+  return rules;
+}
+const EXCEPTION_BLOCKS = [
+  ...new Set([
+    ...CHECKBOX_EXCEPTIONS,
+    ...BUTTON_EXCEPTIONS,
+    ...HAND_BUILT_MENU_ALLOWED,
+    ...HAND_BUILT_DIALOG_ALLOWED,
+  ]),
+].map((file) => ({
+  files: [file],
+  rules: { 'no-restricted-syntax': ['error', ...restrictedFor(file)] },
+}));
+
 export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -213,7 +307,7 @@ export default tseslint.config(
   },
   {
     // Form controls come from components/ui so they look the same in every theme:
-    // no raw <select>, <textarea> or <input type="checkbox">.
+    // no raw <select>, <textarea>, <input type="checkbox"> or <button>.
     files: ['src/**/*.tsx'],
     ignores: ['src/test/**', 'src/components/ui/**'],
     rules: {
@@ -222,58 +316,15 @@ export default tseslint.config(
         ...I18N_SYNTAX,
         ...FORM_SYNTAX,
         CHECKBOX_RULE,
+        BUTTON_RULE,
         TABLE_SYNTAX,
         MENU_SYNTAX,
         DIALOG_SYNTAX,
       ],
     },
   },
-  // Files listed in shared-controls.json keep their raw checkboxes.
-  ...(CHECKBOX_EXCEPTIONS.length
-    ? [
-        {
-          files: CHECKBOX_EXCEPTIONS,
-          rules: {
-            'no-restricted-syntax': [
-              'error',
-              ...I18N_SYNTAX,
-              ...FORM_SYNTAX,
-              TABLE_SYNTAX,
-              MENU_SYNTAX,
-              DIALOG_SYNTAX,
-            ],
-          },
-        },
-      ]
-    : []),
-  {
-    // Hand-built panels that the shared menu or dialog cannot be without
-    // distortion. Each keeps every other restriction.
-    files: HAND_BUILT_MENU_ALLOWED,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...I18N_SYNTAX,
-        ...FORM_SYNTAX,
-        CHECKBOX_RULE,
-        TABLE_SYNTAX,
-        DIALOG_SYNTAX,
-      ],
-    },
-  },
-  {
-    files: HAND_BUILT_DIALOG_ALLOWED,
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...I18N_SYNTAX,
-        ...FORM_SYNTAX,
-        CHECKBOX_RULE,
-        TABLE_SYNTAX,
-        MENU_SYNTAX,
-      ],
-    },
-  },
+  // Files on an exception list keep every other restriction (see restrictedFor).
+  ...EXCEPTION_BLOCKS,
   {
     files: ['src/**/*.ts'],
     ignores: ['src/test/**'],
@@ -307,9 +358,19 @@ export default tseslint.config(
     // bypass the token scale. Exceptions per file in font-size-tokens.json.
     files: ['src/**/*.{ts,tsx}'],
     ignores: ['src/test/**', 'src/wardrive/**'],
-    plugins: { local: fontSizePlugin },
+    plugins: { local: localPlugin },
     rules: {
       'local/no-arbitrary-font-size': 'error',
+    },
+  },
+  {
+    // Palette colour classes and colour literals bypass the theme tokens.
+    // Exceptions (folders, files, single values) in colour-tokens.json.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/test/**', 'src/vendor/**', 'src/**/*.test.{ts,tsx}'],
+    plugins: { local: localPlugin },
+    rules: {
+      'local/no-hard-coded-colour': 'error',
     },
   },
   {

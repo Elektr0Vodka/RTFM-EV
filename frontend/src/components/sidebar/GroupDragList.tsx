@@ -2,6 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { move } from './DragList';
+import { Button } from '../ui/button';
 
 interface GroupDragListProps<T extends string> {
   groups: T[];
@@ -70,26 +71,30 @@ export function GroupDragList<T extends string>({
                 aria-hidden="true"
               />
               <span className="text-tiny text-muted-foreground flex-1 truncate">{title}</span>
-              <button
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 type="button"
-                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
+                className="text-muted-foreground hover:text-foreground disabled:opacity-30"
                 onClick={() => onReorder(move(groups, i, i - 1))}
                 disabled={i === 0}
                 aria-label={moveUpLabel(title)}
                 title={moveUpLabel(title)}
               >
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon-xs"
                 type="button"
-                className="p-0.5 rounded text-muted-foreground hover:text-foreground disabled:opacity-30"
+                className="text-muted-foreground hover:text-foreground disabled:opacity-30"
                 onClick={() => onReorder(move(groups, i, i + 1))}
                 disabled={i === groups.length - 1}
                 aria-label={moveDownLabel(title)}
                 title={moveDownLabel(title)}
               >
                 <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+              </Button>
             </div>
             {renderBody(group)}
           </div>

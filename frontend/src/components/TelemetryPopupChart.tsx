@@ -1,4 +1,4 @@
-import { CHART_GRID_PROPS } from './charts/chartTheme';
+import { CHART_GRID_PROPS, CHART_SERIES_TELEMETRY } from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
@@ -12,7 +12,7 @@ import type { TelemetryHistoryEntry, TelemetryLppSensor } from '../types';
 
 // Kept in step with the ContactInfoPane telemetry chart palette so the two read
 // as one system.
-const CHART_COLORS = ['#22c55e', '#8b5cf6', '#0ea5e9', '#ef4444', '#f59e0b', '#ec4899'];
+const CHART_COLORS = CHART_SERIES_TELEMETRY;
 
 /** Compact telemetry history line chart for the map node-click popup. Fetches
  *  the node's stored telemetry (read-only, no radio), lets the reader pick a

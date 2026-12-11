@@ -670,14 +670,16 @@ function ConfigFromTemplateForm({
         <p className="text-xs font-medium text-foreground">
           {t('fleet_config_from_template_title')}
         </p>
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
           data-testid="fleet-config-open-templates"
           onClick={onOpenTemplates}
-          className="text-xs text-primary hover:underline"
+          className="text-xs"
         >
           {t('fleet_config_open_templates')}
-        </button>
+        </Button>
       </div>
       {templates.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('fleet_config_no_templates')}</p>
@@ -959,37 +961,40 @@ export function FleetAssetConfigs({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <button
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
                   data-testid={`fleet-config-open-${config.id}`}
                   onClick={() => setOpenId(openId === config.id ? null : config.id)}
-                  className="text-primary hover:underline"
                 >
                   {openId === config.id ? t('common_close') : t('fleet_config_open')}
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="link"
+                  size="inline"
                   type="button"
                   data-testid={`fleet-config-export-${config.id}`}
                   disabled={busy}
                   title={t('fleet_config_export_hint')}
                   onClick={() => void exportConfig(config, false)}
-                  className="text-primary hover:underline"
                 >
                   {t('fleet_config_export')}
-                </button>
+                </Button>
                 {vault === 'open' && config.secrets_stored > 0 && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
                     data-testid={`fleet-config-export-secrets-${config.id}`}
                     disabled={busy}
                     title={t('fleet_config_export_secrets_hint')}
                     onClick={() => exportWithSecrets(config)}
-                    className="text-primary hover:underline"
                   >
                     {armed === `secrets-${config.id}`
                       ? t('fleet_config_export_secrets_confirm')
                       : t('fleet_config_export_secrets')}
-                  </button>
+                  </Button>
                 )}
                 <button
                   type="button"

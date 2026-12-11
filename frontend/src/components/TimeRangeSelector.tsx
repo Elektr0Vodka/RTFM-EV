@@ -1,6 +1,8 @@
 import { useT } from '../i18n';
 import { BASE_TIME_RANGES, CUSTOM_RANGE_ID, type TimeRange } from '../utils/timeRanges';
 import { DateTimeField } from './DateTimeField';
+import { ToggleChip } from './ui/toggle-chip';
+import { Button } from './ui/button';
 
 interface TimeRangeSelectorProps {
   value: string;
@@ -39,38 +41,44 @@ export function TimeRangeSelector({
     (a, b) => (a.seconds ?? Infinity) - (b.seconds ?? Infinity)
   );
 
-  function btnClass(active: boolean): string {
-    // The ::after widens the touch area without changing the layout.
-    return `relative rounded px-2 py-0.5 text-xs transition pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 ${
-      active
-        ? 'bg-primary text-primary-foreground font-medium'
-        : 'border border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'
-    }`;
-  }
+  // The ::after widens the touch area without changing the layout.
+  const TOUCH_AREA =
+    'relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2';
 
   return (
     <div className={className}>
       <div className="flex flex-wrap items-center gap-1">
         {mainRanges.map((r) => (
-          <button key={r.id} onClick={() => onChange(r.id)} className={btnClass(value === r.id)}>
+          <ToggleChip
+            key={r.id}
+            pressed={value === r.id}
+            onClick={() => onChange(r.id)}
+            className={TOUCH_AREA}
+          >
             {t(r.labelKey)}
-          </button>
+          </ToggleChip>
         ))}
         {(extrasSpecial.length > 0 || showCustom) && (
           <span className="mx-1 h-4 w-px bg-border" aria-hidden />
         )}
         {extrasSpecial.map((r) => (
-          <button key={r.id} onClick={() => onChange(r.id)} className={btnClass(value === r.id)}>
+          <ToggleChip
+            key={r.id}
+            pressed={value === r.id}
+            onClick={() => onChange(r.id)}
+            className={TOUCH_AREA}
+          >
             {t(r.labelKey)}
-          </button>
+          </ToggleChip>
         ))}
         {showCustom && (
-          <button
+          <ToggleChip
+            pressed={value === CUSTOM_RANGE_ID}
             onClick={() => onChange(CUSTOM_RANGE_ID)}
-            className={btnClass(value === CUSTOM_RANGE_ID)}
+            className={TOUCH_AREA}
           >
             {t('time_range_custom')}
-          </button>
+          </ToggleChip>
         )}
       </div>
       {showCustom && value === CUSTOM_RANGE_ID && (
@@ -90,16 +98,18 @@ export function TimeRangeSelector({
             className="rounded border border-input bg-background px-2 py-0.5 pr-6 text-xs text-foreground"
           />
           {customStart && customEnd && (
-            <button
+            <Button
+              variant="outline"
+              size="2xs"
               onClick={() => {
                 const s = Math.floor(new Date(customStart).getTime() / 1000);
                 const e = Math.floor(new Date(customEnd).getTime() / 1000);
                 if (e > s) onApplyCustom(s, e);
               }}
-              className="rounded border border-border bg-background px-2 py-0.5 text-xs text-foreground hover:bg-accent transition"
+              className="border-border bg-background text-foreground"
             >
               {t('time_range_apply')}
-            </button>
+            </Button>
           )}
         </div>
       )}

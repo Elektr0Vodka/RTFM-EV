@@ -77,7 +77,7 @@ const SERIES = [
   { key: 'duplicate', color: 'hsl(var(--info))', labelKey: 'mesh_filter_tile_duplicates' },
   // Its own colour, not a theme token: several themes (DarkDutch among them)
   // make --primary the same blue as --info, so bots looked like duplicates.
-  { key: 'bot_now', color: '#8b5cf6', labelKey: 'mesh_filter_tile_bots' },
+  { key: 'bot_now', color: 'var(--cat-violet)', labelKey: 'mesh_filter_tile_bots' },
 ] as const;
 
 const BLOCK_LABEL_KEYS: Record<string, string> = {

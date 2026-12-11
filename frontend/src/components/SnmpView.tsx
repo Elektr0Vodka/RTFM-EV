@@ -377,7 +377,9 @@ export function SnmpView({
                             failing ? 'border-l-destructive' : 'border-l-transparent'
                           )}
                         >
-                          <button
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
                             type="button"
                             aria-label={t('snmp_page_open_node', { name })}
                             title={t('snmp_page_open_node', { name })}
@@ -385,10 +387,10 @@ export function SnmpView({
                               e.stopPropagation();
                               onOpenNode(publicKey);
                             }}
-                            className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
+                            className="text-muted-foreground hover:text-foreground pointer-coarse:flex pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:items-center pointer-coarse:justify-center"
                           >
                             <ChevronRight className="h-4 w-4" aria-hidden />
-                          </button>
+                          </Button>
                         </td>
                       )}
                       <TableCell

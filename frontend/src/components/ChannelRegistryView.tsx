@@ -633,7 +633,7 @@ export default function ChannelRegistryView({
           className={cn(
             'mx-4 mt-3 rounded-md border px-3 py-2 text-sm shrink-0 registry-toast',
             toast.variant === 'ok'
-              ? 'border-green-500/30 bg-green-500/10 text-green-600 cvd:border-success/30 cvd:bg-success/10 cvd:text-success registry-toast-ok'
+              ? 'border-success/30 bg-success/10 text-success-text registry-toast-ok'
               : toast.variant === 'err'
                 ? 'border-destructive/30 bg-destructive/10 text-destructive'
                 : 'border-border/70 bg-muted/30 text-muted-foreground'

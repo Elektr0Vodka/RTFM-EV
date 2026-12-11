@@ -44,6 +44,7 @@ import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFo
 import { cn } from '@/lib/utils';
 import { useT, type TFn } from '../../i18n';
 import { ReplyQuote } from './messageReply';
+import { Button } from '../ui/button';
 
 // Renders a MeshCore Open GIF payload, falling back to the raw text on load error.
 function GifPayload({ gifId, rawText }: { gifId: string; rawText: string }) {
@@ -667,14 +668,16 @@ function PubkeyToken({ value, deps }: { value: string; deps: TokenDeps }) {
   const short = `${value.slice(0, 6)}…${value.slice(-6)}`;
   if (known && deps.onOpenContactInfo) {
     return (
-      <button
+      <Button
+        variant="link"
+        size="inline"
         type="button"
-        className="rounded px-0.5 font-mono text-primary underline hover:text-primary/80"
+        className="rounded px-0.5 font-mono underline hover:text-primary/80"
         title={t('chat_pubkey_open_contact', { name: known.name || short })}
         onClick={() => deps.onOpenContactInfo!(value)}
       >
         {known.name || short}
-      </button>
+      </Button>
     );
   }
   const site = deps.analyzerSites[0];

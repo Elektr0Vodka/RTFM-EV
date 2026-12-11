@@ -55,7 +55,7 @@ export function sourceBadge(source: RegistryChannel['source'], t: TFn) {
     finder: 'bg-primary/10 text-primary',
     manual: 'bg-muted text-muted-foreground',
     imported: 'bg-muted text-muted-foreground',
-    radio: 'bg-blue-500/10 text-blue-600',
+    radio: 'bg-info/10 text-info-text',
     mention: 'bg-accent text-accent-foreground',
   };
   return (
@@ -70,10 +70,10 @@ export function sourceBadge(source: RegistryChannel['source'], t: TFn) {
 
 export function statusBadge(status: RegistryChannel['status'], t: TFn) {
   const styles: Record<RegistryChannel['status'], string> = {
-    active: 'bg-green-500/10 text-green-600 cvd:bg-success/10 cvd:text-success',
+    active: 'bg-success/10 text-success-text',
     inactive: 'bg-muted text-muted-foreground',
-    dormant: 'bg-yellow-500/10 text-yellow-600 cvd:bg-warning/10 cvd:text-warning',
-    experimental: 'bg-blue-500/10 text-blue-600',
+    dormant: 'bg-warning/10 text-warning-text',
+    experimental: 'bg-info/10 text-info-text',
   };
   return (
     <span

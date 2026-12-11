@@ -522,9 +522,7 @@ export function AntennaTestPanel({ contacts, config }: AntennaTestPanelProps) {
               <p className="text-xs text-muted-foreground">
                 {t('antenna_test_estimate', { traces: traceCount, minutes: estimateMinutes })}
               </p>
-              <p className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
-                {t('antenna_test_rf_warning')}
-              </p>
+              <p className="text-xs text-warning-text">{t('antenna_test_rf_warning')}</p>
               {!config ? (
                 <p className="text-xs text-destructive">{t('antenna_test_not_connected')}</p>
               ) : null}

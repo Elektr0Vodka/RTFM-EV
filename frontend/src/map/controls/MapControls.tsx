@@ -91,6 +91,15 @@ export interface MapSearchResult {
 /** Search results listed at most; the rest is counted. */
 const SEARCH_LIST_MAX = 8;
 
+/** A map tool button (Reach forecast) placed right after Line of sight. */
+export interface MapToolToggle {
+  id: string;
+  label: string; // already-resolved label
+  icon: ReactNode;
+  active: boolean;
+  onClick: () => void;
+}
+
 export interface MapControlsProps {
   fabs: FabConfig;
   basemaps?: BasemapOption[];
@@ -151,6 +160,8 @@ export interface MapControlsProps {
   extraFabs?: ExtraFab[];
   /** The map, so a click on it closes the desktop panel. */
   mapRef?: RefObject<MlMap | null>;
+  /** Tool buttons drawn right after Line of sight. */
+  toolToggles?: MapToolToggle[];
 }
 
 const FAB_CLASS =
@@ -352,6 +363,7 @@ export function MapControls(props: MapControlsProps) {
     legendContent,
     extraFabs = [],
     mapRef,
+    toolToggles = [],
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
@@ -903,6 +915,7 @@ export function MapControls(props: MapControlsProps) {
       onClick: () => onToggleLineOfSight(!lineOfSightOn),
     });
   }
+  toggles.push(...toolToggles);
   if (fabs.gpxExport && onExportGpx) {
     toggles.push({
       id: 'gpx-export',

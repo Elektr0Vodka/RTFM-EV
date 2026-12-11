@@ -4,6 +4,7 @@ import { createContactGroup, toggleGroupMember } from '../../utils/sidebarLayout
 import type { ContactGroup } from '../../types';
 import { Checkbox } from '../ui/checkbox';
 import { SectionLabel } from './ContactInfoParts';
+import { Button } from '../ui/button';
 
 /**
  * Group membership editor shared by contact info (here) and channel info
@@ -70,14 +71,16 @@ export function ContactGroupsSection({
           aria-label={t('nav_group_name_placeholder')}
           className="w-full text-sm rounded border border-border bg-background px-2 py-1"
         />
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="text-xs px-2 py-1 rounded border border-border hover:bg-accent transition-colors whitespace-nowrap disabled:opacity-50"
+          className="border-border bg-transparent"
           disabled={!newGroupName.trim()}
           onClick={createAndAdd}
         >
           {t('contact_group_create_and_add')}
-        </button>
+        </Button>
       </div>
     </div>
   );
