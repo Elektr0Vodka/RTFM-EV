@@ -13,13 +13,18 @@
 // Ground is lowered by d^2 / (2 k R) as seen from the site (see
 // diffraction.ts for why that equals P.526's chord frame).
 //
-// Site antenna indoors (only with a separate bare ground, the AHN buildings
+// Site antenna covered (only with a separate bare ground, the AHN buildings
 // source): when the surface at the pin is COVERED_MIN_M or more above the bare
-// ground and higher than the antenna, the antenna is inside that building (or
-// under that tree). Its own building is then no obstacle: along each bearing
-// the covered samples next to the site (surface COVERED_MIN_M or more above
-// the ground) take the ground height. Instead every receiver gets the ITU-R
-// P.2109 median building entry loss (buildingEntry.ts), 14.2 dB at 869 MHz.
+// ground and higher than the antenna, the antenna is inside that building or
+// under that tree; `params.siteCover` says which (siteCover.ts asks 3D BAG).
+// Its own cover is then no obstacle: along each bearing the covered samples
+// next to the site (surface COVERED_MIN_M or more above the ground) take the
+// ground height. Instead every receiver gets
+// - 'building' (also when not given): the ITU-R P.2109 median building entry
+//   loss (buildingEntry.ts), 14.2 dB at 869 MHz;
+// - 'trees': the ITU-R P.833 loss for the metres of cover on that bearing
+//   (vegetation.ts), 1.3 dB for 8 m. The surface model does not say where the
+//   trees end and a house touching them begins: that house counts as trees.
 // Without this an antenna at 10 m inside the 100 m Dom tower in Utrecht saw
 // the tower's own walls, 2 to 10 m away, as knife edges of 60 to 70 dB in
 // every direction. Receivers are left as they were: a receiver under a roof
@@ -28,6 +33,7 @@
 import { buildingEntryLossDb, COVERED_MIN_M } from './buildingEntry';
 import { bullingtonTaperDb, knifeEdgeLossDb, KNIFE_EDGE_MIN_V } from './diffraction';
 import { sampleGrid, type TerrainGrid } from './terrainGrid';
+import { vegetationLossDb } from './vegetation';
 import { worldPixel } from '../los/elevation';
 import {
   DEFAULT_K_FACTOR,
@@ -49,6 +55,8 @@ export interface SweepParams {
   rxHeightM: number;
   freqMhz: number;
   k?: number;
+  /** What covers a site antenna below the surface; absent counts as 'building'. */
+  siteCover?: 'building' | 'trees';
 }
 
 export interface SweepLayout {
@@ -140,8 +148,8 @@ export function siteSurfaceAboveGroundM(grid: TerrainGrid): number {
   return Math.max(0, sampleGrid(grid, grid.plan.siteX, grid.plan.siteY) - siteGroundM(grid));
 }
 
-/** The site antenna is indoors: under a roof (or tree crown) that is higher than the antenna. */
-export function siteIndoors(grid: TerrainGrid, txHeightM: number): boolean {
+/** The site antenna is below the surface at its pin: under a roof or a tree crown. */
+export function siteCovered(grid: TerrainGrid, txHeightM: number): boolean {
   const above = siteSurfaceAboveGroundM(grid);
   return above >= COVERED_MIN_M && above > txHeightM;
 }
@@ -174,9 +182,10 @@ export function sweepRadials(
   const bare = grid.ground ? groundGrid(grid) : null;
   const gr = bare ? new Float64Array(steps + 1) : g;
   const fspl = new Float64Array(steps + 1);
-  // Site antenna indoors (see the top of this file): AHN buildings source only.
-  const indoorSite = bare !== null && siteIndoors(grid, params.txHeightM);
-  const siteEntryDb = indoorSite ? buildingEntryLossDb(params.freqMhz) : 0;
+  // Site antenna covered (see the top of this file): AHN buildings source only.
+  const covered = bare !== null && siteCovered(grid, params.txHeightM);
+  const underTrees = covered && params.siteCover === 'trees';
+  const siteEntryDb = covered && !underTrees ? buildingEntryLossDb(params.freqMhz) : 0;
   for (let j = 1; j <= steps; j++) {
     dist[j] = j * stepM;
     fspl[j] = fsplDb(dist[j], params.freqMhz);
@@ -191,8 +200,13 @@ export function sweepRadials(
       g[j] = sampleGrid(grid, pos[(j - 1) * 2], pos[(j - 1) * 2 + 1]) - drop;
       if (bare) gr[j] = sampleGrid(bare, pos[(j - 1) * 2], pos[(j - 1) * 2 + 1]) - drop;
     }
-    // The site's own building: the covered samples next to the site.
-    if (indoorSite) for (let j = 1; j <= steps && g[j] - gr[j] >= COVERED_MIN_M; j++) g[j] = gr[j];
+    // The site's own building or trees: the covered samples next to the site.
+    let run = 0;
+    if (covered)
+      while (run < steps && g[run + 1] - gr[run + 1] >= COVERED_MIN_M) {
+        run++;
+        g[run] = gr[run];
+      }
     const base = (r - r0) * steps;
     // Steepest slope from the site over points 1..j-1, and where it is.
     let stim = -Infinity;
@@ -244,6 +258,8 @@ export function sweepRadials(
         loss = fspl[j] + (v > KNIFE_EDGE_MIN_V ? bullingtonTaperDb(knifeEdgeLossDb(v), d) : 0);
       }
       loss += siteEntryDb;
+      // The cover ends halfway between its last sample and the next one.
+      if (underTrees) loss += vegetationLossDb(Math.min(j, run + 0.5) * stepM, params.freqMhz);
       out[base + j - 1] = loss;
       const s = (g[j] - ht) / d;
       if (s > stim) {

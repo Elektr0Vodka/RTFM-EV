@@ -14,11 +14,13 @@ import {
 } from './runReach';
 import {
   siteGroundM,
-  siteIndoors,
+  siteCovered,
   type SweepLayout,
   type SweepMode,
   type SweepParams,
 } from './sweep';
+import { BAG3D_CREDIT } from './rooftop';
+import { resolveSiteCover, type SiteCover } from './siteCover';
 import type { GridPlan } from './terrainGrid';
 import type { ReachInputs } from './studies';
 import {
@@ -42,8 +44,8 @@ export interface ReachResult {
   pathLoss: Float32Array;
   mode: SweepMode;
   siteGroundM: number;
-  /** The site antenna is below the surface at its pin (buildings source): counted as indoors. */
-  siteIndoors: boolean;
+  /** What covers the site antenna when it is below the surface at its pin (buildings source). */
+  siteCover: SiteCover | null;
   source: TerrainSource;
 }
 
@@ -179,7 +181,14 @@ export function useReachForecast(inputs: ReachInputs) {
         }
         const terrainMs = performance.now() - started;
         const ground = siteGroundM(grid);
-        const indoors = siteIndoors(grid, params.txHeightM);
+        const siteCover = siteCovered(grid, params.txHeightM)
+          ? await resolveSiteCover(params.site, ground + params.txHeightM, grid.plan.metresPerPixel)
+          : null;
+        if (ctrl.signal.aborted) return;
+        params.siteCover = siteCover === 'trees' ? 'trees' : 'building';
+        // 3D BAG is CC BY: credit it where its answer shaped the forecast.
+        if (siteCover === 'building' || siteCover === 'trees')
+          source = { ...source, credit: `${source.credit} · ${BAG3D_CREDIT}` };
         const t: ReachTimings = { tiles: requests, zoom: grid.plan.zoom, terrainMs, ahnCoverage };
         setTimings(t);
         setRun({ phase: 'preview', fraction: 0 });
@@ -206,7 +215,7 @@ export function useReachForecast(inputs: ReachInputs) {
               pathLoss: pass.pathLoss,
               mode: pass.mode,
               siteGroundM: ground,
-              siteIndoors: indoors,
+              siteCover,
               source,
             });
           },

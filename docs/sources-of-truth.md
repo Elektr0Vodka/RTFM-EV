@@ -250,6 +250,7 @@ this repo.
   `wardriver`), that the topic key is the authenticated key, and that the
   payload `origin_id` matches it. It does not define the obs/track fields.
 - Line of sight elevation sources: AHN from PDOK's WCS `https://service.pdok.nl/rws/ahn/wcs/v1_0` (coverages `dtm_05m` and `dsm_05m`, metres above NAP, CORS open; checked 2026-12-07: subsetting and output in EPSG:4326 and `SCALESIZE` work, the answer is a Deflate float32 GeoTIFF with predictor 3 and GDAL no-data 3.4028235e38, all no-data outside the Netherlands); 3D BAG from the WFS `https://data.3dbag.nl/api/BAG3D/wfs` (layer `BAG3D:lod12`, native CRS EPSG:28992, `b3_h_max` = highest roof point in m NAP). Built fresh in `frontend/src/los/{ahn,bag3d,geotiff}.ts`.
+- Reach forecast, vegetation loss at a site under trees: ITU-R P.833-10 (09/2021), Annex 1, section 2.1 eq. 1 and Table 1 (read from the PDF on 2026-12-11), in `frontend/src/reach/vegetation.ts`. Interpolating Table 1 on logarithmic axes and using the woodland equation for a single tree are choices of this app, noted in the file.
 - Wardrive page map functions (phase 3): core-hunter `app/src/{maplayers,hexlabels,rides,trail,terrain,sky,rotation,nodelayer,nodeposmode,coverage}.js` (behaviour, written fresh); terrain from the AWS Open Data terrarium tiles `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png` (key-free, z10, attribution "DEM: Mapzen / AWS Open Data").
 - Wardrive report cells: CoreScope's server hex grid (`cmd/server/hexgrid.go`,
   the grid of the analyzer coverage maps), as ported in core-hunter

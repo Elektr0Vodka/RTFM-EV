@@ -13,6 +13,8 @@ import {
   type TerrainGrid,
 } from '../../reach/terrainGrid';
 import { budgetDb, sensitivityDbm } from '../../reach/linkBudget';
+import { bag3dPointUrl, parseBuildings, type BuildingSet } from '../../los/bag3d';
+import { LOOKUP_MARGIN_M } from '../../reach/siteCover';
 import { readGeoTiff, inflateZlib, type Raster } from '../../los/geotiff';
 import { DEM_TILES } from '../../map/engine/demTiles';
 import type { DemTile } from '../../los/elevation';
@@ -36,6 +38,9 @@ export const HARNESS_SITES: HarnessSite[] = [
   { name: 'utrecht-centre-street', site: { lat: 52.09245, lon: 5.118622 } },
   // A low-rise residential street in Houten (picked for this harness).
   { name: 'houten', site: { lat: 52.0287, lon: 5.1668 } },
+  // Under a tree in the Wilhelminapark, Utrecht: surface 19 m above the ground,
+  // no 3D BAG building within 5 m.
+  { name: 'utrecht-park-tree', site: { lat: 52.086, lon: 5.1403 } },
 ];
 
 export const RADIUS_M = 2000;
@@ -153,6 +158,19 @@ export async function ahnGrid(s: HarnessSite): Promise<TerrainGrid> {
     loadFallback: () => tilesGrid(s),
   });
   return grid;
+}
+
+/** The forecast's 3D BAG lookup for a site, kept on disk like the rest. */
+export async function siteBuildings(s: HarnessSite): Promise<BuildingSet> {
+  const file = `bag3d-${s.name}.json`;
+  let bytes = cached(file);
+  if (!bytes) {
+    const res = await fetch(bag3dPointUrl(s.site, LOOKUP_MARGIN_M));
+    if (!res.ok) throw new Error(`3D BAG HTTP ${res.status}`);
+    bytes = new Uint8Array(await res.arrayBuffer());
+    fs.writeFileSync(path.join(DIR, file), bytes);
+  }
+  return parseBuildings(JSON.parse(new TextDecoder().decode(bytes)));
 }
 
 /** Roof above the bare ground at the site: the highest surface cell within 3 m, as the DSM rooftop pick would see it. */

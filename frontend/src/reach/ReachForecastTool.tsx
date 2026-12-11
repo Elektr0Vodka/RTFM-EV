@@ -53,6 +53,7 @@ import { bandCategoriesFromLoss } from './compare';
 import { ReachCompareSection } from './ReachCompareSection';
 import { ReachExportSection, type ReachExportData } from './ReachExportSection';
 import { ReachRooftop } from './ReachRooftop';
+import type { SiteCover } from './siteCover';
 import { bandLayers, useReachCompare } from './useReachCompare';
 
 /** Room for the panel: on the right on a wide screen, over the top half on a phone. */
@@ -86,6 +87,11 @@ const BAND_KEYS: Record<DrawnBand, string> = {
   good: 'reach_band_good',
   fair: 'reach_band_fair',
   weak: 'reach_band_weak',
+};
+const SITE_COVER_KEYS: Record<SiteCover, string> = {
+  building: 'reach_site_indoors',
+  trees: 'reach_site_trees',
+  unchecked: 'reach_site_unchecked',
 };
 const SF_CHOICES = Array.from({ length: MAX_SF - MIN_SF + 1 }, (_, i) => MIN_SF + i);
 const CR_CHOICES = [5, 6, 7, 8];
@@ -641,12 +647,17 @@ export default function ReachForecastTool({
                 })}
               </p>
             )}
-            {result?.siteIndoors && (
-              <p className="text-tiny text-muted-foreground" data-testid="reach-site-indoors">
-                {t('reach_site_indoors', {
+            {result?.siteCover && (
+              <p className="text-tiny text-muted-foreground" data-testid="reach-site-cover">
+                {t(SITE_COVER_KEYS[result.siteCover], {
                   entry: num(buildingEntryLossDb(result.params.freqMhz), 0),
                 })}
               </p>
+            )}
+            {result?.siteCover === 'unchecked' && !busy && (
+              <Button size="xs" variant="outline" onClick={retry}>
+                {t('reach_retry')}
+              </Button>
             )}
             <form
               className="flex gap-1"
