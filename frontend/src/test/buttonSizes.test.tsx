@@ -67,4 +67,16 @@ describe('ToggleChip', () => {
     expect(chip.getAttribute('aria-pressed')).toBe('true');
     expect(chip.className).toContain('bg-primary');
   });
+
+  it('keeps the same width on and off: border in both states, no bold', () => {
+    const { rerender } = render(<ToggleChip pressed={false}>5 min</ToggleChip>);
+    const chip = screen.getByRole('button', { name: '5 min' });
+    const off = chip.className;
+    rerender(<ToggleChip pressed>5 min</ToggleChip>);
+    const on = chip.className;
+    for (const cls of [off, on]) {
+      expect(cls).toMatch(/\bborder\b/);
+      expect(cls).not.toMatch(/\bfont-(medium|semibold|bold)\b/);
+    }
+  });
 });

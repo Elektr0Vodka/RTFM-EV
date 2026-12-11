@@ -29,7 +29,7 @@ const ToggleChip = React.forwardRef<HTMLButtonElement, ToggleChipProps>(
       className={cn(
         'inline-flex h-5.5 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded border px-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50',
         pressed
-          ? 'border-primary bg-primary font-medium text-primary-foreground'
+          ? 'border-primary bg-primary text-primary-foreground'
           : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground',
         className
       )}
