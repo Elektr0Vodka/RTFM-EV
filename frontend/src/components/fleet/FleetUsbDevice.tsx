@@ -425,7 +425,8 @@ export function FleetUsbDevice({
       )}
       {error && (
         <p className="text-xs text-destructive" role="alert">
-          {error}
+          <span className="block font-medium">{t('fleet_usb_failed')}</span>
+          <span className="block wrap-break-word">{error}</span>
         </p>
       )}
     </div>

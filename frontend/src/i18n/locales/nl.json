@@ -641,6 +641,7 @@
   "fleet_usb_read": "Apparaat lezen",
   "fleet_usb_disconnect": "Verbinding verbreken",
   "fleet_usb_not_connected": "Er is geen apparaat verbonden.",
+  "fleet_usb_failed": "De USB-stap is mislukt",
   "fleet_usb_reading": {
     "one": "Apparaat lezen: {count} opdracht verstuurd",
     "other": "Apparaat lezen: {count} opdrachten verstuurd"
@@ -5515,6 +5516,7 @@
   "settings_db_restore_kind_pre_restore": "vóór herstel",
   "settings_db_restore_kind_other": "overig",
   "settings_ha_import_heading": "Importeren uit RemoteTerm (Home Assistant)",
+  "settings_ha_import_failed": "Importeren uit Home Assistant is mislukt",
   "settings_ha_import_desc": "Neem je gegevens uit de RemoteTerm add-on mee: kies een Home Assistant back-up met de RemoteTerm add-on, of laat RTFM-EV er een maken. De import vervangt deze database bij de herstart van de add-on. De huidige database wordt eerst bewaard.",
   "settings_ha_import_confirm": "Deze database vervangen door de RemoteTerm gegevens uit {name} bij de herstart van de add-on? De huidige database wordt eerst bewaard.",
   "settings_ha_import_staged": "Import klaargezet. Herstart de add-on om hem toe te passen.",

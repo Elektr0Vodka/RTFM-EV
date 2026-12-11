@@ -639,6 +639,7 @@
   "fleet_usb_read": "Read the device",
   "fleet_usb_disconnect": "Disconnect",
   "fleet_usb_not_connected": "No device is connected.",
+  "fleet_usb_failed": "The USB step failed",
   "fleet_usb_reading": {
     "one": "Reading the device: {count} command sent",
     "other": "Reading the device: {count} commands sent"
@@ -5513,6 +5514,7 @@
   "settings_db_restore_kind_pre_restore": "pre-restore",
   "settings_db_restore_kind_other": "other",
   "settings_ha_import_heading": "Import from RemoteTerm (Home Assistant)",
+  "settings_ha_import_failed": "The Home Assistant import failed",
   "settings_ha_import_desc": "Bring your RemoteTerm add-on data over: pick a Home Assistant backup that holds the RemoteTerm add-on, or let RTFM-EV make one. The import replaces this database when the add-on restarts. The current database is saved first.",
   "settings_ha_import_confirm": "Replace this database with the RemoteTerm data from {name} when the add-on restarts? The current database is saved first.",
   "settings_ha_import_staged": "Import staged. Restart the add-on to apply it.",

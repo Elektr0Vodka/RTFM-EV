@@ -2946,6 +2946,8 @@ export function MapView({
   return (
     <div className="h-full w-full">
       <MapSurface
+        // The screensaver covers the whole window, so it must leave the map's stacking context.
+        className={screensaver.active ? 'isolation-auto' : undefined}
         fabs={{
           layers: true,
           legend: true,
