@@ -829,14 +829,18 @@ export function MapControls(props: MapControlsProps) {
       <div
         data-testid="map-fab-stack"
         className={
-          'pointer-events-none absolute top-3 z-map-chrome flex items-start gap-2 transition-[left] duration-200 ' +
+          // top-3 + bottom-3 give the rail a height to fill, so it can wrap (below).
+          'pointer-events-none absolute bottom-3 top-3 z-map-chrome flex items-start gap-2 transition-[left] duration-200 ' +
           (isMobile && sidebarOpen ? 'left-[288px]' : 'left-3') +
           // The round buttons sit above the bottom sheet, so hide them while it is open.
           (compact && activePanel ? ' invisible' : '')
         }
       >
+        {/* A column of 44 px buttons; on a short map (phone landscape) the rest
+            flows into a second column instead of dropping below the map. */}
         <div
-          className="pointer-events-auto flex flex-col gap-2.5"
+          data-testid="map-fab-rail"
+          className="pointer-events-auto grid max-h-full grid-flow-col grid-rows-[repeat(auto-fit,2.75rem)] gap-2.5"
           data-buddy-anchor={BUDDY_ANCHORS.mapControls}
         >
           {panels.map((p) => (

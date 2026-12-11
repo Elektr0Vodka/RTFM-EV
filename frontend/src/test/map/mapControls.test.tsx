@@ -150,6 +150,14 @@ describe('MapControls', () => {
     expect(stack.className).not.toContain('left-[288px]');
   });
 
+  // Layout itself is checked in a browser (844x390): jsdom has none. This keeps
+  // the rail filling the map height and flowing into a second column.
+  it('lets the rail flow into a second column on a short map', () => {
+    renderControls({ fabs: { layers: true, search: true, tilt: true } });
+    expect(screen.getByTestId('map-fab-stack').className).toContain('bottom-3');
+    expect(screen.getByTestId('map-fab-rail')).toHaveClass('grid', 'grid-flow-col', 'max-h-full');
+  });
+
   it('does not shift the FAB stack when mobile but the sidebar is closed', () => {
     mockMobile.mockReturnValue(true);
     renderControls({ fabs: { search: true }, sidebarOpen: false });
