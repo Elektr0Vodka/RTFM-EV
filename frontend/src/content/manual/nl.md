@@ -112,6 +112,20 @@ De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt)
 
 **Kanaal/contact toevoegen** bovenaan opent het venster Nieuw gesprek.
 
+### Chatlijst
+
+Op een scherm van 1100 pixels of breder hebben je chats een eigen kolom tussen de zijbalk en het gesprek, en houdt de zijbalk alleen de navigatie: **Kanaal/contact toevoegen**, de groepen hulpmiddelen en Instellingen. Waar de chats staan kies je onder Instellingen > Weergave en toegankelijkheid > **Chatlijst**: **Aparte kolom** (de standaard) of **In de zijbalk** (de secties hierboven). De keuze wordt in deze browser bewaard. Op smallere schermen en telefoons staan de chats altijd in de zijbalk, de smalle balk en het menu.
+
+De kolom toont elk kanaal en contact, nieuwste bericht eerst, met je favorieten bovenaan. Elke rij toont de avatar van het contact of een gekleurd vlak met de beginletters van het kanaal, de naam (je eigen naam voor een contact als je die gaf), de tijd van het laatste bericht en dat bericht op één regel als "afzender: tekst" (**Jij:** voor je eigen bericht). Ongelezen berichten staan als aantal, rood bij een direct bericht of een vermelding. Een gedempt kanaal toont een doorgestreepte bel.
+
+- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
+- De sorteerknop wisselt tussen **Recente activiteit** en **Naam**.
+- **Alles als gelezen markeren** (het dubbele vinkje) wist alle aantallen ongelezen berichten.
+- Met de pijltjestoetsen ga je door de lijst, Home en End springen naar begin en eind, en Enter opent de chat. Vanuit het zoekvak brengt de pijl omlaag je in de lijst.
+- De inklapknop maakt van de kolom een smalle strook avatars met een stip bij ongelezen chats; wijs er een aan om de naam te zien. De kolom onthoudt of hij ingeklapt was.
+
+In de kolomweergave laat **Zijbalk aanpassen** Sectievolgorde en Favorietenvolgorde weg, omdat die alleen de chatsecties van de zijbalk ordenen. Contactgroepen werken daar nog wel en staan als filterknoppen in de kolom.
+
 ### De zijbalk aanpassen
 
 Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:

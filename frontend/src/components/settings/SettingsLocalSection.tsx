@@ -19,6 +19,7 @@ import { Label } from '../ui/label';
 import { SettingsBlock } from './SettingsBlock';
 import { SettingsScopeBadge } from './SettingsScopeBadge';
 import { AccessibilitySettings } from './AccessibilitySettings';
+import { ChatListSettings } from './ChatListSettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
 import { NodeWatchSettings } from '../nodeWatch/NodeWatchSettings';
 import { cn } from '../../lib/utils';
@@ -1028,6 +1029,10 @@ export function SettingsLocalSection({
             </div>
           )}
         </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="chat-list">
+        <ChatListSettings />
       </SettingsBlock>
 
       <SettingsBlock id="font-size">

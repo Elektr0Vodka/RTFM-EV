@@ -258,6 +258,7 @@ import type {
   StatisticsResponse,
   TraceResponse,
   UnreadCounts,
+  ConversationPreviews,
   UpdateStatus,
   WordlistMeta,
   ChatWordCandidate,
@@ -1553,6 +1554,7 @@ export const api = {
 
   // Read State
   getUnreads: () => fetchJson<UnreadCounts>('/read-state/unreads'),
+  getConversationPreviews: () => fetchJson<ConversationPreviews>('/read-state/previews'),
   markAllRead: () =>
     fetchJson<{ status: string; timestamp: number }>('/read-state/mark-all-read', {
       method: 'POST',

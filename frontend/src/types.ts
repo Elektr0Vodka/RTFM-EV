@@ -3297,6 +3297,21 @@ export interface UnreadCounts {
   first_unread_ids: Record<string, number | null>;
 }
 
+/** Newest shown message of one conversation (`GET /read-state/previews`). */
+export interface ConversationPreview {
+  message_id: number;
+  /** Message text as stored, cut to 100 characters (a channel row keeps its "Sender: " prefix). */
+  text: string;
+  sender_name: string | null;
+  outgoing: boolean;
+  received_at: number;
+}
+
+export interface ConversationPreviews {
+  /** stateKey -> newest shown message. Channels without a stored key are left out. */
+  previews: Record<string, ConversationPreview>;
+}
+
 interface BusyChannel {
   channel_key: string;
   channel_name: string;
