@@ -86,8 +86,9 @@ describe('I18nProvider with catalogs loaded on demand', () => {
     );
     act(() => screen.getByText('de').click());
     expect(await screen.findByText('Sprache')).toBeInTheDocument();
+    // Storage and <html lang> follow in an effect, which can land a tick later.
+    await waitFor(() => expect(document.documentElement.lang).toBe('de'));
     expect(localStorage.getItem('locale')).toBe('de');
-    expect(document.documentElement.lang).toBe('de');
   });
 
   it('keeps the current language and says so when a switch fails, then retries', async () => {
