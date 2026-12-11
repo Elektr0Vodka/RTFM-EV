@@ -144,6 +144,12 @@
   background: hsl(var(--primary));
 }
 
+/* Fixed-size icon buttons (Button size icon-xs 20px, icon-sm 24px): the
+   padding above would push the icon out of the box. */
+[data-theme='windows-95'] button:is(.h-5.w-5, .h-6.w-6) {
+  padding: 0;
+}
+
 [data-theme='windows-95'] .avatar-action-button {
   background: transparent;
   padding: 0;
