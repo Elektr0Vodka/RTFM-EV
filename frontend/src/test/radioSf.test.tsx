@@ -19,6 +19,8 @@ import { INACTIVE_TEMP_RADIO, setCurrentRadioStamp, setTempRadioState } from '..
 const SF7: RadioStamp = { freq: 869.618, bw: 62.5, sf: 7, cr: 8 };
 const SF8: RadioStamp = { freq: 869.618, bw: 62.5, sf: 8, cr: 8 };
 const SF8_OTHER_FREQ: RadioStamp = { freq: 869.525, bw: 62.5, sf: 8, cr: 8 };
+const SF7_CR5: RadioStamp = { ...SF7, cr: 5 };
+const SF7_WIDE: RadioStamp = { ...SF7, bw: 125 };
 
 const seen = (stamp: RadioStamp): ContactRadioSighting => ({
   ...stamp,
@@ -43,6 +45,22 @@ describe('radioSf helpers', () => {
     expect(contactPillStamps([seen(SF7)], SF7)).toEqual([]);
     expect(contactPillStamps([seen(SF7), seen(SF8)], SF7)).toEqual([SF7, SF8]);
     expect(contactPillStamps([], SF7)).toEqual([]);
+  });
+
+  it('does not count a coding rate difference as other settings', () => {
+    expect(isNonNormal(SF7_CR5, SF7)).toBe(false);
+    expect(contactPillStamps([seen(SF7), seen(SF7_CR5)], SF7)).toEqual([]);
+    expect(contactPillStamps([seen(SF7), seen(SF7_CR5), seen(SF8)], SF7)).toEqual([SF7, SF8]);
+  });
+
+  it('never gives two pills the same label', () => {
+    expect(pillLabels([SF7, SF7_WIDE])).toEqual(['SF7 869.618 62.5k', 'SF7 869.618 125k']);
+    expect(pillLabels([SF7, SF7_CR5])).toEqual(['SF7 869.618 62.5k CR8', 'SF7 869.618 62.5k CR5']);
+    expect(pillLabels([SF7, SF7_CR5, SF8])).toEqual([
+      'SF7 869.618 62.5k CR8',
+      'SF7 869.618 62.5k CR5',
+      'SF8',
+    ]);
   });
 
   it('hides a contact only when every SF it was heard on is hidden', () => {
