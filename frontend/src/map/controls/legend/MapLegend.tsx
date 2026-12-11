@@ -1,6 +1,23 @@
 import type { ReactNode } from 'react';
 import { useT } from '../../../i18n';
 import { NODE_RECENCY_COLORS, NODE_TYPE_STROKE, type RecencyTier } from '../../layers/nodesLayer';
+import { LINK_LINE_COLOR } from '../../layers/linksLayer';
+import { TELEMETRY_BATTERY_COLORS } from '../../layers/telemetryLayer';
+import { HIGH_CONFIDENCE_COLOR, LOW_CONFIDENCE_COLOR } from '../../layers/guessedLocationsLayer';
+import { SHARED_LOCATION_FILL, SHARED_LOCATION_POI_FILL } from '../../layers/sharedLocationsLayer';
+import { TEAM_BEACON_FILL, TEAM_WAYPOINT_FILL } from '../../layers/teamBeaconsLayer';
+import {
+  TRACKER_DEFAULT_FILL,
+  TRACKER_MESHCORENG_FILL,
+  TRACKER_OBJECT_FILL,
+  TRACKER_SAR_FILL,
+} from '../../layers/trackersLayer';
+import { EXTERNAL_FILL, EXTERNAL_STROKE } from '../../layers/externalNodesLayer';
+import {
+  ANTENNA_433_FILL,
+  ANTENNA_868_FILL,
+  ANTENNA_AMATEUR_STROKE,
+} from '../../layers/antennaRegisterLayer';
 import {
   CONTACT_TYPE_CLIENT,
   CONTACT_TYPE_REPEATER,
@@ -27,6 +44,45 @@ function Row({ color, ring, label }: { color: string; ring?: string; label: stri
   );
 }
 
+/** A hollow ring: guessed locations and relay rings are drawn as outlines. */
+function RingRow({ color, label }: { color: string; label: string }) {
+  return (
+    <div className="flex items-center gap-2 py-0.5 text-xs text-muted-foreground">
+      <span
+        aria-hidden
+        className="inline-block h-3 w-3 rounded-full"
+        style={{ border: `2px solid ${color}` }}
+      />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+function LineRow({ color, label }: { color: string; label: string }) {
+  return (
+    <div className="flex items-center gap-2 py-0.5 text-xs text-muted-foreground">
+      <span aria-hidden className="inline-block h-0.5 w-6" style={{ backgroundColor: color }} />
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/** Which layers are on, so the legend explains only what the map draws. */
+export interface MapLegendLayers {
+  links?: boolean;
+  telemetry?: boolean;
+  relaySignal?: boolean;
+  guessedLocations?: boolean;
+  sharedLocations?: boolean;
+  beacons?: boolean;
+  trackers?: boolean;
+  external?: boolean;
+  /** The band shown, or false when the antenna layer is off. */
+  antennas?: '868' | '433' | false;
+  /** Colour for a good SNR on the relay rings (colourblind-aware). */
+  signalGood?: string;
+}
+
 /** Node-type and recency legend for the map. Optional extra content (e.g. a
  *  packet-type legend) can be appended by the caller. Type-ring colours come
  *  from `roleColors` so the legend stays in sync with the node-colour picker;
@@ -35,8 +91,10 @@ export function MapLegend({
   extra,
   roleColors = NODE_TYPE_STROKE,
   recencyColors = NODE_RECENCY_COLORS,
+  layers,
 }: {
   extra?: ReactNode;
+  layers?: MapLegendLayers;
   roleColors?: Record<number, string>;
   /** Fill per recency tier (the colourblind palette when a mode is on). */
   recencyColors?: Record<RecencyTier, string>;
@@ -78,6 +136,93 @@ export function MapLegend({
         ))}
       </div>
       {extra}
+      {layers && <LayerRows layers={layers} />}
+    </div>
+  );
+}
+
+function LayerRows({ layers }: { layers: MapLegendLayers }) {
+  const t = useT();
+  const rows: ReactNode[] = [];
+  if (layers.links)
+    rows.push(<LineRow key="links" color={LINK_LINE_COLOR} label={t('map_legend_link_line')} />);
+  if (layers.telemetry) {
+    rows.push(
+      <Row
+        key="bat-good"
+        color={TELEMETRY_BATTERY_COLORS.good}
+        label={t('map_legend_battery_good')}
+      />,
+      <Row
+        key="bat-half"
+        color={TELEMETRY_BATTERY_COLORS.half}
+        label={t('map_legend_battery_half')}
+      />,
+      <Row key="bat-low" color={TELEMETRY_BATTERY_COLORS.low} label={t('map_legend_battery_low')} />
+    );
+  }
+  if (layers.relaySignal && layers.signalGood) {
+    rows.push(<RingRow key="relay" color={layers.signalGood} label={t('map_legend_relay_ring')} />);
+  }
+  if (layers.guessedLocations) {
+    rows.push(
+      <RingRow
+        key="guess-high"
+        color={HIGH_CONFIDENCE_COLOR}
+        label={t('map_legend_guessed_high')}
+      />,
+      <RingRow key="guess-low" color={LOW_CONFIDENCE_COLOR} label={t('map_legend_guessed_low')} />
+    );
+  }
+  if (layers.sharedLocations) {
+    rows.push(
+      <Row key="shared" color={SHARED_LOCATION_FILL} label={t('map_legend_shared_location')} />,
+      <Row key="shared-poi" color={SHARED_LOCATION_POI_FILL} label={t('map_legend_shared_place')} />
+    );
+  }
+  if (layers.beacons) {
+    rows.push(
+      <Row key="beacon" color={TEAM_BEACON_FILL} label={t('map_legend_team_beacon')} />,
+      <Row key="waypoint" color={TEAM_WAYPOINT_FILL} label={t('map_legend_team_waypoint')} />
+    );
+  }
+  if (layers.trackers) {
+    rows.push(
+      <Row key="atak" color={TRACKER_DEFAULT_FILL} label={t('map_legend_tracker_atak')} />,
+      <Row key="sar" color={TRACKER_SAR_FILL} label={t('map_legend_tracker_sar')} />,
+      <Row key="ng" color={TRACKER_MESHCORENG_FILL} label={t('map_legend_tracker_ng')} />,
+      <Row key="object" color={TRACKER_OBJECT_FILL} label={t('map_legend_tracker_object')} />
+    );
+  }
+  if (layers.external) {
+    rows.push(
+      <Row
+        key="external"
+        color={EXTERNAL_FILL}
+        ring={EXTERNAL_STROKE}
+        label={t('map_external_nodes_label')}
+      />
+    );
+  }
+  if (layers.antennas === '868') {
+    rows.push(<Row key="ant-868" color={ANTENNA_868_FILL} label={t('map_legend_antenna_868')} />);
+  } else if (layers.antennas === '433') {
+    rows.push(
+      <Row key="ant-433" color={ANTENNA_433_FILL} label={t('map_legend_antenna_433')} />,
+      <RingRow
+        key="ant-ham"
+        color={ANTENNA_AMATEUR_STROKE}
+        label={t('map_legend_antenna_amateur')}
+      />
+    );
+  }
+  if (rows.length === 0) return null;
+  return (
+    <div role="group" aria-label={t('map_legend_layers')}>
+      <div className="mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
+        {t('map_legend_layers')}
+      </div>
+      {rows}
     </div>
   );
 }

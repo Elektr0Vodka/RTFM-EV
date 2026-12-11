@@ -122,7 +122,7 @@ import {
   ingestPacketIntoPacketNetwork,
   projectPacketNetwork,
 } from '../networkGraph/packetNetworkGraph';
-import type { ExtraFab, MapLinkMode, MapSearchResult } from '../map/controls/MapControls';
+import type { MapLinkMode, MapSearchResult } from '../map/controls/MapControls';
 import { buildNodesGpx, gpxExportFilename } from '../utils/gpxExport';
 import { contactTypeLabel } from './ContactInfoBody';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
@@ -168,7 +168,9 @@ import {
   getSavedWidthScale,
 } from '../map/mapViewSettings';
 import { resolvePacketContacts } from '../map/resolvePacketContacts';
-import { buildMapExtraFabs } from '../map/controls/mapExtraFabs';
+import { buildMapPanelContent } from '../map/controls/mapPanelContent';
+import { useIsCompactMap } from '../map/controls/breakpoints';
+import { cn } from '../lib/utils';
 export { resolvePacketContacts } from '../map/resolvePacketContacts';
 
 interface MapViewProps {
@@ -191,6 +193,35 @@ interface MapViewProps {
   mapHomeZoom?: number | null;
   /** Open a chat message (shared-locations popup "Open in chat"). */
   onNavigateToMessage?: (target: SearchNavigateTarget) => void;
+}
+
+/** Fit the camera to the given nodes (a world view when there are none). */
+function fitContacts(map: MlMap, contacts: Contact[], duration?: number) {
+  const pts = contacts.filter((c) => c.lat != null && c.lon != null);
+  const anim = duration === undefined ? {} : { duration };
+  if (pts.length === 0) {
+    map.flyTo({ center: [0, 20], zoom: 2, ...anim });
+  } else if (pts.length === 1) {
+    map.flyTo({ center: [pts[0].lon!, pts[0].lat!], zoom: 10, ...anim });
+  } else {
+    let minLng = Infinity,
+      minLat = Infinity,
+      maxLng = -Infinity,
+      maxLat = -Infinity;
+    for (const c of pts) {
+      minLng = Math.min(minLng, c.lon!);
+      maxLng = Math.max(maxLng, c.lon!);
+      minLat = Math.min(minLat, c.lat!);
+      maxLat = Math.max(maxLat, c.lat!);
+    }
+    map.fitBounds(
+      [
+        [minLng, minLat],
+        [maxLng, maxLat],
+      ],
+      { padding: 50, maxZoom: 12, ...anim }
+    );
+  }
 }
 
 export function MapView({
@@ -289,11 +320,14 @@ export function MapView({
     SCREENSAVER_DEFAULT_MINUTES,
     isNumberIn(SCREENSAVER_MIN_MINUTES, SCREENSAVER_MAX_MINUTES)
   );
+  // "3D buildings in 3D view" (Map settings): buildings are drawn only while
+  // the 3D view is on, from zoom 12.
   const [buildings, setBuildings] = usePersistedMapSetting(
     'remoteterm-map-buildings',
     false,
     isBool
   );
+  const buildingsDrawn = tilt3D && buildings;
   const [nodeScale, setNodeScale] = useState(getSavedNodeScale);
   const [equalNodeSizes, setEqualNodeSizes] = usePersistedMapSetting(
     'remoteterm-map-equal-node-sizes',
@@ -1524,32 +1558,7 @@ export function MapView({
         map.flyTo({ center: home.center, zoom: home.zoom, duration: 0 });
         return;
       }
-      const pts = mappableContacts.filter((c) => c.lat != null && c.lon != null);
-      const doFit = () => {
-        if (pts.length === 0) {
-          map.flyTo({ center: [0, 20], zoom: 2, duration: 0 });
-        } else if (pts.length === 1) {
-          map.flyTo({ center: [pts[0].lon!, pts[0].lat!], zoom: 10, duration: 0 });
-        } else {
-          let minLng = Infinity,
-            minLat = Infinity,
-            maxLng = -Infinity,
-            maxLat = -Infinity;
-          for (const c of pts) {
-            minLng = Math.min(minLng, c.lon!);
-            maxLng = Math.max(maxLng, c.lon!);
-            minLat = Math.min(minLat, c.lat!);
-            maxLat = Math.max(maxLat, c.lat!);
-          }
-          map.fitBounds(
-            [
-              [minLng, minLat],
-              [maxLng, maxLat],
-            ],
-            { padding: 50, maxZoom: 12, duration: 0 }
-          );
-        }
-      };
+      const doFit = () => fitContacts(map, mappableContacts, 0);
       if (!focusPending && 'geolocation' in navigator) {
         navigator.geolocation.getCurrentPosition(
           (position) =>
@@ -1647,7 +1656,7 @@ export function MapView({
   } = useAntennaRegister({
     enabled: showAntennas,
     band: antennaBand,
-    buildings3D: buildings,
+    buildings3D: buildingsDrawn,
     patterns: {
       enabled: antennaPatterns,
       minZoom: antennaPatternZoom,
@@ -1991,6 +2000,16 @@ export function MapView({
     [contacts, mappableContacts, blockedKeys, blockedNames, flyToContact]
   );
 
+  // Home: the fixed home point from Settings, else every node on the map.
+  const handleHome = useCallback(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const settings = homeSettingsRef.current;
+    const home = settings.mode === 'home' ? resolveHomeView(settings, null) : null;
+    if (home) map.flyTo({ center: home.center, zoom: home.zoom });
+    else fitContacts(map, mappableContacts);
+  }, [mappableContacts]);
+
   const handleSearchPick = useCallback(
     (key: string, hidden: boolean) => {
       if (hidden) setSearchRevealKey(key);
@@ -2030,9 +2049,9 @@ export function MapView({
   }, [mappableContacts, contactByKey, t]);
 
   // Since-filter + packet toggles as extra FAB panels.
-  const extraFabs: ExtraFab[] = useMemo(
+  const panelContent = useMemo(
     () =>
-      buildMapExtraFabs({
+      buildMapPanelContent({
         antennaBand,
         antennaPatternCount,
         antennaPatternLevel,
@@ -2196,6 +2215,7 @@ export function MapView({
   );
 
   const theme: 'light' | 'dark' = dark ? 'dark' : 'light';
+  const compactControls = useIsCompactMap();
 
   return (
     <div className="h-full w-full">
@@ -2215,7 +2235,9 @@ export function MapView({
           fullscreen: true,
           gpxExport: true,
           lineOfSight: true,
+          nav: true,
         }}
+        controlsVariant="full"
         onReady={handleReady}
         onBasemapReapply={handleBasemapReapply}
         onBasemapTone={setBasemapTone}
@@ -2223,14 +2245,19 @@ export function MapView({
         onToggleTilt={(on) => {
           setTilt3D(on);
           const map = mapRef.current;
-          if (map) setMapLock2D(map, !on);
+          if (!map) return;
+          setMapLock2D(map, !on);
+          // Buildings follow the 3D view when the preference is on.
+          if (buildings) void setBuildings3D(map, on, theme).then(scheduleHeightRefresh);
         }}
-        buildings={buildings}
+        buildings={buildingsDrawn}
+        buildingsPref={buildings}
         onToggleBuildings={(on) => {
           setBuildings(on);
           const map = mapRef.current;
-          if (map) void setBuildings3D(map, on, theme).then(scheduleHeightRefresh);
+          if (map && tilt3D) void setBuildings3D(map, on, theme).then(scheduleHeightRefresh);
         }}
+        onHome={handleHome}
         nodeScale={nodeScale}
         onNodeScale={setNodeScale}
         equalNodeSizes={equalNodeSizes}
@@ -2278,18 +2305,39 @@ export function MapView({
         lineOfSightOn={losOn}
         onToggleLineOfSight={setLineOfSight}
         toolToggles={[reachTool.toggle]}
-        extraFabs={extraFabs}
+        extraLayers={panelContent.layers}
+        filterSections={panelContent.filters}
+        extraSettings={panelContent.settings}
         legendContent={
           <MapLegend
             roleColors={drawnRoleColors}
             recencyColors={mapColors.recency}
             extra={showPackets ? <PacketLegend signalColors={mapColors.signal} /> : undefined}
+            layers={{
+              links: linksOn,
+              telemetry: telemetryOn,
+              relaySignal: showRelaySignal,
+              guessedLocations: showGuessedLocations,
+              sharedLocations: showSharedLocations,
+              beacons: showBeacons,
+              trackers: showTrackers,
+              external: showExternalNodes,
+              antennas: showAntennas ? antennaBand : false,
+              signalGood: mapColors.signal.good,
+            }}
           />
         }
       >
         {showPackets && (
-          // pr-12 keeps the bar clear of the map's (i) attribution button, bottom right.
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-map-overlay flex justify-center pl-2 pr-12">
+          // pr-12 keeps the bar clear of the map's (i) attribution button, bottom
+          // right; on a phone it sits above the controls' bottom bar.
+          <div
+            className={cn(
+              'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center pr-12',
+              // Desktop: clear of the Legend button bottom left.
+              compactControls ? 'bottom-14 pl-2' : 'bottom-4 pl-14'
+            )}
+          >
             <PlaybackBar
               snapshot={playSnap}
               range={playRange}

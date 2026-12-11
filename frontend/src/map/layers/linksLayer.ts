@@ -9,6 +9,9 @@ const STALE_MS = 24 * 14 * 3600e3;
 const MAX_OPACITY = 0.85;
 const FLOOR_OPACITY = 0.12;
 
+/** Colour of the link lines (also shown in the legend). */
+export const LINK_LINE_COLOR = '#58a6ff';
+
 export function livenessOpacity(lastActivityMs: number | null | undefined, now: number): number {
   if (lastActivityMs == null) return FLOOR_OPACITY;
   const ms = Math.max(0, now - lastActivityMs);
@@ -95,7 +98,7 @@ export function createLinksLayer(map: MlMap): LinksLayerController {
         source: 'rt-links',
         layout: { visibility: visible ? 'visible' : 'none', 'line-cap': 'round' },
         paint: {
-          'line-color': '#58a6ff',
+          'line-color': LINK_LINE_COLOR,
           'line-opacity': ['get', 'liveness'],
           'line-width': LINK_BASE_WIDTH * widthScale,
         },

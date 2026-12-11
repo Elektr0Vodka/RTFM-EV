@@ -30,8 +30,8 @@ const NODE_LABELS_LAYER_ID = 'rt-node-labels';
 // Muted for a low-confidence (single-anchor) guess; role-neutral so it reads
 // as "uncertain" regardless of node type, matching meshcore-open's low-
 // confidence border colour choice.
-const LOW_CONFIDENCE_COLOR = '#94a3b8';
-const HIGH_CONFIDENCE_COLOR = '#f59e0b';
+export const LOW_CONFIDENCE_COLOR = '#94a3b8';
+export const HIGH_CONFIDENCE_COLOR = '#f59e0b';
 
 export interface GuessedLocationProps {
   public_key: string;

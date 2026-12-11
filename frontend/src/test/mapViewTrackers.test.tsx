@@ -133,7 +133,7 @@ describe('MapView Trackers layer', () => {
     localStorage.setItem('remoteterm-map-trackers', 'true');
     vi.spyOn(api, 'getTrackers').mockResolvedValue({ ...response, counts: { encrypted: 3 } });
     renderMap();
-    fireEvent.click(await screen.findByRole('button', { name: /overlays/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Layers' }));
     expect(
       await screen.findByText(/3 ATAK messages since the server started could not be read/)
     ).toBeInTheDocument();

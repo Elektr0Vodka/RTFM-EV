@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 
 // Responsive vocabulary ported from EU-Meshcore-Analyzer web/js/lib/mobile.js.
 // COMPACT_MAP_QUERY deliberately uses `pointer: coarse` (primary pointer), so a
-// touch laptop with a trackpad stays on the floating desktop panels.
+// touch laptop with a trackpad stays on the floating desktop panels. Its width
+// matches the sidebar drawer (below 768px): a mouse user on a 769-1024px window
+// gets the floating panels, not the phone bottom bar.
 export const MOBILE_QUERY = '(max-width: 768px)';
-export const COMPACT_MAP_QUERY = '(max-width: 1024px), (pointer: coarse)';
+export const COMPACT_MAP_QUERY = '(max-width: 767.98px), (pointer: coarse)';
 // A touch screen narrower than Tailwind's `sm`: in practice a phone in portrait.
 // Landscape phones are wider and keep the desktop arrangement.
 export const NARROW_TOUCH_QUERY = '(hover: none) and (max-width: 639px)';

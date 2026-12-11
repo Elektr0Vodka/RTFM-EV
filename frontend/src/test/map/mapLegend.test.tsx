@@ -56,3 +56,34 @@ describe('PacketLegend SNR gradient', () => {
     expect(gradient()).toContain('rgb(10, 11, 12)');
   });
 });
+
+describe('MapLegend layer rows', () => {
+  it('explains only the layers that are on', () => {
+    const { rerender } = render(
+      <I18nProvider>
+        <MapLegend layers={{}} />
+      </I18nProvider>
+    );
+    expect(screen.queryByRole('group', { name: 'Layers on the map' })).not.toBeInTheDocument();
+    rerender(
+      <I18nProvider>
+        <MapLegend
+          layers={{
+            links: true,
+            telemetry: true,
+            antennas: '433',
+            relaySignal: true,
+            signalGood: '#00ff00',
+          }}
+        />
+      </I18nProvider>
+    );
+    const group = screen.getByRole('group', { name: 'Layers on the map' });
+    expect(group).toHaveTextContent('Link between nodes');
+    expect(group).toHaveTextContent('Battery low');
+    expect(group).toHaveTextContent('Antenna mast (433 MHz)');
+    expect(group).toHaveTextContent('Radio amateur mast');
+    expect(group).toHaveTextContent('Relay ring (colour: average SNR)');
+    expect(group).not.toHaveTextContent('TEAM beacon');
+  });
+});
