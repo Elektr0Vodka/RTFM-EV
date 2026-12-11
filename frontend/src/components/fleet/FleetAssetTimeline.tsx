@@ -13,6 +13,8 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FLEET_STATUSES, fleetStatusLabelKey } from './fleetShared';
 import { Select } from '../ui/select';
+import { ListOrderControl } from '../ListOrderControl';
+import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 
 const MANUAL_KINDS: FleetEventManualKind[] = [
   'maintenance',
@@ -66,6 +68,7 @@ export function FleetAssetTimeline({
   const [actor, setActor] = useState('');
   const [saving, setSaving] = useState(false);
   const [armedDelete, setArmedDelete] = useState<number | null>(null);
+  const [order, setOrder] = useListOrder('fleet-log');
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -201,9 +204,14 @@ export function FleetAssetTimeline({
         <p className="text-xs text-muted-foreground">{t('fleet_log_empty')}</p>
       )}
 
+      {events !== null && events.length > 1 && (
+        <div className="flex justify-end">
+          <ListOrderControl value={order} onChange={setOrder} data-testid="fleet-log-order" />
+        </div>
+      )}
       {events !== null && events.length > 0 && (
         <ul className="divide-y divide-border text-xs">
-          {events.map((event) => (
+          {inListOrder(events, order).map((event) => (
             <li
               key={event.id}
               data-testid={`fleet-log-entry-${event.id}`}

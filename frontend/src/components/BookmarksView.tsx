@@ -13,6 +13,8 @@ import { messageImageSrc } from '../utils/messageImage';
 import { BOOKMARK_NOTE_MAX_LENGTH } from './MessageRowActions';
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
+import { ListOrderControl } from './ListOrderControl';
+import { useListOrder, type ListOrder } from '../utils/listOrderPreference';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
@@ -32,7 +34,7 @@ export interface BookmarksViewProps {
   embedded?: boolean;
 }
 
-/** Bookmarked messages, newest bookmark first, with notes, remove and export. */
+/** Bookmarked messages, newest bookmark first by default, with notes, remove and export. */
 export function BookmarksView({
   contacts,
   channels,
@@ -49,6 +51,7 @@ export function BookmarksView({
   const [editingId, setEditingId] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
   const abortRef = useRef<AbortController | null>(null);
+  const [order, setOrder] = useListOrder(conversationKey ? 'bookmarks-chat' : 'bookmarks');
   const entriesRef = useRef<BookmarkEntry[]>([]);
   // Layout effect: the ref must match the rows on screen before a bookmark
   // event can arrive, or a note change reloads the list instead of updating.
@@ -57,7 +60,7 @@ export function BookmarksView({
   }, [entries]);
 
   const load = useCallback(
-    async (after: BookmarkEntry | null) => {
+    async (after: BookmarkEntry | null, listOrder: ListOrder) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -67,7 +70,12 @@ export function BookmarksView({
         const page = await api.getBookmarks(
           {
             limit: PAGE_SIZE,
-            ...(after && { before: after.created_at, before_id: after.message.id }),
+            order: listOrder,
+            // The cursor is the last row shown: older than it when newest first, newer when oldest first.
+            ...(after &&
+              (listOrder === 'oldest'
+                ? { after: after.created_at, after_id: after.message.id }
+                : { before: after.created_at, before_id: after.message.id })),
             ...(conversationKey && { conversation_key: conversationKey }),
           },
           controller.signal
@@ -94,9 +102,9 @@ export function BookmarksView({
   );
 
   useEffect(() => {
-    void load(null);
+    void load(null, order);
     return () => abortRef.current?.abort();
-  }, [load]);
+  }, [load, order]);
 
   // Another tab (or a chat row) changed a bookmark: drop removed ones, update
   // notes in place, and reload the first page for new ones.
@@ -109,14 +117,14 @@ export function BookmarksView({
           return;
         }
         if (!entriesRef.current.some((e) => e.message.id === payload.message_id)) {
-          void load(null);
+          void load(null, order);
           return;
         }
         setEntries((prev) =>
           prev.map((e) => (e.message.id === payload.message_id ? { ...e, note: payload.note } : e))
         );
       }),
-    [conversationKey, load]
+    [conversationKey, load, order]
   );
 
   const conversationName = useCallback(
@@ -170,6 +178,7 @@ export function BookmarksView({
           title={t('nav_bookmarks')}
           actions={
             <>
+              <ListOrderControl value={order} onChange={setOrder} />
               <Button type="button" variant="ghost" size="sm" asChild>
                 <a href={api.bookmarkExportUrl('md')} download title={t('bookmarks_export_md')}>
                   <Download className="h-4 w-4" aria-hidden="true" />
@@ -186,7 +195,7 @@ export function BookmarksView({
                 type="button"
                 variant="ghost"
                 size="sm"
-                onClick={() => void load(null)}
+                onClick={() => void load(null, order)}
                 disabled={loading}
                 aria-label={t('bookmarks_refresh')}
                 title={t('bookmarks_refresh')}
@@ -202,6 +211,11 @@ export function BookmarksView({
       )}
 
       <PageBody padded={false}>
+        {embedded && (
+          <div className="flex justify-end border-b border-border/50 px-4 py-2">
+            <ListOrderControl value={order} onChange={setOrder} />
+          </div>
+        )}
         {!loading && !error && entries.length === 0 && (
           <EmptyState title={t(conversationKey ? 'bookmarks_empty_chat' : 'bookmarks_empty')} />
         )}
@@ -312,7 +326,7 @@ export function BookmarksView({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void load(entries[entries.length - 1])}
+              onClick={() => void load(entries[entries.length - 1], order)}
             >
               {t('search_load_more')}
             </Button>

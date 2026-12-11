@@ -835,6 +835,9 @@ class MessageRepository:
         limit: int = 50,
         before: int | None = None,
         before_id: int | None = None,
+        after: int | None = None,
+        after_id: int | None = None,
+        oldest_first: bool = False,
         blocked_keys: list[str] | None = None,
         blocked_names: list[str] | None = None,
         hidden_hop_widths: list[int] | None = None,
@@ -848,7 +851,8 @@ class MessageRepository:
         Uses the same match as the unread mention flag (case-insensitive, no
         reactions) and leaves out what the chat hides (blocked senders, hidden
         hop widths and SFs, malformed, name-filtered and spam when hidden, CLI traffic).
-        ``before``/``before_id`` page backwards.
+        ``before``/``before_id`` page backwards. With ``oldest_first`` the list runs
+        oldest to newest and ``after``/``after_id`` page forwards.
         """
         token = f"@[{name}]"
         query = (
@@ -873,10 +877,16 @@ class MessageRepository:
         ):
             if clause:
                 query += f" AND {clause}"
-        if before is not None and before_id is not None:
-            query += " AND (m.received_at < ? OR (m.received_at = ? AND m.id < ?))"
-            params.extend([before, before, before_id])
-        query += " ORDER BY m.received_at DESC, m.id DESC LIMIT ?"
+        if oldest_first:
+            if after is not None and after_id is not None:
+                query += " AND (m.received_at > ? OR (m.received_at = ? AND m.id > ?))"
+                params.extend([after, after, after_id])
+            query += " ORDER BY m.received_at ASC, m.id ASC LIMIT ?"
+        else:
+            if before is not None and before_id is not None:
+                query += " AND (m.received_at < ? OR (m.received_at = ? AND m.id < ?))"
+                params.extend([before, before, before_id])
+            query += " ORDER BY m.received_at DESC, m.id DESC LIMIT ?"
         params.append(limit)
 
         async with db.heavy_readonly() as conn:
@@ -897,6 +907,7 @@ class MessageRepository:
         q: str | None = None,
         blocked_keys: list[str] | None = None,
         blocked_names: list[str] | None = None,
+        oldest_first: bool = False,
     ) -> list[Message]:
         search_query = MessageRepository._parse_search_query(q) if q else None
         query = (
@@ -980,7 +991,8 @@ class MessageRepository:
                 )
                 params.extend([before, before, before_id])
 
-            query += " ORDER BY messages.received_at DESC, messages.id DESC LIMIT ?"
+            direction = "ASC" if oldest_first else "DESC"
+            query += f" ORDER BY messages.received_at {direction}, messages.id {direction} LIMIT ?"
             params.append(limit)
             if before is None or before_id is None:
                 query += " OFFSET ?"

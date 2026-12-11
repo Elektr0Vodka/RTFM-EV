@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 import { useT } from '../i18n';
 import { plainMessageText } from '../utils/chatMarkup';
 import { useChatMarkup } from '../utils/chatMarkupPreference';
+import { useListOrder } from '../utils/listOrderPreference';
+import { ListOrderControl } from './ListOrderControl';
 
 const SEARCH_PAGE_SIZE = 50;
 const DEBOUNCE_MS = 300;
@@ -103,6 +105,7 @@ export function SearchView({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [offset, setOffset] = useState(0);
+  const [order, setOrder] = useListOrder('search');
   const abortRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const highlightQuery = getHighlightQuery(debouncedQuery);
@@ -120,7 +123,7 @@ export function SearchView({
     setResults([]);
     setOffset(0);
     setHasMore(false);
-  }, [debouncedQuery, visibilityVersion]);
+  }, [debouncedQuery, visibilityVersion, order]);
 
   useEffect(() => {
     if (!prefillRequest) {
@@ -158,7 +161,10 @@ export function SearchView({
 
     setLoading(true);
     api
-      .getMessages({ q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset: 0 }, controller.signal)
+      .getMessages(
+        { q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset: 0, order },
+        controller.signal
+      )
       .then((data) => {
         if (abortRef.current !== controller) return;
         setResults(data as SearchResult[]);
@@ -180,7 +186,7 @@ export function SearchView({
       });
 
     return () => controller.abort();
-  }, [debouncedQuery, visibilityVersion]);
+  }, [debouncedQuery, visibilityVersion, order]);
 
   const loadMore = useCallback(() => {
     if (!debouncedQuery || loading) return;
@@ -191,7 +197,7 @@ export function SearchView({
 
     setLoading(true);
     api
-      .getMessages({ q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset }, controller.signal)
+      .getMessages({ q: debouncedQuery, limit: SEARCH_PAGE_SIZE, offset, order }, controller.signal)
       .then((data) => {
         if (abortRef.current !== controller) return;
         setResults((prev) => {
@@ -213,7 +219,7 @@ export function SearchView({
           setLoading(false);
         }
       });
-  }, [debouncedQuery, loading, offset]);
+  }, [debouncedQuery, loading, offset, order]);
 
   // Resolve conversation name from contacts/channels
   const getConversationName = useCallback(
@@ -254,16 +260,17 @@ export function SearchView({
       <PageHeader icon={Search} title={t('nav_message_search')} />
 
       {/* Search input */}
-      <div className="px-4 py-3 border-b border-border">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-border">
         <Input
           ref={inputRef}
           type="text"
           placeholder={t('search_input_placeholder')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="h-9 text-sm"
+          className="h-9 min-w-0 flex-1 text-sm"
           aria-label={t('search_input_aria_label')}
         />
+        <ListOrderControl value={order} onChange={setOrder} className="shrink-0" />
       </div>
 
       {/* Results */}

@@ -10,6 +10,8 @@ import { MentionPill } from './MentionPill';
 import type { SearchNavigateTarget } from './SearchView';
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
+import { ListOrderControl } from './ListOrderControl';
+import { useListOrder, type ListOrder } from '../utils/listOrderPreference';
 import { cn } from '@/lib/utils';
 import { Loading } from './ui/loading';
 import { EmptyState } from './ui/empty-state';
@@ -42,7 +44,7 @@ function renderMentions(text: string, radioName: string | null): React.ReactNode
   );
 }
 
-/** Every stored message that mentions you, newest first, across channels and DMs. */
+/** Every stored message that mentions you, newest first by default, across channels and DMs. */
 export function MentionsView({
   contacts,
   channels,
@@ -55,18 +57,23 @@ export function MentionsView({
   const [hasMore, setHasMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const [order, setOrder] = useListOrder('mentions');
 
-  const load = useCallback(async (after: Message | null) => {
+  const load = useCallback(async (after: Message | null, listOrder: ListOrder) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
     setError(null);
     try {
+      // The cursor is the last row shown: older than it when newest first, newer when oldest first.
+      const cursor = after
+        ? listOrder === 'oldest'
+          ? { after: after.received_at, after_id: after.id }
+          : { before: after.received_at, before_id: after.id }
+        : {};
       const page = await api.getMentions(
-        after
-          ? { limit: PAGE_SIZE, before: after.received_at, before_id: after.id }
-          : { limit: PAGE_SIZE },
+        { limit: PAGE_SIZE, ...cursor, order: listOrder },
         controller.signal
       );
       if (abortRef.current !== controller) return;
@@ -89,9 +96,9 @@ export function MentionsView({
   }, []);
 
   useEffect(() => {
-    void load(null);
+    void load(null, order);
     return () => abortRef.current?.abort();
-  }, [load, radioName]);
+  }, [load, radioName, order]);
 
   const conversationName = useCallback(
     (message: Message): string => {
@@ -127,24 +134,27 @@ export function MentionsView({
         titleAddon={
           mentions.length > 0 && (
             <span className="text-xs text-muted-foreground" data-testid="mentions-count">
-              {/* "+": there are older ones still to load. */}
+              {/* "+": there are more still to load. */}
               {mentions.length}
               {hasMore ? '+' : ''}
             </span>
           )
         }
         actions={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => void load(null)}
-            disabled={loading}
-            aria-label={t('mentions_refresh')}
-            title={t('mentions_refresh')}
-          >
-            <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
-          </Button>
+          <>
+            <ListOrderControl value={order} onChange={setOrder} />
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => void load(null, order)}
+              disabled={loading}
+              aria-label={t('mentions_refresh')}
+              title={t('mentions_refresh')}
+            >
+              <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin')} aria-hidden="true" />
+            </Button>
+          </>
         }
       />
 
@@ -216,7 +226,7 @@ export function MentionsView({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void load(mentions[mentions.length - 1] ?? null)}
+              onClick={() => void load(mentions[mentions.length - 1] ?? null, order)}
             >
               {t('search_load_more')}
             </Button>

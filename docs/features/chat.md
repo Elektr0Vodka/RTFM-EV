@@ -51,9 +51,9 @@ The chat's filter menu can hide spam, duplicates, malformed messages, listed bot
 
 ## Chat tools
 
-- **Message Search:** full-text search over stored messages, with `user:`, `channel:` and `region:` filters.
-- **Mentions:** every stored message that mentions you as `@[your radio name]`, in channels and DMs, newest first.
-- **Bookmarks:** messages you bookmarked (the bookmark icon in chat), with an optional note. Click to jump, export as Markdown or CSV. A chat's filter menu has **Bookmarked only**. Bookmarked messages are kept by data retention.
+- **Message Search:** full-text search over stored messages, with `user:`, `channel:` and `region:` filters. Newest first, or oldest first with the order switch next to the search box.
+- **Mentions:** every stored message that mentions you as `@[your radio name]`, in channels and DMs, newest first by default (the order switch at the top reverses it).
+- **Bookmarks:** messages you bookmarked (the bookmark icon in chat), with an optional note. Newest bookmark first by default, with an order switch. Click to jump, export as Markdown or CSV. A chat's filter menu has **Bookmarked only**. Bookmarked messages are kept by data retention.
 - **MeshDeck:** columns side by side, each following a channel, a DM or room, or a keyword across the whole mesh or one channel. Live updates with an "N new" pill, per-column sender and hide filters, per-column order (newest or oldest first, most heard, fewest hops), and reordering by drag, menu or **Sort columns**. The column set is stored on the server, so it follows you to every device; on a phone you switch between columns. Read only.
 
 ![MeshDeck with a column for each of three channels](../images/meshdeck.png)

@@ -78,3 +78,48 @@ async def test_endpoint_is_empty_without_a_radio_name(test_db):
     with patch("app.routers.messages.radio_manager") as rm:
         rm.meshcore = None
         assert await list_mentions(limit=50, before=None, before_id=None) == []
+
+
+@pytest.mark.asyncio
+async def test_oldest_first_pages_forwards(test_db):
+    ids = [await _msg(f"Bob: @[MyNode] {i}", 100 + i) for i in range(3)]
+    await _msg("Bob: not for you", 99)
+    page1 = await MessageRepository.get_mentions("MyNode", limit=2, oldest_first=True)
+    assert [m.id for m in page1] == [ids[0], ids[1]]
+    last = page1[-1]
+    page2 = await MessageRepository.get_mentions(
+        "MyNode", limit=2, oldest_first=True, after=last.received_at, after_id=last.id
+    )
+    assert [m.id for m in page2] == [ids[2]]
+    # Same received_at: the id breaks the tie in both directions.
+    same_a = await _msg("Bob: @[MyNode] tie a", 200)
+    same_b = await _msg("Bob: @[MyNode] tie b", 200)
+    tail = await MessageRepository.get_mentions(
+        "MyNode", oldest_first=True, after=102, after_id=ids[2]
+    )
+    assert [m.id for m in tail] == [same_a, same_b]
+
+
+@pytest.mark.asyncio
+async def test_endpoint_order_parameter(test_db):
+    first = await _msg("Bob: @[Radio One] a", 100)
+    second = await _msg("Bob: @[Radio One] b", 101)
+    await AppSettingsRepository.get()
+    mc = MagicMock()
+    mc.self_info = {"name": "Radio One"}
+    with patch("app.routers.messages.radio_manager") as rm:
+        rm.meshcore = mc
+
+        async def call(order, after=None, after_id=None):
+            return await list_mentions(
+                limit=1,
+                before=None,
+                before_id=None,
+                after=after,
+                after_id=after_id,
+                order=order,
+            )
+
+        assert [m.id for m in await call("newest")] == [second]
+        assert [m.id for m in await call("oldest")] == [first]
+        assert [m.id for m in await call("oldest", 100, first)] == [second]

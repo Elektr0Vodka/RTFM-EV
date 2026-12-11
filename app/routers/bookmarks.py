@@ -113,11 +113,27 @@ async def list_bookmarks(
     limit: int = Query(default=50, ge=1, le=200),
     before: int | None = Query(default=None, description="Cursor: created_at of last seen"),
     before_id: int | None = Query(default=None, description="Cursor: message id of last seen"),
+    after: int | None = Query(
+        default=None, description="Cursor for order=oldest: created_at of last seen"
+    ),
+    after_id: int | None = Query(
+        default=None, description="Cursor for order=oldest: message id of last seen"
+    ),
     conversation_key: str | None = Query(default=None, description="Only this conversation"),
+    order: Literal["newest", "oldest"] = Query(
+        default="newest",
+        description="newest (default) pages with before/before_id, oldest with after/after_id",
+    ),
 ) -> list[BookmarkEntry]:
-    """Bookmarked messages, newest bookmark first."""
+    """Bookmarked messages, newest bookmark first (or oldest first with ``order=oldest``)."""
     return await BookmarkRepository.list(
-        limit=limit, before=before, before_id=before_id, conversation_key=conversation_key
+        limit=limit,
+        before=before,
+        before_id=before_id,
+        after=after,
+        after_id=after_id,
+        oldest_first=order == "oldest",
+        conversation_key=conversation_key,
     )
 
 

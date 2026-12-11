@@ -80,10 +80,14 @@ class BookmarkRepository:
         before: int | None = None,
         before_id: int | None = None,
         conversation_key: str | None = None,
+        after: int | None = None,
+        after_id: int | None = None,
+        oldest_first: bool = False,
     ) -> list[BookmarkEntry]:
-        """Bookmarks, newest bookmark first.
+        """Bookmarks, newest bookmark first (or oldest first with ``oldest_first``).
 
-        ``before``/``before_id`` page backwards on ``(created_at, message_id)``;
+        ``before``/``before_id`` page backwards on ``(created_at, message_id)``,
+        ``after``/``after_id`` page forwards in the oldest-first order;
         ``conversation_key`` limits the list to one conversation.
         """
         query = f"{_SELECT} WHERE 1=1"
@@ -91,14 +95,23 @@ class BookmarkRepository:
         if conversation_key is not None:
             query += " AND m.conversation_key = ?"
             params.append(conversation_key)
-        if before is not None:
+        if oldest_first:
+            if after is not None:
+                if after_id is not None:
+                    query += " AND (b.created_at > ? OR (b.created_at = ? AND b.message_id > ?))"
+                    params.extend([after, after, after_id])
+                else:
+                    query += " AND b.created_at > ?"
+                    params.append(after)
+        elif before is not None:
             if before_id is not None:
                 query += " AND (b.created_at < ? OR (b.created_at = ? AND b.message_id < ?))"
                 params.extend([before, before, before_id])
             else:
                 query += " AND b.created_at < ?"
                 params.append(before)
-        query += " ORDER BY b.created_at DESC, b.message_id DESC"
+        direction = "ASC" if oldest_first else "DESC"
+        query += f" ORDER BY b.created_at {direction}, b.message_id {direction}"
         if limit > 0:
             query += " LIMIT ?"
             params.append(limit)

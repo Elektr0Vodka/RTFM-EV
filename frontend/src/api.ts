@@ -1091,13 +1091,24 @@ export const api = {
   // Messages
   /** Incoming messages that mention the radio's name, newest first. */
   getMentions: (
-    params?: { limit?: number; before?: number; before_id?: number },
+    params?: {
+      limit?: number;
+      before?: number;
+      before_id?: number;
+      /** Cursor for `order: 'oldest'`: the last mention shown. */
+      after?: number;
+      after_id?: number;
+      order?: 'newest' | 'oldest';
+    },
     signal?: AbortSignal
   ) => {
     const searchParams = new URLSearchParams();
     if (params?.limit !== undefined) searchParams.set('limit', params.limit.toString());
     if (params?.before !== undefined) searchParams.set('before', params.before.toString());
     if (params?.before_id !== undefined) searchParams.set('before_id', params.before_id.toString());
+    if (params?.after !== undefined) searchParams.set('after', params.after.toString());
+    if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
+    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages/mentions${query ? `?${query}` : ''}`, { signal });
   },
@@ -1161,6 +1172,8 @@ export const api = {
       after?: number;
       after_id?: number;
       q?: string;
+      /** 'oldest': page with `offset` (or `after`) from the oldest message. */
+      order?: 'newest' | 'oldest';
     },
     signal?: AbortSignal
   ) => {
@@ -1174,6 +1187,7 @@ export const api = {
     if (params?.after !== undefined) searchParams.set('after', params.after.toString());
     if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
     if (params?.q) searchParams.set('q', params.q);
+    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
     const query = searchParams.toString();
     return fetchJson<Message[]>(`/messages${query ? `?${query}` : ''}`, { signal });
   },
@@ -1184,13 +1198,25 @@ export const api = {
     }),
   /** Bookmarks, newest bookmark first; `conversation_key` limits to one chat. */
   getBookmarks: (
-    params?: { limit?: number; before?: number; before_id?: number; conversation_key?: string },
+    params?: {
+      limit?: number;
+      before?: number;
+      before_id?: number;
+      /** Cursor for `order: 'oldest'`: the last bookmark shown. */
+      after?: number;
+      after_id?: number;
+      order?: 'newest' | 'oldest';
+      conversation_key?: string;
+    },
     signal?: AbortSignal
   ) => {
     const searchParams = new URLSearchParams();
     if (params?.limit !== undefined) searchParams.set('limit', params.limit.toString());
     if (params?.before !== undefined) searchParams.set('before', params.before.toString());
     if (params?.before_id !== undefined) searchParams.set('before_id', params.before_id.toString());
+    if (params?.after !== undefined) searchParams.set('after', params.after.toString());
+    if (params?.after_id !== undefined) searchParams.set('after_id', params.after_id.toString());
+    if (params?.order === 'oldest') searchParams.set('order', 'oldest');
     if (params?.conversation_key) searchParams.set('conversation_key', params.conversation_key);
     const query = searchParams.toString();
     return fetchJson<BookmarkEntry[]>(`/bookmarks${query ? `?${query}` : ''}`, { signal });

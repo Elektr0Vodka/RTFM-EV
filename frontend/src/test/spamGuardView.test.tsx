@@ -1886,3 +1886,71 @@ describe('SpamGuardView round 2', () => {
     expect(screen.getByText(/The node does the filtering/)).toBeInTheDocument();
   });
 });
+
+describe('SpamGuardView list order', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it('shows the messages newest first, and oldest first on request, remembered', async () => {
+    await renderView();
+    openTab('Messages');
+    const senders = () =>
+      screen.getAllByTestId('spam-message').map((row) => row.textContent?.slice(0, 4));
+    expect(senders()).toEqual(['UD6D', 'Dave']);
+    fireEvent.click(within(screen.getByTestId('spam-messages-order')).getByText('Oldest first'));
+    expect(senders()).toEqual(['Dave', 'UD6D']);
+    expect(localStorage.getItem('rtfm-list-order-spam-messages')).toBe('oldest');
+  });
+
+  it('opens oldest first when that was chosen, and "Show more" goes on in that order', async () => {
+    localStorage.setItem('rtfm-list-order-spam-messages', 'oldest');
+    const base = makeState().messages[0];
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      ...base,
+      message_id: 500 + i,
+      sender: `S${String(i).padStart(2, '0')}`,
+      ts: NOW - i, // index 0 is the newest
+    }));
+    await renderView(makeState({ messages: many }));
+    openTab('Messages');
+    const senders = () =>
+      screen.getAllByTestId('spam-message').map((row) => row.textContent?.slice(0, 3));
+    expect(senders()).toEqual(
+      Array.from({ length: 10 }, (_, i) => `S${String(11 - i).padStart(2, '0')}`)
+    );
+    fireEvent.click(screen.getAllByRole('button', { name: 'Show more' })[0]);
+    expect(senders()[11]).toBe('S00');
+  });
+
+  it('orders the held list and the activity log', async () => {
+    const held = makeState().held[0];
+    await renderView(
+      makeState({
+        held: [
+          { ...held, sender: 'HeldNew', ts: NOW - 10 },
+          { ...held, sender: 'HeldOld', ts: NOW - 90 },
+        ],
+        activity: [
+          { ts: NOW - 5, event: 'block_started', key: 'hop:27', kind: 'hop' },
+          { ts: NOW - 500, event: 'block_started', key: 'hop:99', kind: 'hop' },
+        ],
+      })
+    );
+    openTab('Blocking by source repeater');
+    const heldSection = screen.getByText('Possibly genuine, held').closest('section')!;
+    const names = () =>
+      Array.from(heldSection.querySelectorAll('li div.text-sm')).map((el) => el.textContent);
+    expect(names()).toEqual(['HeldNew', 'HeldOld']);
+    fireEvent.click(within(screen.getByTestId('spam-held-order')).getByText('Oldest first'));
+    expect(names()).toEqual(['HeldOld', 'HeldNew']);
+
+    openTab('Messages');
+    const lines = () =>
+      Array.from(screen.getByText('Activity').closest('section')!.querySelectorAll('li')).map(
+        (li) => li.textContent ?? ''
+      );
+    expect(lines()[0]).toMatch(/hop:27/);
+    fireEvent.click(within(screen.getByTestId('spam-activity-order')).getByText('Oldest first'));
+    expect(lines()[0]).toMatch(/hop:99/);
+  });
+});

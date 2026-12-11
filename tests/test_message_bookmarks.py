@@ -235,3 +235,50 @@ class TestPictureMessages:
         assert "app_payload" not in listed["message"]
         (again,) = await _messages()
         assert again.mcoimg is not None and again.mcoimg.ok and again.bookmarked
+
+
+class TestOldestFirst:
+    @pytest.mark.asyncio
+    async def test_oldest_first_pages_forwards(self, test_db):
+        ids = [await _msg(f"m{i}") for i in range(4)]
+        for msg_id, created in zip(ids, [100, 200, 200, 300], strict=True):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (created, msg_id),
+                ):
+                    pass
+
+        everything = await BookmarkRepository.list(oldest_first=True)
+        assert [e.message.id for e in everything] == ids
+
+        page = await BookmarkRepository.list(oldest_first=True, limit=2)
+        rest = await BookmarkRepository.list(
+            oldest_first=True, after=page[-1].created_at, after_id=page[-1].message.id
+        )
+        assert [e.message.id for e in page + rest] == ids
+        # The newest-first default is unchanged and ignores the forward cursor.
+        newest = await BookmarkRepository.list(after=100, after_id=ids[0])
+        assert [e.message.id for e in newest] == list(reversed(ids))
+
+    @pytest.mark.asyncio
+    async def test_endpoint_order_parameter(self, test_db, client):
+        ids = [await _msg(f"m{i}") for i in range(2)]
+        for index, msg_id in enumerate(ids):
+            await BookmarkRepository.set(msg_id, None)
+            async with test_db.tx() as conn:
+                async with conn.execute(
+                    "UPDATE message_bookmarks SET created_at = ? WHERE message_id = ?",
+                    (100 + index, msg_id),
+                ):
+                    pass
+        newest = (await client.get("/api/bookmarks")).json()
+        oldest = (await client.get("/api/bookmarks?order=oldest")).json()
+        assert [e["message"]["id"] for e in newest] == [ids[1], ids[0]]
+        assert [e["message"]["id"] for e in oldest] == [ids[0], ids[1]]
+        forward = (
+            await client.get(f"/api/bookmarks?order=oldest&after=100&after_id={ids[0]}")
+        ).json()
+        assert [e["message"]["id"] for e in forward] == [ids[1]]
+        assert (await client.get("/api/bookmarks?order=sideways")).status_code == 422
