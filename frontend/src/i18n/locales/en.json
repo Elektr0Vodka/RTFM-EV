@@ -3937,6 +3937,8 @@
   "map_popup_reading_age": "Reading {age}",
   "map_popup_no_readings": "No readings yet",
   "map_popup_links": "Links on map",
+  "map_popup_more": "More",
+  "map_popup_more_label": "More actions for this node",
   "map_popup_links_value": {
     "one": "{count} node",
     "other": "{count} nodes"

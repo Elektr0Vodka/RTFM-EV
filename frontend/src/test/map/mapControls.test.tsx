@@ -12,6 +12,7 @@ import { MapControls, type MapControlsProps } from '../../map/controls/MapContro
 import type { MapFilterSection, MapLayerRow } from '../../map/controls/mapPanelTypes';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../components/ui/dialog';
 import { useIsCompactMap, useIsSidebarDrawer } from '../../map/controls/breakpoints';
+import { savedMapPref } from '../mapPrefsTestUtils';
 
 const mockCompact = useIsCompactMap as unknown as ReturnType<typeof vi.fn>;
 const mockDrawer = useIsSidebarDrawer as unknown as ReturnType<typeof vi.fn>;
@@ -219,9 +220,7 @@ describe('Layers panel', () => {
     renderControls({ extraLayers });
     openPanel('Layers');
     expect(screen.queryByText('Trails')).not.toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem('remoteterm-map-collapsed-sections')!)).toEqual([
-      'beacons',
-    ]);
+    expect(savedMapPref('collapsed-sections')).toEqual(['beacons']);
   });
 
   it('docks the legend at the bottom of the rail and remembers it open', () => {

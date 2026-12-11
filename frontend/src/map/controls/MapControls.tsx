@@ -221,14 +221,10 @@ export function MapControls(props: MapControlsProps) {
   const isMobile = useIsSidebarDrawer();
   const [openPanel, setOpenPanel] = useState<PanelId | null>(null);
   // Legend open (the key from when it was a pinned card; same meaning: on screen).
-  const [legendPinned, setLegendPinned] = usePersistedMapSetting(
-    'remoteterm-map-legend-pinned',
-    false,
-    isBool
-  );
+  const [legendPinned, setLegendPinned] = usePersistedMapSetting('legend-pinned', false, isBool);
   // Ids of rows and sections the user folded shut; all start open.
   const [collapsedSections, setCollapsedSections] = usePersistedMapSetting<string[]>(
-    'remoteterm-map-collapsed-sections',
+    'collapsed-sections',
     [],
     isStringArray
   );

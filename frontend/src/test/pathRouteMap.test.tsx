@@ -12,6 +12,7 @@ import { I18nProvider } from '../i18n/I18nProvider';
 import { PathRouteMap } from '../components/PathRouteMap';
 import type { Contact } from '../types';
 import type { ResolvedPath, SenderInfo } from '../utils/pathUtils';
+import { setMapPref } from '../map/mapPrefs';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const markerMock = maplibre.Marker as unknown as ReturnType<typeof vi.fn>;
@@ -164,7 +165,7 @@ describe('PathRouteMap', () => {
   });
 
   it('draws a light single-route line on a dark basemap', () => {
-    localStorage.setItem('remoteterm-map-layer', 'darkgray');
+    setMapPref('layer', 'darkgray');
     render(
       <I18nProvider>
         <PathRouteMap resolved={resolved} senderInfo={senderInfo} />

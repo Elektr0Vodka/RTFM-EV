@@ -1,11 +1,12 @@
 import { calculateDistance } from '../utils/pathUtils';
 import type { Contact } from '../types';
+import type { MapPrefName } from './mapPrefs';
 
 /**
  * User cap on map link length, in kilometres. Usually the realistic RF range of
  * the radio's frequency and preset. 0 means no limit.
  */
-export const LINK_MAX_KM_STORAGE_KEY = 'remoteterm-map-link-max-km';
+export const LINK_MAX_KM_STORAGE_KEY: MapPrefName = 'link-max-km';
 export const LINK_MAX_KM_UPPER = 20000;
 
 type Coord = { lat: number; lon: number };

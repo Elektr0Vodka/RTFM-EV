@@ -265,23 +265,40 @@ describe('NodeMapPopup', () => {
       triangulateUrl: 'https://example.test/x',
     });
     expect(screen.getByText('Never heard by this server')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Triangulate' })).toHaveAttribute(
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for this node' }));
+    expect(screen.getByRole('menuitem', { name: 'Triangulate' })).toHaveAttribute(
       'href',
       'https://example.test/x'
     );
   });
 
-  it('orbit and flyover buttons call their handlers, and hide when omitted', () => {
+  it('keeps Details as a button and puts Orbit, Flyover and Line of sight under More', () => {
     const onOrbit = vi.fn();
     const onFlyover = vi.fn();
-    const { unmount } = renderPopup({ onOrbit, onFlyover });
-    fireEvent.click(screen.getByRole('button', { name: 'Orbit' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Flyover' }));
+    const onLineOfSight = vi.fn();
+    const onOpenDetails = vi.fn();
+    const { unmount } = renderPopup({ onOrbit, onFlyover, onLineOfSight, onOpenDetails });
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+    expect(onOpenDetails).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menuitem', { name: 'Orbit' })).toBeNull();
+    const more = () => screen.getByRole('button', { name: 'More actions for this node' });
+    fireEvent.click(more());
+    expect(more()).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
+      'Line of sight from here',
+      'Orbit',
+      'Flyover',
+    ]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Orbit' }));
     expect(onOrbit).toHaveBeenCalledTimes(1);
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Flyover' }));
     expect(onFlyover).toHaveBeenCalledTimes(1);
+    fireEvent.click(more());
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Line of sight from here' }));
+    expect(onLineOfSight).toHaveBeenCalledTimes(1);
     unmount();
     renderPopup({});
-    expect(screen.queryByRole('button', { name: 'Orbit' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Flyover' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'More actions for this node' })).toBeNull();
   });
 });

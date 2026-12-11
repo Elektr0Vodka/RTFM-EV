@@ -1,13 +1,14 @@
+import type { MapPrefName } from './mapPrefs';
 /**
  * Link-age window for the map's advert/traffic link layers. By default links
  * follow the map's "Heard since" node filter; the user can override that with
  * their own preset or custom From/To range.
  */
 
-export const LINK_AGE_FOLLOW_KEY = 'remoteterm-map-link-age-follow';
-export const LINK_AGE_PRESET_KEY = 'remoteterm-map-link-age-preset';
-export const LINK_AGE_FROM_KEY = 'remoteterm-map-link-age-from';
-export const LINK_AGE_UNTIL_KEY = 'remoteterm-map-link-age-until';
+export const LINK_AGE_FOLLOW_KEY: MapPrefName = 'link-age-follow';
+export const LINK_AGE_PRESET_KEY: MapPrefName = 'link-age-preset';
+export const LINK_AGE_FROM_KEY: MapPrefName = 'link-age-from';
+export const LINK_AGE_UNTIL_KEY: MapPrefName = 'link-age-until';
 export const LINK_AGE_CUSTOM_ID = 'custom';
 
 export interface TimeWindow {

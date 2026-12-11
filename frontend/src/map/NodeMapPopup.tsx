@@ -12,6 +12,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
   Battery,
+  ChevronDown,
   MessagesSquare,
   Plug,
   RadioTower,
@@ -23,6 +24,13 @@ import {
 } from 'lucide-react';
 
 import type { TFn } from '../i18n';
+import { Button } from '../components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../components/ui/dropdown-menu';
 import {
   CONTACT_TYPE_REPEATER,
   CONTACT_TYPE_ROOM,
@@ -161,16 +169,16 @@ function Chip({ children }: { children: ReactNode }) {
 
 function ActionButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
-    <button
-      type="button"
-      className="rounded border border-border bg-transparent px-2 py-0.5 text-xs text-foreground hover:bg-accent cursor-pointer"
+    <Button
+      variant="outline"
+      size="xs"
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -488,26 +496,50 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
           <ActionButton onClick={onOpenDetails}>{t('map_node_details')}</ActionButton>
         )}
         {onOpenOwner && <ActionButton onClick={onOpenOwner}>{t('map_owner_link')}</ActionButton>}
-        {onOrbit && (
-          <ActionButton onClick={onOrbit}>{t('map_screensaver_mode_orbit')}</ActionButton>
-        )}
-        {onFlyover && (
-          <ActionButton onClick={onFlyover}>{t('map_screensaver_mode_flyover')}</ActionButton>
-        )}
-        {onLineOfSight && (
-          <ActionButton onClick={onLineOfSight}>{t('los_popup_from_here')}</ActionButton>
-        )}
-        {triangulateUrl && (
-          <a
-            href={triangulateUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('contact_triangulate_title')}
-            className="rounded border border-border px-2 py-0.5 text-xs text-foreground no-underline hover:bg-accent"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {t('map_triangulate_link')}
-          </a>
+        {(onLineOfSight || onOrbit || onFlyover || triangulateUrl) && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="xs"
+                aria-label={t('map_popup_more_label')}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {t('map_popup_more')}
+                <ChevronDown className="h-3 w-3" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="left-0 top-full mt-1 w-52">
+              {onLineOfSight && (
+                <DropdownMenuItem onClick={onLineOfSight}>
+                  {t('los_popup_from_here')}
+                </DropdownMenuItem>
+              )}
+              {onOrbit && (
+                <DropdownMenuItem onClick={onOrbit}>
+                  {t('map_screensaver_mode_orbit')}
+                </DropdownMenuItem>
+              )}
+              {onFlyover && (
+                <DropdownMenuItem onClick={onFlyover}>
+                  {t('map_screensaver_mode_flyover')}
+                </DropdownMenuItem>
+              )}
+              {triangulateUrl && (
+                <DropdownMenuItem asChild>
+                  <a
+                    href={triangulateUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t('contact_triangulate_title')}
+                    className="text-foreground no-underline"
+                  >
+                    {t('map_triangulate_link')}
+                  </a>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
         {loc && (
           <span className="ml-auto font-mono text-tiny text-muted-foreground">
