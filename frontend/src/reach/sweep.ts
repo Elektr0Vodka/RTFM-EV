@@ -13,7 +13,7 @@
 // Ground is lowered by d^2 / (2 k R) as seen from the site (see
 // diffraction.ts for why that equals P.526's chord frame).
 
-import { knifeEdgeLossDb, KNIFE_EDGE_MIN_V } from './diffraction';
+import { bullingtonTaperDb, knifeEdgeLossDb, KNIFE_EDGE_MIN_V } from './diffraction';
 import { sampleGrid, type TerrainGrid } from './terrainGrid';
 import { worldPixel } from '../los/elevation';
 import {
@@ -198,7 +198,7 @@ export function sweepRadials(
           const h = ht + stim * db - (ht + str * db);
           v = db > 0 && db < d ? h * Math.sqrt(twoOverLambda * (1 / db + 1 / (d - db))) : -Infinity;
         }
-        loss = fspl[j] + (v > KNIFE_EDGE_MIN_V ? knifeEdgeLossDb(v) : 0);
+        loss = fspl[j] + (v > KNIFE_EDGE_MIN_V ? bullingtonTaperDb(knifeEdgeLossDb(v), d) : 0);
       }
       out[base + j - 1] = loss;
       const s = (g[j] - ht) / d;

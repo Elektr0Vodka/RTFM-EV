@@ -6,7 +6,8 @@ Branch `feat/reach-forecast`. No migration, no backend change.
 - **Reach forecast**, a new map tool next to Line of sight: a theoretical,
   terrain-only forecast of where a node at one site could be heard, drawn as
   three margin bands (good, fair, weak). Free-space loss plus one equivalent
-  knife edge per path (ITU-R P.526) with earth curvature, against the LoRa
+  knife edge per path (ITU-R P.526, with its eq. 57 taper for terrain with
+  several ridges) and earth curvature, against the LoRa
   sensitivity from spreading factor and bandwidth. Site from a map or node
   click, a node search, your radio or typed coordinates; heights, radio
   settings (prefilled, with the preset list), TX power, gains (0 dBi by

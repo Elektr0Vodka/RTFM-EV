@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { bandForMargin, budgetDb, receivedDbm, sensitivityDbm } from '../reach/linkBudget';
-import { bullingtonLoss, diffractionV, knifeEdgeLossDb } from '../reach/diffraction';
+import {
+  bullingtonLoss,
+  bullingtonTaperDb,
+  diffractionV,
+  knifeEdgeLossDb,
+} from '../reach/diffraction';
 import { analyzeProfile, fsplDb, wavelengthM, type LatLon } from '../los/geometry';
 import {
   assembleGrid,
@@ -113,6 +118,14 @@ describe('knife-edge loss (ITU-R P.526 eq. 31)', () => {
     expect(worst).toBeLessThan(0.6);
   });
 
+  it('eq. (57) taper, hand-computed: Luc + [1 - exp(-Luc/6)](10 + 0.02 d_km)', () => {
+    expect(bullingtonTaperDb(0, 10_000)).toBe(0);
+    expect(bullingtonTaperDb(6, 10_000)).toBeCloseTo(6 + (1 - Math.exp(-1)) * 10.2, 9);
+    expect(bullingtonTaperDb(6, 10_000)).toBeCloseTo(12.448, 3);
+    expect(bullingtonTaperDb(60, 0)).toBeCloseTo(70.0, 3);
+    expect(bullingtonTaperDb(1, 50_000)).toBeCloseTo(1 + (1 - Math.exp(-1 / 6)) * 11, 9);
+  });
+
   it('v from eq. (26)', () => {
     const lambda = wavelengthM(869.618);
     const v = diffractionV(10, 1000, 1000, lambda);
@@ -136,7 +149,7 @@ const FLAT_K = 1e9; // effectively no earth curvature
 const LAMBDA = wavelengthM(869.618);
 
 describe('Bullington equivalent edge (P.526 section 4.5.1)', () => {
-  it('one wall on flat ground gives exactly the single knife-edge loss', () => {
+  it('one wall on flat ground gives exactly the single knife-edge loss, tapered by eq. (57)', () => {
     const d = 10_000;
     const wallH = 40;
     const p = profile(d, 100, (x) => (Math.abs(x - 5000) < 1 ? wallH : 0));
@@ -144,7 +157,8 @@ describe('Bullington equivalent edge (P.526 section 4.5.1)', () => {
     const line = (10 + 2) / 2;
     const single = knifeEdgeLossDb(diffractionV(wallH - line, 5000, 5000, LAMBDA));
     expect(res.kind).toBe('beyond');
-    expect(res.lossDb).toBeCloseTo(single, 6);
+    expect(res.knifeEdgeDb).toBeCloseTo(single, 6);
+    expect(res.lossDb).toBeCloseTo(bullingtonTaperDb(single, d), 6);
   });
 
   it('a clear profile gives no loss', () => {
@@ -289,8 +303,9 @@ describe('radial sweep', () => {
 
   it('agrees with the Line of sight verdict for the same two points', () => {
     // Tolerance: the bands of the verdict. clear (60 % Fresnel zone free) means
-    // v <= -0.85 and so 0 dB here; blocked (ground above the line) means a loss
-    // of at least J(0) = 6.03 dB; fresnel lies between.
+    // v <= -0.85 and so 0 dB here; blocked (ground above the line) means a
+    // knife-edge loss of at least J(0) = 6.03 dB, so at least that after the
+    // eq. (57) taper; fresnel lies between (below the taper of 6.05 dB).
     const seen = new Set<string>();
     const tall = { ...params, txHeightM: 40, rxHeightM: 10 };
     for (const height of [0, 15, 25, 35, 60]) {
@@ -318,7 +333,7 @@ describe('radial sweep', () => {
         if (los.verdict === 'blocked') expect(diffraction).toBeGreaterThan(6.0);
         if (los.verdict === 'fresnel') {
           expect(diffraction).toBeGreaterThanOrEqual(0);
-          expect(diffraction).toBeLessThan(6.05);
+          expect(diffraction).toBeLessThan(bullingtonTaperDb(6.05, d));
         }
       }
     }

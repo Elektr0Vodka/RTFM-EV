@@ -12,9 +12,13 @@
 //   loss is J of the largest v over the profile (eq. 51, 52). Trans-horizon
 //   path: one equivalent edge where the steepest lines from both ends meet
 //   (eqs. 53 to 56).
-// What this module leaves out on purpose: P.526's taper term (eq. 57) and the
-// spherical-earth correction of section 4.5.2. They belong to the complete
-// method; the forecast uses the equivalent knife edge alone, as designed.
+// - eq. (57): Lb = Luc + [1 - exp(-Luc / 6)] (10 + 0.02 d), d in km: the
+//   Bullington loss of the path, which tapers from the knife-edge loss Luc
+//   towards Luc + 10 + 0.02 d as Luc grows. It makes up for the loss of
+//   several obstacles that one equivalent edge alone underestimates.
+// What this module leaves out: the spherical-earth part of section 4.5.2
+// (needs the section 3.2 smooth-earth model; terrain mostly dominates over a
+// MeshCore hop).
 //
 // Earth curvature: P.526 raises each profile point by d_i (d - d_i) / (2 k R)
 // relative to the chord. The sweep instead lowers each point by d_i^2 / (2 k R)
@@ -34,6 +38,12 @@ export function knifeEdgeLossDb(v: number): number {
   return 6.9 + 20 * Math.log10(Math.sqrt(a * a + 1) + a);
 }
 
+/** ITU-R P.526-14 eq. (57): the Bullington loss from the knife-edge loss Luc over a path of d metres. */
+export function bullingtonTaperDb(lucDb: number, distanceM: number): number {
+  if (!(lucDb > 0)) return 0;
+  return lucDb + (1 - Math.exp(-lucDb / 6)) * (10 + 0.00002 * distanceM);
+}
+
 /** ITU-R P.526-14 eq. (26), all lengths in metres. */
 export function diffractionV(hM: number, d1M: number, d2M: number, lambdaM: number): number {
   if (!(d1M > 0) || !(d2M > 0) || !(lambdaM > 0)) return -Infinity;
@@ -41,7 +51,10 @@ export function diffractionV(hM: number, d1M: number, d2M: number, lambdaM: numb
 }
 
 export interface BullingtonResult {
+  /** Bullington loss of the path, eq. (57). */
   lossDb: number;
+  /** Knife-edge loss at the Bullington point before the taper, eq. (52) or (56). */
+  knifeEdgeDb: number;
   /** v of the point that sets the loss. */
   v: number;
   /** 'los': the direct line clears the terrain (loss only from Fresnel-zone intrusion). */
@@ -85,7 +98,8 @@ export function bullingtonLoss(input: BullingtonInput): BullingtonResult {
       const line = (hts * (d - di) + hrs * di) / d;
       vmax = Math.max(vmax, diffractionV(raised(i) - line, di, d - di, lambdaM));
     }
-    return { lossDb: knifeEdgeLossDb(vmax), v: vmax, kind: 'los' };
+    const luc = knifeEdgeLossDb(vmax);
+    return { lossDb: bullingtonTaperDb(luc, d), knifeEdgeDb: luc, v: vmax, kind: 'los' };
   }
 
   let srim = -Infinity;
@@ -93,5 +107,6 @@ export function bullingtonLoss(input: BullingtonInput): BullingtonResult {
   const db = (hrs - hts + srim * d) / (stim + srim);
   const h = hts + stim * db - (hts * (d - db) + hrs * db) / d;
   const v = diffractionV(h, db, d - db, lambdaM);
-  return { lossDb: knifeEdgeLossDb(v), v, kind: 'beyond' };
+  const luc = knifeEdgeLossDb(v);
+  return { lossDb: bullingtonTaperDb(luc, d), knifeEdgeDb: luc, v, kind: 'beyond' };
 }
