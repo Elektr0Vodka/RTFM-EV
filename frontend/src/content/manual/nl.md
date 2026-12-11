@@ -384,11 +384,12 @@ Open **Nodekaart** via Hulpmiddelen. De kaart toont nodes met een geadverteerde 
 
 ### Bediening
 
-De kaartbediening is verdeeld over **Weergave**, **Grootte & kleuren**, **Filters** en **Overlays**.
+De knoppen aan de linkerrand van de kaart openen de panelen **Weergave**, **Grootte & kleuren**, **Filters** en **Overlays**, en **Zoeken**. De knoppen daaronder schakelen **3D-weergave** (kaart kantelen en draaien), **3D-gebouwen** (getekend vanaf zoom 12; verder uitgezoomd is de knop gedimd en zegt hij dat je moet inzoomen), **Volledig scherm**, **Zichtlijn** en **GPX exporteren** (de nodes die nu zichtbaar zijn, als waypoints). Op een laag scherm, zoals een telefoon op zijn kant, gaan de knoppen verder in een tweede kolom. Op een desktop opent een paneel naast de knoppen en sluit het met de sluitknop, Escape of een klik op de kaart; op een telefoon of tablet opent het als blad van onderen.
 
-- **Weergave:** achtergrondkaart (Nova donker, OpenFreeMap, OpenStreetMap, OpenTopoMap en Esri-lagen), 2D of 3D met kanteling en 3D-gebouwen, labels (uit, naam of ID-tag) en een legenda. Volledig scherm en **GPX exporteren** (de nodes die nu zichtbaar zijn, als waypoints) staan hier ook.
-- **Grootte & kleuren:** nodegrootte, gelijke nodegroottes, neon-nodes en een kleur per noderol.
-- **Filters:** **Sinds** (een vaste of eigen tijdsperiode), **Gehoord door server** (alle, nooit-gehoord verbergen, of alleen nooit-gehoord), **Node-rollen**, **Stroombron** (de instelling op het contact, anders het stroomicoon in de nodenaam: ⚡/🔌 net, 🔋 accu, ☀️/🌞/🔆 of het woord "solar" voor zon, beide voor zon + accu, geen icoon is Onbekend; nodes met de naam "DTIS | ..." zijn zon + accu), **Hops** (alleen nodes waarvan de laatst gehoorde advert binnen een maximum aantal hops binnenkwam, Direct = door je radio zelf gehoord; nodes zonder gehoorde advert worden verborgen zolang er een limiet staat, en geraden locaties volgen het ook), **Analyzer-nodes** en **Nodes met foutieve locatie verbergen** (op 0,0 of meer dan 300 km van de dichtstbijzijnde node die ze hoorde).
+- **Weergave:** achtergrondkaart (Nova donker, OpenFreeMap, OpenStreetMap, OpenTopoMap en Esri-lagen), labels (uit, naam of ID-tag), de legenda (**Legenda op scherm houden** zet hem vast als kaartje dat je kunt verslepen) en de schermbeveiliging.
+- **Grootte & kleuren:** nodegrootte, gelijke nodegroottes, neon-nodes, pakketboog-breedte, spoor vervagen na, lijndikte verbindingen en een kleur per noderol.
+- **Filters:** **Sinds** (een vaste of eigen tijdsperiode), **Gehoord door server** (alle, nooit-gehoord verbergen, of alleen nooit-gehoord), **Node-rollen**, **Stroombron** (de instelling op het contact, anders het stroomicoon in de nodenaam: ⚡/🔌 net, 🔋 accu, ☀️/🌞/🔆 of het woord "solar" voor zon, beide voor zon + accu, geen icoon is Onbekend; nodes met de naam "DTIS | ..." zijn zon + accu), **Hops** (alleen nodes waarvan de laatst gehoorde advert binnen een maximum aantal hops binnenkwam, Direct = door je radio zelf gehoord; nodes zonder gehoorde advert worden verborgen zolang er een limiet staat, en geraden locaties volgen het ook), **Analyzer-nodes** en **Nodes met foutieve locatie verbergen** (op 0,0 of meer dan 300 km van de dichtstbijzijnde node die ze hoorde). Zolang er een filter staat, toont de knop **Filters** hoeveel, en de tooltip noemt ze.
+- **Zoeken:** typ een deel van een naam of het begin van een sleutel en druk op Enter. Alle nodes met een locatie worden doorzocht, ook die een filter verbergt. Bij een treffer vliegt de kaart erheen; bij meer krijg je een lijst (tot 8) om uit te kiezen; bij geen enkele zegt het paneel dat. Een node die een filter verbergt staat in de lijst als **Verborgen door een filter, toch tonen**: kies hem en hij staat op de kaart tot je een andere node kiest.
 
 **Overlays** staan uit tot je ze aanzet, en worden per browser onthouden:
 
@@ -408,7 +409,7 @@ De kaartbediening is verdeeld over **Weergave**, **Grootte & kleuren**, **Filter
 
 ### Pakketten visualiseren
 
-Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. Je kunt pulsen, gloed, boogbreedte en het vervagen van het spoor instellen, en **Geigergeluid** aanzetten. In hetzelfde paneel staat **Nodes ontdekken**, een passief filter dat alleen nodes toont die sinds het aanzetten in live pakketten gehoord zijn. Het verstuurt niets.
+Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. Pulsen en gloed stel je hier in, boogbreedte en het vervagen van het spoor in **Grootte & kleuren**, en je kunt **Geigergeluid** aanzetten. Op een telefoon gebruikt de balk twee rijen. In hetzelfde paneel staat **Nodes ontdekken**, een passief filter dat alleen nodes toont die sinds het aanzetten in live pakketten gehoord zijn. Het verstuurt niets.
 
 ### Startweergave en pop-ups
 

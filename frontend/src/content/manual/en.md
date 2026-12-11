@@ -384,11 +384,12 @@ Open **Node Map** from Tools. It shows nodes with an advertised or manual locati
 
 ### Controls
 
-The map controls are grouped under **Display**, **Size & colors**, **Filters** and **Overlays**.
+The buttons on the left edge of the map open the panels **Display**, **Size & colors**, **Filters** and **Overlays**, and **Search**. The buttons below them switch **3D view** (tilt and rotate the map), **3D buildings** (drawn from zoom 12 on; zoomed out further the button is dimmed and says to zoom in), **Fullscreen**, **Line of sight** and **Export GPX** (the nodes currently shown, as waypoints). On a short screen, such as a phone on its side, the buttons continue in a second column. On a desktop a panel opens next to the buttons and closes with its close button, Escape or a click on the map; on a phone or tablet it opens as a sheet from the bottom.
 
-- **Display:** basemap (Nova dark, OpenFreeMap, OpenStreetMap, OpenTopoMap and Esri layers), 2D or 3D with tilt and 3D buildings, labels (off, name or ID tag) and a legend. Fullscreen and **Export GPX** (the nodes currently shown, as waypoints) are also here.
-- **Size & colors:** node size, equal node sizes, neon nodes and a color per node role.
-- **Filters:** **Since** (a preset or custom time range), **Heard by server** (all, hide never-heard, or only never-heard), **Node roles**, **Power source** (the override set on the contact, else the power icon in the node name: ⚡/🔌 mains, 🔋 battery, ☀️/🌞/🔆 or the word "solar" for solar, both for solar + battery, no icon is Unknown; nodes named "DTIS | ..." are solar + battery), **Hops** (only nodes whose latest heard advert came within a maximum number of hops, Direct = heard by your radio itself; nodes without a heard advert are hidden while a limit is set, and guessed locations follow it too), **Analyzer nodes** and **Hide nodes reporting wrong location** (at 0,0 or more than 300 km from the nearest node that heard them).
+- **Display:** basemap (Nova dark, OpenFreeMap, OpenStreetMap, OpenTopoMap and Esri layers), labels (off, name or ID tag), the legend (**Keep legend on screen** pins it as a card you can drag) and the screensaver.
+- **Size & colors:** node size, equal node sizes, neon nodes, packet arc width, trail fade-out, link line width and a color per node role.
+- **Filters:** **Since** (a preset or custom time range), **Heard by server** (all, hide never-heard, or only never-heard), **Node roles**, **Power source** (the override set on the contact, else the power icon in the node name: ⚡/🔌 mains, 🔋 battery, ☀️/🌞/🔆 or the word "solar" for solar, both for solar + battery, no icon is Unknown; nodes named "DTIS | ..." are solar + battery), **Hops** (only nodes whose latest heard advert came within a maximum number of hops, Direct = heard by your radio itself; nodes without a heard advert are hidden while a limit is set, and guessed locations follow it too), **Analyzer nodes** and **Hide nodes reporting wrong location** (at 0,0 or more than 300 km from the nearest node that heard them). While a filter is set, the **Filters** button shows how many, and its tooltip names them.
+- **Search:** type part of a name or the start of a key and press Enter. Every node with a location is searched, also the ones a filter hides. With one match the map flies to it; with several you get a list (up to 8) to pick from; with none the panel says so. A node that a filter hides is listed as **Hidden by a filter, show anyway**: pick it to show it on the map until you pick another node.
 
 **Overlays** are off until you turn them on, and are remembered per browser:
 
@@ -408,7 +409,7 @@ The map controls are grouped under **Display**, **Size & colors**, **Filters** a
 
 ### Visualize packets
 
-Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. You can tune pulses, glow, arc width and trail fade, and turn on the **Geiger sound**. The same panel has **Discover nodes**, a passive filter that shows only nodes heard in live packets since you turned it on. It transmits nothing.
+Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. You can tune pulses and glow here and arc width and trail fade-out in **Size & colors**, and turn on the **Geiger sound**. On a phone the bar takes two rows. The same panel has **Discover nodes**, a passive filter that shows only nodes heard in live packets since you turned it on. It transmits nothing.
 
 ### Start view and popups
 
