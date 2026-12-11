@@ -45,7 +45,7 @@ describe('finderMethods', () => {
       { ...DEFAULT_METHODS.live, wordlist: false, wordPairs: true, minLength: 4, maxLength: 7 },
       RECEIVED,
       30,
-      { nowMs: NOW, turbo: true }
+      { nowMs: NOW, gpuDispatchMs: 10000 }
     );
     expect(guessOnly).toMatchObject({
       useDictionary: false,

@@ -670,7 +670,14 @@ Een lokale catalogus van bekende kanalen. Het is een naslaglijst, niet de lijst 
 
 ### Kanaalzoeker
 
-**Kanaalzoeker tonen** opent een paneel dat probeert de namen te vinden van kanalen waarvan je geen sleutel hebt, met woordenlijsten en brute force op je GPU. Met **Woordenlijsten** kies je welke lijsten meedoen, in elke combinatie: Engels, Nederlands, **Bekende kanalen (MCCL)** (een korte lijst met kanaalnamen die op het netwerk zijn gezien, standaard aan) en lijsten die je zelf uploadt. Dat vereist een browser met WebGPU (bijvoorbeeld Chrome of Edge 113 of nieuwer) en HTTPS wanneer je niet op `localhost` werkt. Gevonden kanalen kunnen opgeslagen pakketten ontsleutelen.
+**Kanaalzoeker tonen** opent een paneel dat probeert de namen te vinden van kanalen waarvan je geen sleutel hebt, met woordenlijsten en brute force op je GPU. Met **Woordenlijsten** kies je welke lijsten meedoen, in elke combinatie: Engels, Nederlands, **Bekende kanalen (MCCL)** (een korte lijst met kanaalnamen die op het netwerk zijn gezien, standaard aan) en lijsten die je zelf uploadt. Het snelst gaat het met WebGPU (bijvoorbeeld Chrome of Edge 113 of nieuwer, en HTTPS wanneer je niet op `localhost` werkt); zonder WebGPU zoekt hij met CPU-workers, wat veel trager is. Gevonden kanalen kunnen opgeslagen pakketten ontsleutelen.
+
+**Prestaties** (ingeklapt tot je het opent) bepaalt hoe de zoeker je computer gebruikt. De instellingen worden in deze browser onthouden en gelden voor de volgende zoektocht:
+
+- **GPU**: **Automatisch** (de standaard) gebruikt de GPU als de browser WebGPU heeft en anders CPU-workers. **Uit (alleen CPU)** gebruikt altijd CPU-workers.
+- **GPU-intensiteit**: hoe lang elke GPU-batch mag duren. **Licht** (0,25 s) houdt het scherm vloeiend, **Normaal** (1 s) is de standaard, **Turbo** (10 s, de vroegere turbomodus) is het snelst maar kan de computer laten haperen. Een wijziging geldt vanaf het volgende pakket, ook tijdens het zoeken.
+- **CPU-workers**: hoeveel achtergrondthreads op de CPU zoeken. **Automatisch** gebruikt er één minder dan de logische kernen die je browser meldt. Alleen gebruikt als de zoeker op de CPU draait.
+- **Standaardwaarden herstellen** zet alle drie terug. GPU en CPU-workers zijn vergrendeld terwijl de zoeker zoekt. Tijdens het zoeken toont de voortgangsregel waarop hij draait en de sleutels per seconde.
 
 **Leren van chat** bouwt woordenlijsten uit de woorden die mensen in kanaalchat gebruiken. Het leest alleen opgeslagen berichten: geen privéberichten, geen eigen berichten, en er wordt niets via de radio verzonden. Een woord blijft over als het een hashtag-kanaalnaam kan zijn (kleine letters `a-z`, `0-9` en `-`, 2 tot 30 tekens; letters met accenten worden omgezet, dus `zürich` wordt `zurich`) en nog in geen van je geüploade of geleerde woordenlijsten staat.
 
@@ -853,7 +860,7 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 **MQTT maakt geen verbinding op Windows.** Start de server met `--loop none`.
 
-**De kanaalzoeker meldt dat WebGPU niet beschikbaar is.** Gebruik Chrome of Edge 113 of nieuwer, via HTTPS tenzij je op `localhost` werkt.
+**De kanaalzoeker meldt dat WebGPU niet beschikbaar is.** Hij zoekt dan met CPU-workers, wat veel trager is. Voor de GPU gebruik je Chrome of Edge 113 of nieuwer, via HTTPS tenzij je op `localhost` werkt.
 
 **Web Push werkt niet.** Push vereist HTTPS. Stel voor iOS en Safari `MESHCORE_VAPID_SUBJECT` in op een echt `mailto:`-adres.
 

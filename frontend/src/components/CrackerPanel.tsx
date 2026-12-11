@@ -48,6 +48,18 @@ import {
   searchesNothing,
   type FinderMethods,
 } from '../lib/finderMethods';
+import {
+  finderEngine,
+  gpuDispatchMsFor,
+  loadPerformance,
+  logicalCores,
+  resolveWorkers,
+  savePerformance,
+  type FinderEngineKind,
+  type FinderPerformance,
+} from '../lib/finderPerformance';
+import { FinderCpuEngine } from '../lib/finderCpuEngine';
+import { FinderPerformancePanel } from './finder/FinderPerformancePanel';
 import { Select } from './ui/select';
 import { Checkbox } from './ui/checkbox';
 import { Button } from './ui/button';
@@ -122,7 +134,14 @@ export function CrackerPanel({
   const [showMethods, setShowMethods] = useState(false);
   const [retryFailedAtNextLength, setRetryFailedAtNextLength] = useState(false);
   const [decryptHistorical, setDecryptHistorical] = useState(true);
-  const [turboMode, setTurboMode] = useState(false);
+  const [performanceSettings, setPerformanceSettings] = useState<FinderPerformance>(() =>
+    loadPerformance()
+  );
+  const [showPerformance, setShowPerformance] = useState(false);
+  // The engine of the current (or last) search, for the readout.
+  const [runEngine, setRunEngine] = useState<{ kind: FinderEngineKind; workers: number } | null>(
+    null
+  );
   const [progress, setProgress] = useState<ProgressReport | null>(null);
   const [queue, setQueue] = useState<Map<number, QueueItem>>(new Map());
   const [crackedChannels, setCrackedChannels] = useState<CrackedChannel[]>([]);
@@ -187,7 +206,10 @@ export function CrackerPanel({
   const retryFailedRef = useRef(false);
   const methodsRef = useRef<FinderMethods>(methods);
   const decryptHistoricalRef = useRef(true);
-  const turboModeRef = useRef(false);
+  const performanceRef = useRef<FinderPerformance>(performanceSettings);
+  // CPU worker pool, made when a search starts on workers; the GPU path never creates it.
+  const cpuEngineRef = useRef<FinderCpuEngine | null>(null);
+  const runEngineRef = useRef<FinderEngineKind>('gpu');
   const undecryptedIdsRef = useRef<Set<number>>(new Set());
   const seenPayloadsRef = useRef<Set<string>>(new Set());
   const existingChannelKeysRef = useRef<Set<string>>(new Set());
@@ -204,6 +226,8 @@ export function CrackerPanel({
     return () => {
       cracker.destroy();
       crackerRef.current = null;
+      cpuEngineRef.current?.destroy();
+      cpuEngineRef.current = null;
       noSleep.disable();
       noSleepRef.current = null;
     };
@@ -286,6 +310,7 @@ export function CrackerPanel({
       if (generation !== rebuildGenerationRef.current || !crackerRef.current) return;
       const merged = mergeWordlists(...lists);
       crackerRef.current.setWordlist(merged);
+      cpuEngineRef.current?.setWordlist(merged);
       mergedWordsRef.current = merged;
       setMergedCount(merged.length);
       setListCounts((prev) => ({ ...prev, ...counts }));
@@ -447,8 +472,9 @@ export function CrackerPanel({
   }, [decryptHistorical]);
 
   useEffect(() => {
-    turboModeRef.current = turboMode;
-  }, [turboMode]);
+    performanceRef.current = performanceSettings;
+    savePerformance(performanceSettings);
+  }, [performanceSettings]);
 
   // Keep undecrypted IDs ref in sync - used to skip packets already decrypted by other means
   useEffect(() => {
@@ -624,12 +650,19 @@ export function CrackerPanel({
     // Name guess off: a later "retry at n+1" has no length to continue from.
     const attemptLength = isRetry || scopeMethods.nameGuess ? targetLength : 0;
 
+    // The engine picked at Start: the library (GPU, as before) or the CPU worker pool.
+    const onWorkers = runEngineRef.current === 'workers' && cpuEngineRef.current !== null;
+    const engine = onWorkers ? cpuEngineRef.current! : crackerRef.current;
+
     try {
-      const result = await crackerRef.current.crack(
+      const result = await engine.crack(
         nextItem.packet.data,
         crackOptionsFor(scopeMethods, nextItem.packet.timestamp, methodsRef.current.ageWindowDays, {
           retryLength: isRetry ? targetLength : undefined,
-          turbo: turboModeRef.current,
+          // Read per packet: an intensity change applies from the next packet.
+          gpuDispatchMs: onWorkers
+            ? undefined
+            : gpuDispatchMsFor(performanceRef.current.intensity),
         }),
         (prog) => {
           setProgress(prog);
@@ -1049,7 +1082,8 @@ export function CrackerPanel({
       toast.error(t('cracker_popout_running_elsewhere'));
       return;
     }
-    if (!gpuAvailable) {
+    const engine = finderEngine(performanceRef.current, gpuAvailable === true);
+    if (engine === null) {
       toast.error(t('toast_webgpu_unavailable_title'), {
         description:
           typeof window !== 'undefined' && !window.isSecureContext
@@ -1058,6 +1092,18 @@ export function CrackerPanel({
       });
       return;
     }
+    if (engine === 'workers') {
+      const count = resolveWorkers(performanceRef.current.workers);
+      if (cpuEngineRef.current?.workerCount !== count) {
+        cpuEngineRef.current?.destroy();
+        cpuEngineRef.current = new FinderCpuEngine(count);
+        cpuEngineRef.current.setWordlist(mergedWordsRef.current);
+      }
+      setRunEngine({ kind: 'workers', workers: count });
+    } else {
+      setRunEngine({ kind: 'gpu', workers: 0 });
+    }
+    runEngineRef.current = engine;
     setIsRunning(true);
     isRunningRef.current = true;
     abortedRef.current = false;
@@ -1065,11 +1111,15 @@ export function CrackerPanel({
     processNext();
   };
 
+  const cores = logicalCores();
+  const nextEngine = finderEngine(performanceSettings, gpuAvailable === true);
+
   const handleStop = () => {
     setIsRunning(false);
     isRunningRef.current = false;
     abortedRef.current = true;
     crackerRef.current?.abort();
+    cpuEngineRef.current?.abort();
     noSleepRef.current?.disable();
   };
 
@@ -1112,6 +1162,16 @@ export function CrackerPanel({
         >
           {t('cracker_methods_button')}
         </Button>
+        <Button
+          variant="outline"
+          size="xs"
+          type="button"
+          aria-expanded={showPerformance}
+          onClick={() => setShowPerformance((v) => !v)}
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
+        >
+          {t('cracker_perf_button')}
+        </Button>
 
         <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
           <Checkbox
@@ -1141,14 +1201,6 @@ export function CrackerPanel({
           </span>
         )}
 
-        <label className="flex items-center gap-2 text-sm text-muted-foreground cursor-pointer">
-          <Checkbox
-            size="sm"
-            checked={turboMode}
-            onChange={(e) => setTurboMode(e.target.checked)}
-          />
-          {t('cracker_turbo_mode_label')}
-        </label>
 
         <Button
           variant="outline"
@@ -1198,6 +1250,17 @@ export function CrackerPanel({
       </div>
 
       {showMethods && <FinderMethodsPanel methods={methods} onChange={setMethods} />}
+
+      {showPerformance && (
+        <FinderPerformancePanel
+          settings={performanceSettings}
+          onChange={setPerformanceSettings}
+          running={isRunning}
+          gpuAvailable={gpuAvailable}
+          engine={nextEngine}
+          cores={cores}
+        />
+      )}
 
       {showHistorical && (
         <div className="rounded border border-border bg-muted/40 p-3 space-y-2 text-sm">
@@ -1337,7 +1400,7 @@ export function CrackerPanel({
 
       <button
         onClick={isRunning ? handleStop : handleStart}
-        disabled={!wordlistLoaded || gpuAvailable === false || (!isRunning && finderWindow.open)}
+        disabled={!wordlistLoaded || nextEngine === null || (!isRunning && finderWindow.open)}
         className={cn(
           'w-48 px-4 py-1.5 rounded text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
           isRunning
@@ -1348,7 +1411,7 @@ export function CrackerPanel({
       >
         {isRunning
           ? t('cracker_button_stop')
-          : gpuAvailable === false
+          : nextEngine === null
             ? t('cracker_button_gpu_unavailable')
             : !wordlistLoaded
               ? t('cracker_button_loading_dictionary')
@@ -1393,10 +1456,18 @@ export function CrackerPanel({
                 t('cracker_phase_length_suffix', { length: progress.currentLength })}
               : {progress.currentPosition}
             </span>
-            <span>
+            <span data-testid="finder-readout">
+              {runEngine &&
+                `${
+                  runEngine.kind === 'gpu'
+                    ? t('cracker_perf_readout_gpu')
+                    : t('cracker_perf_readout_workers', { count: runEngine.workers })
+                } • `}
               {progress.rateKeysPerSec >= 1e9
                 ? `${(progress.rateKeysPerSec / 1e9).toFixed(2)} Gkeys/s`
-                : `${(progress.rateKeysPerSec / 1e6).toFixed(1)} Mkeys/s`}{' '}
+                : progress.rateKeysPerSec >= 1e6
+                  ? `${(progress.rateKeysPerSec / 1e6).toFixed(1)} Mkeys/s`
+                  : `${(progress.rateKeysPerSec / 1e3).toFixed(1)} kkeys/s`}{' '}
               • {t('cracker_eta_label')}{' '}
               {progress.etaSeconds < 60
                 ? `${Math.round(progress.etaSeconds)}s`
@@ -1421,8 +1492,20 @@ export function CrackerPanel({
 
       {/* GPU status */}
       {gpuAvailable === false && (
-        <div className="text-sm text-destructive space-y-1.5" role="alert">
-          <p>{t('cracker_webgpu_unavailable')}</p>
+        <div
+          className={cn(
+            'text-sm space-y-1.5',
+            nextEngine === null
+              ? 'text-destructive'
+              : 'text-amber-600 dark:text-amber-400 cvd:text-warning'
+          )}
+          role={nextEngine === null ? 'alert' : 'status'}
+        >
+          <p>
+            {nextEngine === null
+              ? t('cracker_webgpu_unavailable')
+              : t('cracker_webgpu_unavailable_workers')}
+          </p>
           {typeof window !== 'undefined' && !window.isSecureContext ? (
             <div className="rounded-md border border-destructive/30 bg-destructive/5 p-2.5 text-xs text-destructive/90">
               <p className="font-medium mb-1">{t('cracker_webgpu_https_heading')}</p>
@@ -1433,11 +1516,11 @@ export function CrackerPanel({
               </ul>
             </div>
           ) : (
-            <p>{t('cracker_chrome_edge_required')}</p>
+            nextEngine === null && <p>{t('cracker_chrome_edge_required')}</p>
           )}
         </div>
       )}
-      {!wordlistLoaded && gpuAvailable !== false && (
+      {!wordlistLoaded && nextEngine !== null && (
         <div className="text-sm text-muted-foreground" role="status">
           {t('cracker_loading_wordlist')}
         </div>
