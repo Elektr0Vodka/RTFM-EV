@@ -13,6 +13,7 @@
  */
 import { useState } from 'react';
 import { useT } from '../../i18n';
+import { errorText } from '../../utils/localizedError';
 import type { FleetApplyPlan } from '../../types';
 import {
   runApply,
@@ -35,10 +36,6 @@ import { Checkbox } from '../ui/checkbox';
 
 function pathText(path: (string | number)[]): string {
   return path.join('/');
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 export function FleetApplyPlanView({
@@ -88,7 +85,7 @@ export function FleetApplyPlanView({
       setOutcome(done);
       onFinished(done);
     } catch (err) {
-      onError(errorMessage(err));
+      onError(errorText(err, t));
     } finally {
       setRunning(false);
       onRunning(false);

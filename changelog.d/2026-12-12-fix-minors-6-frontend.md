@@ -7,3 +7,6 @@ Branch: `fix/minors-6-frontend`
 
 ### Wardrive
 - The coverage map leaves out the zoom buttons on touch screens and phone widths, as the Node Map does. Pinch to zoom.
+
+### USB and serial
+- The errors of the USB cable (fleet device read and apply, onboarding) and of the Wardrive position sources (browser location, USB GPS) are now shown in the interface language (EN, NL, DE) instead of English only. Errors that the server writes (for example a LAN scan that fails on the server) are still the server's English text; they need server-side codes first.

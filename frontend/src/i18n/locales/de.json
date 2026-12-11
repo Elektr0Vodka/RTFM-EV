@@ -649,6 +649,13 @@
   "fleet_usb_read": "Gerät lesen",
   "fleet_usb_disconnect": "Trennen",
   "fleet_usb_not_connected": "Es ist kein Gerät verbunden.",
+  "serial_command_refused": "Dieser Befehl wird nicht über das Kabel gesendet: {command}",
+  "serial_port_unusable": "Der Port kann nicht verwendet werden.",
+  "serial_port_not_open": "Der Port ist nicht geöffnet.",
+  "fleet_usb_read_unfinished": "Das Auslesen des Geräts wurde nicht abgeschlossen.",
+  "wardrive_position_unavailable": "Der Standort ist in diesem Browser nicht verfügbar.",
+  "wardrive_gps_serial_unavailable": "Web Serial ist in diesem Browser nicht verfügbar, daher kann kein USB-GPS verwendet werden.",
+  "wardrive_position_error": "Der Standort konnte nicht gelesen werden.",
   "fleet_usb_failed": "Der USB-Schritt ist fehlgeschlagen",
   "fleet_usb_reading": {
     "one": "Gerät wird gelesen: {count} Befehl gesendet",

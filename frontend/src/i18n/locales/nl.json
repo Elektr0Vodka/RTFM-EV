@@ -649,6 +649,13 @@
   "fleet_usb_read": "Apparaat lezen",
   "fleet_usb_disconnect": "Verbinding verbreken",
   "fleet_usb_not_connected": "Er is geen apparaat verbonden.",
+  "serial_command_refused": "Dit commando wordt niet over de kabel verstuurd: {command}",
+  "serial_port_unusable": "De poort kan niet worden gebruikt.",
+  "serial_port_not_open": "De poort is niet open.",
+  "fleet_usb_read_unfinished": "Het uitlezen van het apparaat is niet afgerond.",
+  "wardrive_position_unavailable": "Locatie is niet beschikbaar in deze browser.",
+  "wardrive_gps_serial_unavailable": "Web Serial is niet beschikbaar in deze browser, dus een USB-GPS kan niet worden gebruikt.",
+  "wardrive_position_error": "De locatie kon niet worden gelezen.",
   "fleet_usb_failed": "De USB-stap is mislukt",
   "fleet_usb_reading": {
     "one": "Apparaat lezen: {count} opdracht verstuurd",

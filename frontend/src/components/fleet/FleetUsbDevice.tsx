@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { errorText } from '../../utils/localizedError';
 import type {
   FleetApplyPlan,
   FleetConfigSummary,
@@ -33,10 +34,6 @@ type VaultState = 'off' | 'locked' | 'open';
 type Busy = 'connect' | 'read' | 'store' | 'plan' | 'apply' | null;
 
 const TOOLBOX_PROFILES = ['stock', 'dmc_repeater', 'dmc_observer'];
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function shortKey(key: string | null): string {
   return key ? `${key.slice(0, 12)}…` : '';
@@ -109,7 +106,7 @@ export function FleetUsbDevice({
     try {
       await action();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err, t));
     } finally {
       setBusy(null);
     }

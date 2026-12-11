@@ -4,6 +4,7 @@
  * this only moves commands and replies between it and the device.
  */
 import { api } from '../api';
+import { LocalizedError } from './localizedError';
 import type {
   FleetApplyCheck,
   FleetApplyLogInput,
@@ -37,14 +38,14 @@ export async function readDevice(
       onProgress?.(sent);
     }
   }
-  throw new Error('The device read did not finish');
+  throw new LocalizedError('fleet_usb_read_unfinished', 'The device read did not finish');
 }
 
 async function sendAndCheck(
   cli: CommandSender | null,
   step: FleetApplyStep
 ): Promise<FleetApplyCheck> {
-  if (!cli) throw new Error('No device is connected');
+  if (!cli) throw new LocalizedError('fleet_usb_not_connected', 'No device is connected');
   const reply = await cli.send(step.command);
   const readback: FleetDeviceReplies = {};
   if (reply !== null && step.check === 'value') {

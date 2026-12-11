@@ -17,6 +17,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { errorText } from '../utils/localizedError';
 import type {
   FleetApplyPlan,
   FleetAsset,
@@ -42,10 +43,6 @@ type CompareResult = 'same' | 'restart' | 'differs';
 const TOOLBOX_PROFILES = ['stock', 'dmc_repeater', 'dmc_observer'];
 // A generated key avoids the first byte of every node this app knows.
 const NEW_KEY_FREE_BYTES = 1;
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function Section({
   number,
@@ -150,7 +147,7 @@ export function FleetOnboardView({
     try {
       await action();
     } catch (err) {
-      setError(errorMessage(err));
+      setError(errorText(err, t));
     } finally {
       setBusy(null);
     }
