@@ -14,6 +14,9 @@ export const SIDEBAR_DRAWER_QUERY = '(max-width: 767.98px)';
 // otherwise: portrait and landscape tablets (768-1099 px). 1100 px is the width
 // where the conversation header already gets its third column (ChatHeader).
 export const SIDEBAR_AUTO_RAIL_QUERY = '(max-width: 1099.98px)';
+// From here the chat list can be its own column next to the sidebar (setting
+// "Chat list"). Narrower screens keep the chats in the sidebar, rail and drawer.
+export const CHAT_LIST_COLUMN_QUERY = '(min-width: 1100px)';
 
 function useMediaQuery(query: string): boolean {
   const [matches, setMatches] = useState(() => {
@@ -50,6 +53,13 @@ export function useIsNarrowTouch(): boolean {
   return useMediaQuery(NARROW_TOUCH_QUERY);
 }
 
+// Below Tailwind's `sm`: wide tables keep their key columns and stack the rest.
+export const PHONE_TABLE_QUERY = '(max-width: 639.98px)';
+
+export function useIsPhoneTable(): boolean {
+  return useMediaQuery(PHONE_TABLE_QUERY);
+}
+
 export function useIsCompactMap(): boolean {
   return useMediaQuery(COMPACT_MAP_QUERY);
 }
@@ -62,4 +72,9 @@ export function useIsSidebarDrawer(): boolean {
 /** The fixed sidebar defaults to the icon rail at this width (tablets). */
 export function useIsSidebarAutoRail(): boolean {
   return useMediaQuery(SIDEBAR_AUTO_RAIL_QUERY);
+}
+
+/** Wide enough for the separate chat list column. */
+export function useIsChatListColumnWidth(): boolean {
+  return useMediaQuery(CHAT_LIST_COLUMN_QUERY);
 }

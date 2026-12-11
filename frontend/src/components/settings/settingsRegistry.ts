@@ -740,6 +740,14 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'chat-list',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'settings_chat_list_label',
+    scopes: ['browser'],
+    searchKeys: ['settings_chat_list_label', 'settings_chat_list_description'],
+  },
+  {
     id: 'font-size',
     section: 'appearance',
     host: 'local',

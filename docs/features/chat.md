@@ -18,6 +18,10 @@ Step-by-step use of every screen is in the in-app User Guide, section Messaging 
 - **Translate** a message with a model on your own Ollama server (the one set for unread summaries under Settings > Messages and chat). One message per click; the text of that message is sent to your Ollama server, nothing goes over the radio.
 - **Unread channel summaries** (off by default) are written by the same Ollama model. When on, the unread text of the channel you open is sent to that server.
 
+## Chat list
+
+On a desktop screen 1100 px or wider the chats have their own column next to the sidebar (setting **Chat list** under Appearance and accessibility, default **Separate column**). Every channel and contact is listed with the last message as a one-line preview, newest first and favorites on top, with filter pills for All, Channels, Contacts, Favorites and each contact group. The preview follows the chat filters: a message hidden by a block, a bot list, the hop-size, spreading factor, malformed, name pattern or spam filter is not shown, and channels without a stored key are never previewed. Chat markup, `@[Name]` mentions and reactions show as plain text. With **In the sidebar**, on narrower screens and on phones, the chats stay in the sidebar as before. See [Interface and settings](interface-and-settings.md#layout-and-navigation).
+
 ## Formats from other apps
 
 - **SMAZ-compressed** messages are shown decoded, with an optional compression icon (Settings > Messages and chat). Chunked meshcore-open image transfers show as an "Image (not supported)" placeholder.

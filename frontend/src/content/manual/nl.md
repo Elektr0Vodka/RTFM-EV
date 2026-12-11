@@ -112,6 +112,20 @@ De knop linksboven in de zijbalk (of de toets `[`, als je niet in een veld typt)
 
 **Kanaal/contact toevoegen** bovenaan opent het venster Nieuw gesprek.
 
+### Chatlijst
+
+Op een scherm van 1100 pixels of breder hebben je chats een eigen kolom tussen de zijbalk en het gesprek, en houdt de zijbalk alleen de navigatie: **Kanaal/contact toevoegen**, de groepen hulpmiddelen en Instellingen. Waar de chats staan kies je onder Instellingen > Weergave en toegankelijkheid > **Chatlijst**: **Aparte kolom** (de standaard) of **In de zijbalk** (de secties hierboven). De keuze wordt in deze browser bewaard. Op smallere schermen en telefoons staan de chats altijd in de zijbalk, de smalle balk en het menu.
+
+De kolom toont elk kanaal en contact, nieuwste bericht eerst, met je favorieten bovenaan. Elke rij toont de avatar van het contact of een gekleurd vlak met de beginletters van het kanaal, de naam (je eigen naam voor een contact als je die gaf), de tijd van het laatste bericht en dat bericht op één regel als "afzender: tekst" (**Jij:** voor je eigen bericht). Ongelezen berichten staan als aantal, rood bij een direct bericht of een vermelding. Een gedempt kanaal toont een doorgestreepte bel.
+
+- De knoppen **Alle**, **Kanalen**, **Contacten** en **Favorieten**, plus één per contactgroep, filteren de lijst. Het zoekvak filtert op naam, eigen naam of het begin van de sleutel.
+- De sorteerknop wisselt tussen **Recente activiteit** en **Naam**.
+- **Alles als gelezen markeren** (het dubbele vinkje) wist alle aantallen ongelezen berichten.
+- Met de pijltjestoetsen ga je door de lijst, Home en End springen naar begin en eind, en Enter opent de chat. Vanuit het zoekvak brengt de pijl omlaag je in de lijst.
+- De inklapknop maakt van de kolom een smalle strook avatars met een stip bij ongelezen chats; wijs er een aan om de naam te zien. De kolom onthoudt of hij ingeklapt was.
+
+In de kolomweergave laat **Zijbalk aanpassen** Sectievolgorde en Favorietenvolgorde weg, omdat die alleen de chatsecties van de zijbalk ordenen. Contactgroepen werken daar nog wel en staan als filterknoppen in de kolom.
+
 ### De zijbalk aanpassen
 
 Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
@@ -304,7 +318,7 @@ Favoriete contacten blijven op de radio geladen, zodat de radio hun directe beri
 
 **Bibliotheek > Contactenoverzicht** toont elk contact dat de app kent in een tabel: naam, type, publieke sleutel (ingekort, met een kopieerknop), laatst gehoord, eerst gehoord, hops (**Flood** als er geen route is opgeslagen), op radio (met **Vast** of **Alleen app**), favoriet, geblokkeerd en groepen. Zoek op naam, eigen naam of sleutel, filter op type, status en groep, en klik op een kolomkop om te sorteren; nog een klik draait de volgorde om. Op een telefoon worden de rijen kaarten met een menu **Sorteren op**. Een naam opent de contactinfo.
 
-Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden.
+Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden. Wil je een hele reeks contacten aanvinken, vink er dan een aan en Shift-klik op een andere: alles daartussen volgt.
 
 **CSV** en **JSON** exporteren de aangevinkte contacten, of alles wat de filters tonen als er niets is aangevinkt: de velden van de tabel plus eigen naam, notities, eigenaar, sleutel van de eigenaar, posities en stroombron. Contacten hebben alleen publieke sleutels, dus er staat niets geheims in het bestand.
 

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SettingsModal } from '../components/SettingsModal';
@@ -1372,6 +1372,101 @@ describe('SettingsModal', () => {
       fireEvent.click(screen.getByRole('button', { name: 'leave' }));
       await waitFor(() => expect(onLeave).toHaveBeenCalledTimes(1));
     });
+  });
+  // Characterisation tests for the radio host blocks moved out of
+  // SettingsRadioSection.tsx (radio details, advertising, external map).
+
+  it('shows radio details with formatted uptime under the connection status', () => {
+    renderModal({
+      health: {
+        ...baseHealth,
+        radio_stats: {
+          timestamp: null,
+          battery_mv: 4100,
+          uptime_secs: 90_060,
+          queue_len: 0,
+          errors: 0,
+          noise_floor: -110,
+          last_rssi: -90,
+          last_snr: 5,
+          tx_air_secs: 45,
+          rx_air_secs: 3_700,
+          packets_recv: 10,
+          packets_sent: 4,
+          flood_tx: 1,
+          direct_tx: 3,
+          flood_rx: 6,
+          direct_rx: 4,
+        },
+      },
+    });
+    openRadioSection();
+    expect(screen.getByText('Radio details')).toBeInTheDocument();
+    expect(screen.getByText('Uptime').nextElementSibling).toHaveTextContent('1d 1h 1m');
+  });
+
+  it('saves the advert interval in seconds', async () => {
+    const onSaveAppSettings = vi.fn(async (_update: AppSettingsUpdate) => {});
+    renderModal({ onSaveAppSettings });
+    openRadioSection();
+    fireEvent.change(screen.getByLabelText('Periodic advertising interval'), {
+      target: { value: '2' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save advertising interval' }));
+    await waitFor(() => expect(onSaveAppSettings).toHaveBeenCalledWith({ advert_interval: 7200 }));
+  });
+
+  it('shows the advert interval save error', async () => {
+    const onSaveAppSettings = vi.fn(async () => {
+      throw new Error('interval refused');
+    });
+    renderModal({ onSaveAppSettings });
+    openRadioSection();
+    fireEvent.change(screen.getByLabelText('Periodic advertising interval'), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save advertising interval' }));
+    expect(await screen.findByText('interval refused')).toBeInTheDocument();
+  });
+
+  it('saves the external map URL trimmed and the interval clamped on blur', async () => {
+    const onSaveAppSettings = vi.fn(async (_update: AppSettingsUpdate) => {});
+    renderModal({ onSaveAppSettings });
+    openRadioSection();
+    const url = screen.getByLabelText(/^Analyzer URL/);
+    fireEvent.change(url, { target: { value: '  https://map.example  ' } });
+    fireEvent.blur(url);
+    await waitFor(() =>
+      expect(onSaveAppSettings).toHaveBeenCalledWith({
+        external_map_sync_url: 'https://map.example',
+      })
+    );
+    expect(url).toHaveValue('https://map.example');
+
+    const interval = screen.getByLabelText('Auto-sync every (hours, 0 = manual)');
+    fireEvent.change(interval, { target: { value: '500' } });
+    fireEvent.blur(interval);
+    await waitFor(() =>
+      expect(onSaveAppSettings).toHaveBeenCalledWith({ external_map_sync_interval_hours: 168 })
+    );
+    expect(interval).toHaveValue(168);
+  });
+
+  it('syncs the external map and shows the cached node count', async () => {
+    const sync = vi
+      .spyOn(api, 'syncExternalMap')
+      .mockResolvedValue({ count: 42, synced_at: 1_700_000_000 } as Awaited<
+        ReturnType<typeof api.syncExternalMap>
+      >);
+    renderModal({
+      appSettings: { ...baseSettings, external_map_sync_url: 'https://map.example' },
+    });
+    openRadioSection();
+    const block = document.getElementById('settings-block-external-map')!;
+    fireEvent.click(within(block).getByRole('button', { name: 'Sync now' }));
+    await waitFor(() => expect(sync).toHaveBeenCalled());
+    expect(await screen.findByText(/^42 nodes cached, last synced /)).toBeInTheDocument();
+    sync.mockRestore();
   });
 });
 

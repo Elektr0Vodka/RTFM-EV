@@ -112,6 +112,20 @@ The button at the top left of the sidebar (or the `[` key, when you are not typi
 
 **Add channel/contact** at the top opens the New Conversation dialog.
 
+### Chat list
+
+On a screen 1100 pixels or wider your chats have their own column between the sidebar and the conversation, and the sidebar keeps only the navigation: **Add channel/contact**, the Tools groups and Settings. Choose where the chats go under Settings > Appearance and accessibility > **Chat list**: **Separate column** (the default) or **In the sidebar** (the sections described above). The choice is saved in this browser. On narrower screens and on phones the chats are always in the sidebar, the rail and the menu.
+
+The column lists every channel and contact, newest message first, with your favorites on top. Each row shows the contact's avatar or a colored tile with the channel's initials, the name (your local name for a contact when you gave one), the time of the last message, and that message on one line as "sender: text" (**You:** for your own). Unread messages show as a count, red for a direct message or a mention. A muted channel shows a crossed-out bell.
+
+- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. The search box filters by name, local name or the start of the key.
+- The sort button switches between **Recent activity** and **Name**.
+- **Mark all as read** (the double check mark) clears every unread count.
+- The arrow keys move through the list, Home and End jump to the ends, and Enter opens the chat. From the search box, the Down arrow moves into the list.
+- The fold button collapses the column to a narrow strip of avatars with a dot for unread chats; point at one to see its name. The column remembers whether it was folded.
+
+In column mode **Customize sidebar** leaves out Section Order and Favorites Order, which only order the sidebar's chat sections. Contact groups still work there and show as pills in the column.
+
 ### Customize the sidebar
 
 The **Customize sidebar** button (next to Add Channel/Contact) lets you:
@@ -304,7 +318,7 @@ Favorite contacts stay loaded on the radio so it can acknowledge their direct me
 
 **Library > Contact Manager** lists every contact the app knows in one table: name, type, public key (shortened, with a copy button), last heard, first heard, hops (**Flood** when there is no stored route), on radio (with **Pinned** or **App only**), favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and click a column heading to sort; click it again to reverse. On a phone the rows become cards with a **Sort by** menu. A name opens Contact info.
 
-Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason.
+Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason. To tick a whole run of contacts, tick one and Shift-click another: everything between them follows.
 
 **CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file.
 

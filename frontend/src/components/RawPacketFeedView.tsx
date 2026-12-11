@@ -236,7 +236,7 @@ export function RawPacketFeedView({
         title={t(tabs ? 'nav_packets' : 'nav_packet_feed')}
         tabs={tabs}
         actions={
-          <>
+          <div className="touch-controls contents">
             <Button
               type="button"
               variant={soundOn ? 'default' : 'outline'}
@@ -285,10 +285,10 @@ export function RawPacketFeedView({
                 {t('packet_sound_needs_gesture')}
               </button>
             )}
-          </>
+          </div>
         }
       >
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="relative">
             <input
               type="text"

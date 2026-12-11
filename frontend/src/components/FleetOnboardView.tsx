@@ -709,7 +709,8 @@ export function FleetOnboardView({
 
         {error && (
           <p className="text-xs text-destructive" role="alert">
-            {error}
+            <span className="block font-medium">{t('common_action_failed')}</span>
+            <span className="block wrap-break-word">{error}</span>
           </p>
         )}
       </PageBody>

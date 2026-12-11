@@ -19,6 +19,9 @@ from app.models import (
 # past this the list only grows without telling the user anything new.
 MAX_STORED_PATHS = 64
 
+# Characters of message text a chat list preview carries (the row shows one line).
+PREVIEW_TEXT_CHARS = 100
+
 # The name chat shows for a channel row: the stored sender, or for a row stored
 # without one the "Sender: " prefix of its text (``reaction_payloads.channel_sender``).
 _TEXT_SENDER = "substr(text, 1, instr(text, ': ') - 1)"
@@ -1567,6 +1570,39 @@ class MessageRepository:
         return row["last_read_at"], has_unread
 
     @staticmethod
+    def _build_shown_incoming_sql(
+        blocked_keys: list[str] | None,
+        blocked_names: list[str] | None,
+        hidden_hop_widths: list[int] | None,
+        hidden_radio_sfs: list[int] | None,
+        hide_malformed: bool,
+        hide_name_filtered: bool,
+        hide_spam: bool,
+    ) -> tuple[str, list[Any]]:
+        """`` AND ...`` clauses (alias ``m``) that drop incoming rows chat hides.
+
+        Shared by unread counts and conversation previews, so both skip the
+        same blocked senders, hop widths, spreading factors, malformed,
+        name-filtered and spam rows and remote CLI commands. Outgoing rows are
+        never dropped.
+        """
+        blocked_clause, blocked_params = MessageRepository._build_blocked_incoming_clause(
+            "m", blocked_keys, blocked_names
+        )
+        sql = f" AND {blocked_clause}" if blocked_clause else ""
+        for clause in (
+            MessageRepository._build_hidden_hop_width_clause("m", hidden_hop_widths),
+            MessageRepository._build_hidden_radio_sf_clause("m", hidden_radio_sfs),
+            MessageRepository._build_hidden_malformed_clause("m", hide_malformed),
+            MessageRepository._build_hidden_name_filter_clause("m", hide_name_filtered),
+            MessageRepository._build_hidden_spam_clause("m", hide_spam),
+        ):
+            if clause:
+                sql += f" AND {clause}"
+        sql += f" AND {MessageRepository._build_cli_command_clause('m')}"
+        return sql, blocked_params
+
+    @staticmethod
     async def get_unread_counts(
         name: str | None = None,
         blocked_keys: list[str] | None = None,
@@ -1606,26 +1642,15 @@ class MessageRepository:
 
         mention_token = f"@[{name}]" if name else None
 
-        blocked_clause, blocked_params = MessageRepository._build_blocked_incoming_clause(
-            "m", blocked_keys, blocked_names
+        blocked_sql, blocked_params = MessageRepository._build_shown_incoming_sql(
+            blocked_keys,
+            blocked_names,
+            hidden_hop_widths,
+            hidden_radio_sfs,
+            hide_malformed,
+            hide_name_filtered,
+            hide_spam,
         )
-        blocked_sql = f" AND {blocked_clause}" if blocked_clause else ""
-        hidden_clause = MessageRepository._build_hidden_hop_width_clause("m", hidden_hop_widths)
-        if hidden_clause:
-            blocked_sql += f" AND {hidden_clause}"
-        sf_clause = MessageRepository._build_hidden_radio_sf_clause("m", hidden_radio_sfs)
-        if sf_clause:
-            blocked_sql += f" AND {sf_clause}"
-        malformed_clause = MessageRepository._build_hidden_malformed_clause("m", hide_malformed)
-        if malformed_clause:
-            blocked_sql += f" AND {malformed_clause}"
-        name_clause = MessageRepository._build_hidden_name_filter_clause("m", hide_name_filtered)
-        if name_clause:
-            blocked_sql += f" AND {name_clause}"
-        spam_clause = MessageRepository._build_hidden_spam_clause("m", hide_spam)
-        if spam_clause:
-            blocked_sql += f" AND {spam_clause}"
-        blocked_sql += f" AND {MessageRepository._build_cli_command_clause('m')}"
 
         # Last message times for all conversations (including read ones) use
         # the same filters, so refresh matches live WS behavior. Every clause
@@ -1831,6 +1856,98 @@ class MessageRepository:
             "last_read_ats": last_read_ats,
             "first_unread_ids": first_unread_ids,
         }
+
+    @staticmethod
+    async def get_conversation_previews(
+        blocked_keys: list[str] | None = None,
+        blocked_names: list[str] | None = None,
+        hidden_hop_widths: list[int] | None = None,
+        hide_malformed: bool = False,
+        hide_name_filtered: bool = False,
+        hide_spam: bool = False,
+        hidden_radio_sfs: list[int] | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        """The newest shown message of every conversation, for the chat list.
+
+        Uses the same hide filters as ``get_unread_counts`` (so the preview is
+        the message behind ``last_message_times``). Channel previews are only
+        returned for channels the app holds a key for (a ``channels`` row);
+        messages left behind by a removed channel are not shown. Text is cut
+        to ``PREVIEW_TEXT_CHARS`` characters. Keyed by state key
+        (``channel-<KEY>`` / ``contact-<key>``).
+        """
+        shown_sql, shown_params = MessageRepository._build_shown_incoming_sql(
+            blocked_keys,
+            blocked_names,
+            hidden_hop_widths,
+            hidden_radio_sfs,
+            hide_malformed,
+            hide_name_filtered,
+            hide_spam,
+        )
+        previews: dict[str, dict[str, Any]] = {}
+        async with db.readonly() as conn:
+            async with conn.execute(
+                """
+                WITH RECURSIVE t(msg_type) AS (
+                    SELECT (SELECT MIN(type) FROM messages)
+                    UNION ALL
+                    SELECT (SELECT MIN(type) FROM messages WHERE type > t.msg_type)
+                    FROM t WHERE t.msg_type IS NOT NULL
+                )
+                SELECT msg_type FROM t WHERE msg_type IS NOT NULL
+                """
+            ) as cursor:
+                msg_types = [row["msg_type"] for row in await cursor.fetchall()]
+
+            for msg_type in msg_types:
+                if msg_type == "CHAN":
+                    # Only channels with a key: the channels table is the outer loop.
+                    keys_sql = "SELECT key FROM channels"
+                    keys_params: tuple[Any, ...] = ()
+                else:
+                    keys_sql = """WITH RECURSIVE conv(key) AS (
+                        SELECT (SELECT MIN(conversation_key) FROM messages WHERE type = ?)
+                        UNION ALL
+                        SELECT (
+                            SELECT MIN(conversation_key) FROM messages
+                            WHERE type = ? AND conversation_key > conv.key
+                        )
+                        FROM conv WHERE conv.key IS NOT NULL
+                    )
+                    SELECT key FROM conv WHERE key IS NOT NULL"""
+                    keys_params = (msg_type, msg_type)
+                async with conn.execute(
+                    f"""
+                    WITH keys(key) AS ({keys_sql}),
+                    newest(id) AS (
+                        SELECT (
+                            SELECT m.id FROM messages m
+                            WHERE m.type = ? AND m.conversation_key = keys.key
+                              {shown_sql}
+                            ORDER BY m.received_at DESC, m.id DESC
+                            LIMIT 1
+                        )
+                        FROM keys
+                    )
+                    SELECT m.id, m.conversation_key, SUBSTR(m.text, 1, ?) AS text,
+                           m.sender_name, m.outgoing, m.received_at
+                    FROM newest
+                    JOIN messages m ON m.id = newest.id
+                    """,
+                    (*keys_params, msg_type, *shown_params, PREVIEW_TEXT_CHARS),
+                ) as cursor:
+                    rows = await cursor.fetchall()
+                prefix = "channel" if msg_type == "CHAN" else "contact"
+                for row in rows:
+                    previews[f"{prefix}-{row['conversation_key']}"] = {
+                        "message_id": row["id"],
+                        "text": row["text"],
+                        "sender_name": row["sender_name"],
+                        "outgoing": bool(row["outgoing"]),
+                        "received_at": row["received_at"],
+                    }
+        return previews
 
     @staticmethod
     async def count_dm_messages(contact_key: str) -> int:

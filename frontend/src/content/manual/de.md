@@ -112,6 +112,20 @@ Die Schaltfläche oben links in der Seitenleiste (oder die Taste `[`, wenn du ni
 
 **Kanal/Kontakt hinzufügen** oben öffnet das Fenster Neue Unterhaltung.
 
+### Chatliste
+
+Auf einem Bildschirm ab 1100 Pixel Breite haben deine Chats eine eigene Spalte zwischen der Seitenleiste und der Unterhaltung, und die Seitenleiste enthält nur noch die Navigation: **Kanal/Kontakt hinzufügen**, die Gruppen der Werkzeuge und die Einstellungen. Wo die Chats stehen, wählst du unter Einstellungen > Darstellung und Barrierefreiheit > **Chatliste**: **Eigene Spalte** (Standard) oder **In der Seitenleiste** (die Abschnitte oben). Die Wahl wird in diesem Browser gespeichert. Auf schmaleren Bildschirmen und Handys stehen die Chats immer in der Seitenleiste, der schmalen Leiste und dem Menü.
+
+Die Spalte zeigt jeden Kanal und Kontakt, die neueste Nachricht zuerst, mit deinen Favoriten oben. Jede Zeile zeigt den Avatar des Kontakts oder eine farbige Kachel mit den Anfangsbuchstaben des Kanals, den Namen (deinen eigenen Namen für einen Kontakt, wenn du einen vergeben hast), die Zeit der letzten Nachricht und diese Nachricht in einer Zeile als "Absender: Text" (**Du:** für deine eigene). Ungelesene Nachrichten erscheinen als Zahl, rot bei einer Direktnachricht oder einer Erwähnung. Ein stummgeschalteter Kanal zeigt eine durchgestrichene Glocke.
+
+- Die Schaltflächen **Alle**, **Kanäle**, **Kontakte** und **Favoriten**, dazu eine pro Kontaktgruppe, filtern die Liste. Das Suchfeld filtert nach Name, eigenem Namen oder dem Anfang des Schlüssels.
+- Die Sortierschaltfläche wechselt zwischen **Letzte Aktivität** und **Name**.
+- **Alle als gelesen markieren** (das doppelte Häkchen) löscht alle Zähler für ungelesene Nachrichten.
+- Mit den Pfeiltasten bewegst du dich durch die Liste, Pos1 und Ende springen an Anfang und Ende, und Enter öffnet den Chat. Aus dem Suchfeld bringt dich die Pfeiltaste nach unten in die Liste.
+- Die Einklappschaltfläche macht aus der Spalte einen schmalen Streifen mit Avataren und einem Punkt bei ungelesenen Chats; zeige auf einen, um den Namen zu sehen. Die Spalte merkt sich, ob sie eingeklappt war.
+
+In der Spaltenansicht lässt **Seitenleiste anpassen** die Abschnittsreihenfolge und die Favoriten-Reihenfolge weg, weil diese nur die Chat-Abschnitte der Seitenleiste ordnen. Kontaktgruppen funktionieren dort weiterhin und erscheinen in der Spalte als Filter.
+
 ### Seitenleiste anpassen
 
 Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen) kannst du:
@@ -304,7 +318,7 @@ Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktna
 
 **Bibliothek > Kontaktübersicht** zeigt jeden Kontakt, den die App kennt, in einer Tabelle: Name, Typ, öffentlicher Schlüssel (gekürzt, mit Kopierknopf), zuletzt gehört, zuerst gehört, Hops (**Flood**, wenn keine Route gespeichert ist), auf dem Funkgerät (mit **Fest** oder **Nur App**), Favorit, blockiert und Gruppen. Suche nach Name, eigenem Namen oder Schlüssel, filtere nach Typ, Status und Gruppe, und klicke auf eine Spaltenüberschrift zum Sortieren; ein weiterer Klick dreht die Reihenfolge um. Auf einem Telefon werden die Zeilen zu Karten mit einem Menü **Sortieren nach**. Ein Name öffnet die Kontaktinfo.
 
-Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste.
+Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste. Um eine ganze Reihe von Kontakten anzuhaken, hake einen an und klicke mit Umschalt auf einen anderen: alles dazwischen folgt.
 
 **CSV** und **JSON** exportieren die angehakten Kontakte, oder alles, was die Filter zeigen, wenn nichts angehakt ist: die Felder der Tabelle plus eigener Name, Notizen, Besitzer, Besitzerschlüssel, Positionen und Stromquelle. Kontakte haben nur öffentliche Schlüssel, die Datei enthält also nichts Geheimes.
 
