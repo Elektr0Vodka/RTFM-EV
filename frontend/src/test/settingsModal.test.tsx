@@ -379,6 +379,31 @@ describe('SettingsModal', () => {
     expect(screen.getByText('Radio is not available.')).toBeInTheDocument();
   });
 
+  it('keeps messaging, advert interval and the OpenHop link visible but disabled without a radio', () => {
+    renderModal({ config: null });
+    fireEvent.click(screen.getByRole('button', { name: /^Radio$/i }));
+
+    expect(screen.getByText('Radio is not available.')).toBeInTheDocument();
+    for (const id of ['radio-messaging', 'radio-advertising', 'radio-openhop-link']) {
+      const block = document.querySelector(`[data-settings-block="${id}"]`) as HTMLElement;
+      expect(block).not.toBeNull();
+      expect(within(block).getByTestId('settings-needs-radio')).toHaveTextContent(
+        'Needs a connected radio'
+      );
+      const fieldset = block.querySelector('fieldset') as HTMLFieldSetElement;
+      expect(fieldset.disabled).toBe(true);
+    }
+    // Blocks that read the radio itself stay out.
+    expect(document.querySelector('[data-settings-block="radio-config"]')).toBeNull();
+    expect(document.querySelector('[data-settings-block="radio-identity"]')).toBeNull();
+  });
+
+  it('shows no needs-radio note when a radio is connected', () => {
+    renderModal();
+    openRadioSection();
+    expect(screen.queryByTestId('settings-needs-radio')).not.toBeInTheDocument();
+  });
+
   it('shows radio-unavailable message in sidebar-nav mode when config is null', () => {
     renderModal({
       config: null,

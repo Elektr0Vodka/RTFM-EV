@@ -10,6 +10,7 @@
  * guard it refuses every command that is not one the server plans: no
  * "erase", no "reboot", nothing that makes the device transmit.
  */
+import { LocalizedError } from './localizedError';
 
 /** The part of the Web Serial SerialPort this needs. */
 export interface SerialPortLike {
@@ -68,9 +69,12 @@ export function commandAllowed(command: string): boolean {
   return words.length === 1;
 }
 
-export class CommandRefusedError extends Error {
+export class CommandRefusedError extends LocalizedError {
   constructor(command: string) {
-    super(`This command is not sent over the cable: ${command.split(' ')[0]}`);
+    const word = command.split(' ')[0];
+    super('serial_command_refused', `This command is not sent over the cable: ${word}`, {
+      command: word,
+    });
     this.name = 'CommandRefusedError';
   }
 }
@@ -98,7 +102,8 @@ export class SerialCli {
 
   async open(baudRate = 115200): Promise<void> {
     await this.port.open({ baudRate });
-    if (!this.port.readable || !this.port.writable) throw new Error('The port cannot be used');
+    if (!this.port.readable || !this.port.writable)
+      throw new LocalizedError('serial_port_unusable', 'The port cannot be used');
     this.reader = this.port.readable.getReader();
     this.writer = this.port.writable.getWriter();
     this.reading = true;
@@ -174,7 +179,7 @@ export class SerialCli {
   }
 
   private async exchange(command: string): Promise<string | null> {
-    if (!this.writer) throw new Error('The port is not open');
+    if (!this.writer) throw new LocalizedError('serial_port_not_open', 'The port is not open');
     // Whatever came before this command (boot text, a late reply) is not its answer.
     this.buffer = '';
     await this.writer.write(new TextEncoder().encode(`${command}\r`));

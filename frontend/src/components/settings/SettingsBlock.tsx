@@ -36,15 +36,21 @@ export function settingsBlockElementId(id: string): string {
 export function SettingsBlock({
   id,
   className,
+  hidden = false,
+  needsRadio = false,
   children,
 }: {
   id: string;
   className?: string;
+  /** Leave the block out (it has nothing to show without a radio). */
+  hidden?: boolean;
+  /** No radio is connected: say so under the heading and disable every control. */
+  needsRadio?: boolean;
   children: ReactNode;
 }) {
   const t = useT();
   const filter = useContext(SettingsBlockFilterContext);
-  if (filter && !filter.has(id)) return null;
+  if (hidden || (filter && !filter.has(id))) return null;
   const def = getSettingsBlock(id);
   const scopes = def?.scopes ?? [];
   return (
@@ -67,7 +73,19 @@ export function SettingsBlock({
           <SettingsScopeBadges scopes={scopes} className="float-right mb-1 ml-2 mt-0.5" />
         )
       )}
-      <div className="space-y-4">{children}</div>
+      {needsRadio ? (
+        <>
+          <p className="mb-3 text-compact text-muted-foreground" data-testid="settings-needs-radio">
+            {t('settings_needs_radio_note')}
+          </p>
+          {/* A disabled fieldset disables every button, input and select inside it. */}
+          <fieldset disabled className="m-0 min-w-0 space-y-4 border-0 p-0 opacity-60">
+            {children}
+          </fieldset>
+        </>
+      ) : (
+        <div className="space-y-4">{children}</div>
+      )}
     </div>
   );
 }

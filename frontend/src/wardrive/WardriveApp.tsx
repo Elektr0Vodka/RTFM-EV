@@ -12,6 +12,7 @@ import { AccessibilitySettings } from '../components/settings/AccessibilitySetti
 import { Button } from '../components/ui/button';
 import { ThemeSelector } from '../components/settings/ThemeSelector';
 import { useT } from '../i18n';
+import { errorText } from '../utils/localizedError';
 import {
   arrowFor,
   arrowTarget,
@@ -146,7 +147,6 @@ interface RadioConnection {
   offClose: () => void;
 }
 
-const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 /** The banner about a background pause stays this long after coming back. */
 const PAUSED_NOTE_MS = 4000;
 
@@ -483,7 +483,7 @@ export function WardriveApp({ deps = defaultDeps }: { deps?: WardriveDeps }) {
       await action();
     } catch (e) {
       if (e instanceof WardriveApiError && e.status === 0) setOffline(true);
-      setError(errorText(e));
+      setError(errorText(e, t));
     }
   };
 
@@ -537,7 +537,7 @@ export function WardriveApp({ deps = defaultDeps }: { deps?: WardriveDeps }) {
           // The start screen is done once there is a usable position.
           if (isUsableFix(f, Date.now())) setStartShown(false);
         },
-        (e) => setError(errorText(e))
+        (e) => setError(errorText(e, t))
       );
       positionRef.current = source;
       setPositionKind(kind);
