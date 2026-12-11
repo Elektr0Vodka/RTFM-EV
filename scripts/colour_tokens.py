@@ -268,7 +268,7 @@ def rewrite(text: str, r: str, cfg: dict, names: set[str]) -> tuple[str, Counter
 
 CHART_THEME = SRC / "components" / "charts" / "chartTheme.ts"
 SERIES_ARRAY_RE = re.compile(
-    r"\bconst (\w+)(?:\s*:\s*[^=;]+?)?\s*=\s*\[((?:\s*'var\(--cat-[\w-]+\)'\s*,?)+\s*)\](?:\s*as const)?;"
+    r"\bconst (\w+)(?:\s*:\s*[^=;]+?)?\s*=\s*\[\s*((?:'var\(--cat-[\w-]+\)'\s*(?:,\s*)?)+)\](?:\s*as const)?;"
 )
 
 
