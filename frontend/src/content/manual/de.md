@@ -688,7 +688,14 @@ Ein lokaler Katalog bekannter Kanäle. Es ist eine Nachschlageliste, nicht die L
 
 ### Kanalfinder
 
-**Kanalfinder anzeigen** öffnet einen Bereich, der versucht, die Namen von Kanälen zu finden, für die du keinen Schlüssel hast, mit Wortlisten und Brute Force auf deiner GPU. Unter **Wortlisten** wählst du, welche Listen verwendet werden, in jeder Kombination: Englisch, Niederländisch, **Bekannte Kanäle (MCCL)** (eine kurze Liste mit Kanalnamen, die im Netz gesehen wurden, standardmäßig an) und selbst hochgeladene Listen. Das braucht einen Browser mit WebGPU (zum Beispiel Chrome oder Edge ab Version 113) und HTTPS, wenn du nicht auf `localhost` arbeitest. Gefundene Kanäle können gespeicherte Pakete entschlüsseln.
+**Kanalfinder anzeigen** öffnet einen Bereich, der versucht, die Namen von Kanälen zu finden, für die du keinen Schlüssel hast, mit Wortlisten und Brute Force auf deiner GPU. Unter **Wortlisten** wählst du, welche Listen verwendet werden, in jeder Kombination: Englisch, Niederländisch, **Bekannte Kanäle (MCCL)** (eine kurze Liste mit Kanalnamen, die im Netz gesehen wurden, standardmäßig an) und selbst hochgeladene Listen. Am schnellsten geht es mit WebGPU (zum Beispiel Chrome oder Edge ab Version 113, und HTTPS, wenn du nicht auf `localhost` arbeitest); ohne WebGPU sucht er mit CPU-Workern, was viel langsamer ist. Gefundene Kanäle können gespeicherte Pakete entschlüsseln.
+
+**Leistung** (eingeklappt, bis du es öffnest) legt fest, wie der Finder deinen Computer nutzt. Die Einstellungen werden in diesem Browser gespeichert und gelten für die nächste Suche:
+
+- **GPU**: **Automatisch** (der Standard) nutzt die GPU, wenn der Browser WebGPU hat, sonst CPU-Worker. **Aus (nur CPU)** nutzt immer CPU-Worker.
+- **GPU-Intensität**: wie lange jeder GPU-Durchlauf dauern darf. **Leicht** (0,25 s) hält den Bildschirm flüssig, **Normal** (1 s) ist der Standard, **Turbo** (10 s, der frühere Turbo-Modus) ist am schnellsten, kann den Computer aber ruckeln lassen. Eine Änderung gilt ab dem nächsten Paket, auch während der Suche.
+- **CPU-Worker**: wie viele Hintergrund-Threads auf der CPU suchen. **Automatisch** nutzt einen weniger als die logischen Kerne, die dein Browser meldet. Nur genutzt, wenn der Finder auf der CPU läuft.
+- **Auf Standard zurücksetzen** stellt alle drei zurück. GPU und CPU-Worker sind gesperrt, solange der Finder sucht. Während der Suche zeigt die Fortschrittszeile, worauf er läuft, und die Schlüssel pro Sekunde.
 
 **Aus Chat lernen** erstellt Wortlisten aus den Wörtern, die im Kanal-Chat verwendet werden. Es liest nur gespeicherte Nachrichten: keine Direktnachrichten, keine eigenen, und über Funk wird nichts gesendet. Ein Wort bleibt, wenn es ein Hashtag-Kanalname sein kann (Kleinbuchstaben `a-z`, `0-9` und `-`, 2 bis 30 Zeichen; Buchstaben mit Akzent werden umgewandelt, `zürich` wird `zurich`) und noch in keiner deiner hochgeladenen oder gelernten Wortlisten steht.
 
@@ -871,7 +878,7 @@ Wähle eine Datei oder drücke **Wiederherstellen** neben einer Datei unter **Si
 
 **MQTT verbindet sich unter Windows nicht.** Starte den Server mit `--loop none`.
 
-**Der Kanalfinder meldet, dass WebGPU nicht verfügbar ist.** Nutze Chrome oder Edge ab Version 113, über HTTPS, sofern du nicht auf `localhost` arbeitest.
+**Der Kanalfinder meldet, dass WebGPU nicht verfügbar ist.** Er sucht dann mit CPU-Workern, was viel langsamer ist. Für die GPU nutze Chrome oder Edge ab Version 113, über HTTPS, sofern du nicht auf `localhost` arbeitest.
 
 **Web Push funktioniert nicht.** Push braucht HTTPS. Setze für iOS und Safari `MESHCORE_VAPID_SUBJECT` auf eine echte `mailto:`-Adresse.
 

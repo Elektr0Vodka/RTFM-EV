@@ -688,7 +688,14 @@ A local catalog of known channels. It is a reference list, not the channels the 
 
 ### Channel Finder
 
-**Show Channel Finder** opens a panel that tries to find the names of channels you have no key for, using wordlists and brute force on your GPU. **Wordlists** picks which lists are used, in any combination: English, Dutch, **Known channels (MCCL)** (a short list of channel names seen on the mesh, on by default) and lists you upload. It needs a browser with WebGPU (for example Chrome or Edge 113 or newer) and HTTPS when you are not on `localhost`. Found channels can decrypt stored packets.
+**Show Channel Finder** opens a panel that tries to find the names of channels you have no key for, using wordlists and brute force on your GPU. **Wordlists** picks which lists are used, in any combination: English, Dutch, **Known channels (MCCL)** (a short list of channel names seen on the mesh, on by default) and lists you upload. It is fastest with WebGPU (for example Chrome or Edge 113 or newer, and HTTPS when you are not on `localhost`); without WebGPU it searches on CPU workers instead, which is much slower. Found channels can decrypt stored packets.
+
+**Performance** (folded away until you open it) sets how the finder uses your computer. The settings are remembered in this browser and apply to the next search:
+
+- **GPU**: **Auto** (the default) uses the GPU when the browser has WebGPU and CPU workers when it does not. **Off (CPU only)** always uses CPU workers.
+- **GPU intensity**: how long each GPU batch may run. **Light** (0.25 s) keeps the screen smooth, **Normal** (1 s) is the default, **Turbo** (10 s, the former Turbo mode) is fastest but can make the computer stutter. A change applies from the next packet, also while searching.
+- **CPU workers**: how many background threads search on the CPU. **Auto** uses one fewer than the logical cores your browser reports. Only used when the finder runs on the CPU.
+- **Reset to defaults** puts all three back. GPU and CPU workers are locked while the finder searches. While it runs, the progress line shows what it runs on and the keys per second.
 
 **Learn from chat** builds wordlists from the words people use in channel chat. It only reads stored messages: no direct messages, none of your own, and nothing is sent on the radio. A word is kept when it can be a hashtag channel name (lowercase `a-z`, `0-9` and `-`, 2 to 30 characters; accented letters are converted, so `zürich` becomes `zurich`) and none of your uploaded or learned wordlists holds it yet.
 
@@ -871,7 +878,7 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 
 **MQTT does not connect on Windows.** Start the server with `--loop none`.
 
-**Channel Finder says WebGPU is not available.** Use Chrome or Edge 113 or newer, over HTTPS unless you are on `localhost`.
+**Channel Finder says WebGPU is not available.** It then searches on CPU workers, which is much slower. For the GPU, use Chrome or Edge 113 or newer, over HTTPS unless you are on `localhost`.
 
 **Web Push does not work.** Push needs HTTPS. For iOS and Safari, set `MESHCORE_VAPID_SUBJECT` to a real `mailto:` address.
 

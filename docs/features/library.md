@@ -28,7 +28,7 @@ Both sources can be pointed at a fork; see [Catalog sources](../configuration.md
 
 ## Channel Finder
 
-**Show Channel Finder** (in the Library group) opens a panel that tries to find the names of channels you have no key for, with wordlists and brute force on your GPU. Found channels can decrypt stored packets. It needs a browser with WebGPU (for example Chrome or Edge 113 or newer) and HTTPS when you are not on `localhost`.
+**Show Channel Finder** (in the Library group) opens a panel that tries to find the names of channels you have no key for, with wordlists and brute force on your GPU. Found channels can decrypt stored packets. It is fastest with WebGPU (for example Chrome or Edge 113 or newer, and HTTPS when you are not on `localhost`); without WebGPU it searches on CPU workers in the browser, which is much slower. Its **Performance** block sets GPU use (Auto or Off), GPU intensity (Light, Normal or Turbo) and the number of CPU workers (Auto = logical cores minus one); the defaults behave as the finder did before these settings. They are kept in the browser (`localStorage` key `meshcore-finder-performance`).
 
 - **Wordlists:** built-in English and Dutch lists, **Known channels (MCCL)**, lists you upload, and lists synced from up to 10 addresses (merged). Per-list counts, order, view and edit, and download.
 - **Learn from chat** builds wordlists from the words people use in channel chat, live or from stored chat, with review, and counts `#channel` mentions. It only reads stored messages; nothing is sent.

@@ -124,19 +124,20 @@ export function timestampWindowSeconds(
  * Options for one crack of a packet received at ``receivedAt``. ``retryLength``
  * set: a "retry failed at n+1" pass, name guess of that one length only.
  * A name guess that is off gets maxLength 0, which the library's length loop skips.
+ * ``gpuDispatchMs`` undefined (the Normal intensity) leaves the option out.
  */
 export function crackOptionsFor(
   methods: ScanMethods,
   receivedAt: number,
   ageWindowDays: number,
-  extra: { retryLength?: number; turbo?: boolean; nowMs?: number } = {}
+  extra: { retryLength?: number; gpuDispatchMs?: number; nowMs?: number } = {}
 ): CrackOptions {
   const base: CrackOptions = {
     useSenderFilter: true,
     useTimestampFilter: true,
     validSeconds: timestampWindowSeconds(receivedAt, ageWindowDays, extra.nowMs),
     useUtf8Filter: true,
-    ...(extra.turbo && { gpuDispatchMs: 10000 }),
+    ...(extra.gpuDispatchMs !== undefined && { gpuDispatchMs: extra.gpuDispatchMs }),
   };
   if (extra.retryLength !== undefined) {
     return {

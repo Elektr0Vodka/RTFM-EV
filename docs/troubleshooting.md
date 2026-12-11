@@ -66,7 +66,7 @@ Push needs HTTPS ([Security](security.md#https)). For iOS and Safari, set `MESHC
 
 ## The Channel Finder says WebGPU is not available
 
-Use a browser with WebGPU (for example Chrome or Edge 113 or newer), over HTTPS unless you are on `localhost`.
+The finder then searches on CPU workers in the browser, which works but is much slower. For the GPU, use a browser with WebGPU (for example Chrome or Edge 113 or newer), over HTTPS unless you are on `localhost`. **Performance** in the finder shows what the next search runs on.
 
 ## Windows: "Received empty packet: index out of range"
 
