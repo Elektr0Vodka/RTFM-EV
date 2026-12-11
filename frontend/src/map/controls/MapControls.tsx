@@ -74,6 +74,15 @@ export interface ExtraFab {
   panel: ReactNode;
 }
 
+/** A map tool button (Reach forecast) placed right after Line of sight. */
+export interface MapToolToggle {
+  id: string;
+  label: string; // already-resolved label
+  icon: ReactNode;
+  active: boolean;
+  onClick: () => void;
+}
+
 export interface MapControlsProps {
   fabs: FabConfig;
   basemaps?: BasemapOption[];
@@ -128,6 +137,8 @@ export interface MapControlsProps {
   onSearch?: (query: string) => void;
   legendContent?: ReactNode;
   extraFabs?: ExtraFab[];
+  /** Tool buttons drawn right after Line of sight. */
+  toolToggles?: MapToolToggle[];
 }
 
 const FAB_CLASS =
@@ -321,6 +332,7 @@ export function MapControls(props: MapControlsProps) {
     onSearch,
     legendContent,
     extraFabs = [],
+    toolToggles = [],
   } = props;
 
   const [searchValue, setSearchValue] = useState('');
@@ -813,6 +825,7 @@ export function MapControls(props: MapControlsProps) {
       onClick: () => onToggleLineOfSight(!lineOfSightOn),
     });
   }
+  toggles.push(...toolToggles);
   if (fabs.gpxExport && onExportGpx) {
     toggles.push({
       id: 'gpx-export',

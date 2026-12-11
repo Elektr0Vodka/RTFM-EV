@@ -1,4 +1,8 @@
-import { CHART_AXIS_TICK, CHART_TOOLTIP_CONTENT_STYLE } from './charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_SERIES_TYPES,
+} from './charts/chartTheme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import {
@@ -40,7 +44,7 @@ import { Button } from './ui/button';
 const PAGE = 50;
 // Windows up to this long default to hourly buckets, longer ones to daily.
 const HOUR_BUCKET_MAX_SPAN = 3 * 24 * 3600;
-const TYPE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+const TYPE_COLORS = CHART_SERIES_TYPES;
 
 interface LinkDetailViewProps {
   a: string;
@@ -410,7 +414,7 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                       yAxisId="snr"
                       dataKey="snr_avg"
                       name={t('link_detail_col_snr')}
-                      stroke={seriesColor(0, '#3b82f6')}
+                      stroke={seriesColor(0, 'var(--cat-blue)')}
                       dot={false}
                       isAnimationActive={false}
                     />
@@ -418,7 +422,7 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                       yAxisId="rssi"
                       dataKey="rssi_avg"
                       name={t('link_detail_col_rssi')}
-                      stroke={seriesColor(1, '#f59e0b')}
+                      stroke={seriesColor(1, 'var(--cat-amber)')}
                       dot={false}
                       isAnimationActive={false}
                     />

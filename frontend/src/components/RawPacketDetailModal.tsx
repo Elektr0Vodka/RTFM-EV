@@ -89,52 +89,52 @@ interface GroupTextResolutionCandidate {
 
 const FIELD_PALETTE: FieldPaletteEntry[] = [
   {
-    box: 'border-sky-500/30 bg-sky-500/10',
-    boxActive: 'border-sky-600 bg-sky-500/20 shadow-xs shadow-sky-500/20',
-    hex: 'bg-sky-500/20 ring-1 ring-inset ring-sky-500/35',
-    hexActive: 'bg-sky-500/40 ring-1 ring-inset ring-sky-600/70',
+    box: 'border-cat-sky/30 bg-cat-sky/10',
+    boxActive: 'border-cat-sky bg-cat-sky/20 shadow-xs shadow-cat-sky/20',
+    hex: 'bg-cat-sky/20 ring-1 ring-inset ring-cat-sky/35',
+    hexActive: 'bg-cat-sky/40 ring-1 ring-inset ring-cat-sky/70',
   },
   {
-    box: 'border-emerald-500/30 bg-emerald-500/10', // cvd-decorative: field colours are labelled + hover-linked
-    boxActive: 'border-emerald-600 bg-emerald-500/20 shadow-xs shadow-emerald-500/20', // cvd-decorative: field colours are labelled + hover-linked
-    hex: 'bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/35', // cvd-decorative: field colours are labelled + hover-linked
-    hexActive: 'bg-emerald-500/40 ring-1 ring-inset ring-emerald-600/70', // cvd-decorative: field colours are labelled + hover-linked
+    box: 'border-cat-emerald/30 bg-cat-emerald/10', // cvd-decorative: field colours are labelled + hover-linked
+    boxActive: 'border-cat-emerald bg-cat-emerald/20 shadow-xs shadow-cat-emerald/20', // cvd-decorative: field colours are labelled + hover-linked
+    hex: 'bg-cat-emerald/20 ring-1 ring-inset ring-cat-emerald/35', // cvd-decorative: field colours are labelled + hover-linked
+    hexActive: 'bg-cat-emerald/40 ring-1 ring-inset ring-cat-emerald/70', // cvd-decorative: field colours are labelled + hover-linked
   },
   {
-    box: 'border-amber-500/30 bg-amber-500/10', // cvd-decorative: field colours are labelled + hover-linked
-    boxActive: 'border-amber-600 bg-amber-500/20 shadow-xs shadow-amber-500/20', // cvd-decorative: field colours are labelled + hover-linked
-    hex: 'bg-amber-500/20 ring-1 ring-inset ring-amber-500/35', // cvd-decorative: field colours are labelled + hover-linked
-    hexActive: 'bg-amber-500/40 ring-1 ring-inset ring-amber-600/70', // cvd-decorative: field colours are labelled + hover-linked
+    box: 'border-cat-amber/30 bg-cat-amber/10', // cvd-decorative: field colours are labelled + hover-linked
+    boxActive: 'border-cat-amber bg-cat-amber/20 shadow-xs shadow-cat-amber/20', // cvd-decorative: field colours are labelled + hover-linked
+    hex: 'bg-cat-amber/20 ring-1 ring-inset ring-cat-amber/35', // cvd-decorative: field colours are labelled + hover-linked
+    hexActive: 'bg-cat-amber/40 ring-1 ring-inset ring-cat-amber/70', // cvd-decorative: field colours are labelled + hover-linked
   },
   {
-    box: 'border-rose-500/30 bg-rose-500/10',
-    boxActive: 'border-rose-600 bg-rose-500/20 shadow-xs shadow-rose-500/20',
-    hex: 'bg-rose-500/20 ring-1 ring-inset ring-rose-500/35',
-    hexActive: 'bg-rose-500/40 ring-1 ring-inset ring-rose-600/70',
+    box: 'border-cat-rose/30 bg-cat-rose/10',
+    boxActive: 'border-cat-rose bg-cat-rose/20 shadow-xs shadow-cat-rose/20',
+    hex: 'bg-cat-rose/20 ring-1 ring-inset ring-cat-rose/35',
+    hexActive: 'bg-cat-rose/40 ring-1 ring-inset ring-cat-rose/70',
   },
   {
-    box: 'border-violet-500/30 bg-violet-500/10',
-    boxActive: 'border-violet-600 bg-violet-500/20 shadow-xs shadow-violet-500/20',
-    hex: 'bg-violet-500/20 ring-1 ring-inset ring-violet-500/35',
-    hexActive: 'bg-violet-500/40 ring-1 ring-inset ring-violet-600/70',
+    box: 'border-cat-violet/30 bg-cat-violet/10',
+    boxActive: 'border-cat-violet bg-cat-violet/20 shadow-xs shadow-cat-violet/20',
+    hex: 'bg-cat-violet/20 ring-1 ring-inset ring-cat-violet/35',
+    hexActive: 'bg-cat-violet/40 ring-1 ring-inset ring-cat-violet/70',
   },
   {
-    box: 'border-cyan-500/30 bg-cyan-500/10',
-    boxActive: 'border-cyan-600 bg-cyan-500/20 shadow-xs shadow-cyan-500/20',
-    hex: 'bg-cyan-500/20 ring-1 ring-inset ring-cyan-500/35',
-    hexActive: 'bg-cyan-500/40 ring-1 ring-inset ring-cyan-600/70',
+    box: 'border-cat-cyan/30 bg-cat-cyan/10',
+    boxActive: 'border-cat-cyan bg-cat-cyan/20 shadow-xs shadow-cat-cyan/20',
+    hex: 'bg-cat-cyan/20 ring-1 ring-inset ring-cat-cyan/35',
+    hexActive: 'bg-cat-cyan/40 ring-1 ring-inset ring-cat-cyan/70',
   },
   {
-    box: 'border-lime-500/30 bg-lime-500/10', // cvd-decorative: field colours are labelled + hover-linked
-    boxActive: 'border-lime-600 bg-lime-500/20 shadow-xs shadow-lime-500/20', // cvd-decorative: field colours are labelled + hover-linked
-    hex: 'bg-lime-500/20 ring-1 ring-inset ring-lime-500/35', // cvd-decorative: field colours are labelled + hover-linked
-    hexActive: 'bg-lime-500/40 ring-1 ring-inset ring-lime-600/70', // cvd-decorative: field colours are labelled + hover-linked
+    box: 'border-cat-lime/30 bg-cat-lime/10', // cvd-decorative: field colours are labelled + hover-linked
+    boxActive: 'border-cat-lime bg-cat-lime/20 shadow-xs shadow-cat-lime/20', // cvd-decorative: field colours are labelled + hover-linked
+    hex: 'bg-cat-lime/20 ring-1 ring-inset ring-cat-lime/35', // cvd-decorative: field colours are labelled + hover-linked
+    hexActive: 'bg-cat-lime/40 ring-1 ring-inset ring-cat-lime/70', // cvd-decorative: field colours are labelled + hover-linked
   },
   {
-    box: 'border-fuchsia-500/30 bg-fuchsia-500/10',
-    boxActive: 'border-fuchsia-600 bg-fuchsia-500/20 shadow-xs shadow-fuchsia-500/20',
-    hex: 'bg-fuchsia-500/20 ring-1 ring-inset ring-fuchsia-500/35',
-    hexActive: 'bg-fuchsia-500/40 ring-1 ring-inset ring-fuchsia-600/70',
+    box: 'border-cat-fuchsia/30 bg-cat-fuchsia/10',
+    boxActive: 'border-cat-fuchsia bg-cat-fuchsia/20 shadow-xs shadow-cat-fuchsia/20',
+    hex: 'bg-cat-fuchsia/20 ring-1 ring-inset ring-cat-fuchsia/35',
+    hexActive: 'bg-cat-fuchsia/40 ring-1 ring-inset ring-cat-fuchsia/70',
   },
 ];
 

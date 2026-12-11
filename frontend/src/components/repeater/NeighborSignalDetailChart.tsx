@@ -99,7 +99,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
                   type="monotone"
                   dataKey="repeater_snr"
                   name={t('neighbor_signal_series_repeater')}
-                  stroke={seriesColor(0, '#3b82f6')}
+                  stroke={seriesColor(0, 'var(--cat-blue)')}
                   strokeWidth={1.5}
                   dot={false}
                   connectNulls
@@ -109,7 +109,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
                   type="monotone"
                   dataKey="self_snr"
                   name={t('neighbor_signal_series_self')}
-                  stroke={seriesColor(1, '#f59e0b')}
+                  stroke={seriesColor(1, 'var(--cat-amber)')}
                   strokeWidth={1.5}
                   dot={false}
                   connectNulls
