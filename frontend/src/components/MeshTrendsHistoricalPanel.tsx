@@ -1,4 +1,9 @@
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_STYLE,
+  CHART_SERIES,
+} from './charts/chartTheme';
 import { useState, useEffect } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
 import {
@@ -105,7 +110,7 @@ function RegionScopeStatsPanel({ stats }: { stats: RegionScopeStats }) {
   );
 }
 
-const CHANNEL_BAR_COLORS = ['#0ea5e9', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
+const CHANNEL_BAR_COLORS = CHART_SERIES;
 
 function formatTime(ts: number): string {
   return formatDateTimePref(new Date(ts * 1000), {
@@ -204,13 +209,18 @@ function PacketsPerHourChart({ buckets }: { buckets: { timestamp: number; count:
             <Area
               type="monotone"
               dataKey="count"
-              stroke="#0ea5e9"
-              fill="#0ea5e9"
+              stroke="var(--cat-sky)"
+              fill="var(--cat-sky)"
               fillOpacity={0.15}
               strokeWidth={1.5}
               dot={false}
               isAnimationActive={false}
-              activeDot={{ r: 4, fill: '#0ea5e9', strokeWidth: 2, stroke: 'hsl(var(--popover))' }}
+              activeDot={{
+                r: 4,
+                fill: 'var(--cat-sky)',
+                strokeWidth: 2,
+                stroke: 'hsl(var(--popover))',
+              }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -285,13 +295,18 @@ function NoiseFloorChart({
             <Area
               type="linear"
               dataKey="noise_floor"
-              stroke="#8b5cf6"
-              fill="#8b5cf6"
+              stroke="var(--cat-violet)"
+              fill="var(--cat-violet)"
               fillOpacity={0.15}
               strokeWidth={1.5}
               dot={false}
               isAnimationActive={false}
-              activeDot={{ r: 4, fill: '#8b5cf6', strokeWidth: 2, stroke: 'hsl(var(--popover))' }}
+              activeDot={{
+                r: 4,
+                fill: 'var(--cat-violet)',
+                strokeWidth: 2,
+                stroke: 'hsl(var(--popover))',
+              }}
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -623,9 +638,9 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
                       ]}
                     />
                     <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={40}>
-                      <Cell fill={seriesColor(0, '#0ea5e9')} />
-                      <Cell fill={seriesColor(1, '#10b981')} />
-                      <Cell fill={seriesColor(2, '#f59e0b')} />
+                      <Cell fill={seriesColor(0, 'var(--cat-sky)')} />
+                      <Cell fill={seriesColor(1, 'var(--cat-emerald)')} />
+                      <Cell fill={seriesColor(2, 'var(--cat-amber)')} />
                     </Bar>
                   </BarChart>
                 </ResponsiveContainer>

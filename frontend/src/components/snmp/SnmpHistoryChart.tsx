@@ -9,7 +9,7 @@ import { Select } from '../ui/select';
 
 export { toChartPoints, type SnmpChartPoint } from './snmpSeries';
 
-const CHART_COLOR = '#0ea5e9';
+const CHART_COLOR = 'var(--cat-sky)';
 
 const RANGES: { hours: number; labelKey: string }[] = [
   { hours: 24, labelKey: 'snmp_range_24h' },

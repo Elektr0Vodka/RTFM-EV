@@ -34,10 +34,10 @@ export function NeighborSnrSparkline({ samples, width = 64, height = 18, ariaLab
   const color =
     cvdMode === 'off'
       ? last >= 6
-        ? '#22c55e'
+        ? 'var(--cat-green)'
         : last >= 0
-          ? '#eab308'
-          : '#ef4444'
+          ? 'var(--cat-yellow)'
+          : 'var(--cat-red)'
       : last >= 6
         ? 'hsl(var(--success))'
         : last >= 0

@@ -50,15 +50,15 @@ const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
 const COUNTER_MODE_STORAGE_KEY = 'rtfm-snmp-node-counters';
 const SERIES_COLORS = [
-  '#0ea5e9',
-  '#f59e0b',
-  '#10b981',
-  '#8b5cf6',
-  '#ef4444',
-  '#ec4899',
-  '#14b8a6',
-  '#84cc16',
-  '#6366f1',
+  'var(--cat-sky)',
+  'var(--cat-amber)',
+  'var(--cat-emerald)',
+  'var(--cat-violet)',
+  'var(--cat-red)',
+  'var(--cat-pink)',
+  'var(--cat-teal)',
+  'var(--cat-lime)',
+  'var(--cat-indigo)',
   '#a16207',
 ];
 const NO_VALUE = '-';

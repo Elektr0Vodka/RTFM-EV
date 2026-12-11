@@ -1,4 +1,9 @@
-import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from './charts/chartTheme';
+import {
+  CHART_AXIS_TICK,
+  CHART_GRID_PROPS,
+  CHART_TOOLTIP_STYLE,
+  CHART_SERIES_TELEMETRY,
+} from './charts/chartTheme';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
@@ -1045,14 +1050,22 @@ export function ActivityChartsSection({
             ariaLabel={t('a11y_messages_per_hour')}
             points={analytics.hourly_activity}
             series={[
-              { key: 'last_24h_count', color: '#2563eb', label: t('common_last_24h') },
-              { key: 'last_week_average', color: '#ea580c', label: t('contact_7_day_avg') },
-              { key: 'all_time_average', color: '#64748b', label: t('contact_all_time_avg') },
+              { key: 'last_24h_count', color: 'var(--cat-blue)', label: t('common_last_24h') },
+              {
+                key: 'last_week_average',
+                color: 'var(--cat-orange)',
+                label: t('contact_7_day_avg'),
+              },
+              {
+                key: 'all_time_average',
+                color: 'var(--cat-slate)',
+                label: t('contact_all_time_avg'),
+              },
             ]}
             legendItems={[
-              { label: t('common_last_24h'), color: '#2563eb' },
-              { label: t('contact_7_day_avg'), color: '#ea580c' },
-              { label: t('contact_all_time_avg'), color: '#64748b' },
+              { label: t('common_last_24h'), color: 'var(--cat-blue)' },
+              { label: t('contact_7_day_avg'), color: 'var(--cat-orange)' },
+              { label: t('contact_all_time_avg'), color: 'var(--cat-slate)' },
             ]}
             valueFormatter={(value) => value.toFixed(value % 1 === 0 ? 0 : 1)}
             tickFormatter={(bucket) =>
@@ -1072,7 +1085,9 @@ export function ActivityChartsSection({
             ready={ready}
             ariaLabel={t('a11y_messages_per_week')}
             points={analytics.weekly_activity}
-            series={[{ key: 'message_count', color: '#16a34a', label: t('contact_messages') }]}
+            series={[
+              { key: 'message_count', color: 'var(--cat-green)', label: t('contact_messages') },
+            ]}
             valueFormatter={(value) => value.toFixed(0)}
             tickFormatter={(bucket) =>
               formatDateTime(new Date(bucket.bucket_start * 1000), {
@@ -1979,7 +1994,7 @@ export function InfoItem({ label, value }: { label: string; value: ReactNode }) 
 }
 
 // Stable color rotation for dynamic LPP sensors in the history chart
-const LPP_CHART_COLORS = ['#22c55e', '#8b5cf6', '#0ea5e9', '#ef4444', '#f59e0b', '#ec4899'];
+const LPP_CHART_COLORS = CHART_SERIES_TELEMETRY;
 
 function ContactTelemetrySection({
   t,
@@ -2300,7 +2315,7 @@ function ContactTelemetrySection({
                 className={`text-xs px-2 py-1 rounded border transition-colors w-full ${
                   isTracked
                     ? 'border-destructive/50 text-destructive hover:bg-destructive/10'
-                    : 'border-green-600/50 text-green-600 hover:bg-green-600/10 cvd:border-success/50 cvd:text-success cvd:hover:bg-success/10'
+                    : 'border-success/50 text-success-text hover:bg-success/10'
                 } disabled:opacity-50`}
               >
                 {toggling

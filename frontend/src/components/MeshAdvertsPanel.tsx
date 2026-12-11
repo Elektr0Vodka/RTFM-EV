@@ -336,8 +336,8 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
     const ratio = count / maxCount;
     if (ratio < 0.25) return '#1e40af';
     if (ratio < 0.5) return '#2563eb';
-    if (ratio < 0.75) return '#f59e0b';
-    return '#ef4444';
+    if (ratio < 0.75) return 'var(--cat-amber)';
+    return 'var(--cat-red)';
   };
 
   return (
@@ -387,7 +387,7 @@ function HourlyHeatmap({ data }: { data: HeatmapData }) {
       <div className="flex items-center gap-2 mt-1.5 text-micro text-muted-foreground">
         <span>{t('mesh_health_heatmap_low')}</span>
         <div className="flex gap-px">
-          {['#1e40af', '#2563eb', '#f59e0b', '#ef4444'].map((c) => (
+          {['#1e40af', '#2563eb', 'var(--cat-amber)', 'var(--cat-red)'].map((c) => (
             <div key={c} className="w-4 h-2 rounded-sm" style={{ backgroundColor: c }} />
           ))}
         </div>
@@ -1017,7 +1017,7 @@ export function MeshAdvertsPanel({
                             isHighAlert
                               ? 'font-semibold text-destructive'
                               : isMedAlert
-                                ? 'font-semibold text-yellow-600 dark:text-yellow-400 cvd:text-warning'
+                                ? 'font-semibold text-warning-text'
                                 : 'text-muted-foreground'
                           }
                         >
@@ -1059,7 +1059,7 @@ export function MeshAdvertsPanel({
                         <span
                           className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${
                             n.isActive
-                              ? 'bg-green-500/15 text-green-600 dark:text-green-400 cvd:bg-success/15 cvd:text-success'
+                              ? 'bg-success/15 text-success-text'
                               : 'bg-muted text-muted-foreground'
                           }`}
                         >
@@ -1179,16 +1179,16 @@ export function MeshAdvertsPanel({
 
       {/* MEDIUM alerts */}
       {mediumAlerts.length > 0 && (
-        <div className="rounded-lg border border-yellow-500/40 cvd:border-warning/40 bg-card overflow-hidden">
-          <div className="border-b border-yellow-500/30 bg-yellow-500/10 cvd:border-warning/30 cvd:bg-warning/10 px-3 py-2 flex items-center gap-2">
-            <AlertTriangle className="h-3.5 w-3.5 text-yellow-600 dark:text-yellow-400 cvd:text-warning" />
-            <span className="text-sm font-semibold text-yellow-700 dark:text-yellow-300 cvd:text-warning">
+        <div className="rounded-lg border border-warning/40 bg-card overflow-hidden">
+          <div className="border-b border-warning/30 bg-warning/10 px-3 py-2 flex items-center gap-2">
+            <AlertTriangle className="h-3.5 w-3.5 text-warning-text" />
+            <span className="text-sm font-semibold text-warning-text">
               {t('mesh_health_medium_alert_heading')}
             </span>
-            <span className="text-micro text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
+            <span className="text-micro text-warning-text/70">
               · {t('mesh_health_stat_sub_last_window', { window: selectedWindow.label })}
             </span>
-            <span className="ml-auto text-micro text-yellow-600/70 dark:text-yellow-400/70 cvd:text-warning/70">
+            <span className="ml-auto text-micro text-warning-text/70">
               {t('mesh_health_alert_node_count', { count: mediumAlerts.length })}
             </span>
           </div>
@@ -1266,9 +1266,7 @@ function AlertRow({
       )}
       <span
         className={`inline-block rounded px-1.5 py-0.5 text-micro font-semibold ${
-          isHigh
-            ? 'bg-destructive/15 text-destructive'
-            : 'bg-yellow-500/15 text-yellow-700 dark:text-yellow-300 cvd:bg-warning/15 cvd:text-warning'
+          isHigh ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning-text'
         }`}
       >
         {isHigh ? t('mesh_health_level_high') : t('mesh_health_level_medium')}

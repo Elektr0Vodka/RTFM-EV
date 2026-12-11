@@ -107,7 +107,7 @@ function sourceBadge(source: RegistryChannel['source'], t: TFn) {
     finder: 'bg-primary/10 text-primary',
     manual: 'bg-muted text-muted-foreground',
     imported: 'bg-muted text-muted-foreground',
-    radio: 'bg-blue-500/10 text-blue-600',
+    radio: 'bg-info/10 text-info-text',
     mention: 'bg-accent text-accent-foreground',
   };
   return (
@@ -122,10 +122,10 @@ function sourceBadge(source: RegistryChannel['source'], t: TFn) {
 
 function statusBadge(status: RegistryChannel['status'], t: TFn) {
   const styles: Record<RegistryChannel['status'], string> = {
-    active: 'bg-green-500/10 text-green-600 cvd:bg-success/10 cvd:text-success',
+    active: 'bg-success/10 text-success-text',
     inactive: 'bg-muted text-muted-foreground',
-    dormant: 'bg-yellow-500/10 text-yellow-600 cvd:bg-warning/10 cvd:text-warning',
-    experimental: 'bg-blue-500/10 text-blue-600',
+    dormant: 'bg-warning/10 text-warning-text',
+    experimental: 'bg-info/10 text-info-text',
   };
   return (
     <span
@@ -368,7 +368,7 @@ function EditChannelModal({
         <div className="space-y-3 py-1">
           {/* Dutch geo auto-fill banner */}
           {geoFill && (
-            <div className="flex items-center justify-between gap-2 rounded border border-blue-500/30 bg-blue-500/5 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2 rounded border border-info/30 bg-info/5 px-3 py-2 text-xs">
               <div className="flex items-center gap-1.5 min-w-0">
                 <span className="text-lg leading-none">🇳🇱</span>
                 <span className="text-muted-foreground">
@@ -378,7 +378,7 @@ function EditChannelModal({
                   <span className="font-medium text-foreground">{geoFill.region}</span>
                   {', '}
                   {/* cvd-decorative: highlight next to a text label */}
-                  <span className="text-orange-600 dark:text-orange-400 font-medium">
+                  <span className="text-warning-text font-medium">
                     {t('channel_registry_geo_vr_label')} {geoMatch?.veiligheidsregio}
                   </span>
                 </span>
@@ -536,7 +536,7 @@ function EditChannelModal({
                     className={cn(
                       'inline-flex items-center rounded px-1.5 py-0.5 text-micro font-medium',
                       isVeiligheidsregio(s)
-                        ? 'bg-orange-500/15 text-orange-700 dark:text-orange-400 ring-1 ring-orange-500/30' // cvd-decorative: labelled region chip
+                        ? 'bg-warning/15 text-warning-text ring-1 ring-warning/30' // cvd-decorative: labelled region chip
                         : 'bg-muted text-muted-foreground'
                     )}
                   >
@@ -1264,7 +1264,7 @@ export default function ChannelRegistryView({
           className={cn(
             'mx-4 mt-3 rounded-md border px-3 py-2 text-sm shrink-0 registry-toast',
             toast.variant === 'ok'
-              ? 'border-green-500/30 bg-green-500/10 text-green-600 cvd:border-success/30 cvd:bg-success/10 cvd:text-success registry-toast-ok'
+              ? 'border-success/30 bg-success/10 text-success-text registry-toast-ok'
               : toast.variant === 'err'
                 ? 'border-destructive/30 bg-destructive/10 text-destructive'
                 : 'border-border/70 bg-muted/30 text-muted-foreground'

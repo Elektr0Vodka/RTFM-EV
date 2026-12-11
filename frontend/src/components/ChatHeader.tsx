@@ -487,11 +487,8 @@ export const ChatHeader = memo(function ChatHeader({
                 title={t('a11y_set_regional_override')}
                 aria-label={t('a11y_set_regional_override')}
               >
-                <Globe2
-                  className="h-3.5 w-3.5 shrink-0 text-[hsl(var(--region-override))]"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 truncate text-tiny font-medium text-[hsl(var(--region-override))]">
+                <Globe2 className="h-3.5 w-3.5 shrink-0 text-region-override" aria-hidden="true" />
+                <span className="min-w-0 truncate text-tiny font-medium text-region-override">
                   {activeFloodScopeBadge}
                 </span>
               </button>
@@ -838,11 +835,11 @@ export const ChatHeader = memo(function ChatHeader({
               aria-label={t('a11y_set_regional_override')}
             >
               <Globe2
-                className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-[hsl(var(--region-override))]' : 'text-muted-foreground'}`}
+                className={`h-4 w-4 ${activeFloodScopeLabel ? 'text-region-override' : 'text-muted-foreground'}`}
                 aria-hidden="true"
               />
               {activeFloodScopeBadge && (
-                <span className="hidden text-tiny font-medium text-[hsl(var(--region-override))] sm:inline">
+                <span className="hidden text-tiny font-medium text-region-override sm:inline">
                   {activeFloodScopeBadge}
                 </span>
               )}
