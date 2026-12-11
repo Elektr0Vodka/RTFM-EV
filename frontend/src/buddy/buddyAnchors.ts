@@ -18,6 +18,8 @@ export const BUDDY_ANCHORS = {
   /** The button that expands the sidebar, only while it is the collapsed rail. */
   sidebarExpand: 'sidebar-expand',
   sidebarTools: 'sidebar-tools',
+  /** The chat list column (setting "Chat list": separate column), expanded or as its strip. */
+  chatList: 'chat-list',
   settingsNav: 'settings-nav',
   chatHeader: 'chat-header',
   composer: 'chat-composer',

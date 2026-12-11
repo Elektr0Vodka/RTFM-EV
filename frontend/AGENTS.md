@@ -379,6 +379,8 @@ Every state change in `App` re-renders `App`, `AppShell` and `ConversationPane`.
 - `ChatHeader`: the conversation, contacts, radio connected, the quick-switch button (one element per "other chats unread" value). Not on health or messages.
 - `MessageList`: messages and contacts of the open chat. Not on health or messages in another chat. Inside it, each rendered row is kept with the inputs it was built from (`rowShared` for the list, `rowInputs` for the row) and reused while they are unchanged, so a new message renders one row. A contact change rebuilds the visible rows, which is what keeps names and nicknames current.
 
+- `ChatListColumn` (`components/chatlist/`, the desktop chat list column): unread counts, recency, contacts and channels, like `Sidebar`. Each `ChatListRow` is memoised on its entry (`buildChatListEntries`, objects kept while unchanged) and reads its preview from `stores/conversationPreviewStore.ts` by key, so a new message redraws one row. Do not pass a row its list position.
+
 `src/test/appRenderBoundaries.test.tsx` mounts the real `App` with a mocked API and replays live events (packets, adverts, messages, typing, health), counting renders of each boundary. `src/test/messageListRowCache.test.tsx` covers row reuse (new message, ack, nickname, unread divider). Set `WHY_RENDER=<file>` when running the first to list the props that broke a boundary, and `RENDER_COUNTS_OUT=<file>` to keep the counts.
 
 Rules for adding state or props:
@@ -1169,6 +1171,16 @@ Do not rely on old class-only layout assumptions.
 - On a narrow touch screen a message shows only Reply; the other actions (`.msg-actions-below`) appear while the message has focus, which a tap gives it (`.msg-tap-row` in `index.css`).
 - The sidebar scrolls the open page's row into view when it is off screen (`hooks/useRevealActiveRow.ts`).
 - Not observable in jsdom: the real widths, the scroll split in the rail and the label position. Check those in a browser.
+
+### Chat list column (`components/chatlist/`)
+
+- Setting "Chat list" (Settings > Appearance and accessibility, block `chat-list`, `settings/ChatListSettings.tsx`): `utils/chatListPreference.ts`, localStorage `rtfm-chat-list-mode` (`column` default, `sidebar`), per browser like the rail and the theme. The same file keeps the column's fold state, filter pill and sort (`rtfm-chat-list-collapsed`, `-filter`, `-sort`).
+- `AppShell` renders `ChatListColumn` as a sibling between the desktop sidebar and `<main>` when the mode is `column`, the screen matches `CHAT_LIST_COLUMN_QUERY` (min-width 1100 px, `map/controls/breakpoints.ts`) and settings are closed. `<main>` is not moved or wrapped, so switching the setting or crossing the width keeps the open conversation. The desktop `Sidebar` then gets `sectionFilter="tools"` (navigation only, same as the Atlas phone More drawer) and `chatsInColumn` (Customize hides Section order and Favorites order with a note). The rail, the drawer, the phone layouts and Atlas phones are unchanged; Atlas desktop gets the column like classic.
+- Data: rows come from the Sidebar's props (`buildChatListEntries`, `sortChatListEntries`, filters and pills in `utils/chatListRows.ts`): every channel and every non-blocked contact; favorites first, then newest message, then message-less contacts by last heard (or by name). Previews come from `GET /read-state/previews` through `stores/conversationPreviewStore.ts` (loaded when the first column mounts, nothing while none is). Live: the `message` event of `utils/messageEvents.ts` (now with `hidden` for the hop, SF, malformed, name, spam, bot and remote-CLI filters; muted is not hidden). Deletions, spam flags, filter changes and reconnects all refetch unread counts, and `useUnreadCounts.fetchUnreads` calls `requestConversationPreviewRefresh()` (debounced) after each. A fetch that answers after a newer live message keeps the live one.
+- Preview text (`utils/chatPreviewText.ts`): the channel "Sender: " prefix comes off, own messages read "You:", a DM names nobody (a room post names its author), `plainMessageText` plus `@[Name]` as `@Name` on one line, reactions, GIFs and location markers summarised. Times: now / minutes / hours, weekday within a week, then a date through `formatDateTime` (date format setting). `hooks/useMinuteNow.ts` ticks once a minute while rows are mounted.
+- The list is virtualised (`@tanstack/react-virtual`, measured rows) and is one tab stop: arrows, Home/End, PageUp/PageDown move focus (by key, `focusKey`), Enter or a click opens. Down from the search box enters the list.
+- Buddy tour: the `conversations` stop points at `BUDDY_ANCHORS.chatList` first (text variant `column`).
+- Not observable in jsdom: the real widths, the virtualised scroll and the horizontal pill scroll. Tests mock the virtualizer (`chatListColumn.test.tsx`, `chatListLayout.test.tsx`, `appRenderBoundaries.test.tsx`).
 
 ### Theme-driven layout (Atlas shell)
 

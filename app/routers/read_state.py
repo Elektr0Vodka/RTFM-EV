@@ -5,7 +5,7 @@ import time
 
 from fastapi import APIRouter
 
-from app.models import UnreadCounts
+from app.models import ConversationPreview, ConversationPreviews, UnreadCounts
 from app.repository import (
     AppSettingsRepository,
     ChannelRepository,
@@ -46,6 +46,30 @@ async def get_unreads() -> UnreadCounts:
         hide_spam=settings.hide_spam,
     )
     return UnreadCounts(**data)
+
+
+@router.get("/previews", response_model=ConversationPreviews)
+async def get_previews() -> ConversationPreviews:
+    """Newest shown message of every conversation, for the chat list column.
+
+    A separate call from ``/unreads`` so the unread refresh (and the gateway's
+    20 s poll) stays free of message text. Same hide filters as ``/unreads``;
+    channels without a stored key are left out.
+    """
+    settings = await AppSettingsRepository.get()
+    blocked_keys, blocked_names = await bot_lists.hidden_senders(settings)
+    data = await MessageRepository.get_conversation_previews(
+        blocked_keys=blocked_keys,
+        blocked_names=blocked_names,
+        hidden_hop_widths=settings.hidden_hop_widths or None,
+        hidden_radio_sfs=settings.hidden_radio_sfs or None,
+        hide_malformed=settings.hide_malformed,
+        hide_name_filtered=settings.hide_name_filtered,
+        hide_spam=settings.hide_spam,
+    )
+    return ConversationPreviews(
+        previews={key: ConversationPreview(**row) for key, row in data.items()}
+    )
 
 
 @router.post("/mark-all-read")

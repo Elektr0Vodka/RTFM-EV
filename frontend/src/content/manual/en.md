@@ -112,6 +112,20 @@ The button at the top left of the sidebar (or the `[` key, when you are not typi
 
 **Add channel/contact** at the top opens the New Conversation dialog.
 
+### Chat list
+
+On a screen 1100 pixels or wider your chats have their own column between the sidebar and the conversation, and the sidebar keeps only the navigation: **Add channel/contact**, the Tools groups and Settings. Choose where the chats go under Settings > Appearance and accessibility > **Chat list**: **Separate column** (the default) or **In the sidebar** (the sections described above). The choice is saved in this browser. On narrower screens and on phones the chats are always in the sidebar, the rail and the menu.
+
+The column lists every channel and contact, newest message first, with your favorites on top. Each row shows the contact's avatar or a colored tile with the channel's initials, the name (your local name for a contact when you gave one), the time of the last message, and that message on one line as "sender: text" (**You:** for your own). Unread messages show as a count, red for a direct message or a mention. A muted channel shows a crossed-out bell.
+
+- The pills **All**, **Channels**, **Contacts** and **Favorites**, plus one per contact group, filter the list. The search box filters by name, local name or the start of the key.
+- The sort button switches between **Recent activity** and **Name**.
+- **Mark all as read** (the double check mark) clears every unread count.
+- The arrow keys move through the list, Home and End jump to the ends, and Enter opens the chat. From the search box, the Down arrow moves into the list.
+- The fold button collapses the column to a narrow strip of avatars with a dot for unread chats; point at one to see its name. The column remembers whether it was folded.
+
+In column mode **Customize sidebar** leaves out Section Order and Favorites Order, which only order the sidebar's chat sections. Contact groups still work there and show as pills in the column.
+
 ### Customize the sidebar
 
 The **Customize sidebar** button (next to Add Channel/Contact) lets you:
