@@ -70,6 +70,7 @@ import { copyText } from '../../utils/clipboard';
 import { Select } from '../../components/ui/select';
 import { MapControlButton } from '../../components/ui/map-control';
 import { MapNavGroup } from '../../map/controls/MapNavGroup';
+import { useIsCompactMap } from '../../map/controls/breakpoints';
 import type { Map as MlMap } from 'maplibre-gl';
 
 export interface UrlState {
@@ -185,6 +186,8 @@ export function CoverageMap({
   showIntro = true,
 }: CoverageMapProps) {
   const t = useT();
+  // Like the Node Map: touch screens and phone widths pinch to zoom, no zoom buttons.
+  const compactMap = useIsCompactMap();
   const { locale } = useLocale();
   const [state, setState] = useState<CoverageState>(() => initialState(urlState, storeKey));
   const [ignore, setIgnore] = useState<string[]>(() => loadIgnore(`${storeKey}-ignore`));
@@ -991,6 +994,7 @@ export function CoverageMap({
         <div className="pointer-events-none absolute right-3 top-3 z-20 flex flex-col items-end gap-2">
           <MapNavGroup
             map={glMap}
+            hideZoom={compactMap}
             tilt3D={state.view3d}
             onToggleTilt={(on) => patch({ view3d: on })}
             resetNorth={{
