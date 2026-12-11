@@ -95,6 +95,8 @@ export function MapSearchBox({
         />
         {collapsible && (
           <Button
+            // Not the form's default button: Enter must search, not close.
+            type="button"
             variant="ghost"
             size="icon-sm"
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full"

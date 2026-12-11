@@ -478,6 +478,22 @@ describe('Phone and touch layout', () => {
     expect(screen.getByRole('searchbox', { name: 'Search' })).toBeInTheDocument();
   });
 
+  it('searches on Enter from the phone search field (the close button is not the submit)', () => {
+    const onSearch = vi.fn(() => ({
+      matches: [{ key: 'a', name: 'Alex', hidden: false }],
+      flown: true,
+    }));
+    renderControls({ variant: 'full', fabs: { search: true }, onSearch });
+    fireEvent.click(screen.getByRole('button', { name: 'Search nodes' }));
+    expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('type', 'button');
+    const input = screen.getByRole('searchbox', { name: 'Search' });
+    fireEvent.change(input, { target: { value: 'Alex' } });
+    fireEvent.submit(input.closest('form')!);
+    expect(onSearch).toHaveBeenCalledWith('Alex');
+    // One clear hit: the field folds back to its button.
+    expect(screen.getByRole('button', { name: 'Search nodes' })).toBeInTheDocument();
+  });
+
   it('uses a sheet for a small embedded map too', () => {
     renderControls({ fabs: { layers: true } });
     fireEvent.click(screen.getByRole('button', { name: 'Layers' }));

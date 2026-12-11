@@ -62,7 +62,8 @@ const MapControlButton = React.forwardRef<HTMLButtonElement, MapControlButtonPro
         data-slot="map-control"
         data-state={on ? 'on' : 'off'}
         className={cn(
-          'relative flex shrink-0 items-center justify-center bg-card text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50',
+          // pointer-events-auto: map controls sit in rows that let presses through to the map.
+          'pointer-events-auto relative flex shrink-0 items-center justify-center bg-card text-card-foreground transition-colors hover:bg-accent hover:text-accent-foreground disabled:cursor-not-allowed disabled:opacity-50',
           SIZES[size],
           on && 'text-primary',
           on && size === 'md' && 'border-primary',
