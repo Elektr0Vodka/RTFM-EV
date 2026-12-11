@@ -246,6 +246,7 @@ vi.mock('../api', () => {
 
 import { App } from '../App';
 import { CHAT_LIST_COLUMN_QUERY } from '../map/controls/breakpoints';
+import { setSavedChatListMode } from '../utils/chatListPreference';
 
 interface Sample {
   counts: Record<string, number>;
@@ -365,6 +366,38 @@ describe('render counts per live event', () => {
         });
       }
     });
+    // "Separate column, only with chats": the same boundaries hold with the
+    // column on screen and while it is hidden on a tool page.
+    await act(async () => setSavedChatListMode('column-chats'));
+    await measure('f chats-only: message other chat x10', async () => {
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          handler<(m: unknown) => void>('onMessage')(message(CHANNEL_B, 3, `more ${i}`));
+        });
+      }
+    });
+    await act(async () => {
+      window.history.pushState(null, '', '#raw');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    expect(screen.getByTestId('chat-list-column').closest('[inert]')).not.toBeNull();
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 200));
+    });
+    await measure('g chats-only hidden: message x10', async () => {
+      for (let i = 0; i < 10; i++) {
+        await act(async () => {
+          handler<(m: unknown) => void>('onMessage')(message(CHANNEL_B, 3, `hidden ${i}`));
+        });
+      }
+    });
+    await measure('h chats-only hidden: health x10', async () => {
+      for (let i = 11; i <= 20; i++) {
+        await act(async () => {
+          handler<(h: unknown) => void>('onHealth')(health(i));
+        });
+      }
+    });
     // Boot: recent packets are not needed for the first screen and load after the contacts.
     expect(mocks.bootOrder.lastIndexOf('contacts')).toBeLessThan(
       mocks.bootOrder.indexOf('recent-packets')
@@ -392,6 +425,18 @@ describe('render counts per live event', () => {
     // The chat list column: a message redraws the column and the rows that
     // changed or moved, not every row on screen; health and typing never.
     expect(screen.getByTestId('chat-list-column')).toBeInTheDocument();
+    for (const name of [
+      'f chats-only: message other chat x10',
+      'g chats-only hidden: message x10',
+    ]) {
+      expect(counts(name).Sidebar, name).toBe(10);
+      expect(counts(name).ChatListColumn ?? 0, name).toBeLessThanOrEqual(20);
+      expect(counts(name).ChatListRow ?? 0, name).toBeLessThanOrEqual(10);
+      expect(counts(name).StatusBar ?? 0, name).toBe(0);
+      expect(counts(name).MessageList ?? 0, name).toBe(0);
+    }
+    expect(counts('h chats-only hidden: health x10').Sidebar ?? 0).toBe(0);
+    expect(counts('h chats-only hidden: health x10').ChatListColumn ?? 0).toBe(0);
     // (The column itself may render twice for an event: once for its props
     // and once when the virtualizer re-reads the reordered rows.)
     expect(counts('b message other chat x10').ChatListColumn).toBeLessThanOrEqual(20);

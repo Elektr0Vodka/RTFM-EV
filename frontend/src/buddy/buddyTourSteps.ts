@@ -91,12 +91,18 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
     page: null,
     anchors: [
       BUDDY_ANCHORS.chatList,
+      // The column is parked on a tool page ("only with chats").
+      BUDDY_ANCHORS.chatsEntry,
       BUDDY_ANCHORS.sidebarList,
       BUDDY_ANCHORS.sidebarExpand,
       tabAnchor('chats'),
       BUDDY_ANCHORS.menu,
     ],
-    textVariants: { [BUDDY_ANCHORS.sidebarExpand]: 'rail', [BUDDY_ANCHORS.chatList]: 'column' },
+    textVariants: {
+      [BUDDY_ANCHORS.sidebarExpand]: 'rail',
+      [BUDDY_ANCHORS.chatList]: 'column',
+      [BUDDY_ANCHORS.chatsEntry]: 'chats',
+    },
   },
   { id: 'chat', page: 'channel', anchors: [BUDDY_ANCHORS.composer], needs: ['channel'] },
   { id: 'chat_header', page: 'channel', anchors: [BUDDY_ANCHORS.chatHeader], needs: ['channel'] },

@@ -16,6 +16,7 @@ import {
   CheckCheck,
   ChevronDown,
   ChevronRight,
+  MessagesSquare,
   PanelBottomClose,
   PanelBottomOpen,
   PanelLeftClose,
@@ -337,6 +338,11 @@ interface SidebarProps {
    * leaves out the options that only order the sidebar's chat sections.
    */
   chatsInColumn?: boolean;
+  /**
+   * The chat list column hides on tool pages ("only with chats"): a "Chats"
+   * entry with the unread total leads back. Absent in every other mode.
+   */
+  onOpenChats?: () => void;
 }
 
 function loadInitialSectionSortOrders(): SidebarSectionSortOrders {
@@ -383,6 +389,7 @@ export const Sidebar = memo(function Sidebar({
   shellFoot,
   sectionFilter,
   chatsInColumn = false,
+  onOpenChats,
 }: SidebarProps) {
   const t = useT();
   const confirm = useConfirm();
@@ -1253,6 +1260,8 @@ export const Sidebar = memo(function Sidebar({
     iconOnly = false,
     iconTitle,
     toggle = false,
+    ariaLabel,
+    badge,
   }: {
     key: string;
     active?: boolean;
@@ -1263,9 +1272,12 @@ export const Sidebar = memo(function Sidebar({
     onClick: () => void;
     iconOnly?: boolean;
     iconTitle?: string;
+    /** Accessible name when the visible content does not say it all. */
+    ariaLabel?: string;
+    badge?: React.ReactNode;
   }) => {
     if (iconOnly) {
-      const labelText = iconTitle ?? (typeof label === 'string' ? label : key);
+      const labelText = ariaLabel ?? iconTitle ?? (typeof label === 'string' ? label : key);
       return (
         <div
           key={key}
@@ -1300,6 +1312,7 @@ export const Sidebar = memo(function Sidebar({
         tabIndex={0}
         aria-current={active && !toggle ? 'page' : undefined}
         aria-pressed={toggle ? active : undefined}
+        aria-label={ariaLabel}
         data-buddy-anchor={toolAnchor(key)}
         onKeyDown={handleKeyboardActivate}
         onClick={onClick}
@@ -1308,6 +1321,7 @@ export const Sidebar = memo(function Sidebar({
           {icon}
         </span>
         <span className="sidebar-tool-label flex-1 truncate">{label}</span>
+        {badge}
         {/* Sets a panel toggle apart from the page rows around it. */}
         {toggle &&
           (active ? (
@@ -1320,6 +1334,65 @@ export const Sidebar = memo(function Sidebar({
           ))}
       </div>
     );
+  };
+
+  // "Chats" (setting "Chat list": only with chats): the way back to the chats
+  // from a tool page. Muted channels and blocked contacts do not count.
+  const renderChatsEntry = (iconOnly: boolean): React.ReactNode => {
+    if (!onOpenChats) return null;
+    const keys = [
+      ...channels.filter((c) => !c.muted).map((c) => getStateKey('channel', c.key)),
+      ...contacts
+        .filter((c) => !isContactBlocked(c))
+        .map((c) => getStateKey('contact', c.public_key)),
+    ];
+    const count = keys.reduce((total, key) => total + (unreadCounts[key] || 0), 0);
+    const isMention = keys.some((key) => mentions[key]);
+    const name = t('nav_tab_chats');
+    const unread = t('a11y_unread_messages', { count });
+    const label =
+      count <= 0
+        ? name
+        : t(isMention ? 'nav_quick_item_mention' : 'nav_quick_item_unread', { name, unread });
+    const badgeColor = isMention
+      ? 'bg-badge-mention text-badge-mention-foreground'
+      : 'bg-badge-unread/90 text-badge-unread-foreground';
+    return renderSidebarActionRow({
+      key: BUDDY_ANCHORS.chatsEntry,
+      active:
+        activeConversation?.type === 'channel' ||
+        activeConversation?.type === 'contact' ||
+        activeConversation?.type === 'contact-info',
+      icon: (
+        <span className="relative inline-flex">
+          <MessagesSquare className="h-4 w-4" />
+          {iconOnly && count > 0 && (
+            <span
+              className={cn('absolute -right-1 -top-1 h-2 w-2 rounded-full', badgeColor)}
+              data-testid="chats-entry-dot"
+            />
+          )}
+        </span>
+      ),
+      label: name,
+      ariaLabel: label,
+      badge: count > 0 && (
+        <span
+          className={cn(
+            'text-micro font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
+            badgeColor
+          )}
+          aria-hidden="true"
+        >
+          {count}
+        </span>
+      ),
+      onClick: () => {
+        setSearchQuery('');
+        onOpenChats();
+      },
+      iconOnly,
+    });
   };
 
   const getSectionUnreadCount = (rows: ConversationRow[]): number =>
@@ -2131,6 +2204,12 @@ export const Sidebar = memo(function Sidebar({
             className="flex-[0_1_auto] min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1"
             data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
           >
+            {onOpenChats && (
+              <>
+                {renderChatsEntry(true)}
+                <div className="mx-2 my-1 border-t border-border" aria-hidden="true" />
+              </>
+            )}
             {toolIconRows}
           </div>
           {railLists && (
@@ -2400,6 +2479,9 @@ export const Sidebar = memo(function Sidebar({
                     </span>
                   </div>
                 )}
+
+              {(!query || t('nav_tab_chats').toLowerCase().includes(query)) &&
+                renderChatsEntry(false)}
 
               {/* Sections in user order */}
               {sectionOrder.map((sectionKey) => renderSection(sectionKey))}

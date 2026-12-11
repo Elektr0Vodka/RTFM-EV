@@ -746,7 +746,13 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     host: 'local',
     titleKey: 'settings_chat_list_label',
     scopes: ['browser'],
-    searchKeys: ['settings_chat_list_label', 'settings_chat_list_description'],
+    searchKeys: [
+      'settings_chat_list_label',
+      'settings_chat_list_column',
+      'settings_chat_list_column_chats',
+      'settings_chat_list_sidebar',
+      'settings_chat_list_description',
+    ],
   },
   {
     id: 'font-size',

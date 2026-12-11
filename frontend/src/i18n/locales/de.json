@@ -9073,7 +9073,12 @@
   "settings_chat_list_label": "Chatliste",
   "settings_chat_list_column": "Eigene Spalte",
   "settings_chat_list_sidebar": "In der Seitenleiste",
-  "settings_chat_list_description": "Eigene Spalte: Auf Bildschirmen ab 1100 px bekommen deine Chats eine eigene Spalte mit der letzten Nachricht jedes Chats, und die Seitenleiste enthält nur noch die Navigation. Schmalere Bildschirme und Handys zeigen die Chats immer in der Seitenleiste. Wird in diesem Browser gespeichert.",
+  "settings_chat_list_column_chats": "Eigene Spalte, nur bei Chats",
+  "settings_chat_list_column_hint": "Deine Chats in einer eigenen Spalte, auf jeder Seite außer den Einstellungen.",
+  "settings_chat_list_column_chats_hint": "Die Spalte ist sichtbar, solange ein Chat offen ist. Andere Seiten bekommen die volle Breite.",
+  "settings_chat_list_sidebar_hint": "Deine Chats in Abschnitten in der Seitenleiste, ohne Spalte.",
+  "buddy_tour_conversations_chats_text": "Deine Chats liegen hinter dieser Schaltfläche: Chats öffnet den zuletzt geöffneten Chat, daneben die Liste aller Chats. Die Zahl zählt deine ungelesenen Nachrichten.",
+  "settings_chat_list_description": "Die Spalte braucht einen Bildschirm ab 1100 px; schmalere Bildschirme und Handys zeigen die Chats immer in der Seitenleiste. Wird in diesem Browser gespeichert.",
   "nav_customize_chats_in_column": "Deine Chats stehen in der Spalte Chatliste (Einstellungen > Darstellung und Barrierefreiheit > Chatliste), daher gelten Abschnittsreihenfolge und Favoriten-Reihenfolge hier nicht. Kontaktgruppen erscheinen dort als Filter.",
   "buddy_tour_conversations_column_text": "Hier stehen alle deine Chats, die neuesten zuerst, mit der letzten Nachricht jedes Chats. Die Schaltflächen filtern nach Kanälen, Kontakten, Favoriten und deinen Kontaktgruppen. Mit der Schaltfläche oben klappst du die Liste zu einem Streifen ein.",
   "nav_search_tools": "Werkzeuge durchsuchen..."

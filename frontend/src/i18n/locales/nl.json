@@ -9073,7 +9073,12 @@
   "settings_chat_list_label": "Chatlijst",
   "settings_chat_list_column": "Aparte kolom",
   "settings_chat_list_sidebar": "In de zijbalk",
-  "settings_chat_list_description": "Aparte kolom: op schermen van 1100 px en breder krijgen je chats een eigen kolom met het laatste bericht van elke chat, en houdt de zijbalk alleen de navigatie. Smallere schermen en telefoons tonen de chats altijd in de zijbalk. Opgeslagen in deze browser.",
+  "settings_chat_list_column_chats": "Aparte kolom, alleen bij chats",
+  "settings_chat_list_column_hint": "Je chats in een eigen kolom, op elke pagina behalve Instellingen.",
+  "settings_chat_list_column_chats_hint": "De kolom is zichtbaar zolang er een chat open is. Andere pagina’s krijgen de volle breedte.",
+  "settings_chat_list_sidebar_hint": "Je chats in secties in de zijbalk, zonder kolom.",
+  "buddy_tour_conversations_chats_text": "Je chats zitten achter deze knop: Chats opent de chat die je het laatst open had, met de lijst van al je chats ernaast. Het getal telt je ongelezen berichten.",
+  "settings_chat_list_description": "De kolom heeft een scherm van 1100 px of breder nodig; smallere schermen en telefoons tonen de chats altijd in de zijbalk. Opgeslagen in deze browser.",
   "nav_customize_chats_in_column": "Je chats staan in de chatlijstkolom (Instellingen > Weergave en toegankelijkheid > Chatlijst), dus de sectievolgorde en de volgorde van favorieten gelden hier niet. Contactgroepen staan als filters in die kolom.",
   "buddy_tour_conversations_column_text": "Al je chats staan hier, nieuwste eerst, met het laatste bericht van elke chat. De knoppen filteren op kanalen, contacten, favorieten en je contactgroepen. Met de knop bovenaan klap je de lijst in tot een strook.",
   "nav_search_tools": "Hulpmiddelen zoeken..."

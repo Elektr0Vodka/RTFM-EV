@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { radioKey } from '../gateway/context';
 
 // Where the chat list sits on desktop, plus the column's own view state. All
 // of it is per browser (localStorage), like the sidebar rail and the theme:
@@ -6,13 +7,15 @@ import { useSyncExternalStore } from 'react';
 // another computer. The column itself only appears from CHAT_LIST_COLUMN_QUERY
 // up; below it the sidebar keeps the chats whatever the setting says.
 
-export type ChatListMode = 'sidebar' | 'column';
+/** `column-chats`: the column, but only while a chat is the open page. */
+export type ChatListMode = 'sidebar' | 'column' | 'column-chats';
 export type ChatListSort = 'recent' | 'name';
 
 export const CHAT_LIST_MODE_KEY = 'rtfm-chat-list-mode';
 export const CHAT_LIST_COLLAPSED_KEY = 'rtfm-chat-list-collapsed';
 export const CHAT_LIST_FILTER_KEY = 'rtfm-chat-list-filter';
 export const CHAT_LIST_SORT_KEY = 'rtfm-chat-list-sort';
+export const CHAT_LIST_LAST_CHAT_KEY = 'rtfm-chat-list-last-chat';
 const CHANGE_EVENT = 'rtfm-chat-list-change';
 
 export const DEFAULT_CHAT_LIST_MODE: ChatListMode = 'column';
@@ -41,7 +44,9 @@ function subscribe(onChange: () => void): () => void {
 
 export function getSavedChatListMode(): ChatListMode {
   const value = read(CHAT_LIST_MODE_KEY);
-  return value === 'sidebar' || value === 'column' ? value : DEFAULT_CHAT_LIST_MODE;
+  return value === 'sidebar' || value === 'column' || value === 'column-chats'
+    ? value
+    : DEFAULT_CHAT_LIST_MODE;
 }
 
 export function setSavedChatListMode(mode: ChatListMode): void {
@@ -80,4 +85,28 @@ export function getSavedChatListSort(): ChatListSort {
 
 export function setSavedChatListSort(sort: ChatListSort): void {
   write(CHAT_LIST_SORT_KEY, sort);
+}
+
+export interface LastChat {
+  type: 'channel' | 'contact';
+  id: string;
+}
+
+/** The chat that was open last, for the sidebar's "Chats" entry. Per radio. */
+export function getSavedLastChat(): LastChat | null {
+  try {
+    const value = JSON.parse(read(radioKey(CHAT_LIST_LAST_CHAT_KEY)) ?? 'null');
+    const known = value?.type === 'channel' || value?.type === 'contact';
+    return known && typeof value.id === 'string' ? { type: value.type, id: value.id } : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setSavedLastChat(chat: LastChat): void {
+  try {
+    localStorage.setItem(radioKey(CHAT_LIST_LAST_CHAT_KEY), JSON.stringify(chat));
+  } catch {
+    // localStorage may be unavailable
+  }
 }

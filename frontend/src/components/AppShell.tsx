@@ -42,7 +42,13 @@ import { useThemeLayout } from '../hooks/useThemeLayout';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
 import { useIsChatListColumnWidth, useIsMobile } from '../map/controls/breakpoints';
 import { ChatListColumn } from './chatlist/ChatListColumn';
-import { useChatListMode } from '../utils/chatListPreference';
+import {
+  getSavedChatListSort,
+  getSavedLastChat,
+  setSavedLastChat,
+  useChatListMode,
+} from '../utils/chatListPreference';
+import { resolveChatToOpen } from '../utils/chatListRows';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
 import { PhoneDrawerHead } from './shell/PhoneDrawerHead';
 import { AtlasSidebarFoot, AtlasSidebarHead } from './shell/AtlasSidebar';
@@ -207,9 +213,18 @@ function AppShellInner({
   // Setting "Chat list": as its own column from CHAT_LIST_COLUMN_QUERY up (the
   // sidebar then shows navigation only); narrower screens keep it in the
   // sidebar, the rail and the drawer. Settings has its own navigation instead.
+  // "Only with chats" keeps the column mounted and parks it on every other
+  // page, so its search, scroll position and fold survive.
   const chatListMode = useChatListMode();
   const chatListColumnWidth = useIsChatListColumnWidth();
-  const chatListColumn = chatListMode === 'column' && chatListColumnWidth && !showSettings;
+  const chatListInColumn = chatListMode !== 'sidebar' && chatListColumnWidth;
+  const chatsOnly = chatListMode === 'column-chats';
+  const openType = conversationPaneProps.activeConversation?.type;
+  // No page yet (still loading) counts as a chat, so the column does not pop in.
+  const onChatPage =
+    !openType || openType === 'channel' || openType === 'contact' || openType === 'contact-info';
+  const chatListColumn = chatListInColumn && (chatsOnly || !showSettings);
+  const chatListParked = chatsOnly && (showSettings || !onChatPage);
   const [drawerTab, setDrawerTab] = useState<'chats' | 'more'>('chats');
   // Owned here, not by the bar or the sidebar foot that opens it: picking a
   // theme with another layout unmounts whichever of the two opened it.
@@ -352,7 +367,33 @@ function AppShellInner({
     return () => window.removeEventListener('resize', measure);
   }, [hasLocalLabel, activeType, activeId, showSettings]);
 
+  // The chat the sidebar's "Chats" entry goes back to.
+  useEffect(() => {
+    if ((activeType === 'channel' || activeType === 'contact') && activeId) {
+      setSavedLastChat({ type: activeType, id: activeId });
+    }
+  }, [activeType, activeId]);
+  const sidebarPropsRef = useRef(sidebarProps);
+  sidebarPropsRef.current = sidebarProps;
+
   // Stable references: the Sidebar is a memo boundary and takes these as props.
+  const openChats = useCallback(() => {
+    const props = sidebarPropsRef.current;
+    const chat = resolveChatToOpen(
+      {
+        contacts: props.contacts,
+        channels: props.channels,
+        lastMessageTimes: props.lastMessageTimes,
+        unreadCounts: props.unreadCounts,
+        mentions: props.mentions,
+        blockedKeys: props.blockedKeys ?? [],
+        blockedNames: props.blockedNames ?? [],
+      },
+      getSavedLastChat(),
+      getSavedChatListSort()
+    );
+    if (chat) props.onSelectConversation(chat);
+  }, []);
   const { brandName, brandHidden, brandIcon } = statusProps;
   const atlasHead = useCallback(
     (rail: boolean) => (
@@ -549,8 +590,9 @@ function AppShellInner({
         forceExpanded={forceExpanded}
         shellHead={desktop && atlasShell ? atlasHead : undefined}
         shellFoot={desktop && atlasShell ? atlasFoot : undefined}
-        sectionFilter={desktop && chatListColumn ? 'tools' : undefined}
-        chatsInColumn={desktop && chatListColumn}
+        sectionFilter={desktop && chatListInColumn ? 'tools' : undefined}
+        chatsInColumn={desktop && chatListInColumn}
+        onOpenChats={desktop && chatListInColumn && chatsOnly ? openChats : undefined}
       />
     );
   };
@@ -581,7 +623,11 @@ function AppShellInner({
       <div className="flex flex-1 overflow-hidden">
         <div className="hidden md:block min-h-0 overflow-hidden">{renderSidebar(false)}</div>
         {chatListColumn && (
-          <div className="min-h-0 shrink-0 overflow-hidden">
+          // Parked, not unmounted: no width, invisible and out of reach.
+          <div
+            className={cn('min-h-0 shrink-0 overflow-hidden', chatListParked && 'invisible w-0')}
+            inert={chatListParked}
+          >
             <ChatListColumn
               contacts={sidebarProps.contacts}
               channels={sidebarProps.channels}

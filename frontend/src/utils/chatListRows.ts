@@ -4,6 +4,7 @@ import {
   type Channel,
   type Contact,
   type ContactGroup,
+  type Conversation,
 } from '../types';
 import type { SegmentedUnread } from '../components/ui/segmented';
 import type { ChatListSort } from './chatListPreference';
@@ -207,4 +208,20 @@ export function buildChatListPills(
     pill('favorites', labels.favorites),
     ...groups.map((g) => pill(`group:${g.id}`, g.name)),
   ];
+}
+
+/**
+ * What the sidebar's "Chats" entry opens: the chat that was open last while it
+ * still exists, else the first one in the chat list.
+ */
+export function resolveChatToOpen(
+  input: Parameters<typeof buildChatListEntries>[0],
+  last: { type: 'channel' | 'contact'; id: string } | null,
+  sort: Parameters<typeof sortChatListEntries>[1]
+): Conversation | null {
+  const entries = buildChatListEntries(input);
+  const entry =
+    entries.find((e) => e.type === last?.type && e.id === last.id) ??
+    sortChatListEntries(entries, sort)[0];
+  return entry ? { type: entry.type, id: entry.id, name: entry.name } : null;
 }

@@ -672,6 +672,27 @@ describe('BuddyHost with the walkthrough', () => {
     expect(panel().textContent).toContain('All your chats are listed here, newest first');
   });
 
+  it('points at the Chats entry while the chat list column is hidden', async () => {
+    vi.useFakeTimers();
+    const goTo = await runningTour();
+    // "Only with chats" on a tool page: the column is mounted but parked.
+    const column = addAnchor(BUDDY_ANCHORS.chatList, {
+      left: 240,
+      top: 120,
+      width: 300,
+      height: 600,
+    });
+    column.setAttribute('inert', '');
+    addAnchor(BUDDY_ANCHORS.sidebarList, { left: 0, top: 100, width: 239, height: 400 });
+    addAnchor(BUDDY_ANCHORS.chatsEntry, { left: 0, top: 150, width: 239, height: 36 });
+    goTo('conversations');
+    act(() => {
+      vi.advanceTimersByTime(300);
+    });
+    expect(ringTop('conversations')).toBe('146px');
+    expect(panel().textContent).toContain('Chats opens the chat you had open last');
+  });
+
   it('points at the More tab for Settings in the Atlas phone layout', async () => {
     vi.useFakeTimers();
     const goTo = await runningTour();
