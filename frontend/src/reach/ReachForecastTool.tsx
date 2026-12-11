@@ -23,6 +23,7 @@ import type { RadioConfig } from '../types';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import type { ReachCardInput } from '../share/cards/reachForecast';
 import { useReachForecastShareBuild } from '../share/cards/useReachForecastShare';
+import { buildingEntryLossDb } from './buildingEntry';
 import { budgetDb, MAX_SF, MIN_SF, REACH_BANDS } from './linkBudget';
 import {
   BAND_ALPHA,
@@ -637,6 +638,13 @@ export default function ReachForecastTool({
                 {t('reach_site_ground_from', {
                   metres: num(result.siteGroundM, 1),
                   source: ahnResult ? t('reach_ground_ahn') : t('reach_ground_tiles'),
+                })}
+              </p>
+            )}
+            {result?.siteIndoors && (
+              <p className="text-tiny text-muted-foreground" data-testid="reach-site-indoors">
+                {t('reach_site_indoors', {
+                  entry: num(buildingEntryLossDb(result.params.freqMhz), 0),
                 })}
               </p>
             )}
