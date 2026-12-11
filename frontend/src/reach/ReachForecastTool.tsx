@@ -45,6 +45,12 @@ import {
 import { gridCorners } from './terrainGrid';
 import { useReachForecast, type ReachRunState } from './useReachForecast';
 import { useReachMapLayer, type ReachRaster } from './useReachMapLayer';
+import { AHN_MAX_RADIUS_KM, AHN_RADIUS_CHOICES_KM, inNetherlandsBox } from './ahnGrid';
+import { bandCategoriesFromLoss } from './compare';
+import { ReachCompareSection } from './ReachCompareSection';
+import { ReachExportSection, type ReachExportData } from './ReachExportSection';
+import { ReachRooftop } from './ReachRooftop';
+import { bandLayers, useReachCompare } from './useReachCompare';
 
 /** Room for the panel: on the right on a wide screen, over the top half on a phone. */
 function discPadding(el: HTMLElement) {
@@ -69,6 +75,8 @@ export interface ReachForecastToolProps {
   /** MapView calls this when a node is clicked while the tool is on. */
   pickRef: RefObject<((site: ReachSite) => void) | null>;
   onClose: () => void;
+  /** Inputs to start with (a share link, pasted parameters); else the defaults. */
+  initialInputs?: ReachInputs | null;
 }
 
 const BAND_KEYS: Record<DrawnBand, string> = {
@@ -177,10 +185,13 @@ function useBlobUrl(rgba: Uint8ClampedArray | null, width: number, height: numbe
   return url;
 }
 
-function statusLine(run: ReachRunState, t: ReturnType<typeof useT>): string | null {
+function statusLine(run: ReachRunState, t: ReturnType<typeof useT>, ahn: boolean): string | null {
   switch (run.phase) {
     case 'terrain':
-      return t('reach_status_terrain', { done: run.done, total: run.total });
+      return t(ahn ? 'reach_status_ahn' : 'reach_status_terrain', {
+        done: run.done,
+        total: run.total,
+      });
     case 'preview':
       return t('reach_status_preview', { pct: Math.round(run.fraction * 100) });
     case 'full':
@@ -199,6 +210,7 @@ export default function ReachForecastTool({
   signalColors,
   pickRef,
   onClose,
+  initialInputs,
 }: ReachForecastToolProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -206,7 +218,7 @@ export default function ReachForecastTool({
   const { distanceUnit } = useDistanceUnit();
   const coordinateFormat = useCoordinateFormat();
   const presets = useRadioPresetList();
-  const [inputs, setInputs] = useState<ReachInputs>(() => defaultInputs(config));
+  const [inputs, setInputs] = useState<ReachInputs>(() => initialInputs ?? defaultInputs(config));
   const [collapsed, setCollapsed] = useState(false);
   const [coordText, setCoordText] = useState('');
   const [nodeQuery, setNodeQuery] = useState('');
@@ -234,6 +246,18 @@ export default function ReachForecastTool({
     setSite(site);
     showDisc(site, inputs.radiusKm);
   };
+  /** New inputs as a whole (a study, pasted parameters): show their disc. */
+  const applyInputs = (next: ReachInputs) => {
+    setInputs(next);
+    showDisc(next.site, next.radiusKm);
+  };
+
+  // Opened with inputs (a share link, "Reach forecast from here"): show the disc once.
+  useEffect(() => {
+    if (initialInputs?.site) showDisc(initialInputs.site, initialInputs.radiusKm);
+    // Only on opening.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Node clicks from MapView.
   useEffect(() => {
@@ -252,10 +276,14 @@ export default function ReachForecastTool({
     () => (result && Number.isFinite(budget) ? paintBands(result.pathLoss, budget, colors) : null),
     [result, budget, colors]
   );
-  const url = useBlobUrl(rgba, result?.plan.width ?? 0, result?.plan.height ?? 0);
+  const compare = useReachCompare(colors, t);
+  // A kept study, the difference or the best of: the map shows that instead.
+  const shown = compare.shown;
+  const shownPlan = shown ? shown.plan : (result?.plan ?? null);
+  const url = useBlobUrl(shown ? shown.rgba : rgba, shownPlan?.width ?? 0, shownPlan?.height ?? 0);
   const raster: ReachRaster | null = useMemo(
-    () => (result && url ? { url, corners: gridCorners(result.plan) } : null),
-    [result, url]
+    () => (shownPlan && url ? { url, corners: gridCorners(shownPlan) } : null),
+    [shownPlan, url]
   );
   const stats = useMemo(
     () =>
@@ -356,7 +384,7 @@ export default function ReachForecastTool({
         { value: dist(inputs.radiusKm * 1000), label: t('reach_radius') },
         { value: `${num(sensitivity, 1)} dBm`, label: t('reach_sensitivity') },
       ],
-      note: t('reach_card_note'),
+      note: result.source.kind === 'ahn' ? t('reach_card_note_ahn') : t('reach_card_note'),
       terrainCredit: result.source.credit,
     };
     // num, pct and dist depend only on locale and unit.
@@ -364,7 +392,65 @@ export default function ReachForecastTool({
   }, [result, rgba, stats, inputs, colors, coordinateFormat, t, locale, distanceUnit, sensitivity]);
   const shareBuild = useReachForecastShareBuild(cardInput);
 
-  const status = statusLine(run, t);
+  const status = statusLine(run, t, inputs.terrain === 'ahn');
+  const ahnResult = result?.source.kind === 'ahn';
+  const inNl = !!inputs.site && inNetherlandsBox(inputs.site);
+  const radiusChoices: readonly number[] =
+    inputs.terrain === 'ahn' ? AHN_RADIUS_CHOICES_KM : RADIUS_CHOICES_KM;
+
+  /** What the map shows, for the GeoJSON / KML export. */
+  const exportData = (): ReachExportData | null => {
+    const settings: Record<string, string | number> = {
+      site_lat: inputs.site ? Math.round(inputs.site.lat * 1e6) / 1e6 : '',
+      site_lon: inputs.site ? Math.round(inputs.site.lon * 1e6) / 1e6 : '',
+      radius_km: inputs.radiusKm,
+      antenna_m: inputs.txHeightM,
+      receiver_m: inputs.rxHeightM,
+      freq_mhz: inputs.freqMhz,
+      bw_khz: inputs.bwKhz,
+      sf: inputs.sf,
+      tx_power_dbm: inputs.txPowerDbm,
+      sensitivity_dbm: Math.round(sensitivity * 10) / 10,
+    };
+    const meta = {
+      title: t('reach_title'),
+      note: ahnResult ? t('reach_disclaimer_ahn') : t('reach_disclaimer'),
+      credit: result?.source.credit ?? '',
+      settings,
+    };
+    if (shown) {
+      return {
+        plan: shown.plan,
+        cats: shown.cats,
+        layers: shown.layers,
+        meta: { ...meta, note: t('reach_export_compare_note'), settings: {} },
+      };
+    }
+    if (!result || !Number.isFinite(budget)) return null;
+    return {
+      plan: result.plan,
+      cats: bandCategoriesFromLoss(result.pathLoss, budget),
+      layers: bandLayers(colors, t),
+      meta,
+    };
+  };
+  const addToCompare =
+    result && result.mode === 'full' && Number.isFinite(budget) && inputs.site
+      ? () =>
+          compare.add({
+            id: `${Date.now().toString(36)}-${compare.entries.length}`,
+            label: [
+              inputs.site!.label ??
+                formatCoordinates(inputs.site!.lat, inputs.site!.lon, coordinateFormat, 4),
+              ahnResult ? t('reach_terrain_ahn_short') : t('reach_terrain_tiles_short'),
+              t('reach_compare_antenna', { metres: num(inputs.txHeightM, 1) }),
+            ].join(' · '),
+            plan: result.plan,
+            pathLoss: result.pathLoss,
+            budgetDb: budget,
+            sourceKind: ahnResult ? 'ahn' : 'tiles',
+          })
+      : null;
 
   return (
     <div
@@ -432,7 +518,9 @@ export default function ReachForecastTool({
               })
             : t('reach_sensitivity_unknown')}
         </p>
-        <p className="text-tiny text-muted-foreground">{t('reach_disclaimer')}</p>
+        <p className="text-tiny text-muted-foreground">
+          {ahnResult ? t('reach_disclaimer_ahn') : t('reach_disclaimer')}
+        </p>
         {sourceCredit && (
           <p className="text-tiny text-muted-foreground">
             {t('reach_terrain_credit', {
@@ -481,7 +569,15 @@ export default function ReachForecastTool({
             className="rounded-md border border-destructive/50 bg-destructive/10 p-2 text-xs text-destructive"
             role="alert"
           >
-            <p>{run.kind === 'terrain' ? t('reach_error_terrain') : t('reach_error_other')}</p>
+            <p>
+              {run.kind === 'terrain'
+                ? t('reach_error_terrain')
+                : run.kind === 'ahn_load'
+                  ? t('reach_error_ahn_load')
+                  : run.kind === 'ahn_coverage'
+                    ? t('reach_error_ahn_coverage')
+                    : t('reach_error_other')}
+            </p>
             <Button size="xs" variant="outline" className="mt-1" onClick={retry}>
               {t('reach_retry')}
             </Button>
@@ -489,14 +585,20 @@ export default function ReachForecastTool({
         )}
         {run.phase === 'done' && timings?.totalMs !== undefined && (
           <p className="text-tiny text-muted-foreground" data-testid="reach-timing">
-            {t('reach_status_done', {
-              seconds: num(timings.totalMs / 1000, 1),
-              tiles: timings.tiles,
-              zoom: timings.zoom,
-            })}
+            {ahnResult
+              ? t('reach_status_done_ahn', {
+                  seconds: num(timings.totalMs / 1000, 1),
+                  requests: timings.tiles,
+                  coverage: pct(timings.ahnCoverage ?? 0),
+                })
+              : t('reach_status_done', {
+                  seconds: num(timings.totalMs / 1000, 1),
+                  tiles: timings.tiles,
+                  zoom: timings.zoom,
+                })}
           </p>
         )}
-        {result?.source.ahnSkipped && (
+        {result?.source.ahnSkipped && inputs.terrain !== 'ahn' && (
           <p className="text-tiny text-muted-foreground">{t('reach_ahn_note')}</p>
         )}
       </div>
@@ -510,7 +612,10 @@ export default function ReachForecastTool({
             </p>
             {result && (
               <p className="text-tiny text-muted-foreground">
-                {t('reach_site_ground', { metres: num(result.siteGroundM, 1) })}
+                {t('reach_site_ground_from', {
+                  metres: num(result.siteGroundM, 1),
+                  source: ahnResult ? t('reach_ground_ahn') : t('reach_ground_tiles'),
+                })}
               </p>
             )}
             <form
@@ -576,6 +681,38 @@ export default function ReachForecastTool({
             )}
           </section>
 
+          <section className="space-y-1" aria-label={t('reach_terrain')}>
+            <h3 className="text-xs font-semibold">{t('reach_terrain')}</h3>
+            <SegmentedControl
+              aria-label={t('reach_terrain')}
+              size="xs"
+              value={inputs.terrain ?? 'tiles'}
+              onValueChange={(v) =>
+                setInputs((cur) => ({
+                  ...cur,
+                  terrain: v,
+                  radiusKm: v === 'ahn' ? Math.min(AHN_MAX_RADIUS_KM, cur.radiusKm) : cur.radiusKm,
+                }))
+              }
+              options={[
+                { value: 'tiles', label: t('reach_terrain_tiles') },
+                {
+                  value: 'ahn',
+                  label: t('reach_terrain_ahn'),
+                  disabled: !inNl && inputs.terrain !== 'ahn',
+                },
+              ]}
+              data-testid="reach-terrain"
+            />
+            <p className="text-tiny text-muted-foreground">
+              {inputs.terrain === 'ahn'
+                ? inputs.site && !inNl
+                  ? t('reach_terrain_ahn_outside')
+                  : t('reach_terrain_ahn_note')
+                : t('reach_terrain_tiles_note')}
+            </p>
+          </section>
+
           <section className="grid grid-cols-2 gap-2" aria-label={t('reach_heights')}>
             <NumberField
               id="reach-tx-height"
@@ -594,6 +731,11 @@ export default function ReachForecastTool({
               onChange={(v) => set('rxHeightM', v)}
             />
           </section>
+          <ReachRooftop
+            site={inputs.site}
+            txHeightM={inputs.txHeightM}
+            onHeight={(v) => set('txHeightM', v)}
+          />
 
           <section className="space-y-2" aria-label={t('reach_radio')}>
             <h3 className="text-xs font-semibold">{t('reach_radio')}</h3>
@@ -725,7 +867,7 @@ export default function ReachForecastTool({
               size="xs"
               value={String(inputs.radiusKm)}
               onValueChange={(v) => set('radiusKm', Number(v))}
-              options={RADIUS_CHOICES_KM.map((km) => ({
+              options={radiusChoices.map((km) => ({
                 value: String(km),
                 label: dist(km * 1000),
               }))}
@@ -798,6 +940,15 @@ export default function ReachForecastTool({
             </section>
           )}
 
+          <ReachCompareSection compare={compare} onAdd={addToCompare} />
+
+          <ReachExportSection
+            inputs={inputs}
+            exportData={exportData}
+            canExport={shown ? true : !!result && result.mode === 'full'}
+            onPaste={applyInputs}
+          />
+
           <section className="space-y-1.5" aria-label={t('reach_studies')}>
             <h3 className="text-xs font-semibold">{t('reach_studies')}</h3>
             <form
@@ -833,14 +984,7 @@ export default function ReachForecastTool({
                   <li key={s.id} className="flex items-center justify-between gap-1 text-xs">
                     <span className="truncate">{s.name}</span>
                     <span className="flex shrink-0 gap-1">
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        onClick={() => {
-                          setInputs(s.inputs);
-                          showDisc(s.inputs.site, s.inputs.radiusKm);
-                        }}
-                      >
+                      <Button size="xs" variant="ghost" onClick={() => applyInputs(s.inputs)}>
                         {t('reach_study_load')}
                       </Button>
                       <Button

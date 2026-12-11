@@ -6,7 +6,7 @@ import { sweepRadials, type SweepLayout, type SweepMode, type SweepParams } from
 import type { GridPlan, TerrainGrid } from './terrainGrid';
 
 export type ReachWorkerRequest =
-  | { type: 'grid'; plan: GridPlan; elev: Float32Array }
+  | { type: 'grid'; plan: GridPlan; elev: Float32Array; ground?: Float32Array }
   | {
       type: 'run';
       id: number;
@@ -30,7 +30,7 @@ const post = (msg: ReachWorkerReply, transfer: Transferable[] = []) =>
 self.onmessage = (event: MessageEvent<ReachWorkerRequest>) => {
   const msg = event.data;
   if (msg.type === 'grid') {
-    grid = { plan: msg.plan, elev: msg.elev };
+    grid = { plan: msg.plan, elev: msg.elev, ground: msg.ground };
     return;
   }
   try {

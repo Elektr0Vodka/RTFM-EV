@@ -96,6 +96,12 @@ export interface TerrainGrid {
   plan: GridPlan;
   /** Elevation in metres per cell, row-major, width x height. */
   elev: Float32Array;
+  /**
+   * Bare ground per cell, when `elev` is a surface model (AHN DSM: buildings
+   * and trees). Receivers and the site's antenna height count from this;
+   * `elev` is then only the obstacles. Absent: `elev` is the ground.
+   */
+  ground?: Float32Array;
 }
 
 const DECODE: Record<TileEncoding, (r: number, g: number, b: number) => number> = {

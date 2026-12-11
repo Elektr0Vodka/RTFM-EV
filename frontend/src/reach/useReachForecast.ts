@@ -15,6 +15,14 @@ import {
 import { siteGroundM, type SweepLayout, type SweepMode, type SweepParams } from './sweep';
 import type { GridPlan } from './terrainGrid';
 import type { ReachInputs } from './studies';
+import {
+  AHN_MAX_RADIUS_KM,
+  AHN_SOURCE_CREDIT,
+  AhnUnavailableError,
+  inNetherlandsBox,
+  loadAhnGrid,
+} from './ahnGrid';
+import type { TerrainGrid } from './terrainGrid';
 
 export const RECOMPUTE_DEBOUNCE_MS = 500;
 /** Fewer tiles on a narrow screen (a phone): 25 km then reads z11. */
@@ -32,8 +40,11 @@ export interface ReachResult {
 }
 
 export interface ReachTimings {
+  /** Terrain tiles, or AHN requests for the buildings source. */
   tiles: number;
   zoom: number;
+  /** The AHN source: share of the disc with AHN data, 0..1. */
+  ahnCoverage?: number;
   terrainMs: number;
   previewMs?: number;
   fullMs?: number;
@@ -46,7 +57,7 @@ export type ReachRunState =
   | { phase: 'preview' | 'full'; fraction: number }
   | { phase: 'done' }
   | { phase: 'canceled' }
-  | { phase: 'error'; kind: 'terrain' | 'other'; message: string };
+  | { phase: 'error'; kind: 'terrain' | 'ahn_load' | 'ahn_coverage' | 'other'; message: string };
 
 export function sweepKey(inputs: ReachInputs): string {
   const s = inputs.site;
@@ -58,6 +69,7 @@ export function sweepKey(inputs: ReachInputs): string {
     inputs.txHeightM,
     inputs.rxHeightM,
     inputs.freqMhz,
+    inputs.terrain ?? 'tiles',
   ].join('|');
 }
 
@@ -76,7 +88,9 @@ export function sweepInputsValid(inputs: ReachInputs): boolean {
     inputs.rxHeightM >= 0 &&
     inputs.rxHeightM <= 1000 &&
     inputs.freqMhz >= 100 &&
-    inputs.freqMhz <= 6000
+    inputs.freqMhz <= 6000 &&
+    (inputs.terrain !== 'ahn' ||
+      (inputs.radiusKm <= AHN_MAX_RADIUS_KM && inNetherlandsBox(inputs.site)))
   );
 }
 
@@ -119,19 +133,45 @@ export function useReachForecast(inputs: ReachInputs) {
       };
       const started = performance.now();
       try {
-        const source = terrainSourceFor(await loadElevationSourceConfig());
+        const tileSource = terrainSourceFor(await loadElevationSourceConfig());
         if (ctrl.signal.aborted) return;
         setRun({ phase: 'terrain', done: 0, total: 0 });
-        const grid = await loadTerrain(site, params.radiusM, source, {
-          signal: ctrl.signal,
-          maxTiles: maxTilesForScreen(),
-          onProgress: (done, total) => {
-            if (!ctrl.signal.aborted) setRun({ phase: 'terrain', done, total });
-          },
-        });
+        const onProgress = (done: number, total: number) => {
+          if (!ctrl.signal.aborted) setRun({ phase: 'terrain', done, total });
+        };
+        let grid: TerrainGrid;
+        let source: TerrainSource;
+        let requests: number;
+        let ahnCoverage: number | undefined;
+        if (inp.terrain === 'ahn') {
+          const ahn = await loadAhnGrid(site, params.radiusM, {
+            signal: ctrl.signal,
+            onProgress,
+            // Water has no AHN data: the terrain tiles fill it.
+            loadFallback: () =>
+              loadTerrain(site, params.radiusM, tileSource, { signal: ctrl.signal, maxTiles: 16 }),
+          });
+          grid = ahn.grid;
+          requests = ahn.requests;
+          ahnCoverage = ahn.coverage;
+          source = {
+            ...tileSource,
+            kind: 'ahn',
+            credit: `${AHN_SOURCE_CREDIT} · ${tileSource.credit}`,
+            ahnSkipped: false,
+          };
+        } else {
+          grid = await loadTerrain(site, params.radiusM, tileSource, {
+            signal: ctrl.signal,
+            maxTiles: maxTilesForScreen(),
+            onProgress,
+          });
+          requests = grid.plan.tiles.length;
+          source = tileSource;
+        }
         const terrainMs = performance.now() - started;
         const ground = siteGroundM(grid);
-        const t: ReachTimings = { tiles: grid.plan.tiles.length, zoom: grid.plan.zoom, terrainMs };
+        const t: ReachTimings = { tiles: requests, zoom: grid.plan.zoom, terrainMs, ahnCoverage };
         setTimings(t);
         setRun({ phase: 'preview', fraction: 0 });
         await computeReach(grid, params, {
@@ -169,7 +209,12 @@ export function useReachForecast(inputs: ReachInputs) {
         setResult(null);
         setRun({
           phase: 'error',
-          kind: err instanceof TerrainUnavailableError ? 'terrain' : 'other',
+          kind:
+            err instanceof TerrainUnavailableError
+              ? 'terrain'
+              : err instanceof AhnUnavailableError
+                ? (`ahn_${err.reason}` as const)
+                : 'other',
           message: err instanceof Error ? err.message : String(err),
         });
       }

@@ -139,6 +139,7 @@ import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
 import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
 import { useReachForecastTool } from '../reach/useReachForecastTool';
+import type { ReachSite } from '../reach/studies';
 import type { Tone } from '../utils/accessibility';
 import {
   DEFAULT_LOOKBACK_MS,
@@ -1346,6 +1347,8 @@ export function MapView({
   const screensaverActiveRef = screensaver.activeRef;
   const startScreensaverAt = screensaver.startAt;
 
+  // Set once the Reach forecast hook below exists; the popup calls it on click.
+  const reachOpenRef = useRef<((site: ReachSite) => void) | null>(null);
   // Build the per-type popup (map/NodeMapPopup) for a contact. It renders
   // synchronously so MapLibre measures real content when it places the popup;
   // the root is unmounted when the popup closes (popupChartRootsRef).
@@ -1378,6 +1381,16 @@ export function MapView({
           b: null,
         });
       };
+      // Popup "Reach forecast from here": the tool opens with this node as the site.
+      const startReachFromNode = () => {
+        const loc = getEffectiveLocation(contact);
+        if (!loc) return;
+        popupRef.current?.remove();
+        reachOpenRef.current?.({
+          ...loc,
+          label: contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12),
+        });
+      };
       flushSync(() =>
         root.render(
           <NodeMapPopup
@@ -1400,6 +1413,7 @@ export function MapView({
             onOrbit={() => startFromNode('orbit')}
             onFlyover={() => startFromNode('flyover')}
             onLineOfSight={startLosFromNode}
+            onReachForecast={startReachFromNode}
             loadAdvertRate={(signal) =>
               api
                 .getContactAnalytics({ publicKey: contact.public_key }, signal)
@@ -1444,7 +1458,9 @@ export function MapView({
     signalColors: mapColors.signal,
     lineOfSightOn: losOn,
     setLineOfSight,
+    mapReady,
   });
+  reachOpenRef.current = reachTool.openAt;
 
   // A node click: a Line of sight point while that tool is on, else the popup.
   const nodeClickRef = useRef<(id: string) => void>(() => {});
