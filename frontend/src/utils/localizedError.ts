@@ -34,7 +34,8 @@ export function codedErrorText(
 ): string {
   if (typeof err === 'object' && err !== null) {
     const { code, params } = err as { code?: unknown; params?: Record<string, string | number> };
-    if (typeof code === 'string' && Object.hasOwn(keys, code)) return t(keys[code], params);
+    if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(keys, code))
+      return t(keys[code], params);
   }
   return errorText(err, t);
 }

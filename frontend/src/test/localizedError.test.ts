@@ -83,7 +83,7 @@ describe('lanScanErrorText', () => {
       const err = Object.assign(new Error('English'), { code, params });
       const key = lanScanErrorText(err, t).replace(/^\[(\S+).*$/, '$1');
       expect(key).toMatch(/^lan_scan_err_/);
-      for (const catalog of [en, nl, de] as Array<Record<string, string>>) {
+      for (const catalog of [en, nl, de] as unknown as Array<Record<string, string>>) {
         expect(typeof catalog[key]).toBe('string');
         for (const name of Object.keys(params)) {
           expect(catalog[key]).toContain(`{${name}}`);
