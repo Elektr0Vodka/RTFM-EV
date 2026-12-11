@@ -40,7 +40,7 @@ def _coded_error(status_code: int, exc: ScanBusyError | ScanTargetError) -> JSON
     ``params``, so the page can word the refusal in the user's language."""
     return JSONResponse(
         status_code=status_code,
-        content={"detail": str(exc), "code": exc.code, "params": exc.params},
+        content={"detail": exc.message, "code": exc.code, "params": exc.params},
     )
 
 

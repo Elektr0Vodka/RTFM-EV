@@ -68,6 +68,9 @@ class ScanTargetError(ValueError):
 
     def __init__(self, message: str, code: str, params: dict[str, str | int] | None = None):
         super().__init__(message)
+        # The text meant for the API response, kept apart from str(exc) so the
+        # router returns this fixed wording and never an exception rendering.
+        self.message = message
         self.code = code
         self.params = params or {}
 
@@ -77,6 +80,7 @@ class ScanBusyError(RuntimeError):
 
     code = "scan_busy"
     params: dict[str, str | int] = {}
+    message = "a scan is already running"
 
 
 def _check_address(address: ipaddress.IPv4Address, text: str) -> None:
@@ -310,7 +314,7 @@ async def start_scan(
     """Start a scan in the background and return its job at once."""
     global _job, _task
     if _job is not None and _job.running:
-        raise ScanBusyError("a scan is already running")
+        raise ScanBusyError(ScanBusyError.message)
     if not snmp and not companion and not webconfig:
         raise ScanTargetError("choose at least one check", "scan_no_check")
     targets = parse_targets(targets_text)
