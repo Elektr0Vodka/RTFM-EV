@@ -297,7 +297,11 @@ export class ApiError extends Error {
     message: string,
     public readonly status: number,
     /** The parsed FastAPI `detail` when it was a structured object (e.g. `{message, blockers}`). */
-    public readonly detail?: Record<string, unknown>
+    public readonly detail?: Record<string, unknown>,
+    /** A stable machine code next to the English `detail` (see `utils/localizedError.ts` `codedErrorText`). */
+    public readonly code?: string,
+    /** The variable parts of the text for `code`. */
+    public readonly params?: Record<string, string | number>
   ) {
     super(message);
     this.name = 'ApiError';
@@ -384,8 +388,16 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     // FastAPI returns errors as {"detail": "message"}, extract the message
     let errorMessage = errorText || res.statusText;
     let errorDetail: Record<string, unknown> | undefined;
+    let errorCode: string | undefined;
+    let errorParams: Record<string, string | number> | undefined;
     try {
       const errorJson = JSON.parse(errorText);
+      // Some routes add a stable `code` (and `params`) next to the English `detail`.
+      if (typeof errorJson.code === 'string') {
+        errorCode = errorJson.code;
+        if (errorJson.params && typeof errorJson.params === 'object')
+          errorParams = errorJson.params;
+      }
       if (typeof errorJson.detail?.message === 'string') {
         // Structured detail, e.g. {"detail": {"message": "...", ...}}
         errorMessage = errorJson.detail.message;
@@ -405,7 +417,7 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
     }
     // A reverse proxy whose session ran out answers instead of the backend.
     reportHttpFailure(res.status, errorText);
-    throw new ApiError(errorMessage, res.status, errorDetail);
+    throw new ApiError(errorMessage, res.status, errorDetail, errorCode, errorParams);
   }
   return res.json();
 }

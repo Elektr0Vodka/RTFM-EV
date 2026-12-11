@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import { CommandRefusedError } from '../utils/serialCli';
-import { errorText, LocalizedError } from '../utils/localizedError';
+import { codedErrorText, errorText, LocalizedError } from '../utils/localizedError';
+import { lanScanErrorText } from '../utils/lanScanErrors';
 import en from '../i18n/locales/en.json';
 import nl from '../i18n/locales/nl.json';
 import de from '../i18n/locales/de.json';
@@ -40,6 +41,53 @@ describe('errorText', () => {
     ]) {
       for (const catalog of [en, nl, de] as Array<Record<string, unknown>>) {
         expect(typeof catalog[key]).toBe('string');
+      }
+    }
+  });
+});
+
+describe('codedErrorText', () => {
+  const keys = { known: 'some_key' };
+
+  it('translates a known code with its params', () => {
+    const err = Object.assign(new Error('English'), { code: 'known', params: { n: 3 } });
+    expect(codedErrorText(err, t, keys)).toBe('[some_key {"n":3}]');
+  });
+
+  it('falls back to the error text for an unknown code or none', () => {
+    expect(codedErrorText(Object.assign(new Error('English'), { code: 'other' }), t, keys)).toBe(
+      'English'
+    );
+    expect(codedErrorText(new Error('English'), t, keys)).toBe('English');
+    expect(codedErrorText('plain', t, keys)).toBe('plain');
+    // Names on the prototype are not codes.
+    expect(codedErrorText(Object.assign(new Error('E'), { code: 'toString' }), t, keys)).toBe('E');
+  });
+});
+
+describe('lanScanErrorText', () => {
+  const codes: Record<string, Record<string, string | number>> = {
+    scan_busy: {},
+    scan_no_check: {},
+    scan_targets_empty: {},
+    scan_target_invalid: { entry: 'x' },
+    scan_target_not_ipv4: { entry: 'x' },
+    scan_network_too_large: { entry: 'x', max: 1024 },
+    scan_too_many_addresses: { max: 1024 },
+    scan_not_unicast: { entry: 'x' },
+    scan_not_local: { entry: 'x' },
+  };
+
+  it('has a text in EN, NL and DE for every code the server answers', () => {
+    for (const [code, params] of Object.entries(codes)) {
+      const err = Object.assign(new Error('English'), { code, params });
+      const key = lanScanErrorText(err, t).replace(/^\[(\S+).*$/, '$1');
+      expect(key).toMatch(/^lan_scan_err_/);
+      for (const catalog of [en, nl, de] as Array<Record<string, string>>) {
+        expect(typeof catalog[key]).toBe('string');
+        for (const name of Object.keys(params)) {
+          expect(catalog[key]).toContain(`{${name}}`);
+        }
       }
     }
   });

@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Router, Search, Square } from 'lucide-react';
 import { api, isAbortError } from '../api';
+import { lanScanErrorText } from '../utils/lanScanErrors';
 import { useT, type TFn } from '../i18n';
 import { cn } from '@/lib/utils';
 import type { LanScanHost, LanScanStatus, LanScanSuggestions } from '../types';
@@ -150,7 +151,7 @@ export function LanScanView({
       setStatus(next);
       setSaveErrors({});
     } catch (err) {
-      setError(errorMessage(err));
+      setError(lanScanErrorText(err, t));
     } finally {
       setStarting(false);
     }
