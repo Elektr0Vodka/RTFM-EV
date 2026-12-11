@@ -249,6 +249,7 @@ frontend/src/
 │   │   ├── settingsSaveStatus.tsx        # useSettingsSaveTracker + SettingsSaveIndicator (saving / saved / failed)
 │   │   ├── settingsUnsavedGuard.tsx      # SettingsUnsavedProvider, useSettingsUnsaved(id, dirty), useSettingsLeaveGuard() (useConfirm)
 │   │   ├── SettingsRadioSection.tsx      # Host of the radio blocks: connection, identity, radios, parameters/location/telemetry (one Save), messaging + regions, external map overlay, advertising, firmware features
+│   │   ├── radio/                        # Pieces of SettingsRadioSection: RadioDetailsCollapsible (radio stats), RadioAdvertisingSettings (advert interval + send buttons, own unsaved guard), ExternalMapSyncSettings (the cache status is still loaded by the host on mount)
 │   │   ├── SettingsLocalSection.tsx      # Host of the former Local Configuration blocks (appearance, chat display/parsing, notifications, spam guard switch, units, sign-in redirect); browser and server settings mixed, see the scope badges
 │   │   ├── SettingsFanoutSection.tsx     # Fanout integrations: list, edit screen, config CRUD; the per-type editors live in fanout/
 │   │   ├── fanout/                       # One file per integration editor (MqttPrivate/MqttHa/MqttCommunity/ObserverPoll/MapUpload/Apprise/Webhook/Sqs ConfigEditor), CreateIntegrationDialog, ScopeSelector; pure helpers: fanoutConfig.ts (type definitions, defaults, normalize for save), fanoutSummary.ts (list summaries, status), fanoutScope.ts, appriseFormat.tsx
