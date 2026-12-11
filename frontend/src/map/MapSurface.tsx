@@ -299,7 +299,9 @@ export function MapSurface(props: MapSurfaceProps) {
   }
 
   return (
-    <div ref={rootRef} className={cn('relative h-full w-full', className)}>
+    // `isolate`: the map's own z-layers (control bar, popovers, popups) stay
+    // inside it, so app drawers and dialogs (z-50) always draw above the map.
+    <div ref={rootRef} className={cn('relative isolate h-full w-full', className)}>
       {/* Fill the parent for real: maplibre-gl.css forces `.maplibregl-map`
           to position:relative, which cancels an `absolute inset-0` container
           and collapses its height to 0. Use h-full/w-full so the height
