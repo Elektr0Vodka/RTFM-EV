@@ -6,10 +6,18 @@ import { CollapsedSidebarSettings } from '../components/settings/CollapsedSideba
 import { findAnchorElement, railGroupAnchor, toolAnchor } from '../buddy/buddyAnchors';
 import { buddyTourTextKey, BUDDY_TOUR_STEPS } from '../buddy/buddyTourSteps';
 import { NAV_GROUP_ICONS, PAGE_LIST } from '../navigation/pageRegistry';
-import type { Conversation } from '../types';
+import type { Channel, Contact, Conversation } from '../types';
+import { getStateKey } from '../utils/conversationState';
 import { getSavedRailToolsMode, setSavedRailToolsMode } from '../utils/railToolsPreference';
 
+const bravo = { key: 'B'.repeat(32), name: 'Bravo' } as Channel;
+const alice = { public_key: 'ab'.repeat(32), name: 'Alice', type: 1 } as Contact;
+
 interface Options {
+  channels?: Channel[];
+  contacts?: Contact[];
+  unreadCounts?: Record<string, number>;
+  mentions?: Record<string, boolean>;
   activeConversation?: Conversation | null;
   sidebarToolOrder?: string[];
   hiddenTools?: string[];
@@ -25,14 +33,14 @@ function renderRail(options: Options = {}) {
   const onToggleCracker = vi.fn();
   render(
     <Sidebar
-      contacts={[]}
-      channels={[]}
+      contacts={options.contacts ?? []}
+      channels={options.channels ?? []}
       activeConversation={options.activeConversation ?? null}
       onSelectConversation={onSelectConversation}
       onNewMessage={vi.fn()}
       lastMessageTimes={{}}
-      unreadCounts={{}}
-      mentions={{}}
+      unreadCounts={options.unreadCounts ?? {}}
+      mentions={options.mentions ?? {}}
       showCracker={options.showCracker ?? false}
       crackerRunning={options.crackerRunning ?? false}
       onToggleCracker={onToggleCracker}
@@ -223,6 +231,26 @@ describe('collapsed sidebar: Groups', () => {
     ).toBeTruthy();
     fireEvent.click(chats);
     expect(onOpenChats).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['a mention', [bravo], { [getStateKey('channel', bravo.key)]: true }, true, ', mentions you'],
+    ['a direct message', [], {}, true, ''],
+    ['a channel message', [bravo], {}, false, ''],
+  ] as const)('marks Chats for %s', (what, channels, mentions, red, suffix) => {
+    const dm = what === 'a direct message';
+    const key = dm ? getStateKey('contact', alice.public_key) : getStateKey('channel', bravo.key);
+    renderRail({
+      onOpenChats: vi.fn(),
+      channels: [...channels],
+      contacts: dm ? [alice] : [],
+      unreadCounts: { [key]: 2 },
+      mentions,
+    });
+    const chats = icon(`Chats, 2 unread messages${suffix}`);
+    expect(
+      within(chats).getByTestId('chats-entry-dot').classList.contains('bg-badge-mention')
+    ).toBe(red);
   });
 
   it('does not change the phone drawer', () => {

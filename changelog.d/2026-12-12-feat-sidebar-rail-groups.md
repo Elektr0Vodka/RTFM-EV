@@ -15,8 +15,12 @@ Branch `feat/sidebar-rail-groups`. No migration.
   **Groups** (default) or **Every tool**, saved per browser.
 - The guided walkthrough points at the group icons while the sidebar is
   collapsed.
-- The expanded sidebar, the phone menu and the chats in the collapsed sidebar
-  are unchanged.
+- **No chat avatars in the collapsed sidebar while the chat list column has the
+  chats** (both column choices, from 1100 px wide). With "In the sidebar" and on
+  narrower screens they stay.
+- The **Chats** entry turns red for an unread direct message too, not only for a
+  mention, like the other unread marks.
+- The expanded sidebar and the phone menu are otherwise unchanged.
 - **New browsers start with the chat list "Separate column, only with chats"**:
   the column shows with a chat open and tool pages get the full width. A browser
   that used RTFM-EV before keeps what it had.

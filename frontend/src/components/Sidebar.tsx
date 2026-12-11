@@ -1355,13 +1355,23 @@ export const Sidebar = memo(function Sidebar({
     ];
     const count = keys.reduce((total, key) => total + (unreadCounts[key] || 0), 0);
     const isMention = keys.some((key) => mentions[key]);
+    // Red like the rows: a mention, or any unread direct message.
+    const highlight =
+      isMention ||
+      contacts.some(
+        (c) =>
+          c.type !== CONTACT_TYPE_REPEATER &&
+          c.type !== CONTACT_TYPE_ROOM &&
+          unreadCounts[getStateKey('contact', c.public_key)] > 0 &&
+          !isContactBlocked(c)
+      );
     const name = t('nav_tab_chats');
     const unread = t('a11y_unread_messages', { count });
     const label =
       count <= 0
         ? name
         : t(isMention ? 'nav_quick_item_mention' : 'nav_quick_item_unread', { name, unread });
-    const badgeColor = isMention
+    const badgeColor = highlight
       ? 'bg-badge-mention text-badge-mention-foreground'
       : 'bg-badge-unread/90 text-badge-unread-foreground';
     return renderSidebarActionRow({
@@ -1725,10 +1735,12 @@ export const Sidebar = memo(function Sidebar({
     ));
 
   // Rail chats: favourites, then recent conversations, capped so the rail
-  // never holds more than a short list (it also scrolls on its own).
+  // never holds more than a short list (it also scrolls on its own). Not while
+  // the chat list column carries the chats.
+  const showRailChats = isRail && !chatsInColumn;
   const railLists = useMemo(
     () =>
-      isRail
+      showRailChats
         ? buildQuickConversations({
             contacts,
             channels,
@@ -1745,7 +1757,7 @@ export const Sidebar = memo(function Sidebar({
           })
         : null,
     [
-      isRail,
+      showRailChats,
       contacts,
       channels,
       lastMessageTimes,
@@ -2211,7 +2223,9 @@ export const Sidebar = memo(function Sidebar({
           <div
             className={cn(
               'min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1',
-              railToolsMode === 'groups' ? 'flex-none max-h-[calc(100%-8rem)]' : 'flex-[0_1_auto]'
+              showRailChats && railToolsMode === 'groups'
+                ? 'flex-none max-h-[calc(100%-8rem)]'
+                : 'flex-[0_1_auto]'
             )}
             data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
           >
