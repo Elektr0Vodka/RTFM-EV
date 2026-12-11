@@ -97,6 +97,7 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     team_beacon: { enabled: false, channel_key: '', interval_seconds: 240 },
     external_map_enabled: false,
     external_map_sync_url: '',
+    analyzer_url: 'https://meshcore-analyzer.eu',
     external_map_sync_interval_hours: 0,
     external_map_source: 'meshcore_map',
     backup_to_path_enabled: false,
@@ -128,6 +129,21 @@ function renderSection(appSettings: AppSettings, onSave = vi.fn().mockResolvedVa
 describe('SettingsDatabaseSection analyzer sites editor', () => {
   beforeEach(() => {
     toastError.mockReset();
+  });
+
+  it('saves the analyzer for route checks and packet lookups', async () => {
+    const { onSave } = renderSection(
+      makeSettings({ analyzer_url: 'https://meshcore-analyzer.eu' })
+    );
+
+    const input = screen.getByLabelText('Analyzer for route checks and packet lookups');
+    expect(input).toHaveValue('https://meshcore-analyzer.eu');
+    fireEvent.change(input, { target: { value: ' https://analyzer.example.org ' } });
+    fireEvent.blur(input);
+
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({ analyzer_url: 'https://analyzer.example.org' })
+    );
   });
 
   it('adds a valid analyzer site and persists it', async () => {

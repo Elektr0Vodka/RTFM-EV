@@ -404,7 +404,12 @@ De kaartbediening is verdeeld over **Weergave**, **Grootte & kleuren**, **Filter
 - **Geraden locaties:** geschatte posities voor nodes zonder locatie, geplaatst bij de gelokaliseerde repeater(s) in hun advertentiepaden of, als ze direct gehoord zijn, bij je eigen radio; als holle markeringen op elk zoomniveau, met labels volgens de kaartinstelling Labels. Worden nooit opgeslagen of verstuurd.
 - **Relay-signaal:** ringen rond relays die flood-pakketten aan je radio doorgaven, gekleurd naar gemiddelde SNR.
 
-**Analyzer-nodes** toont nodes uit een externe nodelijst. Die lijst wordt alleen gevuld als **Externe analyzer-node-laag** is aangezet en gesynchroniseerd in Instellingen > Kaart en locatie. **Nodebron** kiest waar die vandaan komt: **map.meshcore.io** (de standaard, nodes wereldwijd, ongeveer 50 MB per sync) of **Analyzer**, dat synchroniseert vanaf de Analyzer-URL.
+**Analyzer-nodes** toont nodes uit een externe nodelijst. Die lijst wordt alleen gevuld als **Externe analyzer-node-laag** is aangezet en gesynchroniseerd in Instellingen > Kaart en locatie. **Nodebron** kiest waar die vandaan komt:
+
+- **MeshCore-kaart (standaard):** alle nodes van map.meshcore.io, wereldwijd. De lijst is groot: ongeveer 20 MB download en 60 MB uitgepakt per sync, en de server heeft tijdens het importeren enkele honderden MB geheugen nodig.
+- **Analyzer (eigen URL):** de nodelijst van een MeshCore Analyzer. Vul **URL van de nodelijst van de analyzer** in (meestal het adres van de analyzer dat eindigt op `/api/nodes`).
+
+De regel onder de instellingen zegt waar de nodes in de cache vandaan komen. Een andere bron kiezen verandert de cache pas bij de volgende sync (**Nu synchroniseren**, of het automatische interval). **Terugzetten naar standaard** gaat terug naar de MeshCore-kaart.
 
 ### Pakketten visualiseren
 
@@ -648,7 +653,7 @@ Plak een ruw pakket als hex om het byte voor byte gedecodeerd te zien.
 
 Elke pakketuitsplitsing (vanuit elk tabblad van Pakketten of vanuit een bericht) heeft een onderdeel **Wie hoorde dit**. Het toont de pakkethash, die voor elke doorgestuurde kopie van één pakket gelijk is, en een link naar de pagina van het pakket op elke analyzersite die je met een pakketadres hebt ingesteld (Instellingen > Gegevens en opslag).
 
-**Vraag** stuurt die hash naar de analyzer op de Analyzer-URL van de externe node-laag (standaard meshcore-analyzer.eu, ongeacht de nodebron) en toont de observers daar die het pakket ontvingen, met regio, tijd, RSSI en SNR. Zo vergelijk je je eigen ontvangst met de rest van het netwerk. Er wordt niets verstuurd tot je op de knop drukt, en de analyzer krijgt de hash, niet het pakket. De analyzer kent alleen wat zijn eigen observers hoorden; een leeg antwoord betekent dus niet dat niemand het pakket hoorde.
+**Vraag** stuurt die hash naar de analyzer die is ingesteld als **Analyzer voor routecontroles en pakketopzoekingen** (Instellingen > Gegevens en opslag > Externe analyzers; standaard meshcore-analyzer.eu) en toont de observers daar die het pakket ontvingen, met regio, tijd, RSSI en SNR. Zo vergelijk je je eigen ontvangst met de rest van het netwerk. Er wordt niets verstuurd tot je op de knop drukt, en de analyzer krijgt de hash, niet het pakket. De analyzer kent alleen wat zijn eigen observers hoorden; een leeg antwoord betekent dus niet dat niemand het pakket hoorde.
 
 ### Mesh-visualisatie
 
@@ -796,7 +801,7 @@ Taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het *
 
 ### Gegevens en opslag
 
-Databaseoverzicht, opslag opruimen, **Databewaring**, back-up en herstel, en synchronisatieadressen voor het kanaalregister, de woordenlijst van de kanaalzoeker en externe analyzers.
+Databaseoverzicht, opslag opruimen, **Databewaring**, back-up en herstel, en synchronisatieadressen voor het kanaalregister, de woordenlijst van de kanaalzoeker en externe analyzers, waaronder de analyzer voor routecontroles en pakketopzoekingen.
 
 ### Over en links
 

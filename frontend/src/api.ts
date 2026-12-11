@@ -1585,7 +1585,10 @@ export const api = {
 
   // External analyzer node overlay
   syncExternalMap: () =>
-    fetchJson<{ count: number; synced_at: number }>('/external-map/sync', { method: 'POST' }),
+    fetchJson<{ count: number; synced_at: number; source_url: string | null }>(
+      '/external-map/sync',
+      { method: 'POST' }
+    ),
   getExternalMapStatus: () => fetchJson<ExternalMapStatus>('/external-map/status'),
   getExternalMapNodes: (
     bbox: { west: number; south: number; east: number; north: number },

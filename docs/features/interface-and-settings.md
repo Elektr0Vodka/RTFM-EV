@@ -64,7 +64,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Notifications and sound | Mention & DM sound, Distress alerts, Node watch, New node notifications, Web Push notifications |
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
-| Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), Units and coordinates, External analyzer node overlay |
+| Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
 | Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column or in the sidebar), Relative font size, Accessibility, Desktop buddy |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |

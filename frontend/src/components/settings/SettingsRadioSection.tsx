@@ -53,10 +53,6 @@ import { Select } from '../ui/select';
 import { Textarea } from '../ui/textarea';
 import { RadioDetailsCollapsible } from './radio/RadioDetailsCollapsible';
 import { RadioAdvertisingSettings } from './radio/RadioAdvertisingSettings';
-import {
-  ExternalMapSyncSettings,
-  type ExternalMapCacheStatus,
-} from './radio/ExternalMapSyncSettings';
 
 export function SettingsRadioSection({
   config,
@@ -154,7 +150,6 @@ export function SettingsRadioSection({
   const [floodError, setFloodError] = useState<string | null>(null);
   const [regionSyncUrl, setRegionSyncUrl] = useState('');
   const [regionSyncing, setRegionSyncing] = useState(false);
-  const [externalMapStatus, setExternalMapStatus] = useState<ExternalMapCacheStatus | null>(null);
 
   const [connectionBusy, setConnectionBusy] = useState(false);
   // Loadouts offered before a disconnect (plan 08 slice 3); non-null = prompt open.
@@ -183,26 +178,6 @@ export function SettingsRadioSection({
     setMaxRadioContacts(String(appSettings.max_radio_contacts));
     setRegionSyncUrl(appSettings.region_sync_url ?? '');
   }, [appSettings]);
-
-  // Load the external-map cache status (node count + last sync) once. Best
-  // effort: a failure here must never break the settings panel.
-  useEffect(() => {
-    let cancelled = false;
-    try {
-      api
-        .getExternalMapStatus()
-        .then((s) => {
-          if (!cancelled)
-            setExternalMapStatus({ count: s.count, last_synced_at: s.last_synced_at });
-        })
-        .catch(() => {});
-    } catch {
-      // getExternalMapStatus unavailable; leave status unloaded.
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   // The preset dropdown is driven by this list: the built-in RADIO_PRESETS by
   // default, or the list last synced from the official MeshCore presets API.
@@ -1626,15 +1601,6 @@ export function SettingsRadioSection({
         <Button onClick={handleSaveFloodSettings} disabled={floodBusy} className="w-full">
           {floodBusy ? t('settings_radio_saving') : t('settings_radio_save_messaging_button')}
         </Button>
-      </SettingsBlock>
-
-      <SettingsBlock id="external-map">
-        <ExternalMapSyncSettings
-          appSettings={appSettings}
-          onSaveAppSettings={onSaveAppSettings}
-          status={externalMapStatus}
-          onStatus={setExternalMapStatus}
-        />
       </SettingsBlock>
 
       <SettingsBlock id="radio-advertising">

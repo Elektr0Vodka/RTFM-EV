@@ -200,21 +200,20 @@ this repo.
   map.kiekr.app and lists codes that are not used on air.
 - EU MeshCore Analyzer (map / mobile layout reference): https://github.com/EU-Meshcore-Analyzer/EU-Meshcore-Analyzer
   (local `G:\Github\repositories\Elektr0Vodka\EU-Meshcore-Analyzer`).
-  Its public API is also a runtime data source: `https://meshcore-analyzer.eu/api/nodes`
-  is the default `external_map_sync_url` (external node overlay on the map when
-  `external_map_source` is `analyzer`, and the candidate source for partial-node
-  resolution; `app/services/external_map.py`), and
+  Its public API is also a runtime data source: `https://meshcore-analyzer.eu` is the
+  default `analyzer_url` (route checks and who-heard lookups; not the map's node
+  import, which has no analyzer default since migration `_190`), and
   `https://meshcore-analyzer.eu/api/regions/scopes` is the example
   `region_sync_url` (default empty; `app/routers/regions.py`).
   On request only (contact pane, "Check with analyzer"), `GET /api/nodes/{pubkey}/reach`
-  and `POST /api/paths/inspect` on the host of `external_map_sync_url` validate
+  and `POST /api/paths/inspect` on the host of `analyzer_url` validate
   suggested DM routes (`app/services/analyzer_path_check.py`).
 - MeshCore map: https://map.meshcore.io. Runtime data source for the external node
   overlay ("Analyzer nodes") when `external_map_source` is `meshcore_map`, the default
   since migration `_155`: `GET https://map.meshcore.io/api/v1/nodes`, a bare JSON array
   of every node uploaded to the map (`public_key`, `type`, `adv_name`, `adv_lat`,
   `adv_lon`, `updated_date` = last seen, ...; ~67k nodes / ~50 MB uncompressed, ~17 MB gzip on
-  2026-10-19). Fetched server-side by `app/services/external_map.py`.
+  2026-10-19; 77k located nodes, ~60 MB uncompressed, ~20 MB gzip on 2026-12-11). Fetched server-side by `app/services/external_map.py`.
 - Dutch Antenneregister (Antennebureau, part of the RDI): https://antenneregister.nl.
   Runtime data source for the map's antenna layer: the public WFS
   `https://antenneregister.nl/mapserver/wfs/` (feature types `Antennes` and

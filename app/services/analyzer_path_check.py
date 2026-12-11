@@ -1,7 +1,7 @@
 """Check suggested routes against an external analyzer's observed link graph.
 
 Two read-only endpoints of the EU MeshCore Analyzer software are used, on the
-host of the configured external map sync URL (``external_map_sync_url``):
+host of the configured analyzer URL (``analyzer_url``):
 
 - ``GET /api/nodes/{pubkey}/reach``: the contact's neighbours with a packet count
   per direction. Read from the contact's side, ``weHear`` counts packets the
@@ -26,10 +26,10 @@ from urllib.parse import urlsplit
 import httpx
 
 from app.models import ContactRouteSuggestion, ContactRouteValidation
-from app.services.external_map import DEFAULT_EXTERNAL_MAP_URL
 
 logger = logging.getLogger(__name__)
 
+DEFAULT_ANALYZER_URL = "https://meshcore-analyzer.eu"
 FETCH_TIMEOUT_SECONDS = 10.0
 # The analyzer refuses longer inputs (pathInspectMaxPrefixes).
 MAX_INSPECT_HOPS = 8
@@ -45,9 +45,9 @@ class AnalyzerCheckError(Exception):
     """Raised when the analyzer cannot be asked or answers unusably."""
 
 
-def analyzer_base_url(sync_url: str | None) -> str:
-    """``scheme://host`` of the external map sync URL (the default feed when unusable)."""
-    for candidate in (sync_url, DEFAULT_EXTERNAL_MAP_URL):
+def analyzer_base_url(url: str | None) -> str:
+    """``scheme://host`` of the analyzer URL (the default analyzer when unusable)."""
+    for candidate in (url, DEFAULT_ANALYZER_URL):
         parts = urlsplit((candidate or "").strip())
         if parts.scheme in ("http", "https") and parts.netloc:
             return f"{parts.scheme}://{parts.netloc}"

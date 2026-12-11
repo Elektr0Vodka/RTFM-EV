@@ -10,6 +10,7 @@ import { Label } from '../ui/label';
 import { SettingsTileCacheSection } from './SettingsTileCacheSection';
 import { AntennaRegisterSyncCard } from './AntennaRegisterSyncCard';
 import { LosElevationSettings } from './LosElevationSettings';
+import { ExternalMapSyncSettings } from './ExternalMapSyncSettings';
 import { Select } from '../ui/select';
 import { SettingsBlock } from './SettingsBlock';
 import { useSettingsUnsaved } from './settingsUnsavedGuard';
@@ -30,7 +31,7 @@ export function SettingsMapSection({
   className,
 }: {
   appSettings: AppSettings;
-  onSaveAppSettings: (update: AppSettingsUpdate) => void;
+  onSaveAppSettings: (update: AppSettingsUpdate) => Promise<void>;
   className?: string;
 }) {
   const t = useT();
@@ -254,6 +255,10 @@ export function SettingsMapSection({
 
       <SettingsBlock id="antenna-register">
         <AntennaRegisterSyncCard />
+      </SettingsBlock>
+
+      <SettingsBlock id="external-map">
+        <ExternalMapSyncSettings appSettings={appSettings} onSaveAppSettings={onSaveAppSettings} />
       </SettingsBlock>
     </div>
   );

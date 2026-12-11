@@ -244,9 +244,12 @@ class TestWhoHeardEndpoint:
         ]
 
     @pytest.mark.asyncio
-    async def test_lookup_uses_the_host_of_the_external_map_url(self, test_db, client):
+    async def test_lookup_uses_the_host_of_the_analyzer_url(self, test_db, client):
         await update_settings(
-            AppSettingsUpdate(external_map_sync_url="https://other.example/api/nodes")
+            AppSettingsUpdate(
+                analyzer_url="https://other.example/some/page",
+                external_map_sync_url="https://nodes.example/api/nodes",
+            )
         )
         fetch = AsyncMock(
             return_value=PacketObservations(

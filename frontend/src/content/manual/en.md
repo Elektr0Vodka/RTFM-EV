@@ -404,7 +404,12 @@ The map controls are grouped under **Display**, **Size & colors**, **Filters** a
 - **Guessed locations:** estimated positions for nodes without a location, placed near the located repeater(s) in their advert paths or, when heard direct, near your own radio; shown as hollow markers at every zoom, labelled per the map's Labels setting. Never saved or sent.
 - **Relay signal:** rings around relays that passed flooded packets to your radio, colored by average SNR.
 
-**Analyzer nodes** shows nodes from an external node directory. The directory is only filled when **External analyzer node overlay** is turned on and synced in Settings > Map and location. **Node source** picks where it comes from: **map.meshcore.io** (the default, nodes worldwide, about 50 MB per sync) or **Analyzer**, which syncs from the Analyzer URL.
+**Analyzer nodes** shows nodes from an external node directory. The directory is only filled when **External analyzer node overlay** is turned on and synced in Settings > Map and location. **Node source** picks where it comes from:
+
+- **MeshCore map (default):** every node on map.meshcore.io, worldwide. It is large: about 20 MB to download and 60 MB unpacked each sync, and the server needs several hundred MB of memory while it imports.
+- **Analyzer (custom URL):** the node list of a MeshCore Analyzer. Fill in **Analyzer node list URL** (usually the analyzer's address ending in `/api/nodes`).
+
+The line under the settings says where the cached nodes came from. Changing the source does not change the cache until the next sync (**Sync now**, or the auto-sync interval). **Reset to default** goes back to the MeshCore map.
 
 ### Visualize packets
 
@@ -648,7 +653,7 @@ Paste a raw packet as hex to see it decoded byte by byte.
 
 Every packet breakdown (from any tab of Packets or from a message) has a **Who heard this** section. It shows the packet hash, which is the same for every relayed copy of one packet, and a link to the packet's page on each analyzer site you configured with a packet address (Settings > Data and storage).
 
-**Ask** sends that hash to the analyzer at the Analyzer URL of the external node overlay (meshcore-analyzer.eu by default, whatever the node source) and lists the observers there that received the packet, with region, time, RSSI and SNR. That lets you compare your own reception with the rest of the mesh. Nothing is sent until you press the button, and the analyzer gets the hash, not the packet. It only knows what its own observers heard, so an empty answer does not mean nobody heard the packet.
+**Ask** sends that hash to the analyzer set as **Analyzer for route checks and packet lookups** (Settings > Data and storage > External analyzers; meshcore-analyzer.eu by default) and lists the observers there that received the packet, with region, time, RSSI and SNR. That lets you compare your own reception with the rest of the mesh. Nothing is sent until you press the button, and the analyzer gets the hash, not the packet. It only knows what its own observers heard, so an empty answer does not mean nobody heard the packet.
 
 ### Mesh Visualizer
 
@@ -796,7 +801,7 @@ Language, color theme (including four CRT phosphor themes) and CRT screen effect
 
 ### Data and storage
 
-Database overview, storage cleanup, **Data retention**, backup and restore, and sync addresses for the channel registry, the Channel Finder wordlist and external analyzers.
+Database overview, storage cleanup, **Data retention**, backup and restore, and sync addresses for the channel registry, the Channel Finder wordlist and external analyzers, including the analyzer asked for route checks and packet lookups.
 
 ### About and links
 

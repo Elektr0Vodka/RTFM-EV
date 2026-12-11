@@ -3724,12 +3724,18 @@ class AppSettings(BaseModel):
         ),
     )
     external_map_sync_url: str = Field(
-        default="https://meshcore-analyzer.eu/api/nodes",
+        default="",
         description=(
-            "URL of an external analyzer node directory (bare JSON array of nodes "
-            "with ID/Name/Role/Lat/Lon). Synced into the overlay when "
-            "external_map_source is 'analyzer'; its host is also the analyzer for "
-            "route checks and who-heard lookups"
+            "URL of an analyzer node directory (bare JSON array of nodes with "
+            "ID/Name/Role/Lat/Lon). Only used when external_map_source is "
+            "'analyzer'; empty by default"
+        ),
+    )
+    analyzer_url: str = Field(
+        default="https://meshcore-analyzer.eu",
+        description=(
+            "MeshCore Analyzer asked for route checks and who-heard lookups (only "
+            "scheme and host are used; empty means the default)"
         ),
     )
     external_map_source: Literal["meshcore_map", "analyzer"] = Field(

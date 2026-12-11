@@ -97,6 +97,7 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     team_beacon: { enabled: false, channel_key: '', interval_seconds: 240 },
     external_map_enabled: false,
     external_map_sync_url: '',
+    analyzer_url: 'https://meshcore-analyzer.eu',
     external_map_sync_interval_hours: 0,
     external_map_source: 'meshcore_map',
     backup_to_path_enabled: false,

@@ -634,6 +634,22 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     searchKeys: ['settings_antennas_label', 'settings_antennas_desc'],
   },
   {
+    id: 'external-map',
+    section: 'map',
+    host: 'map',
+    titleKey: 'settings_external_map_label',
+    scopes: ['server'],
+    showTitle: true,
+    searchKeys: [
+      'settings_external_map_enable_label',
+      'settings_external_map_source_label',
+      'settings_external_map_url_label',
+      'settings_external_map_meshcore_map_desc',
+      'settings_external_map_interval_label',
+      'settings_external_map_desc',
+    ],
+  },
+  {
     id: 'units-formats',
     section: 'map',
     host: 'local',
@@ -645,21 +661,6 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_distance_units_description',
       'settings_coordinate_format_label',
       'settings_coordinate_format_description',
-    ],
-  },
-  {
-    id: 'external-map',
-    section: 'map',
-    host: 'radio',
-    titleKey: 'settings_external_map_label',
-    scopes: ['server'],
-    showTitle: true,
-    searchKeys: [
-      'settings_external_map_enable_label',
-      'settings_external_map_source_label',
-      'settings_external_map_url_label',
-      'settings_external_map_interval_label',
-      'settings_external_map_desc',
     ],
   },
   // ── Appearance and accessibility ──
@@ -1037,6 +1038,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_db_analyzer_node_url_label',
       'settings_db_analyzer_packet_url_label',
       'settings_db_analyzer_channel_url_label',
+      'settings_db_analyzer_lookup_label',
+      'settings_db_analyzer_lookup_desc',
     ],
   },
   // ── About and links ──

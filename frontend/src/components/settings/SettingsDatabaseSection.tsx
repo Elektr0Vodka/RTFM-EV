@@ -83,6 +83,7 @@ export function SettingsDatabaseSection({
   // Remounts the restore panel after a Home Assistant import, so it shows the staged restore.
   const [haImportVersion, setHaImportVersion] = useState(0);
   const [syncUrl, setSyncUrl] = useState('');
+  const [analyzerUrl, setAnalyzerUrl] = useState('');
   const [wordlistSyncUrls, setWordlistSyncUrls] = useState<string[]>([]);
   const [newWordlistUrl, setNewWordlistUrl] = useState('');
   // Per-URL outcome of the last sync in this session (keyed by URL when shown).
@@ -110,6 +111,7 @@ export function SettingsDatabaseSection({
     setWordlistSyncUrls(savedWordlistUrls(appSettings));
     setSyncedWordCount(loadSyncedWordlist().length);
     setAnalyzerSites(appSettings.analyzer_sites ?? []);
+    setAnalyzerUrl(appSettings.analyzer_url ?? '');
     setEditingIndex(null);
   }, [appSettings]);
 
@@ -209,6 +211,15 @@ export function SettingsDatabaseSection({
     });
     saveChainRef.current = chained;
     return chained;
+  };
+
+  const handleSaveAnalyzerUrl = () => {
+    const trimmed = analyzerUrl.trim();
+    setAnalyzerUrl(trimmed);
+    if (trimmed === (appSettings.analyzer_url ?? '')) return;
+    void persistAppSettings({ analyzer_url: trimmed }, () =>
+      setAnalyzerUrl(appSettings.analyzer_url ?? '')
+    );
   };
 
   const persistAnalyzerSites = (next: AnalyzerSite[]) => {
@@ -904,6 +915,22 @@ export function SettingsDatabaseSection({
             <Button variant="outline" onClick={handleAddAnalyzerSite} className="w-full">
               {t('settings_db_analyzer_add_button')}
             </Button>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="analyzer-lookup-url">{t('settings_db_analyzer_lookup_label')}</Label>
+            <Input
+              id="analyzer-lookup-url"
+              type="url"
+              value={analyzerUrl}
+              placeholder="https://meshcore-analyzer.eu"
+              onChange={(e) => setAnalyzerUrl(e.target.value)}
+              onBlur={handleSaveAnalyzerUrl}
+              className="font-mono text-xs"
+            />
+            <p className="text-compact text-muted-foreground">
+              {t('settings_db_analyzer_lookup_desc')}
+            </p>
           </div>
         </div>
       </SettingsBlock>
