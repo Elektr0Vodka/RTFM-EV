@@ -35,6 +35,7 @@ vi.mock('@tanstack/react-virtual', async (orig) => {
 
 const CHANNEL_A = 'A'.repeat(32);
 const CHANNEL_B = 'B'.repeat(32);
+const ALICE = 'aa'.repeat(32);
 const now = 1_765_000_000;
 
 function channel(key: string, name: string) {
@@ -70,9 +71,29 @@ vi.mock('../api', () => {
       blocked_names: [],
     }),
     getChannels: async () => [channel(CHANNEL_A, 'Alpha'), channel(CHANNEL_B, 'Bravo')],
-    getContacts: async () => [],
+    getContacts: async () => [
+      {
+        public_key: ALICE,
+        name: 'Alice',
+        type: 1,
+        flags: 0,
+        direct_path: null,
+        direct_path_len: -1,
+        direct_path_hash_mode: 0,
+        last_advert: now,
+        lat: null,
+        lon: null,
+        last_seen: now,
+        on_radio: false,
+        favorite: false,
+        radio_policy: 'auto',
+        last_contacted: null,
+        last_read_at: null,
+        first_seen: now,
+      },
+    ],
     getUnreads: async () => ({
-      counts: {},
+      counts: { [`channel-${CHANNEL_B}`]: 3, [`contact-${ALICE}`]: 2 },
       mentions: {},
       last_message_times: { [`channel-${CHANNEL_B}`]: now },
       last_read_ats: {},
@@ -120,16 +141,38 @@ vi.mock('../api', () => {
   const api = new Proxy(known, {
     get: (target, key: string) => target[key] ?? (async () => []),
   });
-  return { api };
+  return { api, isAbortError: () => false };
 });
 
 import { App } from '../App';
 import { CHAT_LIST_COLUMN_QUERY } from '../map/controls/breakpoints';
 import { resetConversationPreviewsForTests } from '../stores/conversationPreviewStore';
-import { CHAT_LIST_MODE_KEY, setSavedChatListMode } from '../utils/chatListPreference';
+import {
+  CHAT_LIST_MODE_KEY,
+  setSavedChatListMode,
+  setSavedLastChat,
+} from '../utils/chatListPreference';
 import { applyTheme } from '../utils/theme';
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Conversations' });
+const column = () => screen.queryByTestId('chat-list-column');
+/** On screen: mounted and not parked in the hidden (inert) wrapper. */
+const columnShown = () => column() !== null && column()!.closest('[inert]') === null;
+const chatsEntry = () => within(sidebar()).queryByRole('button', { name: /^Chats(,|$)/ });
+
+async function goTo(hash: string) {
+  await act(async () => {
+    window.history.pushState(null, '', hash);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  });
+}
+
+const CHAT_PAGES = [
+  `#channel/${CHANNEL_B}/Bravo`,
+  `#contact/${ALICE}/Alice`,
+  `#contact-info/${ALICE}/Alice`,
+];
+const TOOL_PAGES = ['#map', '#mesh-health', '#raw', '#contacts'];
 
 async function renderApp() {
   render(<App />);
@@ -204,10 +247,172 @@ describe('chat list layout', () => {
     expect(within(sidebar()).queryByText('Bravo')).not.toBeInTheDocument();
   }, 60_000);
 
-  it('keeps the chats in the sidebar below 1100 px whatever the setting', async () => {
-    state.wide = false;
+  it.each(['column', 'column-chats', 'sidebar'] as const)(
+    'keeps the chats in the sidebar below 1100 px with %s',
+    async (mode) => {
+      state.wide = false;
+      setSavedChatListMode(mode);
+      await renderApp();
+      expect(column()).not.toBeInTheDocument();
+      expect(within(sidebar()).getByText('Bravo')).toBeInTheDocument();
+      expect(chatsEntry()).not.toBeInTheDocument();
+      await goTo('#map');
+      expect(column()).not.toBeInTheDocument();
+      expect(chatsEntry()).not.toBeInTheDocument();
+    },
+    60_000
+  );
+
+  it.each([
+    ['column', true, true],
+    ['column-chats', true, false],
+    ['sidebar', false, false],
+  ] as const)(
+    '%s: the column on chat pages %s, on tool pages %s',
+    async (mode, onChats, onTools) => {
+      state.wide = true;
+      setSavedChatListMode(mode);
+      await renderApp();
+      expect(columnShown()).toBe(onChats);
+      for (const hash of TOOL_PAGES) {
+        await goTo(hash);
+        expect(columnShown(), hash).toBe(onTools);
+        // The sidebar stays navigation only whether or not the column shows.
+        expect(within(sidebar()).queryByText('Bravo') !== null, hash).toBe(mode === 'sidebar');
+        expect(chatsEntry() !== null, hash).toBe(mode === 'column-chats');
+      }
+      for (const hash of CHAT_PAGES) {
+        await goTo(hash);
+        expect(columnShown(), hash).toBe(onChats);
+        expect(chatsEntry() !== null, hash).toBe(mode === 'column-chats');
+      }
+      await goTo('#settings/appearance');
+      expect(columnShown()).toBe(false);
+    },
+    60_000
+  );
+
+  it('Chats shows the unread total and reopens the chat that was open last', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
     await renderApp();
-    expect(screen.queryByTestId('chat-list-column')).not.toBeInTheDocument();
-    expect(within(sidebar()).getByText('Bravo')).toBeInTheDocument();
+    await goTo(`#contact/${ALICE}/Alice`);
+    await goTo('#map');
+    // Alice was read by opening the chat: Bravo's 3 are left.
+    expect(chatsEntry()).toHaveAccessibleName('Chats, 3 unread messages');
+    fireEvent.click(chatsEntry()!);
+    expect(window.location.hash).toContain(ALICE);
+    expect(columnShown()).toBe(true);
+    expect(chatsEntry()).toHaveAttribute('aria-current', 'page');
+  }, 60_000);
+
+  it('Chats opens the chat of an earlier visit when the page loads on a tool', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    setSavedLastChat({ type: 'contact', id: ALICE });
+    window.location.hash = '#map';
+    render(<App />);
+    await within(await screen.findByTestId('chat-list-column', {}, { timeout: 20_000 })).findByText(
+      'Alice'
+    );
+    expect(columnShown()).toBe(false);
+    fireEvent.click(chatsEntry()!);
+    expect(window.location.hash).toContain(ALICE);
+  }, 60_000);
+
+  it('Chats opens the top of the list when no earlier chat is left', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    setSavedLastChat({ type: 'channel', id: 'C'.repeat(32) });
+    window.location.hash = '#map';
+    render(<App />);
+    await within(await screen.findByTestId('chat-list-column', {}, { timeout: 20_000 })).findByText(
+      'Bravo'
+    );
+    fireEvent.click(chatsEntry()!);
+    // Bravo has the only recent message, so it tops the list.
+    expect(window.location.hash).toContain(CHANNEL_B);
+  }, 60_000);
+
+  it('keeps search, filter, scroll and fold while the column is hidden', async () => {
+    state.wide = true;
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    const before = column()!;
+    const main = document.querySelector('main');
+    fireEvent.change(within(before).getByRole('textbox'), { target: { value: 'a' } });
+    fireEvent.click(within(before).getByRole('radio', { name: /^Channels/ }));
+    const list = within(before).getByTestId('chat-list');
+    list.scrollTop = 40;
+
+    for (const hash of ['#map', '#settings/appearance', `#channel/${CHANNEL_A}/Alpha`]) {
+      await goTo(hash);
+      expect(column(), hash).toBe(before);
+      expect(document.querySelector('main'), hash).toBe(main);
+    }
+    expect(columnShown()).toBe(true);
+    expect(within(before).getByRole('textbox')).toHaveValue('a');
+    expect(within(before).getByRole('radio', { name: /^Channels/ })).toBeChecked();
+    expect(within(before).getByTestId('chat-list')).toBe(list);
+    expect(list.scrollTop).toBe(40);
+
+    fireEvent.click(within(before).getByTestId('chat-list-toggle'));
+    await goTo('#map');
+    await goTo(`#channel/${CHANNEL_A}/Alpha`);
+    expect(column()).toHaveAttribute('data-collapsed', 'true');
+  }, 60_000);
+
+  it('hides and shows the column when the setting changes on a tool page', async () => {
+    state.wide = true;
+    await renderApp();
+    await goTo('#map');
+    const main = document.querySelector('main');
+    expect(columnShown()).toBe(true);
+    act(() => setSavedChatListMode('column-chats'));
+    expect(columnShown()).toBe(false);
+    expect(chatsEntry()).toBeInTheDocument();
+    act(() => setSavedChatListMode('column'));
+    expect(columnShown()).toBe(true);
+    expect(chatsEntry()).not.toBeInTheDocument();
+    expect(document.querySelector('main')).toBe(main);
+  }, 60_000);
+
+  it('has the Chats entry in the collapsed sidebar rail too', async () => {
+    state.wide = true;
+    localStorage.setItem('remoteterm-sidebar-rail-collapsed', 'true');
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    await goTo('#map');
+    fireEvent.click(chatsEntry()!);
+    expect(columnShown()).toBe(true);
+  }, 60_000);
+
+  it('works the same for only with chats in the Atlas layout', async () => {
+    state.wide = true;
+    applyTheme('mceu-dark');
+    setSavedChatListMode('column-chats');
+    await renderApp();
+    expect(columnShown()).toBe(true);
+    await goTo('#map');
+    expect(columnShown()).toBe(false);
+    fireEvent.click(chatsEntry()!);
+    expect(columnShown()).toBe(true);
+  }, 60_000);
+
+  it('offers the three choices in Settings, each with a description', async () => {
+    state.wide = true;
+    await renderApp();
+    await goTo('#settings/appearance');
+    const group = await screen.findByRole('group', { name: 'Chat list' }, { timeout: 20_000 });
+    const radios = within(group).getAllByRole('radio');
+    expect(radios.map((r) => r.getAttribute('value'))).toEqual([
+      'column',
+      'column-chats',
+      'sidebar',
+    ]);
+    expect(within(group).getByRole('radio', { name: 'Separate column' })).toBeChecked();
+    for (const radio of radios) expect(radio).toHaveAccessibleDescription();
+    fireEvent.click(within(group).getByRole('radio', { name: 'Separate column, only with chats' }));
+    expect(localStorage.getItem(CHAT_LIST_MODE_KEY)).toBe('column-chats');
   }, 60_000);
 });

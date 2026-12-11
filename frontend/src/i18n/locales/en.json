@@ -9068,7 +9068,12 @@
   "settings_chat_list_label": "Chat list",
   "settings_chat_list_column": "Separate column",
   "settings_chat_list_sidebar": "In the sidebar",
-  "settings_chat_list_description": "Separate column: on screens 1100 px and wider your chats get their own column with the last message of each, and the sidebar keeps only navigation. Narrower screens and phones always show the chats in the sidebar. Saved in this browser.",
+  "settings_chat_list_column_chats": "Separate column, only with chats",
+  "settings_chat_list_column_hint": "Your chats in their own column, on every page except Settings.",
+  "settings_chat_list_column_chats_hint": "The column shows while a chat is open. Other pages get the full width.",
+  "settings_chat_list_sidebar_hint": "Your chats in sections in the sidebar, without a column.",
+  "buddy_tour_conversations_chats_text": "Your chats are behind this button: Chats opens the chat you had open last, with the list of all your chats beside it. The number counts your unread messages.",
+  "settings_chat_list_description": "The column needs a screen 1100 px or wider; narrower screens and phones always show the chats in the sidebar. Saved in this browser.",
   "nav_customize_chats_in_column": "Your chats are in the chat list column (Settings > Appearance and accessibility > Chat list), so the section order and favorites order do not apply here. Contact groups show as filters in that column.",
   "buddy_tour_conversations_column_text": "All your chats are listed here, newest first, with the last message of each. The pills filter channels, contacts, favorites and your contact groups. The button at the top folds the list to a strip.",
   "nav_search_tools": "Search tools..."

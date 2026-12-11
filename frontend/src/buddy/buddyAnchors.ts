@@ -20,6 +20,8 @@ export const BUDDY_ANCHORS = {
   sidebarTools: 'sidebar-tools',
   /** The chat list column (setting "Chat list": separate column), expanded or as its strip. */
   chatList: 'chat-list',
+  /** The sidebar's "Chats" entry (setting "Chat list": only with chats). */
+  chatsEntry: 'chats-entry',
   settingsNav: 'settings-nav',
   chatHeader: 'chat-header',
   composer: 'chat-composer',
@@ -59,7 +61,8 @@ export function tabAnchor(tab: string): string {
 
 /**
  * The first tagged element that is on screen with its box (viewport px), or
- * null: not rendered, no size (hidden) or its centre outside the viewport.
+ * null: not rendered, no size (hidden), inside an `inert` (parked) part of the
+ * page, or its centre outside the viewport.
  * With `scrolledAway` an element that is rendered but outside the viewport
  * counts too (a row further down a scrolling list).
  */
@@ -69,7 +72,7 @@ export function findAnchorElement(
 ): { el: Element; rect: DOMRect } | null {
   if (typeof document === 'undefined') return null;
   for (const el of document.querySelectorAll(`[${BUDDY_ANCHOR_ATTR}]`)) {
-    if (el.getAttribute(BUDDY_ANCHOR_ATTR) !== anchor) continue;
+    if (el.getAttribute(BUDDY_ANCHOR_ATTR) !== anchor || el.closest('[inert]')) continue;
     const rect = el.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) continue;
     const x = rect.left + rect.width / 2;
