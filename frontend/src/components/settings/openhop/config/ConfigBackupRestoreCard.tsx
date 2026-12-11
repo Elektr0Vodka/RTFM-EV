@@ -26,7 +26,7 @@ export function ConfigBackupRestoreCard() {
     try {
       const res = await api.getOpenHopConfigExport(includeSecrets);
       if (!res.success || !res.data) {
-        toast.error(res.error || t('openhop_config_export_failed'));
+        toast.error(t('openhop_config_export_failed'), { description: res.error });
         return;
       }
       const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
@@ -78,7 +78,7 @@ export function ConfigBackupRestoreCard() {
         );
         setRestartRequired(Boolean(res.restart_required));
       } else {
-        toast.error(res.error || t('openhop_config_import_failed'));
+        toast.error(t('openhop_config_import_failed'), { description: res.error });
       }
     } catch {
       toast.error(t('openhop_config_import_failed'));
@@ -95,7 +95,7 @@ export function ConfigBackupRestoreCard() {
     try {
       const res = await api.restartOpenHopService();
       if (res.success) toast.success(t('openhop_config_restart_ok'));
-      else toast.error(res.error || t('openhop_config_restart_failed'));
+      else toast.error(t('openhop_config_restart_failed'), { description: res.error });
     } catch {
       toast.error(t('openhop_config_restart_failed'));
     }

@@ -67,6 +67,12 @@ interface PageTabsProps<T extends string> {
   'aria-label': string;
   className?: string;
   'data-testid'?: string;
+  /**
+   * `manual`: arrows only move focus, Enter or Space selects. For tabs that ask
+   * before switching: when the question closes, focus returns to the clicked
+   * tab, and selecting on focus would ask again.
+   */
+  activationMode?: 'automatic' | 'manual';
 }
 
 /**
@@ -83,6 +89,7 @@ function PageTabs<T extends string>({
   'aria-label': ariaLabel,
   className,
   'data-testid': testId,
+  activationMode,
 }: PageTabsProps<T>) {
   const listRef = React.useRef<HTMLDivElement>(null);
 
@@ -100,7 +107,11 @@ function PageTabs<T extends string>({
   }, [value]);
 
   return (
-    <TabsPrimitive.Root value={value} onValueChange={(v) => onValueChange(v as T)}>
+    <TabsPrimitive.Root
+      value={value}
+      onValueChange={(v) => onValueChange(v as T)}
+      activationMode={activationMode}
+    >
       <TabsPrimitive.List
         ref={listRef}
         aria-label={ariaLabel}

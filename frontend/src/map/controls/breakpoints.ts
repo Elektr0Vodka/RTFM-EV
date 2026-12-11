@@ -50,6 +50,13 @@ export function useIsNarrowTouch(): boolean {
   return useMediaQuery(NARROW_TOUCH_QUERY);
 }
 
+// Below Tailwind's `sm`: wide tables keep their key columns and stack the rest.
+export const PHONE_TABLE_QUERY = '(max-width: 639.98px)';
+
+export function useIsPhoneTable(): boolean {
+  return useMediaQuery(PHONE_TABLE_QUERY);
+}
+
 export function useIsCompactMap(): boolean {
   return useMediaQuery(COMPACT_MAP_QUERY);
 }

@@ -54,7 +54,11 @@ import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
-import { SettingsUnsavedProvider, useSettingsLeaveGuard } from './settings/settingsUnsavedGuard';
+import {
+  SettingsUnsavedProvider,
+  useSettingsHistoryGuard,
+  useSettingsLeaveGuard,
+} from './settings/settingsUnsavedGuard';
 import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
 
@@ -165,6 +169,7 @@ function AppShellInner({
 }: AppShellProps) {
   // Every way out of a settings section goes through the unsaved-edits guard.
   const leaveSettingsGuard = useSettingsLeaveGuard();
+  useSettingsHistoryGuard(showSettings ? settingsSection : null);
   const onSettingsSectionChange = useCallback(
     (section: SettingsSection) => {
       if (!showSettings || section === settingsSection) {

@@ -697,6 +697,12 @@ export function SettingsRadioSection({
     return update;
   };
 
+  // Translated title first; what the browser or server said follows as the detail.
+  const importErrorText = (err: unknown) => {
+    const title = t('settings_radio_failed_import_config');
+    return err instanceof Error ? `${title}: ${err.message}` : title;
+  };
+
   const applyImport = async (data: Record<string, unknown>) => {
     populateFormFromImport(data);
     const update = buildUpdateFromImport(data);
@@ -714,7 +720,7 @@ export function SettingsRadioSection({
       await onReboot();
       if (!pageMode) onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('settings_radio_failed_import_config'));
+      setError(importErrorText(err));
     } finally {
       setRebooting(false);
       setBusy(false);
@@ -741,7 +747,7 @@ export function SettingsRadioSection({
         await applyImport(data);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : t('settings_radio_failed_import_config'));
+      setError(importErrorText(err));
     } finally {
       if (importInputRef.current) importInputRef.current.value = '';
     }

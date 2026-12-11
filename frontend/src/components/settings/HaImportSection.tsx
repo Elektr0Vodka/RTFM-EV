@@ -79,7 +79,8 @@ export function HaImportSection({ onStaged }: { onStaged?: () => void }) {
 
       {error && (
         <p className="text-sm text-destructive wrap-break-word" role="alert">
-          {error}
+          <span className="block font-medium">{t('settings_ha_import_failed')}</span>
+          <span className="block">{error}</span>
         </p>
       )}
 

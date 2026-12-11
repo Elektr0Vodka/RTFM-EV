@@ -118,7 +118,9 @@ export function useAppShell(): UseAppShellResult {
           setSettingsSection(section);
         });
       } else {
-        startTransition(() => setShowSettings(false));
+        // After the other popstate listeners: closing settings lets the
+        // conversation router rewrite the hash, so it has to have read it first.
+        window.setTimeout(() => startTransition(() => setShowSettings(false)), 0);
       }
     };
 
