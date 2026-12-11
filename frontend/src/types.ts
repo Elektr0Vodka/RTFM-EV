@@ -3324,6 +3324,28 @@ interface ContactActivityCounts {
   last_week: number;
 }
 
+/** One measured direct link of a node (GET /api/reach/measured-links, app/routers/reach.py). */
+export interface ReachMeasuredLink {
+  /** The other end: a full key, or a key prefix the server could not resolve. */
+  peer: string;
+  peer_is_prefix: boolean;
+  /** 'edges' (link_edge_events) or 'traffic' (link_signal 0-hop adverts); null: neighbour report only. */
+  source: 'edges' | 'traffic' | null;
+  rssi_samples: number;
+  rssi_mean: number | null;
+  snr_samples: number;
+  snr_mean: number | null;
+  /** SNR from a repeater's neighbour list, either end. */
+  neighbour_snr_samples: number;
+  neighbour_snr_mean: number | null;
+  last_seen: number;
+}
+
+export interface ReachMeasuredLinks {
+  node: string;
+  links: ReachMeasuredLink[];
+}
+
 export interface NoiseFloorSample {
   timestamp: number;
   noise_floor_dbm: number;

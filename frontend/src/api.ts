@@ -254,6 +254,7 @@ import type {
   RadioDefaultFloodScope,
   BatterySample,
   NoiseFloorSample,
+  ReachMeasuredLinks,
   RawFeedHistoricalStats,
   StatisticsResponse,
   TraceResponse,
@@ -1983,6 +1984,9 @@ export const api = {
 
   // Statistics
   getStatistics: () => fetchJson<StatisticsResponse>('/statistics'),
+  /** Measured direct links of one node, for the Reach forecast's calibration panel. */
+  getReachMeasuredLinks: (node: string) =>
+    fetchJson<ReachMeasuredLinks>(`/reach/measured-links?node=${encodeURIComponent(node)}`),
   getNoiseFloorHistory: (startTs: number, endTs: number, radio?: RadioStatFilter) =>
     fetchJson<NoiseFloorSample[]>(
       `/statistics/noise-floor?start_ts=${startTs}&end_ts=${endTs}${radioStatQuery(radio)}`
