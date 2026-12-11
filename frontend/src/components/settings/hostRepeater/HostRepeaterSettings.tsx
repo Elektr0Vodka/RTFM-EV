@@ -1025,7 +1025,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
       </details>
 
       {hr.remoteChanged && (
-        <p className="text-sm text-amber-600 dark:text-amber-400 cvd:text-warning">
+        <p className="text-sm text-warning-text">
           {t('settings_host_repeater_remote_changed')}{' '}
           <Button
             variant="link"

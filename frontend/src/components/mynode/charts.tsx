@@ -999,7 +999,7 @@ export function NoiseFloorLineChart({
   const tMin = timestamps[0];
   const tMax = timestamps[timestamps.length - 1];
   const tRange = tMax - tMin || 1;
-  const color = '#8b5cf6';
+  const color = 'var(--cat-violet)';
   const id = 'noise-floor-grad';
 
   function xPos(i: number): number {
@@ -1207,7 +1207,7 @@ export function BatteryLineChart({
   const tMin = timestamps[0];
   const tMax = timestamps[timestamps.length - 1];
   const tRange = tMax - tMin || 1;
-  const color = '#22c55e';
+  const color = 'var(--cat-green)';
   const id = 'battery-grad';
 
   function xPos(i: number): number {

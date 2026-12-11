@@ -12,6 +12,7 @@ import {
   CHART_AXIS_TICK,
   CHART_GRID_PROPS,
   CHART_TOOLTIP_CONTENT_STYLE,
+  CHART_SERIES_TYPES,
 } from './charts/chartTheme';
 import { useEffect, useMemo, useState } from 'react';
 import { useSeriesColor } from '../hooks/useCvdColors';
@@ -44,7 +45,7 @@ interface Props {
   relayHexes: string[];
 }
 
-const TYPE_COLORS = ['#3b82f6', '#f59e0b', '#10b981', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+const TYPE_COLORS = CHART_SERIES_TYPES;
 
 function pct(part: number, whole: number): string {
   return whole > 0 ? String(Math.round((part / whole) * 100)) : '0';
@@ -183,13 +184,13 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                   <Bar
                     dataKey="receptions"
                     name={t('relay_detail_series_copies')}
-                    fill={seriesColor(0, '#3b82f6')}
+                    fill={seriesColor(0, 'var(--cat-blue)')}
                     isAnimationActive={false}
                   />
                   <Bar
                     dataKey="first_arrivals"
                     name={t('relay_detail_series_first')}
-                    fill={seriesColor(1, '#10b981')}
+                    fill={seriesColor(1, 'var(--cat-emerald)')}
                     isAnimationActive={false}
                   />
                 </BarChart>
@@ -235,7 +236,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                     yAxisId="snr"
                     dataKey="avg_snr"
                     name={t('relay_detail_series_snr')}
-                    stroke={seriesColor(0, '#3b82f6')}
+                    stroke={seriesColor(0, 'var(--cat-blue)')}
                     dot={false}
                     isAnimationActive={false}
                   />
@@ -243,7 +244,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                     yAxisId="rssi"
                     dataKey="avg_rssi"
                     name={t('relay_detail_series_rssi')}
-                    stroke={seriesColor(1, '#f59e0b')}
+                    stroke={seriesColor(1, 'var(--cat-amber)')}
                     dot={false}
                     isAnimationActive={false}
                   />
@@ -281,7 +282,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                 <Bar
                   dataKey="count"
                   name={t('relay_detail_series_copies')}
-                  fill="#8b5cf6"
+                  fill="var(--cat-violet)"
                   isAnimationActive={false}
                 />
               </BarChart>
@@ -324,7 +325,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
                       {r.payload_type}
                       {r.first && (
                         <span
-                          className="ml-1 rounded bg-emerald-500/15 px-1 text-micro text-emerald-600 dark:text-emerald-400 cvd:bg-success/15 cvd:text-success"
+                          className="ml-1 rounded bg-success/15 px-1 text-micro text-success-text"
                           title={t('relay_detail_first_badge_title')}
                         >
                           {t('relay_detail_first_badge')}

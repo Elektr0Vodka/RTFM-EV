@@ -1,4 +1,4 @@
-import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
+import { CHART_AXIS_TICK, CHART_TOOLTIP_STYLE, CHART_SERIES_TELEMETRY } from '../charts/chartTheme';
 import { useCallback, useMemo, useState } from 'react';
 import { Activity, ChevronDown, ChevronRight } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip } from 'recharts';
@@ -36,7 +36,7 @@ function ContactGpsMap({ lat, lon, label }: { lat: number; lon: number; label: s
 }
 
 // Stable color rotation for dynamic LPP sensors in the history chart
-const LPP_CHART_COLORS = ['#22c55e', '#8b5cf6', '#0ea5e9', '#ef4444', '#f59e0b', '#ec4899'];
+const LPP_CHART_COLORS = CHART_SERIES_TELEMETRY;
 
 export function ContactTelemetrySection({
   t,
@@ -359,7 +359,7 @@ export function ContactTelemetrySection({
                 className={`text-xs px-2 py-1 rounded border transition-colors w-full ${
                   isTracked
                     ? 'border-destructive/50 text-destructive hover:bg-destructive/10'
-                    : 'border-green-600/50 text-green-600 hover:bg-green-600/10 cvd:border-success/50 cvd:text-success cvd:hover:bg-success/10'
+                    : 'border-success/50 text-success-text hover:bg-success/10'
                 } disabled:opacity-50`}
               >
                 {toggling

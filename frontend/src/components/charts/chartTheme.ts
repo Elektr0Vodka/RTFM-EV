@@ -18,6 +18,65 @@ export const CHART_COLORS = {
   primary: 'hsl(var(--primary))',
 } as const;
 
+/**
+ * Categorical colours (`--cat-*` in index.css): one colour per kind of thing,
+ * with a value per surface tone, so a series keeps its hue on every page and
+ * every theme. For a status (ok, warning, error) use the status tokens instead.
+ */
+export const CAT = {
+  red: 'var(--cat-red)',
+  orange: 'var(--cat-orange)',
+  amber: 'var(--cat-amber)',
+  yellow: 'var(--cat-yellow)',
+  lime: 'var(--cat-lime)',
+  green: 'var(--cat-green)',
+  emerald: 'var(--cat-emerald)',
+  teal: 'var(--cat-teal)',
+  cyan: 'var(--cat-cyan)',
+  sky: 'var(--cat-sky)',
+  blue: 'var(--cat-blue)',
+  indigo: 'var(--cat-indigo)',
+  violet: 'var(--cat-violet)',
+  purple: 'var(--cat-purple)',
+  fuchsia: 'var(--cat-fuchsia)',
+  pink: 'var(--cat-pink)',
+  rose: 'var(--cat-rose)',
+  slate: 'var(--cat-slate)',
+} as const;
+
+/*
+ * Series orders that several charts share. Colourblind mode swaps them for its
+ * own palette through useSeriesColor() / useCvdColors() (hooks/useCvdColors).
+ * scripts/colour_tokens.py points a chart's own copy of one of these lists here.
+ */
+/** The default order: the same five hues as the colourblind-off chart series. */
+export const CHART_SERIES: readonly string[] = [
+  CAT.sky,
+  CAT.emerald,
+  CAT.amber,
+  CAT.rose,
+  CAT.violet,
+];
+/** Sensor telemetry (Cayenne LPP) charts. */
+export const CHART_SERIES_TELEMETRY: readonly string[] = [
+  CAT.green,
+  CAT.violet,
+  CAT.sky,
+  CAT.red,
+  CAT.amber,
+  CAT.pink,
+];
+/** Packet types on the link and relay detail charts. */
+export const CHART_SERIES_TYPES: readonly string[] = [
+  CAT.blue,
+  CAT.amber,
+  CAT.emerald,
+  CAT.red,
+  CAT.violet,
+  CAT.cyan,
+  CAT.lime,
+];
+
 /** The tooltip box: Recharts `contentStyle`, or the style of a custom tooltip. */
 export const CHART_TOOLTIP_CONTENT_STYLE = {
   backgroundColor: CHART_COLORS.tooltipBg,
