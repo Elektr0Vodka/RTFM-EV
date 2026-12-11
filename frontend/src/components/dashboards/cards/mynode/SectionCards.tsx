@@ -40,6 +40,7 @@ import {
   useResolvedRange,
   useSessionSnapshot,
 } from './data/queries';
+import { Button } from '../../../ui/button';
 
 type Props = CardRenderProps<Record<string, never>>;
 
@@ -74,13 +75,15 @@ export function IdentityCard(_props: Props) {
             {disc ? t('node_error_connect_radio') : t('node_error_could_not_load')}
           </p>
         </div>
-        <button
+        <Button
+          variant="outline"
+          size="sm"
           type="button"
           onClick={() => refetchAllSharedQueries()}
-          className="rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-accent"
+          className="border-border bg-card px-4 font-medium text-foreground"
         >
           {t('node_retry')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -516,15 +519,17 @@ export function RadarCard({ timeRange }: Props) {
       title={t('node_radar_title')}
       aside={
         shareBuild ? (
-          <button
+          <Button
+            variant="ghost"
+            size="2xs"
             type="button"
-            className="flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="flex gap-1 text-muted-foreground hover:text-foreground"
             title={t('share_reach_button_title')}
             onClick={() => setShareOpen(true)}
           >
             <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
             {t('share_action')}
-          </button>
+          </Button>
         ) : null
       }
     >

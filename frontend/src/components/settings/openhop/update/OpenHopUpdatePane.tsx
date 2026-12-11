@@ -4,6 +4,7 @@ import type { OpenHopUpdateStatus, OpenHopUpdateChannels } from '../../../../typ
 import { useT } from '../../../../i18n';
 import { UpdateProgressLog } from './UpdateProgressLog';
 import { Select } from '../../../ui/select';
+import { Button } from '../../../ui/button';
 
 /**
  * OpenHop OTA update pane: shows installed/latest version + channel, lets the
@@ -93,40 +94,47 @@ export function OpenHopUpdatePane() {
             </option>
           ))}
         </Select>
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="rounded-md border border-border px-3 py-1 text-xs"
+          className="rounded-md border-border px-3 bg-transparent"
           onClick={() => void doCheck()}
         >
           {t('openhop_update_check')}
-        </button>
-        <button
+        </Button>
+        <Button
+          size="2xs"
           type="button"
-          className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground"
+          className="rounded-md px-3"
           onClick={() => setConfirming(true)}
         >
           {t('openhop_update_install')}
-        </button>
+        </Button>
       </div>
 
       {confirming && (
         <div className="rounded-md border border-destructive/50 bg-destructive/10 p-3">
           <div className="mb-2 text-xs">{t('openhop_update_confirm_prompt')}</div>
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="destructive"
+              size="2xs"
               type="button"
-              className="rounded-md bg-destructive px-3 py-1 text-xs text-destructive-foreground"
+              className="rounded-md px-3"
               onClick={() => void doInstall()}
             >
               {t('openhop_update_confirm')}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="outline"
+              size="2xs"
               type="button"
-              className="rounded-md border border-border px-3 py-1 text-xs"
+              className="rounded-md border-border px-3 bg-transparent"
               onClick={() => setConfirming(false)}
             >
               {t('common_cancel')}
-            </button>
+            </Button>
           </div>
         </div>
       )}

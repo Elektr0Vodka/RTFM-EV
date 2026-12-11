@@ -532,6 +532,7 @@ export function MeshPowerOutagePanel({
                 <button
                   type="button"
                   onClick={() => setPage(0)}
+                  aria-label={t('mesh_health_pagination_first')}
                   disabled={currentPage === 0}
                   className={pageBtnClass}
                 >
@@ -573,6 +574,7 @@ export function MeshPowerOutagePanel({
                 <button
                   type="button"
                   onClick={() => setPage(totalPages - 1)}
+                  aria-label={t('mesh_health_pagination_last')}
                   disabled={currentPage >= totalPages - 1}
                   className={pageBtnClass}
                 >

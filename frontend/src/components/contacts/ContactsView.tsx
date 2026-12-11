@@ -575,14 +575,16 @@ export function ContactsView({
           {groupText(row)}
         </div>
         <div role="cell">
-          <button
+          <Button
+            variant="ghost"
+            size="icon-sm"
             type="button"
-            className="rounded p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="text-muted-foreground hover:text-foreground"
             aria-label={t('contacts_page_rename_row', { name: row.label })}
             onClick={() => setRenameRow(row)}
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       </div>
     );

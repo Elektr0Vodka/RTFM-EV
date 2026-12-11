@@ -4,6 +4,7 @@ import { PageErrorBoundary } from '../components/PageErrorBoundary';
 import { useT } from '../i18n';
 import type { CrackerPanelProps } from '../components/CrackerPanel';
 import { openMainAppAt } from './popoutMode';
+import { Button } from '../components/ui/button';
 
 const CrackerPanel = lazy(() =>
   import('../components/CrackerPanel').then((m) => ({ default: m.CrackerPanel }))
@@ -27,13 +28,15 @@ export function FinderPopoutShell({
     <div className="flex h-dvh flex-col bg-background text-foreground">
       <header className="flex items-center justify-between gap-3 border-b border-border px-3 py-2">
         <h1 className="text-sm font-semibold">{t('cracker_popout_window_title')}</h1>
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
           onClick={() => openMainAppAt('')}
-          className="px-3 py-1 text-sm rounded border border-border bg-muted hover:bg-accent"
+          className="px-3 text-sm rounded border-border bg-muted font-normal"
         >
           {t('cracker_popout_main_app')}
-        </button>
+        </Button>
       </header>
       <div className="min-h-0 flex-1">
         <PageErrorBoundary resetKey="cracker-popout">

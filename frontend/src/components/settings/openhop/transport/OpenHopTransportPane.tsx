@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../../../api';
 import type { OpenHopTransportKey, OpenHopNeighborScopes } from '../../../../types';
 import { useT } from '../../../../i18n';
+import { Button } from '../../../ui/button';
 
 function asKeyList(
   data: OpenHopTransportKey[] | Record<string, OpenHopTransportKey> | undefined
@@ -121,13 +122,14 @@ export function OpenHopTransportPane() {
             placeholder={t('openhop_tk_name')}
             className="w-40 rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground"
           />
-          <button
+          <Button
+            size="2xs"
             type="button"
-            className="rounded-md bg-primary px-3 py-1 text-xs text-primary-foreground"
+            className="rounded-md px-3"
             onClick={() => void create()}
           >
             {t('openhop_tk_create')}
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -156,13 +158,15 @@ export function OpenHopTransportPane() {
             placeholder={t('openhop_scopes_pubkey')}
             className="w-72 rounded-md border border-border bg-background px-2 py-1 font-mono text-xs text-foreground"
           />
-          <button
+          <Button
+            variant="outline"
+            size="2xs"
             type="button"
-            className="rounded-md border border-border px-3 py-1 text-xs"
+            className="rounded-md border-border px-3 bg-transparent"
             onClick={() => void query()}
           >
             {t('openhop_scopes_query')}
-          </button>
+          </Button>
         </div>
       </div>
 

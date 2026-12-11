@@ -19,6 +19,7 @@ import {
   TableRow,
   TableScroll,
 } from './ui/table';
+import { Button } from './ui/button';
 
 interface FuotaSender {
   sender: string;
@@ -276,13 +277,15 @@ export function MeshFuotaPanel({
                                   <span key={m.public_key}>
                                     {i > 0 && ', '}
                                     {onOpenNode ? (
-                                      <button
+                                      <Button
+                                        variant="link"
+                                        size="inline"
                                         type="button"
-                                        className="underline-offset-2 hover:underline"
+                                        className="underline-offset-2 text-current"
                                         onClick={() => onOpenNode(m.public_key, m.name ?? null)}
                                       >
                                         {m.name || m.public_key.slice(0, 12)}
-                                      </button>
+                                      </Button>
                                     ) : (
                                       m.name || m.public_key.slice(0, 12)
                                     )}

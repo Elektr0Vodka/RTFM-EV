@@ -254,9 +254,11 @@ export function RouteWatchEditor({
               className="h-8 flex-1"
             />
             {draft.nodes.length > 2 && (
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
-                className="text-xs text-destructive hover:underline"
+                className="text-xs text-destructive"
                 onClick={() =>
                   set(
                     'nodes',
@@ -265,18 +267,20 @@ export function RouteWatchEditor({
                 }
               >
                 {t('route_watch_remove_node')}
-              </button>
+              </Button>
             )}
           </div>
         ))}
         {draft.nodes.length < 16 && (
-          <button
+          <Button
+            variant="link"
+            size="inline"
             type="button"
-            className="text-xs text-primary hover:underline"
+            className="text-xs"
             onClick={() => set('nodes', [...draft.nodes, ''])}
           >
             {t('route_watch_add_node')}
-          </button>
+          </Button>
         )}
         <p className="text-tiny text-muted-foreground">{t('route_watch_nodes_hint')}</p>
       </div>

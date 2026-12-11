@@ -1098,6 +1098,7 @@ export function MeshAdvertsPanel({
               <div className="flex items-center gap-1">
                 <button
                   onClick={() => setPage(0)}
+                  aria-label={t('mesh_health_pagination_first')}
                   disabled={page === 0}
                   className="rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-30"
                 >
@@ -1134,6 +1135,7 @@ export function MeshAdvertsPanel({
                 </button>
                 <button
                   onClick={() => setPage(totalPages - 1)}
+                  aria-label={t('mesh_health_pagination_last')}
                   disabled={page >= totalPages - 1}
                   className="rounded px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-30"
                 >

@@ -44,6 +44,7 @@ import { RouteWatchPanel } from './routeWatch/RouteWatchPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
 import { isMeshHealthTab, type MeshHealthTab } from '../navigation/pageTabs';
+import { Button } from './ui/button';
 
 // The Trends tab carries its own charts; keep them out of the Mesh Health chunk.
 const MeshTrendsPanel = lazy(() =>
@@ -226,26 +227,30 @@ export function MeshHealthView({
               </span>
             )}
             {canShareSummary ? (
-              <button
+              <Button
+                variant="ghost"
+                size="2xs"
                 type="button"
                 onClick={() => setSummaryShareOpen(true)}
                 title={t('share_summary_button_title')}
-                className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors"
+                className="flex gap-1.5 pointer-coarse:min-h-10 text-muted-foreground hover:text-foreground"
               >
                 <Share2 className="h-3 w-3" aria-hidden="true" />
                 {t('share_action')}
-              </button>
+              </Button>
             ) : null}
             {/* Trends refreshes itself (live) or through its own range picker. */}
             {activeTab !== 'trends' && (
-              <button
+              <Button
+                variant="ghost"
+                size="2xs"
                 onClick={() => setRefreshKey((k) => k + 1)}
                 disabled={loading}
-                className="flex items-center gap-1.5 rounded px-2 py-1 pointer-coarse:min-h-10 text-xs text-muted-foreground hover:bg-accent hover:text-foreground transition-colors disabled:opacity-40"
+                className="flex gap-1.5 pointer-coarse:min-h-10 text-muted-foreground hover:text-foreground disabled:opacity-40"
               >
                 <RefreshCw className={`h-3 w-3 ${loading ? 'animate-spin' : ''}`} />
                 {t('repeater_refresh')}
-              </button>
+              </Button>
             )}
           </>
         }

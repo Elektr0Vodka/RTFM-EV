@@ -707,16 +707,18 @@ export function RawPacketInspectionPanel({
           {senderLookups.length > 0 ? (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {senderLookups.map((lookup) => (
-                <button
+                <Button
+                  variant="outline"
+                  size="2xs"
                   key={lookup.name}
                   type="button"
-                  className="inline-flex items-center gap-1 rounded border border-border/60 px-2 py-1 text-xs text-muted-foreground transition-colors hover:text-primary"
+                  className="gap-1 border-border/60 text-muted-foreground hover:text-primary bg-transparent"
                   onClick={() => window.open(lookup.url, '_blank', 'noopener,noreferrer')}
                   title={t('packet_lookup_sender_title', { name: lookup.name })}
                 >
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   {t('packet_lookup_sender_label', { name: lookup.name })}
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}

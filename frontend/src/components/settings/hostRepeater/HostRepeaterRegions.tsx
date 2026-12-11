@@ -166,7 +166,9 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                       </Select>
                     </td>
                     <td>
-                      <button
+                      <Button
+                        variant="link"
+                        size="inline"
                         type="button"
                         className="text-xs text-destructive underline"
                         aria-label={t('settings_host_repeater_region_remove_label', {
@@ -175,7 +177,7 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                         onClick={() => removeRegion(region.name)}
                       >
                         {t('settings_host_repeater_region_remove')}
-                      </button>
+                      </Button>
                     </td>
                   </TableRow>
                 );

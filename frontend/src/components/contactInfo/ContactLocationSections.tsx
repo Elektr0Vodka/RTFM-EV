@@ -7,6 +7,7 @@ import { teamBeaconDetails, teamBeaconStatus } from '../../utils/teamPayloadText
 import type { SearchNavigateTarget } from '../SearchView';
 import type { ContactLocationHistoryEntry, TeamBeaconPoint, TrackerPosition } from '../../types';
 import { SectionLabel } from './ContactInfoParts';
+import { Button } from '../ui/button';
 
 /**
  * "Resolve name from analyzer" (plan 16 case (a)): for a contact known only by
@@ -125,9 +126,11 @@ export function ContactBeaconHistorySection({
                 ))}
                 <span>{channel}</span>
                 {onNavigateToMessage && (
-                  <button
+                  <Button
+                    variant="link"
+                    size="inline"
                     type="button"
-                    className="text-primary underline hover:text-primary/80"
+                    className="underline hover:text-primary/80"
                     onClick={() =>
                       onNavigateToMessage({
                         id: beacon.message_id,
@@ -138,7 +141,7 @@ export function ContactBeaconHistorySection({
                     }
                   >
                     {t('map_shared_locations_open_in_chat')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
@@ -146,15 +149,17 @@ export function ContactBeaconHistorySection({
         })}
       </div>
       {beacons.length > BEACON_HISTORY_PREVIEW && (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
-          className="mt-1 text-xs text-primary underline hover:text-primary/80"
+          className="mt-1 text-xs underline hover:text-primary/80"
           onClick={() => setShowAll((all) => !all)}
         >
           {showAll
             ? t('contact_beacons_show_fewer')
             : t('contact_beacons_show_all', { count: beacons.length })}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -225,15 +230,17 @@ export function ContactTrackerFixesSection({ publicKey, t }: { publicKey: string
         ))}
       </div>
       {fixes.length > TRACKER_FIX_PREVIEW && (
-        <button
+        <Button
+          variant="link"
+          size="inline"
           type="button"
-          className="mt-1 text-xs text-primary underline hover:text-primary/80"
+          className="mt-1 text-xs underline hover:text-primary/80"
           onClick={() => setShowAll((all) => !all)}
         >
           {showAll
             ? t('contact_beacons_show_fewer')
             : t('contact_beacons_show_all', { count: fixes.length })}
-        </button>
+        </Button>
       )}
     </div>
   );

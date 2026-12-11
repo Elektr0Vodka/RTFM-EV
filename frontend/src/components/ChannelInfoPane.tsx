@@ -16,6 +16,7 @@ import { copyText } from '../utils/clipboard';
 import { isPublicChannelKey } from '../utils/publicChannel';
 import { Textarea } from './ui/textarea';
 import { Checkbox } from './ui/checkbox';
+import { Button } from './ui/button';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
 const HopWidthChart = lazy(() =>
@@ -127,13 +128,15 @@ export function ChannelInfoPane({
                   : channel.name}
               </h2>
               {!channel.is_hashtag && !showKey ? (
-                <button
-                  className="text-xs font-mono text-muted-foreground hover:text-primary transition-colors"
+                <Button
+                  variant="link"
+                  size="inline"
+                  className="text-xs font-mono text-muted-foreground hover:text-primary"
                   onClick={() => setShowKey(true)}
                   title={t('a11y_reveal_channel_key')}
                 >
                   {t('chat_show_key')}
-                </button>
+                </Button>
               ) : (
                 <span
                   className="text-xs font-mono text-muted-foreground cursor-pointer hover:text-primary transition-colors block truncate"
@@ -390,14 +393,16 @@ function ChannelDataSendSection({ t, channelKey }: { t: TFn; channelKey: string 
             ? t('channel_data_not_hex')
             : t('channel_data_size', { size, max: MAX_CHANNEL_DATA_BYTES })}
         </p>
-        <button
+        <Button
+          variant="outline"
+          size="xs"
           type="button"
-          className="rounded-md border border-border px-3 py-1 text-sm hover:bg-accent disabled:opacity-50"
+          className="border-border px-3 text-sm font-normal bg-transparent"
           disabled={sending || typeError || payloadError}
           onClick={() => void send()}
         >
           {t('channel_data_send')}
-        </button>
+        </Button>
       </div>
     </details>
   );
@@ -462,14 +467,16 @@ function ChannelGroupsSection({
           aria-label={t('nav_group_name_placeholder')}
           className="w-full text-sm rounded border border-border bg-background px-2 py-1"
         />
-        <button
+        <Button
+          variant="outline"
+          size="2xs"
           type="button"
-          className="text-xs px-2 py-1 rounded border border-border hover:bg-accent transition-colors whitespace-nowrap disabled:opacity-50"
+          className="border-border bg-transparent"
           disabled={!newGroupName.trim()}
           onClick={createAndAdd}
         >
           {t('channel_group_create_and_add')}
-        </button>
+        </Button>
       </div>
     </div>
   );

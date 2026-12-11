@@ -326,11 +326,11 @@ export function ChannelImportExportModal({
                     <span className="text-xs text-muted-foreground uppercase tracking-wide">
                       {t('channel_io_channels_label')}
                     </span>
-                    <button onClick={toggleAll} className="text-xs text-primary hover:underline">
+                    <Button variant="link" size="inline" onClick={toggleAll} className="text-xs">
                       {selectedKeys.size === channels.length
                         ? t('channel_io_deselect_all')
                         : t('channel_io_select_all')}
-                    </button>
+                    </Button>
                   </div>
                   <div className="max-h-48 overflow-y-auto rounded-md border border-border/70 divide-y divide-border/40">
                     {channels.map((c) => (

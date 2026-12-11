@@ -261,9 +261,10 @@ export function ContactInfoView({
               </Button>
             )}
             {notificationsSupported && onToggleNotifications && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 type="button"
-                className="p-1 rounded hover:bg-accent transition-colors"
                 onClick={onToggleNotifications}
                 title={
                   notificationsEnabled
@@ -283,7 +284,7 @@ export function ContactInfoView({
                   fill={notificationsEnabled ? 'currentColor' : 'none'}
                   aria-hidden="true"
                 />
-              </button>
+              </Button>
             )}
             {onDeleteContact && (
               <Button

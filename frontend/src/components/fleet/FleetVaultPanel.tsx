@@ -224,13 +224,9 @@ function VaultTools({ onOpenAsset }: { onOpenAsset: (assetId: number) => void })
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           <p className="font-medium text-foreground">{t('fleet_vault_audit_title')}</p>
-          <button
-            type="button"
-            className="text-primary hover:underline"
-            onClick={() => void loadAudit()}
-          >
+          <Button variant="link" size="inline" type="button" onClick={() => void loadAudit()}>
             {t('fleet_refresh')}
-          </button>
+          </Button>
         </div>
         {audit !== null && audit.length === 0 && (
           <p className="text-muted-foreground">{t('fleet_vault_audit_empty')}</p>
@@ -249,13 +245,14 @@ function VaultTools({ onOpenAsset }: { onOpenAsset: (assetId: number) => void })
                     </TableCell>
                     <TableCell className="px-2 py-1">
                       {row.asset_id !== null ? (
-                        <button
+                        <Button
+                          variant="link"
+                          size="inline"
                           type="button"
-                          className="text-primary hover:underline"
                           onClick={() => onOpenAsset(row.asset_id as number)}
                         >
                           {t('fleet_vault_audit_asset', { id: row.asset_id })}
-                        </button>
+                        </Button>
                       ) : (
                         NO_VALUE
                       )}

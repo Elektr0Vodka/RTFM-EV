@@ -121,7 +121,9 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
                   {t('settings_host_repeater_filter_drops', { count: pathDrops.get(prefix) ?? 0 })}
                 </span>
               )}
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
                 className="text-xs text-destructive underline"
                 onClick={() =>
@@ -129,7 +131,7 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
                 }
               >
                 {t('settings_host_repeater_channel_remove')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -179,13 +181,15 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
           {draft.filter_watch.map((name) => (
             <li key={name} className="flex items-center gap-2 text-sm">
               <span className="font-mono">{name}</span>
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
                 className="text-xs text-destructive underline"
                 onClick={() => set({ filter_watch: draft.filter_watch.filter((w) => w !== name) })}
               >
                 {t('settings_host_repeater_channel_remove')}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -276,13 +280,15 @@ function RuleList({ kind, rules, maxLen, stats, onChange }: RuleListProps) {
                   })}
                 </span>
               )}
-              <button
+              <Button
+                variant="link"
+                size="inline"
                 type="button"
                 className="text-xs text-destructive underline"
                 onClick={() => onChange(rules.filter((_, k) => k !== i))}
               >
                 {t('settings_host_repeater_channel_remove')}
-              </button>
+              </Button>
             </li>
           );
         })}
