@@ -1,0 +1,257 @@
+{
+  "_comment": [
+    "Colour tokens: what scripts/colour_tokens.py rewrites and what eslint (local/no-hard-coded-colour) allows.",
+    "Token values live in src/index.css (@theme + :root + :root[data-tone='light']).",
+    "statusHues: a palette hue that means a status maps to that status token (text classes to the readable <status>-text token).",
+    "categoricalFiles: files whose palette classes are categories (one colour per kind of thing), mapped to cat-<hue>.",
+    "palette: Tailwind 3 sRGB values, used for the hex literal map and for listing default-theme differences.",
+    "Exceptions carry a reason each: dirExceptions and fileExceptions skip a whole folder or file; valueExceptions allow one colour value (a class or a literal) in one file."
+  ],
+  "skipDirs": ["src/vendor/", "src/test/"],
+  "skipSuffixes": [".test.ts", ".test.tsx"],
+  "statusHues": {
+    "green": "success",
+    "emerald": "success",
+    "amber": "warning",
+    "yellow": "warning",
+    "orange": "warning",
+    "blue": "info",
+    "sky": "info",
+    "red": "destructive",
+    "rose": "destructive"
+  },
+  "textStatusToken": {
+    "success": "success-text",
+    "warning": "warning-text",
+    "info": "info-text",
+    "destructive": "destructive"
+  },
+  "categoricalFiles": {
+    "src/components/RawPacketDetailModal.tsx": "Byte-field colours tell the packet's fields apart; each field is also labelled and hover-linked."
+  },
+  "categoricalHues": [
+    "red",
+    "orange",
+    "amber",
+    "yellow",
+    "lime",
+    "green",
+    "emerald",
+    "teal",
+    "cyan",
+    "sky",
+    "blue",
+    "indigo",
+    "violet",
+    "purple",
+    "fuchsia",
+    "pink",
+    "rose",
+    "slate"
+  ],
+  "palette": {
+    "red": {
+      "400": "#f87171",
+      "500": "#ef4444",
+      "600": "#dc2626",
+      "700": "#b91c1c"
+    },
+    "orange": {
+      "400": "#fb923c",
+      "500": "#f97316",
+      "600": "#ea580c",
+      "700": "#c2410c"
+    },
+    "amber": {
+      "400": "#fbbf24",
+      "500": "#f59e0b",
+      "600": "#d97706",
+      "700": "#b45309"
+    },
+    "yellow": {
+      "300": "#fde047",
+      "400": "#facc15",
+      "500": "#eab308",
+      "600": "#ca8a04",
+      "700": "#a16207"
+    },
+    "lime": {
+      "400": "#a3e635",
+      "500": "#84cc16",
+      "600": "#65a30d",
+      "700": "#4d7c0f"
+    },
+    "green": {
+      "400": "#4ade80",
+      "500": "#22c55e",
+      "600": "#16a34a",
+      "700": "#15803d"
+    },
+    "emerald": {
+      "400": "#34d399",
+      "500": "#10b981",
+      "600": "#059669",
+      "700": "#047857"
+    },
+    "teal": {
+      "400": "#2dd4bf",
+      "500": "#14b8a6",
+      "600": "#0d9488",
+      "700": "#0f766e"
+    },
+    "cyan": {
+      "400": "#22d3ee",
+      "500": "#06b6d4",
+      "600": "#0891b2",
+      "700": "#0e7490"
+    },
+    "sky": {
+      "400": "#38bdf8",
+      "500": "#0ea5e9",
+      "600": "#0284c7",
+      "700": "#0369a1"
+    },
+    "blue": {
+      "400": "#60a5fa",
+      "500": "#3b82f6",
+      "600": "#2563eb",
+      "700": "#1d4ed8"
+    },
+    "indigo": {
+      "400": "#818cf8",
+      "500": "#6366f1",
+      "600": "#4f46e5",
+      "700": "#4338ca"
+    },
+    "violet": {
+      "400": "#a78bfa",
+      "500": "#8b5cf6",
+      "600": "#7c3aed",
+      "700": "#6d28d9"
+    },
+    "purple": {
+      "400": "#c084fc",
+      "500": "#a855f7",
+      "600": "#9333ea",
+      "700": "#7e22ce"
+    },
+    "fuchsia": {
+      "400": "#e879f9",
+      "500": "#d946ef",
+      "600": "#c026d3",
+      "700": "#a21caf"
+    },
+    "pink": {
+      "400": "#f472b6",
+      "500": "#ec4899",
+      "600": "#db2777",
+      "700": "#be185d"
+    },
+    "rose": {
+      "400": "#fb7185",
+      "500": "#f43f5e",
+      "600": "#e11d48",
+      "700": "#be123c"
+    },
+    "slate": {
+      "400": "#94a3b8",
+      "500": "#64748b",
+      "600": "#475569",
+      "700": "#334155"
+    }
+  },
+  "literalMap": {
+    "#888": "hsl(var(--muted-foreground))"
+  },
+  "dirExceptions": {
+    "src/map/layers/": "Map layers and markers: MapLibre paint, WebGL and DOM markers over the tiles need literal colours. Data colours there follow colourblind mode through utils/cvd/palettes.ts.",
+    "src/map/engine/": "Map layers and markers: MapLibre paint, WebGL and DOM markers over the tiles need literal colours. Data colours there follow colourblind mode through utils/cvd/palettes.ts.",
+    "src/map/packets/": "Map layers and markers: MapLibre paint, WebGL and DOM markers over the tiles need literal colours. Data colours there follow colourblind mode through utils/cvd/palettes.ts.",
+    "src/share/": "Share cards are drawn on a canvas into an image file; a canvas cannot read CSS variables.",
+    "src/wardrive/": "Wardrive is its own app with a fixed outdoor look, a map and canvas drawing; it does not follow the themes.",
+    "src/los/": "Line-of-sight map layer: MapLibre paint and markers over the tiles.",
+    "src/components/visualizer/": "3D packet visualizer: three.js canvas colours."
+  },
+  "fileExceptions": {
+    "src/utils/theme.ts": "Theme definitions: the swatches of the theme picker.",
+    "src/utils/cvd/palettes.ts": "Theme definitions: the colourblind palettes.",
+    "src/utils/cvd/colorMath.ts": "Colour maths for the colourblind palettes.",
+    "src/utils/contactAvatar.ts": "Avatar colour generator: the colour is derived from the contact.",
+    "src/components/ContactAvatar.tsx": "Avatar: generated colours and a fixed pixel-art sprite.",
+    "src/utils/localLabel.ts": "The user picks the local label colour; this is its default.",
+    "src/utils/communityQr.ts": "QR code: black on white on every theme so scanners read it.",
+    "src/utils/visualizerUtils.ts": "Packet visualizer canvas colours.",
+    "src/utils/statusDotPulse.ts": "Status-dot pulse colours are drawn on a canvas.",
+    "src/hooks/useFaviconBadge.ts": "The favicon is an image outside the page; CSS variables do not reach it.",
+    "src/components/mynode/packetTypeColors.ts": "Packet-type category colours: the one shared table. The soundscape canvas reads it, so the values stay literal.",
+    "src/components/mynode/radar/radar.ts": "Radar canvas colours.",
+    "src/components/SoundscapeView.tsx": "Soundscape canvas: a fixed dark art surface, drawn on a canvas.",
+    "src/components/NeighborsMiniMap.tsx": "Map markers and paint over the map tiles.",
+    "src/components/TraceRouteMap.tsx": "Map markers and paint over the map tiles.",
+    "src/components/PathRouteMap.tsx": "Map markers and paint over the map tiles.",
+    "src/components/LocationPreviewMap.tsx": "Map markers and paint over the map tiles.",
+    "src/components/LocationPickerModal.tsx": "Map markers and paint over the map tiles.",
+    "src/components/dashboards/cards/app/MapCardMap.tsx": "Map markers and paint over the map tiles.",
+    "src/components/spamGuard/SpamSourcesMap.tsx": "Map markers over the map tiles.",
+    "src/map/routeMapVisuals.ts": "Route colours drawn on the map (MapLibre paint); colourblind mode swaps them through utils/cvd/palettes.ts."
+  },
+  "valueExceptions": {
+    "src/components/MapView.tsx": {
+      "#3fb950": "Focus marker on the map (MapLibre marker colour).",
+      "#ef4444": "Focus marker on the map (MapLibre marker colour)."
+    },
+    "src/components/settings/SettingsMapSection.tsx": {
+      "#3b82f6": "Draggable home marker on the map (MapLibre marker colour)."
+    },
+    "src/components/ContactInfoBody.tsx": {
+      "#3b82f6": "Contact marker on the mini map (marker CSS over the tiles).",
+      "#1d4ed8": "Contact marker on the mini map (marker CSS over the tiles)."
+    },
+    "src/components/MeshAdvertsPanel.tsx": {
+      "#1e40af": "Heat ramp: four steps that must stay apart; blue-800 has no token.",
+      "#2563eb": "Heat ramp: four steps that must stay apart, blue-600 next to blue-800."
+    },
+    "src/components/SnmpNodeView.tsx": {
+      "#a16207": "Ten-series palette: the dark yellow stays dark so it does not run into amber."
+    },
+    "src/components/MeshPacketTypesPanel.tsx": {
+      "hsl(220, 9%, 55%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(192, 78%, 46%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(336, 70%, 56%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(135, 60%, 44%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(40, 85%, 50%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(222, 68%, 58%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(28, 82%, 54%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts).",
+      "hsl(282, 58%, 54%)": "Route-type colours drawn to match the packet-type table (mynode/packetTypeColors.ts)."
+    },
+    "src/components/PictureSendDialog.tsx": {
+      "bg-white": "Picture preview: transparent pictures are shown on white, as they will be sent."
+    },
+    "src/components/CommunitiesPanel.tsx": {
+      "bg-white": "QR code: black on white on every theme so scanners read it.",
+      "bg-black": "QR code: black on white on every theme so scanners read it."
+    },
+    "src/components/DistressBanner.tsx": {
+      "bg-white/20": "Light tint on the red distress banner, which keeps its own colours.",
+      "hover:bg-white/15": "Light tint on the red distress banner, which keeps its own colours.",
+      "hover:bg-white/30": "Light tint on the red distress banner, which keeps its own colours."
+    },
+    "src/components/shell/AppBrand.tsx": {
+      "text-white": "The logo is drawn white; themes recolour it in themes.css (.app-brand-logo)."
+    },
+    "src/components/RawPacketList.tsx": {
+      "bg-purple-500/20": "Route-type badge (TransportFlood). Category text needs a lighter shade on dark themes than cat-purple gives (4.26:1); kept until there is a text-safe category colour.",
+      "text-purple-400": "Route-type badge (TransportFlood). Category text needs a lighter shade on dark themes than cat-purple gives (4.26:1); kept until there is a text-safe category colour.",
+      "bg-orange-500/20": "Route-type badge (TransportDirect), kept with its TransportFlood sibling.",
+      "text-orange-400": "Route-type badge (TransportDirect), kept with its TransportFlood sibling."
+    },
+    "src/map/controls/legend/MapLegend.tsx": {
+      "#64748b": "Legend swatch of a colour drawn on the map, which keeps its literal colours."
+    },
+    "src/map/controls/legend/PacketLegend.tsx": {
+      "rgb(245,158,11)": "Legend swatch of a colour drawn on the map, which keeps its literal colours.",
+      "rgb(59,130,246)": "Legend swatch of a colour drawn on the map, which keeps its literal colours.",
+      "rgb(34,197,94)": "Legend swatch of a colour drawn on the map, which keeps its literal colours."
+    }
+  }
+}

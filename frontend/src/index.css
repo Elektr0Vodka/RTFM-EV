@@ -71,6 +71,31 @@
   --color-toast-error-foreground: hsl(var(--toast-error-foreground));
   --color-toast-error-border: hsl(var(--toast-error-border));
 
+  /* Colour tokens defined further down (search "Colour tokens"). They hold a
+     whole colour, so they are used as var(--x), not hsl(var(--x)). */
+  --color-success-text: var(--success-text);
+  --color-warning-text: var(--warning-text);
+  --color-info-text: var(--info-text);
+  --color-region-override: hsl(var(--region-override));
+  --color-cat-red: var(--cat-red);
+  --color-cat-orange: var(--cat-orange);
+  --color-cat-amber: var(--cat-amber);
+  --color-cat-yellow: var(--cat-yellow);
+  --color-cat-lime: var(--cat-lime);
+  --color-cat-green: var(--cat-green);
+  --color-cat-emerald: var(--cat-emerald);
+  --color-cat-teal: var(--cat-teal);
+  --color-cat-cyan: var(--cat-cyan);
+  --color-cat-sky: var(--cat-sky);
+  --color-cat-blue: var(--cat-blue);
+  --color-cat-indigo: var(--cat-indigo);
+  --color-cat-violet: var(--cat-violet);
+  --color-cat-purple: var(--cat-purple);
+  --color-cat-fuchsia: var(--cat-fuchsia);
+  --color-cat-pink: var(--cat-pink);
+  --color-cat-rose: var(--cat-rose);
+  --color-cat-slate: var(--cat-slate);
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -1049,6 +1074,74 @@
     hsl(var(--foreground))
   );
   --chat-markup-gr: color-mix(in oklab, hsl(var(--muted-foreground)) 55%, hsl(var(--foreground)));
+}
+
+/* Colour tokens for components. Never a palette class (text-amber-600) or a
+   colour literal ('#0ea5e9') in a component: eslint (local/no-hard-coded-colour)
+   and scripts/colour_tokens.py --check enforce it, with the exceptions in
+   colour-tokens.json.
+
+   Status text: text-success-text, text-warning-text, text-info-text. The status
+   colour itself on dark surfaces; on light surfaces pulled toward the text
+   colour, so status text is at least 4.5:1 on cards, popovers and the page in
+   all 19 themes, colourblind mode included (scripts/colour_tokens.py
+   --contrast). Fills, borders and dots keep the plain status tokens
+   (bg-warning/10, border-success). Text on a solid status fill uses the
+   -foreground token.
+
+   Categories: cat-<hue>, one colour per kind of thing (chart series, byte
+   fields, badge kinds) when the colour does not mean a status. The Tailwind 3
+   500 shade on dark surfaces and the 600 shade on light ones, so lines and
+   borders stay at least 3:1 where the 500 shade would not. Charts take them
+   from components/charts/chartTheme.ts (CHART_SERIES). */
+:root {
+  --success-text: hsl(var(--success));
+  --warning-text: hsl(var(--warning));
+  --info-text: hsl(var(--info));
+
+  --cat-red: #ef4444;
+  --cat-orange: #f97316;
+  --cat-amber: #f59e0b;
+  --cat-yellow: #eab308;
+  --cat-lime: #84cc16;
+  --cat-green: #22c55e;
+  --cat-emerald: #10b981;
+  --cat-teal: #14b8a6;
+  --cat-cyan: #06b6d4;
+  --cat-sky: #0ea5e9;
+  --cat-blue: #3b82f6;
+  --cat-indigo: #6366f1;
+  --cat-violet: #8b5cf6;
+  --cat-purple: #a855f7;
+  --cat-fuchsia: #d946ef;
+  --cat-pink: #ec4899;
+  --cat-rose: #f43f5e;
+  --cat-slate: #64748b;
+}
+
+:root[data-tone='light'] {
+  --success-text: color-mix(in oklab, hsl(var(--success)) 60%, hsl(var(--foreground)));
+  --warning-text: color-mix(in oklab, hsl(var(--warning)) 45%, hsl(var(--foreground)));
+  --info-text: color-mix(in oklab, hsl(var(--info)) 50%, hsl(var(--foreground)));
+
+  --cat-red: #dc2626;
+  --cat-orange: #ea580c;
+  --cat-amber: #d97706;
+  --cat-yellow: #ca8a04;
+  --cat-lime: #65a30d;
+  --cat-green: #16a34a;
+  --cat-emerald: #059669;
+  --cat-teal: #0d9488;
+  --cat-cyan: #0891b2;
+  --cat-sky: #0284c7;
+  --cat-blue: #2563eb;
+  --cat-indigo: #4f46e5;
+  --cat-violet: #7c3aed;
+  --cat-purple: #9333ea;
+  --cat-fuchsia: #c026d3;
+  --cat-pink: #db2777;
+  --cat-rose: #e11d48;
+  --cat-slate: #475569;
 }
 
 .chat-markup-colour {
