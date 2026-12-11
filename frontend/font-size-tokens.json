@@ -43,7 +43,7 @@
     "src/components/ManualView.tsx": {
       "0.85em": "inline code, relative to the surrounding text"
     },
-    "src/components/MessageList.tsx": {
+    "src/components/messageList/messageContent.tsx": {
       "0.9em": "inline code, relative to the message text"
     }
   },
