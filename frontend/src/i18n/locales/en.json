@@ -1428,6 +1428,11 @@
   "common_room": "Room",
   "common_sensor": "Sensor",
   "common_close": "Close",
+  "filter_chip_remove": "Remove {label}",
+  "setting_row_info": "About {label}",
+  "setting_row_settings": "Settings for {label}",
+  "bottom_sheet_larger": "Make larger",
+  "bottom_sheet_smaller": "Make smaller",
   "common_last_24h": "Last 24h",
   "common_msg_count": {
     "one": "{n} msg",

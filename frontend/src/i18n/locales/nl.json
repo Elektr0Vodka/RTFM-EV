@@ -1430,6 +1430,11 @@
   "common_room": "Kamer",
   "common_sensor": "Sensor",
   "common_close": "Sluiten",
+  "filter_chip_remove": "{label} verwijderen",
+  "setting_row_info": "Over {label}",
+  "setting_row_settings": "Instellingen voor {label}",
+  "bottom_sheet_larger": "Groter maken",
+  "bottom_sheet_smaller": "Kleiner maken",
   "common_last_24h": "Laatste 24u",
   "common_msg_count": {
     "one": "{n} bericht",

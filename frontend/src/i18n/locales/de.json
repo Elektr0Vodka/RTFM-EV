@@ -1430,6 +1430,11 @@
   "common_room": "Raum",
   "common_sensor": "Sensor",
   "common_close": "Schließen",
+  "filter_chip_remove": "{label} entfernen",
+  "setting_row_info": "Über {label}",
+  "setting_row_settings": "Einstellungen für {label}",
+  "bottom_sheet_larger": "Vergrößern",
+  "bottom_sheet_smaller": "Verkleinern",
   "common_last_24h": "Letzte 24 Std.",
   "common_msg_count": {
     "one": "{n} Nachricht",
