@@ -454,7 +454,7 @@ export default function ReachForecastTool({
 
   return (
     <div
-      className="pointer-events-auto absolute right-14 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-7rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg max-sm:max-h-[55%]"
+      className="pointer-events-auto absolute right-14 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-7rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg max-sm:max-h-[55%] max-sm:overflow-y-auto"
       data-testid="reach-map-panel"
       role="region"
       aria-label={t('reach_title')}
@@ -604,7 +604,7 @@ export default function ReachForecastTool({
       </div>
 
       {!collapsed && (
-        <div className="space-y-3 overflow-y-auto p-3 text-sm">
+        <div className="space-y-3 overflow-y-auto p-3 text-sm max-sm:overflow-visible">
           <section className="space-y-1.5" aria-label={t('reach_site')}>
             <h3 className="text-xs font-semibold">{t('reach_site')}</h3>
             <p className="text-xs" data-testid="reach-site-text">

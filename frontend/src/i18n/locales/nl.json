@@ -9091,7 +9091,7 @@
   "reach_terrain_tiles": "Terreintegels",
   "reach_terrain_ahn": "Nederland: gebouwen en bomen",
   "reach_terrain_tiles_note": "Wereldwijd terrein, ongeveer 24 m per cel. Gebouwen en bomen zitten er niet in.",
-  "reach_terrain_ahn_note": "Alleen Nederland: AHN-oppervlaktehoogtes met gebouwen en bomen, 2 tot 5 m per cel, straal tot 5 km. Ontvangers staan op het maaiveld; zet de antenne van de locatie boven de grond (kies hieronder het dak).",
+  "reach_terrain_ahn_note": "Alleen Nederland: AHN-oppervlaktehoogtes met gebouwen en bomen, 2 tot 5 m per cel, straal tot 5 km. Ontvangers staan op het maaiveld; zet de antenne van de locatie boven de grond (kies hieronder het dak). In dichte binnensteden, en naast hoge gebouwen, overschat het het verlies: alle gebouwen op een pad worden één vervangende rand en reflecties zitten er niet in.",
   "reach_terrain_ahn_outside": "Deze locatie ligt buiten Nederland: gebouwen en bomen zijn alleen daar beschikbaar. Kies Terreintegels.",
   "reach_terrain_ahn_short": "gebouwen (AHN)",
   "reach_terrain_tiles_short": "alleen terrein",

@@ -424,7 +424,7 @@ Turn on **Visualize packets** to watch packets travel across the map as animated
 
 ### Start view and popups
 
-**Settings > Map and location** sets where the map opens: fit all nodes, a fixed home location and zoom, or your last position. Click a node for details, telemetry, a link to open the conversation, and buttons for **Message** (or **Open room**), **Details** and **Message owner**. **More** holds **Line of sight from here**, **Orbit** and **Flyover** (the screensaver, starting from this node) and **Triangulate**.
+**Settings > Map and location** sets where the map opens: fit all nodes, a fixed home location and zoom, or your last position. Click a node for details, telemetry, a link to open the conversation, and buttons for **Message** (or **Open room**), **Details** and **Message owner**. **More** holds **Line of sight from here**, **Reach forecast from here** (opens Reach forecast with this node as the site), **Orbit** and **Flyover** (the screensaver, starting from this node) and **Triangulate**.
 
 ### Line of sight
 
@@ -446,7 +446,15 @@ For every spot within the radius the tool reads the terrain on the line from the
 
 Below the legend: how much of the area is in reach, the farthest point in reach, and the known nodes inside the radius with their margin. **Saved studies** keeps the settings (not the map) under a name in this browser; **Load** and **Delete** are next to each. **Share as image** makes a picture with the bands, the legend and the settings; with **Hide my position** it has no base map, no coordinates and no site name.
 
-Limits: this is a theoretical forecast from terrain only, with no buildings, trees, noise or other radios, for one hop from the site; a good spot can fail and a spot out of reach can work. The terrain tiles come from the internet (AWS Open Data, or your own tile server from **Line of sight elevation**; AHN is not used for an area yet), so that host sees the area you check. Without terrain data the tool says so and draws nothing. Everything is computed in your browser and nothing is sent over the radio.
+Limits: this is a theoretical forecast from terrain only, with no buildings, trees, noise or other radios, for one hop from the site; a good spot can fail and a spot out of reach can work. The terrain tiles come from the internet (AWS Open Data, or your own tile server from **Line of sight elevation**), so that host sees the area you check. Without terrain data the tool says so and draws nothing. Everything is computed in your browser and nothing is sent over the radio.
+
+**Terrain**: **Terrain tiles** (worldwide, about 24 m per cell, no buildings or trees) or, in the Netherlands only, **Netherlands: buildings and trees**. The latter reads the AHN height model from PDOK at 2 to 5 m per cell (2 m up to a 2 km radius, 5 m at 5 km; radius 1, 2 or 5 km): buildings and trees block the signal, receivers stand on the bare ground and the site antenna counts from the bare ground. Water has no AHN data and takes the terrain tiles. Outside the Netherlands the choice is off; a site without AHN data gets a message instead of a map. Walls and indoor loss are still not in it. In dense town centres and next to tall buildings the forecast is too pessimistic: every building on a path is folded into one equivalent edge and reflections are not modelled.
+
+**Rooftop (Netherlands)**: **Pick rooftop** looks up the building at the site in 3D BAG (its highest roof point) and the bare ground from AHN, and sets the site antenna to roof plus **Mast above the roof**. Without a building there it uses the AHN surface (a tree or other structure), else the ground. The panel shows the roof, the ground (metres above NAP) and where each came from; under the site it also shows the ground height the run used and its source.
+
+**Compare**: **Keep for comparing** keeps the finished forecast (up to three, A to C, each with the radio settings it had). **Show on the map** switches between **Current**, each kept forecast, **Difference** (where only one of two reaches and where both do, with **From** and **To** when there are three) and **Best of** (the highest margin of all, for example for a planned second repeater). The areas in km² are listed below. Kept forecasts are gone when the tool closes.
+
+**Export and share**: **GeoJSON** and **KML** save the bands the map shows (or the compare view) as polygons for QGIS, geojson.io or Google Earth. **Copy link** copies a link to this map that opens the tool with the same settings; it works on this RTFM-EV only. **Copy parameters** copies the settings as text that another RTFM-EV can take with **Paste parameters** (a link pasted there works too). The link and the parameters contain the site's position (not its name): share them only if that is fine.
 
 <!-- id: tools -->
 

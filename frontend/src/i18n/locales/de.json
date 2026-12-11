@@ -9091,7 +9091,7 @@
   "reach_terrain_tiles": "Geländekacheln",
   "reach_terrain_ahn": "Niederlande: Gebäude und Bäume",
   "reach_terrain_tiles_note": "Weltweites Gelände, etwa 24 m pro Zelle. Gebäude und Bäume sind nicht enthalten.",
-  "reach_terrain_ahn_note": "Nur Niederlande: AHN-Oberflächenhöhen mit Gebäuden und Bäumen, 2 bis 5 m pro Zelle, Radius bis 5 km. Empfänger stehen auf dem Boden; die Standortantenne über dem Boden angeben (unten das Dach wählen).",
+  "reach_terrain_ahn_note": "Nur Niederlande: AHN-Oberflächenhöhen mit Gebäuden und Bäumen, 2 bis 5 m pro Zelle, Radius bis 5 km. Empfänger stehen auf dem Boden; die Standortantenne über dem Boden angeben (unten das Dach wählen). In dichten Innenstädten und neben hohen Gebäuden überschätzt es den Verlust: alle Gebäude auf einem Pfad werden zu einer Ersatzkante, und Reflexionen sind nicht modelliert.",
   "reach_terrain_ahn_outside": "Dieser Standort liegt außerhalb der Niederlande: Gebäude und Bäume gibt es nur dort. Geländekacheln wählen.",
   "reach_terrain_ahn_short": "Gebäude (AHN)",
   "reach_terrain_tiles_short": "nur Gelände",

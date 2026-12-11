@@ -9086,7 +9086,7 @@
   "reach_terrain_tiles": "Terrain tiles",
   "reach_terrain_ahn": "Netherlands: buildings and trees",
   "reach_terrain_tiles_note": "Worldwide terrain, about 24 m per cell. Buildings and trees are not included.",
-  "reach_terrain_ahn_note": "Netherlands only: AHN surface heights with buildings and trees, 2 to 5 m per cell, radius up to 5 km. Receivers stand on the bare ground; set the site antenna above the ground (pick the rooftop below).",
+  "reach_terrain_ahn_note": "Netherlands only: AHN surface heights with buildings and trees, 2 to 5 m per cell, radius up to 5 km. Receivers stand on the bare ground; set the site antenna above the ground (pick the rooftop below). In dense town centres, and next to tall buildings, it overstates the loss: all buildings on a path become one equivalent edge and reflections are not modelled.",
   "reach_terrain_ahn_outside": "This site is outside the Netherlands: buildings and trees are only available there. Choose Terrain tiles.",
   "reach_terrain_ahn_short": "buildings (AHN)",
   "reach_terrain_tiles_short": "terrain only",
