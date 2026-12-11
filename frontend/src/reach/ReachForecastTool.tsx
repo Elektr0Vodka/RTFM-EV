@@ -46,6 +46,14 @@ import { gridCorners } from './terrainGrid';
 import { useReachForecast, type ReachRunState } from './useReachForecast';
 import { useReachMapLayer, type ReachRaster } from './useReachMapLayer';
 
+/** Room for the panel: on the right on a wide screen, over the top half on a phone. */
+function discPadding(el: HTMLElement) {
+  const w = el.clientWidth;
+  const h = el.clientHeight;
+  if (w <= 640) return { top: Math.round(h * 0.55) + 8, bottom: 16, left: 56, right: 16 };
+  return { top: 32, bottom: 32, left: 72, right: Math.min(420, Math.round(w * 0.45)) };
+}
+
 export interface ReachNode {
   id: string;
   name: string;
@@ -208,6 +216,24 @@ export default function ReachForecastTool({
   const set = <K extends keyof ReachInputs>(k: K, v: ReachInputs[K]) =>
     setInputs((cur) => ({ ...cur, [k]: v }));
   const setSite = (site: ReachSite) => setInputs((cur) => ({ ...cur, site }));
+  /** A site set from the panel (not a map click): bring the disc into view. */
+  const showDisc = (site: ReachSite | null, radiusKm: number) => {
+    const map = mapRef.current;
+    if (!map || !site) return;
+    const dLat = radiusKm / 111.32;
+    const dLon = dLat / Math.max(0.01, Math.cos((site.lat * Math.PI) / 180));
+    map.fitBounds(
+      [
+        [site.lon - dLon, site.lat - dLat],
+        [site.lon + dLon, site.lat + dLat],
+      ],
+      { padding: discPadding(map.getContainer()), duration: 0 }
+    );
+  };
+  const setSiteAndShow = (site: ReachSite) => {
+    setSite(site);
+    showDisc(site, inputs.radiusKm);
+  };
 
   // Node clicks from MapView.
   useEffect(() => {
@@ -496,7 +522,7 @@ export default function ReachForecastTool({
                   toast.error(t('reach_coords_invalid'));
                   return;
                 }
-                setSite(p);
+                setSiteAndShow(p);
               }}
             >
               <Input
@@ -522,7 +548,9 @@ export default function ReachForecastTool({
                 <Button
                   size="xs"
                   variant="outline"
-                  onClick={() => setSite({ lat: config.lat, lon: config.lon, label: config.name })}
+                  onClick={() =>
+                    setSiteAndShow({ lat: config.lat, lon: config.lon, label: config.name })
+                  }
                 >
                   {t('reach_my_radio')}
                 </Button>
@@ -536,7 +564,7 @@ export default function ReachForecastTool({
                       type="button"
                       className="w-full truncate rounded px-1 py-0.5 text-left text-xs hover:bg-accent"
                       onClick={() => {
-                        setSite({ lat: n.lat, lon: n.lon, label: n.name });
+                        setSiteAndShow({ lat: n.lat, lon: n.lon, label: n.name });
                         setNodeQuery('');
                       }}
                     >
@@ -805,7 +833,14 @@ export default function ReachForecastTool({
                   <li key={s.id} className="flex items-center justify-between gap-1 text-xs">
                     <span className="truncate">{s.name}</span>
                     <span className="flex shrink-0 gap-1">
-                      <Button size="xs" variant="ghost" onClick={() => setInputs(s.inputs)}>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        onClick={() => {
+                          setInputs(s.inputs);
+                          showDisc(s.inputs.site, s.inputs.radiusKm);
+                        }}
+                      >
                         {t('reach_study_load')}
                       </Button>
                       <Button

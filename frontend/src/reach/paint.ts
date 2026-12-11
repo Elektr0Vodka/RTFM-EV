@@ -20,7 +20,7 @@ export function bandColorsFromSignal(signal: {
 }
 
 /** Bands also differ in opacity, so they stay apart in greyscale. */
-export const BAND_ALPHA: Record<DrawnBand, number> = { good: 0.7, fair: 0.55, weak: 0.4 };
+export const BAND_ALPHA: Record<DrawnBand, number> = { good: 0.55, fair: 0.45, weak: 0.35 };
 
 function hexToRgb(color: string): [number, number, number] {
   const m = /^#?([0-9a-f]{6})$/i.exec(color.trim());
