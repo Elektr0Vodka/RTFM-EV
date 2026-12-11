@@ -1,12 +1,7 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import {
+  BookOpen,
   Download,
   Filter,
   Layers,
@@ -14,7 +9,6 @@ import {
   Minimize,
   Mountain,
   SlidersHorizontal,
-  X,
 } from 'lucide-react';
 import { useT } from '../../i18n';
 import { cn } from '@/lib/utils';
@@ -177,107 +171,43 @@ export interface MapControlsProps {
 
 type PanelId = 'layers' | 'filters' | 'settings';
 
-type PanelPos = { x: number; y: number };
-// Right of the rail (12 + 40) and a 320px panel beside it (+8 +320 +8), so a
-// newly pinned legend does not cover the panel it was pinned from.
-const DEFAULT_LEGEND_POS: PanelPos = { x: 388, y: 64 };
-const isPanelPos = (v: unknown): v is PanelPos =>
-  typeof v === 'object' &&
-  v !== null &&
-  Number.isFinite((v as PanelPos).x) &&
-  Number.isFinite((v as PanelPos).y);
 const isStringArray = (v: unknown): v is string[] =>
   Array.isArray(v) && v.every((s) => typeof s === 'string');
 
-/** A floating, draggable legend card that stays on screen until closed.
- *  Dragged by its header; clamped to the map (its offset parent). */
-function PinnedPanel({
-  title,
-  dragHint,
-  closeLabel,
-  initial,
-  onMoveEnd,
-  onClose,
+/** The legend, docked at the bottom of the desktop rail: a Legend button and
+ *  the legend card above it while open. Only the layers that are on add rows. */
+function LegendDock({
+  open,
+  onOpenChange,
   children,
 }: {
-  title: string;
-  dragHint: string;
-  closeLabel: string;
-  initial: PanelPos;
-  onMoveEnd?: (pos: PanelPos) => void;
-  onClose: () => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   children: ReactNode;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const grab = useRef<{ dx: number; dy: number } | null>(null);
-  const [pos, setPos] = useState(initial);
-
-  // A remembered position may sit outside a smaller map; pull it back in.
-  useEffect(() => {
-    const card = cardRef.current;
-    const parent = card?.offsetParent as HTMLElement | null;
-    if (!card || !parent) return;
-    const maxX = Math.max(0, parent.clientWidth - card.offsetWidth);
-    const maxY = Math.max(0, parent.clientHeight - card.offsetHeight);
-    setPos((p) =>
-      p.x > maxX || p.y > maxY ? { x: Math.min(p.x, maxX), y: Math.min(p.y, maxY) } : p
-    );
-  }, []);
-
-  const onPointerDown = (e: ReactPointerEvent) => {
-    const card = cardRef.current;
-    if (!card) return;
-    const rect = card.getBoundingClientRect();
-    grab.current = { dx: e.clientX - rect.left, dy: e.clientY - rect.top };
-    (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
-  };
-  const onPointerMove = (e: ReactPointerEvent) => {
-    const card = cardRef.current;
-    const parent = card?.offsetParent as HTMLElement | null;
-    if (!grab.current || !card || !parent) return;
-    const pr = parent.getBoundingClientRect();
-    const x = Math.max(
-      0,
-      Math.min(e.clientX - pr.left - grab.current.dx, pr.width - card.offsetWidth)
-    );
-    const y = Math.max(
-      0,
-      Math.min(e.clientY - pr.top - grab.current.dy, pr.height - card.offsetHeight)
-    );
-    setPos({ x, y });
-  };
-  const onPointerUp = (e: ReactPointerEvent) => {
-    if (grab.current) onMoveEnd?.(pos);
-    grab.current = null;
-    (e.currentTarget as Element).releasePointerCapture?.(e.pointerId);
-  };
-
+  const t = useT();
   return (
     <div
-      ref={cardRef}
-      className="pointer-events-auto absolute z-map-popover w-56 rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
-      style={{ left: pos.x, top: pos.y }}
+      data-testid="map-legend-dock"
+      className="pointer-events-auto flex min-h-0 flex-col items-start gap-2"
     >
-      <div
-        className="flex cursor-move touch-none select-none items-center justify-between gap-2 border-b border-border px-3 py-2"
-        title={dragHint}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-      >
-        <span className="text-sm font-semibold">{title}</span>
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={closeLabel}
-          title={closeLabel}
-          onClick={onClose}
-          onPointerDown={(e) => e.stopPropagation()}
+      {open && (
+        <section
+          id="map-legend"
+          aria-label={t('map_legend')}
+          className="max-h-[40vh] min-h-0 w-60 overflow-y-auto rounded-md border border-border bg-popover p-3 text-popover-foreground shadow-lg"
         >
-          <X size={16} aria-hidden />
-        </Button>
-      </div>
-      <div className="max-h-[50vh] overflow-y-auto p-3">{children}</div>
+          {children}
+        </section>
+      )}
+      <MapControlButton
+        label={t('map_legend')}
+        expanded={open}
+        controls="map-legend"
+        onClick={() => onOpenChange(!open)}
+      >
+        <BookOpen size={20} aria-hidden />
+      </MapControlButton>
     </div>
   );
 }
@@ -289,15 +219,11 @@ export function MapControls(props: MapControlsProps) {
   // (below 768px); tablets and touch laptops keep the persistent sidebar.
   const isMobile = useIsSidebarDrawer();
   const [openPanel, setOpenPanel] = useState<PanelId | null>(null);
+  // Legend open (the key from when it was a pinned card; same meaning: on screen).
   const [legendPinned, setLegendPinned] = usePersistedMapSetting(
     'remoteterm-map-legend-pinned',
     false,
     isBool
-  );
-  const [legendPos, setLegendPos] = usePersistedMapSetting<PanelPos>(
-    'remoteterm-map-legend-pos',
-    DEFAULT_LEGEND_POS,
-    isPanelPos
   );
   // Ids of rows and sections the user folded shut; all start open.
   const [collapsedSections, setCollapsedSections] = usePersistedMapSetting<string[]>(
@@ -507,12 +433,14 @@ export function MapControls(props: MapControlsProps) {
           ))}
         </div>
       )}
-      {fabs.legend && (
-        <SettingRow
-          label={t('map_legend_pin')}
-          checked={legendPinned}
-          onCheckedChange={setLegendPinned}
-        />
+      {/* On a phone the legend lives here, at the end of the Layers sheet. */}
+      {fabs.legend && compact && (
+        <section aria-label={t('map_legend')} className="flex flex-col gap-2">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {t('map_legend')}
+          </h3>
+          {legendBody}
+        </section>
       )}
     </div>
   );
@@ -874,19 +802,6 @@ export function MapControls(props: MapControlsProps) {
     </BottomSheet>
   );
 
-  const legend = legendPinned && (
-    <PinnedPanel
-      title={t('map_legend')}
-      dragHint={t('map_legend_drag_hint')}
-      closeLabel={t('map_legend_unpin')}
-      initial={legendPos}
-      onMoveEnd={setLegendPos}
-      onClose={() => setLegendPinned(false)}
-    >
-      {legendBody}
-    </PinnedPanel>
-  );
-
   const leftOffset = isMobile && sidebarOpen ? 'left-[288px]' : 'left-3';
 
   // --- Phone and touch tablet: top row, navigation, bottom bar, sheets ---------
@@ -955,7 +870,6 @@ export function MapControls(props: MapControlsProps) {
           ))}
         </nav>
         {sheet}
-        {legend}
       </>
     );
   }
@@ -1005,6 +919,11 @@ export function MapControls(props: MapControlsProps) {
             </FloatingPanel>
           )}
         </div>
+        {fabs.legend && !compact && (
+          <LegendDock open={legendPinned} onOpenChange={setLegendPinned}>
+            {legendBody}
+          </LegendDock>
+        )}
       </div>
       {full && (fabs.nav || fabs.tilt) && (
         <MapNavGroup
@@ -1017,7 +936,6 @@ export function MapControls(props: MapControlsProps) {
         />
       )}
       {sheet}
-      {legend}
     </>
   );
 }

@@ -25,6 +25,9 @@ const LAYER_ID = 'rt-telemetry-badges';
 const BATTERY_LEVELS = [0, 1, 2, 3, 4] as const;
 
 /** Map battery volts to a 0..4 level bucket (0 empty, 4 full) via the node's chemistry curve. */
+/** Battery badge fill per level (also shown in the legend). */
+export const TELEMETRY_BATTERY_COLORS = { good: '#22c55e', half: '#f59e0b', low: '#ef4444' };
+
 export function batteryLevelBucket(volts: number, chemistry?: BatteryChemistry | null): number {
   const pct = mvToPercent(volts * 1000, chemistry); // batteryDisplay expects millivolts
   if (pct < 10) return 0;
@@ -128,7 +131,12 @@ function makeIcon(level: number): ImageData | null {
     return ctx.getImageData(0, 0, w, h);
   }
 
-  const color = level <= 0 ? '#ef4444' : level <= 2 ? '#f59e0b' : '#22c55e';
+  const color =
+    level <= 0
+      ? TELEMETRY_BATTERY_COLORS.low
+      : level <= 2
+        ? TELEMETRY_BATTERY_COLORS.half
+        : TELEMETRY_BATTERY_COLORS.good;
   const bodyW = 20;
   const bodyH = 10;
   const x = 1;

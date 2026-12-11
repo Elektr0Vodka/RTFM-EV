@@ -2313,6 +2313,18 @@ export function MapView({
             roleColors={drawnRoleColors}
             recencyColors={mapColors.recency}
             extra={showPackets ? <PacketLegend signalColors={mapColors.signal} /> : undefined}
+            layers={{
+              links: linksOn,
+              telemetry: telemetryOn,
+              relaySignal: showRelaySignal,
+              guessedLocations: showGuessedLocations,
+              sharedLocations: showSharedLocations,
+              beacons: showBeacons,
+              trackers: showTrackers,
+              external: showExternalNodes,
+              antennas: showAntennas ? antennaBand : false,
+              signalGood: mapColors.signal.good,
+            }}
           />
         }
       >
@@ -2321,8 +2333,9 @@ export function MapView({
           // right; on a phone it sits above the controls' bottom bar.
           <div
             className={cn(
-              'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center pl-2 pr-12',
-              compactControls ? 'bottom-14' : 'bottom-4'
+              'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center pr-12',
+              // Desktop: clear of the Legend button bottom left.
+              compactControls ? 'bottom-14 pl-2' : 'bottom-4 pl-14'
             )}
           >
             <PlaybackBar

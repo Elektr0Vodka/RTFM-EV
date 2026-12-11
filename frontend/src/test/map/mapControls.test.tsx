@@ -224,16 +224,24 @@ describe('Layers panel', () => {
     ]);
   });
 
-  it('pins the legend from the Layers panel and remembers it', () => {
-    const { unmount } = renderControls();
-    openPanel('Layers');
-    fireEvent.click(screen.getByRole('switch', { name: 'Keep legend on screen' }));
-    expect(screen.getByRole('button', { name: /close pinned legend/i })).toBeInTheDocument();
+  it('docks the legend at the bottom of the rail and remembers it open', () => {
+    const { unmount } = renderControls({ legendContent: <p>legend body</p> });
+    const button = screen.getByRole('button', { name: 'Legend' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('legend body')).not.toBeInTheDocument();
+    fireEvent.click(button);
+    expect(screen.getByRole('region', { name: 'Legend' })).toHaveTextContent('legend body');
     unmount();
-    renderControls();
-    const close = screen.getByRole('button', { name: /close pinned legend/i });
-    fireEvent.click(close);
-    expect(screen.queryByRole('button', { name: /close pinned legend/i })).not.toBeInTheDocument();
+    renderControls({ legendContent: <p>legend body</p> });
+    expect(screen.getByRole('button', { name: 'Legend' })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('puts the legend at the end of the Layers sheet on a phone', () => {
+    mockCompact.mockReturnValue(true);
+    renderControls({ variant: 'full', legendContent: <p>legend body</p> });
+    expect(screen.queryByRole('button', { name: 'Legend' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Layers' }));
+    expect(screen.getByRole('region', { name: 'Legend' })).toHaveTextContent('legend body');
   });
 });
 
