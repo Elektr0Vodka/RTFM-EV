@@ -4,7 +4,7 @@
 // Owns the state (in the URL and the browser), the loading (debounced, the
 // newest request wins, refreshed while the range ends now) and the controls;
 // CoverageMapGL draws.
-import { Box, Compass, Download, List, MapPin, Minus, Plus, Settings, Users } from 'lucide-react';
+import { Download, List, MapPin, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useCvdMode } from '../../hooks/useCvdColors';
@@ -68,6 +68,9 @@ import { hexResForZoom } from '../map/hexgrid';
 import { DEFAULT_EXAGGERATION } from '../map/terrain';
 import { copyText } from '../../utils/clipboard';
 import { Select } from '../../components/ui/select';
+import { MapControlButton } from '../../components/ui/map-control';
+import { MapNavGroup } from '../../map/controls/MapNavGroup';
+import type { Map as MlMap } from 'maplibre-gl';
 
 export interface UrlState {
   read(): URLSearchParams;
@@ -231,6 +234,8 @@ export function CoverageMap({
   const cvdMode = useCvdMode();
   const cvd = cvdMode !== 'off';
   const mapHandle = useRef<CoverageMapHandle | null>(null);
+  // The MapLibre map, for the shared navigation group (zoom, compass, 3D view).
+  const [glMap, setGlMap] = useState<MlMap | null>(null);
   const loadSeq = useRef(0);
   const initial = useRef(
     state.lat !== null && state.lon !== null
@@ -769,9 +774,6 @@ export function CoverageMap({
     return parts.join(' · ');
   })();
 
-  const railButton =
-    'flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background/90 shadow hover:bg-muted';
-
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-border bg-background p-2">
@@ -984,57 +986,23 @@ export function CoverageMap({
             setPickedNode(id);
             if (state.nodepos === 'reach') toggleReach(id);
           }}
+          onMap={setGlMap}
         />
-        <div
-          className="absolute right-2 top-2 z-20 flex flex-col gap-2"
-          role="group"
-          aria-label={t('wardrive_cov_rail')}
-        >
-          <button
-            type="button"
-            className={railButton}
-            aria-label={t('wardrive_cov_zoom_in')}
-            onClick={() => mapHandle.current?.zoomIn()}
-          >
-            <Plus className="h-4 w-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={railButton}
-            aria-label={t('wardrive_cov_zoom_out')}
-            onClick={() => mapHandle.current?.zoomOut()}
-          >
-            <Minus className="h-4 w-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={railButton}
-            aria-label={t('wardrive_cov_north')}
-            onClick={() => mapHandle.current?.north()}
-          >
-            <Compass
-              className="h-4 w-4"
-              style={{ transform: `rotate(${-(view?.bearing ?? 0)}deg)` }}
-              aria-hidden
-            />
-          </button>
-          <button
-            type="button"
-            className={`${railButton} ${state.view3d ? 'ring-2 ring-primary' : ''}`}
-            aria-pressed={state.view3d}
-            aria-label={state.view3d ? t('wardrive_cov_view_3d') : t('wardrive_cov_view_2d')}
-            onClick={() => patch({ view3d: !state.view3d })}
-          >
-            <Box className="h-4 w-4" aria-hidden />
-          </button>
-          <button
-            type="button"
-            className={`${railButton} ${state.nodepos !== 'off' ? 'ring-2 ring-primary' : ''} ${
-              state.nodepos === 'reach' ? 'bg-primary/20' : ''
-            }`}
-            aria-pressed={state.nodepos !== 'off'}
-            aria-label={t(`wardrive_cov_nodepos_${state.nodepos}`)}
-            title={t(`wardrive_cov_nodepos_${state.nodepos}`)}
+        <div className="pointer-events-none absolute right-3 top-3 z-20 flex flex-col items-end gap-2">
+          <MapNavGroup
+            map={glMap}
+            tilt3D={state.view3d}
+            onToggleTilt={(on) => patch({ view3d: on })}
+            resetNorth={{
+              label: t('wardrive_cov_north'),
+              onReset: () => mapHandle.current?.north(),
+            }}
+            className="pointer-events-auto"
+          />
+          <MapControlButton
+            label={t(`wardrive_cov_nodepos_${state.nodepos}`)}
+            pressed={state.nodepos !== 'off'}
+            className={state.nodepos === 'reach' ? 'bg-primary/20' : undefined}
             onClick={() => {
               const next = STOPS[(STOPS.indexOf(state.nodepos) + 1) % STOPS.length];
               if (next !== 'reach') setReachSel(new Set());
@@ -1042,8 +1010,8 @@ export function CoverageMap({
               patch({ nodepos: next });
             }}
           >
-            <MapPin className="h-4 w-4" aria-hidden />
-          </button>
+            <MapPin size={20} aria-hidden />
+          </MapControlButton>
         </div>
         {nodeNotice && (
           <p className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded bg-background/90 px-2 py-0.5 text-xs text-muted-foreground shadow">

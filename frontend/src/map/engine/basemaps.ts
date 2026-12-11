@@ -1,6 +1,7 @@
 import type { StyleSpecification, Map as MlMap } from 'maplibre-gl';
 import { recolorNovaDark, recolorNovaTinted } from './novaRecolor';
 import { proxiedUrl } from './tileProxy';
+import { isDarkTheme } from '../../utils/theme';
 
 export type BasemapKind = 'vector' | 'vector-recolor' | 'raster';
 
@@ -198,8 +199,24 @@ export const BASEMAPS: BasemapEntry[] = [
   ...RASTER_FALLBACKS,
 ];
 
+/** Fallback entry for an unknown id (and the dark half of Auto). */
 export const DEFAULT_BASEMAP_ID = 'nova';
 export const BASEMAP_STORAGE_KEY = 'remoteterm-map-layer';
+/** "Auto (follow theme)": Nova Dark on a dark theme, Positron on a light one.
+ *  The default when nothing is saved; not an entry in BASEMAPS. */
+export const AUTO_BASEMAP_ID = 'auto';
+const AUTO_LIGHT_ID = 'ofm-positron';
+
+/** The basemap a choice draws: Auto resolves by the theme, any other id is itself. */
+export function resolveBasemapId(id: string, theme: 'light' | 'dark'): string {
+  if (id !== AUTO_BASEMAP_ID) return id;
+  return theme === 'light' ? AUTO_LIGHT_ID : DEFAULT_BASEMAP_ID;
+}
+
+/** True when `id` is a choice the picker offers (Auto or a basemap). */
+export function isBasemapChoice(id: string | null | undefined): id is string {
+  return id === AUTO_BASEMAP_ID || BASEMAPS.some((b) => b.id === id);
+}
 
 export function getBasemap(id: string | null | undefined): BasemapEntry {
   return BASEMAPS.find((b) => b.id === id) ?? BASEMAPS.find((b) => b.id === DEFAULT_BASEMAP_ID)!;
@@ -244,11 +261,16 @@ export function getSavedBasemapId(): string {
     // The former CARTO layer had id 'dark'; migrate a saved selection to the
     // replacement Esri dark basemap so users keep a dark map after the swap.
     if (stored === 'dark') return 'darkgray';
-    if (stored && BASEMAPS.some((b) => b.id === stored)) return stored;
+    if (isBasemapChoice(stored)) return stored;
   } catch {
     /* ignore */
   }
-  return DEFAULT_BASEMAP_ID;
+  return AUTO_BASEMAP_ID;
+}
+
+/** The saved choice as the basemap it draws now (Auto resolved by the theme). */
+export function getSavedBasemap(): BasemapEntry {
+  return getBasemap(resolveBasemapId(getSavedBasemapId(), isDarkTheme() ? 'dark' : 'light'));
 }
 
 export function saveBasemapId(id: string): void {

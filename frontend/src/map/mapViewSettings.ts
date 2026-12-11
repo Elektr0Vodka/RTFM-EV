@@ -171,3 +171,17 @@ export function getSavedTelemetryOn(): boolean {
     return false;
   }
 }
+
+// --- Keys no longer read -------------------------------------------------------
+/** Browser keys the map stopped reading; removed once when the map opens.
+ *  `remoteterm-map-legend-pos`: the legend was draggable until the docked
+ *  legend (map controls phase 2). */
+export const RETIRED_MAP_KEYS = ['remoteterm-map-legend-pos'] as const;
+
+export function dropRetiredMapKeys(): void {
+  try {
+    for (const key of RETIRED_MAP_KEYS) localStorage.removeItem(key);
+  } catch {
+    /* ignore (blocked storage) */
+  }
+}

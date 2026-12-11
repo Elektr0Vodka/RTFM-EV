@@ -90,7 +90,8 @@ export interface MapToolToggle {
   id: string;
   label: string; // already-resolved label
   icon: ReactNode;
-  active: boolean;
+  /** On/off for a toggle; leave out for a plain action (Copy map link). */
+  active?: boolean;
   onClick: () => void;
 }
 
@@ -448,9 +449,18 @@ export function MapControls(props: MapControlsProps) {
   // --- Filters panel ---------------------------------------------------------
   const activeFilters = filterSections.filter((f) => f.active);
   const resetAllFilters = () => activeFilters.forEach((f) => f.onReset());
+  const panelFilters = filterSections.filter((f) => !f.layer);
+  const openFilter = (f: MapFilterSection) => {
+    if (f.layer) {
+      setSectionOpen(f.layer, true);
+      setOpenPanel('layers');
+    } else {
+      setOpenPanel('filters');
+    }
+  };
   const filtersBody = (
     <div className="flex flex-col divide-y divide-border">
-      {filterSections.map((f) => (
+      {panelFilters.map((f) => (
         <SettingRow
           key={f.id}
           data-testid={`map-filter-${f.id}`}
@@ -464,12 +474,13 @@ export function MapControls(props: MapControlsProps) {
       ))}
     </div>
   );
+  const activePanelFilters = panelFilters.filter((f) => f.active);
   const filtersName =
-    activeFilters.length > 0
+    activePanelFilters.length > 0
       ? t('map_group_active', {
           label: t('map_group_filters'),
-          count: activeFilters.length,
-          list: activeFilters.map((f) => f.chipLabel).join(', '),
+          count: activePanelFilters.length,
+          list: activePanelFilters.map((f) => f.chipLabel).join(', '),
         })
       : t('map_group_filters');
 
@@ -640,14 +651,14 @@ export function MapControls(props: MapControlsProps) {
       body: layersBody,
     });
   }
-  if (filterSections.length > 0) {
+  if (panelFilters.length > 0) {
     panels.push({
       id: 'filters',
       label: t('map_group_filters'),
       name: filtersName,
       icon: <Filter size={20} aria-hidden />,
       body: filtersBody,
-      badge: activeFilters.length || undefined,
+      badge: activePanelFilters.length || undefined,
     });
   }
   if (orderedSettings.length > 0) {
@@ -766,7 +777,7 @@ export function MapControls(props: MapControlsProps) {
             key={f.id}
             label={f.chipLabel}
             onRemove={f.onReset}
-            onOpen={() => setOpenPanel('filters')}
+            onOpen={() => openFilter(f)}
           />
         ))}
         {activeFilters.length > 1 && (

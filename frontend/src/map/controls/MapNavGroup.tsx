@@ -15,6 +15,9 @@ export interface MapNavGroupProps {
   onHome?: () => void;
   /** Leave out zoom in/out (touch screens pinch to zoom; saves height on a phone). */
   hideZoom?: boolean;
+  /** Replaces the compass's reset of north and tilt, with its own name
+   *  (Wardrive keeps its 3D tilt and only turns north). */
+  resetNorth?: { label: string; onReset: () => void };
   className?: string;
 }
 
@@ -26,6 +29,7 @@ export function MapNavGroup({
   buildingsBelowZoom = false,
   onHome,
   hideZoom = false,
+  resetNorth,
   className,
 }: MapNavGroupProps) {
   const t = useT();
@@ -61,10 +65,10 @@ export function MapNavGroup({
         </>
       )}
       <MapControlButton
-        label={t('map_reset_north')}
+        label={resetNorth?.label ?? t('map_reset_north')}
         size="sm"
         dimmed={!turned}
-        onClick={() => map?.resetNorthPitch()}
+        onClick={() => (resetNorth ? resetNorth.onReset() : map?.resetNorthPitch())}
       >
         <Compass
           size={16}

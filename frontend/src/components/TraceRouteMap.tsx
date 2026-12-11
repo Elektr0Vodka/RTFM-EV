@@ -3,7 +3,7 @@ import { Marker as MlMarker, type Map as MlMap } from 'maplibre-gl';
 import type { Contact, RadioConfig, RadioTraceNode } from '../types';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
-import { getBasemap, getSavedBasemapId } from '../map/engine/basemaps';
+import { getSavedBasemap } from '../map/engine/basemaps';
 import { getHopColor, markerEl, readableLabelColor } from '../map/routeMapVisuals';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
 import {
@@ -53,7 +53,7 @@ export function TraceRouteMap({
   const t = useT();
   // Contrast with the basemap, not the app theme, matching PathRouteMap.
   const [basemapTone, setBasemapTone] = useState<'light' | 'dark'>(
-    () => getBasemap(getSavedBasemapId()).tone ?? 'dark'
+    () => getSavedBasemap().tone ?? 'dark'
   );
   const lineColor = basemapTone === 'dark' ? '#e2e8f0' : '#1e293b';
   // Colourblind mode: hop and self colours for the basemap's tone (today's when off).

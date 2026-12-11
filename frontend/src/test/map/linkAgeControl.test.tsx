@@ -32,7 +32,7 @@ describe('LinkAgeControl', () => {
   it('hides presets while following the node filter', () => {
     const props = setup(true);
     expect(screen.queryByRole('button', { name: 'All' })).toBeNull();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Same as node time filter' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: "Same as the map's time window" }));
     expect(props.onFollow).toHaveBeenCalledWith(false);
   });
 

@@ -214,7 +214,7 @@ export function buildMapPanelContent({
       : t(MAP_SINCE_PRESETS.find((p) => p.id === sinceId)?.labelKey ?? 'time_range_all');
   const sinceBody = (
     <div className="space-y-2">
-      <div role="group" aria-label={t('map_since_label')} className="flex flex-wrap gap-1">
+      <div role="group" aria-label={t('map_time_window_label')} className="flex flex-wrap gap-1">
         {MAP_SINCE_PRESETS.map((p) => (
           <ToggleChip
             key={p.id}
@@ -354,8 +354,9 @@ export function buildMapPanelContent({
   const filters: MapFilterSection[] = [
     {
       id: 'since',
-      title: t('map_since_label'),
-      chipLabel: `${t('map_since_label')}: ${sinceValueText}`,
+      title: t('map_time_window_label'),
+      chipLabel: `${t('map_time_window_label')}: ${sinceValueText}`,
+      hint: t('map_time_window_help'),
       // "All" hides nothing, so only a window other than the default counts.
       active: sinceId !== DEFAULT_MAP_SINCE_ID && sinceId !== 'all',
       onReset: () => setSinceId(DEFAULT_MAP_SINCE_ID),
@@ -546,7 +547,12 @@ export function buildMapPanelContent({
       on: showGuessedLocations,
       onToggle: setShowGuessedLocations,
       hint: t('map_guessed_locations_help'),
-      status: t('map_guessed_locations_count', { count: guessedLocationCount }),
+      status: (
+        <>
+          {t('map_guessed_locations_count', { count: guessedLocationCount })}{' '}
+          {t('map_guessed_locations_window')}
+        </>
+      ),
     },
     {
       id: 'external',
