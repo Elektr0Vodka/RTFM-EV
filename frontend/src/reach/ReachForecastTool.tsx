@@ -23,7 +23,7 @@ import type { RadioConfig } from '../types';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import type { ReachCardInput } from '../share/cards/reachForecast';
 import { useReachForecastShareBuild } from '../share/cards/useReachForecastShare';
-import { budgetDb, MAX_SF, MIN_SF, REACH_BANDS, sensitivityDbm } from './linkBudget';
+import { budgetDb, MAX_SF, MIN_SF, REACH_BANDS } from './linkBudget';
 import {
   BAND_ALPHA,
   bandColorsFromSignal,
@@ -44,6 +44,8 @@ import {
 } from './studies';
 import { gridCorners } from './terrainGrid';
 import { useReachForecast, type ReachRunState } from './useReachForecast';
+import { MeasuredLinkLine, ReachCalibrationSection } from './calibration/ReachCalibrationSection';
+import { useNoiseFloorOption, useReachCalibration } from './calibration/useReachCalibration';
 import { useReachMapLayer, type ReachRaster } from './useReachMapLayer';
 import { AHN_MAX_RADIUS_KM, AHN_RADIUS_CHOICES_KM, inNetherlandsBox } from './ahnGrid';
 import { bandCategoriesFromLoss } from './compare';
@@ -269,8 +271,28 @@ export default function ReachForecastTool({
   }, [pickRef]);
 
   const { result, run, timings, cancel, retry } = useReachForecast(inputs);
-  const sensitivity = sensitivityDbm(inputs.sf, inputs.bwKhz);
+  // Thermal floor, or the measured noise floor when that option is on (calibration/).
+  const noise = useNoiseFloorOption(inputs.sf, inputs.bwKhz);
+  const sensitivity = noise.sensitivityDbm;
+  const calibration = useReachCalibration({
+    site: inputs.site,
+    nodes,
+    config,
+    radiusKm: inputs.radiusKm,
+  });
   const budget = budgetDb(inputs, sensitivity);
+  const calibrationGrid = useMemo(
+    () =>
+      result && inputs.site
+        ? {
+            plan: result.plan,
+            pathLoss: result.pathLoss,
+            site: inputs.site,
+            radiusM: result.params.radiusM,
+          }
+        : null,
+    [result, inputs.site]
+  );
   const colors = useMemo(() => bandColorsFromSignal(signalColors), [signalColors]);
   const rgba = useMemo(
     () => (result && Number.isFinite(budget) ? paintBands(result.pathLoss, budget, colors) : null),
@@ -910,23 +932,29 @@ export default function ReachForecastTool({
               ) : (
                 <ul className="space-y-0.5">
                   {inside.slice(0, MAX_NODE_ROWS).map((n) => (
-                    <li key={n.id} className="flex items-center justify-between gap-2 text-xs">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span
-                          aria-hidden
-                          className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-border"
-                          style={{
-                            backgroundColor: n.band === 'out' ? 'transparent' : colors[n.band],
-                          }}
-                        />
-                        <span className="truncate">{n.name}</span>
-                      </span>
-                      <span className="shrink-0 tabular-nums text-muted-foreground">
-                        {t('reach_node_row', {
-                          distance: dist(n.distanceM),
-                          margin: num(n.marginDb),
-                        })}
-                      </span>
+                    <li key={n.id} className="text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            aria-hidden
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-border"
+                            style={{
+                              backgroundColor: n.band === 'out' ? 'transparent' : colors[n.band],
+                            }}
+                          />
+                          <span className="truncate">{n.name}</span>
+                        </span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {t('reach_node_row', {
+                            distance: dist(n.distanceM),
+                            margin: num(n.marginDb),
+                          })}
+                        </span>
+                      </div>
+                      <MeasuredLinkLine
+                        link={calibration.byNode.get(n.id.toLowerCase())}
+                        forecastDbm={n.marginDb + sensitivity}
+                      />
                     </li>
                   ))}
                   {inside.length > MAX_NODE_ROWS && (
@@ -938,6 +966,15 @@ export default function ReachForecastTool({
               )}
               <p className="text-tiny text-muted-foreground">{t('reach_nodes_note')}</p>
             </section>
+          )}
+
+          {result && inputs.site && (
+            <ReachCalibrationSection
+              calibration={calibration}
+              noise={noise}
+              grid={calibrationGrid}
+              power={inputs}
+            />
           )}
 
           <ReachCompareSection compare={compare} onAdd={addToCompare} />

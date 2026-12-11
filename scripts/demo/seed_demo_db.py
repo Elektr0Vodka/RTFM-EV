@@ -141,6 +141,20 @@ def _position(north_km: float, east_km: float) -> tuple[float, float]:
     return round(lat, 5), round(lon, 5)
 
 
+def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
+    dlat = (a[0] - b[0]) * 111.0
+    dlon = (a[1] - b[1]) * 111.0 * math.cos(math.radians((a[0] + b[0]) / 2))
+    return math.hypot(dlat, dlon)
+
+
+def _invented_rssi(km: float, rng: random.Random) -> float:
+    """An invented received level at 869.6 MHz and 22 dBm: free-space loss plus
+    14 dB and random shadowing. Only there to give the Reach forecast's
+    calibration panel something to compare; it says nothing about real radio."""
+    fspl = 20 * math.log10(max(km, 0.05)) + 20 * math.log10(869.6) + 32.44
+    return 22 - fspl - 14 + rng.gauss(0, 6)
+
+
 def _frame(payload_type: int, path: bytes, payload: bytes) -> bytes:
     header = ROUTE_FLOOD | (payload_type << 2)
     return bytes([header, len(path) & 0x3F]) + path + payload
@@ -309,6 +323,89 @@ async def seed(now: int, rng: random.Random) -> dict:
                     "VALUES (?, ?, ?)",
                     (pub, t, json.dumps(data)),
                 )
+
+        # Measured direct links for the Reach forecast's calibration panel.
+        # Invented: on a live install the edge log only holds links into the
+        # own radio; here two demo repeaters stand in for it. Ridge Repeater
+        # gets every node within 12 km, Old Mill Rpt only two (too few to judge).
+        packet_id = 10_000_000
+        for site_name, limit in (("Ridge Repeater", None), ("Old Mill Rpt", 2)):
+            site = names[site_name]
+            site_pub = bytes(keys[site].verify_key).hex()
+            peers = sorted(
+                (i for i in range(len(NODES)) if i != site),
+                key=lambda i: _km(positions[i], positions[site]),
+            )
+            peers = [i for i in peers if _km(positions[i], positions[site]) <= 12][:limit]
+            for i in peers:
+                pub = bytes(keys[i].verify_key).hex()
+                level = _invented_rssi(_km(positions[i], positions[site]), rng)
+                if level < -128:
+                    continue  # not heard
+                lo, hi = sorted((site_pub, pub))
+                for _ in range(6):
+                    packet_id += 1
+                    rssi = int(level + rng.uniform(-2, 2))
+                    snr = round(max(-15.0, min(12.0, (rssi + 118) / 2.5)), 2)
+                    await conn.execute(
+                        "INSERT INTO link_edge_events (raw_packet_id, ts, a_pubkey, b_pubkey, "
+                        "hop_width, payload_type, route_type, confidence, snr, rssi) "
+                        "VALUES (?, ?, ?, ?, 1, 'ADVERT', 'Flood', 'unique', ?, ?)",
+                        (packet_id, now - rng.randint(60, 6 * DAY), lo, hi, snr, rssi),
+                    )
+                if NODES[i][1] == 2:
+                    # The repeater's own neighbour list (SNR only, key prefix).
+                    await conn.execute(
+                        "INSERT INTO link_signal (observer_pubkey, subject_pubkey, source, snr, "
+                        "rssi, secs_ago, observed_at) VALUES (?, ?, 'repeater_query', ?, NULL, "
+                        "60, ?)",
+                        (site_pub, pub[:8], round((level + 118) / 2.5, 2), now - 3600),
+                    )
+
+        # Wardrive receptions of Ridge Repeater's adverts around it (shown only
+        # when the backend runs with MESHCORE_WARDRIVE=true).
+        await conn.execute(
+            "INSERT INTO wardrive_users (username, password_hash, visibility, created_at) "
+            "VALUES ('demo-driver', 'x', 'own', ?)",
+            (now,),
+        )
+        ridge = names["Ridge Repeater"]
+        for n in range(80):
+            north_km = rng.uniform(-8, 8)
+            east_km = rng.uniform(-8, 8)
+            lat = positions[ridge][0] + north_km / 111.0
+            lon = positions[ridge][1] + east_km / (111.0 * math.cos(math.radians(lat)))
+            level = _invented_rssi(math.hypot(north_km, east_km), rng)
+            if level < -128:
+                continue
+            ts = now - DAY - n * 300
+            lat, lon = round(lat, 5), round(lon, 5)
+            raw = _frame(
+                PAYLOAD_ADVERT,
+                b"",
+                _advert_payload(keys[ridge], ts, 2, *positions[ridge], "Ridge Repeater"),
+            )
+            stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(ts))
+            await conn.execute(
+                "INSERT INTO wardrive_obs (user_id, radio_key, rx_at, rx_ts, hash, raw, len, "
+                "packet_type, route, payload_len, path, rssi, snr, lat, lon, accuracy, src, "
+                "uploaded_at) VALUES (1, ?, ?, ?, ?, ?, ?, 4, 'F', ?, '[]', ?, ?, ?, ?, 8, "
+                "'demo', ?)",
+                (
+                    "dd" * 32,
+                    stamp,
+                    ts,
+                    hashlib.sha256(raw).hexdigest()[:16],
+                    raw.hex(),
+                    len(raw),
+                    len(raw) - 2,
+                    round(level),
+                    round((level + 118) / 2.5, 1),
+                    lat,
+                    lon,
+                    now,
+                ),
+            )
 
         # Fleet register: a few invented assets, some linked to demo nodes.
         assets = [
