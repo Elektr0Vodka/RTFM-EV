@@ -424,6 +424,18 @@ Limits: the elevation is bare ground from a digital elevation model, read at abo
 
 **Settings > Map and location > Line of sight elevation** picks another source: **AHN ground** (bare ground at 0.5 m, Netherlands), **AHN surface** (0.5 m with buildings and trees), **AHN ground + 3D BAG buildings** (bare ground plus each building the path crosses, at its highest roof point; no trees) or **Own tile server** (an XYZ URL with {z}, {x} and {y}, terrarium or Mapbox Terrain-RGB, up to the zoom you set; the server must allow CORS). AHN comes from PDOK and 3D BAG from 3dbag.nl; your browser fetches them, so those hosts see the area you check. Abroad and on water AHN has no data: those points use the worldwide terrain, and the notes under the chart say how many. With AHN the antenna heights count from the bare ground at each node; with the surface model or 3D BAG the node's own building counts as an obstacle, so enter the real antenna height above the ground.
 
+### Reach forecast
+
+**Reach forecast** (the radar button next to Line of sight) shows where a node placed at one site could be heard, as a map overlay. Click the map or a node to place the site, find a node by name, use **My radio**, or type coordinates (latitude, longitude). Drag the pin to move it. It and Line of sight switch each other off.
+
+Set the **site antenna above ground** and the **receiver above ground** (every spot is checked at that height), the radio settings (your radio's by default; **Preset** fills them from the preset list), **TX power**, the antenna gains (0 dBi by default, so the forecast does not flatter: enter your own antennas) and cable losses, and the **radius** (5, 10, 25 or 50 km). The panel shows the ground height at the site.
+
+For every spot within the radius the tool reads the terrain on the line from the site, lowers it for the curve of the earth (k = 4/3), and adds the free-space loss and the loss of bending over the terrain (one equivalent knife edge, ITU-R P.526). The result is compared with what your settings can still decode: about -130 dBm at SF8 and 62.5 kHz. The difference is the margin, drawn in three bands: **Good** (10 dB and up), **Fair** (5 to 10 dB) and **Weak** (0 to 5 dB); out of reach is not drawn. A quick preview appears first and is then refined; **Cancel** stops a run. Changing power, gains, cable loss, spreading factor or bandwidth only recolours the map; changing the site, a height, the frequency or the radius computes again. Coding rate does not change the forecast.
+
+Below the legend: how much of the area is in reach, the farthest point in reach, and the known nodes inside the radius with their margin. **Saved studies** keeps the settings (not the map) under a name in this browser; **Load** and **Delete** are next to each. **Share as image** makes a picture with the bands, the legend and the settings; with **Hide my position** it has no base map, no coordinates and no site name.
+
+Limits: this is a theoretical forecast from terrain only, with no buildings, trees, noise or other radios, for one hop from the site; a good spot can fail and a spot out of reach can work. The terrain tiles come from the internet (AWS Open Data, or your own tile server from **Line of sight elevation**; AHN is not used for an area yet), so that host sees the area you check. Without terrain data the tool says so and draws nothing. Everything is computed in your browser and nothing is sent over the radio.
+
 <!-- id: tools -->
 
 ## Tools
