@@ -279,7 +279,8 @@ describe('MapView colourblind legend', () => {
       </I18nProvider>
     );
     stub.fire('load');
-    fireEvent.click(getByRole('button', { name: 'Display' }));
+    fireEvent.click(getByRole('button', { name: 'Layers' }));
+    fireEvent.click(getByRole('switch', { name: 'Keep legend on screen' }));
     const group = await waitFor(() => getByRole('group', { name: 'Marker recency legend' }));
     const swatch = group.querySelector('span[aria-hidden]') as HTMLElement;
     const tone = getBasemap(getSavedBasemapId()).tone ?? 'dark';

@@ -34,7 +34,7 @@ export function LineOfSightMapPanel({
   const t = useT();
   return (
     <div
-      className="pointer-events-auto absolute right-3 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(26rem,calc(100%-5rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
+      className="pointer-events-auto absolute right-14 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(26rem,calc(100%-7.5rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg"
       data-testid="los-map-panel"
       role="region"
       aria-label={t('los_title')}

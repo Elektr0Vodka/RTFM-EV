@@ -65,8 +65,8 @@ async function renderMap() {
   await waitFor(() => expect(nodeIds()).toEqual(['cli', 'rep']));
 }
 
-function openGroup(name: 'Filters' | 'Overlays' | 'Display') {
-  fireEvent.click(screen.getByRole('button', { name }));
+function openGroup(name: 'Filters' | 'Layers' | 'Map settings') {
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${name}`) }));
 }
 
 beforeEach(() => {
@@ -78,16 +78,26 @@ beforeEach(() => {
 });
 
 describe('MapView filter panels (characterisation)', () => {
-  it('lists the filter sections with their current value in the title', async () => {
+  it('lists the filter sections, and Analyzer nodes as a layer', async () => {
     await renderMap();
     openGroup('Filters');
-    expect(screen.getByText('Since: All')).toBeInTheDocument();
-    expect(screen.getByText(/^Heard by server: /)).toBeInTheDocument();
-    expect(screen.getByText('Node roles')).toBeInTheDocument();
-    expect(screen.getByText('Power source')).toBeInTheDocument();
-    expect(screen.getByText(/^Hops: /)).toBeInTheDocument();
-    expect(screen.getAllByText('Analyzer nodes').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Hide nodes reporting wrong location').length).toBeGreaterThan(0);
+    const panel = screen.getByRole('dialog', { name: 'Filters' });
+    for (const title of [
+      'Since',
+      'Heard by server',
+      'Node roles',
+      'Power source',
+      'Hops',
+      'Discover nodes',
+    ]) {
+      expect(within(panel).getAllByText(title).length).toBeGreaterThan(0);
+    }
+    expect(
+      within(panel).getAllByText('Hide nodes reporting wrong location').length
+    ).toBeGreaterThan(0);
+    expect(within(panel).queryByText('Analyzer nodes')).not.toBeInTheDocument();
+    openGroup('Layers');
+    expect(screen.getByRole('switch', { name: 'Analyzer nodes' })).toBeInTheDocument();
   });
 
   it('since panel stores the picked preset and relabels the section', async () => {
@@ -99,7 +109,11 @@ describe('MapView filter panels (characterisation)', () => {
       within(screen.getByRole('group', { name: 'Since' })).getByRole('button', { name: '24h' })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('remoteterm-map-since')).toBe('24h');
-    expect(screen.getByText('Since: 24h')).toBeInTheDocument();
+    // Shown as a chip on the map, and named on the Filters button.
+    const chips = screen.getByRole('group', { name: 'Active filters' });
+    expect(within(chips).getByText('Since: 24h')).toBeInTheDocument();
+    fireEvent.click(within(chips).getByRole('button', { name: 'Remove Since: 24h' }));
+    expect(localStorage.getItem('remoteterm-map-since')).toBe('7d');
   });
 
   it('roles panel hides a role from the node layer and counts it in the title', async () => {
@@ -114,24 +128,24 @@ describe('MapView filter panels (characterisation)', () => {
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Repeater' }));
     await waitFor(() => expect(nodeIds()).toEqual(['cli', 'rep']));
-    expect(screen.getByText('Node roles')).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Active filters' })).not.toBeInTheDocument();
   });
 
   it('packets section reveals the packet options when switched on', async () => {
     await renderMap();
-    openGroup('Overlays');
-    expect(screen.queryByRole('checkbox', { name: 'Pulses' })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Visualize packets' }));
-    expect(screen.getByRole('checkbox', { name: 'Pulses' })).toBeInTheDocument();
+    openGroup('Layers');
+    expect(screen.queryByRole('switch', { name: 'Pulses' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Visualize packets' }));
+    expect(screen.getByRole('switch', { name: 'Pulses' })).toBeInTheDocument();
   });
 
-  it('wrong-location section toggles its checkbox', async () => {
+  it('wrong-location section toggles its switch', async () => {
     await renderMap();
     openGroup('Filters');
-    const box = screen.getByRole('checkbox', { name: 'Hide nodes reporting wrong location' });
-    expect(box).not.toBeChecked();
+    const box = screen.getByRole('switch', { name: 'Hide nodes reporting wrong location' });
+    expect(box).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(box);
-    expect(box).toBeChecked();
+    expect(box).toHaveAttribute('aria-checked', 'true');
   });
 
   describe('search', () => {
@@ -140,7 +154,8 @@ describe('MapView filter panels (characterisation)', () => {
       fireEvent.change(input, { target: { value: query } });
       fireEvent.submit(input.closest('form')!);
     };
-    const openSearch = () => fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    // The search box is always on screen on a desktop.
+    const openSearch = () => {};
 
     it('says so when nothing matches', async () => {
       await renderMap();
@@ -152,12 +167,12 @@ describe('MapView filter panels (characterisation)', () => {
       expect((stub as any).flyTo).not.toHaveBeenCalled();
     });
 
-    it('flies to the one match and closes the panel', async () => {
+    it('flies to the one match without a result list', async () => {
       await renderMap();
       openSearch();
       search('rep');
       expect((stub as any).flyTo).toHaveBeenCalledWith(expect.objectContaining({ zoom: 13 }));
-      expect(screen.queryByRole('searchbox', { name: 'Search' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Search results' })).not.toBeInTheDocument();
     });
 
     it('names a match a filter hides and shows it on request', async () => {

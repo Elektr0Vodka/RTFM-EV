@@ -368,7 +368,7 @@ export default function ReachForecastTool({
 
   return (
     <div
-      className="pointer-events-auto absolute right-3 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-4.5rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg max-sm:max-h-[55%]"
+      className="pointer-events-auto absolute right-14 top-3 z-map-panel flex max-h-[calc(100%-1.5rem)] w-[min(24rem,calc(100%-7rem))] flex-col rounded-md border border-border bg-popover text-popover-foreground shadow-lg max-sm:max-h-[55%]"
       data-testid="reach-map-panel"
       role="region"
       aria-label={t('reach_title')}

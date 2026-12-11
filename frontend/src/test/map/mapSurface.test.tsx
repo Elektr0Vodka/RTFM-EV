@@ -66,19 +66,26 @@ describe('MapSurface', () => {
     expect(attrib).not.toHaveClass('maplibregl-compact-show');
   });
 
-  it('tells the buildings toggle when the map is zoomed out past the buildings', () => {
+  it('tells the 3D view button when the map is zoomed out past the buildings', () => {
     (stub as any).getZoom.mockReturnValue(8);
     render(
       <I18nProvider>
-        <MapSurface fabs={{ buildings: true }} buildings onToggleBuildings={vi.fn()} />
+        <MapSurface
+          controlsVariant="full"
+          fabs={{ tilt: true, buildings: true }}
+          tilt3D
+          onToggleTilt={vi.fn()}
+          buildings
+          onToggleBuildings={vi.fn()}
+        />
       </I18nProvider>
     );
     expect(
-      screen.getByRole('button', { name: '3D buildings (zoom in to see them)' })
+      screen.getByRole('button', { name: '3D view (zoom in to see buildings)' })
     ).toBeInTheDocument();
     (stub as any).getZoom.mockReturnValue(13);
     act(() => stub.fire('zoomend'));
-    expect(screen.getByRole('button', { name: '3D buildings' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '3D view' })).toBeInTheDocument();
     (stub as any).getZoom.mockReturnValue(8);
   });
 
@@ -150,17 +157,23 @@ describe('MapSurface', () => {
           <MapSurface fabs={{ fullscreen: true }} />
         </I18nProvider>
       );
+      // Fullscreen lives in the Tools menu.
+      fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
       await act(async () => {
-        fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }));
+        fireEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Fullscreen' }));
       });
       expect(request).toHaveBeenCalledTimes(1);
-      const exitBtn = await screen.findByRole('button', { name: 'Exit fullscreen' });
-      expect(exitBtn).toHaveAttribute('aria-pressed', 'true');
+      fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+      const exitItem = await screen.findByRole('menuitemcheckbox', { name: 'Exit fullscreen' });
+      expect(exitItem).toHaveAttribute('aria-checked', 'true');
       await act(async () => {
-        fireEvent.click(exitBtn);
+        fireEvent.click(exitItem);
       });
       expect(exit).toHaveBeenCalledTimes(1);
-      expect(await screen.findByRole('button', { name: 'Fullscreen' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Tools' }));
+      expect(
+        await screen.findByRole('menuitemcheckbox', { name: 'Fullscreen' })
+      ).toBeInTheDocument();
     } finally {
       delete (HTMLElement.prototype as any).requestFullscreen;
       delete doc.exitFullscreen;

@@ -5,7 +5,7 @@ import { MOBILE_QUERY, COMPACT_MAP_QUERY, useIsCompactMap } from '../../map/cont
 describe('breakpoint constants', () => {
   it('match the EU analyzer vocabulary', () => {
     expect(MOBILE_QUERY).toBe('(max-width: 768px)');
-    expect(COMPACT_MAP_QUERY).toBe('(max-width: 1024px), (pointer: coarse)');
+    expect(COMPACT_MAP_QUERY).toBe('(max-width: 767.98px), (pointer: coarse)');
   });
 });
 

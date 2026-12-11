@@ -33,10 +33,13 @@ import { setMapLock2D } from './engine/mapLock2D';
 import { transformTileRequest } from './engine/tileProxy';
 import { BUILDINGS_MIN_ZOOM, setBuildings3D } from './engine/buildings3D';
 import { isWebglAvailable } from './engine/webgl';
+import { useIsCompactMap } from './controls/breakpoints';
 import {
   MapControls,
   type FabConfig,
-  type ExtraFab,
+  type MapFilterSection,
+  type MapLayerRow,
+  type MapSettingsSection,
   type MapToolToggle,
   type MapLinkMode,
   type MapSearchResult,
@@ -49,6 +52,9 @@ const MAP_LOADING_MAX_MS = 30000;
 
 export interface MapSurfaceProps {
   fabs: FabConfig;
+  /** full: the Node Map's controls (search, rail, navigation, phone bottom
+   *  bar); embed (default): a small map with only what `fabs` asks for. */
+  controlsVariant?: 'full' | 'embed';
   initialCenter?: [number, number];
   initialZoom?: number;
   onReady?: (map: MlMap) => void;
@@ -61,8 +67,13 @@ export interface MapSurfaceProps {
   // Control passthrough to MapControls.
   tilt3D?: boolean;
   onToggleTilt?: (on: boolean) => void;
+  /** Buildings drawn now (restored on the first load and on basemap switches). */
   buildings?: boolean;
+  /** The "3D buildings in 3D view" preference shown in Map settings. */
+  buildingsPref?: boolean;
   onToggleBuildings?: (on: boolean) => void;
+  /** Fly to the map's start view (Home button). */
+  onHome?: () => void;
   nodeScale?: number;
   onNodeScale?: (v: number) => void;
   roleColors?: Record<number, string>;
@@ -96,7 +107,9 @@ export interface MapSurfaceProps {
   onSearch?: (query: string) => MapSearchResult | undefined;
   onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
-  extraFabs?: ExtraFab[];
+  extraLayers?: MapLayerRow[];
+  filterSections?: MapFilterSection[];
+  extraSettings?: MapSettingsSection[];
   toolToggles?: MapToolToggle[];
   onExportGpx?: () => void;
   lineOfSightOn?: boolean;
@@ -138,6 +151,7 @@ export function resolveBasemapEntry(id: string): BasemapEntry {
 export function MapSurface(props: MapSurfaceProps) {
   const {
     fabs,
+    controlsVariant = 'embed',
     initialCenter = [5.1, 52.1],
     initialZoom = 7,
     onReady,
@@ -196,6 +210,9 @@ export function MapSurface(props: MapSurfaceProps) {
   // on a slow link looks broken. The timer covers a style that never loads, where
   // `load` is never fired and the indicator would stay forever.
   const [mapLoading, setMapLoading] = useState(true);
+  // The map for the controls (zoom, compass, a click that closes a panel).
+  const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
+  const compactControls = useIsCompactMap();
   // Below this zoom the 3D buildings toggle draws nothing; the rail says so.
   const [belowBuildingsZoom, setBelowBuildingsZoom] = useState(false);
   useEffect(() => {
@@ -218,6 +235,7 @@ export function MapSurface(props: MapSurfaceProps) {
       transformRequest: transformTileRequest,
     });
     mapRef.current = map;
+    setMapInstance(map);
     const updateBuildingsZoom = () => setBelowBuildingsZoom(map.getZoom() < BUILDINGS_MIN_ZOOM);
     updateBuildingsZoom();
     map.on('zoomend', updateBuildingsZoom);
@@ -253,6 +271,7 @@ export function MapSurface(props: MapSurfaceProps) {
     return () => {
       map.remove();
       mapRef.current = null;
+      setMapInstance(null);
     };
     // Mount-once: subsequent basemap/theme changes are handled by other effects.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -319,7 +338,12 @@ export function MapSurface(props: MapSurfaceProps) {
   return (
     // `isolate`: the map's own z-layers (control bar, popovers, popups) stay
     // inside it, so app drawers and dialogs (z-50) always draw above the map.
-    <div ref={rootRef} className={cn('relative isolate h-full w-full', className)}>
+    <div
+      ref={rootRef}
+      className={cn('relative isolate h-full w-full', className)}
+      // The phone bottom bar covers the bottom edge: the attribution moves above it.
+      data-map-bottom-bar={controlsVariant === 'full' && compactControls ? '' : undefined}
+    >
       {/* Fill the parent for real: maplibre-gl.css forces `.maplibregl-map`
           to position:relative, which cancels an `absolute inset-0` container
           and collapses its height to 0. Use h-full/w-full so the height
@@ -343,8 +367,9 @@ export function MapSurface(props: MapSurfaceProps) {
         onSelectBasemap={setSelectedBasemapId}
         tilt3D={props.tilt3D}
         onToggleTilt={props.onToggleTilt}
-        buildings={props.buildings}
+        buildings={props.buildingsPref ?? props.buildings}
         onToggleBuildings={props.onToggleBuildings}
+        onHome={props.onHome}
         buildingsBelowZoom={belowBuildingsZoom}
         nodeScale={props.nodeScale}
         onNodeScale={props.onNodeScale}
@@ -384,8 +409,11 @@ export function MapSurface(props: MapSurfaceProps) {
         onSearch={props.onSearch}
         onSearchPick={props.onSearchPick}
         legendContent={props.legendContent}
-        extraFabs={props.extraFabs}
-        mapRef={mapRef}
+        extraLayers={props.extraLayers}
+        filterSections={props.filterSections}
+        extraSettings={props.extraSettings}
+        variant={controlsVariant}
+        map={mapInstance}
         toolToggles={props.toolToggles}
       />
     </div>

@@ -29,3 +29,10 @@
 .maplibregl-popup-anchor-right .maplibregl-popup-tip {
   border-left-color: hsl(var(--popover));
 }
+
+/* Node Map on a phone or touch tablet: the bottom bar covers the bottom 3rem
+   (MapControls), so the attribution and other bottom controls sit above it. */
+[data-map-bottom-bar] .maplibregl-ctrl-bottom-right,
+[data-map-bottom-bar] .maplibregl-ctrl-bottom-left {
+  bottom: calc(3rem + var(--safe-area-bottom, 0px));
+}
