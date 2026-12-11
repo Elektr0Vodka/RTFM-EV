@@ -11,6 +11,7 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react';
+import { useDismiss } from '../hooks/useDismiss';
 import type {
   AnalyzerSite,
   Channel,
@@ -1641,16 +1642,12 @@ export const MessageList = memo(function MessageList({
   }, [hideMalformed, onHideMalformedChange]);
 
   // Close the hop-size filter panel on an outside click.
-  useEffect(() => {
-    if (!hopFilterOpen) return;
-    const handler = (e: MouseEvent) => {
-      if (hopFilterRef.current && !hopFilterRef.current.contains(e.target as Node)) {
-        setHopFilterOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, [hopFilterOpen]);
+  useDismiss({
+    enabled: hopFilterOpen,
+    inside: [hopFilterRef],
+    escape: false,
+    onDismiss: () => setHopFilterOpen(false),
+  });
 
   // Capture scroll state in the scroll handler BEFORE any state updates
   const scrollStateRef = useRef({

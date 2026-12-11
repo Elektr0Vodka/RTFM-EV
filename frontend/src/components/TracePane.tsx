@@ -40,6 +40,7 @@ import { useT, type TFn } from '../i18n';
 import { radioKey } from '../gateway/context';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useTraceShareBuild } from '../share/cards/useTraceShare';
+import { Loading } from './ui/loading';
 
 const TraceRouteMap = lazy(() =>
   import('./TraceRouteMap').then((m) => ({ default: m.TraceRouteMap }))
@@ -609,11 +610,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
 
       {antennaMounted ? (
         <div className={cn('flex flex-1 flex-col lg:min-h-0', tab !== 'antenna' && 'hidden')}>
-          <Suspense
-            fallback={
-              <div className="p-4 text-sm text-muted-foreground">{t('common_loading')}</div>
-            }
-          >
+          <Suspense fallback={<Loading className="p-4" />}>
             <AntennaTestPanel contacts={contacts} config={config} />
           </Suspense>
         </div>

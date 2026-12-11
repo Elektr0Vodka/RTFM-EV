@@ -9,6 +9,7 @@ import { useConfirm } from '../../ui/confirm-dialog';
 import type { Contact, HostRepeaterRegion, HostRepeaterSettings } from '../../../types';
 import { MAX_REGIONS, importRepeaterRegions, regionRows, selfAndDescendants } from './regionTree';
 import { Select } from '../../ui/select';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
 
 interface Props {
   draft: HostRepeaterSettings;
@@ -105,21 +106,21 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
       {rows.length === 0 ? (
         <p className="text-xs text-muted-foreground">{t('settings_host_repeater_regions_empty')}</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="text-sm">
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground">
+        <TableScroll>
+          <Table className="w-auto text-sm">
+            <TableHeader>
+              <TableRow className="text-left text-xs text-muted-foreground">
                 <th className="pr-3">{t('settings_host_repeater_region_col_name')}</th>
                 <th className="pr-3">{t('settings_host_repeater_region_col_parent')}</th>
                 <th className="pr-3">{t('settings_host_repeater_region_col_flood')}</th>
                 <th />
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {rows.map(({ region, depth }) => {
                 const invalidParents = selfAndDescendants(regions, region.name);
                 return (
-                  <tr key={region.name}>
+                  <TableRow key={region.name}>
                     <td className="py-0.5 pr-3 font-mono" style={{ paddingLeft: (depth - 1) * 12 }}>
                       {region.name}
                       {draft.home_region === region.name && (
@@ -176,12 +177,12 @@ export function HostRepeaterRegions({ draft, onChange, repeaters, prefilled }: P
                         {t('settings_host_repeater_region_remove')}
                       </button>
                     </td>
-                  </tr>
+                  </TableRow>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableScroll>
       )}
 
       <div className="flex flex-wrap items-center gap-2">

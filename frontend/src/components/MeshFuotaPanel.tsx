@@ -10,6 +10,15 @@ import { useT } from '../i18n';
 import type { Contact } from '../types';
 import { type TimeWindow, StatTile, relTime } from './meshHealthShared';
 import { setVisibleInterval } from '../utils/visibleInterval';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableScroll,
+} from './ui/table';
 
 interface FuotaSender {
   sender: string;
@@ -210,45 +219,51 @@ export function MeshFuotaPanel({
 
       {data && data.campaigns.length > 0 && (
         <div className="overflow-hidden rounded-lg border border-border bg-card">
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_campaign')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_build')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_target')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_patch_size')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_seen')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_senders')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_fragments')}</th>
-                  <th className="px-3 py-2 font-medium">{t('fuota_col_providers')}</th>
-                </tr>
-              </thead>
-              <tbody>
+          <TableScroll>
+            <Table className="w-full text-xs">
+              <TableHeader>
+                <TableRow className="border-b border-border text-left text-muted-foreground">
+                  <TableHead className="px-3 py-2 font-medium">{t('fuota_col_campaign')}</TableHead>
+                  <TableHead className="px-3 py-2 font-medium">{t('fuota_col_build')}</TableHead>
+                  <TableHead className="px-3 py-2 font-medium">{t('fuota_col_target')}</TableHead>
+                  <TableHead className="px-3 py-2 font-medium">
+                    {t('fuota_col_patch_size')}
+                  </TableHead>
+                  <TableHead className="px-3 py-2 font-medium">{t('fuota_col_seen')}</TableHead>
+                  <TableHead className="px-3 py-2 font-medium">{t('fuota_col_senders')}</TableHead>
+                  <TableHead className="px-3 py-2 font-medium">
+                    {t('fuota_col_fragments')}
+                  </TableHead>
+                  <TableHead className="px-3 py-2 font-medium">
+                    {t('fuota_col_providers')}
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {data.campaigns.map((c) => (
-                  <tr
+                  <TableRow
                     key={c.campaign}
                     data-testid={`fuota-campaign-${c.campaign}`}
                     className="border-b border-border last:border-0"
                   >
-                    <td className="px-3 py-2 font-mono">{c.campaign}</td>
-                    <td
+                    <TableCell className="px-3 py-2 font-mono">{c.campaign}</TableCell>
+                    <TableCell
                       className="px-3 py-2 tabular-nums"
                       data-testid={`fuota-build-${c.campaign}`}
                     >
                       {fmtNumber(c.build)}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">{fmtNumber(c.target)}</td>
-                    <td
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums">{fmtNumber(c.target)}</TableCell>
+                    <TableCell
                       className="px-3 py-2 tabular-nums"
                       data-testid={`fuota-patch-${c.campaign}`}
                     >
                       {fmtSize(c.patch_size)}
-                    </td>
-                    <td className="px-3 py-2 whitespace-nowrap">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 whitespace-nowrap">
                       {relTime(c.first_seen, t)} / {relTime(c.last_seen, t)}
-                    </td>
-                    <td className="px-3 py-2" data-testid={`fuota-senders-${c.campaign}`}>
+                    </TableCell>
+                    <TableCell className="px-3 py-2" data-testid={`fuota-senders-${c.campaign}`}>
                       {c.senders.map((s) => {
                         const matches = contactsByPrefix.get(s.sender) ?? [];
                         return (
@@ -279,18 +294,18 @@ export function MeshFuotaPanel({
                           </div>
                         );
                       })}
-                    </td>
-                    <td className="px-3 py-2 tabular-nums">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 tabular-nums">
                       {t('fuota_fragments_heard', { count: c.fragments_heard.length })}
-                    </td>
-                    <td className="px-3 py-2 font-mono">
+                    </TableCell>
+                    <TableCell className="px-3 py-2 font-mono">
                       {c.providers_asked.length > 0 ? c.providers_asked.join(', ') : DASH}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
         </div>
       )}
 

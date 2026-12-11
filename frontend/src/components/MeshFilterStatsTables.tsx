@@ -26,6 +26,7 @@ import {
   type FilterStatsSender,
 } from '../utils/filterStatsReport';
 import { Select } from './ui/select';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
 
 type TableKey = 'senders' | 'channels' | 'sources';
 
@@ -106,10 +107,10 @@ function SortableTable<T>({
 
   return (
     <>
-      <div className="overflow-x-auto">
-        <table className="w-full text-xs" data-testid="filter-stats-table">
-          <thead>
-            <tr className="border-b border-border bg-background">
+      <TableScroll>
+        <Table className="w-full text-xs" data-testid="filter-stats-table">
+          <TableHeader>
+            <TableRow className="border-b border-border bg-background">
               {columns.map((column) => (
                 <th
                   key={column.key}
@@ -131,11 +132,11 @@ function SortableTable<T>({
                   </button>
                 </th>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visible.map((row) => (
-              <tr
+              <TableRow
                 key={rowKey(row)}
                 className="border-b border-border last:border-0 hover:bg-background transition-colors"
               >
@@ -151,11 +152,11 @@ function SortableTable<T>({
                     {column.cell(row)}
                   </td>
                 ))}
-              </tr>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </TableScroll>
       {totalPages > 1 && (
         <div className="flex items-center justify-end gap-2 border-t border-border px-3 py-1.5 text-tiny text-muted-foreground">
           <button

@@ -51,6 +51,7 @@ import {
 import { copyText } from '../utils/clipboard';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
+import { Table, TableBody, TableHeader, TableRow } from './ui/table';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -784,19 +785,19 @@ export function MeshFilterStatsPanel({
                 </button>
               }
             >
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-muted-foreground">
+              <Table className="w-full text-xs">
+                <TableHeader>
+                  <TableRow className="text-left text-muted-foreground">
                     <th className="py-1 font-semibold">{t('mesh_filter_col_rule')}</th>
                     <th className="py-1 font-semibold">{t('mesh_filter_col_action')}</th>
                     <th className="py-1 text-right font-semibold">
                       {t('mesh_filter_col_packets')}
                     </th>
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {report.policy_rules.map((rule) => (
-                    <tr key={`${rule.action}-${rule.rule ?? ''}`}>
+                    <TableRow key={`${rule.action}-${rule.rule ?? ''}`}>
                       <td className="py-0.5 font-mono text-tiny text-foreground">
                         {rule.rule ?? t('mesh_filter_policy_default')}
                       </td>
@@ -804,10 +805,10 @@ export function MeshFilterStatsPanel({
                       <td className="py-0.5 text-right tabular-nums text-muted-foreground">
                         {rule.packets}
                       </td>
-                    </tr>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
               {channel !== '' && (
                 <p className="mt-2 text-micro text-muted-foreground">
                   {t('mesh_filter_policy_all_channels')}

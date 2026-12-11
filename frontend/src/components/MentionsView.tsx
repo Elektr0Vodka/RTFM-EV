@@ -11,6 +11,8 @@ import type { SearchNavigateTarget } from './SearchView';
 import { Button } from './ui/button';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { cn } from '@/lib/utils';
+import { Loading } from './ui/loading';
+import { EmptyState } from './ui/empty-state';
 
 const PAGE_SIZE = 50;
 
@@ -154,9 +156,7 @@ export function MentionsView({
         )}
 
         {radioName && !loading && !error && mentions.length === 0 && (
-          <div className="p-8 text-center text-muted-foreground text-sm">
-            {t('mentions_empty', { name: radioName })}
-          </div>
+          <EmptyState title={t('mentions_empty', { name: radioName })} />
         )}
 
         {error && (
@@ -208,11 +208,7 @@ export function MentionsView({
           );
         })}
 
-        {loading && (
-          <div className="p-4 text-center text-muted-foreground text-sm" role="status">
-            {t('common_loading')}
-          </div>
-        )}
+        {loading && <Loading className="p-4 text-center" />}
 
         {hasMore && !loading && (
           <div className="p-4 text-center">

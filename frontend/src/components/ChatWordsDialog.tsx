@@ -16,6 +16,7 @@ import { toast } from './ui/sonner';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 import { Select } from './ui/select';
 import { formatTime } from '../utils/messageParser';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from './ui/table';
 
 const NEW_LIST = 'new';
 
@@ -136,19 +137,19 @@ function WordPicker({
         {shown.length === 0 ? (
           <p className="p-3 text-sm text-muted-foreground">{t('chat_words_no_words')}</p>
         ) : (
-          <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
-              <tr>
+          <Table className="w-full text-sm">
+            <TableHeader className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
+              <TableRow>
                 <th className="w-8 px-2 py-1" />
                 <th className="px-2 py-1">{t('chat_words_col_word')}</th>
                 <th className="px-2 py-1 text-right">{t('chat_words_col_mentions')}</th>
                 <th className="px-2 py-1">{t('chat_words_col_channel')}</th>
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {shown.map((w) => (
-                <tr key={w.word} className="border-t border-border">
-                  <td className="px-2 py-0.5">
+                <TableRow key={w.word} className="border-t border-border">
+                  <TableCell className="px-2 py-0.5">
                     <input
                       type="checkbox"
                       aria-label={w.word}
@@ -156,14 +157,18 @@ function WordPicker({
                       onChange={() => toggle(w.word)}
                       className="rounded"
                     />
-                  </td>
-                  <td className="px-2 py-0.5 font-mono">{w.word}</td>
-                  <td className="px-2 py-0.5 text-right tabular-nums">{w.mentions}</td>
-                  <td className="px-2 py-0.5 text-muted-foreground">{w.channel ?? ''}</td>
-                </tr>
+                  </TableCell>
+                  <TableCell className="px-2 py-0.5 font-mono">{w.word}</TableCell>
+                  <TableCell className="px-2 py-0.5 text-right tabular-nums">
+                    {w.mentions}
+                  </TableCell>
+                  <TableCell className="px-2 py-0.5 text-muted-foreground">
+                    {w.channel ?? ''}
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
       </div>
     </div>
@@ -579,24 +584,26 @@ export function ChatWordsDialog({
                       {t('chat_words_mentions_empty')}
                     </p>
                   ) : (
-                    <table className="w-full text-sm">
-                      <thead className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
-                        <tr>
+                    <Table className="w-full text-sm">
+                      <TableHeader className="sticky top-0 bg-muted text-left text-xs text-muted-foreground">
+                        <TableRow>
                           <th className="px-2 py-1">{t('chat_words_col_channel_name')}</th>
                           <th className="px-2 py-1 text-right">{t('chat_words_col_mentions')}</th>
                           <th className="px-2 py-1">{t('chat_words_col_status')}</th>
                           <th className="px-2 py-1">{t('chat_words_col_heard_on')}</th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {mentions.mentions.map((m) => (
-                          <tr
+                          <TableRow
                             key={m.name}
                             className="border-t border-border"
                             title={m.last_message ?? undefined}
                           >
-                            <td className="px-2 py-0.5 font-mono">#{m.name}</td>
-                            <td className="px-2 py-0.5 text-right tabular-nums">{m.mentions}</td>
+                            <TableCell className="px-2 py-0.5 font-mono">#{m.name}</TableCell>
+                            <TableCell className="px-2 py-0.5 text-right tabular-nums">
+                              {m.mentions}
+                            </TableCell>
                             <td
                               className={
                                 m.known
@@ -608,13 +615,13 @@ export function ChatWordsDialog({
                                 ? t('chat_words_status_known')
                                 : t('chat_words_status_not_found')}
                             </td>
-                            <td className="px-2 py-0.5 text-muted-foreground">
+                            <TableCell className="px-2 py-0.5 text-muted-foreground">
                               {m.source_channel ?? ''}
-                            </td>
-                          </tr>
+                            </TableCell>
+                          </TableRow>
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   )}
                 </div>
               </>

@@ -9,6 +9,7 @@ import { useT } from '../../i18n';
 import type { Channel } from '../../types';
 import { handleKeyboardActivate } from '../../utils/a11y';
 import { Select } from '../ui/select';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '../ui/table';
 
 type SortField = 'name' | 'key';
 type SortDir = 'asc' | 'desc';
@@ -209,9 +210,9 @@ export function BulkDeleteChannelsModal({
                   {t('bulkdelete_channels_no_match')}
                 </div>
               ) : (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-muted/90 backdrop-blur-xs">
-                    <tr className="text-left text-xs text-muted-foreground">
+                <Table className="w-full text-sm">
+                  <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-xs">
+                    <TableRow className="text-left text-xs text-muted-foreground">
                       <th className="px-3 py-1.5 w-8" />
                       <th
                         className="px-3 py-1.5 cursor-pointer select-none"
@@ -234,16 +235,16 @@ export function BulkDeleteChannelsModal({
                         {t('bulkdelete_col_key')}{' '}
                         {sortField === 'key' ? (sortDir === 'asc' ? '▲' : '▼') : ''}
                       </th>
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filtered.map((c) => (
-                      <tr
+                      <TableRow
                         key={c.key}
                         className="border-t border-border hover:bg-accent/50 cursor-pointer"
                         onClick={(e) => handleToggle(c.key, e.shiftKey)}
                       >
-                        <td className="px-3 py-1.5">
+                        <TableCell className="px-3 py-1.5">
                           <input
                             aria-label={t('a11y_select_item', { name: c.name })}
                             type="checkbox"
@@ -257,18 +258,18 @@ export function BulkDeleteChannelsModal({
                             onClick={(e) => e.stopPropagation()}
                             className="rounded border-input"
                           />
-                        </td>
-                        <td className="px-3 py-1.5 truncate max-w-48">{c.name}</td>
-                        <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 truncate max-w-48">{c.name}</TableCell>
+                        <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                           {typeLabel(c)}
-                        </td>
-                        <td className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-40">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-40">
                           {c.key.slice(0, 12)}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               )}
             </div>
 
@@ -291,26 +292,28 @@ export function BulkDeleteChannelsModal({
         {step === 'confirm' && (
           <>
             <div className="flex-1 overflow-y-auto min-h-0 border border-border rounded-md">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted/90 backdrop-blur-xs">
-                  <tr className="text-left text-xs text-muted-foreground">
+              <Table className="w-full text-sm">
+                <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-xs">
+                  <TableRow className="text-left text-xs text-muted-foreground">
                     <th className="px-3 py-1.5">{t('bulkdelete_col_channel')}</th>
                     <th className="px-3 py-1.5">{t('bulkdelete_col_type')}</th>
                     <th className="px-3 py-1.5">{t('bulkdelete_col_key')}</th>
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {selectedChannels.map((c) => (
-                    <tr key={c.key} className="border-t border-border">
-                      <td className="px-3 py-1.5 truncate max-w-56">{c.name}</td>
-                      <td className="px-3 py-1.5 text-xs text-muted-foreground">{typeLabel(c)}</td>
-                      <td className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-40">
+                    <TableRow key={c.key} className="border-t border-border">
+                      <TableCell className="px-3 py-1.5 truncate max-w-56">{c.name}</TableCell>
+                      <TableCell className="px-3 py-1.5 text-xs text-muted-foreground">
+                        {typeLabel(c)}
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-40">
                         {c.key.slice(0, 12)}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             <div className="flex flex-col gap-3 pt-2">

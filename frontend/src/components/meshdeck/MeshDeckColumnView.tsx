@@ -50,6 +50,14 @@ import {
 } from '../../utils/meshDeck';
 import { subscribeLiveMessageEvents } from '../../utils/messageEvents';
 import { Button } from '../ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
+import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { Input } from '../ui/input';
 import { MeshDeckCard } from './MeshDeckCard';
 import { cn } from '@/lib/utils';
@@ -74,26 +82,9 @@ const SORT_LABEL_KEYS: Record<MeshDeckSort, string> = {
   hops: 'meshdeck_sort_hops',
 };
 
-/** Closes a popover on a press outside `ref` or on Escape. */
-function useDismiss(open: boolean, close: () => void, ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent | TouchEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('touchstart', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open, close, ref]);
-}
+/** The deck's panels also close on a touch outside, as before. */
+const TOUCH_TOO: ('mousedown' | 'touchstart')[] = ['mousedown', 'touchstart'];
+const DECK_ITEM = 'rounded-none px-3 text-sm hover:bg-accent disabled:opacity-40';
 
 export interface MeshDeckColumnViewProps {
   column: MeshDeckColumn;
@@ -156,12 +147,6 @@ export function MeshDeckColumnView({
   liveEdgeRef.current = liveEdge;
   const abortRef = useRef<AbortController | null>(null);
   const refillAbortRef = useRef<AbortController | null>(null);
-  const filterRef = useRef<HTMLDivElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const closeFilter = useCallback(() => setFilterOpen(false), []);
-  const closeMenu = useCallback(() => setMenuOpen(false), []);
-  useDismiss(filterOpen, closeFilter, filterRef);
-  useDismiss(menuOpen, closeMenu, menuRef);
 
   // What the column follows; the filter is applied when rendering, so editing
   // it never reloads.
@@ -502,136 +487,116 @@ export function MeshDeckColumnView({
             {t('meshdeck_new_count', { count: newCount })}
           </button>
         )}
-        <div className="relative" ref={filterRef}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={cn('h-7 w-7 p-0', filterActive && 'text-primary')}
-            aria-label={t('meshdeck_filter')}
-            title={t('meshdeck_filter')}
-            aria-expanded={filterOpen}
-            onClick={() => setFilterOpen((open) => !open)}
-          >
-            <Filter className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          {filterOpen && (
-            <div
-              role="dialog"
+        <Popover open={filterOpen} onOpenChange={setFilterOpen} outsideEvents={TOUCH_TOO}>
+          <PopoverTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className={cn('h-7 w-7 p-0', filterActive && 'text-primary')}
               aria-label={t('meshdeck_filter')}
-              className="absolute right-0 top-8 z-20 w-64 space-y-2 rounded-md border border-border bg-popover p-3 text-sm shadow-lg"
+              title={t('meshdeck_filter')}
             >
-              <label className="block space-y-1">
-                <span className="text-xs font-medium">{t('meshdeck_filter_sender')}</span>
-                <Input
-                  value={column.filter.sender}
-                  maxLength={MESHDECK_SENDER_MAX}
-                  placeholder={t('meshdeck_filter_sender_placeholder')}
-                  onChange={(e) =>
-                    onChange({ ...column, filter: { ...column.filter, sender: e.target.value } })
-                  }
-                  className="h-8"
-                />
-              </label>
-              <fieldset className="space-y-1">
-                <legend className="text-xs font-medium">{t('meshdeck_filter_hide')}</legend>
-                {hideOptions.map((kind) => (
-                  <label key={kind} className="flex items-center gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={column.filter.hide.includes(kind)}
-                      onChange={() => toggleHide(kind)}
-                    />
-                    {t(HIDE_LABEL_KEYS[kind])}
-                  </label>
-                ))}
-              </fieldset>
-            </div>
-          )}
-        </div>
-        <div className="relative" ref={menuRef}>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 w-7 p-0"
-            aria-label={t('meshdeck_column_menu')}
-            title={t('meshdeck_column_menu')}
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen((open) => !open)}
+              <Filter className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label={t('meshdeck_filter')}
+            className="right-0 top-8 z-20 w-64 space-y-2 p-3 text-sm"
           >
-            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          {menuOpen && (
-            <div
-              role="menu"
-              className="absolute right-0 top-8 z-20 w-48 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
-            >
-              <div className="px-3 pb-0.5 pt-1 text-tiny font-medium uppercase tracking-wide text-muted-foreground">
-                {t('meshdeck_sort_label')}
-              </div>
-              {MESHDECK_SORT_OPTIONS.map((sort) => (
-                <button
-                  key={sort}
-                  type="button"
-                  role="menuitemradio"
-                  aria-checked={column.sort === sort}
-                  className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    if (column.sort !== sort) onChange({ ...column, sort });
-                  }}
-                >
-                  <Check
-                    className={cn('h-4 w-4', column.sort !== sort && 'invisible')}
-                    aria-hidden="true"
+            <label className="block space-y-1">
+              <span className="text-xs font-medium">{t('meshdeck_filter_sender')}</span>
+              <Input
+                value={column.filter.sender}
+                maxLength={MESHDECK_SENDER_MAX}
+                placeholder={t('meshdeck_filter_sender_placeholder')}
+                onChange={(e) =>
+                  onChange({ ...column, filter: { ...column.filter, sender: e.target.value } })
+                }
+                className="h-8"
+              />
+            </label>
+            <fieldset className="space-y-1">
+              <legend className="text-xs font-medium">{t('meshdeck_filter_hide')}</legend>
+              {hideOptions.map((kind) => (
+                <label key={kind} className="flex items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={column.filter.hide.includes(kind)}
+                    onChange={() => toggleHide(kind)}
                   />
-                  {t(SORT_LABEL_KEYS[sort])}
-                </button>
+                  {t(HIDE_LABEL_KEYS[kind])}
+                </label>
               ))}
-              <div className="my-1 border-t border-border" role="separator" />
-              <button
-                type="button"
-                role="menuitem"
-                disabled={index === 0}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent disabled:opacity-40"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onMove(column.id, index - 1);
-                }}
-              >
-                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                {t('meshdeck_move_left')}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                disabled={index >= count - 1}
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-accent disabled:opacity-40"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onMove(column.id, index + 1);
-                }}
-              >
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                {t('meshdeck_move_right')}
-              </button>
-              <button
-                type="button"
-                role="menuitem"
-                className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-destructive hover:bg-accent"
-                onClick={() => {
-                  setMenuOpen(false);
-                  onRemove(column.id);
-                }}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                {t('meshdeck_remove_column')}
-              </button>
+            </fieldset>
+          </PopoverContent>
+        </Popover>
+        <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen} outsideEvents={TOUCH_TOO}>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 w-7 p-0"
+              aria-label={t('meshdeck_column_menu')}
+              title={t('meshdeck_column_menu')}
+            >
+              <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="right-0 top-8 z-20 w-48 p-0 py-1 text-sm">
+            <div className="px-3 pb-0.5 pt-1 text-tiny font-medium uppercase tracking-wide text-muted-foreground">
+              {t('meshdeck_sort_label')}
             </div>
-          )}
-        </div>
+            {MESHDECK_SORT_OPTIONS.map((sort) => (
+              <DropdownMenuItem
+                key={sort}
+                role="menuitemradio"
+                aria-checked={column.sort === sort}
+                className={DECK_ITEM}
+                onClick={() => {
+                  if (column.sort !== sort) onChange({ ...column, sort });
+                }}
+              >
+                <Check
+                  className={cn('h-4 w-4', column.sort !== sort && 'invisible')}
+                  aria-hidden="true"
+                />
+                {t(SORT_LABEL_KEYS[sort])}
+              </DropdownMenuItem>
+            ))}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              disabled={index === 0}
+              className={DECK_ITEM}
+              onClick={() => {
+                onMove(column.id, index - 1);
+              }}
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              {t('meshdeck_move_left')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={index >= count - 1}
+              className={DECK_ITEM}
+              onClick={() => {
+                onMove(column.id, index + 1);
+              }}
+            >
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              {t('meshdeck_move_right')}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              className={cn(DECK_ITEM, 'text-destructive')}
+              onClick={() => {
+                onRemove(column.id);
+              }}
+            >
+              <Trash2 className="h-4 w-4" aria-hidden="true" />
+              {t('meshdeck_remove_column')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </header>
 
       <div

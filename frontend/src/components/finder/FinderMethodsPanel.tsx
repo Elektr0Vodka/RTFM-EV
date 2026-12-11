@@ -11,6 +11,7 @@ import {
   type FinderScope,
   type ScanMethods,
 } from '../../lib/finderMethods';
+import { Table, TableBody, TableHeader, TableRow } from '../ui/table';
 
 const SCOPES: FinderScope[] = ['live', 'stored'];
 
@@ -81,19 +82,19 @@ export function FinderMethodsPanel({
 
   return (
     <div className="rounded border border-border bg-muted/40 p-3 space-y-2 text-sm">
-      <table className="text-sm">
-        <thead>
-          <tr className="text-left text-xs text-muted-foreground">
+      <Table className="w-auto text-sm">
+        <TableHeader>
+          <TableRow className="text-left text-xs text-muted-foreground">
             <th className="pr-4 font-normal" />
             {SCOPES.map((scope) => (
               <th key={scope} className="pr-6 font-medium">
                 {scopeLabel(scope)}
               </th>
             ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <TableRow>
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_wordlist')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
@@ -107,8 +108,8 @@ export function FinderMethodsPanel({
                 />
               </td>
             ))}
-          </tr>
-          <tr>
+          </TableRow>
+          <TableRow>
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_try_word_pairs_label')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
@@ -122,8 +123,8 @@ export function FinderMethodsPanel({
                 />
               </td>
             ))}
-          </tr>
-          <tr>
+          </TableRow>
+          <TableRow>
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_name_guess')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
@@ -137,8 +138,8 @@ export function FinderMethodsPanel({
                 />
               </td>
             ))}
-          </tr>
-          <tr>
+          </TableRow>
+          <TableRow>
             <td className="pr-4 py-1 text-muted-foreground">{t('cracker_methods_length')}</td>
             {SCOPES.map((scope) => (
               <td key={scope} className="pr-6 py-1">
@@ -175,9 +176,9 @@ export function FinderMethodsPanel({
                 </div>
               </td>
             ))}
-          </tr>
-        </tbody>
-      </table>
+          </TableRow>
+        </TableBody>
+      </Table>
       {SCOPES.filter((scope) => searchesNothing(methods[scope])).map((scope) => (
         <p key={scope} className="text-xs text-amber-600 dark:text-amber-400 cvd:text-warning">
           {t('cracker_methods_nothing', { scope: scopeLabel(scope) })}

@@ -21,11 +21,18 @@ import {
 } from '../../utils/meshDeck';
 import type { SearchNavigateTarget } from '../SearchView';
 import { Button } from '../ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '../ui/dropdown-menu';
 import { PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { MeshDeckAddColumnDialog } from './MeshDeckAddColumnDialog';
 import { MeshDeckColumnView } from './MeshDeckColumnView';
+import { EmptyState } from '../ui/empty-state';
 
 /** Column edits are saved this long after the last change (typing in a filter). */
 const SAVE_DELAY_MS = 600;
@@ -77,7 +84,6 @@ export function MeshDeckView({
   const [addOpen, setAddOpen] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
-  const sortMenuRef = useRef<HTMLDivElement>(null);
   // Newest loaded message per column, reported by the columns, for "Sort columns".
   const latestRef = useRef(new Map<string, number>());
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,26 +182,6 @@ export function MeshDeckView({
     else latestRef.current.set(id, receivedAt);
   }, []);
 
-  useEffect(() => {
-    if (!sortOpen) return;
-    const onDown = (e: MouseEvent | TouchEvent) => {
-      if (sortMenuRef.current && !sortMenuRef.current.contains(e.target as Node)) {
-        setSortOpen(false);
-      }
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSortOpen(false);
-    };
-    document.addEventListener('mousedown', onDown);
-    document.addEventListener('touchstart', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('mousedown', onDown);
-      document.removeEventListener('touchstart', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [sortOpen]);
-
   const full = columns.length >= MESHDECK_MAX_COLUMNS;
   const active = columns.find((c) => c.id === activeId) ?? columns[0] ?? null;
 
@@ -286,39 +272,37 @@ export function MeshDeckView({
               </Select>
             )}
             {columns.length > 1 && (
-              <div className="relative" ref={sortMenuRef}>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  aria-haspopup="menu"
-                  aria-expanded={sortOpen}
-                  aria-label={t('meshdeck_sort_columns')}
-                  title={t('meshdeck_sort_columns')}
-                  onClick={() => setSortOpen((open) => !open)}
-                >
-                  <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
-                </Button>
-                {sortOpen && (
-                  <div
-                    role="menu"
+              <DropdownMenu
+                open={sortOpen}
+                onOpenChange={setSortOpen}
+                outsideEvents={['mousedown', 'touchstart']}
+              >
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
                     aria-label={t('meshdeck_sort_columns')}
-                    className="absolute right-0 top-9 z-30 w-52 rounded-md border border-border bg-popover py-1 text-sm shadow-lg"
+                    title={t('meshdeck_sort_columns')}
                   >
-                    {columnOrders.map(({ order, label }) => (
-                      <button
-                        key={order}
-                        type="button"
-                        role="menuitem"
-                        className="block w-full px-3 py-1.5 text-left hover:bg-accent"
-                        onClick={() => sortColumns(order)}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    <ArrowDownUp className="h-4 w-4" aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  aria-label={t('meshdeck_sort_columns')}
+                  className="right-0 top-9 z-30 w-52 p-0 py-1 text-sm"
+                >
+                  {columnOrders.map(({ order, label }) => (
+                    <DropdownMenuItem
+                      key={order}
+                      className="block rounded-none px-3 text-sm hover:bg-accent"
+                      onClick={() => sortColumns(order)}
+                    >
+                      {label}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <Button
               type="button"
@@ -342,14 +326,19 @@ export function MeshDeckView({
       )}
 
       {loaded && !loadError && columns.length === 0 && (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-          <Columns3 className="h-10 w-10 text-muted-foreground" aria-hidden="true" />
-          <p className="max-w-md text-sm text-muted-foreground">{t('meshdeck_empty_deck')}</p>
-          <Button type="button" onClick={() => setAddOpen(true)}>
-            <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
-            {t('meshdeck_add_column')}
-          </Button>
-        </div>
+        <EmptyState
+          icon={Columns3}
+          iconClassName="h-10 w-10 opacity-100"
+          title={t('meshdeck_empty_deck')}
+          textClassName="max-w-md"
+          className="flex-1"
+          action={
+            <Button type="button" onClick={() => setAddOpen(true)}>
+              <Plus className="mr-1 h-4 w-4" aria-hidden="true" />
+              {t('meshdeck_add_column')}
+            </Button>
+          }
+        />
       )}
 
       {columns.length > 0 &&

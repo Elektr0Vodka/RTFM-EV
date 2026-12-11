@@ -13,6 +13,7 @@ import type {
   PerfRadioQueue,
   PerfSnapshot,
 } from './perfTypes';
+import { Table as UiTable, TableBody, TableHeader, TableRow, TableScroll } from '../ui/table';
 
 // ─── Building blocks ────────────────────────────────────────────────────────
 
@@ -55,18 +56,18 @@ function KV({ label, value, mono }: { label: string; value: ReactNode; mono?: bo
 
 function Table({ head, children }: { head: ReactNode; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-xs tabular-nums">
-        <thead>
-          <tr className="border-b border-border text-micro uppercase tracking-wide text-muted-foreground">
+    <TableScroll>
+      <UiTable className="w-full text-xs tabular-nums">
+        <TableHeader>
+          <TableRow className="border-b border-border text-micro uppercase tracking-wide text-muted-foreground">
             {head}
-          </tr>
-        </thead>
-        <tbody className="[&>tr:last-child]:border-0 [&>tr]:border-b [&>tr]:border-border/50">
+          </TableRow>
+        </TableHeader>
+        <TableBody className="[&>tr:last-child]:border-0 [&>tr]:border-b [&>tr]:border-border/50">
           {children}
-        </tbody>
-      </table>
-    </div>
+        </TableBody>
+      </UiTable>
+    </TableScroll>
   );
 }
 

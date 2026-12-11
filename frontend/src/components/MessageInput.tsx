@@ -10,6 +10,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from 'react';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { ImagePlus, Smile } from 'lucide-react';
 import { Button } from './ui/button';
 import { EmojiPicker } from './EmojiPicker';
@@ -82,7 +83,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Set when a send starts; the cursor goes back to the box once it ends.
   const refocusAfterSendRef = useRef(false);
-  const emojiRef = useRef<HTMLDivElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
 
   /** Resize textarea to fit content, clamped between 1 row and ~6 rows. */
@@ -121,25 +121,6 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   useEffect(() => {
     autoResize();
   }, [text, autoResize]);
-
-  // Close the emoji picker on outside click or Escape (matches HeaderLanguageMenu).
-  useEffect(() => {
-    if (!emojiOpen) return;
-    const handlePointer = (e: MouseEvent) => {
-      if (emojiRef.current && !emojiRef.current.contains(e.target as Node)) {
-        setEmojiOpen(false);
-      }
-    };
-    const handleKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') setEmojiOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointer);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handlePointer);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [emojiOpen]);
 
   // Insert an emoji at the current caret position, preserving surrounding text
   // and advancing the caret to just after the inserted glyph.
@@ -304,7 +285,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       autoComplete="off"
     >
       <div className="flex gap-2 items-end">
-        <div ref={emojiRef} className="relative flex-1 min-w-0">
+        <Popover open={emojiOpen} onOpenChange={setEmojiOpen} className="relative flex-1 min-w-0">
           <Textarea
             ref={textareaRef}
             name="chat-message-input"
@@ -330,12 +311,8 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             )}
             style={{ minHeight: '40px', maxHeight: '160px' }}
           />
-          <button
-            type="button"
-            onClick={() => setEmojiOpen((v) => !v)}
+          <PopoverTrigger
             disabled={disabled || sending}
-            aria-haspopup="dialog"
-            aria-expanded={emojiOpen}
             aria-label={t('chat_emoji_picker')}
             title={t('chat_emoji_picker')}
             className={cn(
@@ -346,19 +323,16 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             )}
           >
             <Smile className="h-5 w-5" aria-hidden="true" />
-          </button>
+          </PopoverTrigger>
 
-          {emojiOpen && (
-            <div
-              ref={pickerRef}
-              role="dialog"
-              aria-label={t('chat_emoji_picker')}
-              className="absolute bottom-full right-0 mb-2 z-50 overflow-hidden rounded-md border border-border bg-card shadow-lg"
-            >
-              <EmojiPicker onSelect={insertEmoji} />
-            </div>
-          )}
-        </div>
+          <PopoverContent
+            ref={pickerRef}
+            aria-label={t('chat_emoji_picker')}
+            className="bottom-full right-0 mb-2 overflow-hidden bg-card"
+          >
+            <EmojiPicker onSelect={insertEmoji} />
+          </PopoverContent>
+        </Popover>
         {onSendPicture && (
           <Button
             type="button"

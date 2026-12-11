@@ -15,6 +15,8 @@ import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { toast } from '../ui/sonner';
 import { DashboardNameDialog } from './DashboardNameDialog';
 import { ImportDashboardDialog } from './ImportDashboardDialog';
+import { Loading } from '../ui/loading';
+import { EmptyState } from '../ui/empty-state';
 
 interface DashboardsListViewProps {
   onOpen: (id: string, name: string) => void;
@@ -119,9 +121,7 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
             {t('dashboards_list_failed', { error: loadError })}
           </p>
         )}
-        {!all && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {!all && !loadError && <Loading />}
         {builtinDashboards.length > 0 && (
           <ul className="mb-2 grid max-w-3xl gap-2 sm:grid-cols-2">
             {builtinDashboards.map((d) => (
@@ -141,9 +141,10 @@ export function DashboardsListView({ onOpen }: DashboardsListViewProps) {
           </ul>
         )}
         {all && userDashboards.length === 0 && (
-          <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
-            {t('dashboards_none')}
-          </div>
+          <EmptyState
+            title={t('dashboards_none')}
+            className="rounded-lg border border-dashed border-border p-6"
+          />
         )}
         {reordering && userDashboards.length > 1 ? (
           <div className="max-w-md">

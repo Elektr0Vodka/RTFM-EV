@@ -16,6 +16,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { FleetVaultGate, useFleetVaultStatus, vaultCall, vaultErrorMessage } from './FleetVault';
 import { downloadFleetFile, fleetExportFilename } from './fleetShared';
+import { Table, TableBody, TableCell, TableRow } from '../ui/table';
 
 const NO_VALUE = '-';
 const PASSPHRASE_MIN = 12;
@@ -236,15 +237,17 @@ function VaultTools({ onOpenAsset }: { onOpenAsset: (assetId: number) => void })
         )}
         {audit !== null && audit.length > 0 && (
           <div className="max-h-64 overflow-auto rounded border border-border">
-            <table className="w-full text-tiny" data-testid="fleet-vault-audit">
-              <tbody>
+            <Table className="w-full text-tiny" data-testid="fleet-vault-audit">
+              <TableBody>
                 {audit.map((row) => (
-                  <tr key={row.id} className="border-b border-border last:border-0">
-                    <td className="whitespace-nowrap px-2 py-1 text-muted-foreground">
+                  <TableRow key={row.id} className="border-b border-border last:border-0">
+                    <TableCell className="whitespace-nowrap px-2 py-1 text-muted-foreground">
                       {formatDateTime(row.ts * 1000, { dateStyle: 'short', timeStyle: 'medium' })}
-                    </td>
-                    <td className="whitespace-nowrap px-2 py-1 font-mono">{row.action}</td>
-                    <td className="px-2 py-1">
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap px-2 py-1 font-mono">
+                      {row.action}
+                    </TableCell>
+                    <TableCell className="px-2 py-1">
                       {row.asset_id !== null ? (
                         <button
                           type="button"
@@ -256,15 +259,15 @@ function VaultTools({ onOpenAsset }: { onOpenAsset: (assetId: number) => void })
                       ) : (
                         NO_VALUE
                       )}
-                    </td>
-                    <td className="px-2 py-1">{row.detail ?? NO_VALUE}</td>
-                    <td className="whitespace-nowrap px-2 py-1 font-mono text-muted-foreground">
+                    </TableCell>
+                    <TableCell className="px-2 py-1">{row.detail ?? NO_VALUE}</TableCell>
+                    <TableCell className="whitespace-nowrap px-2 py-1 font-mono text-muted-foreground">
                       {[row.auth_user, row.remote_addr].filter(Boolean).join(' @ ') || NO_VALUE}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
       </div>

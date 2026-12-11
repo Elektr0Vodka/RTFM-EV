@@ -16,6 +16,8 @@ import { PageBody, PageHeader, PageShell } from './ui/page';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
 import { Textarea } from './ui/textarea';
+import { Loading } from './ui/loading';
+import { EmptyState } from './ui/empty-state';
 
 const PAGE_SIZE = 50;
 
@@ -202,9 +204,7 @@ export function BookmarksView({
 
       <PageBody padded={false}>
         {!loading && !error && entries.length === 0 && (
-          <div className="p-8 text-center text-muted-foreground text-sm">
-            {t(conversationKey ? 'bookmarks_empty_chat' : 'bookmarks_empty')}
-          </div>
+          <EmptyState title={t(conversationKey ? 'bookmarks_empty_chat' : 'bookmarks_empty')} />
         )}
 
         {error && (
@@ -305,11 +305,7 @@ export function BookmarksView({
           />
         )}
 
-        {loading && (
-          <div className="p-4 text-center text-muted-foreground text-sm" role="status">
-            {t('common_loading')}
-          </div>
-        )}
+        {loading && <Loading className="p-4 text-center" />}
 
         {!loading && hasMore && entries.length > 0 && (
           <div className="p-3 text-center">

@@ -5,6 +5,7 @@ import { useHostRepeaterFilterBuild } from '../../../share/cards/useFilterShare'
 import { useT } from '../../../i18n';
 import type { HostRepeaterPercentiles, HostRepeaterStats } from '../../../types';
 import { formatDateTime } from '../../../utils/dateTimeFormat';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
 
 interface Props {
   stats: HostRepeaterStats | null;
@@ -125,20 +126,20 @@ function NeighbourDetail({ stats }: { stats: HostRepeaterStats }) {
         </span>
       )}
       {nb.neighbors.length > 0 && (
-        <div className="overflow-x-auto">
-          <table className="text-xs">
-            <thead>
-              <tr className="text-left text-muted-foreground">
+        <TableScroll>
+          <Table className="w-auto text-xs">
+            <TableHeader>
+              <TableRow className="text-left text-muted-foreground">
                 <th className="pr-3">{t('settings_host_repeater_neighbors_col_key')}</th>
                 <th className="pr-3">{t('settings_host_repeater_neighbors_col_snr')}</th>
                 <th className="pr-3">{t('settings_host_repeater_neighbors_col_heard')}</th>
                 <th className="pr-3">{t('settings_host_repeater_neighbors_col_scopes')}</th>
                 <th className="pr-3">{t('settings_host_repeater_neighbors_col_status')}</th>
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {nb.neighbors.map((n) => (
-                <tr key={n.pubkey}>
+                <TableRow key={n.pubkey}>
                   <td className="pr-3 font-mono">{n.pubkey.slice(0, 12)}</td>
                   <td className="pr-3 tabular-nums">{n.snr ?? '-'}</td>
                   <td className="pr-3 tabular-nums">
@@ -150,11 +151,11 @@ function NeighbourDetail({ stats }: { stats: HostRepeaterStats }) {
                   <td className="pr-3">
                     {t(`settings_host_repeater_neighbors_status_${n.status}`)}
                   </td>
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </TableBody>
+          </Table>
+        </TableScroll>
       )}
     </div>
   );
@@ -450,20 +451,20 @@ export function HostRepeaterStatsPane({ stats, onReset }: Props) {
       {stats.recent.length > 0 && (
         <div className="overflow-x-auto">
           <p className="text-sm font-medium">{t('settings_host_repeater_stats_recent')}</p>
-          <table className="text-xs">
-            <thead>
-              <tr className="text-left text-muted-foreground">
+          <Table className="w-auto text-xs">
+            <TableHeader>
+              <TableRow className="text-left text-muted-foreground">
                 <th className="pr-3">{t('settings_host_repeater_col_time')}</th>
                 <th className="pr-3">{t('settings_host_repeater_col_type')}</th>
                 <th className="pr-3">{t('settings_host_repeater_col_hops')}</th>
                 <th className="pr-3">{t('settings_host_repeater_col_decision')}</th>
                 <th className="pr-3">{t('settings_host_repeater_col_delay')}</th>
                 <th className="pr-3">{t('settings_host_repeater_col_latency')}</th>
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {stats.recent.slice(0, RECENT_ROWS).map((d) => (
-                <tr key={`${d.ts}-${d.packet_hash}`}>
+                <TableRow key={`${d.ts}-${d.packet_hash}`}>
                   <td className="pr-3 tabular-nums">
                     {formatDateTime(new Date(d.ts * 1000), {
                       hour: '2-digit',
@@ -478,10 +479,10 @@ export function HostRepeaterStatsPane({ stats, onReset }: Props) {
                   </td>
                   <td className="pr-3 tabular-nums">{fmtMs(d.delay_ms)}</td>
                   <td className="pr-3 tabular-nums">{fmtMs(d.latency_ms)}</td>
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

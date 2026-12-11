@@ -11,6 +11,7 @@ import { useT, type TFn } from '../../i18n';
 import type { Contact, ContactDeleteOptions } from '../../types';
 import { handleKeyboardActivate } from '../../utils/a11y';
 import { Select } from '../ui/select';
+import { Table, TableBody, TableCell, TableHeader, TableRow } from '../ui/table';
 
 function contactTypeLabel(t: TFn, type: number): string {
   switch (type) {
@@ -386,9 +387,9 @@ export function BulkDeleteContactsModal({
                   {t('bulkdelete_no_contacts_match')}
                 </div>
               ) : (
-                <table className="w-full text-sm">
-                  <thead className="sticky top-0 bg-muted/90 backdrop-blur-xs">
-                    <tr className="text-left text-xs text-muted-foreground">
+                <Table className="w-full text-sm">
+                  <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-xs">
+                    <TableRow className="text-left text-xs text-muted-foreground">
                       <th className="px-3 py-1.5 w-8" />
                       <SortableHeader
                         label={t('common_name')}
@@ -428,16 +429,16 @@ export function BulkDeleteContactsModal({
                         onSort={handleSort}
                         className="hidden sm:table-cell"
                       />
-                    </tr>
-                  </thead>
-                  <tbody>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
                     {filteredContacts.map((c) => (
-                      <tr
+                      <TableRow
                         key={c.public_key}
                         className="border-t border-border hover:bg-accent/50 cursor-pointer"
                         onClick={(e) => handleToggle(c.public_key, e.shiftKey)}
                       >
-                        <td className="px-3 py-1.5">
+                        <TableCell className="px-3 py-1.5">
                           <input
                             aria-label={t('a11y_select_item', {
                               name: getContactDisplayName(
@@ -458,26 +459,26 @@ export function BulkDeleteContactsModal({
                             onClick={(e) => e.stopPropagation()}
                             className="rounded border-input"
                           />
-                        </td>
-                        <td className="px-3 py-1.5 truncate max-w-40">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 truncate max-w-40">
                           {getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname)}
-                        </td>
-                        <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                           {contactTypeLabel(t, c.type)}
-                        </td>
-                        <td className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-32">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-32">
                           {c.public_key.slice(0, 12)}
-                        </td>
-                        <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                           {c.first_seen ? formatDate(c.first_seen) : '-'}
-                        </td>
-                        <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                        </TableCell>
+                        <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                           {c.last_seen ? formatDate(c.last_seen) : '-'}
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     ))}
-                  </tbody>
-                </table>
+                  </TableBody>
+                </Table>
               )}
             </div>
 
@@ -500,9 +501,9 @@ export function BulkDeleteContactsModal({
         {step === 'confirm' && (
           <>
             <div className="flex-1 overflow-y-auto min-h-0 border border-border rounded-md">
-              <table className="w-full text-sm">
-                <thead className="sticky top-0 bg-muted/90 backdrop-blur-xs">
-                  <tr className="text-left text-xs text-muted-foreground">
+              <Table className="w-full text-sm">
+                <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-xs">
+                  <TableRow className="text-left text-xs text-muted-foreground">
                     <th className="px-3 py-1.5">{t('common_name')}</th>
                     <th className="px-3 py-1.5">{t('common_type')}</th>
                     <th className="px-3 py-1.5">{t('bulkdelete_col_key')}</th>
@@ -510,30 +511,30 @@ export function BulkDeleteContactsModal({
                     <th className="px-3 py-1.5 hidden sm:table-cell">
                       {t('channel_registry_col_last_heard')}
                     </th>
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {selectedContacts.map((c) => (
-                    <tr key={c.public_key} className="border-t border-border">
-                      <td className="px-3 py-1.5 truncate max-w-48">
+                    <TableRow key={c.public_key} className="border-t border-border">
+                      <TableCell className="px-3 py-1.5 truncate max-w-48">
                         {getContactDisplayName(c.name, c.public_key, c.last_advert, c.nickname)}
-                      </td>
-                      <td className="px-3 py-1.5 text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 text-xs text-muted-foreground">
                         {contactTypeLabel(t, c.type)}
-                      </td>
-                      <td className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-32">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 font-mono text-xs text-muted-foreground truncate max-w-32">
                         {c.public_key.slice(0, 12)}
-                      </td>
-                      <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                         {c.first_seen ? formatDate(c.first_seen) : '-'}
-                      </td>
-                      <td className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
+                      </TableCell>
+                      <TableCell className="px-3 py-1.5 hidden sm:table-cell text-xs text-muted-foreground">
                         {c.last_seen ? formatDate(c.last_seen) : '-'}
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
 
             <DeleteScopeOptions

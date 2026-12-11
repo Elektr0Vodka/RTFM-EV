@@ -1,8 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 
 import { LOCALES, useLocale, useT, type Locale } from '../i18n';
 import { cn } from '@/lib/utils';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 const LANG_LABELS: Record<Locale, { flag: string; name: string }> = {
   en: { flag: '🇬🇧', name: 'English' },
@@ -23,41 +28,11 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
   const row = variant === 'row';
   const { locale, setLocale } = useLocale();
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-
-    const handlePointer = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-
-    document.addEventListener('mousedown', handlePointer);
-    document.addEventListener('keydown', handleKey);
-    return () => {
-      document.removeEventListener('mousedown', handlePointer);
-      document.removeEventListener('keydown', handleKey);
-    };
-  }, [open]);
-
-  const handleSelect = (l: Locale) => {
-    setLocale(l);
-    setOpen(false);
-  };
+  const handleSelect = (l: Locale) => setLocale(l);
 
   return (
-    <div ref={ref} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-haspopup="menu"
-        aria-expanded={open}
+    <DropdownMenu>
+      <DropdownMenuTrigger
         aria-label={t('settings_language')}
         title={t('settings_language')}
         className={cn(
@@ -83,35 +58,25 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
             <ChevronDown className="h-3 w-3 max-sm:hidden" aria-hidden="true" />
           </>
         )}
-      </button>
+      </DropdownMenuTrigger>
 
-      {open && (
-        <div
-          role="menu"
-          className={cn(
-            'absolute min-w-36 rounded-md border border-border bg-card p-1 shadow-lg z-50',
-            row ? 'bottom-full left-2 mb-1' : 'right-0 mt-1'
-          )}
-        >
-          {LOCALES.map((l) => (
-            <button
-              key={l}
-              type="button"
-              role="menuitemradio"
-              aria-checked={locale === l}
-              onClick={() => handleSelect(l)}
-              className={cn(
-                'flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-xs text-left transition-colors hover:bg-accent/50 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring',
-                locale === l ? 'text-foreground' : 'text-muted-foreground'
-              )}
-            >
-              <span aria-hidden="true">{LANG_LABELS[l].flag}</span>
-              <span className="flex-1 whitespace-nowrap">{LANG_LABELS[l].name}</span>
-              {locale === l && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+      <DropdownMenuContent
+        className={cn('min-w-36 bg-card', row ? 'bottom-full left-2 mb-1' : 'right-0 mt-1')}
+      >
+        {LOCALES.map((l) => (
+          <DropdownMenuItem
+            key={l}
+            role="menuitemradio"
+            aria-checked={locale === l}
+            onClick={() => handleSelect(l)}
+            className={locale === l ? 'text-foreground' : 'text-muted-foreground'}
+          >
+            <span aria-hidden="true">{LANG_LABELS[l].flag}</span>
+            <span className="flex-1 whitespace-nowrap">{LANG_LABELS[l].name}</span>
+            {locale === l && <Check className="h-3.5 w-3.5 text-primary" aria-hidden="true" />}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

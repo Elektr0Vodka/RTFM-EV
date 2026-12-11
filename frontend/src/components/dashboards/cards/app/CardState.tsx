@@ -1,8 +1,8 @@
 import { useT } from '../../../../i18n';
+import { Loading } from '../../../ui/loading';
 
 export function CardLoading() {
-  const t = useT();
-  return <p className="text-sm text-muted-foreground">{t('common_loading')}</p>;
+  return <Loading />;
 }
 
 export function CardError() {

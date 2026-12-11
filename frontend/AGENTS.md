@@ -1212,7 +1212,7 @@ Every full-page view (anything `ConversationPane` opens that is not a chat) is b
 
 ### Form controls
 
-New code uses the shared components in `components/ui/`, not raw elements. ESLint fails on a raw `<select>` or `<textarea>` outside `components/ui/`.
+New code uses the shared components in `components/ui/`, not raw elements. ESLint fails on a raw `<select>`, `<textarea>` or `<table>`, and on a hand-built `role="menu"` or `role="dialog"`, outside `components/ui/` and the exception lists in `eslint.config.js`.
 
 - `Select` (`ui/select.tsx`): a styled **native** select, so phones keep their own picker and handlers read `e.target.value`. `fieldSize` is `default` (h-10, like `Input`), `lg` (h-11), `sm` (h-9) or `xs` (h-8, dense tables and toolbars). It is `w-full`; pass `className="w-auto"` for an inline one. The prop is not called `size` because that is a native attribute.
 - `Textarea` (`ui/textarea.tsx`): `fieldSize` is `default`, `sm` or `xs`; height comes from `rows`.
@@ -1223,6 +1223,27 @@ Set `aria-invalid` for the red invalid frame. Theme CSS that targets bare `selec
 
 - `StatTile` (`ui/stat-tile.tsx`): a figure with an uppercase caption and an optional line under it, in the Mesh Health look. `meshHealthShared.tsx` re-exports it for the Mesh Health panels. The My Node, Live stats, Performance, Antenna test, Spam Guard and OpenHop tiles have other classes and keep their own.
 - `Badge` (`ui/badge.tsx`): a small chip (`inline-block rounded px-1.5 py-0.5 text-micro font-medium`); pass the tone (background and text colour) as `className`. Used by `LoopKindChip` and `ScopeStatusChip`.
+
+### Menus and popovers (`ui/dropdown-menu.tsx`, `ui/popover.tsx`, `hooks/useDismiss.ts`)
+
+- **DropdownMenu** for a list of actions or choices under a button: `DropdownMenu` (wrapper, `relative` by default; `open`/`onOpenChange` or uncontrolled), `DropdownMenuTrigger` (`asChild` keeps your own button), `DropdownMenuContent` (placement classes from the caller, e.g. `right-0 mt-1 w-48`), `DropdownMenuItem` (`role` `menuitem`, `menuitemradio` or `menuitemcheckbox`; `asChild` for a link; `keepOpen`), `DropdownMenuSeparator`, `DropdownMenuLabel`. Keys: arrows, Home, End; Enter, Space or ArrowDown on the trigger opens it on the first item, ArrowUp on the last; Escape closes and returns focus to the trigger; Tab and a press outside close it. A chosen item closes the menu and returns focus.
+- **Popover** for a panel of controls (checkboxes, a slider, a form): same parts (`Popover`, `PopoverTrigger`, `PopoverContent`, `usePopoverClose`), `role="dialog"` (give it an `aria-label`), non-modal, no arrow-key handling.
+- Both draw the panel in place, not in a portal, so it stacks like the hand-built panels did, and shift sideways to stay 8px inside the screen on a phone. `outsideEvents={['mousedown', 'touchstart']}` for panels that also closed on a touch.
+- **`useDismiss({ enabled, inside, onDismiss, escape, outside, outsideEvents })`** closes any other overlay on Escape or a press outside the `inside` elements. Its listeners are on `document` in the bubble phase like the copies it replaced, so the Escape order is unchanged: a Radix dialog (capture phase) closes first, a panel that stops Escape on itself (buddy tour) keeps the layers below open, and two open document-level layers both close on one Escape (`test/uiOverlay.test.tsx`).
+- Kept hand-built (ESLint exceptions in `eslint.config.js`): `BuddyMenu` (placed next to the floating buddy, own recap view; uses `useDismiss` and `moveMenuFocus` from `ui/overlay.tsx`), and the non-modal `role="dialog"` panels `BuddyTourOffer`, `BuddyTourRunner`, `wardrive/coverage/Cards.tsx`, `wardrive/coverage/Intro.tsx`. The chat header overflow (a portal target for the header's own buttons), its location and notification panels and the chat filter panel stay hand-built on `useDismiss`; the bookmark note popover in `MessageRowActions` keeps its own Escape (an outside press must not drop the typed note).
+
+### Empty and loading states (`ui/empty-state.tsx`, `ui/loading.tsx`)
+
+- `EmptyState`: `icon` (lucide), `title`, optional `description` (smaller line), `action` (a button), `className` (padding, `flex-1`, a dashed frame `rounded-lg border border-dashed border-border p-6`), `iconClassName`, `textClassName`. Centred, `text-sm text-muted-foreground`. Text comes translated from the caller.
+- `Loading`: the muted `text-sm` loading line in a `role="status"`; `label` defaults to `common_loading`, `spinner` adds a spinning icon. Layout-shaped placeholders stay `Skeleton`/`PaneSkeleton` (see Loading placeholders); a busy button keeps its own spinner.
+
+### Tables (`ui/table.tsx`)
+
+ESLint fails on a raw `<table>`. Use `TableScroll` > `Table` > `TableHeader`/`TableBody` > `TableRow` > `TableHead`/`TableCell`. Defaults are the common look (`Table` `w-full text-xs`, `TableHead` `px-2 py-1 font-medium`, `TableCell` `px-2 py-1`); a caller class wins (tailwind-merge), `w-auto` for a table that should not fill the width. `TableScroll` scrolls sideways and shows a shadow at an edge with hidden columns; its `className` goes on the scrolling box (border, rounding, background), `outerClassName` on the positioned box around it (flex sizing). A box that already has `table-scroll-cue` passes `shadow={false}`. `SortableTableHead` (`sort` `asc`/`desc`/null, `onSort`) sets `aria-sort`, is focusable and sorts on click, Enter and Space; the arrow is the caller's. Cells without both paddings stay raw `<th>`/`<td>` inside the shared table. The Contact Manager and the packet feed are virtualised lists, not tables.
+
+### Stacking (z-index)
+
+Never type a z-index (`z-[200]`, `z-1300`). The scale lives in `index.css` (CSS variables plus utilities), bottom up: page content `z-0`..`z-30`; `z-40` Atlas status bar; `z-50` dialogs, sheets, menus and popovers; `z-rail-tooltip` 60; `z-tap-tooltip` 200; `z-map-overlay` 500, `z-map-chrome` 1200, `z-map-panel` 1250, `z-map-popover` 1300 (map layers, above Leaflet's panes and controls, inside the map's container); `z-screensaver` 5000; buddy 9996 (`BUDDY_Z_INDEX`) and the CRT overlays 9997/9998; toasts on top with sonner's own value.
 
 ### Calling the backend (`api.ts`)
 

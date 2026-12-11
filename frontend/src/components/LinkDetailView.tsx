@@ -33,6 +33,7 @@ import type {
   RawPacket,
 } from '../types';
 import { handleRowKeyboardActivate } from '../utils/a11y';
+import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
 
 const PAGE = 50;
 // Windows up to this long default to hourly buckets, longer ones to daily.
@@ -431,10 +432,10 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
 
         <section>
           <h3 className="mb-1 text-xs font-medium">{t('link_detail_packets_title')}</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead className="text-left text-muted-foreground">
-                <tr>
+          <TableScroll>
+            <Table className="w-full text-xs">
+              <TableHeader className="text-left text-muted-foreground">
+                <TableRow>
                   <th>{t('link_detail_col_time')}</th>
                   <th>{t('link_detail_col_type')}</th>
                   <th>{t('link_detail_col_route')}</th>
@@ -442,11 +443,11 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                   <th>{t('link_detail_col_confidence')}</th>
                   <th>{t('link_detail_col_snr')}</th>
                   <th>{t('link_detail_col_rssi')}</th>
-                </tr>
-              </thead>
-              <tbody>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {packets.map((p) => (
-                  <tr
+                  <TableRow
                     key={`${p.raw_packet_id}-${p.hop_width}`}
                     data-testid={`link-packet-${p.raw_packet_id}`}
                     className="cursor-pointer hover:bg-accent/40"
@@ -461,11 +462,11 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
                     <td>{t(`link_detail_confidence_${p.confidence}`)}</td>
                     <td>{p.snr ?? '-'}</td>
                     <td>{p.rssi ?? '-'}</td>
-                  </tr>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableScroll>
           {hasMore && (
             <button
               type="button"

@@ -34,6 +34,7 @@ import {
 } from './fleet/fleetShared';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+import { Loading } from './ui/loading';
 
 type TextField = Exclude<keyof FleetAssetFields, 'status'>;
 type FormState = Record<TextField, string> & { status: FleetAssetStatus };
@@ -289,9 +290,7 @@ export function FleetAssetView({
             {t('fleet_asset_load_failed', { error: loadError })}
           </p>
         )}
-        {!ready && !loadError && (
-          <p className="text-sm text-muted-foreground">{t('common_loading')}</p>
-        )}
+        {!ready && !loadError && <Loading />}
 
         {ready && (
           <div className="space-y-5">
