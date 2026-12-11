@@ -2139,6 +2139,7 @@
   "settings_reading_font_lexend": "Lexend",
   "settings_reading_font_help": "A font made to be easier to read, for example with dyslexia. Replaces the theme's text font in this browser; code and packet data keep their fixed-width font.",
   "settings_radio_unavailable": "Radio is not available.",
+  "settings_needs_radio_note": "Needs a connected radio. These settings can be changed once one is connected.",
   "settings_loading_app_settings": "Loading app settings...",
   "settings_db_overview_heading": "Database overview",
   "settings_db_size_label": "Database size",

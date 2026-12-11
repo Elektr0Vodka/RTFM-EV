@@ -10,3 +10,6 @@ Branch: `fix/minors-6-frontend`
 
 ### USB and serial
 - The errors of the USB cable (fleet device read and apply, onboarding) and of the Wardrive position sources (browser location, USB GPS) are now shown in the interface language (EN, NL, DE) instead of English only. Errors that the server writes (for example a LAN scan that fails on the server) are still the server's English text; they need server-side codes first.
+
+### Settings
+- Without a connected radio, Settings > Radio now still shows the Messaging (with regions), Advertising & discovery (advert interval) and OpenHop link blocks. They are disabled and say they need a connected radio. Before, the whole section was replaced by "Radio is not available." The blocks that read the radio itself (identity, parameters, firmware panels) stay out until a radio is connected.

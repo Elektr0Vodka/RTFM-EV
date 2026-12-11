@@ -2141,6 +2141,7 @@
   "settings_reading_font_lexend": "Lexend",
   "settings_reading_font_help": "Eine Schrift, die leichter zu lesen ist, zum Beispiel bei Legasthenie. Ersetzt die Textschrift des Themes in diesem Browser; Code und Paketdaten behalten ihre Festbreitenschrift.",
   "settings_radio_unavailable": "Funkgerät ist nicht verfügbar.",
+  "settings_needs_radio_note": "Benötigt ein verbundenes Funkgerät. Diese Einstellungen lassen sich ändern, sobald eines verbunden ist.",
   "settings_loading_app_settings": "App-Einstellungen werden geladen...",
   "settings_db_overview_heading": "Datenbankübersicht",
   "settings_db_size_label": "Datenbankgröße",
