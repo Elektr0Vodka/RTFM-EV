@@ -22,6 +22,18 @@ import { useRawPackets } from '../stores/rawPacketStore';
 import { useIsDarkTheme } from '../hooks/useIsDarkTheme';
 import { useT } from '../i18n';
 import { MapSurface } from '../map/MapSurface';
+import { Link2 } from 'lucide-react';
+import { copyText } from '../utils/clipboard';
+import { toast } from './ui/sonner';
+import { getSavedBasemapId, isBasemapChoice } from '../map/engine/basemaps';
+import {
+  clearMapUrlState,
+  mapLinkFor,
+  parseMapUrlState,
+  writeMapUrlState,
+  type MapUrlLayer,
+  type MapUrlState,
+} from '../map/mapUrlState';
 import { setMapLock2D } from '../map/engine/mapLock2D';
 import { setBuildings3D } from '../map/engine/buildings3D';
 import { createBuildingHeights, type BuildingHeights } from '../map/engine/buildingHeights';
@@ -155,6 +167,7 @@ import {
   type NodeLabelMode,
   TELEMETRY_REFRESH_MS,
   THREE_DAYS_SEC,
+  dropRetiredMapKeys,
   getSavedArcFadeMs,
   getSavedHeardMode,
   getSavedHiddenPower,
@@ -169,6 +182,7 @@ import {
 } from '../map/mapViewSettings';
 import { resolvePacketContacts } from '../map/resolvePacketContacts';
 import { buildMapPanelContent } from '../map/controls/mapPanelContent';
+import type { MapFilterSection } from '../map/controls/mapPanelTypes';
 import { useIsCompactMap } from '../map/controls/breakpoints';
 import { cn } from '../lib/utils';
 export { resolvePacketContacts } from '../map/resolvePacketContacts';
@@ -245,12 +259,22 @@ export function MapView({
   const t = useT();
   const dark = useIsDarkTheme();
   const rawPackets = useRawPackets();
-  const [sinceId, setSinceId] = useState<MapSinceId>(getSavedSinceId);
+  // A map link's view, base map, time window, roles and layers: they win over
+  // the stored values for this load and are not saved until changed.
+  const [urlInit] = useState(() => {
+    dropRetiredMapKeys();
+    return parseMapUrlState();
+  });
+  const urlLayer = (id: MapUrlLayer) => (urlInit.layers ? urlInit.layers.has(id) : undefined);
+  const [sinceId, setSinceId] = useState<MapSinceId>(() => urlInit.since ?? getSavedSinceId());
   const [heardFilter, setHeardFilter] = useState<HeardFilterMode>(getSavedHeardMode);
-  const [hiddenRoles, setHiddenRoles] = useState<Set<number>>(getSavedHiddenRoles);
+  const [hiddenRoles, setHiddenRoles] = useState<Set<number>>(
+    () => urlInit.hiddenRoles ?? getSavedHiddenRoles()
+  );
   const [hiddenPower, setHiddenPower] = useState<Set<PowerSource>>(getSavedHiddenPower);
   const [hideWrongLocation, setHideWrongLocation] = useState<boolean>(getSavedHideWrongLocation);
   const [customSince, setCustomSince] = useState(() => {
+    if (urlInit.since) return urlInit.customFrom ?? '';
     try {
       return localStorage.getItem(MAP_SINCE_CUSTOM_KEY) ?? '';
     } catch {
@@ -258,6 +282,7 @@ export function MapView({
     }
   });
   const [customUntil, setCustomUntil] = useState(() => {
+    if (urlInit.since) return urlInit.customUntil ?? '';
     try {
       return localStorage.getItem(MAP_SINCE_CUSTOM_UNTIL_KEY) ?? '';
     } catch {
@@ -268,7 +293,8 @@ export function MapView({
   const [showPackets, setShowPackets] = usePersistedMapSetting(
     'remoteterm-map-show-packets',
     false,
-    isBool
+    isBool,
+    urlLayer('packets')
   );
   const [discoveryMode, setDiscoveryMode] = usePersistedMapSetting(
     'remoteterm-map-discovery',
@@ -355,9 +381,16 @@ export function MapView({
     [roleColors, cvdMode, basemapTone]
   );
   const [labelMode, setLabelMode] = useState<NodeLabelMode>(getSavedLabelMode);
-  const [telemetryOn, setTelemetryOn] = useState<boolean>(getSavedTelemetryOn);
+  const [telemetryOn, setTelemetryOn] = useState<boolean>(
+    () => urlLayer('telemetry') ?? getSavedTelemetryOn()
+  );
   const [latestTelemetry, setLatestTelemetry] = useState<Record<string, LatestTelemetry>>({});
-  const [linksOn, setLinksOn] = usePersistedMapSetting('remoteterm-map-links', false, isBool);
+  const [linksOn, setLinksOn] = usePersistedMapSetting(
+    'remoteterm-map-links',
+    false,
+    isBool,
+    urlLayer('links')
+  );
   const [linkMode, setLinkMode] = usePersistedMapSetting<MapLinkMode>(
     'remoteterm-map-link-mode',
     'liveness',
@@ -395,13 +428,15 @@ export function MapView({
   const [showExternalNodes, setShowExternalNodes] = usePersistedMapSetting(
     'remoteterm-map-external-nodes',
     false,
-    isBool
+    isBool,
+    urlLayer('external')
   );
   const [externalNodes, setExternalNodes] = useState<ExternalMapNode[]>([]);
   const [showSharedLocations, setShowSharedLocations] = usePersistedMapSetting(
     'remoteterm-map-shared-locations',
     false,
-    isBool
+    isBool,
+    urlLayer('shared-locations')
   );
   // Off = newest share per sender; on = every share in the window.
   const [sharedLocationsAll, setSharedLocationsAll] = usePersistedMapSetting(
@@ -412,7 +447,8 @@ export function MapView({
   const [showBeacons, setShowBeacons] = usePersistedMapSetting(
     'remoteterm-map-beacons',
     false,
-    isBool
+    isBool,
+    urlLayer('beacons')
   );
   // Off = newest beacon per sender; on = every beacon in the window, as a track.
   const [beaconTrails, setBeaconTrails] = usePersistedMapSetting(
@@ -423,7 +459,8 @@ export function MapView({
   const [showTrackers, setShowTrackers] = usePersistedMapSetting(
     'remoteterm-map-trackers',
     false,
-    isBool
+    isBool,
+    urlLayer('trackers')
   );
   // Off = newest fix per tracker; on = every fix in the window, as a track.
   const [trackerTrails, setTrackerTrails] = usePersistedMapSetting(
@@ -434,7 +471,8 @@ export function MapView({
   const [showGuessedLocations, setShowGuessedLocations] = usePersistedMapSetting(
     'remoteterm-map-guessed-locations',
     false,
-    isBool
+    isBool,
+    urlLayer('guessed-locations')
   );
   // Hops filter: only nodes whose latest heard advert came within this many
   // hops (null = any). Shares the advert-path fetch with guessed locations.
@@ -451,7 +489,8 @@ export function MapView({
   const [showAntennas, setShowAntennas] = usePersistedMapSetting(
     'remoteterm-map-antenna-register',
     false,
-    isBool
+    isBool,
+    urlLayer('antenna-register')
   );
   // Which mesh band's neighbours the antenna layer shows.
   const [antennaBand, setAntennaBand] = usePersistedMapSetting<AntennaBand>(
@@ -478,7 +517,8 @@ export function MapView({
   const [showRelaySignal, setShowRelaySignal] = usePersistedMapSetting(
     'remoteterm-map-relay-signal',
     false,
-    isBool
+    isBool,
+    urlLayer('relay-signal')
   );
   const { distanceUnit } = useDistanceUnit();
   const coordinateFormat = useCoordinateFormat();
@@ -868,7 +908,23 @@ export function MapView({
     return () => clearInterval(timer);
   }, [sinceIsRelative, linkAgeIsRelative]);
 
+  // Values from a map link are not saved until the user changes them.
+  const urlHoldRef = useRef({
+    since: urlInit.since !== undefined,
+    roles: urlInit.hiddenRoles !== undefined,
+    telemetry: urlInit.layers !== undefined,
+  });
   useEffect(() => {
+    const hold = urlHoldRef.current;
+    if (hold.since) {
+      if (
+        sinceId === urlInit.since &&
+        customSince === (urlInit.customFrom ?? customSince) &&
+        customUntil === (urlInit.customUntil ?? customUntil)
+      )
+        return;
+      hold.since = false;
+    }
     try {
       localStorage.setItem(MAP_SINCE_STORAGE_KEY, sinceId);
       localStorage.setItem(MAP_SINCE_CUSTOM_KEY, customSince);
@@ -876,7 +932,7 @@ export function MapView({
     } catch {
       /* ignore */
     }
-  }, [sinceId, customSince, customUntil]);
+  }, [sinceId, customSince, customUntil, urlInit]);
 
   useEffect(() => {
     try {
@@ -887,12 +943,17 @@ export function MapView({
   }, [heardFilter]);
 
   useEffect(() => {
+    const hold = urlHoldRef.current;
+    if (hold.roles) {
+      if (hiddenRoles === urlInit.hiddenRoles) return;
+      hold.roles = false;
+    }
     try {
       localStorage.setItem(MAP_HIDDEN_ROLES_STORAGE_KEY, serializeHiddenRoles(hiddenRoles));
     } catch {
       /* ignore */
     }
-  }, [hiddenRoles]);
+  }, [hiddenRoles, urlInit]);
 
   useEffect(() => {
     try {
@@ -955,8 +1016,10 @@ export function MapView({
   // battery/temperature even when the overlay is off) and refreshed on an
   // interval only while the overlay is on, to avoid constant polling.
   useEffect(() => {
+    const hold = urlHoldRef.current;
+    if (hold.telemetry && telemetryOn !== urlInit.layers?.has('telemetry')) hold.telemetry = false;
     try {
-      localStorage.setItem(MAP_TELEMETRY_STORAGE_KEY, telemetryOn ? '1' : '0');
+      if (!hold.telemetry) localStorage.setItem(MAP_TELEMETRY_STORAGE_KEY, telemetryOn ? '1' : '0');
     } catch {
       /* ignore */
     }
@@ -988,7 +1051,7 @@ export function MapView({
       controller.abort();
       window.clearInterval(id);
     };
-  }, [telemetryOn]);
+  }, [telemetryOn, urlInit]);
 
   // Keep a ref of the latest telemetry for the (imperatively built) popup.
   useEffect(() => {
@@ -1538,6 +1601,19 @@ export function MapView({
         map.flyTo({ center: [focusedLatLon[1], focusedLatLon[0]], zoom: 15, duration: 0 });
         return;
       }
+      // A map link's view wins over the focused node's position, the home view
+      // and the geolocate fit (the link was copied after panning there).
+      const linkView = urlInit.view;
+      if (linkView) {
+        if (focusedKey) centeredFocusKeyRef.current = focusedKey;
+        map.jumpTo({
+          center: linkView.center,
+          zoom: linkView.zoom,
+          bearing: linkView.bearing,
+          pitch: linkView.pitch,
+        });
+        return;
+      }
       const focused = focusedKey ? contactByKey.get(focusedKey) : null;
       const focusedLoc = focused ? getEffectiveLocation(focused) : null;
       if (focusedKey && focusedLoc) {
@@ -1746,6 +1822,7 @@ export function MapView({
         if (screensaverActiveRef.current) return;
         const c = map.getCenter();
         writeLastView({ center: [c.lng, c.lat], zoom: map.getZoom() });
+        writeUrlRef.current();
       });
       packetOverlayRef.current = createPacketDeckOverlay(map);
       packetOverlayRef.current.setArcWidthScale(arcWidthScale);
@@ -2001,6 +2078,70 @@ export function MapView({
   );
 
   // Home: the fixed home point from Settings, else every node on the map.
+  // --- Map state in the address (view, base map, time window, roles) ----------
+  const [basemapChoice, setBasemapChoice] = useState<string>(() =>
+    isBasemapChoice(urlInit.base) ? urlInit.base : getSavedBasemapId()
+  );
+  const urlStateNow = useCallback((): MapUrlState => {
+    const map = mapRef.current;
+    const c = map?.getCenter?.();
+    return {
+      view:
+        map && c
+          ? {
+              center: [c.lng, c.lat],
+              zoom: map.getZoom(),
+              bearing: map.getBearing?.() ?? 0,
+              pitch: map.getPitch?.() ?? 0,
+            }
+          : urlInit.view,
+      base: basemapChoice,
+      since: sinceId,
+      customFrom: customSince,
+      customUntil,
+      hiddenRoles,
+    };
+  }, [basemapChoice, sinceId, customSince, customUntil, hiddenRoles, urlInit]);
+  const writeUrlRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    writeUrlRef.current = () => writeMapUrlState(urlStateNow());
+    if (mapReady) writeUrlRef.current();
+  }, [urlStateNow, mapReady]);
+  // The keys leave the address with the map.
+  useEffect(() => () => clearMapUrlState(), []);
+  const copyMapLink = useCallback(() => {
+    const layers = new Set<MapUrlLayer>();
+    const on: [MapUrlLayer, boolean][] = [
+      ['packets', showPackets],
+      ['links', linksOn],
+      ['telemetry', telemetryOn],
+      ['shared-locations', showSharedLocations],
+      ['beacons', showBeacons],
+      ['trackers', showTrackers],
+      ['relay-signal', showRelaySignal],
+      ['guessed-locations', showGuessedLocations],
+      ['external', showExternalNodes],
+      ['antenna-register', showAntennas],
+    ];
+    for (const [id, isOn] of on) if (isOn) layers.add(id);
+    copyText(mapLinkFor({ ...urlStateNow(), layers }))
+      .then(() => toast.success(t('map_copy_link_done')))
+      .catch(() => toast.error(t('map_copy_link_failed')));
+  }, [
+    urlStateNow,
+    showPackets,
+    linksOn,
+    telemetryOn,
+    showSharedLocations,
+    showBeacons,
+    showTrackers,
+    showRelaySignal,
+    showGuessedLocations,
+    showExternalNodes,
+    showAntennas,
+    t,
+  ]);
+
   const handleHome = useCallback(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -2214,6 +2355,28 @@ export function MapView({
     ]
   );
 
+  // Links' own time window (set in Links settings) shows as a chip beside the
+  // map's time window, so a second window is never hidden.
+  const filterSections = useMemo<MapFilterSection[]>(() => {
+    const ownWindow = linksOn && linkMode !== 'liveness' && !linkAgeFollow;
+    const preset = MAP_SINCE_PRESETS.find((p) => p.id === linkAgePreset);
+    const linkWindow: MapFilterSection = {
+      id: 'link-age',
+      title: t('map_link_age_label'),
+      chipLabel: t('map_link_window_chip', {
+        value: preset ? t(preset.labelKey) : t('map_custom_button'),
+      }),
+      active: ownWindow,
+      onReset: () => setLinkAgeFollow(true),
+      body: null,
+      layer: 'links',
+    };
+    const out = [...panelContent.filters];
+    const at = out.findIndex((f) => f.id === 'since');
+    out.splice(at + 1, 0, linkWindow);
+    return out;
+  }, [panelContent.filters, linksOn, linkMode, linkAgeFollow, linkAgePreset, setLinkAgeFollow, t]);
+
   const theme: 'light' | 'dark' = dark ? 'dark' : 'light';
   const compactControls = useIsCompactMap();
 
@@ -2304,9 +2467,19 @@ export function MapView({
         onExportGpx={handleExportGpx}
         lineOfSightOn={losOn}
         onToggleLineOfSight={setLineOfSight}
-        toolToggles={[reachTool.toggle]}
+        initialBasemapId={isBasemapChoice(urlInit.base) ? urlInit.base : undefined}
+        onBasemapChange={setBasemapChoice}
+        toolToggles={[
+          reachTool.toggle,
+          {
+            id: 'copy-link',
+            label: t('map_copy_link'),
+            icon: <Link2 size={16} aria-hidden />,
+            onClick: copyMapLink,
+          },
+        ]}
         extraLayers={panelContent.layers}
-        filterSections={panelContent.filters}
+        filterSections={filterSections}
         extraSettings={panelContent.settings}
         legendContent={
           <MapLegend

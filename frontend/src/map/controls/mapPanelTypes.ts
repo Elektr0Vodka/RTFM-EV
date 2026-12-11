@@ -26,6 +26,9 @@ export interface MapFilterSection {
   onReset: () => void;
   body: ReactNode;
   hint?: ReactNode;
+  /** The control lives in this layer's settings (Links' own time window):
+   *  the filter is a chip only, and the chip opens that layer. */
+  layer?: string;
 }
 
 /** One section of the Map settings panel (preferences that change how the

@@ -83,7 +83,7 @@ describe('MapView filter panels (characterisation)', () => {
     openGroup('Filters');
     const panel = screen.getByRole('dialog', { name: 'Filters' });
     for (const title of [
-      'Since',
+      'Time window',
       'Heard by server',
       'Node roles',
       'Power source',
@@ -103,16 +103,18 @@ describe('MapView filter panels (characterisation)', () => {
   it('since panel stores the picked preset and relabels the section', async () => {
     await renderMap();
     openGroup('Filters');
-    const group = screen.getByRole('group', { name: 'Since' });
+    const group = screen.getByRole('group', { name: 'Time window' });
     fireEvent.click(within(group).getByRole('button', { name: '24h' }));
     expect(
-      within(screen.getByRole('group', { name: 'Since' })).getByRole('button', { name: '24h' })
+      within(screen.getByRole('group', { name: 'Time window' })).getByRole('button', {
+        name: '24h',
+      })
     ).toHaveAttribute('aria-pressed', 'true');
     expect(localStorage.getItem('remoteterm-map-since')).toBe('24h');
     // Shown as a chip on the map, and named on the Filters button.
     const chips = screen.getByRole('group', { name: 'Active filters' });
-    expect(within(chips).getByText('Since: 24h')).toBeInTheDocument();
-    fireEvent.click(within(chips).getByRole('button', { name: 'Remove Since: 24h' }));
+    expect(within(chips).getByText('Time window: 24h')).toBeInTheDocument();
+    fireEvent.click(within(chips).getByRole('button', { name: 'Remove Time window: 24h' }));
     expect(localStorage.getItem('remoteterm-map-since')).toBe('7d');
   });
 

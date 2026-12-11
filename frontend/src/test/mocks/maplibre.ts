@@ -41,6 +41,8 @@ export function makeMapStub() {
     setCenter: vi.fn(),
     setZoom: vi.fn(),
     getZoom: vi.fn(() => 8),
+    getCenter: vi.fn(() => ({ lng: 5, lat: 52 })),
+    getBearing: vi.fn(() => 0),
     getBounds: vi.fn(() => ({
       getWest: () => 4,
       getSouth: () => 52,
