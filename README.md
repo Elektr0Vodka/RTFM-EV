@@ -6,7 +6,7 @@ The server database is the system of record. A radio that stays connected builds
 
 **Who it is for:** MeshCore users who keep a companion radio connected at home or on a small server, people who look after repeaters and other nodes, and mesh communities that want to see how their network behaves.
 
-![RTFM-EV in a browser: the sidebar with favorites and channels, and a channel conversation with hop counts](docs/images/chat-channel.png)
+![RTFM-EV in a browser: the sidebar with the tools, the chat list with favorites and channels, and a channel conversation with hop counts](docs/images/chat-channel.png)
 
 > [!WARNING]
 > **Trusted networks only.** There are no user accounts: anyone who can reach the page can use the radio. Do not expose the app to an untrusted network or the internet. See [Security](docs/security.md).
