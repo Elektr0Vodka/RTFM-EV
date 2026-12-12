@@ -1134,6 +1134,7 @@
   "status_battery_title": "Akku: {pct}% ({voltage}V)",
   "status_radio_connecting": "Funkgerät verbindet",
   "status_radio_disconnected": "Funkgerät getrennt",
+  "database_update_banner": "Der Server wurde aktualisiert und aktualisiert jetzt die Datenbank (Schritt {step} von {total}). Bei einer großen Datenbank kann das Minuten dauern. Starte ihn nicht neu. Die App macht von selbst weiter, sobald es fertig ist.",
   "status_radio_initializing": "Funkgerät initialisiert",
   "status_radio_ok": "Funkgerät OK",
   "status_radio_paused": "Funkgerät pausiert",

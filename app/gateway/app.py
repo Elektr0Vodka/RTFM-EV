@@ -337,7 +337,8 @@ def create_gateway_app(
                 }
             )
         worker = supervisor.worker(found.radio_id)
-        if worker.state != "running":
+        # A worker that updates its database answers with the update page itself.
+        if worker.state != "running" and not worker.migrating:
             return JSONResponse(WORKER_UNAVAILABLE, status_code=503)
         # Channels are shared by all radios: note what this request changes.
         watch_channels = changes_channels(request.method, path)

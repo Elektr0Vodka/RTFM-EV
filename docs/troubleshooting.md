@@ -6,6 +6,10 @@ The in-app User Guide has a short troubleshooting section too (**Tools > User Gu
 
 The server serves the built web interface from `frontend/dist`. After `git pull`, run `cd frontend && npm install && npm run build` and reload the page. See [Upgrade](install/source.md#upgrade).
 
+## The page says the database is being updated
+
+The new version is changing the database. Leave it running; the page opens the app by itself. See [An update with a database migration](backup-and-upgrade.md#an-update-with-a-database-migration). If the page says that the server does not answer, look in the server log.
+
 ## MQTT does not connect on Windows
 
 Python's default Windows event loop does not work with the MQTT libraries. Add `--loop none` to the uvicorn command. This also applies to Home Assistant MQTT discovery and community MQTT.

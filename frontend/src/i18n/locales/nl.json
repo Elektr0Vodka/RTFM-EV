@@ -1134,6 +1134,7 @@
   "status_battery_title": "Batterij: {pct}% ({voltage}V)",
   "status_radio_connecting": "Radio verbindt",
   "status_radio_disconnected": "Radio niet verbonden",
+  "database_update_banner": "De server is bijgewerkt en werkt nu de database bij (stap {step} van {total}). Bij een grote database kan dit minuten duren. Herstart de server niet. De app gaat vanzelf verder zodra het klaar is.",
   "status_radio_initializing": "Radio initialiseert",
   "status_radio_ok": "Radio OK",
   "status_radio_paused": "Radio gepauzeerd",

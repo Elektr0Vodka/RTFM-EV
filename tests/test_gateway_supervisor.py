@@ -187,3 +187,21 @@ def test_worker_env_does_not_inherit_the_tak_stream(tmp_path):
     env = build_worker_env(streaming, "tok", base_env=base)
     assert env["MESHCORE_TAK_STREAM_ENABLED"] == "true"
     assert env["MESHCORE_TAK_STREAM_PORT"] == "8090"
+
+
+async def test_worker_updating_its_database_is_not_running_yet(tmp_path):
+    answers = [{"status": "migrating"}, {"status": "degraded"}]
+    seen: list[int] = []
+
+    async def on_health(radio_id: int, _health: dict) -> None:
+        seen.append(radio_id)
+
+    transport = httpx.MockTransport(lambda _request: httpx.Response(200, json=answers.pop(0)))
+    async with httpx.AsyncClient(transport=transport) as client:
+        supervisor = WorkerSupervisor(_registry(tmp_path), client=client, on_health=on_health)
+        worker = supervisor.worker(1)
+        worker.state = "starting"
+        await supervisor._probe(worker)
+        assert (worker.state, worker.migrating, seen) == ("starting", True, [])
+        await supervisor._probe(worker)
+        assert (worker.state, worker.migrating, seen) == ("running", False, [1])

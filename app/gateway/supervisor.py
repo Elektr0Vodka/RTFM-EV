@@ -24,6 +24,7 @@ from pathlib import Path
 import httpx
 
 from app.gateway.registry import RESERVED_ENV, RadioEntry, RadioRegistry
+from app.migration_progress import MIGRATING_STATUS
 from app.security import WORKER_TOKEN_HEADER
 
 logger = logging.getLogger(__name__)
@@ -89,6 +90,7 @@ class Worker:
     restarts: int = 0
     next_restart_at: float = 0.0
     health: dict | None = None
+    migrating: bool = False  # listens, but only to say its database is being updated
     process: asyncio.subprocess.Process | None = None
     reader: asyncio.Task | None = None
     log: deque[str] = field(default_factory=lambda: deque(maxlen=LOG_LINES))
@@ -173,6 +175,7 @@ class WorkerSupervisor:
             if process is not None and process.returncode is not None:
                 worker.process = None
                 worker.health = None
+                worker.migrating = False
                 worker.state = "crashed"
                 worker.restarts += 1
                 delay = min(MAX_BACKOFF_SECONDS, 2.0**worker.restarts)
@@ -200,6 +203,7 @@ class WorkerSupervisor:
         worker.port = free_port()
         worker.token = secrets.token_urlsafe(32)
         worker.health = None
+        worker.migrating = False
         worker.process = await asyncio.create_subprocess_exec(
             *self._command_factory(entry, worker.port),
             cwd=str(self._cwd),
@@ -235,6 +239,7 @@ class WorkerSupervisor:
             worker.reader = None
         worker.process = None
         worker.health = None
+        worker.migrating = False
 
     async def _probe(self, worker: Worker) -> None:
         try:
@@ -248,6 +253,9 @@ class WorkerSupervisor:
         if response.status_code != 200:
             return
         health = response.json()
+        worker.migrating = health.get("status") == MIGRATING_STATUS
+        if worker.migrating:
+            return  # stays "starting"
         worker.health = health
         worker.state = "running"
         worker.restarts = 0

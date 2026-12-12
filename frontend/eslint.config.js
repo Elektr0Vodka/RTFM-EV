@@ -186,6 +186,7 @@ const RAW_FETCH_ALLOWED = [
   'src/wardrive/api.ts', // Wardrive bundle client
   'src/wardrive/reports/saveExport.ts', // Wardrive bundle, file download
   'src/utils/authRedirect.ts', // session probe; api.ts imports this module
+  'src/stores/databaseUpdateStore.ts', // migration probe; must not redirect to sign-in
   'src/los/ahn.ts', // PDOK AHN (external)
   'src/los/bag3d.ts', // 3D BAG (external)
   'src/los/elevation.ts', // elevation tiles (external)

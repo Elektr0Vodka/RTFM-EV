@@ -9,6 +9,7 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
+import { DatabaseUpdateBanner } from '../components/DatabaseUpdateBanner';
 import { TempRadioBanner } from '../components/TempRadioBanner';
 import {
   AlignLeft,
@@ -773,6 +774,7 @@ export function ChatPopoutShell({
           )}
         </div>
 
+        <DatabaseUpdateBanner />
         <TempRadioBanner />
         <div
           className="popout-status flex items-center justify-between gap-3 border-t border-border px-2 py-0.5 text-tiny text-muted-foreground"

@@ -452,3 +452,12 @@ def test_basic_auth_protects_gateway_and_workspaces(tmp_path, monkeypatch):
         assert client.get("/r/0d1d00147f96/api/echo").status_code == 401
         ok = client.get("/gateway/api/radios", headers={"Authorization": f"Basic {token}"})
         assert ok.status_code == 200
+
+
+def test_workspace_of_a_worker_updating_its_database_is_proxied(gateway):
+    client, registry, supervisor = gateway
+    registry.set_public_key(1, KEY_A)
+    supervisor.worker(1).state = "starting"
+    assert client.get(f"/r/{URL_A}/").status_code == 503
+    supervisor.worker(1).migrating = True
+    assert "fake worker" in client.get(f"/r/{URL_A}/").text

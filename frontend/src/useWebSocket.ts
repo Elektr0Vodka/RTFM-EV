@@ -19,6 +19,7 @@ import {
   setTempRadioState,
 } from './utils/tempRadio';
 import { probeAuthSession } from './utils/authRedirect';
+import { checkDatabaseUpdate, clearDatabaseUpdate } from './stores/databaseUpdateStore';
 
 // A browser hides the HTTP status of a refused WebSocket handshake: a lost
 // reverse-proxy session and a stopped server both end in a plain close. After
@@ -108,6 +109,7 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
       }
       hasConnectedRef.current = true;
       failedConnectionsRef.current = 0;
+      clearDatabaseUpdate();
     };
 
     ws.onclose = () => {
@@ -119,6 +121,7 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
       }
 
       failedConnectionsRef.current += 1;
+      void checkDatabaseUpdate();
       if (failedConnectionsRef.current === AUTH_PROBE_AFTER_FAILURES) {
         void probeAuthSession();
       }

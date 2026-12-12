@@ -1132,6 +1132,7 @@
   "status_battery_title": "Battery: {pct}% ({voltage}V)",
   "status_radio_connecting": "Radio connecting",
   "status_radio_disconnected": "Radio disconnected",
+  "database_update_banner": "The server was updated and is now updating its database (step {step} of {total}). On a large database this can take minutes. Do not restart it. The app continues by itself when it is done.",
   "status_radio_initializing": "Radio initializing",
   "status_radio_ok": "Radio OK",
   "status_radio_paused": "Radio paused",

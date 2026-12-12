@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useSwipeable } from 'react-swipeable';
 import { TempRadioBanner } from './TempRadioBanner';
+import { DatabaseUpdateBanner } from './DatabaseUpdateBanner';
 import { HaImportBanner } from './HaImportBanner';
 
 import { StatusBar } from './StatusBar';
@@ -435,6 +436,7 @@ function AppShellInner({
         variant={atlasShell ? 'topbar' : atlasPhone ? 'phonebar' : 'bar'}
         onOpenThemeSettings={openThemeSettings}
       />
+      <DatabaseUpdateBanner />
       <TempRadioBanner />
       <HaImportBanner
         haAddon={statusProps.health?.ha_addon === true}
