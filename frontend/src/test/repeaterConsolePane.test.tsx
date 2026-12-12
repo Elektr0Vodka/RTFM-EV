@@ -151,10 +151,9 @@ describe('ConsolePane command suggestions', () => {
   it('arrows pick a suggestion and Enter fills it in instead of sending', () => {
     const { input, onSend } = renderPane();
     type(input, 'clo');
-    expect(suggestionTexts().map((text) => text.split(/[A-Z]/)[0])).toEqual([
-      'clock sync',
-      'clock',
-    ]);
+    // DMC's "clock mesh" entries follow these two.
+    const names = suggestionTexts().map((text) => text.split(/[A-Z]/)[0]);
+    expect(names.slice(0, 2)).toEqual(['clock sync', 'clock']);
 
     fireEvent.keyDown(input, { key: 'ArrowDown' });
     fireEvent.keyDown(input, { key: 'ArrowDown' });
