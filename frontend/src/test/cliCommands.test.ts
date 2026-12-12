@@ -123,12 +123,12 @@ describe('DMC firmware commands', () => {
       'set dc.gate <on|off>',
       'get dc.gate.status',
       'filter rate <type> <limit> <secs> [soft]',
-      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|age>',
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr>',
       'filter watch add <#name>',
       'set mqtt.tx <on|off|advert>',
       'set mqtt1.preset <name>',
       'set alert.interval <60-10080>',
-      'ota branch <prod|beta|default>',
+      'ota branch <prod|beta|poll|default>',
       'start webconfig [ap]',
       'room.post <message>',
     ]) {
@@ -157,5 +157,103 @@ describe('DMC firmware commands', () => {
         'set dc.gate.hyst <0-50>',
       ])
     );
+  });
+
+  // Dutch-MeshCore dmc-dev 0ecf6d4c: MyMesh.cpp, Filter.cpp, Fleet.cpp,
+  // src/helpers/Radio2.h and CommonRadioPrefs.cpp.
+  it('has the commands added up to dmc-dev 0ecf6d4c', () => {
+    for (const syntax of [
+      'clock mesh',
+      'clock mesh on',
+      'clock mesh off',
+      'clock mesh quorum <3-16>',
+      'clock mesh window <10-3600>',
+      'clock mesh timeout <10-1440>',
+      'get bat.gate',
+      'set bat.gate <on|off>',
+      'get bat.gate.cut',
+      'set bat.gate.cut <mV>',
+      'get bat.gate.resume',
+      'set bat.gate.resume <mV>',
+      'get bat.gate.status',
+      'radio2',
+      'radio2 params <freq>,<bw>,<sf>,<cr>',
+      'radio2 on',
+      'radio2 off',
+      'radio2 period <10-3600>',
+      'radio2 window <500-60000>',
+      'radio2 wait <0-30000>',
+      'radio2 ttl <0-7200>',
+      'radio2 tx <on|off>',
+      'radio2 cross <none|adverts|channels|all>',
+      'radio2 dir <in|out|both>',
+      'radio2 status',
+      'radio2 stats',
+      'radio2 stats reset',
+      'fleet',
+      'fleet status',
+      'fleet stats',
+      'fleet on',
+      'fleet off',
+      'fleet channel <hex_secret|#name>',
+      'fleet key',
+      'fleet key set <0|1> <pubkey> <read|config|admin|keys>',
+      'fleet key del <0|1>',
+      'fleet tags',
+      'fleet tags <a,b,c|->',
+      'fleet maxlevel <read|config|admin|keys>',
+      'fleet ack.spread <0-600>',
+      'filter channel add hash <#name|Public>',
+      'filter watch add <name> <hex_key>',
+      'filter watch remove <name>',
+      'filter allow list',
+      'filter allow add <sender> [channel]',
+      'filter allow remove <sender> [channel]',
+      'filter snr',
+      'filter snr <dB|off>',
+      'get radio.rxps',
+      'set radio.rxps <off|1|2|3>',
+      'get cpu.freq',
+      'set cpu.freq <default|80|160|240>',
+    ]) {
+      expect(find(syntax), syntax).toBeDefined();
+    }
+    expect(find('filter watch remove <#name>')).toBeUndefined();
+  });
+
+  // Dutch-MeshCore dmc-observer-dev 9805f288: src/helpers/ObserverCLI.cpp.
+  it('has the observer commands added up to dmc-observer-dev 9805f288', () => {
+    for (const syntax of [
+      'set mqtt.neighbors <auto|on|off>',
+      'get mqtt1.neighbors',
+      'set mqtt1.neighbors <auto|on|off>',
+      'get mqtt1.iata',
+      'set mqtt1.iata [code]',
+      'get mqtt.breaker.interval',
+      'set mqtt.breaker.interval <10-30>',
+      'get mqtt.selfheal',
+      'set mqtt.selfheal <on|off>',
+      'get mqtt.stacks',
+      'get crash',
+      'clear crash',
+      'get wifi.txpower',
+      'set wifi.txpower <default|2-20>',
+      'get wifi.ipv6',
+      'set wifi.ipv6 <on|off>',
+    ]) {
+      expect(find(syntax), syntax).toBeDefined();
+    }
+  });
+
+  it('gives the duty gate as TX duty with the current defaults', () => {
+    expect(find('set dc.gate.thresh <1-100>')!.description).toMatch(/last 60 s.*default 5/);
+    expect(find('set dc.gate.hyst <0-50>')!.description).toMatch(/default 2/);
+    expect(find('get dc.gate.status')!.description).toMatch(/last 60 s/);
+  });
+
+  it('marks what only the observer branch still has', () => {
+    for (const syntax of ['start ota ap', 'stop ota', 'memory', 'stats-radio-diag']) {
+      expect(find(syntax)!.description, syntax).toMatch(/\(DMC observer/);
+    }
   });
 });

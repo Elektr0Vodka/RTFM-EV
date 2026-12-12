@@ -123,6 +123,27 @@ class TestParseLists:
         }
 
 
+class TestDmcStatsReplies:
+    """DMC companion (Dutch-MeshCore dmc-dev 0ecf6d4c, FilterStats.h) joins stats
+    entries with ", " where meshcomod uses ","."""
+
+    def test_path_stats(self):
+        assert cf.parse_path_stats("A1B2: 12, C3: 0") == ({"A1B2": 12, "C3": 0}, False)
+
+    def test_rule_stats(self):
+        stats, truncated = cf.parse_rule_stats("Bot[0-9]{2,4}: 3, ^ping$|^test$: 1 (pass 2)")
+        assert truncated is False
+        assert stats == {
+            "Bot[0-9]{2,4}": {"hidden": 3, "passes": 0},
+            "^ping$|^test$": {"hidden": 1, "passes": 2},
+        }
+
+    def test_rule_stats_truncated_after_the_separator(self):
+        stats, truncated = cf.parse_rule_stats("Bot*: 41, spam: 7, ..")
+        assert truncated is True
+        assert stats == {"Bot*": {"hidden": 41, "passes": 0}, "spam": {"hidden": 7, "passes": 0}}
+
+
 class TestSuccessReply:
     @pytest.mark.parametrize(
         "reply",

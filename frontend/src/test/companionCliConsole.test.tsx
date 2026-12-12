@@ -86,7 +86,7 @@ describe('CompanionCliConsole', () => {
 
   it('does not offer the meshcomod commands on stock firmware or for a contact', () => {
     const { unmount } = render(<CompanionCliConsole target={{ kind: 'radio' }} cliSupported />);
-    expect(suggestionsFor('ota c')).toHaveLength(0);
+    expect(suggestionsFor('wifi sc')).toHaveLength(0);
     unmount();
     render(
       <CompanionCliConsole
@@ -95,7 +95,7 @@ describe('CompanionCliConsole', () => {
         meshcomod
       />
     );
-    expect(suggestionsFor('ota c')).toHaveLength(0);
+    expect(suggestionsFor('wifi sc')).toHaveLength(0);
   });
 
   it('starts a fresh history when the target contact changes', async () => {

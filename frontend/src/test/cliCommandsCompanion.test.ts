@@ -4,6 +4,7 @@ import {
   CLI_COMMANDS,
   COMPANION_CLI_COMMANDS,
   MESHCOMOD_CONTACT_CLI_COMMANDS,
+  companionRadioCommands,
   isRiskyCompanionCommand,
   matchCliCommands,
 } from '../utils/cliCommands';
@@ -99,8 +100,15 @@ describe('meshcomod companion commands', () => {
     }
     for (const cmd of MESHCOMOD_CONTACT_CLI_COMMANDS) {
       expect(cmd.description, cmd.syntax).toMatch(/\(meshcomod\)$/);
-      expect(syntaxes, cmd.syntax).not.toContain(cmd.syntax);
     }
+  });
+
+  it('offers every syntax once on a meshcomod radio, with the meshcomod wording', () => {
+    // DMC companion firmware has its own `ota check|update|status`.
+    const offered = companionRadioCommands(true);
+    expect(new Set(offered.map((c) => c.syntax)).size).toBe(offered.length);
+    expect(offered.find((c) => c.syntax === 'ota check')!.description).toMatch(/meshcomod/);
+    expect(companionRadioCommands(false)).toBe(COMPANION_CLI_COMMANDS);
   });
 
   it('marks the settings meshcomod does not support', () => {
@@ -110,5 +118,34 @@ describe('meshcomod companion commands', () => {
     }
     const tx = COMPANION_CLI_COMMANDS.find((c) => c.syntax === 'set tx <dbm>');
     expect(tx!.description).not.toMatch(/meshcomod/);
+  });
+});
+
+// Dutch-MeshCore dmc-dev 0ecf6d4c: examples/companion_radio CompanionFilter.cpp,
+// CompanionNet.cpp and src/helpers/CommonRadioPrefs.cpp.
+describe('DMC companion commands', () => {
+  const find = (syntax: string) => COMPANION_CLI_COMMANDS.find((c) => c.syntax === syntax);
+
+  it('marks the SNMP and filter commands DMC shares with meshcomod', () => {
+    for (const syntax of ['get snmp', 'set snmp <on|off>', 'filter', 'filter stats']) {
+      expect(find(syntax)!.description, syntax).toMatch(/\(DMC, meshcomod\)/);
+    }
+  });
+
+  it('lists the OTA, MAC and rx power save commands', () => {
+    for (const syntax of [
+      'ota check',
+      'ota update',
+      'ota status',
+      'ota branch',
+      'ota branch <stable|dev|default>',
+      'get mac',
+      'get wifi.mac',
+      'get ble.mac',
+      'get radio.rxps',
+      'set radio.rxps <off|1|2|3>',
+    ]) {
+      expect(find(syntax)?.description, syntax).toMatch(/\(DMC\)/);
+    }
   });
 });

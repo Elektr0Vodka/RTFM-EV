@@ -5,11 +5,7 @@ import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { useCliConsole } from '../hooks/useCliConsole';
 import { useT } from '../i18n';
 import { useConfirm } from './ui/confirm-dialog';
-import {
-  COMPANION_CLI_COMMANDS,
-  MESHCOMOD_CONTACT_CLI_COMMANDS,
-  isRiskyCompanionCommand,
-} from '../utils/cliCommands';
+import { companionRadioCommands, isRiskyCompanionCommand } from '../utils/cliCommands';
 import { ConsolePane } from './repeater/RepeaterConsolePane';
 
 export type CompanionCliTarget = { kind: 'radio' } | { kind: 'contact'; publicKey: string };
@@ -54,10 +50,7 @@ function CompanionCliConsoleForTarget({
   );
   const { history, loading, sendCommand } = useCliConsole(send);
   const commands = useMemo(
-    () =>
-      meshcomod && target.kind === 'radio'
-        ? [...COMPANION_CLI_COMMANDS, ...MESHCOMOD_CONTACT_CLI_COMMANDS]
-        : COMPANION_CLI_COMMANDS,
+    () => companionRadioCommands(meshcomod && target.kind === 'radio'),
     [meshcomod, target.kind]
   );
   const confirmCommand = useCallback(
