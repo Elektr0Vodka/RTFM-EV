@@ -199,7 +199,7 @@ The icon next to the Channels heading opens **Channel Import / Export**. Export 
 
 ### Message actions
 
-Hover a message for **React**, **Reply**, **Mark unread from here** (stored on the server, so every browser sees it), **Delete**, and **Retry** for failed direct messages.
+Hover a message for **React**, **Reply** (not on your own messages), **Mark unread from here** (stored on the server, so every browser sees it), **Delete**, and **Retry** for failed direct messages.
 
 - Reactions and replies use the plain text format other MeshCore clients understand. A received reaction shows which message it belongs to.
 - **Delete** removes the message from your local history only. Nothing is sent, and other clients keep their copy.

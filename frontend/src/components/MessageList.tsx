@@ -2196,8 +2196,12 @@ export const MessageList = memo(function MessageList({
                 m.sender_timestamp != null && !isReactionPayload(mContent) && onReactToMessage
                   ? (emoji) => onReactToMessage(m.id, emoji)
                   : undefined,
+              // Not on your own messages: there is nobody to answer.
               onReply:
-                m.sender_timestamp != null && !isReactionPayload(mContent) && onReplyToMessage
+                !m.outgoing &&
+                m.sender_timestamp != null &&
+                !isReactionPayload(mContent) &&
+                onReplyToMessage
                   ? () => onReplyToMessage(m)
                   : undefined,
               onRetry:
