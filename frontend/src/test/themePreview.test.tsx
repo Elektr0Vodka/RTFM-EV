@@ -58,6 +58,19 @@ describe('ThemePreview', () => {
     expect(screen.queryByText('Text hierarchy')).not.toBeInTheDocument();
   });
 
+  it('reports the open state of the style reference with aria-expanded and aria-controls', () => {
+    render(<ThemePreview />);
+    const toggle = screen.getByRole('button', REFERENCE_BUTTON);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle).not.toHaveAttribute('aria-controls');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const target = document.getElementById(toggle.getAttribute('aria-controls') as string);
+    expect(target).toContainElement(screen.getByText('Text hierarchy'));
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('gives the icon-only sample buttons a name and lists the button variants', () => {
     render(<ThemePreview />);
     fireEvent.click(screen.getByRole('button', REFERENCE_BUTTON));

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ChevronRight, Logs, MessageSquare, Send, Settings } from 'lucide-react';
 import { useT } from '../../../i18n';
 import { Button } from '../../ui/button';
@@ -8,6 +8,7 @@ import { ContactAvatar } from '../../ContactAvatar';
 export function ThemePreview({ className }: { className?: string }) {
   const t = useT();
   const [showStyleRef, setShowStyleRef] = useState(false);
+  const styleRefId = useId();
 
   return (
     <div className={`rounded-lg border border-border bg-card p-3 ${className ?? ''}`}>
@@ -82,6 +83,8 @@ export function ThemePreview({ className }: { className?: string }) {
       <button
         type="button"
         onClick={() => setShowStyleRef((v) => !v)}
+        aria-expanded={showStyleRef}
+        aria-controls={showStyleRef ? styleRefId : undefined}
         className="mt-4 flex w-full items-center gap-1.5 text-tiny font-medium text-muted-foreground hover:text-foreground transition-colors"
       >
         <ChevronRight
@@ -91,7 +94,7 @@ export function ThemePreview({ className }: { className?: string }) {
       </button>
 
       {showStyleRef && (
-        <>
+        <div id={styleRefId}>
           {/* ── Text Hierarchy ── */}
           <PreviewSection title="Text hierarchy">
             <div className="space-y-2">
@@ -299,7 +302,7 @@ export function ThemePreview({ className }: { className?: string }) {
               </div>
             </div>
           </PreviewSection>
-        </>
+        </div>
       )}
     </div>
   );

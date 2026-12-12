@@ -594,6 +594,19 @@ class TestScanApi:
         assert status.cancelled and not status.running
 
     @pytest.mark.asyncio
+    async def test_unexpected_failure_answers_a_code_not_the_exception(self, monkeypatch):
+        async def broken_snmp(*args, **kwargs):
+            raise RuntimeError("secret internal detail 10.9.8.7")
+
+        monkeypatch.setattr(lan_discovery, "probe_snmp", broken_snmp)
+        await start_scan(LanScanRequest(targets="10.0.0.1"))
+        await asyncio.gather(lan_discovery._task, return_exceptions=True)
+        status = await get_scan()
+        assert status is not None
+        assert status.error == "scan_failed"
+        assert "secret internal detail" not in status.model_dump_json()
+
+    @pytest.mark.asyncio
     async def test_suggestions(self, monkeypatch):
         monkeypatch.setattr(settings, "tcp_host", "192.168.1.60")
         await ContactRepository.upsert(

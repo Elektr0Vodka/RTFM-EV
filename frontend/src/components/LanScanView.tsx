@@ -399,7 +399,7 @@ export function LanScanView({
           )}
           {status?.error && (
             <p className="text-sm text-destructive" role="alert">
-              {t('lan_scan_failed', { error: status.error })}
+              {lanScanErrorText({ code: status.error }, t)}
             </p>
           )}
           {status && status.skipped.length > 0 && (

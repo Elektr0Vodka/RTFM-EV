@@ -5,6 +5,7 @@ import { Label } from '../../ui/label';
 import { Separator } from '../../ui/separator';
 import { api } from '../../../api';
 import { useT } from '../../../i18n';
+import { errorText } from '../../../utils/localizedError';
 import type { Contact } from '../../../types';
 import { Checkbox } from '../../ui/checkbox';
 import { EMPTY_TRACKED_KEYS, getNumberInputValue, parseIntegerInputValue } from './fanoutConfig';
@@ -27,7 +28,16 @@ export function MqttHaConfigEditor({
   const [contactSearch, setContactSearch] = useState('');
   const [radioConfig, setRadioConfig] = useState<{ public_key: string; name: string } | null>(null);
 
+  // A failed load is shown, never mistaken for an empty list ("no repeaters tracked").
+  const [loadErrors, setLoadErrors] = useState<
+    Partial<Record<'contacts' | 'radio' | 'settings', string>>
+  >({});
+
   useEffect(() => {
+    const failed = (part: 'contacts' | 'radio' | 'settings') => (err: unknown) => {
+      console.error(err);
+      setLoadErrors((prev) => ({ ...prev, [part]: errorText(err, t) }));
+    };
     (async () => {
       const all: Contact[] = [];
       const pageSize = 1000;
@@ -39,17 +49,18 @@ export function MqttHaConfigEditor({
         offset += pageSize;
       }
       setContacts(all);
-    })().catch(console.error);
+    })().catch(failed('contacts'));
 
     api
       .getRadioConfig()
       .then((radio) => setRadioConfig({ public_key: radio.public_key, name: radio.name }))
-      .catch(console.error);
+      .catch(failed('radio'));
 
     api
       .getSettings()
       .then((s) => setTrackedRepeaters(s.tracked_telemetry_repeaters ?? []))
-      .catch(console.error);
+      .catch(failed('settings'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load once on mount
   }, []);
 
   const selectedContacts = (config.tracked_contacts as string[]) || EMPTY_TRACKED_KEYS;
@@ -189,6 +200,18 @@ export function MqttHaConfigEditor({
           </h3>
           <p className="text-sm text-muted-foreground">{t('settings_fanout_ha_intro')}</p>
         </div>
+
+        {(['contacts', 'radio', 'settings'] as const).map(
+          (part) =>
+            loadErrors[part] && (
+              <p key={part} className="text-sm text-destructive" role="alert">
+                {t('settings_fanout_ha_load_failed', {
+                  what: t(`settings_fanout_ha_load_what_${part}`),
+                  error: loadErrors[part],
+                })}
+              </p>
+            )
+        )}
 
         <div className="grid gap-2 md:grid-cols-3">
           <div className="rounded-md border border-border/70 bg-background/80 p-3">
@@ -622,7 +645,7 @@ export function MqttHaConfigEditor({
         <p className="text-compact text-muted-foreground">
           {t('settings_fanout_ha_telemetry_tracked_repeaters_desc')}
         </p>
-        {trackedRepeaters.length === 0 ? (
+        {loadErrors.settings ? null : trackedRepeaters.length === 0 ? (
           <div className="rounded-md border border-muted bg-muted/30 px-3 py-2 text-compact text-muted-foreground">
             {t('settings_fanout_ha_no_repeaters_tracked')}
           </div>
