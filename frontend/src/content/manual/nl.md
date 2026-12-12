@@ -199,7 +199,7 @@ Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Ex
 
 ### Acties op een bericht
 
-Beweeg over een bericht voor **Reageren**, **Antwoorden**, **Markeren als ongelezen vanaf hier** (opgeslagen op de server, dus elke browser ziet het), **Verwijderen**, en **Opnieuw proberen** bij mislukte directe berichten.
+Beweeg over een bericht voor **Reageren**, **Antwoorden** (niet bij je eigen berichten), **Markeren als ongelezen vanaf hier** (opgeslagen op de server, dus elke browser ziet het), **Verwijderen**, en **Opnieuw proberen** bij mislukte directe berichten.
 
 - Reacties en antwoorden gebruiken de platte-tekstnotatie die andere MeshCore-clients begrijpen. Een ontvangen reactie laat zien bij welk bericht hij hoort.
 - **Verwijderen** haalt het bericht alleen uit je lokale geschiedenis. Er wordt niets verstuurd en andere clients houden hun kopie.

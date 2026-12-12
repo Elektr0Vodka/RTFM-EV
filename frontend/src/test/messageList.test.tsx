@@ -1693,6 +1693,23 @@ describe('MessageList delete action', () => {
     expect(screen.queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
   });
 
+  it('shows no Reply on your own message, but keeps React and Delete', () => {
+    render(
+      <MessageList
+        messages={[createMessage({ outgoing: true })]}
+        contacts={[]}
+        loading={false}
+        onReactToMessage={vi.fn()}
+        onReplyToMessage={vi.fn()}
+        onDeleteMessage={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'React' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+  });
+
   it('renders no row actions when onDeleteMessage is not provided and the message is a reaction', () => {
     render(
       <MessageList

@@ -199,7 +199,7 @@ Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / export
 
 ### Aktionen an einer Nachricht
 
-Fahre mit der Maus über eine Nachricht für **Reagieren**, **Antworten**, **Ab hier als ungelesen markieren** (auf dem Server gespeichert, daher in jedem Browser sichtbar), **Löschen** und **Erneut versuchen** bei fehlgeschlagenen Direktnachrichten.
+Fahre mit der Maus über eine Nachricht für **Reagieren**, **Antworten** (nicht bei eigenen Nachrichten), **Ab hier als ungelesen markieren** (auf dem Server gespeichert, daher in jedem Browser sichtbar), **Löschen** und **Erneut versuchen** bei fehlgeschlagenen Direktnachrichten.
 
 - Reaktionen und Antworten nutzen das Klartextformat, das andere MeshCore-Clients verstehen. Eine empfangene Reaktion zeigt, zu welcher Nachricht sie gehört.
 - **Löschen** entfernt die Nachricht nur aus deinem lokalen Verlauf. Es wird nichts gesendet, und andere Clients behalten ihre Kopie.
