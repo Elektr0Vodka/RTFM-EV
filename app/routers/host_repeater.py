@@ -149,7 +149,8 @@ async def save_host_repeater_settings(request: HostRepeaterSaveRequest) -> HostR
     try:
         version = await host_repeater.save(request.version, request.settings)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        # A fixed text: the validate endpoint names the channel.
+        raise HTTPException(status_code=422, detail="no key stored for a watched channel") from exc
     if version is None:
         raise HTTPException(
             status_code=409,
