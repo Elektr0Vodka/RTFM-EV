@@ -3854,8 +3854,9 @@ export interface HostRepeaterSettings {
   advert_refill_interval_seconds: number;
   advert_min_interval_seconds: number;
   dc_gate_enabled: boolean;
-  dc_gate_threshold: number;
-  dc_gate_hysteresis: number;
+  /** Region gate: % of the last 60 s spent transmitting above which regions close. */
+  dc_gate_duty_threshold: number;
+  dc_gate_duty_hysteresis: number;
   /** Armed mode: refuse to arm below this sub-band duty-cycle limit (%). */
   arm_min_sub_band_percent: number;
   /** Armed mode: forwards held on the host waiting for their delay. */
@@ -4092,8 +4093,8 @@ export interface HostRepeaterStats {
     enabled: boolean;
     level: number;
     max_level: number;
-    budget_used_percent: number | null;
-    budget_max_ms: number;
+    /** Share of the last 60 s spent transmitting. */
+    duty_percent: number;
     threshold: number;
     hysteresis: number;
     wildcard_gated: boolean;

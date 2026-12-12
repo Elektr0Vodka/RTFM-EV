@@ -56,6 +56,7 @@ from app.services.host_repeater_engine import (
     Decision,
     ForwardingEngine,
     RxFacts,
+    TxDutyWindow,
     lora_airtime_ms,
 )
 from app.services.host_repeater_neighbors import NeighbourTable, zero_hop_repeater_advert
@@ -313,6 +314,11 @@ class HostRepeaterRuntime:
         self._contact_bytes: frozenset[int] = frozenset()
         self._secrets: OrderedDict[bytes, bytes] = OrderedDict()
         self._last_radio_counters: tuple[int, int, int] | None = None
+        self._last_radio_sample_at = 0.0
+        # Forwards handed to the radio since its last TX counter reading, and the part of
+        # the interval before that the counter did not show yet.
+        self._forwarded_ms = 0.0
+        self._forwarded_carry_ms = 0.0
         self._pushes_at_last_sample = 0
         self._model_rx_at_last_sample = 0.0
         self._lock = asyncio.Lock()
@@ -614,9 +620,14 @@ class HostRepeaterRuntime:
                 score=decision.score,
             )
         self._record(decision, env, raw, radio, arrival, now, latency_ms, rx_delay_ms)
-        if decision.forward and self._tx is not None and self._tx.armed:
-            # Armed: the sender holds the job until its delay has passed, then transmits.
-            self._tx.enqueue(decision, arrival, now=now)
+        if decision.forward:
+            if self._tx is not None and self._tx.armed:
+                # Armed: the sender holds the job until its delay has passed, then transmits
+                # and reports the airtime (``on_forward_sent``).
+                self._tx.enqueue(decision, arrival, now=now)
+            else:
+                # Shadow: the region gate sees what a repeater would have sent.
+                self.engine.add_tx(now, decision.airtime_ms or 0.0)
         await self.flush_lifetime()
         return decision
 
@@ -872,6 +883,20 @@ class HostRepeaterRuntime:
 
     # ── radio stats sampler hook ─────────────────────────────────────────
 
+    def on_forward_sent(self, airtime_ms: float) -> None:
+        """A forward was handed to the radio (armed mode): airtime for the region gate."""
+        self.engine.add_tx(time.monotonic(), airtime_ms)
+        self._forwarded_ms += airtime_ms
+
+    def _own_tx_ms(self, radio_tx_ms: float) -> float:
+        """The radio's counter includes our forwards, which the gate already has. What
+        they do not explain are the radio's own sends. A forward still in the radio's
+        queue at the reading shows up in the next one, hence the carry of one interval."""
+        expected = self._forwarded_ms + self._forwarded_carry_ms
+        self._forwarded_carry_ms = min(self._forwarded_ms, max(0.0, expected - radio_tx_ms))
+        self._forwarded_ms = 0.0
+        return max(0.0, radio_tx_ms - expected)
+
     def on_stats_sample(self, snapshot: dict[str, Any]) -> None:
         """Compare the firmware's counters with what reached the host (60 s sampler)."""
         if not self.shadow_active or not snapshot:
@@ -887,23 +912,33 @@ class HostRepeaterRuntime:
         current = (recv, rx_air, tx_air)
         previous = self._last_radio_counters
         self._last_radio_counters = current
+        now = time.monotonic()
+        elapsed = now - self._last_radio_sample_at
+        self._last_radio_sample_at = now
         pushes_delta = s.pushes - self._pushes_at_last_sample
         model_delta = s.rx_model_airtime_ms - self._model_rx_at_last_sample
         self._pushes_at_last_sample = s.pushes
         self._model_rx_at_last_sample = s.rx_model_airtime_ms
-        if previous is None:
+        d_recv, d_rx, d_tx = (c - p for c, p in zip(current, previous or current, strict=True))
+        if previous is None or d_recv < 0 or d_rx < 0 or d_tx < 0:
+            # First reading or counter reset (radio reboot): nothing to compare yet.
+            self._forwarded_ms = self._forwarded_carry_ms = 0.0
             return
-        d_recv, d_rx, d_tx = (c - p for c, p in zip(current, previous, strict=True))
-        if d_recv < 0 or d_rx < 0 or d_tx < 0:
-            return  # counter reset (radio reboot)
         s.stats_samples += 1
         s.sample_pushes += pushes_delta
         s.sample_model_rx_ms += model_delta
         s.radio_recv_delta += d_recv
         s.radio_rx_air_ms += d_rx * 1000.0
         s.radio_tx_air.append((time.time(), d_tx * 1000.0))
-        # The radio's own sends use the same airtime budget as forwards (region gate).
-        self.engine.add_own_tx(time.monotonic(), d_tx * 1000.0)
+        # Region gate: the radio's own sends count as well (one Dispatcher in firmware).
+        # Deliberate deviation: the firmware times each send, the host only reads this
+        # counter once a minute in whole seconds. Own sends therefore reach the gate up to
+        # a minute late, as one lump. An interval longer than the window is scaled back to
+        # it (average duty); a failed reading starts over, so own sends since the last good
+        # one never reach the gate.
+        window_s = TxDutyWindow.WINDOW_MS / 1000.0
+        own_tx_ms = self._own_tx_ms(d_tx * 1000.0)
+        self.engine.add_tx(now, own_tx_ms * min(1.0, window_s / max(elapsed, window_s)))
         while s.radio_tx_air and time.time() - s.radio_tx_air[0][0] > HOUR_SECONDS:
             s.radio_tx_air.popleft()
         if self._tx is not None:

@@ -529,11 +529,12 @@ class HostRepeaterSettings(BaseModel):
     advert_refill_interval_seconds: int = Field(default=36000, ge=60, le=604800)
     advert_min_interval_seconds: int = Field(default=3600, ge=0, le=86400)
 
-    # DMC duty-cycle region gating: above threshold % of the airtime budget in use,
-    # shed flood regions from the outside in; recover below threshold - hysteresis.
+    # DMC duty-cycle region gating: above threshold % of the last 60 s spent
+    # transmitting, shed flood regions from the outside in; recover below threshold -
+    # hysteresis. With hysteresis >= threshold a closed region never re-opens.
     dc_gate_enabled: bool = False
-    dc_gate_threshold: int = Field(default=70, ge=1, le=100)
-    dc_gate_hysteresis: int = Field(default=10, ge=0, le=50)
+    dc_gate_duty_threshold: int = Field(default=5, ge=1, le=100)
+    dc_gate_duty_hysteresis: int = Field(default=2, ge=0, le=50)
 
     # Armed mode (Phase 3). Arming also needs the env switch, the admin switch and an
     # explicit confirmation; these bound what the scheduler may hold and send.
@@ -558,6 +559,17 @@ class HostRepeaterSettings(BaseModel):
                 data["regions"] = [
                     {"name": name, "deny_flood": action == "deny"} for name, action in rules.items()
                 ]
+        return data
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_budget_gate_values(cls, data: Any) -> Any:
+        """``dc_gate_threshold`` / ``dc_gate_hysteresis`` held a % of the hourly airtime
+        budget (70 / 10). They mean nothing for the 60 s measure, so they are left behind
+        and the new defaults apply, like the firmware does with ``dc_gate_thr``."""
+        if isinstance(data, dict):
+            old = ("dc_gate_threshold", "dc_gate_hysteresis")
+            return {k: v for k, v in data.items() if k not in old}
         return data
 
     @field_validator("filter_types")

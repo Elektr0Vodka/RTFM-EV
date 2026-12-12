@@ -30,12 +30,13 @@ copy relayed by a neighbour with better reception is judged first and the held c
 becomes a duplicate, exactly like the firmware's delayed inbound queue. With
 ``use_score_for_tx`` (OpenHop) a strong reception gets a shorter random delay.
 
-Region gating follows DMC ``dmc-dev``: the gate reads how much of the airtime budget
-is in use (``Dispatcher::getTxDutyCyclePercent``: a bucket of one hour times the
-sub-band duty cycle, refilled at that rate), and every 10 s closes one more layer
-of the region tree above ``dc_gate_threshold`` or re-opens one below threshold minus
-hysteresis (``MyMesh::loop``, ``RegionMap::applyDutyGate``). The engine has no loop
-of its own, so pending 10 s checks are replayed in order whenever it is called.
+Region gating follows DMC ``dmc-dev``: the gate reads the share of the last 60 s spent
+transmitting (``Dispatcher::getTxDutyCyclePercent``, ``TxDutyWindow.h``), and every 10 s
+closes one more layer of the region tree above ``dc_gate_duty_threshold`` or re-opens one
+below threshold minus hysteresis (``MyMesh::loop``, ``RegionMap::applyDutyGate``). The
+engine has no loop of its own, so pending 10 s checks are replayed in order whenever it
+is called. The airtime comes from the runtime through ``add_tx``: the firmware times every
+transmission itself, the host cannot (see ``HostRepeaterRuntime.on_stats_sample``).
 """
 
 from __future__ import annotations
@@ -63,7 +64,6 @@ from app.services.host_repeater_settings import (
     FilterRule,
     HostRepeaterSettings,
     PolicyRule,
-    sub_band_duty_limit,
 )
 
 # Route types (src/Packet.h)
@@ -120,7 +120,6 @@ DUTY_WINDOW_SECONDS = 60.0
 # DMC region gating (simple_repeater MyMesh.cpp DC_GATE_*, Dispatcher duty window).
 DC_GATE_INTERVAL_SECONDS = 10.0
 DC_GATE_RECOVER_JITTER_SECONDS = 30.0
-BUDGET_WINDOW_MS = 3_600_000.0
 
 # Loop detect thresholds by path hash size (simple_repeater MyMesh.cpp max_loop_*).
 LOOP_MAX_COUNTERS = {
@@ -644,47 +643,47 @@ class _DutyWindow:
         return sum(ms for _, ms in self.entries)
 
 
-class AirtimeBudget:
-    """DMC ``dmc-dev`` Dispatcher TX budget: ``BUDGET_WINDOW_MS * duty`` ms, refilled at ``duty``.
+class TxDutyWindow:
+    """DMC ``src/helpers/TxDutyWindow.h``: share of the last 60 s spent transmitting.
 
-    ``used_percent`` is ``getTxDutyCyclePercent``: 0 with a full bucket, 100 with an
-    empty one. A node that transmits steadily below its duty cycle stays near 0.
+    Six slots of 10 s. Airtime goes to the current slot and leaves with it, so an idle
+    radio falls back to 0. Right after the start the missing part of the minute counts
+    as silence, like in the firmware. Not to be confused with ``_DutyWindow``, the
+    ``max_airtime_per_minute_ms`` cap on forwards.
     """
 
+    SLOTS = 6
+    SLOT_SECONDS = 10.0
+    WINDOW_MS = SLOTS * SLOT_SECONDS * 1000.0
+
     def __init__(self) -> None:
-        self.duty: float | None = None
-        self.tokens_ms = 0.0
-        self._last: float | None = None
+        self._slots = [0.0] * self.SLOTS
+        self._current = 0
+        self._slot_start: float | None = None
 
-    @property
-    def max_ms(self) -> float:
-        return BUDGET_WINDOW_MS * self.duty if self.duty else 0.0
+    def add(self, now: float, airtime_ms: float) -> None:
+        self._advance(now)
+        self._slots[self._current] += airtime_ms
 
-    def configure(self, duty: float | None, now: float) -> None:
-        if duty != self.duty:
-            self.duty = duty
-            self.tokens_ms = self.max_ms  # Dispatcher::begin starts with a full bucket
-            self._last = now
+    def percent(self, now: float) -> int:
+        self._advance(now)
+        return min(100, int((sum(self._slots) * 100.0 + self.WINDOW_MS / 2) // self.WINDOW_MS))
 
-    def _refill(self, now: float) -> None:
-        if self._last is None:
-            self._last = now
+    def _advance(self, now: float) -> None:
+        if self._slot_start is None:
+            self._slot_start = now
+        steps = int((now - self._slot_start) // self.SLOT_SECONDS)
+        if steps <= 0:
             return
-        if now > self._last and self.duty:
-            refill = (now - self._last) * 1000.0 * self.duty
-            self.tokens_ms = min(self.max_ms, self.tokens_ms + refill)
-            self._last = now
-
-    def consume(self, now: float, airtime_ms: float) -> None:
-        self._refill(now)
-        self.tokens_ms = max(0.0, self.tokens_ms - airtime_ms)
-
-    def used_percent(self, now: float) -> int | None:
-        if not self.max_ms:
-            return None
-        self._refill(now)
-        used = 1.0 - self.tokens_ms / self.max_ms
-        return max(0, min(100, int(used * 100.0 + 0.5)))
+        if steps >= self.SLOTS:  # idle for the whole window
+            self._slots = [0.0] * self.SLOTS
+            self._current = 0
+            self._slot_start = now
+            return
+        for _ in range(steps):
+            self._current = (self._current + 1) % self.SLOTS
+            self._slots[self._current] = 0.0
+        self._slot_start += steps * self.SLOT_SECONDS
 
 
 class ForwardingEngine:
@@ -706,7 +705,7 @@ class ForwardingEngine:
         self._limiters: dict[int, DmcLimiter] = {}
         self._build_limiters()
         self._advert_limiter = self._build_advert_limiter()
-        self._budget = AirtimeBudget()
+        self._tx_duty = TxDutyWindow()
         self._gate_level = 0
         self._gate_next: float | None = None
         self._depths: dict[str, int] = {}
@@ -949,14 +948,8 @@ class ForwardingEngine:
 
     # ── DMC duty-cycle region gating ─────────────────────────────────────
 
-    def _sync_budget(self, now: float) -> None:
-        freq = self.radio.freq_mhz if self.radio is not None else None
-        limit = sub_band_duty_limit(freq)
-        self._budget.configure(limit / 100.0 if limit else None, now)
-
     def _gate_catch_up(self, now: float) -> None:
         """Replay the 10 s gate checks due up to ``now`` (``MyMesh::loop``)."""
-        self._sync_budget(now)
         s = self.settings
         if not s.dc_gate_enabled:
             self._gate_level = 0
@@ -964,19 +957,20 @@ class ForwardingEngine:
             return
         if self._gate_next is None:
             self._gate_next = now
-        recover = max(0, s.dc_gate_threshold - s.dc_gate_hysteresis)
+        threshold = s.dc_gate_duty_threshold
+        recover = max(0, threshold - s.dc_gate_duty_hysteresis)
         while self._gate_next <= now:
             at = self._gate_next
-            duty = self._budget.used_percent(at)
+            duty = self._tx_duty.percent(at)
             step = DC_GATE_INTERVAL_SECONDS
-            if duty is not None and duty > s.dc_gate_threshold:
+            if duty > threshold:
                 if self._gate_level < self._max_depth:
                     self._gate_level += 1
-            elif duty is not None and self._gate_level > 0 and duty < recover:
+            elif self._gate_level > 0 and duty < recover:
                 self._gate_level -= 1
                 step += self._rng.uniform(0.0, DC_GATE_RECOVER_JITTER_SECONDS)
             self._gate_next = at + step
-            if self._gate_level == 0 and (duty is None or duty <= s.dc_gate_threshold):
+            if self._gate_level == 0 and duty <= threshold:
                 # Without new airtime the reading only falls, so nothing changes until now.
                 if self._gate_next <= now:
                     self._gate_next = now + DC_GATE_INTERVAL_SECONDS
@@ -995,11 +989,11 @@ class ForwardingEngine:
             and name != self.settings.home_region
         )
 
-    def add_own_tx(self, now: float, airtime_ms: float) -> None:
-        """The radio's own transmissions use the same budget (one Dispatcher in firmware)."""
+    def add_tx(self, now: float, airtime_ms: float) -> None:
+        """Airtime the radio transmitted (``Dispatcher::loop`` at send complete)."""
         self._gate_catch_up(now)
         if airtime_ms > 0:
-            self._budget.consume(now, airtime_ms)
+            self._tx_duty.add(now, airtime_ms)
 
     def gate_snapshot(self, now: float) -> dict:
         self._gate_catch_up(now)
@@ -1008,10 +1002,9 @@ class ForwardingEngine:
             "enabled": self.settings.dc_gate_enabled,
             "level": self._gate_level,
             "max_level": self._max_depth,
-            "budget_used_percent": self._budget.used_percent(now),
-            "budget_max_ms": round(self._budget.max_ms, 1),
-            "threshold": self.settings.dc_gate_threshold,
-            "hysteresis": self.settings.dc_gate_hysteresis,
+            "duty_percent": self._tx_duty.percent(now),
+            "threshold": self.settings.dc_gate_duty_threshold,
+            "hysteresis": self.settings.dc_gate_duty_hysteresis,
             "wildcard_gated": self._wildcard_gated(),
             "gated_regions": gated,
         }
@@ -1135,7 +1128,6 @@ class ForwardingEngine:
         ):
             return drop("duty_cycle", policy)
         self._duty.entries.append((now, airtime))
-        self._budget.consume(now, airtime)
         if self._pending_advert is not None:
             self._advert_window.record(self._pending_advert, now)
 

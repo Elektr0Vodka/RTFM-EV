@@ -70,6 +70,7 @@ def test_format_filter_stats_matches_the_observer_shape():
     c.hash_type["ADVERT"] = 5
     c.sources[0xA3] = 7
     c.air_ms = 1234.5
+    rt.engine.add_tx(time.monotonic(), 4200)
     since = 1_700_000_000.0
     payload = cm._format_filter_stats(
         device_name="Node",
@@ -100,13 +101,14 @@ def test_format_filter_stats_matches_the_observer_shape():
     assert payload["watch"] == ["#bots"]
     assert payload["snr"] == {"min_db": None} and "allow" not in payload
     assert payload["config"]["05"] == {"limit": 20, "secs": 60, "soft": 0, "hops_max": 32}
-    assert set(payload["region_gate"]) == {
-        "enabled",
-        "duty",
-        "level",
-        "max_level",
-        "threshold",
-        "hysteresis",
+    # Field names as the observer firmware publishes them (MQTTFilterStatsJson.h).
+    assert payload["region_gate"] == {
+        "enabled": False,
+        "duty": 7,
+        "level": 0,
+        "max_level": 0,
+        "threshold": 5,
+        "hysteresis": 2,
     }
 
 

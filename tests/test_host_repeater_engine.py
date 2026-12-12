@@ -18,17 +18,18 @@ from app.channel_constants import PUBLIC_CHANNEL_KEY
 from app.region_resolver import compute_transport_code
 from app.services.host_repeater_engine import (
     AdvertLimiter,
-    AirtimeBudget,
     DmcLimiter,
     ForwardingEngine,
     RadioParams,
     RxFacts,
+    TxDutyWindow,
     lora_airtime_ms,
     packet_hash,
     packet_score,
     rx_delay_ms,
 )
 from app.services.host_repeater_settings import (
+    STORED_DOCUMENT,
     BlockedChannel,
     DmcTypeLimits,
     FilterRule,
@@ -170,8 +171,8 @@ def test_legacy_region_rules_document_still_loads():
         "regions",
         "home_region",
         "dc_gate_enabled",
-        "dc_gate_threshold",
-        "dc_gate_hysteresis",
+        "dc_gate_duty_threshold",
+        "dc_gate_duty_hysteresis",
     ):
         legacy.pop(key)
     legacy["region_rules"] = {}
@@ -185,21 +186,53 @@ def test_legacy_region_rules_document_still_loads():
 # ── DMC duty-cycle region gating ────────────────────────────────────────
 
 
-def test_airtime_budget_reads_percent_of_budget_in_use():
-    budget = AirtimeBudget()
-    budget.configure(0.10, 0.0)
-    assert budget.max_ms == 360_000
-    assert budget.used_percent(0.0) == 0
-    budget.consume(0.0, 252_000)
-    assert budget.used_percent(0.0) == 70
-    # Refilled at the duty rate: 100 s gives back 10 s of airtime.
-    assert budget.used_percent(100.0) == 67
-    # Transmitting below the duty cycle keeps the reading near 0.
-    steady = AirtimeBudget()
-    steady.configure(0.10, 0.0)
-    for t in range(0, 3600, 10):
-        steady.consume(float(t), 500.0)  # 5 % of wall time
-    assert steady.used_percent(3600.0) <= 1
+# TxDutyWindow: the cases of DMC ``test/test_region_gating/test_tx_duty_window.cpp``.
+
+
+def test_duty_window_idle_reads_zero():
+    duty = TxDutyWindow()
+    assert [duty.percent(t) for t in (1.0, 61.0, 601.0)] == [0, 0, 0]
+
+
+@pytest.mark.parametrize(("airtime_ms", "percent"), [(6000, 10), (15_000, 25), (2400, 4)])
+def test_duty_window_reads_the_true_share_of_a_minute(airtime_ms, percent):
+    duty = TxDutyWindow()
+    duty.add(0.0, airtime_ms)
+    assert duty.percent(0.0) == percent
+
+
+def test_duty_window_clamps_at_100():
+    duty = TxDutyWindow()
+    duty.add(0.0, 60_000)
+    assert duty.percent(0.0) == 100
+    duty.add(0.0, 60_000)
+    assert duty.percent(0.0) == 100
+
+
+def test_duty_window_slots_accumulate_and_expire():
+    duty = TxDutyWindow()
+    duty.add(0.0, 3000)
+    duty.add(10.0, 3000)
+    assert duty.percent(10.0) == 10
+    assert duty.percent(59.9) == 10
+    assert duty.percent(60.0) == 5  # the first slot is a full window old
+    assert duty.percent(70.0) == 0
+
+
+def test_duty_window_long_idle_clears_it_and_it_still_works():
+    duty = TxDutyWindow()
+    duty.add(0.0, 30_000)
+    assert duty.percent(0.0) == 50
+    assert duty.percent(6000.0) == 0
+    duty.add(6000.0, 12_000)
+    assert duty.percent(6000.0) == 20
+
+
+def test_duty_window_steady_sending_reads_its_duty():
+    duty = TxDutyWindow()
+    for t in range(0, 600, 5):
+        duty.add(float(t), 200.0)  # 4 % of wall time
+    assert duty.percent(599.0) == 4
 
 
 TREE = [region("nl"), region("nl-nh", "nl"), region("nl-nh-ams", "nl-nh")]
@@ -211,10 +244,11 @@ def gated_engine(**overrides) -> ForwardingEngine:
 
 def test_gate_closes_layers_outside_in_and_protects_the_innermost():
     eng = gated_engine()
-    eng.add_own_tx(NOW, 280_000)  # 78 % of the 360 s budget at 869.618 MHz
+    eng.add_tx(NOW, 3600)  # 6 % of the last minute, over the default 5
     snap = eng.gate_snapshot(NOW)
     # Checks run every 10 s; the first one ran before the airtime was spent.
-    assert snap["budget_used_percent"] == 78 and snap["level"] == 0 and snap["max_level"] == 3
+    assert snap["duty_percent"] == 6 and snap["level"] == 0 and snap["max_level"] == 3
+    assert (snap["threshold"], snap["hysteresis"]) == (5, 2)
     snap = eng.gate_snapshot(NOW + 10)
     assert snap["level"] == 1 and snap["wildcard_gated"] and snap["gated_regions"] == []
     plain = frame(FLOOD, GRP_TXT, 0x00, b"", grp_payload(1))
@@ -229,25 +263,35 @@ def test_gate_closes_layers_outside_in_and_protects_the_innermost():
     snap = eng.gate_snapshot(NOW + 30)
     assert snap["level"] == 3 and snap["gated_regions"] == ["nl", "nl-nh"]
     assert decide(eng, scoped("nl-nh-ams", 5), now=NOW + 30).forward
-    # Max level reached: stays there while the budget is still above the threshold.
+    # Max level reached: stays there while the duty cycle is above the threshold.
     assert eng.gate_snapshot(NOW + 40)["level"] == 3
 
 
-def test_gate_recovers_inside_out_once_budget_refills():
+def test_gate_holds_between_the_margins_and_recovers_inside_out():
     eng = gated_engine()
-    eng.add_own_tx(NOW, 280_000)
+    eng.add_tx(NOW, 1200)
+    eng.add_tx(NOW + 5, 2400)
     assert eng.gate_snapshot(NOW + 30)["level"] == 3
-    # Between threshold - hysteresis (60) and threshold (70): hold.
-    assert eng.gate_snapshot(NOW + 120)["level"] == 3  # 280 - 12 = 268 s used, 74 %
-    # 1 h later the bucket is full again and every layer re-opened.
-    snap = eng.gate_snapshot(NOW + 3600)
-    assert snap["budget_used_percent"] == 0 and snap["level"] == 0
-    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", grp_payload(9)), now=NOW + 3600).forward
+    # 4 %: under the threshold (5) but not under threshold - hysteresis (3): hold.
+    eng.add_tx(NOW + 55, 2400)
+    snap = eng.gate_snapshot(NOW + 90)
+    assert snap["duty_percent"] == 4 and snap["level"] == 3
+    # The window empties; layers re-open one per check, with up to 30 s of jitter each.
+    levels = [eng.gate_snapshot(NOW + t)["level"] for t in range(100, 260, 5)]
+    assert sorted(levels, reverse=True) == levels and set(levels) == {3, 2, 1, 0}
+    assert decide(eng, frame(FLOOD, GRP_TXT, 0x00, b"", grp_payload(9)), now=NOW + 260).forward
+
+
+def test_hysteresis_as_high_as_the_threshold_never_reopens():
+    eng = gated_engine(dc_gate_duty_threshold=5, dc_gate_duty_hysteresis=5)
+    eng.add_tx(NOW, 6000)
+    assert eng.gate_snapshot(NOW + 30)["level"] == 3
+    assert eng.gate_snapshot(NOW + 600)["level"] == 3
 
 
 def test_home_region_is_never_gated():
     eng = gated_engine(home_region="nl")
-    eng.add_own_tx(NOW, 300_000)
+    eng.add_tx(NOW, 6000)
     snap = eng.gate_snapshot(NOW + 30)
     assert snap["level"] == 3 and snap["gated_regions"] == ["nl-nh"]
     assert decide(eng, scoped("nl", 1), now=NOW + 30).forward
@@ -255,38 +299,48 @@ def test_home_region_is_never_gated():
 
 def test_flat_list_only_gates_the_wildcard_and_no_regions_never_gates():
     flat = engine(regions=[region("nl"), region("be")], dc_gate_enabled=True)
-    flat.add_own_tx(NOW, 350_000)
-    snap = flat.gate_snapshot(NOW + 60)
+    flat.add_tx(NOW, 6000)
+    snap = flat.gate_snapshot(NOW + 30)
     assert snap["max_level"] == 1 and snap["level"] == 1 and snap["gated_regions"] == []
-    assert decide(flat, scoped("be", 1), now=NOW + 60).forward
+    assert decide(flat, scoped("be", 1), now=NOW + 30).forward
     none = engine(dc_gate_enabled=True)
-    none.add_own_tx(NOW, 360_000)
-    assert none.gate_snapshot(NOW + 60)["level"] == 0
-    assert decide(none, frame(FLOOD, GRP_TXT, 0x00, b"", grp_payload(2)), now=NOW + 60).forward
+    none.add_tx(NOW, 6000)
+    assert none.gate_snapshot(NOW + 30)["level"] == 0
+    assert decide(none, frame(FLOOD, GRP_TXT, 0x00, b"", grp_payload(2)), now=NOW + 30).forward
 
 
-def test_gate_off_or_unknown_band_never_gates():
+def test_gate_off_never_gates_and_outside_the_eu_band_it_works_the_same():
     off = engine(regions=TREE)
-    off.add_own_tx(NOW, 360_000)
-    assert off.gate_snapshot(NOW + 60)["level"] == 0
+    off.add_tx(NOW, 6000)
+    assert off.gate_snapshot(NOW + 30)["level"] == 0
     us = ForwardingEngine(
         HostRepeaterSettings(regions=TREE, dc_gate_enabled=True),
         OUR_KEY,
         RadioParams(freq_mhz=910.525, bw_khz=62.5, sf=8, cr=8),
         rng=random.Random(1),
     )
-    us.add_own_tx(NOW, 360_000)
-    snap = us.gate_snapshot(NOW + 60)
-    assert snap["budget_used_percent"] is None and snap["level"] == 0
+    us.add_tx(NOW, 6000)
+    snap = us.gate_snapshot(NOW + 30)
+    assert snap["duty_percent"] == 10 and snap["level"] == 3
 
 
-def test_forwards_use_the_same_budget():
+def test_a_decision_alone_is_not_airtime():
+    """The runtime reports what was sent (``HostRepeaterRuntime.on_forward_sent``)."""
     eng = gated_engine()
-    before = eng.gate_snapshot(NOW)["budget_used_percent"]
     for n in range(5):
         assert decide(eng, scoped("nl", n + 10), now=NOW).forward
-    assert eng._budget.tokens_ms < eng._budget.max_ms
-    assert before == 0
+    assert eng.gate_snapshot(NOW)["duty_percent"] == 0
+
+
+def test_a_stored_budget_threshold_is_left_behind_and_the_gate_stays_on():
+    stored = HostRepeaterSettings(regions=TREE, flood_max=12).model_dump(mode="json", by_alias=True)
+    del stored["dc_gate_duty_threshold"], stored["dc_gate_duty_hysteresis"]
+    stored |= {"dc_gate_enabled": True, "dc_gate_threshold": 70, "dc_gate_hysteresis": 10}
+    loaded = HostRepeaterSettings.model_validate(stored, context=STORED_DOCUMENT)
+    assert loaded.dc_gate_enabled and loaded.flood_max == 12 and len(loaded.regions) == 3
+    assert (loaded.dc_gate_duty_threshold, loaded.dc_gate_duty_hysteresis) == (5, 2)
+    saved = loaded.model_dump(mode="json", by_alias=True)
+    assert "dc_gate_threshold" not in saved and "dc_gate_hysteresis" not in saved
 
 
 def test_plain_flood_stays_plain_and_can_be_denied():
@@ -323,7 +377,7 @@ def test_zero_code_flood_obeys_denied_wildcard():
 
 def test_zero_code_flood_obeys_the_wildcard_gate():
     eng = gated_engine()
-    eng.add_own_tx(NOW, 280_000)
+    eng.add_tx(NOW, 6000)
     assert eng.gate_snapshot(NOW + 10)["wildcard_gated"]
     assert decide(eng, zero_code(1), now=NOW + 10).reason == "region_gated"
     assert decide(eng, scoped("nl", 2), now=NOW + 10).forward

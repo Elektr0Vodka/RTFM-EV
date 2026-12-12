@@ -81,8 +81,8 @@ function settings(overrides: Partial<Settings> = {}): Settings {
     advert_refill_interval_seconds: 36000,
     advert_min_interval_seconds: 3600,
     dc_gate_enabled: false,
-    dc_gate_threshold: 70,
-    dc_gate_hysteresis: 10,
+    dc_gate_duty_threshold: 5,
+    dc_gate_duty_hysteresis: 2,
     arm_min_sub_band_percent: 1,
     max_pending_forwards: 20,
     max_in_flight: 2,
@@ -338,6 +338,41 @@ describe('HostRepeaterSettings', () => {
     expect(saved.neighbor_poll_interval_hours).toBe(48);
   });
 
+  it('edits the region gate as TX duty over the last minute', async () => {
+    vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
+    vi.spyOn(api, 'validateHostRepeaterSettings').mockResolvedValue({ valid: true, errors: [] });
+    const save = vi
+      .spyOn(api, 'saveHostRepeaterSettings')
+      .mockImplementation(async (v, s) => state(v + 1, s));
+    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+
+    const threshold = await screen.findByLabelText('Threshold (% of the last minute transmitting)');
+    const hysteresis = screen.getByLabelText('Hysteresis (percentage points)');
+    expect(threshold).toHaveValue(5);
+    expect(hysteresis).toHaveValue(2);
+    expect(
+      screen.getByText(/Closes regions above 5%, about 3 s .* Opens them again below 3%\./)
+    ).toBeInTheDocument();
+
+    await userEvent.clear(hysteresis);
+    await userEvent.type(hysteresis, '5');
+    expect(screen.getByText(/a closed region never opens again/)).toBeInTheDocument();
+    expect(screen.queryByText(/Closes regions above/)).not.toBeInTheDocument();
+
+    await userEvent.clear(threshold);
+    expect(screen.queryByText(/a closed region never opens again/)).not.toBeInTheDocument();
+    await userEvent.type(threshold, '8');
+    expect(screen.getByText(/above 8%, about 4\.8 s/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Enable region gating' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
+    await waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save.mock.calls[0][1]).toMatchObject({
+      dc_gate_enabled: true,
+      dc_gate_duty_threshold: 8,
+      dc_gate_duty_hysteresis: 5,
+    });
+  });
+
   it('shows a refused pattern as a translated error', async () => {
     vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
     vi.spyOn(api, 'validateHostRepeaterSettings').mockResolvedValue({
@@ -379,6 +414,16 @@ describe('HostRepeaterSettings', () => {
     vi.spyOn(api, 'getHostRepeaterStats').mockResolvedValue({
       ...emptyStats,
       by_reason: { 'forward:flood': 5, 'dryrun:filter_sender': 2 },
+      region_gate: {
+        enabled: true,
+        level: 2,
+        max_level: 3,
+        duty_percent: 7,
+        threshold: 5,
+        hysteresis: 2,
+        wildcard_gated: true,
+        gated_regions: ['nl'],
+      },
       filter: {
         enabled: true,
         dryrun: true,
@@ -435,6 +480,9 @@ describe('HostRepeaterSettings', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Dry-run: Filter: sender rule')).toBeInTheDocument();
     expect(screen.getByText('Saved airtime: 812 ms')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Region gate: level 2 of 3, transmitting 7% of the last minute\./)
+    ).toHaveTextContent('Closed now: *, nl');
     expect(screen.getByText('sender: 2 | snr: 3')).toBeInTheDocument(); // allow is not a drop
     expect(
       screen.getByText('Let past the sender and text rules: Alice@Public: 4')

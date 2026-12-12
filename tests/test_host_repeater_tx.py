@@ -406,6 +406,46 @@ async def test_runtime_enqueues_forward_decisions_only_when_armed(setup, test_db
     assert job.forwarded == decision.forwarded and job.priority == decision.priority
 
 
+def _gate_duty(runtime: HostRepeaterRuntime) -> int:
+    return runtime.stats_snapshot(869.618)["region_gate"]["duty_percent"]
+
+
+@pytest.mark.asyncio
+async def test_region_gate_counts_a_forward_only_once_it_is_sent(setup):
+    tx, runtime, radio = setup.tx, setup.runtime, setup.radio
+    tx.arm(confirm=True)
+    tx.enqueue(forward_decision(airtime_ms=3000.0), arrival=100.0, now=100.0)
+    assert _gate_duty(runtime) == 0  # queued, not sent
+    await tx._tick(100.1, snap())
+    assert _gate_duty(runtime) == 5
+    radio.results = [err(2)]
+    tx.enqueue(forward_decision(airtime_ms=3000.0), arrival=200.0, now=200.0)
+    await tx._tick(200.1, snap())
+    assert tx.stats.send_errors == 1 and _gate_duty(runtime) == 5  # refused: no airtime
+
+
+@pytest.mark.asyncio
+async def test_region_gate_counts_would_be_forwards_in_shadow_mode(setup, test_db):
+    tx, runtime = setup.tx, setup.runtime
+    raw = bytes([0x15, 0x40]) + b"\x01\x02\x03\x04\x05\x06\x07"
+
+    async def hear():
+        with patch.object(runtime.engine, "add_tx") as add_tx:
+            decision = await runtime.observe(
+                raw, snr=1.0, rssi=-90, arrival=time.monotonic(), result={}, pre=None, radio=snap()
+            )
+        return decision, [call.args[1] for call in add_tx.call_args_list]
+
+    decision, credited = await hear()
+    assert decision is not None and decision.forward and credited == [decision.airtime_ms]
+    duplicate, credited = await hear()
+    assert duplicate is not None and not duplicate.forward and credited == []
+    tx.arm(confirm=True)
+    runtime.engine.reset_state()
+    decision, credited = await hear()
+    assert decision is not None and decision.forward and credited == []  # the sender reports it
+
+
 # ── the scheduler loop itself ───────────────────────────────────────────
 
 

@@ -219,8 +219,8 @@ def _config_inputs(**overrides):
             ],
             home_region="nl-gr",
             dc_gate_enabled=True,
-            dc_gate_threshold=80,
-            dc_gate_hysteresis=5,
+            dc_gate_duty_threshold=8,
+            dc_gate_duty_hysteresis=3,
             flood_max=32,
         ),
         "host_repeater_state": "armed",
@@ -254,7 +254,7 @@ def test_format_node_config_mirrors_dmc_sections():
     assert payload["repeat"]["disable_fwd"] is False  # armed
     assert payload["repeat"]["flood_max"] == 32
     assert payload["repeat"]["loop_detect"] == "minimal"
-    assert payload["region_gate"] == {"enabled": True, "threshold": 80, "hysteresis": 5}
+    assert payload["region_gate"] == {"enabled": True, "threshold": 8, "hysteresis": 3}
     assert payload["region"]["home"] == "nl-gr"
     assert payload["region"]["default"] == "nl-gr"
     assert payload["region"]["wildcard_flood"] is True

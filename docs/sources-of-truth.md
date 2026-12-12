@@ -120,9 +120,10 @@ this repo.
   gating follow DMC `dmc-dev` `src/helpers/RegionMap.{h,cpp}` (`findMatch`,
   `depthOf`, `getMaxGateLevel`, `applyDutyGate`), `examples/simple_repeater/MyMesh.cpp`
   (`onRecvPacket`, the `dc.gate` loop) and `src/Dispatcher.cpp`
-  `getTxDutyCyclePercent` (budget in use). `dmc-observer-dev` measures wall-clock TX
-  duty instead (`TxDutyWindow.h`); the budget meaning was confirmed by the DMC
-  developer and is the one used here.
+  `getTxDutyCyclePercent` with `src/helpers/TxDutyWindow.h` (share of the last 60 s
+  spent transmitting), read at `0ecf6d4c`. Before 2026-12-13 the gate used the older
+  budget meaning (70 / 10); the firmware dropped it in `07e7bbb5` and keeps the new
+  threshold under another key, as RTFM-EV does.
 - Host repeater rule extensions (regex `matches`, per-rule `prob` / `throttle`,
   channel-name / region / path-position fields, per-rule hits and saved airtime)
   follow the jhuebert/MeshCore repeater packet filter: https://github.com/jhuebert/MeshCore
