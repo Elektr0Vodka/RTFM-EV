@@ -40,7 +40,9 @@ function FilterDetail({ stats }: { stats: HostRepeaterStats }) {
   const t = useT();
   const f = stats.filter;
   if (!f || (!f.enabled && f.dryrun_hits === 0)) return null;
-  const totals = Object.entries(f.totals).filter(([, n]) => n > 0);
+  // `allow` counts messages let through, not drops; it has its own line.
+  const totals = Object.entries(f.totals).filter(([k, n]) => n > 0 && k !== 'allow');
+  const allowed = (f.allow ?? []).filter((a) => a.hits > 0);
   const malformed = Object.entries(f.malformed).filter(([, n]) => n > 0);
   return (
     <div className="grid gap-1 rounded border border-input p-2 text-sm">
@@ -63,6 +65,13 @@ function FilterDetail({ stats }: { stats: HostRepeaterStats }) {
         <span className="text-muted-foreground">
           {t('settings_host_repeater_filter_stats_malformed', {
             list: malformed.map(([k, n]) => `${k}: ${n}`).join(', '),
+          })}
+        </span>
+      )}
+      {allowed.length > 0 && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_allow', {
+            list: allowed.map((a) => `${a.pattern}@${a.channel}: ${a.hits}`).join(', '),
           })}
         </span>
       )}

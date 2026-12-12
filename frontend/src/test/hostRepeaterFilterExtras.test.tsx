@@ -19,7 +19,10 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
     filter_paths: [],
     filter_sender_rules: [],
     filter_text_rules: [],
+    filter_allow: [],
     filter_watch: [],
+    filter_watch_keys: {},
+    filter_snr_min: null,
     ...overrides,
   } as HostRepeaterSettings;
 }
@@ -291,7 +294,7 @@ describe('HostRepeaterFilterExtras', () => {
       fireEvent.change(input(), { target: { value: ' #hiking ' } });
       fireEvent.click(add());
       expect(current().filter_watch).toEqual(['#hiking']);
-      const row = screen.getByText('#hiking').closest('li') as HTMLElement;
+      const row = within(block(heading())).getByText('#hiking').closest('li') as HTMLElement;
       fireEvent.click(
         within(row).getByRole('button', { name: t('settings_host_repeater_channel_remove') })
       );
@@ -315,6 +318,147 @@ describe('HostRepeaterFilterExtras', () => {
       fireEvent.change(input(), { target: { value: '#e' } });
       expect(add()).toBeDisabled();
     });
+  });
+
+  describe('watched channel by key', () => {
+    const KEY = '0123456789abcdef0123456789ABCDEF';
+    const heading = () => block(t('settings_host_repeater_filter_watch_heading'));
+    const fill = (name: string, key: string) => {
+      fireEvent.change(
+        screen.getByLabelText(t('settings_host_repeater_filter_watch_placeholder')),
+        { target: { value: name } }
+      );
+      fireEvent.change(
+        screen.getByLabelText(t('settings_host_repeater_filter_watch_key_placeholder')),
+        { target: { value: key } }
+      );
+    };
+    const add = () =>
+      within(heading()).getByRole('button', { name: t('settings_host_repeater_filter_add') });
+
+    it('adds a private channel with its key and removes both together', () => {
+      const { current } = setup({ filter_watch: ['#bots'] });
+      fill('ops', KEY);
+      fireEvent.click(add());
+      expect(current().filter_watch).toEqual(['#bots', 'ops']);
+      expect(current().filter_watch_keys).toEqual({ ops: KEY });
+      const row = within(heading()).getByText('ops').closest('li') as HTMLElement;
+      expect(row).toHaveTextContent(t('settings_host_repeater_filter_watch_key_set'));
+      expect(row).not.toHaveTextContent(KEY);
+      fireEvent.click(
+        within(row).getByRole('button', { name: t('settings_host_repeater_channel_remove') })
+      );
+      expect(current().filter_watch).toEqual(['#bots']);
+      expect(current().filter_watch_keys).toEqual({});
+    });
+
+    it.each([
+      ['ops', ''],
+      ['ops', '0123'],
+      ['ops', `${KEY}0`],
+      ['ops', `${KEY.slice(1)}g`],
+      ['Public', KEY],
+      ['two words', KEY],
+    ])('refuses %j with key %j', (name, key) => {
+      setup();
+      fill(name, key);
+      expect(add()).toBeDisabled();
+    });
+
+    it('marks a stored key the server does not return', () => {
+      setup({ filter_watch: ['ops'], filter_watch_keys: { ops: '' } });
+      expect(
+        screen.getByText(t('settings_host_repeater_filter_watch_key_set'))
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe('allow exceptions', () => {
+    const heading = () => block(t('settings_host_repeater_filter_allow_heading'));
+    const sender = () =>
+      screen.getByLabelText(t('settings_host_repeater_filter_allow_placeholder'));
+    const channel = () => screen.getByLabelText(t('settings_host_repeater_filter_allow_channel'));
+    const add = () =>
+      within(heading()).getByRole('button', { name: t('settings_host_repeater_filter_add') });
+
+    it('adds one for every channel and one for a watched channel, and removes one', () => {
+      const { current } = setup({ filter_watch: ['#bots'] });
+      fireEvent.change(sender(), { target: { value: 'Alice' } });
+      fireEvent.click(add());
+      fireEvent.change(sender(), { target: { value: 'Alice' } });
+      expect(add()).toBeDisabled(); // already allowed there
+      fireEvent.change(channel(), { target: { value: '#bots' } });
+      fireEvent.click(add());
+      expect(current().filter_allow).toEqual([
+        { pattern: 'Alice', channel: '' },
+        { pattern: 'Alice', channel: '#bots' },
+      ]);
+      fireEvent.click(
+        within(heading()).getAllByRole('button', {
+          name: t('settings_host_repeater_channel_remove'),
+        })[0]
+      );
+      expect(current().filter_allow).toEqual([{ pattern: 'Alice', channel: '#bots' }]);
+    });
+
+    it('refuses a ninth, an over-long and a two-word sender', () => {
+      setup({
+        filter_allow: Array.from({ length: 7 }, (_, n) => ({ pattern: `a${n}`, channel: '' })),
+      });
+      for (const value of ['', 'two words', 'x'.repeat(16)]) {
+        fireEvent.change(sender(), { target: { value } });
+        expect(add()).toBeDisabled();
+      }
+      fireEvent.change(sender(), { target: { value: 'eighth' } });
+      fireEvent.click(add());
+      fireEvent.change(sender(), { target: { value: 'ninth' } });
+      expect(add()).toBeDisabled();
+    });
+
+    it('shows how often each exception let a message through', () => {
+      setup(
+        {
+          filter_allow: [
+            { pattern: 'Alice', channel: '' },
+            { pattern: 'Alice', channel: 'Public' },
+          ],
+        },
+        {
+          ...stats,
+          allow: [
+            { pattern: 'Alice', channel: 'any', hits: 3 },
+            { pattern: 'Alice', channel: 'Public', hash: '11', hits: 8 },
+          ],
+        }
+      );
+      const rows = within(heading()).getAllByRole('listitem');
+      expect(rows[0]).toHaveTextContent(
+        t('settings_host_repeater_filter_allow_hits', { count: 3 })
+      );
+      expect(rows[1]).toHaveTextContent(
+        t('settings_host_repeater_filter_allow_hits', { count: 8 })
+      );
+    });
+  });
+
+  it('edits the minimum SNR; empty is off', () => {
+    const { current } = setup();
+    const input = screen.getByLabelText(t('settings_host_repeater_filter_snr'));
+    expect(input).toHaveValue(null);
+    fireEvent.change(input, { target: { value: '-7.5' } });
+    expect(current().filter_snr_min).toBe(-7.5);
+    fireEvent.change(input, { target: { value: '' } });
+    expect(current().filter_snr_min).toBeNull();
+  });
+
+  it('describes the pattern fields with the syntax hint', () => {
+    setup();
+    const hint = t('settings_host_repeater_filter_pattern_hint');
+    for (const kind of ['sender', 'text', 'allow']) {
+      expect(
+        screen.getByLabelText(t(`settings_host_repeater_filter_${kind}_placeholder`))
+      ).toHaveAccessibleDescription(hint);
+    }
   });
 
   it('gives every field and button an accessible name', () => {

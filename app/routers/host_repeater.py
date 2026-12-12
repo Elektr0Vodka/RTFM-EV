@@ -72,6 +72,8 @@ class HostRepeaterValidateRequest(BaseModel):
 class ValidationIssue(BaseModel):
     loc: str
     msg: str
+    code: str = Field(description="Error type; the UI translates the ``filter_*`` ones")
+    value: str | None = Field(default=None, description="What a ``filter_*`` error is about")
 
 
 class HostRepeaterValidateResponse(BaseModel):
@@ -118,7 +120,7 @@ def _response() -> HostRepeaterResponse:
     public = host_repeater.public_state()
     return HostRepeaterResponse(
         version=host_repeater.version,
-        settings=host_repeater.settings,
+        settings=host_repeater.settings.without_keys(),
         state=public["state"],
         env_enabled=public["env_enabled"],
         armed_since=public["armed_since"],
@@ -144,7 +146,10 @@ async def save_host_repeater_settings(request: HostRepeaterSaveRequest) -> HostR
             status_code=409,
             detail="OpenHop repeats packets itself; the host repeater is disabled for OpenHop radios",
         )
-    version = await host_repeater.save(request.version, request.settings)
+    try:
+        version = await host_repeater.save(request.version, request.settings)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     if version is None:
         raise HTTPException(
             status_code=409,
@@ -158,14 +163,36 @@ async def validate_host_repeater_settings(
     request: HostRepeaterValidateRequest,
 ) -> HostRepeaterValidateResponse:
     """Strictly validate a settings document without saving it."""
+    await host_repeater.ensure_loaded()
     try:
-        HostRepeaterSettings.model_validate(request.settings)
+        parsed = HostRepeaterSettings.model_validate(request.settings)
     except ValidationError as exc:
         return HostRepeaterValidateResponse(
             valid=False,
             errors=[
-                ValidationIssue(loc=".".join(str(p) for p in err["loc"]), msg=err["msg"])
+                ValidationIssue(
+                    loc=".".join(str(p) for p in err["loc"]),
+                    msg=err["msg"],
+                    code=err["type"],
+                    value=err.get("ctx", {}).get("value")
+                    if err["type"].startswith("filter_")
+                    else None,
+                )
                 for err in exc.errors()
+            ],
+        )
+    missing = parsed.with_stored_keys(host_repeater.settings).missing_watch_keys
+    if missing:
+        return HostRepeaterValidateResponse(
+            valid=False,
+            errors=[
+                ValidationIssue(
+                    loc="filter_watch_keys",
+                    msg=f"no key stored for watched channel {name}",
+                    code="filter_watch_key_missing",
+                    value=name,
+                )
+                for name in missing
             ],
         )
     return HostRepeaterValidateResponse(valid=True, errors=[])

@@ -3,22 +3,28 @@ import { Button } from '../../ui/button';
 import { Checkbox } from '../../ui/checkbox';
 import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
+import { Select } from '../../ui/select';
 import { useT } from '../../../i18n';
 import type {
+  HostRepeaterFilterAllow,
   HostRepeaterFilterRule,
   HostRepeaterFilterStats,
   HostRepeaterSettings as Settings,
 } from '../../../types';
 
-/** Firmware limits (Filter.h, PathBlock.h, SenderRules.h, MessageAge.h, AdvertLimiter.h). */
+/** Firmware limits (Filter.h, PathBlock.h, SenderRules.h, MessageAge.h, AdvertLimiter.h,
+ * ChannelKey.h). */
 const MAX_PATHS = 8;
 const MAX_RULES = 8;
 const MAX_WATCH = 4;
+const MAX_ALLOW = 8;
 const SENDER_MAX = 15;
 const TEXT_MAX = 23;
 
 const PATH_RE = /^(?:[0-9a-fA-F]{2}){1,4}$/;
 const WATCH_RE = /^#\S+$/;
+const KEY_RE = /^(?:[0-9a-fA-F]{32}|[0-9a-fA-F]{64})$/;
+const PATTERN_HINT_ID = 'hr-filter-pattern-hint';
 
 interface Props {
   draft: Settings;
@@ -35,25 +41,35 @@ function byteLength(text: string): number {
 }
 
 /**
- * The dmc-observer-dev additions to the DMC filter: dry-run, per-origin advert
- * window, message age limit, blocked path prefixes, sender / text rules and the
- * watch list the rules may read.
+ * The second half of the DMC filter: dry-run, per-origin advert window, message age
+ * limit, minimum SNR, blocked path prefixes, sender / text rules, the watch list the
+ * rules may read and the senders they let through.
  */
 export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
   const t = useT();
   const [newPath, setNewPath] = useState('');
   const [newWatch, setNewWatch] = useState('');
+  const [newKey, setNewKey] = useState('');
 
   const pathDrops = new Map(stats?.paths.map((p) => [p.prefix, p.drops]) ?? []);
   const canAddPath =
     PATH_RE.test(newPath.trim()) &&
     draft.filter_paths.length < MAX_PATHS &&
     !draft.filter_paths.includes(newPath.trim().toUpperCase());
+  const watchName = newWatch.trim();
+  const watchKey = newKey.trim();
+  // Without a key only a #name has one (derived); with a key the name is just a label.
   const canAddWatch =
-    WATCH_RE.test(newWatch.trim()) &&
-    byteLength(newWatch.trim()) <= 31 &&
+    (watchKey === ''
+      ? WATCH_RE.test(watchName)
+      : KEY_RE.test(watchKey) && /^\S+$/.test(watchName) && watchName !== 'Public') &&
+    byteLength(watchName) <= 31 &&
     draft.filter_watch.length < MAX_WATCH &&
-    !draft.filter_watch.includes(newWatch.trim());
+    !draft.filter_watch.includes(watchName);
+  const removeWatch = (name: string) => {
+    const { [name]: _removed, ...keys } = draft.filter_watch_keys;
+    set({ filter_watch: draft.filter_watch.filter((w) => w !== name), filter_watch_keys: keys });
+  };
 
   return (
     <div className="space-y-3">
@@ -103,6 +119,24 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
           />
           <p className="text-xs text-muted-foreground">
             {t('settings_host_repeater_filter_age_desc')}
+          </p>
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="hr-filter-snr">{t('settings_host_repeater_filter_snr')}</Label>
+          <Input
+            id="hr-filter-snr"
+            type="number"
+            min={-30}
+            max={20}
+            step={0.25}
+            className="w-32"
+            value={draft.filter_snr_min ?? ''}
+            onChange={(e) =>
+              set({ filter_snr_min: e.target.value === '' ? null : Number(e.target.value) })
+            }
+          />
+          <p className="text-xs text-muted-foreground">
+            {t('settings_host_repeater_filter_snr_desc')}
           </p>
         </div>
       </div>
@@ -157,6 +191,9 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
         </div>
       </div>
 
+      <p id={PATTERN_HINT_ID} className="text-xs text-muted-foreground">
+        {t('settings_host_repeater_filter_pattern_hint')}
+      </p>
       <RuleList
         kind="sender"
         rules={draft.filter_sender_rules}
@@ -181,12 +218,17 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
           {draft.filter_watch.map((name) => (
             <li key={name} className="flex items-center gap-2 text-sm">
               <span className="font-mono">{name}</span>
+              {name in draft.filter_watch_keys && (
+                <span className="text-xs text-muted-foreground">
+                  {t('settings_host_repeater_filter_watch_key_set')}
+                </span>
+              )}
               <Button
                 variant="link"
                 size="inline"
                 type="button"
                 className="text-xs text-destructive underline"
-                onClick={() => set({ filter_watch: draft.filter_watch.filter((w) => w !== name) })}
+                onClick={() => removeWatch(name)}
               >
                 {t('settings_host_repeater_channel_remove')}
               </Button>
@@ -201,18 +243,138 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
             onChange={(e) => setNewWatch(e.target.value)}
             className="w-40"
           />
+          <Input
+            type="password"
+            autoComplete="new-password"
+            aria-label={t('settings_host_repeater_filter_watch_key_placeholder')}
+            placeholder={t('settings_host_repeater_filter_watch_key_placeholder')}
+            value={newKey}
+            onChange={(e) => setNewKey(e.target.value)}
+            className="w-56 font-mono"
+          />
           <Button
             type="button"
             variant="outline"
             disabled={!canAddWatch}
             onClick={() => {
-              set({ filter_watch: [...draft.filter_watch, newWatch.trim()] });
+              set({
+                filter_watch: [...draft.filter_watch, watchName],
+                ...(watchKey && {
+                  filter_watch_keys: { ...draft.filter_watch_keys, [watchName]: watchKey },
+                }),
+              });
               setNewWatch('');
+              setNewKey('');
             }}
           >
             {t('settings_host_repeater_filter_add')}
           </Button>
         </div>
+      </div>
+
+      <AllowList
+        rules={draft.filter_allow}
+        channels={['Public', ...draft.filter_watch]}
+        stats={stats?.allow}
+        onChange={(rules) => set({ filter_allow: rules })}
+      />
+    </div>
+  );
+}
+
+interface AllowListProps {
+  rules: HostRepeaterFilterAllow[];
+  /** Channels the rules read: an exception on any other one would never apply. */
+  channels: string[];
+  stats?: HostRepeaterFilterStats['allow'];
+  onChange: (rules: HostRepeaterFilterAllow[]) => void;
+}
+
+function AllowList({ rules, channels, stats, onChange }: AllowListProps) {
+  const t = useT();
+  const [pattern, setPattern] = useState('');
+  const [channel, setChannel] = useState('');
+  // The server names the "every channel" scope 'any' in the statistics.
+  const hits = new Map(stats?.map((s) => [`${s.pattern} ${s.channel}`, s.hits]) ?? []);
+
+  const p = pattern.trim();
+  // The chosen channel may have left the watch list since.
+  const scope = channels.includes(channel) ? channel : '';
+  const valid =
+    /^\S+$/.test(p) &&
+    byteLength(p) <= SENDER_MAX &&
+    rules.length < MAX_ALLOW &&
+    !rules.some((r) => r.pattern === p && r.channel === scope);
+
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-medium">{t('settings_host_repeater_filter_allow_heading')}</p>
+      <p className="text-xs text-muted-foreground">
+        {t('settings_host_repeater_filter_allow_desc')}
+      </p>
+      <ul className="space-y-1">
+        {rules.map((rule, i) => {
+          const count = hits.get(`${rule.pattern} ${rule.channel || 'any'}`);
+          return (
+            <li
+              key={`${rule.pattern} ${rule.channel}`}
+              className="flex flex-wrap items-center gap-2 text-sm"
+            >
+              <span className="font-mono">{rule.pattern}</span>
+              <span className="text-xs">
+                {rule.channel || t('settings_host_repeater_filter_allow_any')}
+              </span>
+              {count !== undefined && (
+                <span className="text-xs text-muted-foreground">
+                  {t('settings_host_repeater_filter_allow_hits', { count })}
+                </span>
+              )}
+              <Button
+                variant="link"
+                size="inline"
+                type="button"
+                className="text-xs text-destructive underline"
+                onClick={() => onChange(rules.filter((_, k) => k !== i))}
+              >
+                {t('settings_host_repeater_channel_remove')}
+              </Button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          aria-label={t('settings_host_repeater_filter_allow_placeholder')}
+          aria-describedby={PATTERN_HINT_ID}
+          placeholder={t('settings_host_repeater_filter_allow_placeholder')}
+          value={pattern}
+          onChange={(e) => setPattern(e.target.value)}
+          className="w-40 font-mono"
+        />
+        <Select
+          className="w-auto"
+          aria-label={t('settings_host_repeater_filter_allow_channel')}
+          value={scope}
+          onChange={(e) => setChannel(e.target.value)}
+        >
+          <option value="">{t('settings_host_repeater_filter_allow_any')}</option>
+          {channels.map((name) => (
+            <option key={name} value={name}>
+              {name}
+            </option>
+          ))}
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={!valid}
+          onClick={() => {
+            onChange([...rules, { pattern: p, channel: scope }]);
+            setPattern('');
+          }}
+        >
+          {t('settings_host_repeater_filter_add')}
+        </Button>
       </div>
     </div>
   );
@@ -296,6 +458,7 @@ function RuleList({ kind, rules, maxLen, stats, onChange }: RuleListProps) {
       <div className="flex flex-wrap items-end gap-2">
         <Input
           aria-label={t(`settings_host_repeater_filter_${kind}_placeholder`)}
+          aria-describedby={PATTERN_HINT_ID}
           placeholder={t(`settings_host_repeater_filter_${kind}_placeholder`)}
           value={pattern}
           onChange={(e) => setPattern(e.target.value)}

@@ -11,9 +11,10 @@ Where the defaults come from:
   (``openhop_repeater/repeater/engine.py``, ``airtime.py``).
 - ``flood_max*`` and ``loop_detect`` follow the stock repeater firmware
   (MeshCore ``examples/simple_repeater/MyMesh.cpp``, ``src/helpers/RoutingPolicy.h``).
-- The ``filter_*`` block ports the DMC ``dmc-observer-dev`` repeater RF packet filter
-  (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``, ``AdvertLimiter.h``,
-  ``PathBlock.h``, ``SenderRules.h``, ``MessageAge.h``).
+- The ``filter_*`` block ports the DMC ``dmc-dev`` repeater RF packet filter at
+  0ecf6d4c (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
+  ``AdvertLimiter.h``, ``PathBlock.h``, ``SenderRules.h``, ``MessageAge.h``,
+  ``MessageContent.h``, ``ChannelKey.h``).
 - ``neighbor_poll_*`` follows the DMC observer's periodic neighbours table
   (``MyMesh::sendNodeDiscoverReq`` / ``startNeighborDiscover``, 12-336 h, default 24 h).
 - ``policy`` uses the OpenHop policy-engine rule format (``repeater/policy_engine.py``).
@@ -27,10 +28,21 @@ Where the defaults come from:
 
 from __future__ import annotations
 
+import math
 import re
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationInfo,
+    field_validator,
+    model_validator,
+)
+from pydantic_core import PydanticCustomError
+
+from app.services.host_repeater_patterns import valid_pattern
 
 # MeshCore payload types (src/Packet.h), keyed by the names the DMC filter uses.
 PAYLOAD_TYPE_NAMES: dict[int, str] = {
@@ -109,6 +121,9 @@ MAX_FILTER_CHANNELS = 16  # DMC FILTER_CHANNEL_COUNT
 MAX_FILTER_PATHS = 8  # DMC FILTER_PATH_COUNT
 MAX_FILTER_RULES = 8  # DMC FILTER_RULE_COUNT (sender rules, and separately text rules)
 MAX_FILTER_WATCH = 4  # DMC FILTER_WATCH_COUNT
+MAX_FILTER_ALLOW = 8  # DMC FILTER_ALLOW_COUNT
+FILTER_SNR_MIN_DB = -30.0  # DMC FILTER_SNR_MIN / FILTER_SNR_MAX, quarter dB there
+FILTER_SNR_MAX_DB = 20.0
 MAX_SENDER_PATTERN = 15  # SenderRule name[16] incl. NUL
 MAX_TEXT_PATTERN = 23  # TextRule text[24] incl. NUL
 MAX_ADVERT_WINDOW_HOURS = 720  # ADVERT_MAX_HOURS
@@ -118,7 +133,25 @@ MAX_REGION_NAME = 30  # RegionEntry name[31]
 
 _HEX_BYTE = re.compile(r"^[0-9a-f]{2}$")
 _HEX_PREFIX = re.compile(r"^(?:[0-9A-F]{2}){1,4}$")
+_CHANNEL_KEY = re.compile(r"^(?:[0-9a-f]{32}|[0-9a-f]{64})$")
 _OBJECT_REF = re.compile(r"^@([a-z_]+)\.(.+)$")
+
+
+# Validation context of the stored document (``HostRepeaterRuntime.load``). The firmware
+# checks pattern syntax when a rule is added, not when it loads its prefs: a rule saved
+# before the extended syntax existed has to keep loading. A broken one never matches.
+STORED_DOCUMENT = {"stored": True}
+
+
+def _check_pattern(value: str, info: ValidationInfo) -> str:
+    """One word, and (except in a stored document) well-formed pattern syntax."""
+    if not value or any(c.isspace() for c in value):
+        raise ValueError("pattern is one word without spaces")
+    if not (info.context or {}).get("stored") and not valid_pattern(value):
+        raise PydanticCustomError(
+            "filter_pattern_syntax", "bad pattern syntax: {value}", {"value": value}
+        )
+    return value
 
 
 class DmcTypeLimits(BaseModel):
@@ -182,6 +215,11 @@ class RegionConfig(BaseModel):
         return value
 
 
+def is_hashtag_name(name: str) -> bool:
+    """``ChannelKey::isHashtagName`` for a one-word name: ``#`` plus at least one byte."""
+    return len(name) > 1 and name.startswith("#") and not any(c.isspace() for c in name)
+
+
 class BlockedChannel(BaseModel):
     """One DMC channel blocklist entry: a channel name or a channel hash byte.
 
@@ -239,10 +277,34 @@ class FilterRule(BaseModel):
 
     @field_validator("pattern")
     @classmethod
-    def _check_pattern(cls, value: str) -> str:
-        if not value or any(c.isspace() for c in value):
-            raise ValueError("pattern is one word without spaces")
-        return value
+    def _check_syntax(cls, value: str, info: ValidationInfo) -> str:
+        return _check_pattern(value, info)
+
+
+class FilterAllow(BaseModel):
+    """One DMC allow exception: a sender the sender / text rules let through.
+
+    ``channel`` is empty for every channel the rules read, else ``Public``, a watched
+    channel or any ``#name``. The rate, age and channel block checks still apply.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    pattern: str = Field(min_length=1)
+    channel: str = ""
+
+    @field_validator("pattern")
+    @classmethod
+    def _check_syntax(cls, value: str, info: ValidationInfo) -> str:
+        if len(value.encode("utf-8")) > MAX_SENDER_PATTERN:
+            raise ValueError(f"allow pattern '{value}' is longer than {MAX_SENDER_PATTERN} bytes")
+        return _check_pattern(value, info)
+
+    @field_validator("channel")
+    @classmethod
+    def _check_channel(cls, value: str) -> str:
+        name = value.strip()
+        return "" if name == "any" else name
 
 
 def _check_rules(rules: list[FilterRule], max_len: int, kind: str) -> list[FilterRule]:
@@ -371,7 +433,8 @@ def _validate_condition(cond: Any, objects: PolicyObjects, where: str, depth: in
 class HostRepeaterSettings(BaseModel):
     """The whole host repeater settings document (versioned as one unit)."""
 
-    model_config = ConfigDict(extra="forbid")
+    # hide_input_in_errors: the document can hold a channel key.
+    model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
 
     # Server switch, admin half. Arming (a later phase) also needs the
     # MESHCORE_HOST_REPEATER_ENABLED env var. Both default off.
@@ -426,7 +489,7 @@ class HostRepeaterSettings(BaseModel):
     filter_channels: list[BlockedChannel] = Field(
         default_factory=list, max_length=MAX_FILTER_CHANNELS
     )
-    # dmc-observer-dev additions. Dry-run: every filter drop is counted but the packet
+    # Dry-run: every filter drop is counted but the packet
     # is still forwarded.
     filter_dryrun: bool = False
     # Per-origin advert window: each origin's flood advert passes at most once per N h.
@@ -436,9 +499,18 @@ class HostRepeaterSettings(BaseModel):
     # Group-text sender / text rules, evaluated in order on Public + watched channels.
     filter_sender_rules: list[FilterRule] = Field(default_factory=list, max_length=MAX_FILTER_RULES)
     filter_text_rules: list[FilterRule] = Field(default_factory=list, max_length=MAX_FILTER_RULES)
-    # Hashtag channels (``#name``) the content rules and the age limit may read.
+    # Senders the sender / text rules let through, on one channel or on all of them.
+    filter_allow: list[FilterAllow] = Field(default_factory=list, max_length=MAX_FILTER_ALLOW)
+    # Channels the content rules and the age limit may read: hashtag channels (``#name``)
+    # and private channels, which need a key in ``filter_watch_keys``.
     filter_watch: list[str] = Field(default_factory=list, max_length=MAX_FILTER_WATCH)
-    # Drop group texts stamped more than N minutes ago (0 = off).
+    # SECRET. Watched channel name -> its key (32 or 64 hex digits). The API only ever
+    # returns an empty value, "a key is set" (``without_keys``); an empty value in a save
+    # keeps the stored key (``with_stored_keys``). Never log this field.
+    filter_watch_keys: dict[str, str] = Field(default_factory=dict, repr=False)
+    # Floods heard below this SNR are not relayed, in quarter dB steps (None = off).
+    filter_snr_min: float | None = Field(default=None, allow_inf_nan=False)
+    # Drop group texts stamped more than N minutes before or after now (0 = off).
     filter_age_minutes: int = Field(default=0, ge=0, le=MAX_AGE_MINUTES)
 
     # Neighbour poll (DMC observer neighbours table). TRANSMITS: one zero-hop repeater
@@ -524,20 +596,101 @@ class HostRepeaterSettings(BaseModel):
                 raise ValueError("text pattern '^' needs text after it")
         return _check_rules(value, MAX_TEXT_PATTERN, "text")
 
+    @field_validator("filter_allow")
+    @classmethod
+    def _check_filter_allow(cls, value: list[FilterAllow]) -> list[FilterAllow]:
+        seen: set[tuple[str, str]] = set()
+        for rule in value:
+            key = (rule.pattern, rule.channel)
+            if key in seen:
+                raise ValueError(f"duplicate allow exception '{rule.pattern}'")
+            seen.add(key)
+        return value
+
+    @field_validator("filter_snr_min")
+    @classmethod
+    def _check_snr_min(cls, value: float | None) -> float | None:
+        """``SnrGate::parse``: two decimals, rounded down to quarter dB, -30..20."""
+        if value is None:
+            return None
+        snr = math.floor(round(value * 100) / 25) / 4
+        if not FILTER_SNR_MIN_DB <= snr <= FILTER_SNR_MAX_DB:
+            raise ValueError("minimum SNR must be -30 to 20 dB")
+        return snr
+
     @field_validator("filter_watch")
     @classmethod
     def _check_filter_watch(cls, value: list[str]) -> list[str]:
         out: list[str] = []
         for raw in value:
             name = raw.strip()
-            if not name.startswith("#") or len(name) < 2 or any(c.isspace() for c in name):
-                raise ValueError(f"watch channel '{raw}' must be a #name hashtag channel")
+            if not name or any(c.isspace() for c in name):
+                raise ValueError(f"watch channel '{raw}' must be one word without spaces")
             if len(name.encode("utf-8")) > 31:
                 raise ValueError(f"watch channel '{raw}' is longer than 31 bytes")
+            if name == "Public":
+                raise ValueError("Public is always watched")
             if name in out:
                 raise ValueError(f"duplicate watch channel '{name}'")
             out.append(name)
         return out
+
+    @field_validator("filter_watch_keys")
+    @classmethod
+    def _check_watch_keys(cls, value: dict[str, str]) -> dict[str, str]:
+        out: dict[str, str] = {}
+        for name, raw in value.items():
+            key = raw.strip().lower()
+            if key and not _CHANNEL_KEY.match(key):
+                # Never the key itself in the message.
+                raise PydanticCustomError(
+                    "filter_watch_key",
+                    "the key of watched channel {value} must be 32 or 64 hex digits",
+                    {"value": name.strip()},
+                )
+            out[name.strip()] = key
+        return out
+
+    @model_validator(mode="after")
+    def _check_watched_channels(self) -> HostRepeaterSettings:
+        # A key goes with its channel: removing the channel wipes it.
+        keys = {
+            n: self.filter_watch_keys[n] for n in self.filter_watch if n in self.filter_watch_keys
+        }
+        self.filter_watch_keys = keys
+        for name in self.filter_watch:
+            if name not in keys and not is_hashtag_name(name):
+                raise PydanticCustomError(
+                    "filter_watch_name",
+                    "watch channel {value} must be a #name hashtag channel or have a key",
+                    {"value": name},
+                )
+        for rule in self.filter_allow:
+            name = rule.channel
+            if name not in ("", "Public", *self.filter_watch) and not is_hashtag_name(name):
+                raise PydanticCustomError(
+                    "filter_allow_channel",
+                    "allow exception channel {value} must be Public, a #name or a watched channel",
+                    {"value": name},
+                )
+        return self
+
+    def without_keys(self) -> HostRepeaterSettings:
+        """The document as the API may show it: every watch key blanked to "is set"."""
+        blank = dict.fromkeys(self.filter_watch_keys, "")
+        return self.model_copy(update={"filter_watch_keys": blank})
+
+    def with_stored_keys(self, stored: HostRepeaterSettings) -> HostRepeaterSettings:
+        """Fill blank watch keys from the stored document (see ``filter_watch_keys``)."""
+        keys = {
+            name: key or stored.filter_watch_keys.get(name, "")
+            for name, key in self.filter_watch_keys.items()
+        }
+        return self.model_copy(update={"filter_watch_keys": keys})
+
+    @property
+    def missing_watch_keys(self) -> list[str]:
+        return [name for name, key in self.filter_watch_keys.items() if not key]
 
     @field_validator("home_region")
     @classmethod

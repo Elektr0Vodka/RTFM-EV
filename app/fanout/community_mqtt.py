@@ -572,9 +572,21 @@ def _format_filter_stats(
         payload["top_sources"] = list(f["top_sources"])
     payload["advert"] = dict(f.get("advert") or {})
     payload["age"] = dict(f.get("age") or {})
-    for key in ("paths", "senders", "texts", "watch"):
-        if f.get(key):
-            payload[key] = list(f[key])
+    # Names of private (keyed) watch channels stay here: not in the watch list, and an
+    # allow exception on one is published without its channel.
+    private = set(f.get("watch_private") or ())
+    lists: dict[str, list[Any]] = {
+        key: list(f.get(key) or ()) for key in ("paths", "senders", "texts", "watch")
+    }
+    lists["watch"] = [name for name in lists["watch"] if name not in private]
+    lists["allow"] = [
+        {"pattern": a["pattern"], "channel": None, "hits": a["hits"]}
+        if a["channel"] in private
+        else a
+        for a in f.get("allow") or ()
+    ]
+    payload.update({key: value for key, value in lists.items() if value})
+    payload["snr"] = dict(f.get("snr") or {"min_db": None})
     payload["config"] = {_type_key(k): v for k, v in (f.get("config") or {}).items()}
     duty = region_gate.get("budget_used_percent")
     payload["region_gate"] = {

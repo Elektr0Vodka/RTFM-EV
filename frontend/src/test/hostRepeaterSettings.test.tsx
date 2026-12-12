@@ -68,7 +68,10 @@ function settings(overrides: Partial<Settings> = {}): Settings {
     filter_paths: [],
     filter_sender_rules: [],
     filter_text_rules: [],
+    filter_allow: [],
     filter_watch: [],
+    filter_watch_keys: {},
+    filter_snr_min: null,
     filter_age_minutes: 0,
     neighbor_poll_enabled: false,
     neighbor_poll_interval_hours: 24,
@@ -307,6 +310,10 @@ describe('HostRepeaterSettings', () => {
     await userEvent.clear(screen.getByLabelText('#channel'));
     await userEvent.type(screen.getByLabelText('#channel'), '#bots');
     await userEvent.click(add(2));
+    await userEvent.type(screen.getByLabelText('Sender to allow'), 'Alice');
+    await userEvent.selectOptions(screen.getByLabelText('Channel of the exception'), '#bots');
+    await userEvent.click(add(3));
+    await userEvent.type(screen.getByLabelText('Minimum SNR (dB)'), '-7.5');
 
     await userEvent.click(
       screen.getByRole('checkbox', { name: 'Poll neighbors periodically (transmits)' })
@@ -325,8 +332,36 @@ describe('HostRepeaterSettings', () => {
     expect(saved.filter_sender_rules).toEqual([{ pattern: 'Bob', secs: 60, prob: 100 }]);
     expect(saved.filter_text_rules).toEqual([{ pattern: '^BEACON', secs: 0, prob: 100 }]);
     expect(saved.filter_watch).toEqual(['#bots']);
+    expect(saved.filter_allow).toEqual([{ pattern: 'Alice', channel: '#bots' }]);
+    expect(saved.filter_snr_min).toBe(-7.5);
     expect(saved.neighbor_poll_enabled).toBe(true);
     expect(saved.neighbor_poll_interval_hours).toBe(48);
+  });
+
+  it('shows a refused pattern as a translated error', async () => {
+    vi.spyOn(api, 'getHostRepeater').mockResolvedValue(state(2));
+    vi.spyOn(api, 'validateHostRepeaterSettings').mockResolvedValue({
+      valid: false,
+      errors: [
+        {
+          loc: 'filter_sender_rules.0.pattern',
+          msg: 'bad pattern syntax: Bot[0-9',
+          code: 'filter_pattern_syntax',
+          value: 'Bot[0-9',
+        },
+        { loc: 'flood_max', msg: 'Input should be less than or equal to 64', code: 'less_than' },
+      ],
+    });
+    const save = vi.spyOn(api, 'saveHostRepeaterSettings');
+    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+    await userEvent.type(await screen.findByLabelText('Sender name'), 'Bot[[0-9');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
+    await userEvent.click(screen.getByRole('button', { name: 'Save host repeater settings' }));
+
+    expect(await screen.findByText(/Pattern "Bot\[0-9" has broken syntax/)).toBeInTheDocument();
+    expect(screen.queryByText(/bad pattern syntax/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Input should be less than/)).toBeInTheDocument();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it('shows filter dry-run hits, rule counters and the neighbours table', async () => {
@@ -347,7 +382,7 @@ describe('HostRepeaterSettings', () => {
       filter: {
         enabled: true,
         dryrun: true,
-        totals: { hops: 0, sender: 2 },
+        totals: { hops: 0, sender: 2, snr: 3, allow: 4 },
         air_ms: 812.4,
         dryrun_hits: 2,
         hops: {},
@@ -356,12 +391,18 @@ describe('HostRepeaterSettings', () => {
         malformed: { short: 0, time: 0, empty: 0, utf8: 0 },
         channels: [],
         top_sources: [],
-        advert: { window_h: 0, cache: 0, cache_size: 256 },
+        advert: { window_h: 0, cache: 0, cache_size: 65536 },
         age: { max_mins: 0, clock_set: true },
         paths: [],
         senders: [{ pattern: 'Bob', secs: 60, prob: 100, drops: 2, pass: 1 }],
         texts: [],
         watch: [],
+        watch_private: [],
+        allow: [
+          { pattern: 'Alice', channel: 'Public', hash: '11', hits: 4 },
+          { pattern: 'Eve', channel: 'any', hits: 0 },
+        ],
+        snr: { min_db: -7.5 },
       },
       neighbors: {
         count: 1,
@@ -394,6 +435,10 @@ describe('HostRepeaterSettings', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Dry-run: Filter: sender rule')).toBeInTheDocument();
     expect(screen.getByText('Saved airtime: 812 ms')).toBeInTheDocument();
+    expect(screen.getByText('sender: 2 | snr: 3')).toBeInTheDocument(); // allow is not a drop
+    expect(
+      screen.getByText('Let past the sender and text rules: Alice@Public: 4')
+    ).toBeInTheDocument();
     expect(screen.getByText('2 dropped, 1 passed')).toBeInTheDocument();
     expect(screen.getByText('Neighbors: 1')).toBeInTheDocument();
     expect(screen.getByText('abababababab')).toBeInTheDocument();

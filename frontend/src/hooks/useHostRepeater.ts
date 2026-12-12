@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from '../api';
-import type { HostRepeaterSettings, HostRepeaterState, HostRepeaterStats } from '../types';
+import type {
+  HostRepeaterSettings,
+  HostRepeaterState,
+  HostRepeaterStats,
+  HostRepeaterValidationIssue,
+} from '../types';
 import { subscribeHostRepeaterEvents } from '../utils/hostRepeaterEvents';
 import { setVisibleInterval } from '../utils/visibleInterval';
 
@@ -9,7 +14,7 @@ const STATS_POLL_MS = 5000;
 export type HostRepeaterSaveResult =
   | { ok: true }
   | { ok: false; conflict: true }
-  | { ok: false; conflict: false; errors: { loc: string; msg: string }[]; message?: string };
+  | { ok: false; conflict: false; errors: HostRepeaterValidationIssue[]; message?: string };
 
 /**
  * Host repeater settings (plan 29) with optimistic versioning.

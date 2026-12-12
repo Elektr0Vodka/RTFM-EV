@@ -59,7 +59,11 @@ from app.services.host_repeater_engine import (
     lora_airtime_ms,
 )
 from app.services.host_repeater_neighbors import NeighbourTable, zero_hop_repeater_advert
-from app.services.host_repeater_settings import HostRepeaterSettings, sub_band_duty_limit
+from app.services.host_repeater_settings import (
+    STORED_DOCUMENT,
+    HostRepeaterSettings,
+    sub_band_duty_limit,
+)
 from app.websocket import broadcast_event
 
 if TYPE_CHECKING:
@@ -357,7 +361,7 @@ class HostRepeaterRuntime:
         else:
             version, data = stored
             try:
-                parsed = HostRepeaterSettings.model_validate(data)
+                parsed = HostRepeaterSettings.model_validate(data, context=STORED_DOCUMENT)
             except ValidationError:
                 logger.warning("Stored host repeater settings are invalid; using defaults")
                 parsed = HostRepeaterSettings()
@@ -426,9 +430,17 @@ class HostRepeaterRuntime:
             await self.load()
 
     async def save(self, expected_version: int, new_settings: HostRepeaterSettings) -> int | None:
-        """Persist settings if ``expected_version`` is current; None on a version conflict."""
+        """Persist settings if ``expected_version`` is current; None on a version conflict.
+
+        A blank watch key keeps the stored one; ``ValueError`` when there is none.
+        """
         async with self._lock:
             await self.ensure_loaded()
+            new_settings = new_settings.with_stored_keys(self.settings)
+            if new_settings.missing_watch_keys:
+                raise ValueError(
+                    f"no key stored for watched channel {new_settings.missing_watch_keys[0]}"
+                )
             was_active = self.shadow_active
             version = await HostRepeaterConfigRepository.save(
                 expected_version, new_settings.model_dump(mode="json", by_alias=True)
@@ -462,7 +474,7 @@ class HostRepeaterRuntime:
                 "host_repeater",
                 {
                     "version": self.version,
-                    "settings": self.settings.model_dump(mode="json", by_alias=True),
+                    "settings": self.settings.without_keys().model_dump(mode="json", by_alias=True),
                     **self.public_state(),
                 },
             )

@@ -248,6 +248,72 @@ async def test_validate_reports_errors_without_saving(test_db, runtime):
     assert ok.valid and ok.errors == []
 
 
+WATCH_KEY = "0123456789abcdef0123456789abcdef"
+
+
+def _watch_request(version: int, **settings) -> router_module.HostRepeaterSaveRequest:
+    return router_module.HostRepeaterSaveRequest(
+        version=version, settings=HostRepeaterSettings(**settings)
+    )
+
+
+@pytest.mark.asyncio
+async def test_watch_key_is_stored_but_never_returned(test_db, runtime, caplog):
+    caplog.set_level("DEBUG", logger="app")
+    saved = await router_module.save_host_repeater_settings(
+        _watch_request(0, filter_watch=["ops"], filter_watch_keys={"ops": WATCH_KEY})
+    )
+    assert saved.settings.filter_watch_keys == {"ops": ""}  # "a key is set"
+    read = await router_module.get_host_repeater()
+    assert WATCH_KEY not in saved.model_dump_json() + read.model_dump_json()
+    assert WATCH_KEY not in str(runtime.broadcast_mock.call_args)
+    assert WATCH_KEY not in str(runtime.stats_snapshot(None))
+    assert WATCH_KEY not in caplog.text
+
+    # Saving the document the API returned keeps the stored key, also after a restart.
+    again = await router_module.save_host_repeater_settings(
+        router_module.HostRepeaterSaveRequest(version=1, settings=read.settings)
+    )
+    assert again.version == 2
+    fresh = HostRepeaterRuntime()
+    await fresh.load()
+    assert fresh.settings.filter_watch_keys == {"ops": WATCH_KEY}
+
+    # Removing the channel wipes the key.
+    await router_module.save_host_repeater_settings(
+        _watch_request(2, filter_watch=[], filter_watch_keys={"ops": ""})
+    )
+    await fresh.load()
+    assert fresh.settings.filter_watch_keys == {}
+
+
+@pytest.mark.asyncio
+async def test_a_blank_watch_key_without_a_stored_one_is_refused(test_db, runtime):
+    doc = {"filter_watch": ["ops"], "filter_watch_keys": {"ops": ""}}
+    check = await router_module.validate_host_repeater_settings(
+        router_module.HostRepeaterValidateRequest(settings=doc)
+    )
+    assert [(e.code, e.value) for e in check.errors] == [("filter_watch_key_missing", "ops")]
+    with pytest.raises(HTTPException) as exc:
+        await router_module.save_host_repeater_settings(_watch_request(0, **doc))
+    assert exc.value.status_code == 422 and runtime.version == 0
+
+
+@pytest.mark.asyncio
+async def test_validate_names_the_bad_pattern(test_db, runtime):
+    check = await router_module.validate_host_repeater_settings(
+        router_module.HostRepeaterValidateRequest(
+            settings={"filter_text_rules": [{"pattern": "a{2"}]}
+        )
+    )
+    (error,) = check.errors
+    assert (error.loc, error.code, error.value) == (
+        "filter_text_rules.0.pattern",
+        "filter_pattern_syntax",
+        "a{2",
+    )
+
+
 # ── shadow runtime ──────────────────────────────────────────────────────
 
 

@@ -18,7 +18,6 @@ from app.channel_constants import PUBLIC_CHANNEL_KEY
 from app.region_resolver import compute_transport_code
 from app.services.host_repeater_engine import (
     AdvertLimiter,
-    AdvertOriginWindow,
     AirtimeBudget,
     DmcLimiter,
     ForwardingEngine,
@@ -729,7 +728,7 @@ def test_dmc_path_prefix_block_matches_whole_entries():
     assert eng.settings.filter_paths == ["A1B2", "C3"]
     two_byte = frame(FLOOD, GRP_TXT, 0x41, bytes([0xA1, 0xB2]), grp_payload(1))  # 1 hop, 2-byte
     assert decide(eng, two_byte).reason == "filter_path"
-    # A1B2 is one 2-byte ID: the 1-byte entries A1 then B2 do not match it.
+    # A1B2 is one 2-byte ID: it is never cut down to the 1-byte entry A1.
     one_byte = frame(FLOOD, GRP_TXT, 0x02, bytes([0xA1, 0xB2]), grp_payload(2))
     assert decide(eng, one_byte).forward
     via_c3 = frame(FLOOD, GRP_TXT, 0x02, bytes([0x10, 0xC3]), grp_payload(3))
@@ -745,20 +744,13 @@ def test_dmc_path_prefix_block_matches_whole_entries():
 
 
 def test_dmc_advert_origin_window():
-    window = AdvertOriginWindow(2)
-    assert window.allow(b"\x01\x02\x03\x04rest", 0.0)
-    assert not window.allow(b"\x01\x02\x03\x04other", 3600.0)  # keyed on the first 4 bytes
-    assert window.allow(b"\x01\x02\x03\x05", 3600.0)
-    assert window.allow(b"\x01\x02\x03\x04", 7200.0)  # window elapsed
-    assert AdvertOriginWindow(0).allow(b"\x01\x02\x03\x04", 0.0)
-
     key = SigningKey.generate()
     eng = engine(filter_enabled=True, filter_advert_hours=1)
     assert decide(eng, _signed_advert(key, 1)).forward
     assert decide(eng, _signed_advert(key, 2), now=NOW + 60).reason == "filter_advert"
     assert decide(eng, _signed_advert(key, 3), now=NOW + 3601).forward
     snap = eng.filter_snapshot(time.time())
-    assert snap["advert"] == {"window_h": 1, "cache": 1, "cache_size": 256}
+    assert snap["advert"] == {"window_h": 1, "cache": 1, "cache_size": 65536}
     assert snap["totals"]["advert"] == 1
 
 
