@@ -19,6 +19,8 @@ import re
 
 import aiosqlite
 
+from app.migration_progress import migration_progress
+
 logger = logging.getLogger(__name__)
 
 
@@ -71,13 +73,15 @@ async def run_migrations(conn: aiosqlite.Connection) -> int:
             latest_known,
         )
 
-    for num, module_name in migrations:
-        if num <= version:
-            continue
+    pending = [(num, name) for num, name in migrations if num > version]
+    migration_progress.begin(version, [num for num, _ in pending])
+    for num, module_name in pending:
+        migration_progress.advance(applied + 1, num, version)
         logger.info("Applying migration %d: %s", num, module_name)
         mod = importlib.import_module(f"{__name__}.{module_name}")
         await mod.migrate(conn)
         await set_version(conn, num)
+        version = num
         applied += 1
 
     if applied > 0:

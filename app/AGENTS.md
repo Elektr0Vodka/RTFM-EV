@@ -31,6 +31,7 @@ app/
 ├── channel_constants.py # Public/default channel constants shared across sync/send logic
 ├── database.py          # SQLite writer connection (tx(), locked) + reader pool (readonly(), WAL, query_only) + base schema + migration runner
 ├── migrations/          # Schema migrations (SQLite user_version, per-version modules)
+├── migration_progress.py # Migration step state, the gate middleware and the update page while startup migrations run
 ├── perf/                # Performance page self-monitoring: metrics.py (histograms), recorders.py (hot-path recorders), loopwatch.py (lag + stall watchdog), process.py (/proc stats), sampler.py (10 s ring, perf_samples), health.py, snapshot.py, middleware.py
 ├── snmp/                # Small SNMPv2c implementation for observer firmware nodes: ber.py (BER codec), message.py (framing), mib.py (the MeshCore OID table, single source for keys/units), client.py (async UDP GET), agent.py (read-only GET/GETNEXT/GETBULK responder, pure `handle_request` + UDP protocol), address.py (host validation, wifi.status parsing). Read-only, no dependency. LAN only, never the radio.
 ├── models.py            # Pydantic request/response models and typed write contracts (for example ContactUpsert)
@@ -214,6 +215,21 @@ limit up to 5000, for the zoomed-in radiation patterns); `GET /sites/{id}`
 12. Logging: the channel send log line names the channel and the byte length only, never the text.
 
 Messages lost while disconnected: the startup drain (`drain_pending_messages`) returns how many queued messages it fetched. `radio_sync.warn_if_offline_queue_overflowed` shows "Some messages may be missing" when that reaches `RADIO_OFFLINE_QUEUE_SIZE` (16, the firmware's default `OFFLINE_QUEUE_SIZE`; boards may build with more): while the app is not connected the radio only queues, and a full queue drops the oldest channel message for each new one (`MyMesh::addToOfflineQueue`). A board with a larger queue can reach 16 without loss, hence "may".
+
+### Startup order (`main.py` `lifespan`)
+
+1. Add-on init, staged database restore, event-loop watch. The server does not listen yet.
+2. `_services(app)` is entered in a task: `db.connect()` (base schema, then `run_migrations`), then everything that needs the schema (VAPID keys, default channels, loops, fanout, radio monitor, radio connect).
+3. Nothing to migrate: the lifespan waits for that task and only then the server listens. The gate is never closed.
+4. Pending migrations in an existing database: `run_migrations` calls `migration_progress.begin`, the lifespan yields at once so the server listens, and the task goes on in the background. `_finish_background_startup` opens the gate when **all** of step 2 is done, not only the migrations.
+
+While the gate is closed `MigrationGateMiddleware` (`migration_progress.py`) answers instead of the routes, because `readonly()` falls back to the migrating writer connection until the reader pool exists:
+
+- `GET /api/health`: 200, `{"status": "migrating", "code": "database_migrating", "migration": {current_version, target_version, running, step, total}}`. Not 503, so a health check does not kill a migration.
+- HTML navigation and `/`: 503 with the self-contained update page (EN/NL/DE from `Accept-Language`, no build files, no database). It asks for its own address every 5 s and reloads on an answer without `X-RTFM-Database-Update`.
+- Other API routes, files and the WebSocket handshake: 503, `Retry-After`, the same `code`. `/assets/` passes through.
+
+The gate is the innermost middleware, so Basic auth, the worker token and the Ingress check still run first. A new database is not gated. When the background startup fails the process exits with code 3 (`_exit_failed_startup`, `os._exit` because aiosqlite's thread would keep it alive). A stop signal during a migration waits for the migration. A migration must not block the event loop with long Python work between statements, or the page does not answer either.
 
 ### Connection lifecycle
 
@@ -474,7 +490,7 @@ With `MESHCORE_MULTI_RADIO=true`, `app.asgi:app` serves the gateway instead of t
 - **Identity.** Each radio has a numeric `id` (never reused) for storage and a URL key for its workspace: the first 12 hex characters of the public key the worker reports in `/api/health` (`radio_identity.public_key`). Two radios with the same key get `-2`, `-3` in id order. A radio that never connected has no key and no workspace URL. Old keys and longer forms redirect to the current key (`keys.resolve`).
 - **Routing.** `/r/<key>/<path>` is forwarded to that radio's worker with `X-Forwarded-Prefix: /r/<key>`, so the worker serves the SPA, manifest and service worker under that sub-path. An outer proxy's own `X-Forwarded-Prefix` is kept in front. Redirects are relative for the same reason.
 - **Worker token.** The gateway starts each worker with a random `MESHCORE_WORKER_TOKEN` and adds it to every forwarded request (`x-rtfm-worker-token`). `WorkerTokenMiddleware` in `app/security.py` rejects anything else with 403, so a local process cannot skip the gateway's Basic auth. Basic auth itself is enforced by the gateway only; the credentials are not passed to workers.
-- **Supervisor.** `WorkerSupervisor.tick()` runs every 2 s: a worker that exited is `crashed` and restarted after `min(60, 2^restarts)` seconds; a live worker is probed on `/api/health`, which sets `running` and feeds the public key to the registry. Worker output is echoed to the gateway's stdout with a `[radio <id>]` prefix and the last 500 lines are kept for `GET /gateway/api/radios/{id}/log`.
+- **Supervisor.** `WorkerSupervisor.tick()` runs every 2 s: a worker that exited is `crashed` and restarted after `min(60, 2^restarts)` seconds; a live worker is probed on `/api/health`, which sets `running` and feeds the public key to the registry. A worker that reports `migrating` stays `starting` with `Worker.migrating` set; its workspace is proxied already, so the update page shows. Worker output is echoed to the gateway's stdout with a `[radio <id>]` prefix and the last 500 lines are kept for `GET /gateway/api/radios/{id}/log`.
 - **Shared channels** (`channel_sync.py`). Key, name and hashtag flag are the same on every radio; everything else about a channel stays per radio. Adds: `ChannelSync.reconcile()` lists `/api/channels` on every running worker and creates what is missing, on worker start (new token in the health callback), after a proxied request that can change channels (`changes_channels`), and every 30 s, which also covers channels a worker creates itself (radio sync, communities). It picks the endpoint that reproduces the channel exactly: `POST /channels` with name and key for a keyed channel, with the name only for a `#name` whose key is the name hash, and `POST /channels/import` for a hashtag channel with a custom key. Deletes cannot be inferred from a missing row, so only the two delete requests spread (`deleted_keys`): they are stored per radio in `radios.json` (`pending_channel_deletes`) until that worker has applied them, and a pending key is neither offered from nor added to that radio meanwhile. A failed add is tried once per worker run. Historical decrypt is not triggered on the other radios. If you add another way to delete channels in the core app, teach `deleted_keys` about it or the next reconcile brings the channel back.
 - **Unread totals** (`unreads.py`). `UnreadsHub` keeps one `/api/ws?events=chat` connection per running worker. On an event in `REFRESH_EVENTS` (messages, channel and contact deletes; not adverts or health), on a proxied request that changes read state or settings (`changes_unreads`; the worker's `read_state` event is not in `REFRESH_EVENTS` because this already covers it), and every 20 s, it asks that worker for `/api/read-state/unreads`, `/api/channels` (muted flags) and `/api/settings` (`mention_sound_enabled`) and publishes `{unread, dms, mentions, sound}` per radio. The counts are the worker's own, so blocked senders and the hide filters are applied once, there. `GET /gateway/api/unreads` returns the snapshot; `/gateway/ws` sends it on connect and on change as `{type: "unreads", radios}`, and `{type: "alert", radio, keys}` when a contact has more unread DMs or a channel gets its first unread mention (the first snapshot of a radio alerts nothing). The client may send `ping`.
 - **Page context.** `index.html` loads `./radio-context.js` before the bundle. The build ships a no-op copy; the gateway answers `/r/<key>/radio-context.js` and `/gateway/radio-context.js` itself with `window.__RTFM_GATEWAY__ = {page, base, radio}` (`page` is `workspace` or `radios`, `radio` is `{id, name, urlKey}`), so the frontend knows the radio id synchronously. It is never proxied to a worker.
@@ -1313,6 +1329,7 @@ tests/
 ├── test_key_normalization.py   # Public key normalization
 ├── test_keystore.py            # Ephemeral keystore
 ├── test_main_startup.py        # App startup and lifespan
+├── test_migration_gate.py      # Answers while startup migrations run, hand-over, failure
 ├── test_map_upload.py          # Map upload fanout module
 ├── test_message_pagination.py  # Cursor-based message pagination
 ├── test_message_prefix_claim.py # Message prefix claim logic

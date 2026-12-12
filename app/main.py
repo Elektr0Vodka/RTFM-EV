@@ -36,6 +36,7 @@ if sys.platform == "win32":
     del _loop, _is_proactor
 
 import asyncio
+import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -53,6 +54,7 @@ from app.frontend_static import (
     register_frontend_missing_fallback,
 )
 from app.ha_addon.access import add_ha_addon_access_middleware
+from app.migration_progress import MigrationGateMiddleware, migration_progress
 from app.perf.loopwatch import loop_watch
 from app.perf.middleware import PerfRouteMiddleware
 from app.perf.recorders import log_tail
@@ -199,6 +201,54 @@ async def lifespan(app: FastAPI):
     logging.getLogger().addHandler(log_tail)
     loop_watch.start()
 
+    services = _services(app)
+    pending = migration_progress.arm(db.db_path)
+    startup = asyncio.create_task(services.__aenter__())
+    migrating = asyncio.create_task(pending.wait())
+    await asyncio.wait({startup, migrating}, return_when=asyncio.FIRST_COMPLETED)
+    migrating.cancel()
+    if migration_progress.active and not startup.done():
+        # Let the server listen now; the gate answers until startup is done.
+        logger.info("Database update running, serving the update page until it is done")
+        startup.add_done_callback(_finish_background_startup)
+    else:
+        migration_progress.finish()
+        await startup
+
+    yield
+
+    # A stop during a migration waits for it, as it did before the server
+    # listened early; killing the process discards only the unfinished step.
+    await startup
+    await services.__aexit__(None, None, None)
+
+
+def _finish_background_startup(startup: asyncio.Task[None]) -> None:
+    """Open the gate after a startup that ran behind it, or stop the process."""
+    if startup.cancelled():
+        return
+    error = startup.exception()
+    if error is not None:
+        logger.critical("Database update or startup failed. Exiting.", exc_info=error)
+        _exit_failed_startup()
+        return
+    migration_progress.finish()
+    logger.info("Database update finished, the app is available")
+
+
+def _exit_failed_startup() -> None:
+    # uvicorn has already started, so raising would not stop it. Use its exit
+    # code for a failed startup. Not sys.exit: the open database connection's
+    # thread would keep the process alive with nothing served.
+    logging.shutdown()
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(3)
+
+
+@asynccontextmanager
+async def _services(app: FastAPI):
+    """Everything that needs the current schema: the database and all that uses it."""
     await db.connect()
     logger.info("Database connected")
 
@@ -402,6 +452,8 @@ app = FastAPI(
 )
 
 register_api_docs_routes(app)
+# Added first so it runs after the login and access checks below.
+app.add_middleware(MigrationGateMiddleware)
 add_optional_basic_auth_middleware(app, server_settings)
 add_optional_worker_token_middleware(app, server_settings)
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -440,7 +492,8 @@ async def log_server_errors(request: Request, call_next):
     except Exception:
         logger.exception("Unhandled exception on %s %s", request.method, request.url.path)
         raise
-    if response.status_code >= 500:
+    # The gate's 503 during a migration is not an error, and open pages keep asking.
+    if response.status_code >= 500 and not migration_progress.active:
         logger.error("HTTP %d on %s %s", response.status_code, request.method, request.url.path)
     return response
 
