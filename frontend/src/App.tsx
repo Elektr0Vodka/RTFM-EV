@@ -41,6 +41,7 @@ import { AppProviders } from './app/AppProviders';
 import { buildConversationPaneProps } from './app/conversationPaneProps';
 import { buildInfoPaneProps } from './app/infoPaneProps';
 import { buildSettingsModalProps } from './app/settingsModalProps';
+import { closeSettingsThen } from './utils/closeSettingsThen';
 import { brandingProps, sidebarSettingsProps } from './app/settingsProps';
 import { toast } from './components/ui/sonner';
 import { useOtherRadioAlerts } from './gateway/useOtherRadioAlerts';
@@ -554,13 +555,10 @@ export function App() {
     prefillRequest: searchPrefillRequest,
   };
   const settingsProps = buildSettingsModalProps({
-    t,
     radio,
     settings,
     directory,
     newNode,
-    handleCloseSettingsView,
-    handleSelectConversation,
   });
   const crackerProps = {
     channels,
@@ -661,24 +659,29 @@ export function App() {
             <DistressBanner
               onOpenMessage={(event) => {
                 if (event.message_id === null) return;
+                const messageId = event.message_id;
+                const open = () => {
+                  const ch =
+                    event.msg_type === 'CHAN'
+                      ? channelsRef.current.find((c) => c.key === event.conversation_key)
+                      : undefined;
+                  handleNavigateToMessage({
+                    id: messageId,
+                    type: event.msg_type,
+                    conversation_key: event.conversation_key,
+                    conversation_name: ch
+                      ? `#${ch.name}`
+                      : (event.conversation_name ?? event.conversation_key.slice(0, 12)),
+                  });
+                };
                 // Same as the buddy's jump to a message: leave Settings first.
-                if (showSettings) handleCloseSettingsView();
-                const ch =
-                  event.msg_type === 'CHAN'
-                    ? channelsRef.current.find((c) => c.key === event.conversation_key)
-                    : undefined;
-                handleNavigateToMessage({
-                  id: event.message_id,
-                  type: event.msg_type,
-                  conversation_key: event.conversation_key,
-                  conversation_name: ch
-                    ? `#${ch.name}`
-                    : (event.conversation_name ?? event.conversation_key.slice(0, 12)),
-                });
+                if (showSettings) closeSettingsThen(handleCloseSettingsView, open);
+                else open();
               }}
               onShowOnMap={(lat, lon, label) => {
-                if (showSettings) handleCloseSettingsView();
-                handleCoordinateClick(lat, lon, label);
+                const show = () => handleCoordinateClick(lat, lon, label);
+                if (showSettings) closeSettingsThen(handleCloseSettingsView, show);
+                else show();
               }}
             />
           }

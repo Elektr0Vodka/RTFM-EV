@@ -58,6 +58,8 @@ import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
 import type { CrackerPanelProps } from './CrackerPanel';
 import type { SearchViewProps } from './SearchView';
 import type { SettingsModalProps } from './SettingsModal';
+import { pageConversation } from '../navigation/pageRegistry';
+import { closeSettingsThen } from '../utils/closeSettingsThen';
 import type { Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
@@ -116,7 +118,13 @@ interface AppShellProps {
   searchProps: SearchViewProps;
   settingsProps: Omit<
     SettingsModalProps,
-    'open' | 'pageMode' | 'externalSidebarNav' | 'desktopSection' | 'onClose' | 'onLocalLabelChange'
+    | 'open'
+    | 'pageMode'
+    | 'externalSidebarNav'
+    | 'desktopSection'
+    | 'onClose'
+    | 'onLocalLabelChange'
+    | 'onOpenContactsPage'
   >;
   crackerProps: Omit<CrackerPanelProps, 'visible' | 'onRunningChange'>;
   newMessageModalProps: NewMessageModalProps;
@@ -272,24 +280,9 @@ function AppShellInner({
   const selectConversation = sidebarProps.onSelectConversation;
   const selectConversationRef = useRef(selectConversation);
   selectConversationRef.current = selectConversation;
-  // Closing settings steps back in history, and the conversation router then
-  // re-selects the conversation of the entry it lands on. Selecting right away
-  // would lose to that, so wait for the step to arrive. When settings were
-  // reached by back/forward nothing is popped: the timeout covers that case.
   const selectAfterClosingSettings = useCallback(
-    (conv: Conversation) => {
-      let done = false;
-      const select = () => {
-        if (done) return;
-        done = true;
-        window.removeEventListener('popstate', onPop);
-        selectConversationRef.current(conv);
-      };
-      const onPop = () => window.setTimeout(select, 0);
-      window.addEventListener('popstate', onPop);
-      window.setTimeout(select, 400);
-      closeSettingsView();
-    },
+    (conv: Conversation) =>
+      closeSettingsThen(closeSettingsView, () => selectConversationRef.current(conv)),
     [closeSettingsView]
   );
   const selectLeavingSettings = useCallback(
@@ -312,8 +305,9 @@ function AppShellInner({
       }
       void leaveSettingsGuard().then((ok) => {
         if (!ok) return;
-        closeSettingsView();
-        onNavigateMentionToMessage?.(channelKey, messageId);
+        closeSettingsThen(closeSettingsView, () =>
+          onNavigateMentionToMessage?.(channelKey, messageId)
+        );
       });
     },
     [closeSettingsView, leaveSettingsGuard, onNavigateMentionToMessage, showSettings]
@@ -328,6 +322,9 @@ function AppShellInner({
   // Settings > Node watch links to the Watches page.
   const openWatches = useCallback(() => {
     selectLeavingSettings({ type: 'watches', id: 'watches', name: t('nav_watches') });
+  }, [selectLeavingSettings, t]);
+  const openContactsPage = useCallback(() => {
+    selectLeavingSettings(pageConversation('contacts', t));
   }, [selectLeavingSettings, t]);
 
   // Settings > Node watch links to a watched node's contact page.
@@ -736,6 +733,7 @@ function AppShellInner({
                       onOpenBotLists={openBotLists}
                       onOpenContactInfo={openContactInfo}
                       onOpenWatches={openWatches}
+                      onOpenContactsPage={openContactsPage}
                     />
                   </Suspense>
                 </PageErrorBoundary>
