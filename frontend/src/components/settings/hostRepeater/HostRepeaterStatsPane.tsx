@@ -315,10 +315,7 @@ export function HostRepeaterStatsPane({ stats, onReset }: Props) {
             {t('settings_host_repeater_stats_gate', {
               level: gate.level,
               max: gate.max_level,
-              percent:
-                gate.budget_used_percent != null
-                  ? `${gate.budget_used_percent}%`
-                  : t('settings_host_repeater_stats_gate_unknown'),
+              percent: `${gate.duty_percent}%`,
             })}
             {gatedList.length > 0 &&
               ` ${t('settings_host_repeater_stats_gate_closed', { list: gatedList.join(', ') })}`}

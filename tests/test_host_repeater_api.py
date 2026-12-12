@@ -521,6 +521,59 @@ def test_stats_sample_estimates_invisible_rx():
     assert inv == {"samples": 1, "radio_recv": 10, "pushes": 7, "estimate": 3}
 
 
+def _tx_reading(rt: HostRepeaterRuntime, tx_secs: int) -> int:
+    """One radio stats reading; returns the gate's duty cycle after it."""
+    rt.on_stats_sample({"packets": {"recv": 1}, "rx_air_secs": 1, "tx_air_secs": tx_secs})
+    return rt.stats_snapshot(869.618)["region_gate"]["duty_percent"]
+
+
+def test_own_sends_reach_the_region_gate_through_the_radio_counter():
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(shadow_enabled=True)
+    assert _tx_reading(rt, 100) == 0  # the first reading is only the baseline
+    assert _tx_reading(rt, 103) == 5  # 3 s in the last minute
+
+
+def test_forwards_are_not_counted_twice_by_the_region_gate():
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(shadow_enabled=True)
+    _tx_reading(rt, 100)
+    for _ in range(3):
+        rt.on_forward_sent(1000.0)
+    assert rt.engine.gate_snapshot(time.monotonic())["duty_percent"] == 5
+    # The counter shows the same 3 s: nothing of our own on top.
+    assert _tx_reading(rt, 103) == 5
+    # 2 s more than the forward: 2 s of own sends.
+    rt.on_forward_sent(1000.0)
+    assert _tx_reading(rt, 106) == 10
+
+
+def test_a_forward_still_in_the_radio_queue_is_matched_with_the_next_reading():
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(shadow_enabled=True)
+    _tx_reading(rt, 100)
+    rt.on_forward_sent(3000.0)
+    assert _tx_reading(rt, 100) == 5  # not transmitted yet
+    assert _tx_reading(rt, 103) == 5
+    assert _tx_reading(rt, 106) == 10  # the carry lasts one interval, then it is our own
+
+
+def test_a_long_interval_counts_as_its_average_duty():
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(shadow_enabled=True)
+    _tx_reading(rt, 100)
+    rt._last_radio_sample_at -= 300.0
+    assert _tx_reading(rt, 115) == 5  # 15 s in five minutes
+
+
+def test_a_radio_reboot_starts_the_comparison_over():
+    rt = HostRepeaterRuntime()
+    rt.settings = HostRepeaterSettings(shadow_enabled=True)
+    _tx_reading(rt, 100)
+    assert _tx_reading(rt, 2) == 0
+    assert _tx_reading(rt, 5) == 5
+
+
 # ── RF safety: shadow code cannot reach the send path ───────────────────
 
 FORBIDDEN_IMPORTS = (

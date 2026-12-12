@@ -461,8 +461,8 @@ def _format_node_config(
         }
         payload["region_gate"] = {
             "enabled": bool(hr.dc_gate_enabled),
-            "threshold": hr.dc_gate_threshold,
-            "hysteresis": hr.dc_gate_hysteresis,
+            "threshold": hr.dc_gate_duty_threshold,
+            "hysteresis": hr.dc_gate_duty_hysteresis,
         }
         region: dict[str, Any] = {"wildcard_flood": bool(hr.unscoped_flood_allow)}
         if hr.home_region:
@@ -588,10 +588,9 @@ def _format_filter_stats(
     payload.update({key: value for key, value in lists.items() if value})
     payload["snr"] = dict(f.get("snr") or {"min_db": None})
     payload["config"] = {_type_key(k): v for k, v in (f.get("config") or {}).items()}
-    duty = region_gate.get("budget_used_percent")
     payload["region_gate"] = {
         "enabled": bool(region_gate.get("enabled")),
-        "duty": int(duty) if isinstance(duty, (int, float)) else 0,
+        "duty": int(region_gate.get("duty_percent") or 0),
         "level": int(region_gate.get("level") or 0),
         "max_level": int(region_gate.get("max_level") or 0),
         "threshold": region_gate.get("threshold"),

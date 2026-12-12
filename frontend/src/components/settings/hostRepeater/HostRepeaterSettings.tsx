@@ -256,6 +256,8 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
   };
 
   const budgetPercent = (draft.max_airtime_per_minute_ms / 60000) * 100;
+  // Below this duty cycle closed regions re-open; NaN while a field is empty.
+  const gateReopen = draft.dc_gate_duty_threshold - draft.dc_gate_duty_hysteresis;
   const armBlockers = caps.arm_blockers;
   const armed = state.state === 'armed';
   const canArm = state.env_enabled && !armed && armBlockers.length === 0;
@@ -704,30 +706,35 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
             <NumField
               id="hr-gate-threshold"
               label={t('settings_host_repeater_gate_threshold')}
-              value={draft.dc_gate_threshold}
+              value={draft.dc_gate_duty_threshold}
               min={1}
               max={100}
-              onChange={(v) => set({ dc_gate_threshold: v })}
+              onChange={(v) => set({ dc_gate_duty_threshold: v })}
             />
             <NumField
               id="hr-gate-hysteresis"
               label={t('settings_host_repeater_gate_hysteresis')}
-              value={draft.dc_gate_hysteresis}
+              value={draft.dc_gate_duty_hysteresis}
               min={0}
               max={50}
-              onChange={(v) => set({ dc_gate_hysteresis: v })}
+              onChange={(v) => set({ dc_gate_duty_hysteresis: v })}
             />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {caps.sub_band_limit_percent != null && Number.isFinite(draft.dc_gate_threshold)
-              ? t('settings_host_repeater_gate_budget', {
-                  limit: `${caps.sub_band_limit_percent}%`,
-                  seconds: Math.round(36 * caps.sub_band_limit_percent),
-                  threshold: draft.dc_gate_threshold,
-                  used: Math.round(0.36 * caps.sub_band_limit_percent * draft.dc_gate_threshold),
-                })
-              : t('settings_host_repeater_gate_unknown_band')}
-          </p>
+          {gateReopen > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t('settings_host_repeater_gate_now', {
+                threshold: draft.dc_gate_duty_threshold,
+                seconds: Math.round(draft.dc_gate_duty_threshold * 6) / 10,
+                reopen: gateReopen,
+              })}
+            </p>
+          )}
+          {gateReopen <= 0 && (
+            <p className="text-xs text-warning-text" role="status">
+              {t('settings_host_repeater_gate_never_reopens')}
+            </p>
+          )}
+          <p className="text-xs text-muted-foreground">{t('settings_host_repeater_gate_advice')}</p>
         </div>
       </details>
 

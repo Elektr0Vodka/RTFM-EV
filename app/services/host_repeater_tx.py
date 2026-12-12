@@ -424,6 +424,7 @@ class HostRepeaterTx:
             return
         self.stats.sent += 1
         self.stats.sent_airtime_ms += job.airtime_ms
+        self.runtime.on_forward_sent(job.airtime_ms)
         self.stats.last_sent_at = time.time()
         self._errors.append(False)
         self._table_full_streak = 0
