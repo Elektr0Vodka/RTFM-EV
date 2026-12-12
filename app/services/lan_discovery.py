@@ -58,6 +58,9 @@ _MAX_TEXT = 200
 _SPLIT_RE = re.compile(r"[\s,;]+")
 
 
+SCAN_FAILED_CODE = "scan_failed"
+
+
 class ScanTargetError(ValueError):
     """The targets text names something that may not be scanned.
 
@@ -285,9 +288,11 @@ async def _run(job: ScanJob, community: str) -> None:
     except asyncio.CancelledError:
         job.cancelled = True
         raise
-    except Exception as exc:  # a bug, not a device: keep what was found
+    except Exception:  # a bug, not a device: keep what was found
+        # The detail stays in the server log; the status carries only a code the
+        # frontend translates (never an exception rendering in a response).
         logger.exception("LAN discovery scan failed")
-        job.error = str(exc) or type(exc).__name__
+        job.error = SCAN_FAILED_CODE
     finally:
         job.finished_at = int(time.time())
         logger.info(

@@ -15,6 +15,8 @@ const LAN_SCAN_ERROR_KEYS: Readonly<Record<string, string>> = {
   scan_too_many_addresses: 'lan_scan_err_too_many_addresses',
   scan_not_unicast: 'lan_scan_err_not_unicast',
   scan_not_local: 'lan_scan_err_not_local',
+  // Not a refusal: `status.error` of a scan that stopped on an unexpected failure.
+  scan_failed: 'lan_scan_err_failed',
 };
 
 /** The refusal in the user's language; an unknown code shows the server's English text. */

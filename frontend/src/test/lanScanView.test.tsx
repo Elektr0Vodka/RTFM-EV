@@ -204,6 +204,16 @@ describe('LanScanView', () => {
     expect(within(row).queryByRole('button', { name: 'Set up SNMP' })).not.toBeInTheDocument();
   });
 
+  it('shows a translated generic line for an unexpected scan failure, never the raw text', async () => {
+    mocks.lanScanStatus.mockResolvedValue(status({ error: 'scan_failed', hosts: [] }));
+    renderView();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'The scan failed unexpectedly. See the server log for details.'
+    );
+    expect(alert).not.toHaveTextContent('Scan failed:');
+  });
+
   it('sends the app port check only when ticked', async () => {
     mocks.startLanScan.mockResolvedValue(status());
     renderView();

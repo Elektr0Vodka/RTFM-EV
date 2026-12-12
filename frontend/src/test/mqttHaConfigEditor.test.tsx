@@ -100,6 +100,27 @@ describe('MqttHaConfigEditor', () => {
     await screen.findByText('Alice');
   });
 
+  it('shows a translated error when a load fails and does not claim no repeaters are tracked', async () => {
+    mocks.getSettings.mockRejectedValue(new Error('boom'));
+    mocks.getContacts.mockRejectedValue(new Error('down'));
+    setup();
+    const alerts = await screen.findAllByRole('alert');
+    expect(alerts).toHaveLength(2);
+    expect(alerts[0]).toHaveTextContent(
+      'Could not load the contacts: down. The lists below may be incomplete; reload to try again.'
+    );
+    expect(alerts[1]).toHaveTextContent('Could not load the tracked repeaters: boom.');
+    expect(
+      screen.queryByText(t('settings_fanout_ha_no_repeaters_tracked'))
+    ).not.toBeInTheDocument();
+  });
+
+  it('shows no error when every load works', async () => {
+    setup();
+    await screen.findByText('Alice');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('writes the broker fields to the config', async () => {
     const { current } = setup();
     await screen.findByText('Alice');
