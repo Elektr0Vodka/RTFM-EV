@@ -105,11 +105,11 @@ this repo.
   3600 ms) and `repeater/policy_engine.py` (rule format and operators) are the model
   for `app/services/host_repeater_*.py`. Forwarding rules themselves come from
   MeshCore `src/Mesh.cpp`, repeater gates from `examples/simple_repeater/MyMesh.cpp`
-  and `src/helpers/RoutingPolicy.h`, the packet filter from DMC `dmc-observer-dev`
-  (`923fc428`, 2026-09-30) `examples/simple_repeater/Filter.{h,cpp}`, `Limiter.h`,
-  `AdvertLimiter.h`, `PathBlock.h`, `SenderRules.h`, `MessageAge.h` and
-  `docs/packet_filter_reference.md`, with the channel block by key (`aad25b32`) and the
-  malformed scan fix (`8dbcbc4f`, 2026-12-01) of `dmc-dev`; the MQTT `filter` topic from
+  and `src/helpers/RoutingPolicy.h`, the packet filter from DMC `dmc-dev`
+  (`0ecf6d4c`, 2026-12-12) `examples/simple_repeater/Filter.{h,cpp}`, `Limiter.h`,
+  `AdvertLimiter.h`, `PathBlock.h`, `SenderRules.h`, `MessageAge.h`, `MessageContent.h`,
+  `ChannelKey.h` and `docs/packet_filter_reference.md`, checked against its
+  `test/test_filter_*`; the MQTT `filter` topic from `dmc-observer-dev`
   `src/helpers/MQTTFilterStatsJson.h`, the `config` extras from
   `src/helpers/MQTTMessageBuilder.cpp` `buildConfigMessage`, and the neighbours table,
   poll and `neighbors` topic from `examples/simple_repeater/MyMesh.cpp`

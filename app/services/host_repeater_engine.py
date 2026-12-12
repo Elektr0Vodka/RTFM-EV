@@ -56,6 +56,7 @@ from app.channel_constants import PUBLIC_CHANNEL_KEY
 from app.decoder import verify_advert_signature
 from app.path_utils import MAX_PATH_SIZE, ParsedPacketEnvelope, is_scoped, parse_packet_envelope
 from app.region_resolver import compute_transport_code
+from app.services.host_repeater_patterns import match_name, match_text
 from app.services.host_repeater_policy import PolicyDecision, PolicyState, evaluate_layers
 from app.services.host_repeater_settings import (
     PAYLOAD_TYPE_NAMES,
@@ -143,14 +144,14 @@ DMC_INVALID_TIMESTAMP_WINDOW = 7 * 24 * 60 * 60
 DMC_ACL_TYPES = frozenset({PT_REQ, PT_RESPONSE, PT_TXT_MSG, PT_ANON_REQ, PT_PATH})
 # MessageAge.h: 1 Jan 2026 UTC; a clock below this has not been set.
 DMC_CLOCK_SET_AFTER = 1767225600
-# AdvertLimiter.h
-DMC_ADVERT_CACHE_SIZE = 256
-DMC_ADVERT_KEY_LEN = 4
+# AdvertOriginWindow: how many origins are remembered at most (the host's own bound).
+DMC_ADVERT_CACHE_SIZE = 65536
 # FilterStats.h malformed reasons, in check order.
 MALFORMED_REASONS = ("short", "time", "empty", "utf8")
 TOP_SOURCES = 8
 # DMC filter reasons (drop reasons, and dry-run hits).
 FILTER_REASONS = (
+    "filter_snr",
     "filter_hash",
     "filter_path",
     "filter_hops",
@@ -345,7 +346,8 @@ class DmcLimiter:
     def allow(self, now: float, rnd: int) -> bool:
         if not self.limit:
             return True
-        if now < self._start + self.secs:
+        # A clock stepped back opens a new window instead of holding the type back.
+        if 0 <= now - self._start < self.secs:
             self._count += 1
         else:
             self._start = now
@@ -390,11 +392,18 @@ def _dmc_message_invalid(data: bytes, now: float) -> str | None:
     text = data[5:].split(b"\x00", 1)[0]
     if not text:
         return "empty"
+    return None if dmc_valid_utf8(text) else "utf8"
+
+
+def dmc_valid_utf8(text: bytes) -> bool:
+    """``MessageContent::isValidUTF8``: strict UTF-8 that also refuses non-characters."""
     try:
-        text.decode("utf-8", errors="strict")
+        decoded = text.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
-        return "utf8"
-    return None
+        return False
+    return not any(
+        0xFDD0 <= ord(c) <= 0xFDEF or (ord(c) & 0xFFFE) == 0xFFFE for c in decoded if c > "\u07ff"
+    )
 
 
 def dmc_channel_secret(name: str) -> bytes:
@@ -412,16 +421,16 @@ def dmc_channel_hash(secret: bytes) -> int:
 def _dmc_decrypt(secret: bytes, payload: bytes) -> bytes:
     """``Utils::MACThenDecrypt`` over payload[1:]: the plaintext, or b"" on a MAC failure.
 
-    Faithful to DMC: a GRP_TXT on a watched hash byte whose MAC does not verify with
-    that key (another channel on the same byte) decrypts to nothing.
+    ``secret`` is a 128 or 256 bit channel key. A GRP_TXT whose MAC does not verify with
+    it (another channel on the same hash byte) decrypts to nothing.
     """
     mac = payload[1:3]
     ciphertext = payload[3:]
     if not ciphertext or len(ciphertext) % 16:
         return b""
-    if hmac.new(secret + bytes(16), ciphertext, hashlib.sha256).digest()[:2] != mac:
+    if hmac.new(secret.ljust(PUB_KEY_SIZE, b"\0"), ciphertext, hashlib.sha256).digest()[:2] != mac:
         return b""
-    return AES.new(secret, AES.MODE_ECB).decrypt(ciphertext)
+    return AES.new(secret[:16], AES.MODE_ECB).decrypt(ciphertext)
 
 
 def dmc_parse_group_text(data: bytes) -> tuple[bytes, bytes] | None:
@@ -435,80 +444,66 @@ def dmc_parse_group_text(data: bytes) -> tuple[bytes, bytes] | None:
     return body[:index], body[index + 2 :]
 
 
-def dmc_match_name(pattern: str, sender: bytes) -> bool:
-    """Exact, or prefix when the pattern ends in ``*`` (a lone ``*`` matches all)."""
-    raw = pattern.encode("utf-8")
-    if raw.endswith(b"*"):
-        return sender.startswith(raw[:-1])
-    return sender == raw
-
-
-def dmc_match_text(pattern: str, text: bytes) -> bool:
-    """Substring, or prefix when the pattern starts with ``^``. Case-sensitive."""
-    raw = pattern.encode("utf-8")
-    if raw.startswith(b"^"):
-        return len(raw) > 1 and text.startswith(raw[1:])
-    return raw in text
-
-
 def dmc_path_match(path: bytes, hash_size: int, prefixes: list[bytes]) -> int:
     """``FilterPath::findMatch``: index of the first prefix starting any path entry, or -1.
 
-    A prefix longer than the hash size never matches (``A1B2`` is one 2-byte ID).
+    A prefix wider than the packet's path hash matches a 2- or 3-byte entry on the bytes
+    the path holds, but is never cut down to a 1-byte entry.
     """
     if hash_size <= 0:
         return -1
     entries = [path[i : i + hash_size] for i in range(0, len(path) - hash_size + 1, hash_size)]
     for slot, prefix in enumerate(prefixes):
-        if not prefix or len(prefix) > hash_size:
+        if not prefix or (len(prefix) > hash_size and hash_size < 2):
             continue
-        if any(entry.startswith(prefix) for entry in entries):
+        if any(entry.startswith(prefix[:hash_size]) for entry in entries):
             return slot
     return -1
 
 
 class AdvertOriginWindow:
-    """Port of DMC ``AdvertLimiter.h``: each origin's flood advert passes once per window.
+    """DMC ``AdvertLimiter.h``: each origin's flood advert passes once per window.
 
-    Keyed on the first 4 bytes of the public key, in a 256-entry ring that
-    overwrites the oldest entry once full. In memory only, like the firmware.
+    The firmware keeps eight time buckets of Bloom sets because it has no memory for the
+    keys, which costs about 2 % false hits and up to one bucket span of extra hold. The
+    host keeps the full public keys with the time they were relayed, so an origin is held
+    for exactly the window and no other origin can stand in for it. In memory only.
     """
 
     def __init__(self, hours: int) -> None:
         self.hours = hours
-        self._keys: list[bytes] = []
-        self._seen: list[float] = []
-        self._head = 0
+        self._relayed: OrderedDict[bytes, float] = OrderedDict()  # oldest first
+
+    def set_hours(self, hours: int) -> None:
+        """``setWindowHours``: a changed window forgets every origin."""
+        if hours != self.hours:
+            self.hours = hours
+            self.clear()
 
     def clear(self) -> None:
-        self._keys.clear()
-        self._seen.clear()
-        self._head = 0
+        self._relayed.clear()
 
     @property
     def count(self) -> int:
-        return len(self._keys)
+        return len(self._relayed)
 
-    def allow(self, key: bytes, now: float) -> bool:
+    def check(self, key: bytes, now: float) -> bool:
+        """May this origin's advert pass now? Records nothing."""
         if self.hours <= 0:
             return True
-        key = key[:DMC_ADVERT_KEY_LEN]
         window = self.hours * 3600.0
-        for i, known in enumerate(self._keys):
-            if known != key:
-                continue
-            if now - self._seen[i] < window:
-                return False
-            self._seen[i] = now  # window elapsed: pass, and start a new window
-            return True
-        if len(self._keys) < DMC_ADVERT_CACHE_SIZE:
-            self._keys.append(key)
-            self._seen.append(now)
-        else:
-            self._keys[self._head] = key
-            self._seen[self._head] = now
-            self._head = (self._head + 1) % DMC_ADVERT_CACHE_SIZE
-        return True
+        while self._relayed and now - next(iter(self._relayed.values())) >= window:
+            self._relayed.popitem(last=False)
+        return key not in self._relayed
+
+    def record(self, key: bytes, now: float) -> None:
+        """Start the origin's window; call only once its advert is really relayed."""
+        if self.hours <= 0:
+            return
+        self._relayed[key] = now
+        self._relayed.move_to_end(key)
+        while len(self._relayed) > DMC_ADVERT_CACHE_SIZE:
+            self._relayed.popitem(last=False)
 
 
 @dataclass
@@ -528,22 +523,41 @@ class FilterCounters:
     text: dict[str, int] = field(default_factory=dict)
     text_pass: dict[str, int] = field(default_factory=dict)
     age: int = 0
+    snr: int = 0
+    # Group texts an allow exception kept from the sender / text rules, per
+    # (pattern, channel). Not drops.
+    allow: dict[tuple[str, str], int] = field(default_factory=dict)
+    # Counts of entries removed since the last reset: out of the per-entry numbers (an
+    # entry added again starts at zero), still in the totals.
+    retired: dict[str, int] = field(default_factory=dict)
     sources: dict[int, int] = field(default_factory=dict)
     air_ms: float = 0.0
     dryrun_hits: int = 0
 
+    def forget_removed(self, live: dict[str, set]) -> None:
+        """Retire the counts of entries that left the settings, per counter name."""
+        for name, keys in live.items():
+            counter = getattr(self, name)
+            for key in [k for k in counter if k not in keys]:
+                _bump(self.retired, name, counter.pop(key))
+
     def totals(self) -> dict[str, int]:
+        def entries(name: str) -> int:
+            return sum(getattr(self, name).values()) + self.retired.get(name, 0)
+
         return {
             "hops": sum(self.hops.values()),
             "rate": sum(self.rate.values()),
-            "channel": sum(self.channel.values()),
+            "channel": entries("channel"),
             "hash": sum(self.hash_size),
             "malformed": sum(self.malformed.values()),
             "advert": self.advert,
-            "path": sum(self.path.values()),
-            "sender": sum(self.sender.values()),
-            "text": sum(self.text.values()),
+            "path": entries("path"),
+            "sender": entries("sender"),
+            "text": entries("text"),
             "age": self.age,
+            "snr": self.snr,
+            "allow": entries("allow"),
         }
 
 
@@ -707,9 +721,13 @@ class ForwardingEngine:
         self._advert_window = AdvertOriginWindow(settings.filter_advert_hours)
         # Throttle state per (rule list, pattern), monotonic like the firmware's millis.
         self._rule_last: dict[tuple[str, str], float] = {}
-        self._watched: dict[int, bytes] = {}
+        # (hash byte, key) of the watch list, in order; Public is always read first.
+        self._watched: list[tuple[int, bytes]] = []
+        self._allow: list[tuple[int | None, str, str]] = []
         self._path_prefixes: list[bytes] = []
         self._pending_dryrun: str | None = None
+        # Origin of an advert the filter let through; its window starts on a forward.
+        self._pending_advert: bytes | None = None
         self._build_filter_content()
 
     # ── configuration ────────────────────────────────────────────────────
@@ -726,7 +744,7 @@ class ForwardingEngine:
             self._build_limiters()
             self._build_region_tree()
             self._advert_limiter = self._build_advert_limiter()
-            self._advert_window.hours = settings.filter_advert_hours
+            self._advert_window.set_hours(settings.filter_advert_hours)
             self._build_filter_content()
         if public_key is not None and public_key != self.public_key:
             self.public_key = public_key
@@ -774,14 +792,16 @@ class ForwardingEngine:
         self.filter_counters = FilterCounters()
 
     def _build_filter_content(self) -> None:
-        """Keys the content checks may read (``watchedSecret``: Public plus the watch
-        list) and the parsed path prefixes. Throttle state of removed rules is dropped."""
+        """Keys the content checks may read, blocked channels, allow exceptions and path
+        prefixes. Throttle state and per-entry counts of removed entries are dropped."""
         s = self.settings
-        secrets: dict[int, bytes] = {}
-        for name in ["Public", *s.filter_watch]:
-            secret = dmc_channel_secret(name)
-            secrets.setdefault(dmc_channel_hash(secret), secret)
-        self._watched = secrets
+        by_name: dict[str, int] = {"Public": DMC_PUBLIC_CHANNEL_HASH}
+        self._watched = []
+        for name in s.filter_watch:
+            key = s.filter_watch_keys.get(name)
+            secret = bytes.fromhex(key) if key else dmc_channel_secret(name)
+            by_name[name] = dmc_channel_hash(secret)
+            self._watched.append((by_name[name], secret))
         # Per entry: hash byte, the key to verify with (None = hash byte alone) and
         # the counter it reports under.
         self._blocked_channels: list[tuple[int, bytes | None, str]] = []
@@ -791,11 +811,31 @@ class ForwardingEngine:
                 self._blocked_channels.append((dmc_channel_hash(secret), secret, entry.name))
             else:
                 self._blocked_channels.append((int(entry.hash, 16), None, entry.hash))
+        # Scoped by hash byte like the firmware's AllowRule; None = every channel.
+        self._allow = []
+        for rule in s.filter_allow:
+            scope = None
+            if rule.channel:
+                scope = by_name.get(rule.channel)
+                if scope is None:
+                    scope = dmc_channel_hash(dmc_channel_secret(rule.channel))
+            self._allow.append((scope, rule.pattern, rule.channel))
         self._path_prefixes = [bytes.fromhex(p) for p in s.filter_paths]
-        live = {("sender", r.pattern) for r in s.filter_sender_rules} | {
-            ("text", r.pattern) for r in s.filter_text_rules
-        }
+        senders = {r.pattern for r in s.filter_sender_rules}
+        texts = {r.pattern for r in s.filter_text_rules}
+        live = {("sender", p) for p in senders} | {("text", p) for p in texts}
         self._rule_last = {k: v for k, v in self._rule_last.items() if k in live}
+        self.filter_counters.forget_removed(
+            {
+                "channel": {key for _hash, _secret, key in self._blocked_channels},
+                "path": set(s.filter_paths),
+                "sender": senders,
+                "sender_pass": senders,
+                "text": texts,
+                "text_pass": texts,
+                "allow": {(pattern, channel) for _scope, pattern, channel in self._allow},
+            }
+        )
 
     def filter_snapshot(self, wall_now: float) -> dict:
         """Counters plus the configuration they are read against (DMC ``filter`` topic shape)."""
@@ -846,6 +886,17 @@ class ForwardingEngine:
             "senders": rules(s.filter_sender_rules, c.sender, c.sender_pass),
             "texts": rules(s.filter_text_rules, c.text, c.text_pass),
             "watch": list(s.filter_watch),
+            "watch_private": [n for n in s.filter_watch if n in s.filter_watch_keys],
+            "allow": [
+                {
+                    "pattern": pattern,
+                    "channel": channel or "any",
+                    **({} if scope is None else {"hash": f"{scope:02x}"}),
+                    "hits": c.allow.get((pattern, channel), 0),
+                }
+                for scope, pattern, channel in self._allow
+            ],
+            "snr": {"min_db": s.filter_snr_min},
             "config": {
                 name: {
                     "limit": t.rate_limit,
@@ -999,6 +1050,7 @@ class ForwardingEngine:
 
         score = packet_score(facts.snr, self.radio.sf, rx_len) if self.radio else None
         self._pending_dryrun = None
+        self._pending_advert = None
 
         def drop(reason: str, policy: PolicyDecision | None = None) -> Decision:
             saved = None
@@ -1084,6 +1136,8 @@ class ForwardingEngine:
             return drop("duty_cycle", policy)
         self._duty.entries.append((now, airtime))
         self._budget.consume(now, airtime)
+        if self._pending_advert is not None:
+            self._advert_window.record(self._pending_advert, now)
 
         return Decision(
             True,
@@ -1312,10 +1366,10 @@ class ForwardingEngine:
     ) -> str | None:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
-        Order follows dmc-observer-dev: hash size, path prefixes, hops, per-origin
-        advert window, group-text checks, rate limiter. A packet a
-        group-text check drops (channel, malformed, age, sender, text) does not consume
-        the GRP_TXT rate budget: those checks run before the limiter, as in DMC 8dbcbc4f.
+        Order follows dmc-dev: minimum SNR, hash size, path prefixes, hops, per-origin
+        advert window, group-text checks, rate limiter. A packet a group-text check drops
+        (channel, malformed, age, sender, text) does not consume the GRP_TXT rate budget:
+        those checks run before the limiter, as in DMC 8dbcbc4f.
         Values are range-checked by the settings model.
         """
         s = self.settings
@@ -1337,6 +1391,10 @@ class ForwardingEngine:
                 _bump(c.sources, src)
             return reason
 
+        # SnrGate::tooWeak; a frame without a reading is not judged.
+        if s.filter_snr_min is not None and facts.snr is not None and facts.snr < s.filter_snr_min:
+            c.snr += 1
+            return sourced("filter_snr")
         if env.hash_size < s.filter_min_hash_bytes:
             c.hash_size[min(env.hash_size, 4) - 1] += 1
             _bump(c.hash_type, name)
@@ -1350,11 +1408,8 @@ class ForwardingEngine:
             _bump(c.hops, name)
             return sourced("filter_hops")
         # Ahead of the per-type limiter, so a repeat advert never eats a legitimate one's budget.
-        if (
-            ptype == PT_ADVERT
-            and len(payload) >= DMC_ADVERT_KEY_LEN
-            and not self._advert_window.allow(bytes(payload[:DMC_ADVERT_KEY_LEN]), now)
-        ):
+        origin = bytes(payload[:PUB_KEY_SIZE]) if ptype == PT_ADVERT else None
+        if origin is not None and not self._advert_window.check(origin, now):
             c.advert += 1
             return sourced("filter_advert")
         if ptype == PT_GRP_TXT:
@@ -1365,6 +1420,8 @@ class ForwardingEngine:
         if limiter is not None and not limiter.allow(now, self._rng.randrange(256)):
             _bump(c.rate, name)
             return sourced("filter_rate")
+        # Only an advert that is really relayed starts its origin's window (``decide``).
+        self._pending_advert = origin
         return None
 
     def _dmc_group_text(self, payload: bytes, now: float, wall_now: float | None) -> str | None:
@@ -1382,51 +1439,66 @@ class ForwardingEngine:
 
         want_malformed = s.filter_malformed and payload[0] == DMC_PUBLIC_CHANNEL_HASH
         want_rules = bool(s.filter_sender_rules or s.filter_text_rules)
-        secret = self._watched.get(payload[0]) if (want_rules or s.filter_age_minutes > 0) else None
-        if not want_malformed and secret is None:
+        want_content = want_rules or s.filter_age_minutes > 0
+        if not want_malformed and not want_content:
             return None
         when = wall_now if wall_now is not None else datetime.now().timestamp()
-        data = _dmc_decrypt(
-            secret if secret is not None else bytes.fromhex(PUBLIC_CHANNEL_KEY), payload
-        )
+        # About one channel in 256 shares a hash byte, so every key that has it is tried
+        # until one's MAC checks out: Public's first, then the watch list's.
+        data = b""
+        if payload[0] == DMC_PUBLIC_CHANNEL_HASH:
+            data = _dmc_decrypt(bytes.fromhex(PUBLIC_CHANNEL_KEY), payload)
+        is_public = bool(data)
+        if not data and want_content:
+            data = self._decrypt_watched(payload)
 
-        # Nothing decrypted: a channel that only shares Public's hash byte, so there
-        # is no content to judge.
-        if want_malformed and data:
+        # Public only: a private channel sharing its hash byte is not scanned.
+        if want_malformed and is_public:
             reason = _dmc_message_invalid(data, when)
             if reason is not None:
                 c.malformed[reason] += 1
                 return "filter_malformed"
 
-        # MessageAge::tooOld, but symmetric: a stamp more than the limit in the
-        # future is dropped too (our deliberate deviation; the DMC firmware lets
-        # every future stamp through and leaves it to the +-1 week malformed
-        # check). A failed MAC (len < 4) has no timestamp to read.
-        if secret is not None and s.filter_age_minutes > 0 and len(data) >= 4:
+        # MessageAge::outsideLimit: a stamp more than the limit before or after now.
+        if s.filter_age_minutes > 0 and len(data) >= 4:
             stamp = int.from_bytes(data[0:4], "little")
-            now_s = int(when)
-            if dmc_clock_set(when) and abs(now_s - stamp) > s.filter_age_minutes * 60:
+            if dmc_clock_set(when) and abs(int(when) - stamp) > s.filter_age_minutes * 60:
                 c.age += 1
                 return "filter_age"
 
-        if secret is not None and want_rules and data:
+        if want_rules and data:
             parsed = dmc_parse_group_text(data)
-            if parsed is not None:
+            if parsed is not None and not self._allowed(payload[0], parsed[0]):
                 sender, text = parsed
                 roll = self._rng.randrange(100)  # one roll for both lists, like the firmware
                 pattern = self._evaluate_rules(
-                    "sender", s.filter_sender_rules, lambda p: dmc_match_name(p, sender), now, roll
+                    "sender", s.filter_sender_rules, lambda p: match_name(p, sender), now, roll
                 )
                 if pattern is not None:
                     _bump(c.sender, pattern)
                     return "filter_sender"
                 pattern = self._evaluate_rules(
-                    "text", s.filter_text_rules, lambda p: dmc_match_text(p, text), now, roll
+                    "text", s.filter_text_rules, lambda p: match_text(p, text), now, roll
                 )
                 if pattern is not None:
                     _bump(c.text, pattern)
                     return "filter_text"
         return None
+
+    def _decrypt_watched(self, payload: bytes) -> bytes:
+        """``decryptWatched``: plaintext under the first watched key that opens it."""
+        for channel_hash, secret in self._watched:
+            if channel_hash == payload[0] and (data := _dmc_decrypt(secret, payload)):
+                return data
+        return b""
+
+    def _allowed(self, channel_hash: int, sender: bytes) -> bool:
+        """``findAllow``: an exception covers this sender on this channel (counted)."""
+        for scope, pattern, channel in self._allow:
+            if (scope is None or scope == channel_hash) and match_name(pattern, sender):
+                _bump(self.filter_counters.allow, (pattern, channel))
+                return True
+        return False
 
     def _evaluate_rules(
         self,

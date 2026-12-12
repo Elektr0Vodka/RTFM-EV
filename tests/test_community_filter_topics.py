@@ -10,6 +10,7 @@ import pytest
 from app.fanout import community_mqtt as cm
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_settings import (
+    FilterAllow,
     FilterRule,
     HostRepeaterSettings,
     RegionConfig,
@@ -90,13 +91,14 @@ def test_format_filter_stats_matches_the_observer_shape():
     assert payload["hash"] == {"size": {"1B": 5, "2B": 0, "3B": 0}, "top_types": {"04": 5}}
     assert payload["top_sources"] == [{"hash": "a3", "drops": 7}]
     assert payload["air_ms"] == 1234
-    assert payload["advert"] == {"window_h": 48, "cache": 0, "cache_size": 256}
+    assert payload["advert"] == {"window_h": 48, "cache": 0, "cache_size": 65536}
     assert payload["paths"] == [{"prefix": "A1B2", "drops": 0}]
     assert payload["senders"] == [
         {"pattern": "Bob", "secs": 60, "prob": 100, "drops": 0, "pass": 0}
     ]
     assert "texts" not in payload and "channels" not in payload
     assert payload["watch"] == ["#bots"]
+    assert payload["snr"] == {"min_db": None} and "allow" not in payload
     assert payload["config"]["05"] == {"limit": 20, "secs": 60, "soft": 0, "hops_max": 32}
     assert set(payload["region_gate"]) == {
         "enabled",
@@ -106,6 +108,34 @@ def test_format_filter_stats_matches_the_observer_shape():
         "threshold",
         "hysteresis",
     }
+
+
+def test_private_watch_channels_are_not_published():
+    rt = _runtime(
+        filter_enabled=True,
+        filter_watch=["#bots", "my-private"],
+        filter_watch_keys={"my-private": "0123456789abcdef0123456789abcdef"},
+        filter_allow=[
+            FilterAllow(pattern="Alice", channel="my-private"),
+            FilterAllow(pattern="Bob", channel="Public"),
+        ],
+        filter_snr_min=-7.5,
+    )
+    payload = cm._format_filter_stats(
+        device_name="",
+        public_key_hex="aa",
+        host_repeater_state="armed",
+        since=0.0,
+        filter_snapshot=rt.engine.filter_snapshot(time.time()),
+        region_gate=rt.engine.gate_snapshot(time.monotonic()),
+    )
+    assert payload["watch"] == ["#bots"]
+    assert payload["allow"] == [
+        {"pattern": "Alice", "channel": None, "hits": 0},
+        {"pattern": "Bob", "channel": "Public", "hash": "11", "hits": 0},
+    ]
+    assert payload["snr"] == {"min_db": -7.5}
+    assert "my-private" not in str(payload) and "0123456789" not in str(payload)
 
 
 def test_filter_dryrun_reflects_setting_when_armed():

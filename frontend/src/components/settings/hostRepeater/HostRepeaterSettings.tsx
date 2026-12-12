@@ -15,6 +15,7 @@ import type {
   HostRepeaterLoopDetect,
   HostRepeaterSettings as Settings,
   HostRepeaterTypeLimits,
+  HostRepeaterValidationIssue,
   OpenHopOperator,
 } from '../../../types';
 import { OpenHopPolicyEngineCard } from '../openhop/OpenHopPolicyEngineCard';
@@ -163,7 +164,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
   const isOpenHop = health?.radio_device_info?.is_openhop ?? false;
   const hr = useHostRepeater(!isOpenHop);
   const [saving, setSaving] = useState(false);
-  const [errors, setErrors] = useState<{ loc: string; msg: string }[]>([]);
+  const [errors, setErrors] = useState<HostRepeaterValidationIssue[]>([]);
   const [prefilled, setPrefilled] = useState(false);
   const prefillDone = useRef(false);
   // The draft as the pre-fill left it: nothing of the user's is lost if that is
@@ -1042,7 +1043,13 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
         <ul className="list-disc pl-5 text-sm text-destructive">
           {errors.map((e) => (
             <li key={`${e.loc}-${e.msg}`}>
-              <span className="font-mono">{e.loc}</span>: {e.msg}
+              {e.code?.startsWith('filter_') ? (
+                t(`settings_host_repeater_error_${e.code}`, { value: e.value ?? '' })
+              ) : (
+                <>
+                  <span className="font-mono">{e.loc}</span>: {e.msg}
+                </>
+              )}
             </li>
           ))}
         </ul>

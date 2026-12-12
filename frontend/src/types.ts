@@ -3782,6 +3782,12 @@ export interface HostRepeaterFilterRule {
   prob: number;
 }
 
+/** DMC filter allow exception; an empty channel means every channel the rules read. */
+export interface HostRepeaterFilterAllow {
+  pattern: string;
+  channel: string;
+}
+
 /** One host repeater region map entry (firmware RegionEntry); name without '#'. */
 export interface HostRepeaterRegion {
   name: string;
@@ -3827,8 +3833,15 @@ export interface HostRepeaterSettings {
   filter_paths: string[];
   filter_sender_rules: HostRepeaterFilterRule[];
   filter_text_rules: HostRepeaterFilterRule[];
-  /** Hashtag channels (#name) the content rules may read besides Public. */
+  /** Senders the sender / text rules let through. */
+  filter_allow: HostRepeaterFilterAllow[];
+  /** Channels the content rules may read besides Public: #names, or labels with a key. */
   filter_watch: string[];
+  /** Key per private watched channel. The server only returns '', "a key is set";
+   * sending '' back keeps the stored key. */
+  filter_watch_keys: Record<string, string>;
+  /** Floods heard below this SNR (dB) are not forwarded (null = off). */
+  filter_snr_min: number | null;
   /** Drop group texts older than this many minutes (0 = off). */
   filter_age_minutes: number;
   /** Neighbour poll (transmits): zero-hop discover + region request per neighbour. */
@@ -3937,7 +3950,15 @@ export interface HostRepeaterTxStats {
 
 export interface HostRepeaterValidateResult {
   valid: boolean;
-  errors: { loc: string; msg: string }[];
+  errors: HostRepeaterValidationIssue[];
+}
+
+/** `code` is the error type; the `filter_*` ones are translated with `value`. */
+export interface HostRepeaterValidationIssue {
+  loc: string;
+  msg: string;
+  code?: string;
+  value?: string | null;
 }
 
 export interface HostRepeaterPercentiles {
@@ -3995,6 +4016,11 @@ export interface HostRepeaterFilterStats {
   senders: HostRepeaterFilterRuleStats[];
   texts: HostRepeaterFilterRuleStats[];
   watch: string[];
+  /** The watched channels that have a stored key. */
+  watch_private: string[];
+  /** Per allow exception: messages it kept from the rules (not drops). */
+  allow: { pattern: string; channel: string; hash?: string; hits: number }[];
+  snr: { min_db: number | null };
 }
 
 export type HostRepeaterNeighbourStatus = 'unsent' | 'responded' | 'timeout' | 'send_failed';
