@@ -21,14 +21,16 @@
 //   `gps advert` still works on 1.19 but the docs prefer `get/set advert.loc`.
 //
 // The DMC firmware block (description ends in "(DMC)" or "(DMC observer)") is
-// from Dutch-MeshCore/MeshCore at 0a96eae3; see the comment above that block.
-// Stock firmware answers those with "Unknown command".
+// from Dutch-MeshCore/MeshCore dmc-dev 0ecf6d4c and dmc-observer-dev 9805f288;
+// see the comment above that block. Stock firmware answers those with
+// "Unknown command".
 //
 // COMPANION_CLI_COMMANDS below is the companion radio's own command line
 // (firmware 1.18+), from companion-v1.18.0 examples/companion_radio/MyMesh.cpp
 // (handleCommand) and src/helpers/CommonRadioPrefs.cpp, plus the meshcomod
-// additions ("(meshcomod)"); "(not on meshcomod)" marks the settings meshcomod
-// answers with "Error: unsupported".
+// additions ("(meshcomod)") and the DMC companion additions ("(DMC)");
+// "(not on meshcomod)" marks the settings meshcomod answers with
+// "Error: unsupported".
 //
 // Descriptions are English only, like the firmware's own replies.
 export interface CliCommand {
@@ -546,21 +548,27 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
 
   // ---- DMC firmware (Dutch-MeshCore dmc-dev / dmc-observer-dev) ----------------
-  // From docs/cli_commands.md, docs/packet_filter_reference.md,
-  // src/helpers/CommonCLI.cpp, src/helpers/CommonCLI_Observer.cpp and
-  // examples/simple_repeater/Filter.cpp at 0a96eae3. Stock firmware answers
-  // these with "Unknown command"; observer-only ones need an observer build.
+  // "(DMC)": Dutch-MeshCore dmc-dev 0ecf6d4c, docs/cli_commands.md,
+  // docs/packet_filter_reference.md, examples/simple_repeater/MyMesh.cpp,
+  // Filter.cpp and Fleet.cpp, src/helpers/CommonRadioPrefs.cpp and Radio2.h.
+  // "(DMC observer)": dmc-observer-dev 9805f288, src/helpers/ObserverCLI.cpp,
+  // NodeDiagCLI.cpp and CommonCLI.cpp. Stock firmware answers these with
+  // "Unknown command"; observer-only ones need an observer build.
 
   {
     category: 'DMC OTA',
     syntax: 'start ota ap',
-    description: 'OTA upload page on its own hotspot (DMC)',
+    description: 'OTA upload page on its own hotspot (DMC observer)',
   },
-  { category: 'DMC OTA', syntax: 'stop ota', description: 'Stop an idle OTA web server (DMC)' },
+  {
+    category: 'DMC OTA',
+    syntax: 'stop ota',
+    description: 'Stop an idle OTA web server (DMC observer)',
+  },
   {
     category: 'DMC OTA',
     syntax: 'ota check',
-    description: 'Check for a newer build (DMC observer)',
+    description: 'Check for a newer build in the background; repeat to read it (DMC observer)',
   },
   {
     category: 'DMC OTA',
@@ -574,7 +582,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC OTA',
-    syntax: 'ota branch <prod|beta|default>',
+    syntax: 'ota branch <prod|beta|poll|default>',
     description: 'Pick the OTA release channel (DMC observer)',
   },
   {
@@ -587,11 +595,15 @@ export const CLI_COMMANDS: CliCommand[] = [
     syntax: 'stop webconfig',
     description: 'Stop the web config portal (DMC observer)',
   },
-  { category: 'DMC Observer', syntax: 'memory', description: 'Heap and memory stats (DMC)' },
+  {
+    category: 'DMC Observer',
+    syntax: 'memory',
+    description: 'Heap and memory stats (DMC observer)',
+  },
   {
     category: 'DMC Observer',
     syntax: 'stats-radio-diag',
-    description: 'Radio diagnostics (DMC, serial only)',
+    description: 'Radio diagnostics (DMC observer, serial only)',
   },
   {
     category: 'DMC Observer',
@@ -602,6 +614,16 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Observer',
     syntax: 'discover.scopes',
     description: 'Ask neighbors for their region scopes, publish to MQTT (DMC observer)',
+  },
+  {
+    category: 'DMC Observer',
+    syntax: 'get crash',
+    description: 'Last panic from the flash core dump (DMC observer)',
+  },
+  {
+    category: 'DMC Observer',
+    syntax: 'clear crash',
+    description: 'Erase the stored core dump (DMC observer)',
   },
   {
     category: 'DMC Observer',
@@ -667,7 +689,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Duty gate',
     syntax: 'set dc.gate <on|off>',
-    description: 'Gate outer regions when the duty budget runs low (DMC)',
+    description: 'Gate outer regions when TX duty is high (DMC)',
   },
   {
     category: 'DMC Duty gate',
@@ -677,7 +699,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Duty gate',
     syntax: 'set dc.gate.thresh <1-100>',
-    description: '% of the duty budget used above which gating starts (DMC)',
+    description: 'TX duty % over the last 60 s that starts gating, default 5 (DMC)',
   },
   {
     category: 'DMC Duty gate',
@@ -687,12 +709,155 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Duty gate',
     syntax: 'set dc.gate.hyst <0-50>',
-    description: 'Regions re-open below threshold minus this (DMC)',
+    description: 'Regions re-open below threshold minus this, default 2 (DMC)',
   },
   {
     category: 'DMC Duty gate',
     syntax: 'get dc.gate.status',
-    description: 'Current duty cycle and gate level (DMC)',
+    description: 'TX duty over the last 60 s and gate level (DMC)',
+  },
+
+  {
+    category: 'DMC Battery gate',
+    syntax: 'get bat.gate',
+    description: 'Battery gate on or off (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'set bat.gate <on|off>',
+    description: 'Stop relaying while the battery is low (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'get bat.gate.cut',
+    description: 'View the suspend voltage (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'set bat.gate.cut <mV>',
+    description: 'Suspend relaying below this, default 3400 (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'get bat.gate.resume',
+    description: 'View the resume voltage (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'set bat.gate.resume <mV>',
+    description: 'Resume relaying at or above this, default 3600 (DMC)',
+  },
+  {
+    category: 'DMC Battery gate',
+    syntax: 'get bat.gate.status',
+    description: 'State, battery reading and packets held (DMC)',
+  },
+
+  { category: 'DMC Clock', syntax: 'clock mesh', description: 'Mesh clock sync status (DMC)' },
+  {
+    category: 'DMC Clock',
+    syntax: 'clock mesh on',
+    description: 'Set the clock from heard signed adverts (DMC)',
+  },
+  {
+    category: 'DMC Clock',
+    syntax: 'clock mesh off',
+    description: 'Turn mesh clock sync off (DMC)',
+  },
+  {
+    category: 'DMC Clock',
+    syntax: 'clock mesh quorum <3-16>',
+    description: 'Advert origins that must agree, default 5 (DMC)',
+  },
+  {
+    category: 'DMC Clock',
+    syntax: 'clock mesh window <10-3600>',
+    description: 'Agreement window in seconds, default 300 (DMC)',
+  },
+  {
+    category: 'DMC Clock',
+    syntax: 'clock mesh timeout <10-1440>',
+    description: 'Minutes before a sample drops out, default 360 (DMC)',
+  },
+
+  { category: 'DMC Radio', syntax: 'get radio.rxps', description: 'View receive duty cycle (DMC)' },
+  {
+    category: 'DMC Radio',
+    syntax: 'set radio.rxps <off|1|2|3>',
+    description: 'Receive power save, 1 most margin, 3 most saving (DMC)',
+  },
+  { category: 'DMC Radio', syntax: 'get cpu.freq', description: 'View the CPU clock (DMC, ESP32)' },
+  {
+    category: 'DMC Radio',
+    syntax: 'set cpu.freq <default|80|160|240>',
+    description: 'Set the CPU clock in MHz; observers refuse 80 (DMC, ESP32)',
+  },
+
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2',
+    description: 'View the second preset settings (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 params <freq>,<bw>,<sf>,<cr>',
+    description: 'Set the second preset (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 on',
+    description: 'Visit the second preset in short windows (DMC)',
+  },
+  { category: 'DMC Radio2', syntax: 'radio2 off', description: 'Stay on the home preset (DMC)' },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 period <10-3600>',
+    description: 'Seconds between windows, default 60 (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 window <500-60000>',
+    description: 'Window in ms, default 3000, max 1/4 of the period (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 wait <0-30000>',
+    description: 'ms to wait for a quiet home preset, default 2000 (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 ttl <0-7200>',
+    description: 'Seconds a packet waits for a window, 0 = 2 periods (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 tx <on|off>',
+    description: 'Off = only listen on the second preset (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 cross <none|adverts|channels|all>',
+    description: 'What may cross between presets (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 dir <in|out|both>',
+    description: 'in = second to home, out = home to second (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 status',
+    description: 'State, queue, windows and drops (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 stats',
+    description: 'Traffic and airtime per preset (DMC)',
+  },
+  {
+    category: 'DMC Radio2',
+    syntax: 'radio2 stats reset',
+    description: 'Reset the radio2 counters (DMC)',
   },
 
   {
@@ -731,7 +896,8 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|age>',
+    syntax:
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr>',
     description: 'Drops for one topic (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter hops', description: 'View hop limits (DMC)' },
@@ -750,7 +916,12 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Filter',
     syntax: 'filter channel add <#name|Public>',
-    description: 'Block a channel, up to 16 (DMC)',
+    description: 'Block a channel by its key, up to 16 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter channel add hash <#name|Public>',
+    description: 'Block on the channel hash byte alone (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -775,7 +946,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Filter',
     syntax: 'filter malformed <on|off>',
-    description: 'Drop public group texts that are not valid UTF-8 (DMC)',
+    description: 'Drop public texts with a bad time, no text or bad UTF-8 (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -784,7 +955,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter advert <0-720>',
+    syntax: 'filter advert <0-720|off>',
     description: 'Forward each origin advert once per N hours, 0 = off (DMC)',
   },
   {
@@ -814,19 +985,19 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter sender add <name> [secs] [prob]',
+    syntax: 'filter sender add <pattern> [secs] [prob]',
     description: 'Block, throttle or dose a sender; Bot* = prefix (DMC)',
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter sender remove <name>',
+    syntax: 'filter sender remove <pattern>',
     description: 'Remove a sender rule (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter text list', description: 'Text rules in order (DMC)' },
   {
     category: 'DMC Filter',
     syntax: 'filter text add <pattern> [secs] [prob]',
-    description: 'Block, throttle or dose matching text; ^ = starts with (DMC)',
+    description: 'Block, throttle or dose text; ^ start, $ end of message (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -845,14 +1016,82 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
-    syntax: 'filter watch remove <#name>',
+    syntax: 'filter watch add <name> <hex_key>',
+    description: 'Read a private channel, 32 or 64 hex digits (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter watch remove <name>',
     description: 'Stop reading this channel (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter age', description: 'View message age limit (DMC)' },
   {
     category: 'DMC Filter',
     syntax: 'filter age <minutes|off>',
-    description: 'Drop group texts older than this, 1-10080 min (DMC)',
+    description: 'Drop group texts stamped this far off the clock, 1-10080 min (DMC)',
+  },
+  { category: 'DMC Filter', syntax: 'filter allow list', description: 'Allow exceptions (DMC)' },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter allow add <sender> [channel]',
+    description: 'Let a sender past the sender and text rules (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter allow remove <sender> [channel]',
+    description: 'Remove an allow exception (DMC)',
+  },
+  { category: 'DMC Filter', syntax: 'filter snr', description: 'View the minimum SNR (DMC)' },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter snr <dB|off>',
+    description: 'Do not relay floods heard below this SNR, -30 to 20 (DMC)',
+  },
+
+  { category: 'DMC Fleet', syntax: 'fleet', description: 'Fleet job state and last job (DMC)' },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet status',
+    description: 'Fleet job state and last job (DMC)',
+  },
+  { category: 'DMC Fleet', syntax: 'fleet stats', description: 'Fleet job counters (DMC)' },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet on',
+    description: 'Run signed jobs from the fleet channel (DMC)',
+  },
+  { category: 'DMC Fleet', syntax: 'fleet off', description: 'Stop taking fleet jobs (DMC)' },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet channel <hex_secret|#name>',
+    description: 'Set the fleet channel, not by fleet job (DMC)',
+  },
+  { category: 'DMC Fleet', syntax: 'fleet key', description: 'List the signing key slots (DMC)' },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet key set <0|1> <pubkey> <read|config|admin|keys>',
+    description: 'Trust a signing key up to a level (DMC)',
+  },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet key del <0|1>',
+    description: 'Delete a signing key (DMC)',
+  },
+  { category: 'DMC Fleet', syntax: 'fleet tags', description: 'View the fleet tags (DMC)' },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet tags <a,b,c|->',
+    description: 'Set the fleet tags, - clears them (DMC)',
+  },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet maxlevel <read|config|admin|keys>',
+    description: 'Highest level a job may use, default config (DMC)',
+  },
+  {
+    category: 'DMC Fleet',
+    syntax: 'fleet ack.spread <0-600>',
+    description: 'Seconds to spread job replies over, default 30 (DMC)',
   },
 
   { category: 'DMC SNMP', syntax: 'get snmp', description: 'SNMP agent on or off (DMC observer)' },
@@ -921,6 +1160,26 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC WiFi',
     syntax: 'get link.dns',
     description: 'DNS servers in use (DMC observer)',
+  },
+  {
+    category: 'DMC WiFi',
+    syntax: 'get wifi.txpower',
+    description: 'View WiFi TX power cap (DMC observer)',
+  },
+  {
+    category: 'DMC WiFi',
+    syntax: 'set wifi.txpower <default|2-20>',
+    description: 'Cap WiFi TX power in dBm (DMC observer)',
+  },
+  {
+    category: 'DMC WiFi',
+    syntax: 'get wifi.ipv6',
+    description: 'View IPv6 on WiFi (DMC observer)',
+  },
+  {
+    category: 'DMC WiFi',
+    syntax: 'set wifi.ipv6 <on|off>',
+    description: 'IPv6 on WiFi, preferred for MQTT (DMC observer)',
   },
   { category: 'DMC Time', syntax: 'get timezone', description: 'View timezone (DMC observer)' },
   { category: 'DMC Time', syntax: 'set timezone <tz>', description: 'Set timezone (DMC observer)' },
@@ -1048,12 +1307,12 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC MQTT',
     syntax: 'get mqtt.neighbors',
-    description: 'Neighbors publishing on or off (DMC observer)',
+    description: 'Neighbors publishing mode (DMC observer)',
   },
   {
     category: 'DMC MQTT',
-    syntax: 'set mqtt.neighbors <on|off>',
-    description: 'Publish the neighbor table periodically (DMC observer)',
+    syntax: 'set mqtt.neighbors <auto|on|off>',
+    description: 'Publish the neighbor table; auto = if a preset asks (DMC observer)',
   },
   {
     category: 'DMC MQTT',
@@ -1064,6 +1323,31 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC MQTT',
     syntax: 'set mqtt.neighbors.interval <12-336>',
     description: 'Neighbors publish interval in hours (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt.breaker.interval',
+    description: 'View the reconnect probe interval (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'set mqtt.breaker.interval <10-30>',
+    description: 'Minutes between retries once a slot gave up (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt.selfheal',
+    description: 'MQTT self-heal setting and last cause (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'set mqtt.selfheal <on|off>',
+    description: 'Reboot when MQTT is stuck for good (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt.stacks',
+    description: 'Free stack per MQTT task (DMC observer)',
   },
   {
     category: 'DMC MQTT',
@@ -1231,6 +1515,26 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC MQTT',
     syntax: 'set mqtt1.extras <none|filter|config|all>',
     description: 'Which DMC extra topics a slot gets (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt1.neighbors',
+    description: 'Neighbors publishing of a slot (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'set mqtt1.neighbors <auto|on|off>',
+    description: 'Send neighbor snapshots to a slot (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'get mqtt1.iata',
+    description: 'Region (IATA) code of a slot (DMC observer)',
+  },
+  {
+    category: 'DMC MQTT',
+    syntax: 'set mqtt1.iata [code]',
+    description: 'Region code for one slot, empty = use mqtt.iata (DMC observer)',
   },
   {
     category: 'DMC MQTT',
@@ -1508,110 +1812,143 @@ export const COMPANION_CLI_COMMANDS: CliCommand[] = [
     syntax: 'wifi.apply',
     description: 'Reconnect with the saved WiFi settings (meshcomod)',
   },
-  { category: 'SNMP', syntax: 'get snmp', description: 'SNMP agent on or off (meshcomod)' },
+  { category: 'SNMP', syntax: 'get snmp', description: 'SNMP agent on or off (DMC, meshcomod)' },
   {
     category: 'SNMP',
     syntax: 'set snmp <on|off>',
-    description: 'Turn the SNMP agent on or off, applies live (meshcomod)',
+    description: 'Turn the SNMP agent on or off, applies live (DMC, meshcomod)',
   },
   {
     category: 'SNMP',
     syntax: 'get snmp.status',
-    description: 'Running, waiting for WiFi, or off (meshcomod)',
+    description: 'Running, waiting for WiFi, or off (DMC, meshcomod)',
   },
   {
     category: 'SNMP',
     syntax: 'get snmp.community',
-    description: 'SNMP community, local only (meshcomod)',
+    description: 'SNMP community, local only (DMC, meshcomod)',
   },
   {
     category: 'SNMP',
     syntax: 'set snmp.community <string>',
-    description: 'Set SNMP community, 1-23 chars (meshcomod)',
+    description: 'Set SNMP community; 1-32 chars, meshcomod 1-23 (DMC, meshcomod)',
   },
-  { category: 'Filter', syntax: 'filter', description: 'Receive filter status (meshcomod)' },
+  { category: 'Filter', syntax: 'filter', description: 'Receive filter status (DMC, meshcomod)' },
   {
     category: 'Filter',
     syntax: 'filter help',
-    description: 'List the filter subcommands (meshcomod)',
+    description: 'List the filter subcommands (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter on',
-    description: 'Turn the receive filter on (meshcomod)',
+    description: 'Turn the receive filter on (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter off',
-    description: 'Turn the receive filter off (meshcomod)',
+    description: 'Turn the receive filter off (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter reset',
-    description: 'Clear the filter settings, totals kept (meshcomod)',
+    description: 'Clear the filter settings, totals kept (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter malformed',
-    description: 'Malformed scan state (meshcomod)',
+    description: 'Malformed scan state (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter malformed <on|off>',
-    description: 'Drop malformed group texts (meshcomod)',
+    description: 'Drop malformed group texts (DMC, meshcomod)',
   },
-  { category: 'Filter', syntax: 'filter age', description: 'Message age limit (meshcomod)' },
+  { category: 'Filter', syntax: 'filter age', description: 'Message age limit (DMC, meshcomod)' },
   {
     category: 'Filter',
     syntax: 'filter age <minutes|off>',
-    description: 'Drop group texts older than this, 1-10080 min (meshcomod)',
+    description: 'Drop group texts older than this, 1-10080 min (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter path list',
-    description: 'Blocked path prefixes (meshcomod)',
+    description: 'Blocked path prefixes (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter path add <hex>',
-    description: 'Block a path prefix, 2-8 hex digits (meshcomod)',
+    description: 'Block a path prefix, 2-8 hex digits (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter path remove <hex>',
-    description: 'Unblock a path prefix (meshcomod)',
+    description: 'Unblock a path prefix (DMC, meshcomod)',
   },
-  { category: 'Filter', syntax: 'filter sender list', description: 'Sender rules (meshcomod)' },
+  {
+    category: 'Filter',
+    syntax: 'filter sender list',
+    description: 'Sender rules (DMC, meshcomod)',
+  },
   {
     category: 'Filter',
     syntax: 'filter sender add <name> [secs] [prob]',
-    description: 'Hide or throttle a sender; Bot* = prefix (meshcomod)',
+    description: 'Hide or throttle a sender; Bot* = prefix (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter sender remove <name>',
-    description: 'Remove a sender rule (meshcomod)',
+    description: 'Remove a sender rule (DMC, meshcomod)',
   },
-  { category: 'Filter', syntax: 'filter text list', description: 'Text rules (meshcomod)' },
+  { category: 'Filter', syntax: 'filter text list', description: 'Text rules (DMC, meshcomod)' },
   {
     category: 'Filter',
     syntax: 'filter text add <pattern> [secs] [prob]',
-    description: 'Hide or throttle matching text; ^ = starts with (meshcomod)',
+    description: 'Hide or throttle text; ^ = starts with, DMC also $ = ends (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter text remove <pattern>',
-    description: 'Remove a text rule (meshcomod)',
+    description: 'Remove a text rule (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter stats',
-    description: 'Hidden and dropped totals (meshcomod)',
+    description: 'Hidden and dropped totals (DMC, meshcomod)',
   },
   {
     category: 'Filter',
     syntax: 'filter stats <malformed|age|path|sender|text>',
-    description: 'Totals for one reason (meshcomod)',
+    description: 'Totals for one reason (DMC, meshcomod)',
+  },
+  // DMC companion (Dutch-MeshCore dmc-dev 0ecf6d4c): examples/companion_radio
+  // CompanionNet.cpp and src/helpers/CommonRadioPrefs.cpp. Its SNMP and filter
+  // commands are the ones marked "(DMC, meshcomod)" above.
+  {
+    category: 'OTA',
+    syntax: 'ota check',
+    description: 'Check for a newer build, WiFi builds (DMC)',
+  },
+  { category: 'OTA', syntax: 'ota update', description: 'Flash the newer build and reboot (DMC)' },
+  {
+    category: 'OTA',
+    syntax: 'ota status',
+    description: 'OTA idle, starting or the last result (DMC)',
+  },
+  { category: 'OTA', syntax: 'ota branch', description: 'View the OTA channel (DMC)' },
+  {
+    category: 'OTA',
+    syntax: 'ota branch <stable|dev|default>',
+    description: 'Pick the OTA channel (DMC)',
+  },
+  { category: 'Info', syntax: 'get mac', description: 'Factory WiFi and BLE MAC addresses (DMC)' },
+  { category: 'Info', syntax: 'get wifi.mac', description: 'Factory WiFi MAC address (DMC)' },
+  { category: 'Info', syntax: 'get ble.mac', description: 'Factory BLE MAC address (DMC)' },
+  { category: 'Radio', syntax: 'get radio.rxps', description: 'Receive duty cycle (DMC)' },
+  {
+    category: 'Radio',
+    syntax: 'set radio.rxps <off|1|2|3>',
+    description: 'Receive power save level (DMC)',
   },
 ];
 
@@ -1708,6 +2045,19 @@ export const MESHCOMOD_CONTACT_CLI_COMMANDS: CliCommand[] = [
   },
   { category: 'Connections', syntax: 'cancel', description: 'Keep TCP or BLE on (meshcomod)' },
 ];
+
+/**
+ * The type-ahead for our own radio. meshcomod takes `ota check` and friends on
+ * its command contact, so its wording replaces the DMC companion one there.
+ */
+export function companionRadioCommands(meshcomod: boolean): CliCommand[] {
+  if (!meshcomod) return COMPANION_CLI_COMMANDS;
+  const contact = new Set(MESHCOMOD_CONTACT_CLI_COMMANDS.map((cmd) => cmd.syntax));
+  return [
+    ...COMPANION_CLI_COMMANDS.filter((cmd) => !contact.has(cmd.syntax)),
+    ...MESHCOMOD_CONTACT_CLI_COMMANDS,
+  ];
+}
 
 // `set\s+radio\s` (radio followed by a space) so the harmless `set radio.rxgain`
 // does not match. meshcomod's `wifi off|apply|clear` drop or move WiFi and

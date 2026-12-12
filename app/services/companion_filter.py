@@ -7,6 +7,9 @@ everything here is ``CMD_RUN_CLI_COMMAND`` text: the commands run on the radio a
 never transmit.
 
 The reply formats come from ``CompanionFilter.cpp`` and ``filter/FilterStats.h``.
+DMC companion firmware answers the same ``filter`` commands (Dutch-MeshCore
+dmc-dev ``0ecf6d4c``, ``examples/simple_repeater/FilterStats.h``); its stats lists
+separate entries with ", ".
 A reply is at most 158 bytes; a list that did not fit ends in ``..`` and its last
 entry may be cut, so it is dropped and the list is reported as truncated.
 Patterns never contain spaces (the CLI splits on spaces), so an entry's pattern
@@ -127,6 +130,9 @@ def _walk_entries(text: str, entry_re: re.Pattern[str]) -> list[re.Match[str]] |
             if text[pos] != ",":
                 return None
             pos += 1
+            # DMC writes ", " between stats entries, meshcomod ",".
+            if text.startswith(" ", pos):
+                pos += 1
     return matches
 
 

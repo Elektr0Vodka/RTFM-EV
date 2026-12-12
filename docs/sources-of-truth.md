@@ -54,8 +54,8 @@ this repo.
 - **DMC Repeater** - branch `dmc-dev`. Stock repeater firmware plus DMC
   configuration and packet-filter management exposed over **Serial / RF CLI**. No
   on-device MQTT. Target for remote repeater-management panel extensions.
-- **DMC-MQTT-Repeater / Observer** - branch `dmc-observer-dev-1171-regiongating`
-  (region-gating work; supersedes `dmc-observer-dev`, `dmc-observer-dev-1-17*`).
+- **DMC-MQTT-Repeater / Observer** - branch `dmc-observer-dev`
+  (`dmc-observer-poll-dev` adds the `poll.*` settings on top).
   Everything in DMC Repeater plus **on-device MQTT** (`WITH_MQTT_BRIDGE`), webconfig,
   and wifi. Six MQTT topic types: `status`(0) / `packets`(1) / `raw`(2) /
   `neighbors`(3) / `filter`(4) / `config`(5). Payload builders:
@@ -63,6 +63,12 @@ this repo.
   Topic layout `meshcore/{iata}/{device}/{type}`.
 - Note: MQTT is **repeater/room-server only**; the companion firmware has no MQTT.
   RTFM-EV bridges companion data host-side (see `docs/parity-audit.md` §6).
+- Console type-ahead (`frontend/src/utils/cliCommands.ts`): the "(DMC)" entries
+  follow `dmc-dev` `0ecf6d4c` (`docs/cli_commands.md`,
+  `examples/simple_repeater/{MyMesh,Filter,Fleet}.cpp`, `src/helpers/Radio2.h`,
+  `src/helpers/CommonRadioPrefs.cpp`, `examples/companion_radio/CompanionNet.cpp`),
+  the "(DMC observer)" ones `dmc-observer-dev` `9805f288`
+  (`src/helpers/{ObserverCLI,NodeDiagCLI,CommonCLI}.cpp`).
 
 ### meshcomod (a.k.a. the "meshcomod-EV fork")
 - Repo: https://github.com/Elektr0Vodka/meshcomod (upstream:
