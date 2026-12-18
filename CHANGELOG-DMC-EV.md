@@ -11,6 +11,215 @@ This changelog covers work done in the **RTFM-EV** fork
 Entries are grouped by area and reference the non-merge commit that introduced
 the change. Upstream development is on hold; the fork is the active repository.
 
+## Update 2026-12-13 (region gate reads the last 60 seconds)
+
+Branch: `feat/host-repeater-duty-gate-60s`.
+
+### Upgrade note
+
+The host repeater's region gate now measures how much of the last 60 seconds the radio spent transmitting, like the DMC firmware. Before, it measured how much of an hourly airtime budget was used. If you had region gating on, it stays on, but your earlier threshold and hysteresis (70 and 10 by default) are not carried over: they are replaced by 5 and 2. Expect it to close regions much sooner than before. Check the values under **Settings > Host repeater > Regions and region gating**.
+
+### Host repeater
+
+- New settings `dc_gate_duty_threshold` (5) and `dc_gate_duty_hysteresis` (2). `dc_gate_threshold` and `dc_gate_hysteresis` are ignored wherever they still occur and leave the stored settings at the next save.
+- The gate also works outside the EU 863-870 MHz band, where there was no budget to measure.
+- In armed mode a forward no longer counts twice for the gate (once when decided, once in the radio's transmit counter), and a forward that was never sent no longer counts at all.
+- The settings show what the threshold means in seconds and when regions open again, and warn when the hysteresis is so high that they never would.
+- Statistics API: `region_gate.duty_percent` replaces `budget_used_percent` and `budget_max_ms`. On MQTT the field names are unchanged; `region_gate.duty` in the `filter` topic now is the transmit duty cycle, as in the observer firmware.
+
+## Update 2026-12-13 (host repeater filter follows the DMC firmware of 12 December)
+
+Branch: `feat/host-repeater-dmc-filter-1212`.
+
+The host repeater's copy of the DMC packet filter is brought up to firmware `dmc-dev` `0ecf6d4c`. Every new setting is off until you set it.
+
+### Host repeater
+
+- Sender and text rules take the firmware's patterns: `a|b`, `[a-z]`, `{n}`, `{n,m}`, `.{n,m}`, a closing `$`, `\s` and `\` escapes. A pattern with broken syntax is refused when you save, with a translated message. Check rules you saved earlier that contain `[ { | \` or `$`: those characters now have a meaning.
+- New: allow exceptions. A sender on the list is let past the sender and text rules, on one channel or on all of them, with a count per exception.
+- New: minimum SNR. Floods heard below it are not forwarded.
+- New: watch a private channel by its key, so the rules and the age limit can read it. The key is stored on the server and never returned. Names of private channels are not published over MQTT.
+- The advert window remembers each node by its full public key instead of the first 4 bytes of the last 256 nodes, starts only when the advert is really forwarded, and starts over when you change its length.
+- A path prefix longer than the hops in a packet now matches 2- and 3-byte hops on the bytes they hold. Before, it never matched.
+- The rules read every watched channel that shares a hash byte, and the malformed scan also refuses Unicode non-characters, like the firmware.
+- Removing a rule, exception, path prefix or blocked channel clears its own count; the totals keep it.
+- The DMC filter statistics show the new reason and the exceptions that were used. The MQTT `filter` topic carries `totals.snr`, `totals.allow`, `snr` and `allow` like the observer firmware.
+
+## Update 2026-12-13 (DMC console suggestions follow the firmware of 12 December)
+
+Branch: `feat/dmc-cli-catalogue-1212`
+
+### Console suggestions
+
+- The repeater console suggestions now match DMC firmware `dmc-dev` `0ecf6d4c` and `dmc-observer-dev` `9805f288`. New: `clock mesh`, `bat.gate`, `radio2`, `fleet`, `filter allow`, `filter snr`, `filter channel add hash`, private `filter watch` channels, `radio.rxps`, `cpu.freq`, and on observer firmware `get crash`, `wifi.txpower`, `wifi.ipv6`, `mqtt.selfheal`, `mqtt.breaker.interval`, `mqtt.stacks` and the per-slot `neighbors` and `iata` settings.
+- Updated: the duty gate (`dc.gate`) is now described as TX duty over the last 60 seconds with the new defaults, and `filter`, `mqtt.neighbors` and `ota branch` show their current syntax. Commands only the observer firmware still has say so.
+- The companion command line also suggests the DMC companion commands: receive filter, SNMP, OTA, MAC addresses and `radio.rxps`.
+
+### Companion receive filter
+
+- Fixed: the reply parser now reads the DMC firmware's statistics lists, which put a space after each comma. The filter panel itself is still shown for meshcomod radios only.
+
+## Update 2026-12-13 (no Reply button on your own messages)
+
+Branch: `fix/no-reply-on-own-messages`
+
+### Chat
+
+- Your own messages no longer show the **Reply** button. React, Delete and the other actions stay.
+
+## Update 2026-12-13 (Open Contact Manager button works from Settings)
+
+Branch: `fix/open-contact-manager-button`
+
+### Settings
+
+- Fixed: the "Open Contact Manager" button under Settings, Contacts and channels did nothing when Settings had been opened with the Settings button. Closing Settings steps back in the browser history, and that step put the previous chat back over the Contact Manager page. The button now waits for that step, as the other links out of Settings do, and it asks about unsaved edits first.
+- Fixed the same flaw in three other places that leave Settings: "open message" and "show on map" on the distress banner, and the buddy's jump to a mention. All four now use one helper (`frontend/src/utils/closeSettingsThen.ts`).
+
+## Update 2026-12-12 (The app answers during a database migration)
+
+Branch `feat/migration-progress-page`.
+
+### Upgrades
+- While a database migration runs at startup the browser now shows a page that says so, instead of a connection error: which step is running ("Step 2 of 3"), that it can take minutes and that you should not restart. It opens the app by itself when the update is done. The page follows the browser language (English, Dutch, German). This replaces the "does not answer at all" behaviour noted for migration 191.
+- An app that was already open shows the same message under the top bar and in the chat window, and continues by itself.
+- `GET /api/health` answers 200 with `"status": "migrating"`, the current and target schema version and the step. Other API routes and the WebSocket answer 503 with `Retry-After` and `"code": "database_migrating"`.
+- With several radios, the workspace of a radio whose database is being updated shows the same page.
+- A start without pending migrations, and the first start with a new database, are unchanged.
+- A failed migration now stops the process with exit code 3. Before, it logged the failure and then kept hanging without answering, so Docker or systemd did not see it. With a restart policy the server starts again and repeats the migration and the error.
+
+## Update 2026-12-12 (small UI leftovers)
+
+Branch: `fix/small-ui-leftovers`
+
+### Network scan
+- A scan that stops on an unexpected failure no longer shows the raw Python error text. The status carries the code `scan_failed`, the screen shows a translated line (EN, NL, DE) that points to the server log, and the detail stays in the log only.
+
+### Accessibility
+- The "Canonical style reference" button in the theme preview reports `aria-expanded` and points to the section it opens with `aria-controls`.
+
+### Home Assistant MQTT editor
+- A failed load of the contacts, the radio identity or the tracked repeaters is now shown inline in the editor (translated), instead of only in the console. A failed settings load no longer shows "no repeaters are tracked" as if it were saved.
+
+## Update 2026-12-12 (Network scan errors in your language, migration downtime notes)
+
+Branch `fix/leftovers-scan-errors-migration`.
+
+### Network scan
+- The refusals of **Network scan** (a scan already running, an empty or invalid address, a public address, IPv6, a network that is too large, no check chosen) are now shown in English, Dutch or German. The server sends a stable `code` and `params` next to the English `detail`, which is unchanged; an unknown code or an older server still shows the English text.
+
+### Upgrades
+- Heads up for this release: migration 191 (faster link history, with RSSI and SNR) rebuilds an index on the link history table. On a 1 GB database on a desktop PC it took about 4 minutes 14 seconds. During a migration the app does not answer at all (the browser cannot connect), because the server opens its port only after the database is ready. Do not restart the container while it runs; follow it with `docker compose logs -f` (`Applying migration 191` until `Applied N migration(s)`). On a Raspberry Pi expect longer (not measured).
+- `docs/backup-and-upgrade.md` has a new section, "An update with a database migration": what to expect, how to follow it in the log, and the migrations after 180 that scale with table size (191 on `link_edge_events`, 181 on `raw_packets`).
+
+## Update 2026-12-12 (Leftovers: seen dots and tests)
+
+Branch: `fix/leftovers-seen-dots-tests`
+
+### Sidebar and chat list
+- In a brand-new browser, contacts that loaded after the channels all got the green "new" dot (35 in the demo data). Channels and contacts now each take their own "already seen" baseline when their own list first arrives, in either order. A contact or channel that really appears afterwards still gets its dot. Browsers that already have a stored seen list keep it unchanged.
+
+### Tests
+- New tests for the MQTT Home Assistant and Community editors, the theme preview, the contact telemetry, annotations and activity sections, and the host repeater filter extras.
+
+## Update 2026-12-12 (Reach forecast: a site under a tree is not indoors)
+
+Branch `fix/leftovers-reach-roof-tree`. No migration.
+
+### Reach forecast
+
+- **Buildings source: a site under a tree no longer counts as indoors.** AHN
+  does not tell a roof from a tree crown, so a site antenna below the surface
+  always got the building entry loss (14 dB). The forecast now asks 3D BAG once
+  which building stands at such a site. Below the roof of a building within one
+  grid cell (2 to 5 m) nothing changes. Otherwise there is no building loss:
+  the trees next to the site are no obstacle and each direction gets the ITU-R
+  P.833-10 vegetation loss for the metres under them (about 1 dB for a single
+  crown, at most 25 dB, at 869 MHz). At 10 m under a 19 m tree in a Utrecht park
+  the share of a 2 km disc in reach goes from 44.9 % to 86.2 %. Sites in a
+  building, on a street and in open ground give the same result as before.
+- The panel says which case applied: indoors (building), under trees, or that
+  the building check was not available (then the site counts as indoors, with a
+  **Try again** button).
+- An antenna above the roof of its building but below a tree that overhangs it
+  counts as under trees, not as indoors.
+- The answer is kept per site position while the page is open and shared with
+  the rooftop pick, so changing heights or radio settings does not ask again.
+  Sites in the open make no 3D BAG request.
+- The docs and the share note now list the hosts that see the area you study
+  (terrain tiles, PDOK, 3D BAG).
+
+## Update 2026-12-12 (Tests for the large components that had none)
+
+Branch `test/minors-6-component-tests`. Test files only: no production code, no migration.
+
+### Frontend tests
+- New test files for components over 300 lines that no test file rendered
+  on its own: the Spam Guard overview tab, the Mesh Health Adverts panel,
+  the Offenders tables, the historical Trends panel, the Performance page
+  sections, the repeater Neighbors pane, the Mesh Deck column, the Antenna
+  test panel (history, compare, delete), the channel registry edit modal,
+  the fanout Scope selector, the My Node section and chart dashboard cards,
+  and the Radio settings section.
+- One known bug is recorded as an expected failure (`it.fails`): the My Node
+  stored statistics request does not check the HTTP status, so an error
+  response is read as statistics.
+
+### Dashboards
+
+- Fixed: when the stored statistics request failed, the My Node Stats card read the error as data and crashed on its DB tab. It now shows the error.
+
+## Update 2026-12-12 (Sidebar and App split into smaller files)
+
+Branch `refactor/minors-6-split-sidebar-app`. No migration, no backend change, no change in behaviour or layout.
+
+### Frontend (code structure)
+- **Sidebar**: `components/Sidebar.tsx` went from 2555 to about 570 lines and stays the memo boundary. Its state and derivations are now hooks in `components/sidebar/` (layout, contact groups, rail, section folds, lists, rows) and its markup is components there (chat sections, section heading, conversation row, tool rows, Chats entry, Customize panel, rail).
+- **App**: `App.tsx` went from 1597 to about 700 lines. Handlers and state moved into small hooks in `hooks/`, in the same effect order; the prop bundles for the conversation pane, the info panes and the settings view are built by plain functions in the new `app/` folder.
+- **Registry names**: the list of Channel Registry names used for #hashtag links is now read again when a mention adds a channel, instead of through a memo with a cache-busting dependency and a disabled lint rule. `npm run lint` shows no warnings.
+- `resolveUnreadMarkerId` can still be imported from `App`.
+
+## Update 2026-12-12 (Faster measured links over long periods, faster name order in Mentions)
+
+Branch `perf/minors-6-backend-indexes`. Migration `_191` (one index on
+`link_edge_events` replaced). No new dependency. Times are from a desktop with an
+invented database of 1,000,000 messages and 991,000 link records.
+
+### Backend
+- **Measured links (Reach forecast).** The index on the link log now also holds
+  RSSI and SNR, so averaging a node's links no longer reads the table for every
+  record. Own radio over 365 days: 2.2 s before, 0.5 s now; over 30 days: 59 ms
+  before, 45 ms now. The signal graph of a single link uses the same index (one
+  busy link over 365 days: about 0.3 s before, 0.07 s now).
+- The new index replaces the old one, so a received packet costs the same number
+  of writes as before, and the database grows by about 1% of the link log.
+- **The first start after the update takes a little longer** while the index is
+  rebuilt: about 8 s in this test, with up to 250 MB of extra memory during the
+  rebuild. It will take longer on a Raspberry Pi (not measured).
+- **Mentions sorted by conversation or sender** read the message table in order
+  instead of jumping through it: 5 to 6 s before, 1.2 to 1.9 s now. The order and the
+  results are the same.
+- **Search sorted by conversation or sender** takes as long as a search for a rare
+  word (about 1 to 2 s), because it has to read every message. It now counts as a
+  heavy read, so it cannot hold the last free database connection. Bookmarks
+  needed no change (under 0.15 s with 6,000 bookmarks).
+
+## Update 2026-12-12 (Frontend leftovers 6)
+
+Branch: `fix/minors-6-frontend`
+
+### Contact info
+- A contact with a known position has **Reach forecast from here** under its location. It opens the Node Map in a new tab with the Reach forecast on that position (the existing `reach=` share link with default inputs).
+
+### Wardrive
+- The coverage map leaves out the zoom buttons on touch screens and phone widths, as the Node Map does. Pinch to zoom.
+
+### USB and serial
+- The errors of the USB cable (fleet device read and apply, onboarding) and of the Wardrive position sources (browser location, USB GPS) are now shown in the interface language (EN, NL, DE) instead of English only. Errors that the server writes (for example a LAN scan that fails on the server) are still the server's English text; they need server-side codes first.
+
+### Settings
+- Without a connected radio, Settings > Radio now still shows the Messaging (with regions), Advertising & discovery (advert interval) and OpenHop link blocks. They are disabled and say they need a connected radio. Before, the whole section was replaced by "Radio is not available." The blocks that read the radio itself (identity, parameters, firmware panels) stay out until a radio is connected.
+
 ## Update 2026-12-12 (Calmer collapsed sidebar)
 
 Branch `feat/sidebar-rail-groups`. No migration.
