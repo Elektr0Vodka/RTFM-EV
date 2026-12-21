@@ -38,7 +38,7 @@ Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent cha
 **Settings > Appearance and accessibility > Winter**, or the sun or moon icon in the top bar. Falling snow, snow that settles, a snowman and a small game with him. It is on by itself from 1 December to 6 January (by the clock of the device) and off the rest of the year; with reduced motion set in the system it stays off until you switch it on. **Winter fun** switches all of it.
 
 - **Snowfall**, **Settled snow** and **Snowman** each have their own switch, with sliders for amount, build-up, frost and how often something happens. Frost is off until you choose it, because the ice ends up over the whole window (you can still see through it).
-- The snow lies on top of the message box and the phone's tab bar, so it does not cover what you type.
+- The snow lies on the bottom of the window. On a phone it lies on top of the message box and the tab bar. On desktop it stays low while a chat is open, so it does not cover what you type.
 - A press on a button, link, chat row, form or map is always the app's. A press the winter layer does use (the snowman, a present, the shovel) does not reach what lies under it. Nothing in it sends anything over the radio or to the server.
 - Everything is per browser, scores and unlocked parts included. It does not show in the chat window or on the radios page, and nothing is downloaded while it is off.
 

@@ -138,19 +138,35 @@ describe('winter layer', () => {
     expect(JSON.parse(localStorage.getItem(WINTER_KEYS.parts)!)).toContain('hat:1');
   });
 
-  it('lays the snow on top of the message box and the tab bar', () => {
-    const add = (top: number, bottom: number) => {
+  it('lays the snow on the bars that span the window, else on its bottom edge', () => {
+    const h = window.innerHeight;
+    const w = window.innerWidth;
+    const add = (left: number, top: number, bottom: number, fieldBottom?: number) => {
       const el = document.createElement('div');
       el.dataset.winterFloor = '';
-      el.getBoundingClientRect = () => new DOMRect(0, top, 300, bottom - top);
+      el.getBoundingClientRect = () => new DOMRect(left, top, w - left, bottom - top);
+      if (fieldBottom !== undefined) {
+        const field = document.createElement('textarea');
+        field.getBoundingClientRect = () => new DOMRect(left, top, 100, fieldBottom - top);
+        el.append(field);
+      }
       document.body.append(el);
+      return el;
     };
-    const h = window.innerHeight;
-    expect(measureWinterFloor()).toBe(0);
-    add(h - 140, h - 60);
-    expect(measureWinterFloor()).toBe(0); // nothing holds it at the bottom
-    add(h - 60, h);
-    expect(measureWinterFloor()).toBe(140);
+    expect(measureWinterFloor()).toEqual({ floor: 0 });
+    // Phone: message box on top of the tab bar.
+    const box = add(0, h - 140, h - 60, h - 90);
+    expect(measureWinterFloor()).toEqual({ floor: 0 }); // nothing holds it at the bottom
+    const bar = add(0, h - 60, h);
+    expect(measureWinterFloor()).toEqual({ floor: 140 });
+    box.remove();
+    bar.remove();
+    // Desktop: the message box beside the sidebar. Low snow, under the text field.
+    const beside = add(540, h - 86, h, h - 36);
+    expect(measureWinterFloor()).toEqual({ floor: 0, pileRoom: 32 });
+    beside.remove();
+    add(540, h - 86, h, h - 2);
+    expect(measureWinterFloor()).toEqual({ floor: 0, pileRoom: 12 });
   });
 
   it('shows the rest of the settings only while Winter is on', () => {

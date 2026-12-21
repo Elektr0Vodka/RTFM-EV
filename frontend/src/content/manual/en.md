@@ -69,7 +69,7 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 ### Winter
 
-From 1 December to 6 January it snows in the app. Snow falls over the page, settles on top of the message box, and after about a minute a snowman walks in. Switch it on or off with **Winter fun** under **Settings > Appearance and accessibility > Winter** or in the dialog behind the sun or moon icon. The rest of the year, and when your system asks for less motion, it is off until you switch it on. Everything here is kept in this browser only, and nothing is ever sent over the radio.
+From 1 December to 6 January it snows in the app. Snow falls over the page, settles at the bottom of the window (on a phone on top of the message box), and after about a minute a snowman walks in. Switch it on or off with **Winter fun** under **Settings > Appearance and accessibility > Winter** or in the dialog behind the sun or moon icon. The rest of the year, and when your system asks for less motion, it is off until you switch it on. Everything here is kept in this browser only, and nothing is ever sent over the radio.
 
 - **Snowfall**, **Settled snow** and **Snowman** can be switched separately. Sliders set the amount, how fast the snow builds up, and how often the snowman talks and someone comes past. **Frost** is off at first; switched on, ice slowly covers the window while a lot of snow lies. Push the snow away and it thaws.
 - Click the **shovel** in the snow to pick it up, then push the snow off the edge with the pointer or your finger.

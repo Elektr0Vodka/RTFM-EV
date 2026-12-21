@@ -33,6 +33,7 @@ export interface SnowfallOptions {
   parent?: HTMLElement;
   reduced?: boolean;
   floor?: number;
+  pileRoom?: number;
   maxPile?: number;
   density?: number;
   intensity?: string;
@@ -92,7 +93,7 @@ export interface Snowfall {
   setBuildup(step: string): string;
   setFrost(step: string): string;
   setPace(step: string): string;
-  setFloor(px: number): number;
+  setFloor(px: number, room?: number): number;
   setLines(lines: SnowLines): void;
   setPalette(): unknown;
   setTool(tool: 'blower' | 'ball' | null): string | null;
