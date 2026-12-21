@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { api, ApiError } from '../api';
 import { takePrefetchOrFetch } from '../prefetch';
 import { toast } from '../components/ui/sonner';
-import { initLastMessageTimes } from '../utils/conversationState';
 import { readLegacyLocalOrders, clearLegacyLocalOrders } from '../utils/sidebarLayout';
 import {
   readLegacyHiddenHopWidths,
@@ -30,7 +29,6 @@ export function useAppSettings() {
     try {
       const data = await takePrefetchOrFetch('settings', api.getSettings);
       setAppSettings(data);
-      initLastMessageTimes(data.last_message_times ?? {});
     } catch (err) {
       console.error('Failed to fetch app settings:', err);
     }

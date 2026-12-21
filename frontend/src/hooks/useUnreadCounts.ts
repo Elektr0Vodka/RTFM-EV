@@ -395,7 +395,10 @@ export function useUnreadCounts(
       }
 
       const timestamp = msg.received_at || Math.floor(Date.now() / 1000);
-      const updated = setLastMessageTime(stateKey, timestamp);
+      // Decrypting stored history broadcasts old messages too; those must not
+      // move a conversation back in time.
+      const known = getLastMessageTimes()[stateKey] ?? 0;
+      const updated = setLastMessageTime(stateKey, Math.max(known, timestamp));
       setLastMessageTimes(updated);
 
       if (isActiveConversation && !msg.outgoing && isNewMessage) {
