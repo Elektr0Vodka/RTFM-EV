@@ -32,6 +32,7 @@ import { applyPopoutSkin, getSavedPopoutSkin } from './popout/popoutSkin';
 import { announceMainPresence } from './popout/mainPresence';
 import { getGatewayContext } from './gateway/context';
 import { GatewayApp } from './gateway/GatewayApp';
+import { WinterLayer } from './winter/WinterLayer';
 
 // Inject the bundled Twemoji flag font on browsers that support color emoji but
 // not regional-indicator flags (Windows/Chromium). No-op on macOS/Linux/Firefox.
@@ -89,6 +90,8 @@ createRoot(document.getElementById('root')!).render(
       </ConfirmProvider>
       {/* Tap tooltips for touch screens: on the radios page as well. */}
       <TapTooltipLayer />
+      {/* Snow and the snowman: the main window only, not the popups or the radios page. */}
+      {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && <WinterLayer />}
     </I18nProvider>
   </StrictMode>
 );

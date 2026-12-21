@@ -25,6 +25,7 @@ export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
       aria-modal="false"
       aria-labelledby={titleId}
       data-buddy-tour-offer={tour}
+      data-winter-floor=""
       className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-popover px-3 py-2 text-popover-foreground"
     >
       <div className="min-w-0 flex-1 basis-64">

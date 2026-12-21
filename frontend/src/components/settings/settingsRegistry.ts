@@ -697,6 +697,20 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'winter',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'winter_heading',
+    scopes: ['browser'],
+    searchKeys: [
+      'winter_switch',
+      'winter_switch_hint',
+      'winter_fall',
+      'winter_pile',
+      'winter_snowman',
+    ],
+  },
+  {
     id: 'branding',
     section: 'appearance',
     host: 'local',

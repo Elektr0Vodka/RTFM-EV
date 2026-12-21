@@ -1674,3 +1674,27 @@
 :root[data-crt-glow='1'] [data-buddy-balloon] {
   filter: var(--buddy-crt-tint, grayscale(0)) var(--buddy-crt-glow, grayscale(0));
 }
+
+/* Winter layer (winter/engine.js draws it on a canvas). It reads the three
+   --snow-* colours when it starts and when the theme changes: the flakes and
+   the top of the snow, the bottom of it, and a shadow that makes white snow
+   show on a light page. */
+:root {
+  --snow-ink: #ffffff;
+  --snow-deep: #d2deec;
+  --snow-shade: rgba(0, 0, 0, 0);
+}
+:root[data-tone='light'] {
+  --snow-ink: #eef3f9;
+  --snow-deep: #c3d1e2;
+  --snow-shade: rgba(52, 74, 104, 0.45);
+}
+/* Behind the white snowman in his editor, on every theme. */
+.winter-night {
+  background-color: #2b3a52;
+}
+@media print {
+  .winter-snow {
+    display: none !important;
+  }
+}

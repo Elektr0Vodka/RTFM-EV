@@ -33,6 +33,15 @@ Under **Settings > Appearance and accessibility**, or the sun or moon icon in th
 
 Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
 
+## Winter
+
+**Settings > Appearance and accessibility > Winter**, or the sun or moon icon in the top bar. Falling snow, snow that settles, a snowman and a small game with him. It is on by itself from 1 December to 6 January (by the clock of the device) and off the rest of the year; with reduced motion set in the system it stays off until you switch it on. **Winter fun** switches all of it.
+
+- **Snowfall**, **Settled snow** and **Snowman** each have their own switch, with sliders for amount, build-up, frost and how often something happens. Frost is off until you choose it, because the ice ends up over the whole window (you can still see through it).
+- The snow lies on top of the message box and the phone's tab bar, so it does not cover what you type.
+- A press on a button, link, chat row, form or map is always the app's. A press the winter layer does use (the snowman, a present, the shovel) does not reach what lies under it. Nothing in it sends anything over the radio or to the server.
+- Everything is per browser, scores and unlocked parts included. It does not show in the chat window or on the radios page, and nothing is downloaded while it is off.
+
 ## Guided walkthrough
 
 A buddy shows a new user around in 12 steps, moving next to each part and pointing at it without blocking the page. Start it from the User Guide, the buddy menu, or the one-time offer on a fresh install; pause, resume or end it at any time. It works on every theme and layout, also without a buddy switched on. Two add-on tours show what a MeshCore 1.18 companion and the meshcomod firmware add; each is offered once, the first time such a radio is connected.
@@ -65,7 +74,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
-| Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy |
+| Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
 | Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
