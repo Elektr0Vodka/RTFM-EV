@@ -248,6 +248,7 @@ export function createSnowfall(opts = {}) {
   const pctx = pileCv.getContext('2d');
 
   let floor = Math.max(0, Number(opts.floor) || 0);
+  let pileRoom = opts.pileRoom > 0 ? opts.pileRoom : Infinity; // no snow higher than this
   let W = 0,
     H = 0,
     dpr = 1,
@@ -322,6 +323,10 @@ export function createSnowfall(opts = {}) {
   }
 
   /* ---- size ------------------------------------------------------------- */
+  function fitPile() {
+    maxPile = Math.min(maxPileOpt, Math.max(24, Math.round(H * 0.1)), pileRoom);
+  }
+  const maxHeap = () => Math.min(maxPile * 1.6, pileRoom); // pushed together
   function resize() {
     const w = win.innerWidth,
       h = Math.max(120, win.innerHeight - floor);
@@ -338,7 +343,7 @@ export function createSnowfall(opts = {}) {
     canvas.height = Math.round(H * dpr);
     pileCv.width = canvas.width;
     pileCv.height = Math.round((maxPileOpt * 1.8 + 8) * dpr);
-    maxPile = Math.min(maxPileOpt, Math.max(24, Math.round(H * 0.1)));
+    fitPile();
     // keep the settled snow: sample the old cells at the new width
     const n = Math.ceil(W / CELL) + 1;
     const old = heights;
@@ -346,7 +351,7 @@ export function createSnowfall(opts = {}) {
     if (old.length)
       for (let i = 0; i < n; i++)
         heights[i] = Math.min(
-          maxPile * 1.6,
+          maxHeap(),
           old[Math.min(old.length - 1, Math.round((i * (old.length - 1)) / Math.max(1, n - 1)))]
         );
     for (const f of flakes) {
@@ -416,7 +421,7 @@ export function createSnowfall(opts = {}) {
   function relax(passes) {
     const n = heights.length,
       slope = CELL * 0.45,
-      cap = maxPile * 1.6;
+      cap = maxHeap();
     let moved = 0;
     for (let p = 0; p < passes; p++) {
       for (let i = 0; i < n - 1; i++) {
@@ -4390,8 +4395,17 @@ export function createSnowfall(opts = {}) {
       return frostStep;
     },
     // setFloor(px): the snow and everybody on it move up or down with it.
-    setFloor(px) {
+    // room: the snow stays lower than this many px (none given: as high as usual).
+    setFloor(px, room) {
       const next = Math.max(0, Math.round(Number(px) || 0));
+      const nextRoom = room > 0 ? room : Infinity;
+      if (nextRoom !== pileRoom) {
+        pileRoom = nextRoom;
+        fitPile();
+        const top = maxHeap();
+        for (let i = 0; i < heights.length; i++) heights[i] = Math.min(heights[i], top);
+        pileDirty = true;
+      }
       if (next === floor) return floor;
       floor = next;
       if (started) onResize();

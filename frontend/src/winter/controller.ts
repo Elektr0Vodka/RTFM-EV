@@ -71,6 +71,8 @@ const HUNT_SECONDS = 60;
 const BLOWER_AFTER_HITS = 50;
 const INTRO_MS = 60_000;
 const FLOOR_CHECK_MS = 400;
+/** Snow stays visible, however little room the message box leaves under it. */
+const MIN_PILE_ROOM = 12;
 /** Elements the snow lies on instead of over: the message box, the phone's tab bar. */
 const FLOOR_SELECTOR = '[data-winter-floor]';
 /** Typed in the message search: everything unlocked. */
@@ -198,25 +200,36 @@ export const partNameKey = (type: PartType, variant: number) => `winter_part_${t
 /* ---- the floor -------------------------------------------------------------- */
 
 /**
- * How many px at the bottom of the window the snow has to stay off: the marked
- * elements stacked there. So the snowman walks on the message box, not in front
- * of the text being typed or the Send button.
+ * Where the snow lies. `floor`: how many px at the bottom of the window it stays
+ * off, for the marked bars stacked there that span the whole window (on a phone
+ * the message box and the tab bar). A message box beside a sidebar does not lift
+ * it: the snow then lies on the bottom of the window, no higher than `pileRoom`,
+ * the free strip under the text field, so it never covers what is being typed.
  */
-export function measureWinterFloor(): number {
+export function measureWinterFloor(): { floor: number; pileRoom?: number } {
   const height = window.innerHeight;
-  const rects = [...document.querySelectorAll(FLOOR_SELECTOR)]
-    .map((el) => el.getBoundingClientRect())
-    .filter((r) => r.height > 0 && r.width > 0)
-    .sort((a, b) => b.bottom - a.bottom);
+  const marked = [...document.querySelectorAll(FLOOR_SELECTOR)]
+    .map((el) => ({ el, rect: el.getBoundingClientRect() }))
+    .filter(({ rect }) => rect.height > 0 && rect.width > 0)
+    .sort((a, b) => b.rect.bottom - a.rect.bottom);
   let floor = 0;
-  for (const r of rects) {
-    if (r.bottom >= height - floor - 48) floor = Math.max(floor, height - r.top);
+  let pileRoom: number | undefined;
+  for (const { el, rect } of marked) {
+    if (rect.bottom < height - floor - 48) continue;
+    if (rect.width >= window.innerWidth - 2) {
+      floor = Math.max(floor, height - rect.top);
+      continue;
+    }
+    const field = el.querySelector('textarea')?.getBoundingClientRect();
+    if (field) pileRoom = Math.max(MIN_PILE_ROOM, Math.round(height - floor - field.bottom - 4));
   }
-  return Math.round(Math.min(Math.max(0, floor), height * 0.45));
+  return { floor: Math.round(Math.min(Math.max(0, floor), height * 0.45)), pileRoom };
 }
 
 function checkFloor() {
-  if (engine && !document.hidden) engine.setFloor(measureWinterFloor());
+  if (!engine || document.hidden) return;
+  const { floor, pileRoom } = measureWinterFloor();
+  engine.setFloor(floor, pileRoom);
 }
 
 /* ---- the game --------------------------------------------------------------- */
@@ -275,7 +288,7 @@ function load(): Promise<Snowfall | null> {
       const made = m.createSnowfall({
         zIndex: WINTER_Z_INDEX,
         reduced: still,
-        floor: measureWinterFloor(),
+        ...measureWinterFloor(),
         intensity: s.intensity,
         buildup: s.buildup,
         frost: s.frost,

@@ -69,7 +69,7 @@ Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, s
 
 ### Winter
 
-Vom 1. Dezember bis zum 6. Januar schneit es in der App. Schnee fällt über die Seite, bleibt auf dem Nachrichtenfeld liegen, und nach etwa einer Minute kommt ein Schneemann herein. Schalte es mit **Winterspaß** unter **Einstellungen > Darstellung und Barrierefreiheit > Winter** oder im Fenster hinter dem Sonnen- oder Mondsymbol ein oder aus. Den Rest des Jahres, und wenn dein System weniger Bewegung wünscht, ist es aus, bis du es einschaltest. Alles hier wird nur in diesem Browser gespeichert, und es wird nie etwas über Funk gesendet.
+Vom 1. Dezember bis zum 6. Januar schneit es in der App. Schnee fällt über die Seite, bleibt unten im Fenster liegen (auf dem Handy oben auf dem Nachrichtenfeld), und nach etwa einer Minute kommt ein Schneemann herein. Schalte es mit **Winterspaß** unter **Einstellungen > Darstellung und Barrierefreiheit > Winter** oder im Fenster hinter dem Sonnen- oder Mondsymbol ein oder aus. Den Rest des Jahres, und wenn dein System weniger Bewegung wünscht, ist es aus, bis du es einschaltest. Alles hier wird nur in diesem Browser gespeichert, und es wird nie etwas über Funk gesendet.
 
 - **Schneefall**, **Liegender Schnee** und **Schneemann** lassen sich einzeln schalten. Regler bestimmen die Menge, wie schnell der Schnee anwächst, und wie oft der Schneemann spricht und jemand vorbeikommt. **Frost** ist zuerst aus; eingeschaltet überzieht Eis langsam das Fenster, solange viel Schnee liegt. Schieb den Schnee weg und es taut.
 - Klicke auf die **Schaufel** im Schnee, um sie zu nehmen, und schieb den Schnee dann mit dem Zeiger oder dem Finger über den Rand.

@@ -69,7 +69,7 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 ### Winter
 
-Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft liggen op het berichtvak, en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. Alles hier wordt alleen in deze browser bewaard, en er gaat nooit iets over de radio.
+Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft onder in het venster liggen (op een telefoon boven op het berichtvak), en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. Alles hier wordt alleen in deze browser bewaard, en er gaat nooit iets over de radio.
 
 - **Sneeuwval**, **Liggende sneeuw** en **Sneeuwpop** kun je apart schakelen. Met schuifregelaars stel je de hoeveelheid in, hoe snel de sneeuw zich opbouwt, en hoe vaak de sneeuwpop praat en er iemand langskomt. **Vorst** staat eerst uit; zet je het aan, dan bedekt ijs langzaam het venster zolang er veel sneeuw ligt. Schuif de sneeuw weg en het ontdooit.
 - Klik op de **schep** in de sneeuw om hem te pakken en schuif de sneeuw daarna met de muis of je vinger over de rand.

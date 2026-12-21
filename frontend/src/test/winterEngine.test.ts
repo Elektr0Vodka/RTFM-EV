@@ -71,6 +71,17 @@ describe('winter engine', () => {
     expect(s.snowman()?.ground).toBe(window.innerHeight - 140);
   });
 
+  it('keeps the settled snow under the room it is given', () => {
+    const s = make({ intensity: 'heavy', buildup: 'fast' }).start({ fall: true, pile: true });
+    s.step(400);
+    expect(s.stats().pileMax).toBeGreaterThan(20);
+    s.setFloor(0, 20);
+    expect(s.stats().pileMax).toBeLessThanOrEqual(20);
+    expect(s.step(60).pileMax).toBeLessThanOrEqual(20);
+    s.setFloor(0);
+    expect(s.step(400).pileMax).toBeGreaterThan(20);
+  });
+
   describe('a press', () => {
     const clicked = vi.fn();
     const pressed = vi.fn();
