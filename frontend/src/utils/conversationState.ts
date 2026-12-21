@@ -1,7 +1,8 @@
 /**
  * Conversation state utilities.
  *
- * Last message times are tracked in-memory and persisted server-side.
+ * Last message times are tracked in-memory; the server derives them from the
+ * stored messages (/read-state/unreads).
  * This file provides helper functions for generating state keys
  * and managing conversation times.
  *
@@ -34,15 +35,9 @@ function coerceBasicSortOrder(value: unknown): SortOrder {
   return value === 'alpha' ? 'alpha' : 'recent';
 }
 
-// In-memory cache of last message times (loaded from server on init)
-let lastMessageTimesCache: ConversationTimes = {};
-
-/**
- * Initialize the last message times cache from server data
- */
-export function initLastMessageTimes(times: ConversationTimes): void {
-  lastMessageTimesCache = { ...times };
-}
+// In-memory cache of last message times, filled from /unreads and live messages.
+// Not from the settings: their last_message_times is never written by the server.
+const lastMessageTimesCache: ConversationTimes = {};
 
 /**
  * Get all last message times from the cache
