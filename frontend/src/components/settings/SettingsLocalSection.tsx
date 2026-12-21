@@ -31,6 +31,7 @@ import {
 } from '../../utils/lastViewedConversation';
 import { ThemeSelector } from './ThemeSelector';
 import { CrtEffects } from './CrtEffects';
+import { WinterSettings } from './WinterSettings';
 import { BuddySettings } from './BuddySettings';
 import { BrandingSettings } from './BrandingSettings';
 import { LanguageSelector } from './LanguageSelector';
@@ -268,6 +269,13 @@ export function SettingsLocalSection({
           {/* Desktop buddy: always under Windows 95, elsewhere once Windows 95 was used. */}
           <BuddySettings />
           <ThemePreview className="mt-6" />
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="winter">
+        <div className="space-y-2">
+          <h3 className="text-base font-semibold tracking-tight">{t('winter_heading')}</h3>
+          <WinterSettings />
         </div>
       </SettingsBlock>
 

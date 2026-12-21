@@ -281,6 +281,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     <form
       className="message-input-shell px-4 py-2.5 border-t border-border flex flex-col gap-1"
       data-buddy-anchor={BUDDY_ANCHORS.composer}
+      data-winter-floor=""
       onSubmit={handleSubmit}
       autoComplete="off"
     >

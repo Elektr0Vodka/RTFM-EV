@@ -274,7 +274,8 @@
   Stacking scale. Use these named layers, never a hand-typed z-[...] or a
   large number. From the bottom up:
     content            z-0 .. z-30 (Tailwind's own steps, inside a page)
-    z-40               Atlas status bar (themes.css)
+    35                 the winter layer (WINTER_Z_INDEX in winter/controller.ts)
+    z-40               Atlas status bar (themes.css), winter tool buttons
     z-50               dialogs, sheets, dropdown menus and popovers
     z-rail-tooltip     60: the icon rail's hover label, above an open sheet
     z-tap-tooltip      200: touch tooltips, above dialogs

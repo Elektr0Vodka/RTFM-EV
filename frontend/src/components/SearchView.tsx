@@ -12,6 +12,7 @@ import { plainMessageText } from '../utils/chatMarkup';
 import { useChatMarkup } from '../utils/chatMarkupPreference';
 import { useListSortState, type ListSort } from '../utils/listOrderPreference';
 import { ListSortControl } from './ListSortControl';
+import { tryWinterCheat } from '../winter/controller';
 
 const SEARCH_SORTS: readonly ListSort[] = ['time', 'conversation', 'sender'];
 
@@ -120,6 +121,9 @@ export function SearchView({
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [query]);
+
+  // The winter layer's cheat code; any other query does nothing there.
+  useEffect(() => tryWinterCheat(debouncedQuery), [debouncedQuery]);
 
   // Reset results when query changes
   useEffect(() => {

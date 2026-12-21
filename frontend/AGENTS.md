@@ -59,6 +59,7 @@ frontend/src/
 │   └── utils.ts            # cn() - clsx + tailwind-merge helper
 ├── networkGraph/
 │   └── packetNetworkGraph.ts # Packet→network graph construction shared by visualizer surfaces
+├── winter/                 # Snow, the snowman and his game over the app, see "Winter layer"
 ├── soundscape/             # Generative music from heard packets, see "Soundscape"
 │   ├── rules.ts            # Pure: voices per payload type, moods, notes, settings, placement, beat patterns
 │   ├── engine.ts           # Web Audio graph + instruments (lazy-loaded; AudioContext factory injectable)
@@ -457,6 +458,20 @@ The **Chat window** button in `StatusBar` opens the same SPA with `?popout=chat`
 Lists: `buildPopoutSections` and `recentSenders` (`popoutLists.ts`) take the sort order, the three toggles (favorites only, unread only, hide muted) and `origin`, the radio's own position, and stay pure; the shell only renders what they return. Each section has its own order (`POPOUT_SECTION_SORTS`; channels offer no distance orders). Public first and muted last hold in every channel order, and every order falls back to A-Z. Entries carry `distanceKm` (effective location via `getEffectiveLocation`, null when either end has no position), shown on the row while that list is sorted by distance. The open conversation is exempt from the toggles, not from the filter text. A filter query opens folded sections without changing the saved fold state. `popoutListPrefs.ts` stores all of it under `rtfm-popout-list-prefs`, validated per field on load, separate from the main sidebar's `remoteterm-sidebar-section-sort-orders`, and synced between popups through the `storage` event.
 
 Skins: `applyPopoutSkin` sets `data-theme` (`mirc`, `mirc-dark`, or the saved theme) without calling `applyTheme`, so the saved theme is never changed; `mirc*` are not in `THEMES`. It also sets `data-popout-tone` (`light`/`dark`), which `popout.css` uses for the nick lightness, and forces the CRT effect attributes off under the mIRC skins. Not observable in jsdom: the real window layout, fonts and `window.open` behaviour; check those in a browser.
+
+### Winter layer (`winter/`)
+
+Snow, settled snow, frost, a snowman and a small game over the whole app. `WinterLayer` is mounted by `main.tsx` beside `App` (not in the chat popups, the Channel Finder window or on the radios page). Browser only: no API call, no radio.
+
+- `engine.js` (types in `engine.d.ts`) draws everything on one fixed canvas with `pointer-events: none` and reads the pointer on `document`. It has no imports and holds no texts. It is plain JavaScript on purpose: dense drawing code whose public side is typed by hand; change both files together.
+- **Presses.** A press on anything in `IGNORE` (buttons, links, form controls, roles, `.cursor-pointer`, `canvas`, maps, the buddy) is never the engine's. A press the engine uses (snowman, part, present, shovel) goes through `swallow()`, which keeps the `pointerdown` and the following `click` from the app. Keep both rules: the snowman can stand over a control that transmits. A new kind of clickable element that is none of the above needs a role or an entry in `IGNORE`.
+- **Floor.** Elements marked `data-winter-floor` (the message box, the walkthrough offer, the Atlas tab bar) that are stacked at the bottom of the window raise the ground; `measureWinterFloor` runs every 400 ms while the engine is loaded. Mark any other bar that sits at the bottom of the window.
+- `controller.ts` is the module-level store (`useWinter`): choices, unlocks, scores, the entrance timers, and the lazy load of engine and lines. Off means nothing is loaded. `prefs.ts` holds the `rtfm-winter*` localStorage keys, the season (1 December to 6 January, the browser's own clock) and the daily challenge. Frost defaults to off.
+- Reduced motion: Winter is off until the visitor switches it on; then it moves as for anyone.
+- `lines/{en,nl,de}.ts` is what everybody says. The three packs hold the same lines in the same places (`winterPrefs.test.ts` checks it), because the album stores a line by its place. All made up: never quote a real channel message, never name or mock a person or a group. Labels and notes are ordinary `winter_*` i18n keys.
+- Stacking: `WINTER_Z_INDEX` 35, under the Atlas status bar (40) and dialogs (50). Colours are `--snow-ink`, `--snow-deep` and `--snow-shade` in `themes.css`.
+- Typing `letitsnow` in Message Search unlocks everything.
+- Tests: `winterPrefs.test.ts`, `winterEngine.test.ts` (engine on a fake canvas context: floor, presses, hunt), `winterController.test.tsx`. How it looks, and the frame rate, cannot be seen in jsdom.
 
 ### Desktop buddy (`buddy/`)
 

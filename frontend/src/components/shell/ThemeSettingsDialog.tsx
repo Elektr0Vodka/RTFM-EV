@@ -5,6 +5,7 @@ import { useT } from '../../i18n';
 import { ThemeSelector } from '../settings/ThemeSelector';
 import { CrtEffects } from '../settings/CrtEffects';
 import { BuddySettings } from '../settings/BuddySettings';
+import { WinterSettings } from '../settings/WinterSettings';
 import { AccessibilitySettings } from '../settings/AccessibilitySettings';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog';
 import { BUDDY_PREFS_CHANGE_EVENT, isBuddyAvailable } from '../../buddy/buddyPrefs';
@@ -59,7 +60,7 @@ function DialogSection({
 }
 
 /** The quick theme dialog behind the sun/moon button: theme grid, CRT effects,
- *  accessibility (colourblind mode, reading font), buddy. Every section starts
+ *  accessibility (colourblind mode, reading font), winter, buddy. Every section starts
  *  collapsed; the ones the user opens are remembered per browser. */
 export function ThemeSettingsDialog({ open, onOpenChange }: ThemeSettingsDialogProps) {
   const t = useT();
@@ -108,6 +109,9 @@ export function ThemeSettingsDialog({ open, onOpenChange }: ThemeSettingsDialogP
             {...sectionProps('accessibility')}
           >
             <AccessibilitySettings compact />
+          </DialogSection>
+          <DialogSection title={t('winter_heading')} {...sectionProps('winter')}>
+            <WinterSettings />
           </DialogSection>
           {buddyAvailable && (
             <DialogSection title={t('settings_buddy_label')} {...sectionProps('buddy')}>

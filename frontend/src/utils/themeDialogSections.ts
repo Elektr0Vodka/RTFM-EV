@@ -1,10 +1,11 @@
 /** Sections of the quick theme dialog; all start collapsed. */
-export type ThemeDialogSection = 'theme' | 'crt' | 'accessibility' | 'buddy';
+export type ThemeDialogSection = 'theme' | 'crt' | 'accessibility' | 'winter' | 'buddy';
 
 export const THEME_DIALOG_SECTIONS: readonly ThemeDialogSection[] = [
   'theme',
   'crt',
   'accessibility',
+  'winter',
   'buddy',
 ];
 

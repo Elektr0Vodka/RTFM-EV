@@ -32,6 +32,7 @@ export function AtlasTabBar({ active, onSelect }: AtlasTabBarProps) {
     <nav
       className="atlas-tabbar flex border-t border-border bg-card px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
       aria-label={t('a11y_navigation')}
+      data-winter-floor=""
     >
       {tabs.map((tab) => (
         <button
