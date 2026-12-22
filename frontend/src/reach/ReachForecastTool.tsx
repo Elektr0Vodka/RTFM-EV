@@ -55,6 +55,7 @@ import { ReachExportSection, type ReachExportData } from './ReachExportSection';
 import { ReachRooftop } from './ReachRooftop';
 import type { SiteCover } from './siteCover';
 import { bandLayers, useReachCompare } from './useReachCompare';
+import { parseLatLon as parsePair } from '../utils/latLon';
 
 /** Room for the panel: on the right on a wide screen, over the top half on a phone. */
 function discPadding(el: HTMLElement) {
@@ -149,17 +150,9 @@ function NumberField({
   );
 }
 
-/** "52.1, 5.2" or "52.1 5.2" to a position. */
+/** A typed position; the forecast map ends at 85 degrees. */
 export function parseLatLon(text: string): LatLon | null {
-  const parts = text
-    .trim()
-    .split(/[\s,;]+/)
-    .filter(Boolean)
-    .map(Number);
-  if (parts.length !== 2 || parts.some((v) => !Number.isFinite(v))) return null;
-  const [lat, lon] = parts;
-  if (Math.abs(lat) > 85 || Math.abs(lon) > 180) return null;
-  return { lat, lon };
+  return parsePair(text, 85);
 }
 
 function useBlobUrl(rgba: Uint8ClampedArray | null, width: number, height: number): string | null {

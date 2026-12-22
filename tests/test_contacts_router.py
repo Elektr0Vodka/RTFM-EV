@@ -1842,3 +1842,84 @@ class TestResolveContactName:
         assert names[KEY_A] == "Dir Node"
         assert not names[KEY_B]
         assert names[KEY_C] == "Named"
+
+
+class TestCreateContactLocation:
+    """POST /api/contacts with a hand-entered location (manual_lat / manual_lon)."""
+
+    @pytest.mark.asyncio
+    async def test_create_with_location(self, test_db, client):
+        response = await client.post(
+            "/api/contacts",
+            json={"public_key": KEY_A, "manual_lat": 52.1, "manual_lon": -5.25},
+        )
+
+        assert response.status_code == 200
+        contact = await ContactRepository.get_by_key(KEY_A)
+        assert (contact.manual_lat, contact.manual_lon) == (52.1, -5.25)
+        # The advertised position is the node's own; it stays empty.
+        assert (contact.lat, contact.lon) == (None, None)
+        assert contact.to_radio_dict()["adv_lat"] == 0.0
+
+    @pytest.mark.asyncio
+    async def test_update_existing_with_location(self, test_db, client):
+        await _insert_contact(KEY_A, "Alice", lat=51.0, lon=4.0)
+
+        response = await client.post(
+            "/api/contacts",
+            json={"public_key": KEY_A.upper(), "manual_lat": 52.1, "manual_lon": 5.2},
+        )
+
+        assert response.status_code == 200
+        assert response.json()["manual_lat"] == 52.1
+        contact = await ContactRepository.get_by_key(KEY_A)
+        assert (contact.name, contact.lat, contact.lon) == ("Alice", 51.0, 4.0)
+        assert (contact.manual_lat, contact.manual_lon) == (52.1, 5.2)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("extra", [{}, {"manual_lat": 0, "manual_lon": 0}])
+    async def test_update_existing_without_location_keeps_it(self, test_db, client, extra):
+        await _insert_contact(KEY_A, "Alice")
+        await ContactRepository.set_annotations(KEY_A, {"manual_lat": 52.1, "manual_lon": 5.2})
+
+        response = await client.post(
+            "/api/contacts", json={"public_key": KEY_A, "name": "Alice2", **extra}
+        )
+
+        assert response.status_code == 200
+        contact = await ContactRepository.get_by_key(KEY_A)
+        assert (contact.manual_lat, contact.manual_lon) == (52.1, 5.2)
+
+    @pytest.mark.asyncio
+    async def test_create_with_zero_zero_stores_no_location(self, test_db, client):
+        response = await client.post(
+            "/api/contacts", json={"public_key": KEY_A, "manual_lat": 0, "manual_lon": 0}
+        )
+
+        assert response.status_code == 200
+        contact = await ContactRepository.get_by_key(KEY_A)
+        assert (contact.manual_lat, contact.manual_lon) == (None, None)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "body",
+        [
+            '"manual_lat": 52.1',
+            '"manual_lon": 5.2',
+            '"manual_lat": 90.1, "manual_lon": 5.2',
+            '"manual_lat": -90.1, "manual_lon": 5.2',
+            '"manual_lat": 52.1, "manual_lon": 180.1',
+            '"manual_lat": 52.1, "manual_lon": -180.1',
+            '"manual_lat": NaN, "manual_lon": 5.2',
+            '"manual_lat": 52.1, "manual_lon": Infinity',
+        ],
+    )
+    async def test_bad_location_is_rejected(self, test_db, client, body):
+        response = await client.post(
+            "/api/contacts",
+            content=f'{{"public_key": "{KEY_A}", {body}}}',
+            headers={"Content-Type": "application/json"},
+        )
+
+        assert response.status_code == 422
+        assert await ContactRepository.get_by_key(KEY_A) is None
