@@ -9,9 +9,16 @@ from typing import Any
 from fastapi import HTTPException
 from meshcore import EventType
 
+from app import message_codec
+from app import smaz as smaz_codec
 from app.background_tasks import run_in_background
 from app.meshcomod_contact import is_meshcomod_command_contact
-from app.models import ResendChannelMessageResponse, ResendDirectMessageResponse
+from app.models import (
+    CONTACT_TYPE_REPEATER,
+    CONTACT_TYPE_SENSOR,
+    ResendChannelMessageResponse,
+    ResendDirectMessageResponse,
+)
 from app.radio import RadioOperationBusyError
 from app.region_scope import is_unscoped, normalize_region_scope
 from app.repository import (
@@ -119,6 +126,11 @@ def _channel_message_body(*, text: str, sender_name: str | None, radio_name: str
         if candidate and text.startswith(f"{candidate}: "):
             return text[len(f"{candidate}: ") :]
     return text
+
+
+def _resend_wire_body(body: str, was_smaz: bool) -> str:
+    """The bytes a stored message went out with: SMAZ is rebuilt from text and flag."""
+    return smaz_codec.encode_if_smaller(body) if was_smaz else body
 
 
 # How far back to look for a same-text DM to another contact when picking a
@@ -763,11 +775,24 @@ async def send_direct_message_to_contact(
     error_broadcast_fn: BroadcastFn | None = None,
     retry_task_scheduler: RetryTaskScheduler | None = None,
     retry_sleep_fn=None,
+    smaz: bool = False,
     message_repository=MessageRepository,
     contact_repository=ContactRepository,
 ) -> Any:
-    """Send a direct message and persist/broadcast the outgoing row."""
-    _require_text_fits_radio(text)
+    """Send a direct message and persist/broadcast the outgoing row.
+
+    ``smaz``: put the SMAZ form on air when it is smaller. The row keeps the
+    readable ``text``; the size limit, the retries and the radio's ACK code all
+    work on ``wire_text``.
+    """
+    wire_text = text
+    if (
+        smaz
+        and contact.type not in (CONTACT_TYPE_REPEATER, CONTACT_TYPE_SENSOR)
+        and not is_meshcomod_command_contact(contact.public_key)
+    ):
+        wire_text = message_codec.compress_outgoing(text)
+    _require_text_fits_radio(wire_text)
     if retry_task_scheduler is None:
         retry_task_scheduler = run_in_background
     if retry_sleep_fn is None:
@@ -824,6 +849,7 @@ async def send_direct_message_to_contact(
                 send_status="pending",
                 broadcast_fn=broadcast_fn,
                 broadcast=False,
+                smaz=wire_text != text,
                 message_repository=message_repository,
             )
             if message is None:
@@ -843,7 +869,7 @@ async def send_direct_message_to_contact(
                 attempt_started = _time.monotonic()
                 result = await mc.commands.send_msg(
                     dst=cached_contact,
-                    msg=text,
+                    msg=wire_text,
                     timestamp=sender_timestamp,
                 )
                 slot.mark_sent(message.id)
@@ -916,7 +942,7 @@ async def send_direct_message_to_contact(
         retry_task_scheduler(
             _retry_direct_message_until_acked(
                 contact=contact,
-                text=text,
+                text=wire_text,
                 message_id=message.id,
                 sender_timestamp=sender_timestamp,
                 radio_manager=radio_manager,
@@ -956,6 +982,7 @@ async def resend_direct_message_record(
         broadcast_fn=broadcast_fn,
         track_pending_ack_fn=track_pending_ack_fn,
         now_fn=now_fn,
+        smaz=message.smaz,
         message_repository=message_repository,
         contact_repository=contact_repository,
     )
@@ -1061,7 +1088,7 @@ async def _channel_echo_watchdog(
                 channel=channel,
                 channel_key=msg.conversation_key,
                 key_bytes=key_bytes,
-                text=text_to_send,
+                text=_resend_wire_body(text_to_send, msg.smaz),
                 timestamp_bytes=timestamp_bytes,
                 action_label="echo watchdog resend",
                 radio_manager=radio_manager,
@@ -1092,14 +1119,17 @@ async def send_channel_message_to_channel(
     now_fn: NowFn,
     temp_radio_slot: int,
     flood_scope_override: str | _ScopeUnset = SCOPE_UNSET,
+    smaz: bool = False,
     message_repository=MessageRepository,
 ) -> Any:
     """Send a channel message and persist/broadcast the outgoing row.
 
     ``flood_scope_override`` is forwarded to the scoped send: a region name
     scopes this send, an empty string forces unscoped flood, and ``SCOPE_UNSET``
-    falls back to the channel's persisted override.
+    falls back to the channel's persisted override. ``smaz`` works as in
+    ``send_direct_message_to_contact``.
     """
+    wire_text = text
     sent_at: int | None = None
     sender_timestamp: int | None = None
     radio_name = ""
@@ -1113,12 +1143,16 @@ async def send_channel_message_to_channel(
             radio_manager.radio_operation("send_channel_message") as mc,
         ):
             radio_name = mc.self_info.get("name", "") if mc.self_info else ""
-            _require_text_fits_radio(text, channel_sender_name=radio_name)
+            if smaz:
+                wire_text = message_codec.compress_outgoing(text, channel_sender_name=radio_name)
+            _require_text_fits_radio(wire_text, channel_sender_name=radio_name)
             our_public_key = (mc.self_info.get("public_key") or None) if mc.self_info else None
             text_with_sender = f"{radio_name}: {text}" if radio_name else text
             # Never log message text: logs end up in support exports.
             logger.info(
-                "Sending channel message to %s (%d bytes)", channel.name, len(text.encode("utf-8"))
+                "Sending channel message to %s (%d bytes)",
+                channel.name,
+                len(wire_text.encode("utf-8")),
             )
 
             sent_at = int(now_fn())
@@ -1138,6 +1172,7 @@ async def send_channel_message_to_channel(
                 sender_name=radio_name or None,
                 sender_key=our_public_key,
                 channel_name=channel.name,
+                smaz=wire_text != text,
                 broadcast_fn=broadcast_fn,
                 broadcast=False,
                 send_status="pending",
@@ -1154,7 +1189,7 @@ async def send_channel_message_to_channel(
                 channel=channel,
                 channel_key=channel_key_upper,
                 key_bytes=key_bytes,
-                text=text,
+                text=wire_text,
                 timestamp_bytes=timestamp_bytes,
                 action_label="sending message",
                 radio_manager=radio_manager,
@@ -1190,6 +1225,7 @@ async def send_channel_message_to_channel(
                 sender_name=radio_name or None,
                 sender_key=our_public_key,
                 channel_name=channel.name,
+                smaz=wire_text != text,
                 send_status="unknown",
                 message_repository=message_repository,
             )
@@ -1224,6 +1260,7 @@ async def send_channel_message_to_channel(
         sender_name=radio_name or None,
         sender_key=our_public_key,
         channel_name=channel.name,
+        smaz=wire_text != text,
         message_repository=message_repository,
     )
     broadcast_message(message=outgoing_message, broadcast_fn=broadcast_fn)
@@ -1385,6 +1422,7 @@ async def resend_channel_message_record(
                     sender_name=radio_name or None,
                     sender_key=resend_public_key,
                     channel_name=channel.name,
+                    smaz=message.smaz,
                     broadcast_fn=broadcast_fn,
                     broadcast=False,
                     send_status="pending",
@@ -1401,7 +1439,7 @@ async def resend_channel_message_record(
                 channel=channel,
                 channel_key=message.conversation_key,
                 key_bytes=key_bytes,
-                text=text_to_send,
+                text=_resend_wire_body(text_to_send, message.smaz),
                 timestamp_bytes=timestamp_bytes,
                 action_label="resending message",
                 radio_manager=radio_manager,
@@ -1435,6 +1473,7 @@ async def resend_channel_message_record(
                 sender_name=radio_name or None,
                 sender_key=resend_public_key,
                 channel_name=channel.name,
+                smaz=message.smaz,
                 send_status="unknown",
                 message_repository=message_repository,
             )
@@ -1470,6 +1509,7 @@ async def resend_channel_message_record(
             sender_name=radio_name or None,
             sender_key=resend_public_key,
             channel_name=channel.name,
+            smaz=message.smaz,
             message_repository=message_repository,
         )
         broadcast_message(message=new_message, broadcast_fn=broadcast_fn)

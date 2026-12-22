@@ -1033,9 +1033,9 @@ export interface Message {
    */
   name_filtered?: boolean;
   /**
-   * True when this incoming message body arrived SMAZ-compressed (`s:<base64>`)
-   * and the server decoded it at ingest. Rows stored before migration 171 are
-   * never flagged.
+   * True when this message body travelled SMAZ-compressed (`s:<base64>`): decoded
+   * by the server at ingest, or compressed when we sent it. `text` is always the
+   * readable text. Rows stored before migration 171 are never flagged.
    */
   smaz?: boolean;
   /**

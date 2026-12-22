@@ -25,6 +25,7 @@ import {
 import { useT } from '../i18n';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { Textarea } from './ui/textarea';
+import { smazOutgoing } from '../utils/smaz';
 
 // MeshCore message size limits (empirically determined from LoRa packet constraints)
 // Direct delivery allows ~156 bytes; multi-hop requires buffer for path growth.
@@ -49,7 +50,7 @@ function byteLen(s: string): number {
 }
 
 interface MessageInputProps {
-  onSend: (text: string) => Promise<void>;
+  onSend: (text: string, smaz?: boolean) => Promise<void>;
   /** Asked before sending; false keeps the text and sends nothing. */
   confirmSend?: (text: string) => boolean | Promise<boolean>;
   disabled: boolean;
@@ -58,6 +59,8 @@ interface MessageInputProps {
   conversationType?: 'contact' | 'channel' | 'raw';
   /** Sender name (radio name) for channel message limit calculation */
   senderName?: string;
+  /** Send SMAZ-compressed when that is smaller; the byte counter then counts that form. */
+  smaz?: boolean;
   /** Send an MCOimg v3 picture (base64 body). Shows the Picture button when set. */
   onSendPicture?: (bodyB64: string) => Promise<void>;
 }
@@ -72,7 +75,16 @@ export interface MessageInputHandle {
 }
 
 export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(function MessageInput(
-  { onSend, confirmSend, disabled, placeholder, conversationType, senderName, onSendPicture },
+  {
+    onSend,
+    confirmSend,
+    disabled,
+    placeholder,
+    conversationType,
+    senderName,
+    smaz = false,
+    onSendPicture,
+  },
   ref
 ) {
   const t = useT();
@@ -164,8 +176,23 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
   }, [conversationType, senderName]);
 
   // UTF-8 byte length of the current text (LoRa packets are byte-constrained)
-  // Counted on what is sent: leading and trailing whitespace is trimmed off.
-  const textByteLen = useMemo(() => byteLen(text.trim()), [text]);
+  // Counted on what is sent: leading and trailing whitespace is trimmed off, and
+  // with compression on it is the compressed form when the server will send that.
+  const { textByteLen, smazNote } = useMemo(() => {
+    const body = text.trim();
+    const plainLen = byteLen(body);
+    if (!smaz || !body) return { textByteLen: plainLen, smazNote: null };
+    const { wire, plainReason } = smazOutgoing(
+      body,
+      conversationType === 'channel' ? senderName : undefined
+    );
+    return {
+      textByteLen: byteLen(wire),
+      smazNote: plainReason
+        ? t(`chat_smaz_plain_${plainReason}`)
+        : t('chat_smaz_compressed', { bytes: plainLen }),
+    };
+  }, [text, smaz, conversationType, senderName, t]);
 
   // Determine current limit state
   const { limitState, warningMessage } = useMemo((): {
@@ -210,7 +237,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       refocusAfterSendRef.current = true;
       setSending(true);
       try {
-        await onSend(trimmed);
+        await (smaz ? onSend(trimmed, true) : onSend(trimmed));
         setText('');
       } catch (err) {
         console.error('Failed to send message:', err);
@@ -226,7 +253,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         setSending(false);
       }
     },
-    [text, sending, disabled, overHardLimit, onSend, confirmSend, t]
+    [text, sending, disabled, overHardLimit, onSend, confirmSend, smaz, t]
   );
 
   const handleChange = useCallback((e: ChangeEvent<HTMLTextAreaElement>) => {
@@ -355,6 +382,7 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       {showCharCounter && (
         <>
           <div className="hidden sm:flex items-center justify-end gap-2 text-xs">
+            {smazNote && <span className="text-muted-foreground">{smazNote}</span>}
             <span
               className={cn(
                 'tabular-nums',
@@ -375,9 +403,10 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
             )}
           </div>
 
-          {(showMobileCounterValue || warningMessage) && (
-            <div className="flex sm:hidden items-center justify-end gap-2 text-xs">
-              {showMobileCounterValue && (
+          {(showMobileCounterValue || warningMessage || smazNote) && (
+            <div className="flex sm:hidden flex-wrap items-center justify-end gap-x-2 text-xs">
+              {smazNote && <span className="text-muted-foreground">{smazNote}</span>}
+              {(showMobileCounterValue || smazNote) && (
                 <span
                   className={cn(
                     'tabular-nums',

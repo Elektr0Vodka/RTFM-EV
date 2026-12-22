@@ -62,8 +62,20 @@ export function useContactsAndChannels({
   }, []);
 
   const handleCreateContact = useCallback(
-    async (name: string, publicKey: string, tryHistorical: boolean, type?: number) => {
-      const created = await api.createContact(publicKey, name || undefined, tryHistorical, type);
+    async (
+      name: string,
+      publicKey: string,
+      tryHistorical: boolean,
+      type?: number,
+      location?: { manual_lat: number; manual_lon: number }
+    ) => {
+      const created = await api.createContact(
+        publicKey,
+        name || undefined,
+        tryHistorical,
+        type,
+        location
+      );
       const data = await fetchAllContacts();
       setContacts(data);
 

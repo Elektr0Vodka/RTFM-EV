@@ -570,6 +570,8 @@ export function App() {
     prefillRequest: newMessage.newMessagePrefillRequest,
     analyzerSites: appSettings?.analyzer_sites ?? [],
     onCreateContact: handleCreateContact,
+    contacts,
+    radioPosition: config,
     onCreateChannel: handleCreateChannel,
     onCreateHashtagChannel: handleCreateHashtagChannel,
     onBulkAddHashtagChannels: newMessage.handleBulkAddChannels,

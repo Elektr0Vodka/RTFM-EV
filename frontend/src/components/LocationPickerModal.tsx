@@ -33,6 +33,9 @@ interface LocationPickerModalProps {
   initialLabel?: string;
   /** Offer the MeshCore TEAM formats, waypoint and beacon (private channels only). */
   teamFormatsAllowed?: boolean;
+  initialZoom?: number;
+  /** Choose a position only: no label field, and this text on the confirm button. */
+  pickOnlyLabel?: string;
 }
 
 export function LocationPickerModal({
@@ -43,6 +46,8 @@ export function LocationPickerModal({
   initialCenter,
   initialLabel = '',
   teamFormatsAllowed = false,
+  initialZoom = 13,
+  pickOnlyLabel,
 }: LocationPickerModalProps) {
   const t = useT();
   const coordinateFormat = useCoordinateFormat();
@@ -159,12 +164,16 @@ export function LocationPickerModal({
           </DialogDescription>
         </DialogHeader>
         <div className="h-64 shrink-0 overflow-hidden rounded border border-border">
-          <MiniMap center={[initialCenter[1], initialCenter[0]]} zoom={13} onReady={handleReady} />
+          <MiniMap
+            center={[initialCenter[1], initialCenter[0]]}
+            zoom={initialZoom}
+            onReady={handleReady}
+          />
         </div>
         <div className="font-mono text-xs text-muted-foreground">
           {formatCoordinates(selected[0], selected[1], coordinateFormat, 6)}
         </div>
-        {!asTeamBeacon && (
+        {!asTeamBeacon && !pickOnlyLabel && (
           <label className="flex flex-col gap-1 text-sm">
             <span>{t('location_picker_label_field')}</span>
             <input
@@ -218,7 +227,7 @@ export function LocationPickerModal({
               else onConfirm(selected[0], selected[1], label);
             }}
           >
-            {t('location_picker_insert_button')}
+            {pickOnlyLabel ?? t('location_picker_insert_button')}
           </Button>
         </DialogFooter>
       </DialogContent>

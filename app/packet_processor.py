@@ -65,6 +65,7 @@ from app.services.contact_reconciliation import (
 )
 from app.services.discovery_filter import should_skip_new_contact
 from app.services.dm_ack_apply import apply_dm_ack_code
+from app.services.dm_ingest import decode_own_dm
 from app.services.link_edges import record_packet_edges
 from app.services.messages import (
     create_dm_message_from_decrypted as _create_dm_message_from_decrypted,
@@ -1144,10 +1145,13 @@ async def _process_direct_message(
             # incoming row.
             effective_outgoing = is_outgoing
             if not is_outgoing and dest_hash == src_hash:
+                sent_text, _ = await decode_own_dm(
+                    contact.public_key.lower(), result.message, result.timestamp
+                )
                 existing_outgoing = await MessageRepository.get_by_content(
                     msg_type="PRIV",
                     conversation_key=contact.public_key.lower(),
-                    text=result.message,
+                    text=sent_text,
                     sender_timestamp=result.timestamp,
                     outgoing=True,
                 )

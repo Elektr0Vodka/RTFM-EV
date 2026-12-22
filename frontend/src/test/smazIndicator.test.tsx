@@ -61,8 +61,8 @@ describe('SMAZ compression indicator', () => {
     ]);
     const icons = screen.getAllByTestId('smaz-indicator');
     expect(icons).toHaveLength(1);
-    expect(icons[0]).toHaveAttribute('title', 'Arrived SMAZ-compressed');
-    expect(icons[0]).toHaveAccessibleName('Arrived SMAZ-compressed');
+    expect(icons[0]).toHaveAttribute('title', 'SMAZ-compressed on air');
+    expect(icons[0]).toHaveAccessibleName('SMAZ-compressed on air');
   });
 
   it('follows the setting without a reload', () => {

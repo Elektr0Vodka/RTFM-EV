@@ -529,7 +529,8 @@ async def create_contact(
 ) -> Contact:
     """Create a new contact in the database.
 
-    If the contact already exists, updates the name (if provided).
+    If the contact already exists, updates the name and the manual location
+    (each only if provided).
     If try_historical is True, attempts to decrypt historical DM packets.
     """
     # Validate hex format
@@ -553,6 +554,13 @@ async def create_contact(
                 timestamp=int(time.time()),
                 log=logger,
             )
+
+        if request.manual_lat is not None:
+            await ContactRepository.set_annotations(
+                request.public_key,
+                {"manual_lat": request.manual_lat, "manual_lon": request.manual_lon},
+            )
+            existing = await ContactRepository.get_by_key(request.public_key) or existing
 
         promoted_keys = await promote_prefix_contacts_for_contact(
             public_key=request.public_key,
@@ -580,6 +588,8 @@ async def create_contact(
         name=request.name,
         type=request.type,
         on_radio=False,
+        manual_lat=request.manual_lat,
+        manual_lon=request.manual_lon,
     )
     await ContactRepository.upsert(contact_upsert)
     logger.info("Created contact %s", lower_key[:12])

@@ -24,7 +24,7 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 
 ## Formats from other apps
 
-- **SMAZ-compressed** messages are shown decoded, with an optional compression icon (Settings > Messages and chat). Chunked meshcore-open image transfers show as an "Image (not supported)" placeholder.
+- **SMAZ-compressed** messages are shown decoded, with an optional compression icon (Settings > Messages and chat). **Send compressed (SMAZ)** in the chat header sends your own text that way, per chat and off by default, in the `s:` form MeshCore Open uses. The byte counter then counts the bytes on air, so a longer text can fit; a message that would not get smaller goes out plain. Receivers whose app does not read SMAZ see unreadable text that starts with `s:`. Pictures, locations, reactions, distress messages and anything sent to a repeater or sensor are never compressed. Chunked meshcore-open image transfers show as an "Image (not supported)" placeholder.
 - **Split messages:** a long text a sender cut into numbered parts (`(1/3) ...`, `[1/3] ...` or `... (1/3)`) is shown as one message, with a badge to see the parts and a "2 of 3 received" note when one is missing. Display only; switch it off under Settings > Messages and chat.
 - **MeshCore Open chat formatting** (bold, italic, underline, strike, mono, colour tags) and its quote replies are rendered, with a jump to the quoted message. An MCO Advanced (MCMP) reply is tied to the exact message it answers.
 - **MCO Advanced:** pictures (MCOimg v3 and v4) and compressed text (MCOtxt, MCMP v2 and v3) are shown in the chat. The **Picture** button sends an MCOimg v3 picture to a channel or a client DM, made small enough for one packet (about 160 bytes) and previewed first.
