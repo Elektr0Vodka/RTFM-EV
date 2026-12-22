@@ -3139,7 +3139,7 @@
   "settings_fanout_offline_queue_desc": "Pakete, die ohne Verbindung empfangen werden, warten im Speicher und werden gesendet, sobald die Verbindung zurück ist, älteste zuerst und mit ihrer Empfangszeit. Gehen bei einem Neustart verloren.",
   "settings_fanout_offline_queue_max": "Höchstens behaltene Pakete",
   "settings_fanout_listen_broker_errors": "Ablehnungen des Brokers anzeigen",
-  "settings_fanout_listen_broker_errors_desc": "Abonniert das Fehler-Topic dieses Knotens (meshcore/IATA/KEY/error) und zeigt eine Ablehnung als Fehler der Integration. Nur für Broker, die eines veröffentlichen; ein anderer Broker kann das Abonnement ablehnen.",
+  "settings_fanout_listen_broker_errors_desc": "Abonniert das Fehler-Topic dieses Knotens (meshcore/IATA/KEY/error) und zeigt eine Ablehnung als Fehler der Integration. Nur für Broker, die eines veröffentlichen; ein anderer Broker kann das Abonnement ablehnen. Antwortet der Broker nicht darauf, verbindet sich die App ohne dieses Abonnement neu und fragt erst wieder danach, wenn die Integration neu startet.",
   "settings_statistics_mqtt_queue": "{queued} wartend, {dropped} verworfen",
   "settings_fanout_publish_config": "Node-Konfiguration veröffentlichen",
   "settings_fanout_publish_config_desc": "Retained Config-Topic wie die DMC-Observer-Firmware: Funkeinstellungen, Weiterleitungslimits des Host-Repeaters, Region-Gating und Scope-Baum sowie diese Topic-Schalter. Keine Broker-Adresse, Zugangsdaten oder Schlüssel. Standardmäßig aus.",

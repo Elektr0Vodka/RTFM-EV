@@ -179,8 +179,7 @@ async def test_broker_error_topic_is_read_and_shown_as_the_last_error():
     settings = SimpleNamespace(community_mqtt_listen_broker_errors=True, community_mqtt_iata="ams")
 
     await publisher._listen_broker_errors(settings)
-    assert publisher._error_reader is not None
-    await publisher._error_reader
+    await publisher._watch_connection(client)
 
     client.subscribe.assert_awaited_once_with(f"meshcore/AMS/{PUBKEY.hex().upper()}/error")
     assert publisher.broker_error == "Broker refused: PUBLISH_UNKNOWN_IATA (AMS not listed)"

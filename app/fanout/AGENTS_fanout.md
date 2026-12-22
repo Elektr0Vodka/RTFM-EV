@@ -121,6 +121,14 @@ Radio health + stats snapshot, broadcast every 60s by the stats sampling loop in
 - `tx_air_secs`, `rx_air_secs` (int | None)
 - `packets_recv`, `packets_sent`, `flood_tx`, `direct_tx`, `flood_rx`, `direct_rx` (int | None)
 
+## MQTT connection loss
+
+All MQTT publishers share `BaseMqttPublisher` (`mqtt_base.py`):
+- `_watch_connection` is the only reader of `client.messages`. aiomqtt reports a dropped connection only to a reader or a publish, so this is what notices a drop between publishes. Handle incoming messages in `_on_broker_message`; do not read `client.messages` anywhere else.
+- `_mark_connection_lost` records a drop once (watcher or failed publish, whichever is first): `connected` is false, `last_error` is set, `reconnects` goes up by one, and the loop reconnects after the backoff wait.
+- The wait starts at 5 s again after a connection that lived 60 s (`_STABLE_CONNECTION_SECONDS`); a broker that drops sooner is retried ever slower, up to `_backoff_max`.
+- A drop that heals on the first retry shows no toast. A failed retry shows the error toast, and then the "connected" toast on recovery.
+
 ## Current Module Types
 
 ### mqtt_private (mqtt_private.py)
@@ -145,7 +153,7 @@ Wraps `CommunityMqttPublisher` from `app/fanout/community_mqtt.py`. Config blob:
   - `publish_telemetry` / `publish_neighbors` / `publish_regions` (bool, default `false`, API-only; plan [24]) - forward remote-node reports with `subject_id` attribution on the `node_telemetry` / `node_neighbors` / `node_regions` kinds.
   - `packet_types` (list of ints 0-15, default `[]` = every type) - only raw packets whose MeshCore payload type (header bits 2-5, `mqtt_community._payload_type`) is listed go to `/packets`; status and the other topics are not affected.
   - `offline_queue` (bool, default `true`) + `offline_queue_max` (int, default `500`, `1`-`5000`) - while the publisher is configured but not connected, `on_raw` prepares the packet (`_prepare_community_packet`, so it keeps its receive time: `_format_raw_packet` stamps `timestamp`/`time`/`date` from the broadcast's `timestamp`, not the publish time) and keeps it in a per-module `deque`; past the limit the oldest is dropped (`queue_dropped`). `CommunityMqttPublisher.after_connect` (called at the end of `_on_connected_async`) flushes the queue oldest first; a publish that fails puts the packet back at the front. A packet arriving while packets wait goes after them. Memory only: lost on restart or when the integration is stopped. `mqtt_counters` reports `queued` and `queue_dropped` (statistics `mqtt_brokers`).
-  - `listen_broker_errors` (bool, default `false`) - after connecting, subscribe to `meshcore/{IATA}/{PUBKEY}/error` and read refusals published there as JSON `{code, message, ...}` (`CommunityMqttPublisher._read_broker_errors`, a task on `client.messages`, cancelled on reconnect and stop). The last one becomes `broker_error` and the module's `last_error` ("Broker refused: CODE (message)"), which turns the integration status to error. Opt-in because only some brokers publish this topic and another broker may refuse the subscription.
+  - `listen_broker_errors` (bool, default `false`) - after connecting, subscribe to `meshcore/{IATA}/{PUBKEY}/error` and read refusals published there as JSON `{code, message, ...}` (`CommunityMqttPublisher._on_broker_message`, called by the base class's `_watch_connection`). The last one becomes `broker_error` and the module's `last_error` ("Broker refused: CODE (message)"), which turns the integration status to error. Opt-in because only some brokers publish this topic and another broker may refuse the subscription. A broker that never answers it goes silent for good (seen on two brokers), so after one timeout the connection is replaced and the topic is not subscribed again until the integration restarts (`_error_topic_unanswered`).
 
 ### webhook (webhook.py)
 HTTP webhook delivery. Config blob:

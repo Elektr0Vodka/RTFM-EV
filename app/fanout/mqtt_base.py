@@ -22,6 +22,9 @@ import aiomqtt
 logger = logging.getLogger(__name__)
 
 _BACKOFF_MIN = 5
+# A connection that lived this long was fine: after it drops, the retry wait starts
+# at the shortest again. A broker that keeps dropping sooner is retried ever slower.
+_STABLE_CONNECTION_SECONDS = 60
 
 
 def _format_error_detail(exc: Exception) -> str:
@@ -71,6 +74,8 @@ class BaseMqttPublisher(ABC):
         # successful connect then skips the "connected" success toast so these
         # expected reconnects don't spam notifications. See issue #305.
         self._suppress_next_connect_toast: bool = False
+        # Set when the current connection dropped, so the loop reconnects.
+        self._connection_lost: bool = False
         # Per-broker publish statistics. Session counts are since this publisher
         # started; the baseline is the cumulative total loaded from the DB on
         # start(). Cumulative = baseline + session (see the *_published etc.
@@ -189,8 +194,9 @@ class BaseMqttPublisher(ABC):
         """Publish a JSON payload. Drops silently if not connected."""
         if self._client is None or not self.connected:
             return
+        client = self._client
         try:
-            await self._client.publish(topic, json.dumps(payload), retain=retain)
+            await client.publish(topic, json.dumps(payload), retain=retain)
             self._session_published += 1
         except Exception as e:
             self._session_failures += 1
@@ -202,11 +208,41 @@ class BaseMqttPublisher(ABC):
                 e,
                 exc_info=True,
             )
-            self.connected = False
-            self._last_error = _format_error_detail(e)
-            # Wake the connection loop so it exits the wait and reconnects
-            self._settings_version += 1
-            self._version_event.set()
+            self._mark_connection_lost(client, _format_error_detail(e))
+
+    def _mark_connection_lost(self, client: aiomqtt.Client, detail: str) -> None:
+        """Record that ``client`` dropped and wake the loop to reconnect.
+
+        A failed publish and the watcher can both report the same drop; only the
+        first one counts. The reconnect shows no toast when it works right away.
+        """
+        if client is not self._client or not self.connected:
+            return
+        self.connected = False
+        self._connection_lost = True
+        self._last_error = detail
+        self._session_reconnects += 1
+        self._suppress_next_connect_toast = True
+        self._settings_version += 1
+        self._version_event.set()
+
+    async def _watch_connection(self, client: aiomqtt.Client) -> None:
+        """Read incoming messages until the connection ends.
+
+        aiomqtt reports a dropped connection only to whoever reads its messages or
+        publishes, so without this a dead link stays "connected" until a publish.
+        """
+        try:
+            async for message in client.messages:
+                self._on_broker_message(message)
+        except aiomqtt.MqttError as e:
+            cause = e.__cause__
+            detail = _format_error_detail(cause if isinstance(cause, Exception) else e)
+            if client is self._client and self.connected:
+                logger.warning(
+                    "%s connection lost, reconnecting: %s", self._integration_label(), detail
+                )
+            self._mark_connection_lost(client, detail)
 
     # ── Abstract hooks ─────────────────────────────────────────────────
 
@@ -247,6 +283,10 @@ class BaseMqttPublisher(ABC):
         """
         return  # no-op by default
 
+    def _on_broker_message(self, message: aiomqtt.Message) -> None:
+        """Called for each message on a subscribed topic. Subclasses may override."""
+        return
+
     async def _on_periodic_wake(self, elapsed: float) -> None:
         """Called every ~60s while connected. Subclasses may override."""
         return
@@ -282,20 +322,23 @@ class BaseMqttPublisher(ABC):
             settings = self._settings
             assert settings is not None  # guaranteed by _is_configured()
             version_at_connect = self._settings_version
+            connect_time: float | None = None
+            watcher: asyncio.Task[None] | None = None
+            self._connection_lost = False
 
             try:
                 if not await self._pre_connect(settings):
                     continue
 
                 client_kwargs = self._build_client_kwargs(settings)
-                connect_time = time.monotonic()
 
                 async with aiomqtt.Client(**client_kwargs) as client:
+                    connect_time = time.monotonic()
                     self._client = client
                     self.connected = True
                     self._last_error = None
                     self._error_notified = False
-                    backoff = _BACKOFF_MIN
+                    watcher = asyncio.create_task(self._watch_connection(client))
 
                     if self._suppress_next_connect_toast:
                         # Planned/self-healing reconnect - health still updates,
@@ -326,10 +369,19 @@ class BaseMqttPublisher(ABC):
                                 break
                             continue
 
+                    # Closing the client ends its messages too; that is not a drop.
+                    watcher.cancel()
+
                 # async with exited - client is now closed
                 self._client = None
                 self.connected = False
                 _broadcast_health()
+
+                if self._connection_lost:
+                    if time.monotonic() - connect_time >= _STABLE_CONNECTION_SECONDS:
+                        backoff = _BACKOFF_MIN
+                    await asyncio.sleep(backoff)
+                    backoff = min(backoff * 2, self._backoff_max)
 
             except asyncio.CancelledError:
                 self.connected = False
@@ -337,10 +389,16 @@ class BaseMqttPublisher(ABC):
                 return
 
             except Exception as e:
-                self._session_reconnects += 1
+                if not self._connection_lost:  # a drop was counted when it was noticed
+                    self._session_reconnects += 1
                 self.connected = False
                 self._client = None
                 self._last_error = _format_error_detail(e)
+                if (
+                    connect_time is not None
+                    and time.monotonic() - connect_time >= _STABLE_CONNECTION_SECONDS
+                ):
+                    backoff = _BACKOFF_MIN
 
                 # Windows ProactorEventLoop does not implement add_reader /
                 # add_writer, which paho-mqtt requires.  The failure can
@@ -375,6 +433,8 @@ class BaseMqttPublisher(ABC):
                     broadcast_error(title, detail)
                     _broadcast_health()
                     self._error_notified = True
+                # The user saw an error, so tell them when it is over.
+                self._suppress_next_connect_toast = False
                 logger.warning(
                     "%s connection error. This is usually transient network noise; "
                     "if it self-resolves, it is generally not a concern: %s "
@@ -390,3 +450,7 @@ class BaseMqttPublisher(ABC):
                 except asyncio.CancelledError:
                     return
                 backoff = min(backoff * 2, self._backoff_max)
+
+            finally:
+                if watcher is not None:
+                    watcher.cancel()
