@@ -1,4 +1,4 @@
-import asyncio
+import asyncio  # noqa: F401 - tests patch app.routers.settings.asyncio
 import logging
 from typing import Annotated, Literal
 
@@ -6,6 +6,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
+from app.background_tasks import run_in_background
 from app.channel_constants import is_public_channel_key
 from app.malformed import MAX_CLOCK_AHEAD_MINUTES
 from app.models import (
@@ -1412,7 +1413,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             from app.services.messages import backfill_message_regions
 
             logger.info("known_regions changed; scheduling region backfill")
-            asyncio.create_task(backfill_message_regions(result.known_regions))
+            run_in_background(backfill_message_regions(result.known_regions))
 
         # The Spam Guard master switch takes effect at once: off clears its
         # forwarding rules, on starts analysing new channel messages.
@@ -1447,7 +1448,7 @@ async def toggle_favorite(request: FavoriteRequest) -> FavoriteToggleResponse:
         if new_value:
             from app.radio_sync import ensure_contact_on_radio
 
-            asyncio.create_task(ensure_contact_on_radio(request.id, force=True))
+            run_in_background(ensure_contact_on_radio(request.id, force=True))
     else:
         channel = await ChannelRepository.get_by_key(request.id)
         if not channel:

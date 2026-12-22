@@ -96,3 +96,40 @@ def test_websocket_handshake_is_allowed_with_valid_basic_auth_credentials():
     with TestClient(app) as client:
         with client.websocket_connect("/ws", headers=_auth_header("mesh", "secret")) as websocket:
             assert websocket.receive_json() == {"ok": True}
+
+
+def test_non_ascii_credentials_that_are_wrong_are_denied():
+    app = _build_app(username="mesh", password="secret")
+
+    with TestClient(app) as client:
+        for username, password in (("mésh", "secret"), ("mesh", "sécret"), ("mésh", "sécret")):
+            response = client.get("/protected", headers=_auth_header(username, password))
+            assert response.status_code == 401
+
+
+def test_correct_non_ascii_credentials_are_accepted():
+    app = _build_app(username="gebruikér", password="wachtwoord-ÿ-пароль")
+
+    with TestClient(app) as client:
+        ok = client.get("/protected", headers=_auth_header("gebruikér", "wachtwoord-ÿ-пароль"))
+        wrong = client.get("/protected", headers=_auth_header("gebruikér", "wachtwoord-y"))
+
+    assert ok.status_code == 200
+    assert wrong.status_code == 401
+
+
+def test_password_is_compared_even_when_the_username_is_wrong(monkeypatch):
+    calls = []
+
+    def record(a, b):
+        calls.append((a, b))
+        return a == b
+
+    monkeypatch.setattr("app.security.secrets.compare_digest", record)
+    app = _build_app(username="mesh", password="secret")
+
+    with TestClient(app) as client:
+        response = client.get("/protected", headers=_auth_header("other", "secret"))
+
+    assert response.status_code == 401
+    assert calls == [(b"other", b"mesh"), (b"secret", b"secret")]

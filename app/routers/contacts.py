@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from meshcore import EventType
 from pydantic import BaseModel, Field
 
+from app.background_tasks import run_in_background
 from app.contact_uri import (
     ContactUriError,
     card_from_export_result,
@@ -914,7 +915,7 @@ async def bulk_set_favorite(request: ContactBulkFavoriteRequest) -> ContactBulkR
                 newly_favorited.append(key)
         result.updated.append(key)
     if newly_favorited:
-        asyncio.create_task(_load_favorites_to_radio(newly_favorited))
+        run_in_background(_load_favorites_to_radio(newly_favorited))
     logger.info(
         "Bulk favorite=%s: %d updated, %d failed",
         request.favorite,
@@ -1562,7 +1563,7 @@ async def request_contact_telemetry(public_key: str) -> ContactTelemetryResponse
     # Dispatch to fanout modules (e.g. HA MQTT)
     from app.fanout.manager import fanout_manager
 
-    asyncio.create_task(
+    run_in_background(
         fanout_manager.broadcast_telemetry(
             {
                 "public_key": contact.public_key,
@@ -1606,7 +1607,7 @@ async def _record_and_forward_lpp_telemetry(contact: Contact, sensors: list[LppS
             timestamp=fetched_at,
             data=data,
         )
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,
@@ -1635,7 +1636,7 @@ async def _record_and_forward_status_telemetry(contact: Contact, response) -> No
             timestamp=now,
             data=status_dict,
         )
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,

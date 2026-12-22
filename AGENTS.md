@@ -95,7 +95,7 @@ With `MESHCORE_MULTI_RADIO=true`, `app.asgi:app` serves a gateway (`app/gateway/
 
 ## Error Handling Philosophy
 
-**Background tasks** (WebSocket broadcasts, periodic sync, contact auto-loading, etc.) use fire-and-forget `asyncio.create_task`. Exceptions in these tasks are logged to the backend logs, which is sufficient for debugging. There is no need to track task references or add done-callbacks purely for error visibility. If there's a convenient way to bubble an error to the frontend (e.g., via `broadcast_error` for user-actionable problems), do so, but this is minor and best-effort.
+**Background tasks** (WebSocket broadcasts, periodic sync, contact auto-loading, etc.) are fire-and-forget. Start them with `run_in_background()` (`app/background_tasks.py`), never with a bare `asyncio.create_task(...)` whose result is discarded: the event loop keeps only a weak reference, so such a task can be garbage-collected halfway (`tests/test_background_tasks.py` checks this). The helper also logs exceptions to the backend logs, which is sufficient for debugging. If there's a convenient way to bubble an error to the frontend (e.g., via `broadcast_error` for user-actionable problems), do so, but this is minor and best-effort.
 
 Radio startup/setup is one place where that frontend bubbling is intentional: if post-connect setup hangs past its timeout, the backend both logs the failure and pushes a toast instructing the operator to reboot the radio and restart the server.
 

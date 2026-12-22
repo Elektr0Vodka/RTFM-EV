@@ -7,6 +7,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.background_tasks import run_in_background
 from app.meshcomod_contact import (
     MESHCOMOD_COMMAND_CONTACT_DETAIL,
     is_meshcomod_command_contact,
@@ -236,7 +237,7 @@ async def repeater_status(public_key: str) -> RepeaterStatusResponse:
         # Dispatch to fanout modules (e.g. HA MQTT discovery)
         from app.fanout.manager import fanout_manager
 
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,
@@ -375,7 +376,7 @@ async def repeater_neighbors(public_key: str) -> RepeaterNeighborsResponse:
     if neighbors:
         from app.fanout.manager import fanout_manager
 
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_neighbor(
                 {
                     "public_key": contact.public_key,
@@ -891,7 +892,7 @@ async def repeater_regions(public_key: str) -> RepeaterRegionsResponse:
     if response.regions:
         from app.fanout.manager import fanout_manager
 
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_region(
                 {
                     "public_key": contact.public_key,
