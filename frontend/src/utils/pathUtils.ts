@@ -403,8 +403,39 @@ export function isValidLocation(lat: number | null, lon: number | null): boolean
   return true;
 }
 
+/** App setting `manual_location_first`, set by App on every render. */
+let manualLocationFirst = false;
+export function setManualLocationFirst(on: boolean): void {
+  manualLocationFirst = on;
+}
+
+/** The contact as every screen should place it. With `manual_location_first` on, a
+ *  contact with a hand-set location gets it in `lat`/`lon` (the advertised pair moves
+ *  to `advert_lat`/`advert_lon`), so code that reads `lat`/`lon` needs no rule of its
+ *  own. Otherwise the same object. Display only: never send the result to the server. */
+export function withManualLocation(contact: Contact, manualFirst = manualLocationFirst): Contact {
+  if (!manualFirst || contact.advert_lat !== undefined) return contact;
+  const lat = contact.manual_lat ?? null;
+  const lon = contact.manual_lon ?? null;
+  if (!isValidLocation(lat, lon)) return contact;
+  return { ...contact, lat, lon, advert_lat: contact.lat, advert_lon: contact.lon };
+}
+
+/** True when the contact's display location is the hand-set one. */
+export function isManuallyPlaced(contact: {
+  lat: number | null;
+  lon: number | null;
+  manual_lat?: number | null;
+  manual_lon?: number | null;
+  advert_lat?: number | null;
+}): boolean {
+  if (contact.advert_lat !== undefined) return true;
+  return !isValidLocation(contact.lat, contact.lon) && getEffectiveLocation(contact) !== null;
+}
+
 /** Resolve a contact's display location: advertised coords win when valid,
- *  otherwise fall back to manually-entered coords, otherwise none. */
+ *  otherwise fall back to manually-entered coords, otherwise none. The other
+ *  order (`manual_location_first`) is applied earlier, by `withManualLocation`. */
 export function getEffectiveLocation(contact: {
   lat: number | null;
   lon: number | null;

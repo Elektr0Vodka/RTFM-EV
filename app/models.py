@@ -3617,6 +3617,13 @@ class AppSettings(BaseModel):
         le=22,
         description="Home zoom level for map_home_mode='home' (null = unset).",
     )
+    manual_location_first: bool = Field(
+        default=False,
+        description=(
+            "Use a contact's hand-set location (manual_lat/manual_lon) instead of the "
+            "advertised one. Off: the hand-set one only fills in when none is advertised"
+        ),
+    )
     los_elevation_source: Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] = (
         Field(
             default="global",

@@ -194,7 +194,7 @@ Skin and layout are saved per browser. While a main tab is open, the chat window
 Click **Add channel/contact**. The dialog has these tabs:
 
 - **Contact:** enter a name, the 64-character hex public key, and a type. To fill the key in for you, paste into **Paste analyzer link or public key** a node link of one of your analyzer sites (Settings > Data and storage > External Analyzers), a bare public key, or an `#add-contact` link (below). An unknown link gives a message instead of a guess. Pasting only fills in the form: the contact is added when you click **Create**.
-  **Location (optional):** type a latitude and longitude, paste a `lat, lon` pair into either field, or use **Pick on map...**. Give both or neither; `0, 0` counts as none. It is saved as the contact's manual location (the same one you can edit in the contact's info), so it is used only while the node advertises no position of its own. Adding a contact that already exists with both fields empty keeps its location. Nothing is transmitted.
+  **Location (optional):** type a latitude and longitude, paste a `lat, lon` pair into either field, or use **Pick on map...**. Give both or neither; `0, 0` counts as none. It is saved as the contact's manual location (the same one you can edit in the contact's info), so it is used only while the node advertises no position of its own (or always, see **Settings > Map and location > Hand-set locations**). Adding a contact that already exists with both fields empty keeps its location. Nothing is transmitted.
 - **Add-contact link:** opening `#add-contact?pubkey=<64 hex>&name=<name>` on your RTFM-EV address opens this tab with the key and name filled in. The link never adds the contact by itself, and it is removed from the address bar, so a reload does not open the form again. The name is plain text, up to 32 characters. The type list has Client, Repeater and Room Server; a Sensor cannot be added this way.
 - **Contact link:** paste a `meshcore://` link from another MeshCore client. The advert signature is checked before the contact is imported. Nothing is transmitted.
 - **Private Channel:** enter a name and a 32-character hex key, or generate a random key.
@@ -849,7 +849,7 @@ Block forwards only stops your own repeater: other repeaters still relay the mes
 
 ### Map and location
 
-The map start view, the line of sight elevation source, the **Map tile cache** (see Backup, restore and data retention), the antenna register, **Distance units** and **Coordinate format** (this browser) and the **External analyzer node overlay**.
+The map start view, **Hand-set locations** (off: a contact's hand-set location is used only while the node advertises none; on: it always goes before the advertised one, on the map and in distances, links, reach and TAK Stream; the advertised location stays stored, and your radio, companion apps, wardrive and MCP keep using it), the line of sight elevation source, the **Map tile cache** (see Backup, restore and data retention), the antenna register, **Distance units** and **Coordinate format** (this browser) and the **External analyzer node overlay**.
 
 ### Appearance and accessibility
 

@@ -48,7 +48,7 @@ import {
   formatDistance,
   getEffectiveContactRoute,
   getEffectiveLocation,
-  isValidLocation,
+  isManuallyPlaced,
 } from '../utils/pathUtils';
 import { POWER_SOURCE_LABEL_KEY, resolvePowerSource, type PowerSource } from '../utils/powerSource';
 import { cn } from '../lib/utils';
@@ -248,7 +248,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
         : t('map_popup_route_hops', { count: route.pathLen });
 
   const loc = getEffectiveLocation(contact);
-  const manualLocation = loc != null && !isValidLocation(contact.lat, contact.lon);
+  const manualLocation = isManuallyPlaced(contact);
   let distanceChip: string | null = null;
   if (loc && selfLatLon) {
     const km = calculateDistance(selfLatLon[0], selfLatLon[1], loc.lat, loc.lon);

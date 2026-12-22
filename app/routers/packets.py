@@ -10,6 +10,7 @@ import aiosqlite
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 
+from app.contact_location import shown_latlon
 from app.database import db
 from app.decoder import (
     OTHER_VERSION_PAYLOAD_TYPE,
@@ -807,6 +808,13 @@ class HistoricalNeighbor(BaseModel):
     best_snr: float | None = None
 
 
+def _neighbor_position(row, manual_first: bool) -> dict[str, float | None]:
+    lat, lon = shown_latlon(
+        row["lat"], row["lon"], row["manual_lat"], row["manual_lon"], manual_first
+    )
+    return {"lat": lat, "lon": lon}
+
+
 class HistoricalBusiestChannel(BaseModel):
     channel_key: str
     channel_name: str | None
@@ -842,6 +850,7 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
         raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
 
     duration_seconds = max(end_ts - start_ts, 1)
+    manual_first = (await AppSettingsRepository.get()).manual_location_first
 
     async with db.readonly() as conn:
         async with conn.execute(
@@ -899,7 +908,8 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
         async with conn.execute(
             """
             SELECT
-                c.public_key, c.name, c.last_seen, c.lat, c.lon,
+                c.public_key, c.name, c.last_seen,
+                c.lat, c.lon, c.manual_lat, c.manual_lon,
                 COALESCE(SUM(cap.heard_count), 0) AS heard_count,
                 MIN(cap.first_seen) AS first_seen,
                 MIN(cap.path_len) AS min_path_len,
@@ -925,8 +935,7 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
                     heard_count=int(row["heard_count"]),
                     first_seen=row["first_seen"],
                     last_seen=row["last_seen"],
-                    lat=row["lat"],
-                    lon=row["lon"],
+                    **_neighbor_position(row, manual_first),
                     min_path_len=row["min_path_len"],
                     best_rssi=float(row["best_rssi"]) if row["best_rssi"] is not None else None,
                     best_snr=float(row["best_snr"]) if row["best_snr"] is not None else None,
@@ -938,7 +947,8 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
         async with conn.execute(
             """
             SELECT
-                c.public_key, c.name, c.last_seen, c.lat, c.lon,
+                c.public_key, c.name, c.last_seen,
+                c.lat, c.lon, c.manual_lat, c.manual_lon,
                 COALESCE(SUM(cap.heard_count), 0) AS heard_count,
                 MAX(cap.best_rssi) AS best_rssi
             FROM contacts c
@@ -962,8 +972,7 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
                     heard_count=int(row["heard_count"]),
                     first_seen=None,
                     last_seen=row["last_seen"],
-                    lat=row["lat"],
-                    lon=row["lon"],
+                    **_neighbor_position(row, manual_first),
                     min_path_len=None,
                     best_rssi=float(row["best_rssi"]) if row["best_rssi"] is not None else None,
                 )

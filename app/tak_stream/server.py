@@ -129,7 +129,7 @@ class TakStreamServer:
         for contact in await ContactRepository.get_positioned(now - NODE_STALE_S):
             if contact.public_key.lower() in blocked:
                 continue
-            event = contact_event(contact, now)
+            event = contact_event(contact, now, settings.manual_location_first)
             if event is not None:
                 events.append(event)
         positions = await TrackerRepository.positions(now - TRACKER_STALE_S, None, True, None, 5000)

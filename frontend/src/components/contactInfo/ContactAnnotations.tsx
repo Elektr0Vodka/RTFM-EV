@@ -225,7 +225,7 @@ export function ContactAnnotations({
         </div>
       )}
 
-      {/* Manual location (fallback) */}
+      {/* Manual location */}
       <div>
         <label className="text-micro uppercase tracking-wider text-muted-foreground font-medium block mb-1">
           {t('contact_manual_location_label')}
@@ -279,6 +279,7 @@ export function ContactAnnotations({
             {t('common_clear')}
           </Button>
         </div>
+        <p className="mt-1 text-xs text-muted-foreground">{t('contact_manual_location_hint')}</p>
       </div>
 
       {/* Battery chemistry override (null = use the global default in Settings) */}

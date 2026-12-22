@@ -607,6 +607,18 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'manual-location',
+    section: 'map',
+    host: 'map',
+    titleKey: 'settings_manual_loc_heading',
+    scopes: ['server'],
+    searchKeys: [
+      'settings_manual_loc_heading',
+      'settings_manual_loc_label',
+      'settings_manual_loc_desc',
+    ],
+  },
+  {
     id: 'los-elevation',
     section: 'map',
     host: 'map',

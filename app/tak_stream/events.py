@@ -9,6 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
 
+from app.contact_location import shown_latlon
 from app.models import (
     CONTACT_TYPE_REPEATER,
     CONTACT_TYPE_ROOM,
@@ -104,10 +105,11 @@ def _valid(lat: float | None, lon: float | None) -> bool:
     return not (lat == 0 and lon == 0)
 
 
-def contact_event(c: Contact, now: int) -> bytes | None:
-    """A positioned node; the advertised location wins over a manual one, as on the map."""
-    if _valid(c.lat, c.lon):
-        lat, lon = c.lat, c.lon
+def contact_event(c: Contact, now: int, manual_first: bool = False) -> bytes | None:
+    """A positioned node; the same location as on the map."""
+    lat, lon = shown_latlon(c.lat, c.lon, c.manual_lat, c.manual_lon, manual_first)
+    if _valid(lat, lon):
+        pass
     elif _valid(c.manual_lat, c.manual_lon):
         lat, lon = c.manual_lat, c.manual_lon
     else:
