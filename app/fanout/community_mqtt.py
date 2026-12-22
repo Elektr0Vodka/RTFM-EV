@@ -718,29 +718,24 @@ class CommunityMqttPublisher(BaseMqttPublisher):
         self.after_connect: Callable[[], Awaitable[None]] | None = None
         # Last refusal the broker reported on this node's error topic, if listening.
         self.broker_error: str | None = None
-        self._error_reader: asyncio.Task | None = None
-
-    async def stop(self) -> None:
-        self._stop_error_reader()
-        await super().stop()
-
-    def _stop_error_reader(self) -> None:
-        if self._error_reader is not None:
-            self._error_reader.cancel()
-            self._error_reader = None
+        # Set when the broker never answered the error topic subscription.
+        self._error_topic_unanswered: bool = False
 
     async def _listen_broker_errors(self, settings: object) -> None:
         """Subscribe to the broker's error topic for this node, if asked for.
 
         Only some brokers publish refusals there, as JSON ``{code, message, ...}``
         on ``meshcore/{IATA}/{PUBLIC_KEY}/error``; another broker may refuse the
-        subscription, which is why this is opt-in.
+        subscription, which is why this is opt-in. Some brokers never answer it and
+        go silent for good, so after one timeout the connection is replaced and the
+        topic is left alone until the integration restarts.
         """
         from app.keystore import get_public_key
 
-        self._stop_error_reader()
         self.broker_error = None
         if not getattr(settings, "community_mqtt_listen_broker_errors", False):
+            return
+        if self._error_topic_unanswered:
             return
         client = self._client
         public_key = get_public_key()
@@ -750,33 +745,36 @@ class CommunityMqttPublisher(BaseMqttPublisher):
         topic = f"meshcore/{iata}/{public_key.hex().upper()}/error"
         try:
             await client.subscribe(topic)
-        except Exception as e:
-            logger.warning("%s: could not subscribe to %s: %s", self._log_prefix, topic, e)
-            return
-        self._error_reader = asyncio.create_task(self._read_broker_errors(client))
+        except aiomqtt.MqttCodeError as e:
+            # Not sent: the connection was already gone. Ask again on the next one.
+            logger.warning("%s: could not subscribe to %s: %s", self._integration_label(), topic, e)
+        except aiomqtt.MqttError as e:
+            self._error_topic_unanswered = True
+            logger.warning(
+                "%s: the broker did not answer the subscription to %s (%s). Reconnecting "
+                "without it; refusal messages stay off until the integration restarts.",
+                self._integration_label(),
+                topic,
+                e,
+            )
+            self._mark_connection_lost(client, "Broker did not answer the error topic subscription")
 
-    async def _read_broker_errors(self, client: aiomqtt.Client) -> None:
+    def _on_broker_message(self, message: aiomqtt.Message) -> None:
+        """Keep the last refusal published on this node's error topic."""
+        if not str(message.topic).endswith("/error"):
+            return
         try:
-            async for message in client.messages:
-                if not str(message.topic).endswith("/error"):
-                    continue
-                try:
-                    payload = message.payload
-                    raw = payload.decode() if isinstance(payload, bytes | bytearray) else payload
-                    data = json.loads(str(raw))
-                except (ValueError, UnicodeDecodeError):
-                    continue
-                if not isinstance(data, dict):
-                    continue
-                code = str(data.get("code") or "unknown")
-                text = str(data.get("message") or "").strip()
-                self.broker_error = f"Broker refused: {code}" + (f" ({text})" if text else "")
-                logger.warning("%s: %s", self._log_prefix, self.broker_error)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            # The connection closed; the next connect subscribes again.
-            logger.debug("%s broker error reader ended", self._log_prefix, exc_info=True)
+            payload = message.payload
+            raw = payload.decode() if isinstance(payload, bytes | bytearray) else payload
+            data = json.loads(str(raw))
+        except (ValueError, UnicodeDecodeError):
+            return
+        if not isinstance(data, dict):
+            return
+        code = str(data.get("code") or "unknown")
+        text = str(data.get("message") or "").strip()
+        self.broker_error = f"Broker refused: {code}" + (f" ({text})" if text else "")
+        logger.warning("%s: %s", self._integration_label(), self.broker_error)
 
     async def start(self, settings: object) -> None:
         self._key_unavailable_warned = False
@@ -787,6 +785,7 @@ class CommunityMqttPublisher(BaseMqttPublisher):
         self._last_status_publish = 0.0
         self._last_filter_publish = 0.0
         self._own_neighbors_published = None
+        self._error_topic_unanswered = False
         await super().start(settings)
 
     def _on_not_configured(self) -> None:

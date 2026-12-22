@@ -3139,7 +3139,7 @@
   "settings_fanout_offline_queue_desc": "Pakketten die tijdens een verbroken verbinding binnenkomen wachten in het geheugen en worden verzonden zodra de verbinding terug is, oudste eerst en met de tijd waarop ze zijn gehoord. Gaan verloren bij een herstart.",
   "settings_fanout_offline_queue_max": "Maximaal bewaarde pakketten",
   "settings_fanout_listen_broker_errors": "Weigeringen van de broker tonen",
-  "settings_fanout_listen_broker_errors_desc": "Abonneert op het foutentopic van deze node (meshcore/IATA/KEY/error) en toont een weigering als fout van de koppeling. Alleen voor brokers die er een publiceren; een andere broker kan het abonnement weigeren.",
+  "settings_fanout_listen_broker_errors_desc": "Abonneert op het foutentopic van deze node (meshcore/IATA/KEY/error) en toont een weigering als fout van de koppeling. Alleen voor brokers die er een publiceren; een andere broker kan het abonnement weigeren. Als de broker er niet op antwoordt, verbindt de app opnieuw zonder dit abonnement en vraagt er pas weer om als de koppeling opnieuw start.",
   "settings_statistics_mqtt_queue": "{queued} wachtend, {dropped} verwijderd",
   "settings_fanout_publish_config": "Nodeconfiguratie publiceren",
   "settings_fanout_publish_config_desc": "Vastgehouden config-topic zoals de DMC-observerfirmware: radio-instellingen, doorstuurlimieten van de hostrepeater, regiogating en scopeboom, en deze topic-schakelaars. Geen brokeradres, inloggegevens of sleutels. Standaard uit.",
