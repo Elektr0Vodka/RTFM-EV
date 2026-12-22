@@ -28,6 +28,7 @@ import { loadTempRadio } from '../utils/tempRadio';
 import { sfBucket } from '../utils/radioSf';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
 import { jsonEqual } from '../utils/jsonEqual';
+import { errorToastText } from '../utils/radioErrors';
 import type {
   Channel,
   Contact,
@@ -247,12 +248,9 @@ export function useRealtimeAppState({
           fetchConfig();
         }
       },
-      onError: (error: { message: string; details?: string }) => {
-        // The server words this one itself; there is no key to translate it by.
-        // eslint-disable-next-line no-restricted-syntax
-        toast.error(error.message, {
-          description: error.details,
-        });
+      onError: (error: { message: string; details?: string; code?: string }) => {
+        const { title, description } = errorToastText(error, tRef.current);
+        toast.error(title, { description });
       },
       onSuccess: (success: { message: string; details?: string }) => {
         toast.success(success.message, {

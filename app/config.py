@@ -1,6 +1,7 @@
 import logging
 import logging.config
 import os
+import re
 from collections import deque
 from threading import Lock
 from typing import Literal
@@ -11,9 +12,17 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.ha_addon.options import ADDON_OPTIONS_PATH, addon_overrides, load_addon_options
 from app.log_redaction import CliSecretRedactFilter
 
+BLE_PIN_RULE = "The Bluetooth PIN must be 1 to 6 digits."
+
+
+def is_ble_pin(pin: str) -> bool:
+    """Whether the meshcore library accepts ``pin`` (it refuses any other on Linux)."""
+    return re.fullmatch(r"[0-9]{1,6}", pin) is not None
+
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="MESHCORE_")
+    # Without input values: a startup error would print the passwords and the PIN.
+    model_config = SettingsConfigDict(env_prefix="MESHCORE_", hide_input_in_errors=True)
 
     serial_port: str = ""  # Empty string triggers auto-detection
     serial_baudrate: int = 115200
@@ -100,6 +109,8 @@ class Settings(BaseSettings):
             )
         if self.ble_address and not self.ble_pin:
             raise ValueError("MESHCORE_BLE_PIN is required when MESHCORE_BLE_ADDRESS is set.")
+        if self.ble_address and not is_ble_pin(self.ble_pin):
+            raise ValueError(f"MESHCORE_BLE_PIN is not valid. {BLE_PIN_RULE}")
         if self.basic_auth_partially_configured:
             raise ValueError(
                 "MESHCORE_BASIC_AUTH_USERNAME and MESHCORE_BASIC_AUTH_PASSWORD "

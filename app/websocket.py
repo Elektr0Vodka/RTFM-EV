@@ -187,14 +187,17 @@ def broadcast_event(event_type: str, data: dict, *, realtime: bool = True) -> No
             companion_bridge.on_event(event_type, data)
 
 
-def broadcast_error(message: str, details: str | None = None) -> None:
+def broadcast_error(message: str, details: str | None = None, *, code: str | None = None) -> None:
     """Broadcast an error notification to all connected clients.
 
-    This appears as a toast notification in the frontend.
+    This appears as a toast notification in the frontend, which uses its own
+    translated text for a ``code`` it knows.
     """
     data = {"message": message}
     if details:
         data["details"] = details
+    if code:
+        data["code"] = code
     run_in_background(ws_manager.broadcast("error", data))
 
 

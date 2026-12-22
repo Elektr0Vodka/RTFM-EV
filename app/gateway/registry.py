@@ -14,6 +14,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field
 
+from app.config import BLE_PIN_RULE, is_ble_pin
+
 # Worker environment the gateway sets itself. A radio's ``env`` cannot override these.
 RESERVED_ENV = frozenset(
     {
@@ -159,6 +161,7 @@ class RadioRegistry:
             or (self.path.parent / "radios" / str(radio_id) / "meshcore.db").as_posix(),
             env=env or {},
         )
+        self._check_ble_pin(transport)
         self._validate([*self._file.radios, entry])
         self._file.radios.append(entry)
         self._file.next_id = radio_id + 1
@@ -181,6 +184,7 @@ class RadioRegistry:
         if name is not None:
             changes["name"] = name
         if transport is not None:
+            self._check_ble_pin(transport)
             changes["transport"] = transport
         if enabled is not None:
             changes["enabled"] = enabled
@@ -237,6 +241,12 @@ class RadioRegistry:
         updated = current.model_copy(update={"pending_channel_deletes": pending})
         self._file.radios = [updated if r.id == radio_id else r for r in self._file.radios]
         self.save()
+
+    @staticmethod
+    def _check_ble_pin(transport: SerialTransport | TcpTransport | BleTransport) -> None:
+        """Checked on a change only, so one old entry cannot stop the file from loading."""
+        if isinstance(transport, BleTransport) and not is_ble_pin(transport.pin):
+            raise RegistryError(BLE_PIN_RULE)
 
     @staticmethod
     def _validate(radios: list[RadioEntry]) -> None:

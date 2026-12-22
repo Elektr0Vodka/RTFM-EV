@@ -1143,6 +1143,10 @@
   "toast_public_key_copied": "Public key copied!",
   "toast_reconnected": "Reconnected",
   "toast_reconnection_failed": "Reconnection failed",
+  "radio_err_ble_pin_refused": "The radio refused the Bluetooth PIN. Check MESHCORE_BLE_PIN against the PIN set on the radio.",
+  "radio_err_ble_pairing_failed": "Pairing with the radio over Bluetooth failed. Check that it is on, in range and not connected to a phone.",
+  "radio_err_ble_connect_after_pairing": "Pairing worked, but the Bluetooth connection failed. The app tries again. If this keeps happening, remove the old pairing on the server and connect again.",
+  "radio_err_ble_connect_failed": "Could not connect to the radio over Bluetooth. Check that it is on, in range and not connected to a phone. If it was reset or its PIN changed, remove the old pairing on the server and connect again.",
   "toast_new_node_title": "New node: {name}",
   "toast_new_node_body": "{type} - first heard on this mesh",
   "toast_new_node_batch_title": {

@@ -75,6 +75,8 @@ class MessageDeletedPayload(TypedDict):
 class ToastPayload(TypedDict):
     message: str
     details: NotRequired[str]
+    # Stable code of an error the frontend words itself (utils/radioErrors.ts).
+    code: NotRequired[str]
 
 
 class NewNodePayload(TypedDict):

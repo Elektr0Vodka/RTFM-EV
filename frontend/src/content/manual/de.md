@@ -27,7 +27,7 @@ Der Server verbindet sich mit genau einem Funkgerät über genau eine Verbindung
 
 - **Seriell (USB):** `MESHCORE_SERIAL_PORT`. `MESHCORE_SERIAL_BAUDRATE` ist standardmäßig 115200.
 - **TCP:** `MESHCORE_TCP_HOST` und `MESHCORE_TCP_PORT` (Standard 5000).
-- **BLE:** `MESHCORE_BLE_ADDRESS` und `MESHCORE_BLE_PIN` (die PIN ist bei BLE Pflicht).
+- **BLE:** `MESHCORE_BLE_ADDRESS` und `MESHCORE_BLE_PIN` (die PIN ist bei BLE Pflicht: 1 bis 6 Ziffern).
 
 Setzt du keine davon, sucht der Server selbst an den seriellen Schnittstellen nach einem Funkgerät. Setzt du mehr als eine Verbindungsart, startet der Server nicht.
 

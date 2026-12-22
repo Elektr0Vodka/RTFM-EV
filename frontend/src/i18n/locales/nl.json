@@ -1145,6 +1145,10 @@
   "toast_public_key_copied": "Publieke sleutel gekopieerd!",
   "toast_reconnected": "Opnieuw verbonden",
   "toast_reconnection_failed": "Opnieuw verbinden mislukt",
+  "radio_err_ble_pin_refused": "De radio weigerde de Bluetooth-pincode. Vergelijk MESHCORE_BLE_PIN met de pincode die op de radio is ingesteld.",
+  "radio_err_ble_pairing_failed": "Koppelen met de radio via Bluetooth is mislukt. Controleer of de radio aanstaat, binnen bereik is en niet met een telefoon verbonden is.",
+  "radio_err_ble_connect_after_pairing": "Koppelen is gelukt, maar de Bluetooth-verbinding niet. De app probeert het opnieuw. Blijft dit gebeuren, verwijder dan de oude koppeling op de server en verbind opnieuw.",
+  "radio_err_ble_connect_failed": "Kan via Bluetooth geen verbinding maken met de radio. Controleer of de radio aanstaat, binnen bereik is en niet met een telefoon verbonden is. Is de radio gereset of de pincode gewijzigd, verwijder dan de oude koppeling op de server en verbind opnieuw.",
   "toast_new_node_title": "Nieuwe node: {name}",
   "toast_new_node_body": "{type} - voor het eerst gehoord op dit mesh",
   "toast_new_node_batch_title": {

@@ -9,6 +9,8 @@ from contextlib import asynccontextmanager, nullcontext
 from pathlib import Path
 
 from meshcore import EventType, MeshCore
+from meshcore.ble_cx import BleConnectAfterPairingError
+from meshcore.ble_pairing import BlePairingError
 from serial.serialutil import SerialException
 
 from app.config import settings
@@ -83,6 +85,46 @@ def _extract_serial_port_from_error(exc: Exception) -> str | None:
     return None
 
 
+# BlueZ names for a radio that did not accept the PIN.
+_BLE_PIN_REFUSED = {
+    "org.bluez.Error.AuthenticationFailed",
+    "org.bluez.Error.AuthenticationRejected",
+}
+
+# English text per code, for API clients and the log. The frontend translates
+# the code (utils/radioErrors.ts).
+BLE_ERROR_TEXT = {
+    "ble_pin_refused": (
+        "The radio refused the Bluetooth PIN. Check MESHCORE_BLE_PIN against the PIN set on "
+        "the radio."
+    ),
+    "ble_pairing_failed": (
+        "Pairing with the radio over Bluetooth failed. Check that it is on, in range and not "
+        "connected to a phone."
+    ),
+    "ble_connect_after_pairing": (
+        "Pairing worked, but the Bluetooth connection failed. The app tries again. If this "
+        "keeps happening, remove the old pairing on the server and connect again."
+    ),
+    "ble_connect_failed": (
+        "Could not connect to the radio over Bluetooth. Check that it is on, in range and not "
+        "connected to a phone. If it was reset or its PIN changed, remove the old pairing on "
+        "the server and connect again."
+    ),
+}
+
+
+def _ble_failure_code(exc: Exception) -> str | None:
+    """Code of a failed Bluetooth connect, or None for another connection type."""
+    if settings.connection_type != "ble":
+        return None
+    if isinstance(exc, BlePairingError):
+        return "ble_pin_refused" if exc.dbus_error in _BLE_PIN_REFUSED else "ble_pairing_failed"
+    if isinstance(exc, BleConnectAfterPairingError):
+        return "ble_connect_after_pairing"
+    return "ble_connect_failed"
+
+
 def _format_reconnect_failure(exc: Exception) -> tuple[str, str, bool]:
     """Return log message, frontend detail, and whether to log a traceback."""
     if settings.connection_type == "serial":
@@ -100,6 +142,10 @@ def _format_reconnect_failure(exc: Exception) -> tuple[str, str, bool]:
                 "Did the radio get disconnected or change serial ports?"
             )
             return (message, message, False)
+
+    code = _ble_failure_code(exc)
+    if code is not None:
+        return (f"{BLE_ERROR_TEXT[code]} ({type(exc).__name__}: {exc})", BLE_ERROR_TEXT[code], True)
 
     return (f"Reconnection failed: {exc}", str(exc), True)
 
@@ -171,6 +217,7 @@ class RadioManager:
         # connection monitor then re-runs post-connect setup.
         self._library_reconnect_pending: bool = False
         self._frontend_reconnect_error_broadcasts: int = 0
+        self._last_reconnect_error_code: str | None = None
         self.device_info_loaded: bool = False
         self.max_contacts: int | None = None
         self.device_model: str | None = None
@@ -511,9 +558,17 @@ class RadioManager:
 
     def _reset_reconnect_error_broadcasts(self) -> None:
         self._frontend_reconnect_error_broadcasts = 0
+        self._last_reconnect_error_code = None
 
-    def _broadcast_reconnect_error_if_needed(self, details: str) -> None:
+    def _broadcast_reconnect_error_if_needed(self, details: str, code: str | None = None) -> None:
         from app.websocket import broadcast_error
+
+        if code is not None:
+            # These say what to do and that the app keeps trying: once is enough.
+            if code != self._last_reconnect_error_code:
+                self._last_reconnect_error_code = code
+                broadcast_error("Reconnection failed", details, code=code)
+            return
 
         self._frontend_reconnect_error_broadcasts += 1
         if self._frontend_reconnect_error_broadcasts > MAX_FRONTEND_RECONNECT_ERROR_BROADCASTS:
@@ -731,7 +786,7 @@ class RadioManager:
                 radio_ops.note_reconnect(ok=False)
                 log_message, frontend_detail, include_traceback = _format_reconnect_failure(e)
                 logger.warning(log_message, exc_info=include_traceback)
-                self._broadcast_reconnect_error_if_needed(frontend_detail)
+                self._broadcast_reconnect_error_if_needed(frontend_detail, _ble_failure_code(e))
                 return False
 
     async def start_connection_monitor(self) -> None:

@@ -31,7 +31,7 @@ this repo.
   sensor `REQ_TYPE_SUBSCRIBE` 0x08 / `REQ_TYPE_UNSUBSCRIBE` 0x09 with pushes as
   `PUSH_CODE_BINARY_RESPONSE` (`examples/simple_sensor/SensorMesh.cpp`; thresholds use
   `LPPData::getDataSize`/`getMultiplier` in `src/helpers/sensors/LPPDataHelpers.h`);
-  transport code 0 is the wildcard region (`RegionMap::findMatch`). meshcore_py 2.3.22 has
+  transport code 0 is the wildcard region (`RegionMap::findMatch`). meshcore_py 2.3.25 has
   `run_cli_command` and the sensor requests 0x08 / 0x09 (`telemetry_subscribe`); we
   still build those frames ourselves in `app/services/sensor_push.py`.
 - 1.19 (2026-12-03, release notes https://blog.meshcore.io/2026/12/03/release-1-19-0,

@@ -21,6 +21,23 @@ Python's default Windows event loop does not work with the MQTT libraries. Add `
 - A companion radio on TCP takes one client at a time; stop other apps connected to it.
 - In Docker, check the device mapping and use rootful Docker. See [Docker](install/docker.md).
 
+## Bluetooth pairing
+
+When the app cannot connect over Bluetooth it shows one of these messages:
+
+- **The radio refused the Bluetooth PIN:** `MESHCORE_BLE_PIN` differs from the PIN set on the radio.
+- **Pairing with the radio over Bluetooth failed:** the radio is off, out of range, or busy with another client such as a phone.
+- **Pairing worked, but the Bluetooth connection failed:** the app tries again by itself, and that normally works.
+- **Could not connect to the radio over Bluetooth:** any other failure. The server log has the details.
+
+After a radio is reset or flashed, or its PIN changes, Linux can still hold the old pairing, and connecting keeps failing. The app never removes a pairing by itself. Remove it on the host (also when the app runs in Docker) and connect again:
+
+```bash
+bluetoothctl remove AA:BB:CC:DD:EE:FF
+```
+
+On Windows and macOS, remove the radio from the Bluetooth settings of the system.
+
 ## Messages on the radio never show up
 
 By default the app relies on radio events plus the MeshCore library's automatic message fetch, and runs an hourly check. That check looks for messages left on the radio that never reached the app, and for channel slots that no longer match what the app expects. A mismatch shows as an error in the app and in the log.

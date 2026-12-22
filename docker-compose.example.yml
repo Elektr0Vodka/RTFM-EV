@@ -39,11 +39,10 @@ services:
       # MESHCORE_TCP_PORT: 5000
 
       # BLE
-      # BLE in Docker usually needs additional manual compose changes such as
-      # Bluetooth device passthrough, privileged mode, host networking, or
-      # other host-specific tweaks before it will actually work.
+      # BLE in Docker also needs the host's D-Bus socket, see
+      # docs/install/docker.md ("Bluetooth radio in Docker").
       # MESHCORE_BLE_ADDRESS: AA:BB:CC:DD:EE:FF
-      # MESHCORE_BLE_PIN: 123456
+      # MESHCORE_BLE_PIN: "123456"
 
       # Security
       # MESHCORE_BASIC_AUTH_USERNAME: changeme
