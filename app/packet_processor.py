@@ -18,6 +18,7 @@ import time
 from itertools import count
 
 from app import radio_stamp
+from app.background_tasks import run_in_background
 from app.decoder import (
     OTHER_VERSION_PAYLOAD_TYPE,
     DecryptedDirectMessage,
@@ -346,7 +347,7 @@ async def start_historical_dm_decryption(
 
     logger.info("Starting historical DM decryption for contact %s", key[:12])
     if background_tasks is None:
-        asyncio.create_task(
+        run_in_background(
             _run_historical_dm_decryption_bounded(
                 private_key_bytes,
                 contact_public_key_bytes,

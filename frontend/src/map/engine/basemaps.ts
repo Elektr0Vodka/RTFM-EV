@@ -78,11 +78,7 @@ const RASTER_FALLBACKS: BasemapEntry[] = [
     id: 'light',
     kind: 'raster',
     label: 'map_tile_layer_light',
-    tiles: [
-      'https://a.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://b.tile.openstreetmap.org/{z}/{x}/{y}.png',
-      'https://c.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    ],
+    tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     maxzoom: 19,
     tone: 'light',

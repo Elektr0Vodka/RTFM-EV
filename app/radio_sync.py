@@ -19,6 +19,7 @@ from typing import Literal
 
 from meshcore import EventType, MeshCore
 
+from app.background_tasks import run_in_background
 from app.channel_constants import PUBLIC_CHANNEL_KEY, PUBLIC_CHANNEL_NAME
 from app.config import settings
 from app.event_handlers import cleanup_expired_acks, on_contact_message
@@ -1264,7 +1265,7 @@ async def sync_contacts_from_radio(mc: MeshCore) -> dict:
                     )
                     continue
             await ContactRepository.upsert(contact_upsert)
-            asyncio.create_task(
+            run_in_background(
                 _reconcile_contact_messages_background(
                     public_key,
                     contact_data.get("adv_name"),
@@ -2267,7 +2268,7 @@ async def _collect_repeater_telemetry(mc: MeshCore, contact: Contact) -> bool:
         # Dispatch to fanout modules (e.g. HA MQTT discovery)
         from app.fanout.manager import fanout_manager
 
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,
@@ -2346,7 +2347,7 @@ async def _collect_contact_telemetry(mc: MeshCore, contact: Contact) -> bool:
         # Dispatch to fanout modules
         from app.fanout.manager import fanout_manager
 
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,

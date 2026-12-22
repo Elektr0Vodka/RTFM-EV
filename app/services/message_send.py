@@ -9,6 +9,7 @@ from typing import Any
 from fastapi import HTTPException
 from meshcore import EventType
 
+from app.background_tasks import run_in_background
 from app.meshcomod_contact import is_meshcomod_command_contact
 from app.models import ResendChannelMessageResponse, ResendDirectMessageResponse
 from app.radio import RadioOperationBusyError
@@ -768,7 +769,7 @@ async def send_direct_message_to_contact(
     """Send a direct message and persist/broadcast the outgoing row."""
     _require_text_fits_radio(text)
     if retry_task_scheduler is None:
-        retry_task_scheduler = asyncio.create_task
+        retry_task_scheduler = run_in_background
     if retry_sleep_fn is None:
         retry_sleep_fn = asyncio.sleep
 
@@ -1231,7 +1232,7 @@ async def send_channel_message_to_channel(
     try:
         settings = await AppSettingsRepository.get()
         if settings.auto_resend_channel:
-            asyncio.create_task(
+            run_in_background(
                 _channel_echo_watchdog(
                     message_id=outgoing_message.id,
                     radio_manager=radio_manager,
