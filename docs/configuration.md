@@ -52,6 +52,9 @@ See [Security](security.md) before you open the app to more than your own machin
 | `MESHCORE_MULTI_RADIO` | `false` | Run several radios at once, one workspace per radio (experimental). Start `app.asgi:app`. See [Multiple radios](multiple-radios.md). |
 | `MESHCORE_WARDRIVE` | `false` | Switch on the [wardrive plugin](features/wardrive.md): the `/wardrive/` page, wardrive accounts, Settings > Wardrive and the Wardrive tool. Keep Basic auth on with it. |
 | `MESHCORE_METRICS_ENABLED` | `false` | Serve `GET /api/metrics` for Prometheus. Off: the endpoint answers 404. See [Metrics and API](integrations/metrics-and-api.md). |
+| `MESHCORE_MCP_ENABLED` | `false` | Serve a read-only MCP endpoint at `/mcp` for AI clients. Off: it answers 404. Not with multiple radios. See [AI clients (MCP)](integrations/mcp.md). |
+| `MESHCORE_MCP_TOKEN` | *(none)* | Token those clients send, at least 32 characters. Required when the endpoint is on. |
+| `MESHCORE_MCP_PRIVATE_CHANNELS` | `false` | Let AI clients read private channels too |
 | `MESHCORE_TAK_STREAM_ENABLED` | `false` | Serve a plaintext Cursor-on-Target feed for ATAK and WinTAK. See [TAK](integrations/tak.md). |
 | `MESHCORE_TAK_STREAM_HOST` | `0.0.0.0` | Address the TAK Stream listens on |
 | `MESHCORE_TAK_STREAM_PORT` | `8088` | TCP port of the TAK Stream |

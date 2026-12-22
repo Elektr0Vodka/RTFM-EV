@@ -110,6 +110,7 @@ def _no_send_spacing():
 @pytest.fixture
 async def test_db():
     """Create an in-memory test database with schema + migrations."""
+    from app.mcp_server import queries as mcp_queries
     from app.perf import sampler as perf_sampler
     from app.perf import snapshot as perf_snapshot
     from app.repository import (
@@ -245,6 +246,7 @@ async def test_db():
         wardrive,
         perf_sampler,
         perf_snapshot,
+        mcp_queries,
     ]
     originals = [(mod, mod.db) for mod in submodules]
 

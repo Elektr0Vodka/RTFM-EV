@@ -52,6 +52,7 @@ Grouped like the Tools section of the app's sidebar.
 - [Display feed](integrations/display-feed.md): one read-only call for a wall display or small screen
 - [TAK, SAR and tracker apps](integrations/tak.md): ATAK channels, MeshCoreNG trackers and the TAK Stream
 - [Companion bridge](integrations/companion-bridge.md): connect a MeshCore app through RTFM-EV
+- [AI clients (MCP)](integrations/mcp.md): let an AI client read stored messages and nodes
 - [Metrics and API](integrations/metrics-and-api.md): Prometheus metrics, the REST API and the debug snapshot
 
 ## For contributors

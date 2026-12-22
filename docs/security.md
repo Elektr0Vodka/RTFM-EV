@@ -5,6 +5,7 @@
 RTFM-EV has no user accounts, sessions or per-feature permissions. Anyone who can reach the page can read your messages and use your radio. Do not put it on an untrusted network or open it to the internet.
 
 - **Basic auth is a coarse gate.** `MESHCORE_BASIC_AUTH_USERNAME` and `MESHCORE_BASIC_AUTH_PASSWORD` turn on HTTP Basic auth for the whole app, including the API and `/api/metrics`. Pair it with HTTPS: Basic credentials are not safe over plain HTTP.
+- **The MCP endpoint has its own token.** `/mcp` (off by default) is outside Basic auth and opens only with `MESHCORE_MCP_TOKEN`. What an AI client reads goes to its provider. See [AI clients (MCP)](integrations/mcp.md).
 - **Permissive CORS by design.** The backend accepts requests from any origin so any device on your network can reach it. Cross-origin browser JavaScript is therefore not a reliable way through the Basic auth gate.
 - **Ports of their own.** The [companion bridge](integrations/companion-bridge.md), the [TAK Stream](integrations/tak.md) and the [SNMP agent](integrations/snmp-agent.md) listen on their own ports, without Basic auth and without encryption. They are off by default. Keep their ports on a trusted network.
 - **The wardrive plugin is off by default.** With `MESHCORE_WARDRIVE=true`, `/wardrive/` and `/api/wardrive/` skip the Basic auth gate and use wardrive accounts instead. Keep Basic auth on when you use it, or anyone who can open the wardrive page can open the whole app. See [Wardrive](features/wardrive.md#access-and-security).

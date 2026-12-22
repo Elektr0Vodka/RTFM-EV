@@ -308,6 +308,27 @@ HEAVY_READ_LIMIT = READER_POOL_SIZE - 1
 # Set while a task is inside heavy_readonly(), so a nested heavy read does not
 # wait for a second permit (two outer heavy reads would deadlock on that).
 _in_heavy_read: ContextVar[bool] = ContextVar("_in_heavy_read", default=False)
+# ``time.monotonic()`` after which SQLite itself stops this task's reads.
+# Cancelling a task does not: the statement runs on in its thread and the
+# reader stays busy. Set by the MCP tools (app/mcp_server/server.py).
+read_deadline: ContextVar[float | None] = ContextVar("read_deadline", default=None)
+_DEADLINE_CHECK_STEPS = 20_000
+
+
+@asynccontextmanager
+async def _stopped_at_deadline(conn: aiosqlite.Connection) -> AsyncIterator[None]:
+    """Abort statements on ``conn`` past ``read_deadline`` (OperationalError)."""
+    deadline = read_deadline.get()
+    if deadline is None:
+        yield
+        return
+    await conn.set_progress_handler(lambda: int(time.monotonic() > deadline), _DEADLINE_CHECK_STEPS)
+    try:
+        yield
+    finally:
+        # Queued behind a running statement, so the reader is idle after this.
+        await conn.set_progress_handler(None, 0)  # type: ignore[arg-type]
+
 
 # Size the WAL file is cut back to when the writer restarts the log after a
 # complete checkpoint. Without it a WAL that grew while a long read pinned an
@@ -455,7 +476,8 @@ class Database:
             conn = item[2]
             held = time.perf_counter()
             try:
-                yield conn
+                async with _stopped_at_deadline(conn):
+                    yield conn
             except BaseException:
                 failed = True
                 raise
@@ -471,7 +493,8 @@ class Database:
             held = time.perf_counter()
             await conn.execute("PRAGMA query_only = ON")
             try:
-                yield conn
+                async with _stopped_at_deadline(conn):
+                    yield conn
             except BaseException:
                 failed = True
                 raise

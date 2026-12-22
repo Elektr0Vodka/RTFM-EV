@@ -12,6 +12,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.ha_addon.options import ADDON_OPTIONS_PATH, addon_overrides, load_addon_options
 from app.log_redaction import CliSecretRedactFilter
 
+MCP_TOKEN_MIN_CHARS = 32
 BLE_PIN_RULE = "The Bluetooth PIN must be 1 to 6 digits."
 
 
@@ -49,6 +50,10 @@ class Settings(BaseSettings):
     fleet_vault_enabled: bool = False
     # GET /api/metrics (Prometheus text). Off: the endpoint answers 404.
     metrics_enabled: bool = False
+    # Read-only MCP server at /mcp for AI clients (app/mcp_server). Off: 404.
+    mcp_enabled: bool = False
+    mcp_token: str = ""
+    mcp_private_channels: bool = False
     load_with_autoevict: bool = False
     skip_post_connect_sync: bool = False
     basic_auth_username: str = ""
@@ -111,6 +116,11 @@ class Settings(BaseSettings):
             raise ValueError("MESHCORE_BLE_PIN is required when MESHCORE_BLE_ADDRESS is set.")
         if self.ble_address and not is_ble_pin(self.ble_pin):
             raise ValueError(f"MESHCORE_BLE_PIN is not valid. {BLE_PIN_RULE}")
+        if self.mcp_enabled and len(self.mcp_token) < MCP_TOKEN_MIN_CHARS:
+            raise ValueError(
+                f"MESHCORE_MCP_TOKEN must be at least {MCP_TOKEN_MIN_CHARS} characters when "
+                "MESHCORE_MCP_ENABLED is on."
+            )
         if self.basic_auth_partially_configured:
             raise ValueError(
                 "MESHCORE_BASIC_AUTH_USERNAME and MESHCORE_BASIC_AUTH_PASSWORD "

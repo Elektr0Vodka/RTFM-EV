@@ -44,6 +44,8 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
+from starlette.responses import PlainTextResponse
+from starlette.routing import Route
 
 from app.api_docs import API_DESCRIPTION, API_TAGS_METADATA, register_api_docs_routes
 from app.config import settings as server_settings
@@ -54,6 +56,7 @@ from app.frontend_static import (
     register_frontend_missing_fallback,
 )
 from app.ha_addon.access import add_ha_addon_access_middleware
+from app.mcp_server import mcp_active
 from app.migration_progress import MigrationGateMiddleware, migration_progress
 from app.perf.loopwatch import loop_watch
 from app.perf.middleware import PerfRouteMiddleware
@@ -216,12 +219,24 @@ async def lifespan(app: FastAPI):
         migration_progress.finish()
         await startup
 
-    yield
+    async with _mcp_sessions():
+        yield
 
     # A stop during a migration waits for it, as it did before the server
     # listened early; killing the process discards only the unfinished step.
     await startup
     await services.__aexit__(None, None, None)
+
+
+@asynccontextmanager
+async def _mcp_sessions():
+    if _mcp_server is None:
+        if server_settings.mcp_enabled:
+            logger.warning("MESHCORE_MCP_ENABLED has no effect in multi-radio mode")
+        yield
+        return
+    async with _mcp_server.session_manager.run():
+        yield
 
 
 def _finish_background_startup(startup: asyncio.Task[None]) -> None:
@@ -569,6 +584,19 @@ app.include_router(ws.router, prefix="/api")
 if wardrive_active(server_settings):
     app.include_router(wardrive.router, prefix="/api")
     app.include_router(wardrive_admin.router, prefix="/api")
+
+# Read-only MCP server (docs/integrations/mcp.md). A Route, not a Mount: a mount
+# at "/" would swallow the web app. Before the SPA catch-all, also when off.
+_mcp_server = None
+if mcp_active(server_settings):
+    from app.mcp_server.server import build_mcp_app
+
+    _mcp_app, _mcp_server = build_mcp_app(
+        server_settings, radio_connected=lambda: radio_manager.is_connected
+    )
+    app.router.routes.append(Route("/mcp", endpoint=_mcp_app))
+else:
+    app.router.routes.append(Route("/mcp", endpoint=PlainTextResponse("Not Found", 404)))
 
 # Serve frontend static files in production
 FRONTEND_DIST_DIR = Path(__file__).parent.parent / "frontend" / "dist"
