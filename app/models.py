@@ -455,6 +455,22 @@ class CreateContactRequest(BaseModel):
         default=False,
         description="Attempt to decrypt historical DM packets for this contact",
     )
+    manual_lat: float | None = Field(
+        default=None,
+        ge=-90,
+        le=90,
+        allow_inf_nan=False,
+        description="Hand-entered latitude; give both or neither, 0,0 counts as neither",
+    )
+    manual_lon: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _location_pair(self) -> CreateContactRequest:
+        if (self.manual_lat is None) != (self.manual_lon is None):
+            raise ValueError("manual_lat and manual_lon must be given together")
+        if self.manual_lat == 0 and self.manual_lon == 0:
+            self.manual_lat = self.manual_lon = None
+        return self
 
 
 class ContactUriResponse(BaseModel):

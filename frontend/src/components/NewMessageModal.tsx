@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import { Dice5 } from 'lucide-react';
 import {
   Dialog,
@@ -17,9 +17,15 @@ import { toast } from './ui/sonner';
 import { useT, useLocale, type TFn } from '../i18n';
 import { formatNumber } from '../utils/localeFormat';
 import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLink';
-import type { AnalyzerSite } from '../types';
+import type { AnalyzerSite, Contact } from '../types';
+import { parseLatLon } from '../utils/latLon';
+import { isValidLocation } from '../utils/pathUtils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
+
+const LocationPickerModal = lazy(() =>
+  import('./LocationPickerModal').then((m) => ({ default: m.LocationPickerModal }))
+);
 
 type Tab = 'new-contact' | 'contact-link' | 'new-channel' | 'hashtag' | 'bulk-hashtag';
 
@@ -71,8 +77,12 @@ interface NewMessageModalProps {
     name: string,
     publicKey: string,
     tryHistorical: boolean,
-    type?: number
+    type?: number,
+    location?: { manual_lat: number; manual_lon: number }
   ) => Promise<void>;
+  /** For the location map picker: the node markers, and where it opens. */
+  contacts?: Contact[];
+  radioPosition?: { lat: number; lon: number } | null;
   onCreateChannel: (name: string, key: string, tryHistorical: boolean) => Promise<void>;
   onCreateHashtagChannel: (name: string, tryHistorical: boolean) => Promise<void>;
   onBulkAddHashtagChannels: (channelNames: string[], tryHistorical: boolean) => Promise<void>;
@@ -143,6 +153,8 @@ export function NewMessageModal({
   onBulkAddHashtagChannels,
   onImportContactUri,
   analyzerSites = [],
+  contacts = [],
+  radioPosition = null,
 }: NewMessageModalProps) {
   const t = useT();
   const { locale } = useLocale();
@@ -150,6 +162,9 @@ export function NewMessageModal({
   const [name, setName] = useState('');
   const [contactType, setContactType] = useState(1);
   const [contactKey, setContactKey] = useState('');
+  const [contactLat, setContactLat] = useState('');
+  const [contactLon, setContactLon] = useState('');
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [contactUri, setContactUri] = useState('');
   const [contactPaste, setContactPaste] = useState('');
   const [contactPasteResult, setContactPasteResult] = useState<ContactPasteResult | null>(null);
@@ -167,6 +182,8 @@ export function NewMessageModal({
     setName('');
     setContactType(1);
     setContactKey('');
+    setContactLat('');
+    setContactLon('');
     setContactUri('');
     setContactPaste('');
     setContactPasteResult(null);
@@ -185,6 +202,8 @@ export function NewMessageModal({
 
     if (prefillRequest) {
       setTab(prefillRequest.tab);
+      setContactLat('');
+      setContactLon('');
       setChannelKey('');
       setBulkChannelText('');
       setTryHistorical(tryHistoricalByDefault(prefillRequest.tab));
@@ -259,6 +278,40 @@ export function NewMessageModal({
       : t('chat_contact_paste_invalid');
   })();
 
+  const fillLocation = (lat: number, lon: number) => {
+    setContactLat(String(Number(lat.toFixed(6))));
+    setContactLon(String(Number(lon.toFixed(6))));
+  };
+
+  // A pasted "lat, lon" pair fills both fields. A lone "52,1" is a decimal
+  // comma, not a pair, so it is left as typed.
+  const handleLocationPaste = (e: ClipboardEvent<HTMLInputElement>) => {
+    const text = e.clipboardData.getData('text').trim();
+    const pair = /^-?\d+,\d+$/.test(text) ? null : parseLatLon(text);
+    if (!pair) return;
+    e.preventDefault();
+    fillLocation(pair.lat, pair.lon);
+  };
+
+  const typedLocation = (): { manual_lat: number; manual_lon: number } | null => {
+    if (!contactLat.trim() || !contactLon.trim()) return null;
+    const lat = Number(contactLat);
+    const lon = Number(contactLon);
+    if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)) return null;
+    return { manual_lat: lat, manual_lon: lon };
+  };
+
+  const pickerStart = (() => {
+    const typed = typedLocation();
+    if (typed && isValidLocation(typed.manual_lat, typed.manual_lon)) {
+      return { center: [typed.manual_lat, typed.manual_lon] as [number, number], zoom: 13 };
+    }
+    if (radioPosition && isValidLocation(radioPosition.lat, radioPosition.lon)) {
+      return { center: [radioPosition.lat, radioPosition.lon] as [number, number], zoom: 11 };
+    }
+    return { center: [0, 0] as [number, number], zoom: 1 };
+  })();
+
   const handleCreate = async () => {
     setError('');
     setLoading(true);
@@ -269,7 +322,18 @@ export function NewMessageModal({
           setError(t('chat_name_and_key_required'));
           return;
         }
-        await onCreateContact(name.trim(), contactKey.trim(), tryHistorical, contactType);
+        const location = typedLocation();
+        if (!location && (contactLat.trim() || contactLon.trim())) {
+          setError(t('chat_contact_location_invalid'));
+          return;
+        }
+        await onCreateContact(
+          name.trim(),
+          contactKey.trim(),
+          tryHistorical,
+          contactType,
+          ...(location ? [location] : [])
+        );
       } else if (tab === 'contact-link') {
         const uri = contactUri.trim();
         if (!onImportContactUri || !uri.toLowerCase().startsWith('meshcore://')) {
@@ -454,6 +518,33 @@ export function NewMessageModal({
                 <option value={3}>{t('common_room_server')}</option>
               </Select>
             </div>
+            <fieldset className="space-y-2">
+              <legend className="mb-2 text-sm font-medium">
+                {t('chat_contact_location_label')}
+              </legend>
+              <div className="grid grid-cols-2 gap-2">
+                <Input
+                  aria-label={t('contact_manual_lat')}
+                  value={contactLat}
+                  onChange={(e) => setContactLat(e.target.value)}
+                  onPaste={handleLocationPaste}
+                  placeholder={t('contact_manual_lat')}
+                  autoComplete="off"
+                />
+                <Input
+                  aria-label={t('contact_manual_lon')}
+                  value={contactLon}
+                  onChange={(e) => setContactLon(e.target.value)}
+                  onPaste={handleLocationPaste}
+                  placeholder={t('contact_manual_lon')}
+                  autoComplete="off"
+                />
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
+                {t('chat_pick_on_map')}
+              </Button>
+              <p className="text-xs text-muted-foreground">{t('chat_contact_location_help')}</p>
+            </fieldset>
           </TabsContent>
 
           {onImportContactUri && (
@@ -604,6 +695,24 @@ export function NewMessageModal({
           <div className="text-sm text-destructive" role="alert">
             {error}
           </div>
+        )}
+
+        {pickerOpen && (
+          <Suspense fallback={null}>
+            <LocationPickerModal
+              open
+              onClose={() => setPickerOpen(false)}
+              onConfirm={(lat, lon) => {
+                setPickerOpen(false);
+                // The map can be panned past the date line onto a copy of the world.
+                fillLocation(lat, ((((lon + 180) % 360) + 360) % 360) - 180);
+              }}
+              contacts={contacts}
+              initialCenter={pickerStart.center}
+              initialZoom={pickerStart.zoom}
+              pickOnlyLabel={t('chat_contact_location_use')}
+            />
+          </Suspense>
         )}
 
         <DialogFooter>

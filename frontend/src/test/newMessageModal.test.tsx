@@ -476,4 +476,66 @@ describe('NewMessageModal form reset', () => {
       expect(onClose).not.toHaveBeenCalled();
     });
   });
+
+  describe('contact location', () => {
+    const KEY = 'bb'.repeat(32);
+
+    async function fill(user: ReturnType<typeof userEvent.setup>) {
+      await user.type(screen.getByLabelText('Name'), 'Bob');
+      await user.type(screen.getByLabelText('Public key'), KEY);
+    }
+
+    it('passes a typed location to onCreateContact', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await fill(user);
+      await user.type(screen.getByLabelText('Latitude'), '52.1');
+      await user.type(screen.getByLabelText('Longitude'), '-5.25');
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+
+      await waitFor(() => {
+        expect(onCreateContact).toHaveBeenCalledWith('Bob', KEY, false, 1, {
+          manual_lat: 52.1,
+          manual_lon: -5.25,
+        });
+      });
+    });
+
+    it('splits a pasted pair over both fields', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await user.click(screen.getByLabelText('Longitude'));
+      await user.paste('52.1, 5.2');
+      expect(screen.getByLabelText('Latitude')).toHaveValue('52.1');
+      expect(screen.getByLabelText('Longitude')).toHaveValue('5.2');
+    });
+
+    it('does not read a pasted decimal comma as a pair', async () => {
+      const user = userEvent.setup();
+      renderModal();
+      await user.click(screen.getByLabelText('Latitude'));
+      await user.paste('52,1');
+      expect(screen.getByLabelText('Latitude')).toHaveValue('52,1');
+      expect(screen.getByLabelText('Longitude')).toHaveValue('');
+    });
+
+    it.each([
+      ['52.1', ''],
+      ['', '5.2'],
+      ['91', '5.2'],
+      ['52.1', '181'],
+      ['52,1', '5.2'],
+      ['north', '5.2'],
+    ])('refuses latitude %j with longitude %j', async (lat, lon) => {
+      const user = userEvent.setup();
+      renderModal();
+      await fill(user);
+      if (lat) await user.type(screen.getByLabelText('Latitude'), lat);
+      if (lon) await user.type(screen.getByLabelText('Longitude'), lon);
+      await user.click(screen.getByRole('button', { name: 'Create' }));
+
+      expect(screen.getByRole('alert')).toHaveTextContent('Enter both latitude');
+      expect(onCreateContact).not.toHaveBeenCalled();
+    });
+  });
 });
