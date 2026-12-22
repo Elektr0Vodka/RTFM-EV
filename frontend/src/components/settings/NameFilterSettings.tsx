@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { PERSONA_NAME_PATTERNS } from '../../filterTemplates/filterTemplates';
 import { useT } from '../../i18n';
 import type { AppSettings, AppSettingsUpdate } from '../../types';
 import { Button } from '../ui/button';
@@ -38,6 +39,14 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
     setDraft(saved);
   }, [saved]);
   useSettingsUnsaved('name-filter', splitLines(draft).join('\n') !== saved && !saving);
+
+  // The template only edits the box above the Save button; removing it is its undo.
+  const lines = splitLines(draft);
+  const hasPersonas = PERSONA_NAME_PATTERNS.every((p) => lines.includes(p));
+  const togglePersonas = () => {
+    const others = lines.filter((line) => !PERSONA_NAME_PATTERNS.includes(line));
+    setDraft((hasPersonas ? others : [...others, ...PERSONA_NAME_PATTERNS]).join('\n'));
+  };
 
   const save = async () => {
     setSaving(true);
@@ -93,6 +102,16 @@ export function NameFilterSettings({ appSettings, onSaveAppSettings }: NameFilte
           onChange={(e) => setDraft(e.target.value)}
           rows={4}
         />
+        <p className="text-compact text-muted-foreground">
+          {t('settings_name_filter_personas_desc')}
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={togglePersonas}>
+          {t(
+            hasPersonas
+              ? 'settings_name_filter_personas_remove'
+              : 'settings_name_filter_personas_add'
+          )}
+        </Button>
       </div>
 
       <Button

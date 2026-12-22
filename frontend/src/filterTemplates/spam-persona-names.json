@@ -1,0 +1,83 @@
+{
+  "$schema": "./schema.json",
+  "type": "dmc-filter-template",
+  "version": 1,
+  "id": "spam-persona-names",
+  "name": {
+    "en": "Spam: persona names",
+    "nl": "Spam: persona-namen",
+    "de": "Spam: Persona-Namen"
+  },
+  "description": {
+    "en": "Drops Public messages from the six persona name families of the 2026 spam: DeBaron, VluggeJapie, ClownBassie, and Robin, Adriaan or B2- followed by digits. Real users named Robin or Adriaan without digits pass. Hop limits leave room for long ordinary routes. Try it in dry-run first.",
+    "nl": "Gooit Public-berichten weg van de zes families persona-namen uit de spam van 2026: DeBaron, VluggeJapie, ClownBassie, en Robin, Adriaan of B2- met cijfers erachter. Echte gebruikers die Robin of Adriaan heten zonder cijfers komen erdoor. De hoplimieten laten lange gewone routes door. Probeer het eerst in dry-run.",
+    "de": "Verwirft Public-Nachrichten der sechs Persona-Namensfamilien aus dem Spam von 2026: DeBaron, VluggeJapie, ClownBassie und Robin, Adriaan oder B2- mit Ziffern dahinter. Echte Nutzer namens Robin oder Adriaan ohne Ziffern kommen durch. Die Hop-Limits lassen lange gewöhnliche Routen durch. Probiere es zuerst im Dry-run."
+  },
+  "author": "EU MeshCore Analyzer spam study",
+  "minFirmware": "v1.19.0.1",
+  "tags": ["spam", "personas", "sender-rules"],
+  "settings": {
+    "enabled": true,
+    "perType": [
+      {
+        "hops": 24,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 12
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 32
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      }
+    ],
+    "senders": [
+      {
+        "pattern": "DeBaron*"
+      },
+      {
+        "pattern": "VluggeJapie*"
+      },
+      {
+        "pattern": "Robin[0-9]*"
+      },
+      {
+        "pattern": "ClownBassie*"
+      },
+      {
+        "pattern": "Adriaan[0-9]*"
+      },
+      {
+        "pattern": "B2-[0-9]*"
+      }
+    ]
+  }
+}

@@ -284,6 +284,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_host_repeater_advert_desc',
       'settings_host_repeater_filter_heading',
       'settings_host_repeater_filter_desc',
+      'settings_host_repeater_template_heading',
+      'settings_host_repeater_template_desc',
       'settings_host_repeater_acl_bypass_desc',
       'settings_host_repeater_malformed_desc',
       'settings_host_repeater_channels_heading',
@@ -568,6 +570,7 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_name_filter_heading',
       'settings_name_filter_desc',
       'settings_name_filter_patterns_label',
+      'settings_name_filter_personas_desc',
     ],
   },
   {

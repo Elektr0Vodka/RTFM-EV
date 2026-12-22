@@ -1,0 +1,67 @@
+{
+  "$schema": "./schema.json",
+  "type": "dmc-filter-template",
+  "version": 1,
+  "id": "spam-dm-floods",
+  "name": {
+    "en": "Spam: direct-message floods",
+    "nl": "Spam: floods van directe berichten",
+    "de": "Spam: Floods von Direktnachrichten"
+  },
+  "description": {
+    "en": "Against floods of direct messages like the 2-byte floods of December 2026. Flooded direct messages are limited to 10 a minute, tapering from 6, and looped floods are dropped. The limit is shared: during a flood, real direct messages are dropped too. Hop limits leave room for long ordinary routes. Try it in dry-run first.",
+    "nl": "Tegen floods van directe berichten zoals de 2-byte-floods van december 2026. Directe berichten als flood worden beperkt tot 10 per minuut, aflopend vanaf 6, en floods in een loop worden weggegooid. De limiet is gedeeld: tijdens een flood vallen ook echte directe berichten weg. De hoplimieten laten lange gewone routes door. Probeer het eerst in dry-run.",
+    "de": "Gegen Floods von Direktnachrichten wie die 2-Byte-Floods vom Dezember 2026. Geflutete Direktnachrichten werden auf 10 pro Minute begrenzt, abfallend ab 6, und Floods in einer Schleife verworfen. Das Limit ist geteilt: Während einer Flood fallen auch echte Direktnachrichten weg. Die Hop-Limits lassen lange gewöhnliche Routen durch. Probiere es zuerst im Dry-run."
+  },
+  "author": "EU MeshCore Analyzer spam study",
+  "minFirmware": "v1.19.0.1-dev",
+  "tags": ["spam", "direct-messages", "rate-limits"],
+  "settings": {
+    "enabled": true,
+    "loopCheck": true,
+    "perType": [
+      {
+        "hops": 24,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 12
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 32
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      }
+    ]
+  }
+}

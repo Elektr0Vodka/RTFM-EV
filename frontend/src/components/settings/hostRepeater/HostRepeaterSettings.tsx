@@ -24,6 +24,7 @@ import type { ConditionVocabulary } from '../openhop/OpenHopConditionBuilder';
 import { HostRepeaterStatsPane } from './HostRepeaterStatsPane';
 import { HostRepeaterRegions } from './HostRepeaterRegions';
 import { HostRepeaterFilterExtras } from './HostRepeaterFilterExtras';
+import { HostRepeaterFilterTemplates } from './HostRepeaterFilterTemplates';
 import { Select } from '../../ui/select';
 import { useSettingsUnsaved } from '../settingsUnsavedGuard';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from '../../ui/table';
@@ -793,6 +794,12 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
         </summary>
         <div className="mt-3 space-y-3">
           <p className="text-xs text-muted-foreground">{t('settings_host_repeater_filter_desc')}</p>
+          <HostRepeaterFilterTemplates
+            draft={draft}
+            saved={state.settings}
+            dirty={hr.dirty}
+            set={set}
+          />
           <Toggle
             id="hr-filter-enabled"
             label={t('settings_host_repeater_filter_enabled')}

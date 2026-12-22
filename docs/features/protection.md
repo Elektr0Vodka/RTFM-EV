@@ -20,6 +20,23 @@ RTFM-EV can judge every packet its radio receives the way a repeater would: Mesh
   - **Patterns** in sender rules, text rules and exceptions: `a|b` either one, `[0-9]` one character from a set (`[^0-9]` not from it), `x{2}`, `x{1,3}` or `x{2,}` a count, `.{0,8}` any characters, `\s` one whitespace character, `\` before a special character to match it literally. A sender has to match whole unless the pattern ends in `*`; text matches anywhere unless the pattern starts with `^`, and has to end the text when it ends in `$`. Case counts. A pattern with broken syntax is refused when you save. If you saved a rule with one of these characters before they had a meaning, check it: `a|b` used to match the three characters `a|b`.
   - **Watched channels** are the ones the rules and the age limit can read besides Public. A `#` channel needs only its name. A private channel needs its key (32 or 64 hex digits). The key is stored in the database, so it is in your backups, but it is never shown again or sent to a browser, and the name of a private channel is not published over MQTT.
   - **Allow exceptions** let a sender past the sender and text rules on one channel or on all of them. Rate limits, the age limit and blocked channels still apply.
+- **Filter templates** fill in the packet filter with ready-made settings against the spam seen on the Dutch mesh from May to December 2026. They are copies of the spam templates in the [Dutch MeshCore toolbox](https://toolbox.dutchmeshcore.nl/#/filter-templates), and **Load a template file** takes any other file in that format.
+  - Choosing one shows what it changes. **Use this template** only edits the form, in dry-run unless you untick that; it is in use after **Save**. It replaces the whole filter except the watched channels and their keys, the allow exceptions and the bypass for contacts. **Undo template** fills in the filter from before it, also after a save, in the browser that applied it.
+  - They set higher hop limits than the filter's defaults, because Dutch routes are long: the defaults alone stop 17 to 36% of the ordinary floods.
+  - Every template hits ordinary traffic too. On stored packets from four Dutch observers (12 to 19 December 2026), run through this repeater's own engine, they also stopped this share of the ordinary floods:
+
+    | Template | Sets | Ordinary floods stopped |
+    | --- | --- | --- |
+    | Persona names | Six sender rules on Public | 0.7-1.1% |
+    | Direct-message floods | 10 direct messages a minute, tapering from 6 | 0.9-1.3% |
+    | 1-byte flood emergency | Minimum path hash size 2; only while such a flood runs | 12-15% |
+    | Entry area | 8 direct messages a minute, persona names, malformed scan | 1.4% |
+    | Busy city repeater | 10 direct messages a minute, persona names, malformed scan | 1.4% |
+    | High site | As the city, with lower hop limits for three packet types | 1.3% |
+    | Rural relay | As the city, with a hop limit of 32 for channel messages and paths | 0.4% |
+
+  - The host repeater has no loop check (`filter loop`), so that part of a template is skipped and named. Settings only newer DMC firmware has are skipped the same way. Private channel keys in a file are never taken over.
+  - Not tested on air.
 - **Neighbour poll** (opt-in, transmits): every 12 to 336 hours it sends one zero-hop repeater discover and asks each neighbour for its flood regions, like a DMC observer repeater. The neighbours table also fills from zero-hop repeater adverts.
 - With the community MQTT integration, the host repeater can publish the DMC observer `filter` topic (filter counters and region gate state) and this node's own `neighbors` topic. Both are opt-in per integration and only publish while the host repeater is in shadow or armed mode; shadow counters are marked `dryrun`.
 
@@ -102,6 +119,7 @@ For senders who change their name with every message (`Adriaan257`, `Adriaan502`
 - A pattern must match the whole name and ignores case: `Adriaan\d+` catches `Adriaan257`, but not `Adriaan` or `MijnAdriaan1`. Use `.*bot.*` to match part of a name.
 - Matching incoming channel messages are hidden in chat and kept out of unread counts, mentions, notifications and unread summaries. They are not deleted, and your own messages are never hidden.
 - Saving the list checks stored messages again, so a new pattern also hides older messages and a removed pattern brings them back.
+- **Add the persona names** puts the six name families of the 2026 spam on the Dutch mesh in the list (`DeBaron`, `VluggeJapie`, `ClownBassie`, and `Robin`, `Adriaan` or `B2-` followed by a digit). Save to use them; **Remove the persona names** takes them out again. Anyone who really uses such a name is hidden too.
 - It only hides messages here. They are still forwarded, and the raw packet feed and the chat window still show them.
 
 ## Hide malformed and sender clock ahead

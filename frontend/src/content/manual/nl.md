@@ -802,6 +802,8 @@ Open Instellingen met de knop in de bovenbalk. De secties zijn ingedeeld naar ta
 
 RTFM-EV kan elk ontvangen pakket beoordelen zoals een repeater dat zou doen. **Schaduwmodus** telt wat doorgestuurd of weggegooid zou worden en stuurt nooit iets door. Regiofilters, een zendtijdbudget, timing en beleidsregels zijn instelbaar, met live statistieken. Live herhalen (gewapende modus) vereist de serverinstelling `MESHCORE_HOST_REPEATER_ENABLED=true`, ondersteunde firmware, een toegestane frequentieband en een uitdrukkelijke bevestiging. **Ontwapenen (noodstop)** stopt het, en na een herstart is hij altijd ontwapend. Zorg dat je op jouw locatie een repeater mag gebruiken. **Regio-gating** sluit de buitenste regio’s zolang de radio meer dan de drempel (standaard 5%) van de laatste minuut zendt, en opent ze één voor één weer als het rustiger wordt. Het **DMC-pakketfilter** volgt de DMC-repeaterfirmware: hop- en snelheidslimieten, een minimale SNR, geblokkeerde kanalen en padprefixen, afzender- en tekstregels, een advertvenster per node, een maximale berichtleeftijd en een **Dry-run**-schakelaar die alleen telt. Afzender- en tekstregels kunnen patronen gebruiken zoals `koop|verkoop` of `Bot[0-9]{2}`; boven de regels staat een korte uitleg, en een patroon met een fout wordt bij het opslaan geweigerd. De regels lezen Public en de **Gevolgde kanalen**: een `#`-kanaal op naam, een privékanaal met zijn sleutel. De sleutel wordt op de server bewaard en niet meer getoond. **Uitzonderingen** laten een afzender langs de regels, op één kanaal of op alle. Het optionele **Buren opvragen** zendt uit: elke 12-336 uur stuurt het één zero-hop discover en vraagt het elke naburige repeater naar zijn regio’s.
 
+**Filtersjablonen**, boven in het pakketfilter, zijn kant-en-klare instellingen tegen de spam die in 2026 op de Nederlandse mesh te zien was: drie voor één soort spam, vier voor een soort plek. Kies er een om te lezen wat hij verandert en hoeveel gewoon verkeer hij ook tegenhoudt. **Dit sjabloon gebruiken** vult alleen het formulier in, met proefdraaien aan tenzij je dat uitvinkt; met **Opslaan** gaat het in. Een sjabloon vervangt het hele filter, behalve je gevolgde kanalen, uitzonderingen en de vrijstelling voor contacten. **Sjabloon ongedaan maken** vult het filter van ervoor weer in, ook na opslaan, in dezelfde browser. **Een sjabloonbestand laden** neemt een bestand uit de Dutch MeshCore-toolbox en noemt de instellingen die het moest overslaan.
+
 ### OpenHop
 
 Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de token van de OpenHop-API in en beheer daarna configuratie, systeem, updates, beleid en plugins. Acties met echte gevolgen vragen om bevestiging.
@@ -827,6 +829,8 @@ Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push
 ### Bescherming
 
 De schakelaar voor **Spam Guard** en **Spam verbergen in chat**, de link naar **Botlijsten**, **Verbergen op naampatroon** en **Misvormd: klok van afzender loopt voor**. Alles wordt op de server bewaard.
+
+**De persona-namen toevoegen**, onder Verbergen op naampatroon, zet de zes naamfamilies uit de spam van 2026 in de lijst. Sla de patronen op en vink **Berichten van passende namen verbergen** aan om ze te gebruiken; **De persona-namen verwijderen** haalt ze er weer uit. Dit verbergt berichten alleen voor jou: ze worden nog doorgestuurd.
 
 ### Botlijsten
 

@@ -802,6 +802,8 @@ Open Settings with the button in the top bar. The sections are grouped by task; 
 
 RTFM-EV can judge every received packet the way a repeater would. **Shadow mode** counts what would be forwarded or dropped, and never forwards anything. Region gating, an airtime budget, timing and policy rules are configurable, with live statistics. Live repeating (armed mode) needs the server setting `MESHCORE_HOST_REPEATER_ENABLED=true`, supported firmware, a permitted frequency band and an explicit confirmation. **Disarm (kill switch)** stops it, and it always starts disarmed after a restart. Make sure you are allowed to run a repeater where you are. **Region gating** closes the outer regions while the radio spends more than the threshold (5% by default) of the last minute transmitting, and opens them again one by one when it gets quieter. The **DMC packet filter** matches the DMC repeater firmware: hop and rate limits, a minimum SNR, blocked channels and path prefixes, sender and text rules, a per-node advert window, a message age limit and a **Dry-run** switch that only counts. Sender and text rules can use patterns such as `buy|sell` or `Bot[0-9]{2}`; a short explanation is above the rules, and a pattern with a mistake in it is refused when you save. The rules read Public and the **Watched channels**: a `#` channel by its name, a private channel by its key. The key is stored on the server and not shown again. **Allow exceptions** let a sender past the rules on one channel or on all of them. The optional **Neighbor poll** transmits: every 12-336 hours it sends one zero-hop discover and asks each neighbouring repeater for its regions.
 
+**Filter templates**, at the top of the packet filter, are ready-made settings against the spam seen on the Dutch mesh in 2026: three for one kind of spam, four for a kind of place. Choose one to read what it changes and how much ordinary traffic it also stops. **Use this template** only fills in the form, in dry-run unless you untick that; **Save** puts it in use. A template replaces the whole filter except your watched channels, allow exceptions and the bypass for contacts. **Undo template** fills in the filter from before it, also after a save, in the same browser. **Load a template file** takes a file from the Dutch MeshCore toolbox and names the settings it had to skip.
+
 ### OpenHop
 
 Only shown when the connected node is an OpenHop node. Set the OpenHop API address and token, then manage its configuration, system, updates, policy and plugins. Actions with real effect ask for confirmation.
@@ -827,6 +829,8 @@ The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, 
 ### Protection
 
 The **Spam Guard** switch and **Hide spam in chat**, the **Bot lists** link, **Hide by name pattern** and **Malformed: sender clock ahead**. All are kept on the server.
+
+**Add the persona names**, under Hide by name pattern, puts the six name families of the 2026 spam in the list. Save the patterns and tick **Hide messages from matching names** to use them; **Remove the persona names** takes them out again. It only hides messages for you: they are still forwarded.
 
 ### Bot lists
 
