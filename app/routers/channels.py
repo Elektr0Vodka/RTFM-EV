@@ -30,6 +30,7 @@ from app.repository import (
     RawPacketRepository,
 )
 from app.services.bot_lists import bot_lists
+from app.services.llm_client import LLM_ERROR_TEXT, LlmError, llm_config
 from app.services.ollama_summary import (
     MAX_MESSAGES_FOR_SUMMARY,
     summarize_channel_messages,
@@ -369,7 +370,7 @@ async def bulk_create_hashtag_channels(
 async def summarize_channel_unread(
     key: str, after: int | None = None
 ) -> ChannelUnreadSummaryResponse:
-    """Summarize a channel's unread messages using the configured Ollama server.
+    """Summarize a channel's unread messages using the configured model provider.
 
     ``after`` is the channel's ``last_read_at`` from before the client marked the
     channel read; opening a channel does both, so relying on the stored value
@@ -387,8 +388,8 @@ async def summarize_channel_unread(
         raise HTTPException(status_code=404, detail="Channel not found")
 
     settings = await AppSettingsRepository.get()
-    model = settings.ollama_model.strip()
-    if not settings.ollama_enabled or not model:
+    config = llm_config(settings)
+    if config is None:
         return ChannelUnreadSummaryResponse(reason="Unread summaries are not configured")
 
     hidden_keys, hidden_names = await bot_lists.hidden_senders(settings)
@@ -412,21 +413,31 @@ async def summarize_channel_unread(
     try:
         summary = await summary_cache.get_or_create(
             channel.key,
-            (settings.ollama_base_url, model, channel_name, tuple(m.id for m in messages)),
+            (config.provider, config.base_url, config.model, channel_name)
+            + tuple(m.id for m in messages),
             lambda: summarize_channel_messages(
-                base_url=settings.ollama_base_url,
-                model=model,
+                config=config,
                 channel_name=channel_name,
                 messages=messages,
             ),
         )
     except Exception as exc:
-        # The detail can carry the configured URL and upstream error text, so it
-        # is logged rather than returned.
-        logger.warning("Ollama unread summary failed for channel %s: %s", channel.key[:12], exc)
+        error = exc if isinstance(exc, LlmError) else LlmError("rejected")
+        logger.warning(
+            "Unread summary (%s) failed for channel %s: %s",
+            config.provider,
+            channel.key[:12],
+            exc if isinstance(exc, LlmError) else type(exc).__name__,
+        )
+        # Ollama failures stay quiet in the chat; the others need the user to act.
+        if config.provider == "ollama":
+            return ChannelUnreadSummaryResponse(
+                message_count=len(messages), reason="Could not reach the Ollama server"
+            )
         return ChannelUnreadSummaryResponse(
             message_count=len(messages),
-            reason="Could not reach the Ollama server",
+            reason=LLM_ERROR_TEXT[error.code],
+            error_code=error.code,
         )
 
     return ChannelUnreadSummaryResponse(summary=summary, message_count=len(messages))

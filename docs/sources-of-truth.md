@@ -221,6 +221,19 @@ this repo.
   of every node uploaded to the map (`public_key`, `type`, `adv_name`, `adv_lat`,
   `adv_lon`, `updated_date` = last seen, ...; ~67k nodes / ~50 MB uncompressed, ~17 MB gzip on
   2026-10-19; 77k located nodes, ~60 MB uncompressed, ~20 MB gzip on 2026-12-11). Fetched server-side by `app/services/external_map.py`.
+- Model provider APIs for unread summaries and Translate (`app/services/llm_client.py`),
+  read on 2026-12-22, called only when the operator sets one up:
+  - OpenAI chat completions:
+    https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create
+    (`max_tokens` deprecated for `max_completion_tokens`; `finish_reason`, `message.refusal`)
+    and https://developers.openai.com/api/docs/guides/error-codes.
+  - LM Studio lists only `max_tokens`:
+    https://lmstudio.ai/docs/developer/openai-compat/chat-completions. OpenRouter can put
+    an `error` on a choice: https://openrouter.ai/docs/api-reference/overview.
+  - Anthropic Messages API: https://platform.claude.com/docs/en/api/overview (headers),
+    https://platform.claude.com/docs/en/api/versioning (`anthropic-version`),
+    https://platform.claude.com/docs/en/api/errors and
+    https://platform.claude.com/docs/en/build-with-claude/handling-stop-reasons.
 - Dutch Antenneregister (Antennebureau, part of the RDI): https://antenneregister.nl.
   Runtime data source for the map's antenna layer: the public WFS
   `https://antenneregister.nl/mapserver/wfs/` (feature types `Antennes` and

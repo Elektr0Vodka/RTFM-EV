@@ -315,6 +315,16 @@ def client():
 
 
 @pytest.fixture
+def llm_server():
+    """A local stand-in for a model provider (tests/fake_llm_server.py)."""
+    from tests.fake_llm_server import FakeLlmServer
+
+    server = FakeLlmServer()
+    yield server
+    server.close()
+
+
+@pytest.fixture
 def captured_broadcasts():
     """Capture WebSocket broadcasts for verification."""
     broadcasts = []

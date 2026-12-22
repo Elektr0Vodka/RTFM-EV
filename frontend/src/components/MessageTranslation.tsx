@@ -4,29 +4,22 @@ import { Languages, Loader2, X } from 'lucide-react';
 import { api, ApiError } from '../api';
 import { useT } from '../i18n';
 import type { MessageTranslation } from '../types';
+import { LLM_ERROR_KEYS } from '../utils/llmProvider';
 import { Button } from './ui/button';
-
-type TranslationError = 'unreachable' | 'unconfigured' | 'no_text' | 'failed';
 
 export type TranslationState =
   | { status: 'loading' }
   | { status: 'done'; result: MessageTranslation }
-  | { status: 'error'; error: TranslationError };
+  | { status: 'error'; errorKey: string };
 
-const ERROR_KEYS: Record<TranslationError, string> = {
-  unreachable: 'chat_translate_error_unreachable',
-  unconfigured: 'chat_translate_error_unconfigured',
-  no_text: 'chat_translate_error_no_text',
-  failed: 'chat_translate_error_failed',
-};
-
-function errorKind(err: unknown): TranslationError {
+function errorKeyFor(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 502) return 'unreachable';
-    if (err.status === 409) return 'unconfigured';
-    if (err.status === 422) return 'no_text';
+    if (err.code && LLM_ERROR_KEYS[err.code]) return LLM_ERROR_KEYS[err.code];
+    if (err.status === 502) return 'chat_translate_error_unreachable';
+    if (err.status === 409) return 'chat_translate_error_unconfigured';
+    if (err.status === 422) return 'chat_translate_error_no_text';
   }
-  return 'failed';
+  return 'chat_translate_error_failed';
 }
 
 /**
@@ -50,7 +43,7 @@ export function useMessageTranslations(target: string) {
         .catch((err: unknown) =>
           setStates((prev) =>
             messageId in prev
-              ? { ...prev, [messageId]: { status: 'error', error: errorKind(err) } }
+              ? { ...prev, [messageId]: { status: 'error', errorKey: errorKeyFor(err) } }
               : prev
           )
         );
@@ -99,7 +92,7 @@ export function MessageTranslationBlock({
           </p>
         ) : state.status === 'error' ? (
           <p className="text-destructive" role="alert">
-            {t(ERROR_KEYS[state.error])}{' '}
+            {t(state.errorKey)}{' '}
             <Button
               variant="link"
               size="inline"

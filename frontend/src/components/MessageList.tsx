@@ -201,8 +201,8 @@ interface MessageListProps {
   onJumpToBottom?: () => void;
   preSorted?: boolean;
   /**
-   * Offer Translate on messages (Ollama on with a model set). The text is
-   * translated into the UI language on the Ollama server, one message per click.
+   * Offer Translate on messages (a model provider is on and set up). The text is
+   * translated into the UI language by that provider, one message per click.
    */
   translateEnabled?: boolean;
 }

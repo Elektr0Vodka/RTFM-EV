@@ -125,7 +125,7 @@ interface ConversationPaneProps {
   unreadMarkerMessageId?: number | null;
   /** Read boundary to summarize unreads from, or null when no summary applies. */
   unreadSummaryAfter?: number | null;
-  /** Offer Translate on messages (Ollama on with a model set). */
+  /** Offer Translate on messages (a model provider is on and set up). */
   translateEnabled?: boolean;
   onNavigateToUnread?: (messageId: number) => void;
   onJumpToMessage?: (messageId: number) => void;

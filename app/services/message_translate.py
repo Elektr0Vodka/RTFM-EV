@@ -1,7 +1,7 @@
-"""Translate: one stored message into the UI language through the Ollama server.
+"""Translate: one stored message into the UI language through the model provider.
 
-On demand only. The message text goes to the Ollama server the operator set
-for unread summaries (``app_settings.ollama_base_url``), with the same model.
+On demand only. The message text goes to the provider the operator set for
+unread summaries (``llm_client.llm_config``), with the same model.
 """
 
 from __future__ import annotations
@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 
-from app.services.ollama_client import ollama_chat
+from app.services.llm_client import LlmConfig, llm_chat
 
 TranslateTarget = Literal["en", "nl", "de"]
 
@@ -56,16 +56,15 @@ def interpret_reply(original: str, reply: str) -> TranslationResult:
 
 
 async def translate_text(
-    *, base_url: str, model: str, text: str, target: TranslateTarget
+    *, config: LlmConfig, text: str, target: TranslateTarget
 ) -> TranslationResult:
-    """Ask Ollama to translate ``text`` into ``target``. Raises on transport/API failure."""
+    """Ask the model to translate ``text`` into ``target``. Raises on transport/API failure."""
     body = text.strip()
     if not body:
         raise ValueError("No message text to translate")
     language = TARGET_LANGUAGE_NAMES[target]
-    reply = await ollama_chat(
-        base_url=base_url,
-        model=model,
+    reply = await llm_chat(
+        config,
         system=_system_prompt(language),
         user=f"Translate this message into {language}:\n\n{body}",
     )

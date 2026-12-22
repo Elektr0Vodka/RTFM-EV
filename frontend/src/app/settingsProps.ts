@@ -4,6 +4,7 @@
  * setting does not defeat a memo boundary (see frontend/AGENTS.md).
  */
 import type { AnalyzerSite, AppSettings, ContactGroup } from '../types';
+import { llmReady } from '../utils/llmProvider';
 
 const NO_STRINGS: string[] = [];
 const NO_CONTACT_GROUPS: ContactGroup[] = [];
@@ -27,7 +28,7 @@ export const sidebarSettingsProps = (appSettings: AppSettings | null) => ({
 });
 
 export const conversationSettingsProps = (appSettings: AppSettings | null) => ({
-  translateEnabled: !!appSettings?.ollama_enabled && !!appSettings.ollama_model.trim(),
+  translateEnabled: llmReady(appSettings),
   packetFeedSort: appSettings?.packet_feed_sort ?? 'oldest',
   packetHistorySort: appSettings?.packet_history_sort ?? 'oldest',
   packetGroupByContent: appSettings?.packet_group_by_content ?? false,

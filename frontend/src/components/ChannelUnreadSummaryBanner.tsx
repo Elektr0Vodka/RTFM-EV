@@ -3,6 +3,7 @@ import { Loader2, Sparkles, X } from 'lucide-react';
 
 import { api } from '../api';
 import { useT } from '../i18n';
+import { LLM_ERROR_KEYS } from '../utils/llmProvider';
 import { Button } from './ui/button';
 
 interface ChannelUnreadSummaryBannerProps {
@@ -14,11 +15,14 @@ interface ChannelUnreadSummaryBannerProps {
 /**
  * Catch-up summary shown when opening a channel with unread messages. The
  * server decides whether summaries are configured at all, so an unconfigured
- * install just gets an empty response and renders nothing.
+ * install just gets an empty response and renders nothing. A failure shows only
+ * when the server names it (`error_code`: a provider other than Ollama), because
+ * a refused key or an empty account needs the user.
  */
 export function ChannelUnreadSummaryBanner({ channelKey, after }: ChannelUnreadSummaryBannerProps) {
   const t = useT();
   const [summary, setSummary] = useState<string | null>(null);
+  const [errorKey, setErrorKey] = useState<string | null>(null);
   const [messageCount, setMessageCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [dismissed, setDismissed] = useState(false);
@@ -26,6 +30,7 @@ export function ChannelUnreadSummaryBanner({ channelKey, after }: ChannelUnreadS
   useEffect(() => {
     let cancelled = false;
     setSummary(null);
+    setErrorKey(null);
     setMessageCount(0);
     setDismissed(false);
     setLoading(true);
@@ -35,6 +40,9 @@ export function ChannelUnreadSummaryBanner({ channelKey, after }: ChannelUnreadS
       .then((result) => {
         if (cancelled) return;
         setSummary(result.summary);
+        setErrorKey(
+          result.error_code ? (LLM_ERROR_KEYS[result.error_code] ?? LLM_ERROR_KEYS.rejected) : null
+        );
         setMessageCount(result.message_count);
       })
       .catch(() => {
@@ -50,7 +58,7 @@ export function ChannelUnreadSummaryBanner({ channelKey, after }: ChannelUnreadS
     };
   }, [channelKey, after]);
 
-  if (dismissed || (!loading && !summary)) return null;
+  if (dismissed || (!loading && !summary && !errorKey)) return null;
 
   return (
     <div className="mx-4 mt-3 rounded-md border border-primary/25 bg-primary/5 px-3 py-2.5 text-sm">
@@ -81,6 +89,10 @@ export function ChannelUnreadSummaryBanner({ channelKey, after }: ChannelUnreadS
             <p className="flex items-center gap-2 text-muted-foreground" role="status">
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               {t('unread_summary_loading')}
+            </p>
+          ) : errorKey ? (
+            <p className="text-destructive" role="alert">
+              {t(errorKey)}
             </p>
           ) : (
             <p className="whitespace-pre-wrap text-foreground/90">{summary}</p>
