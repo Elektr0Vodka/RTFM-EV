@@ -20,6 +20,7 @@ from app.models import (
     HandyInfoCustomEntry,
     HandyInfoOverride,
     HandyInfoSettings,
+    LlmProvider,
     SidebarFavoriteSortOrders,
     SidebarHidden,
     TeamBeaconSettings,
@@ -32,9 +33,13 @@ from app.repository import (
     ContactRepository,
     MentionSoundRepository,
 )
+from app.services.llm_client import (
+    LlmConfigError,
+    llm_settings_update,
+    normalize_ollama_base_url,
+)
 from app.services.malformed_clock import rescan_clock_ahead
 from app.services.name_filter import rescan_messages
-from app.services.ollama_client import OllamaConfigError, normalize_ollama_base_url
 from app.telemetry_interval import (
     DEFAULT_TELEMETRY_INTERVAL_HOURS,
     TELEMETRY_INTERVAL_OPTIONS_HOURS,
@@ -576,13 +581,30 @@ class AppSettingsUpdate(BaseModel):
         ),
     )
     ollama_enabled: bool | None = Field(
-        default=None, description="Enable Ollama unread-summary banners for channels"
+        default=None, description="Enable unread summaries and Translate (any provider)"
     )
     ollama_base_url: str | None = Field(
         default=None, description="Base URL of the Ollama server (e.g. http://localhost:11434)"
     )
     ollama_model: str | None = Field(
         default=None, description="Ollama model for unread summaries (e.g. phi3:mini)"
+    )
+    llm_provider: LlmProvider | None = Field(
+        default=None,
+        description=(
+            "Model provider. A new one clears llm_base_url, llm_model and llm_api_key and "
+            "switches ollama_enabled off unless the same request sets it."
+        ),
+    )
+    llm_base_url: str | None = Field(
+        default=None,
+        description="Provider base URL. Another scheme, host or port clears the stored key.",
+    )
+    llm_model: str | None = Field(default=None, description="Provider model name")
+    llm_api_key: str | None = Field(
+        default=None,
+        repr=False,
+        description="Provider API key. Write-only; an empty string removes it.",
     )
     spam_guard_enabled: bool | None = Field(
         default=None,
@@ -1032,13 +1054,31 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         # The server POSTs channel text to this URL, so it is validated on write.
         try:
             kwargs["ollama_base_url"] = normalize_ollama_base_url(update.ollama_base_url)
-        except OllamaConfigError as exc:
+        except LlmConfigError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         logger.info("Updating ollama_base_url to %s", kwargs["ollama_base_url"])
 
     if update.ollama_model is not None:
         kwargs["ollama_model"] = update.ollama_model.strip()
         logger.info("Updating ollama_model to %r", kwargs["ollama_model"])
+
+    llm_fields = (update.llm_provider, update.llm_base_url, update.llm_model, update.llm_api_key)
+    if any(value is not None for value in llm_fields):
+        try:
+            llm_kwargs = llm_settings_update(
+                await AppSettingsRepository.get(),
+                provider=update.llm_provider,
+                base_url=update.llm_base_url,
+                model=update.llm_model,
+                api_key=update.llm_api_key,
+                enabled=update.ollama_enabled,
+            )
+        except LlmConfigError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        kwargs.update(llm_kwargs)
+        # Neither the key nor the address: the log is served by /api/debug.
+        logger.info("Updating the model provider settings (%s)", kwargs["llm_provider"])
+
     if update.spam_guard_enabled is not None:
         kwargs["spam_guard_enabled"] = update.spam_guard_enabled
 

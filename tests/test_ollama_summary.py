@@ -10,10 +10,11 @@ from app.models import Message
 from app.repository import AppSettingsRepository, ChannelRepository, MessageRepository
 from app.routers.channels import summarize_channel_unread
 from app.routers.settings import AppSettingsUpdate, update_settings
-from app.services.ollama_client import OllamaConfigError, normalize_ollama_base_url
+from app.services.llm_client import LlmConfig, LlmConfigError, normalize_ollama_base_url
 from app.services.ollama_summary import (
     MAX_MESSAGES_FOR_SUMMARY,
     format_messages_for_prompt,
+    summarize_channel_messages,
     summary_cache,
 )
 
@@ -46,7 +47,7 @@ def test_normalize_ollama_base_url():
 
 @pytest.mark.parametrize("bad", ["file:///etc/passwd", "ftp://host", "localhost:11434", "http://"])
 def test_normalize_ollama_base_url_rejects_untrusted_urls(bad: str):
-    with pytest.raises(OllamaConfigError):
+    with pytest.raises(LlmConfigError):
         normalize_ollama_base_url(bad)
 
 
@@ -154,7 +155,7 @@ async def test_summarize_only_covers_messages_after_the_read_boundary(test_db):
     assert result.summary == "Meeting at noon; bring snacks."
     assert result.message_count == 2
     kwargs = mock_summarize.await_args.kwargs
-    assert kwargs["model"] == "phi3:mini"
+    assert kwargs["config"] == LlmConfig("ollama", "http://localhost:11434", "phi3:mini")
     assert kwargs["channel_name"] == "#mesh"
     assert [m.text for m in kwargs["messages"]] == ["meeting at noon", "snacks"]
 
@@ -431,79 +432,31 @@ async def test_summarize_shares_one_request_between_simultaneous_callers(test_db
 
 
 @pytest.mark.asyncio
-async def test_summarize_channel_messages_posts_a_chat_request_and_returns_the_reply():
-    from app.services import ollama_client, ollama_summary
-
-    seen = {}
-
-    class _Response:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {"message": {"content": "  Alice asked about noon.  "}}
-
-    class _Client:
-        def __init__(self, *args, **kwargs):
-            seen["timeout"] = kwargs.get("timeout")
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *exc):
-            return False
-
-        async def post(self, url, json):
-            seen["url"] = url
-            seen["payload"] = json
-            return _Response()
-
-    with patch.object(ollama_client.httpx, "AsyncClient", _Client):
-        summary = await ollama_summary.summarize_channel_messages(
-            base_url="http://ollama.lan:11434/",
-            model="phi3:mini",
-            channel_name="#mesh",
-            messages=[_message("meeting at noon?", sender="Alice")],
-        )
+async def test_summarize_channel_messages_posts_a_chat_request_and_returns_the_reply(llm_server):
+    llm_server.reply(200, {"message": {"content": "  Alice asked about noon.  "}})
+    summary = await summarize_channel_messages(
+        config=LlmConfig("ollama", llm_server.url + "/", "phi3:mini"),
+        channel_name="#mesh",
+        messages=[_message("meeting at noon?", sender="Alice")],
+    )
 
     assert summary == "Alice asked about noon."
-    assert seen["url"] == "http://ollama.lan:11434/api/chat"
-    assert seen["payload"]["model"] == "phi3:mini"
-    assert seen["payload"]["stream"] is False
-    assert "Alice: meeting at noon?" in seen["payload"]["messages"][1]["content"]
+    [request] = llm_server.requests
+    assert request.path == "/api/chat"
+    assert "authorization" not in request.headers
+    # Exactly what Ollama users sent before other providers existed.
+    assert set(request.body) == {"model", "stream", "messages"}
+    assert request.body["model"] == "phi3:mini"
+    assert request.body["stream"] is False
+    assert "Alice: meeting at noon?" in request.body["messages"][1]["content"]
 
 
 @pytest.mark.asyncio
-async def test_summarize_channel_messages_rejects_an_empty_reply():
-    from app.services import ollama_client, ollama_summary
-
-    class _Response:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {"message": {"content": "   "}}
-
-    class _Client:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *exc):
-            return False
-
-        async def post(self, url, json):
-            return _Response()
-
-    with (
-        patch.object(ollama_client.httpx, "AsyncClient", _Client),
-        pytest.raises(RuntimeError),
-    ):
-        await ollama_summary.summarize_channel_messages(
-            base_url="",
-            model="phi3:mini",
+async def test_summarize_channel_messages_rejects_an_empty_reply(llm_server):
+    llm_server.reply(200, {"message": {"content": "   "}})
+    with pytest.raises(RuntimeError):
+        await summarize_channel_messages(
+            config=LlmConfig("ollama", llm_server.url, "phi3:mini"),
             channel_name="#mesh",
             messages=[_message("hello", sender="Alice")],
         )

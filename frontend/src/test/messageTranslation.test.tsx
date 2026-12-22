@@ -128,6 +128,16 @@ describe('MessageList Translate', () => {
     expect(screen.getByText('Already in your language.')).toBeInTheDocument();
   });
 
+  it('names the reason when the server sends a provider error code', async () => {
+    mockTranslate.mockRejectedValueOnce(new ApiError('limited', 502, undefined, 'rate_limit'));
+    render(
+      <MessageList messages={[createMessage()]} contacts={[]} loading={false} translateEnabled />
+    );
+
+    await clickTranslate();
+    expect(screen.getByRole('alert')).toHaveTextContent('is limiting requests');
+  });
+
   it('shows an unreachable server and retries on request', async () => {
     mockTranslate
       .mockRejectedValueOnce(new ApiError('Could not reach the Ollama server', 502))

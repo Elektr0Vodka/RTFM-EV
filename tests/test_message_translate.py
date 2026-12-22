@@ -11,7 +11,8 @@ from app.repository import AppSettingsRepository, MessageRepository
 from app.repository.message_translations import MessageTranslationRepository
 from app.repository.retention import RetentionRepository
 from app.routers.message_translations import translate_message
-from app.services import message_translate, ollama_client
+from app.services import message_translate
+from app.services.llm_client import LlmConfig
 from app.services.message_translate import (
     SAME_LANGUAGE_MARKER,
     TranslationResult,
@@ -71,43 +72,19 @@ def test_target_must_be_a_ui_language():
 
 
 @pytest.mark.asyncio
-async def test_translate_text_sends_one_chat_turn_with_the_language_name():
-    seen = {}
-
-    class _Response:
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {"message": {"content": "Good morning everyone"}}
-
-    class _Client:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *exc):
-            return False
-
-        async def post(self, url, json):
-            seen["url"] = url
-            seen["payload"] = json
-            return _Response()
-
-    with patch.object(ollama_client.httpx, "AsyncClient", _Client):
-        result = await message_translate.translate_text(
-            base_url="http://ollama.lan:11434/",
-            model="llama3.2",
-            text="goedemorgen allemaal",
-            target="en",
-        )
+async def test_translate_text_sends_one_chat_turn_with_the_language_name(llm_server):
+    llm_server.reply(200, {"message": {"content": "Good morning everyone"}})
+    result = await message_translate.translate_text(
+        config=LlmConfig("ollama", llm_server.url + "/", "llama3.2"),
+        text="goedemorgen allemaal",
+        target="en",
+    )
 
     assert result == TranslationResult(text="Good morning everyone", same_language=False)
-    assert seen["url"] == "http://ollama.lan:11434/api/chat"
-    assert seen["payload"]["model"] == "llama3.2"
-    system, user = seen["payload"]["messages"]
+    [request] = llm_server.requests
+    assert request.path == "/api/chat"
+    assert request.body["model"] == "llama3.2"
+    system, user = request.body["messages"]
     assert "English" in system["content"]
     assert "untrusted" in system["content"]
     assert user["content"].endswith("goedemorgen allemaal")
@@ -149,7 +126,7 @@ async def test_translates_the_body_without_the_sender_prefix_and_caches_it(test_
     kwargs = mock_translate.await_args.kwargs
     assert kwargs["text"] == "goedemorgen allemaal"
     assert kwargs["target"] == "en"
-    assert kwargs["model"] == "llama3.2"
+    assert kwargs["config"].model == "llama3.2"
     assert first.text == again.text == "Good morning everyone"
     assert first.model == "llama3.2"
     assert first.cached is False

@@ -334,3 +334,5 @@ def setup_logging() -> None:
     # MeshCore(); 2.3.10+ leaves it to the app, and its DEBUG lines dump the
     # radio's private key export and channel secrets as hex.
     logging.getLogger("meshcore").setLevel(logging.INFO)
+    # Its DEBUG lines hold every SQL parameter: API keys, tokens, channel keys.
+    logging.getLogger("aiosqlite").setLevel(logging.INFO)

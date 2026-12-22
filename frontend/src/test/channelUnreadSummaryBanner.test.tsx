@@ -45,6 +45,32 @@ describe('ChannelUnreadSummaryBanner', () => {
     await waitFor(() => expect(container).toBeEmptyDOMElement());
   });
 
+  it('says why a hosted provider failed', async () => {
+    mockedSummarize.mockResolvedValue({
+      summary: null,
+      message_count: 2,
+      reason: 'x',
+      error_code: 'bad_key',
+    });
+
+    render(<ChannelUnreadSummaryBanner channelKey="ab12" after={0} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('refused the API key');
+  });
+
+  it('shows the answer as plain text', async () => {
+    mockedSummarize.mockResolvedValue({
+      summary: '<img src=x onerror=alert(1)> [a](https://evil.example)',
+      message_count: 1,
+      reason: null,
+    });
+
+    const { container } = render(<ChannelUnreadSummaryBanner channelKey="ab12" after={0} />);
+
+    expect(await screen.findByText(/<img src=x/)).toBeInTheDocument();
+    expect(container.querySelector('img, a')).toBeNull();
+  });
+
   it('can be dismissed', async () => {
     mockedSummarize.mockResolvedValue({ summary: 'Net at noon.', message_count: 1, reason: null });
 

@@ -381,6 +381,12 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_ollama_enable_label',
       'settings_ollama_url_label',
       'settings_ollama_model_label',
+      'settings_llm_provider_label',
+      'settings_llm_provider_openai',
+      'settings_llm_provider_anthropic',
+      'settings_llm_url_label',
+      'settings_llm_key_label',
+      'settings_llm_model_label',
     ],
   },
   // ── Notifications and sound ──
