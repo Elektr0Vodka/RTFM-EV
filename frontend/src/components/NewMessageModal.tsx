@@ -20,6 +20,7 @@ import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLin
 import type { AnalyzerSite, Contact } from '../types';
 import { parseLatLon } from '../utils/latLon';
 import { isValidLocation } from '../utils/pathUtils';
+import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
 
@@ -36,9 +37,9 @@ function tryHistoricalByDefault(tab: Tab): boolean {
 }
 
 const TAB_GRID_COLS: Record<number, string> = {
-  3: 'grid-cols-3',
-  4: 'grid-cols-4',
-  5: 'grid-cols-5',
+  3: 'sm:grid-cols-3',
+  4: 'sm:grid-cols-4',
+  5: 'sm:grid-cols-5',
 };
 
 interface BulkParseResult {
@@ -443,7 +444,13 @@ export function NewMessageModal({
           }}
           className="w-full"
         >
-          <TabsList className={`grid w-full ${TAB_GRID_COLS[tabCount]}`}>
+          {/* Long labels (German, Dutch) wrap; two per row on a phone. */}
+          <TabsList
+            className={cn(
+              'grid h-auto w-full grid-cols-2 max-sm:[&>button:last-child:nth-child(odd)]:col-span-2 [&>button]:h-full [&>button]:whitespace-normal',
+              TAB_GRID_COLS[tabCount]
+            )}
+          >
             <TabsTrigger value="new-contact">{t('common_contact')}</TabsTrigger>
             {onImportContactUri && (
               <TabsTrigger value="contact-link">{t('contact_link_label')}</TabsTrigger>

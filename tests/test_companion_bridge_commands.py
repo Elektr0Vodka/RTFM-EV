@@ -341,8 +341,30 @@ async def test_app_flood_scope_applies_to_its_requests_only(db):
             assert radio.sent == []  # kept for this app, the radio is not touched yet
             assert await client.call(b"\x1b" + ALICE) == sent_reply()
             await client.read()
+            async with asyncio.timeout(5):  # after the reply, so not done yet perhaps
+                while not restore.await_count:
+                    await asyncio.sleep(0.01)
     assert radio.sent == [b"\x36\x00" + scope_key, b"\x1b" + ALICE]
     restore.assert_awaited_once()  # RTFM-EV's own scope is put back
+
+
+@pytest.mark.asyncio
+async def test_slow_scope_restore_does_not_hold_back_the_reply(db):
+    radio = FakeRadio()
+    radio.replies[frames.CMD_SET_FLOOD_SCOPE_KEY] = [b"\x00"]
+    radio.replies[frames.CMD_SEND_STATUS_REQ] = [sent_reply()]
+    push = bytes([0x87, 0]) + ALICE[:6]
+    radio.push_after[frames.CMD_SEND_STATUS_REQ] = [push]
+
+    async def slow(*_args, **_kwargs):
+        await asyncio.sleep(0.3)  # the push comes after 0.05 s
+
+    with patch("app.services.flood_scope.set_radio_flood_scope", slow):
+        async with running(radio) as (_server, connect):
+            client = await connect()
+            await client.call(b"\x36\x00" + bytes(range(16)))
+            assert await client.call(b"\x1b" + ALICE) == sent_reply()
+            assert await client.read() == push
 
 
 @pytest.mark.asyncio

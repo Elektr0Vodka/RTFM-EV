@@ -605,12 +605,14 @@ class CompanionBridge:
             try:
                 try:
                     reply = await self.exchange(mc, frame, expect)
+                    # Before the restore: that takes time, and a push that answers
+                    # the request must not reach the app ahead of this reply.
+                    if write:
+                        await self._write(session, reply or frames.err(frames.ERR_CODE_BAD_STATE))
                 finally:
                     # The scope only shapes the packet just sent: put RTFM-EV's back now.
                     if restore:
                         await self.restore_scope(mc)
-                if write:
-                    await self._write(session, reply or frames.err(frames.ERR_CODE_BAD_STATE))
                 if waiter is not None and reply is not None and reply[0] == frames.RESP_CODE_SENT:
                     with contextlib.suppress(TimeoutError):
                         await asyncio.wait_for(waiter.future, self.push_wait_seconds(reply))
