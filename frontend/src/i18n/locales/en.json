@@ -3336,6 +3336,8 @@
   "settings_fanout_message_format_heading": "Message format",
   "settings_fanout_apprise_markdown_formatting_label": "Markdown formatting",
   "settings_fanout_apprise_markdown_formatting_desc": "If notifications fail on services like Telegram due to special characters in sender names, disable this option.",
+  "settings_fanout_apprise_mentions_only_label": "Only channel messages that mention me",
+  "settings_fanout_apprise_mentions_only_desc": "Channel messages are sent only when they contain @[your radio name]. Direct messages are not affected.",
   "settings_fanout_apprise_available_variables": "Available variables",
   "settings_fanout_apprise_var_text": "Message body",
   "settings_fanout_apprise_var_sender_name": "Sender display name",

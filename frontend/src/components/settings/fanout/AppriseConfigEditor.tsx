@@ -284,6 +284,20 @@ export function AppriseConfigEditor({
       <Separator />
 
       <ScopeSelector scope={scope} onChange={onScopeChange} />
+
+      <label className="flex items-start gap-3 cursor-pointer">
+        <Checkbox
+          checked={config.mentions_only === true}
+          onCheckedChange={(checked) => onChange({ ...config, mentions_only: checked === true })}
+          className="mt-0.5"
+        />
+        <span className="text-sm">
+          {t('settings_fanout_apprise_mentions_only_label')}
+          <span className="block text-xs text-muted-foreground">
+            {t('settings_fanout_apprise_mentions_only_desc')}
+          </span>
+        </span>
+      </label>
     </div>
   );
 }

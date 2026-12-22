@@ -3338,6 +3338,8 @@
   "settings_fanout_message_format_heading": "Berichtformaat",
   "settings_fanout_apprise_markdown_formatting_label": "Markdown-opmaak",
   "settings_fanout_apprise_markdown_formatting_desc": "Als meldingen mislukken op diensten zoals Telegram door speciale tekens in afzendernamen, schakel deze optie dan uit.",
+  "settings_fanout_apprise_mentions_only_label": "Alleen kanaalberichten die mij vermelden",
+  "settings_fanout_apprise_mentions_only_desc": "Kanaalberichten worden alleen verstuurd als ze @[naam van je radio] bevatten. Directe berichten veranderen niet.",
   "settings_fanout_apprise_available_variables": "Beschikbare variabelen",
   "settings_fanout_apprise_var_text": "Berichttekst",
   "settings_fanout_apprise_var_sender_name": "Weergavenaam afzender",
