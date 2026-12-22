@@ -1,7 +1,12 @@
 import { useId } from 'react';
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
-import { declineBuddyTourOffer, snoozeBuddyTourOffer, startBuddyTour } from './buddyTour';
+import {
+  declineBuddyTourOffer,
+  snoozeBuddyTourOffer,
+  startBuddyTour,
+  useWhatsNewCount,
+} from './buddyTour';
 import type { BuddyTourId } from './buddyTourSteps';
 
 /** i18n key prefix of a tour's card; the walkthrough keeps its original keys. */
@@ -12,13 +17,16 @@ function offerKey(tour: BuddyTourId): string {
 /**
  * The card that offers a tour once: the guided walkthrough on a fresh install
  * (no buddy is loaded before the user says yes), an add-on tour the first time
- * a radio with its features is connected. It is a bar in the app's own layout,
+ * a radio with its features is connected, the visible changes after an update. It is a bar in the app's own layout,
  * not an overlay: it takes its own height at the bottom, so it never covers a
  * page's controls, and every dialog opens above it.
  */
 export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
   const t = useT();
   const titleId = useId();
+  const count = useWhatsNewCount();
+  const whatsNew = tour === 'whatsnew';
+  const text = `${offerKey(tour)}_text${whatsNew && count === 1 ? '_one' : ''}`;
   return (
     <div
       role="dialog"
@@ -32,7 +40,7 @@ export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
         <h2 id={titleId} className="text-sm font-semibold">
           {t(`${offerKey(tour)}_title`)}
         </h2>
-        <p className="text-sm leading-snug">{t(`${offerKey(tour)}_text`)}</p>
+        <p className="text-sm leading-snug">{t(text, { count })}</p>
       </div>
       <div className="ml-auto flex flex-wrap justify-end gap-2">
         <Button
@@ -42,7 +50,7 @@ export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
           className="h-8 text-xs"
           onClick={() => declineBuddyTourOffer(tour)}
         >
-          {t('buddy_tour_offer_never')}
+          {t(whatsNew ? 'buddy_tour_offer_whatsnew_never' : 'buddy_tour_offer_never')}
         </Button>
         <Button
           type="button"
@@ -53,8 +61,8 @@ export function BuddyTourOffer({ tour }: { tour: BuddyTourId }) {
         >
           {t('buddy_tour_offer_later')}
         </Button>
-        <Button type="button" size="sm" className="h-8" onClick={() => startBuddyTour(tour)}>
-          {t('buddy_tour_offer_start')}
+        <Button type="button" size="sm" className="h-8" onClick={() => startBuddyTour(tour, true)}>
+          {t(whatsNew ? 'buddy_tour_offer_whatsnew_start' : 'buddy_tour_offer_start')}
         </Button>
       </div>
     </div>

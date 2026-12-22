@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
 import type { SettingsSection } from '../components/settings/settingsConstants';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
 import { getContactDisplayName } from '../utils/pubkey';
 import { requestSettingsSection } from '../utils/settingsNavigation';
@@ -15,14 +15,13 @@ import {
   moveBuddyTour,
   pauseBuddyTour,
   useBuddyTour,
-  useBuddyTourFeatures,
+  useWhatsNewRun,
 } from './buddyTour';
 import { placeBuddy, placePanel, type Box, type Size } from './buddyTourPlacement';
 import {
   buddyTourStepsFor,
   buddyTourTextKey,
   buddyTourTitleKey,
-  pickBuddyTourContacts,
   type BuddyTourContext,
   type BuddyTourId,
   type BuddyTourStep,
@@ -57,6 +56,8 @@ export interface BuddyTourRunnerProps {
   summoned: boolean;
   channels: Channel[];
   contacts: Contact[];
+  /** What there is to show, and the contacts the stops open. */
+  context: BuddyTourContext;
   activePage: BuddyPage | null;
   zIndex: string;
   onSelectConversation: (conversation: Conversation) => void;
@@ -156,6 +157,7 @@ export function BuddyTourRunner({
   summoned,
   channels,
   contacts,
+  context,
   activePage,
   zIndex,
   onSelectConversation,
@@ -163,23 +165,11 @@ export function BuddyTourRunner({
 }: BuddyTourRunnerProps) {
   const t = useT();
   const { stepId } = useBuddyTour(tour);
-  const features = useBuddyTourFeatures();
-  const hasChannel = channels.length > 0;
-  const picked = useMemo(() => pickBuddyTourContacts(contacts), [contacts]);
-  const { contactKey, sensorKey, meshcomodContactKey } = picked;
-  const context = useMemo<BuddyTourContext>(
-    () => ({
-      hasChannel,
-      cli: features.cli,
-      cad: features.cad,
-      filter: features.filter,
-      contactKey,
-      sensorKey,
-      meshcomodContactKey,
-    }),
-    [hasChannel, features, contactKey, sensorKey, meshcomodContactKey]
-  );
-  const steps = useMemo(() => buddyTourStepsFor(tour, context), [tour, context]);
+  const { locale } = useLocale();
+  // The stops of a what's-new run are fixed when it starts (buddyTour.ts).
+  const whatsNew = useWhatsNewRun();
+  const run = tour === 'whatsnew' ? whatsNew : null;
+  const steps = useMemo(() => run?.steps ?? buddyTourStepsFor(tour, context), [run, tour, context]);
   const index = buddyTourStepIndex(steps, stepId);
   const step = steps[index];
 
@@ -280,6 +270,9 @@ export function BuddyTourRunner({
         requestSettingsSection('radio');
         now.onOpenSettings('radio');
         break;
+      case 'repeater':
+        openContact('contact', now.context.repeaterKey);
+        break;
       case 'contact':
         openContact('contact', now.context.contactKey);
         break;
@@ -292,6 +285,12 @@ export function BuddyTourRunner({
       case 'meshcomod-contact':
         openContact('contact', now.context.meshcomodContactKey);
         break;
+      default:
+        if (step.page?.startsWith('settings:')) {
+          const section = step.page.slice('settings:'.length) as SettingsSection;
+          requestSettingsSection(section);
+          now.onOpenSettings(section);
+        }
     }
   }, [step]);
 
@@ -389,7 +388,8 @@ export function BuddyTourRunner({
     };
   }, [agent, home, step]);
 
-  const textKey = buddyTourTextKey(step, anchor);
+  const title = step.title?.[locale] ?? t(buddyTourTitleKey(step));
+  const text = step.text?.[locale] ?? t(buddyTourTextKey(step, anchor));
 
   // The panel's size follows the text of the stop, the language and a narrow screen.
   useLayoutEffect(() => {
@@ -400,7 +400,7 @@ export function BuddyTourRunner({
     setPanelSize((size) =>
       size.width === width && size.height === height ? size : { width, height }
     );
-  }, [step, textKey, t, viewport.width]);
+  }, [step, text, t, viewport.width]);
 
   const panelSpot = placePanel(buddyBox, panelSize, viewport, target);
   const last = index === steps.length - 1;
@@ -439,16 +439,19 @@ export function BuddyTourRunner({
         }}
       >
         <div className="flex items-baseline gap-2">
-          <h2 className="mr-auto min-w-0 break-words text-sm font-semibold">
-            {t(buddyTourTitleKey(step))}
-          </h2>
+          <h2 className="mr-auto min-w-0 break-words text-sm font-semibold">{title}</h2>
           <span className="whitespace-nowrap text-xs text-muted-foreground">
             {t('buddy_tour_progress', { current: index + 1, total: steps.length })}
           </span>
         </div>
         <p aria-live="polite" className="mt-1 text-sm leading-relaxed">
-          {t(textKey)}
+          {text}
         </p>
+        {last && run !== null && run.more.length > 0 && (
+          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+            {t('buddy_tour_whatsnew_more', { count: run.more.length })}
+          </p>
+        )}
         {/* Two groups that wrap as a whole: the long Dutch and German labels do not fit one row on a phone. */}
         <div className="mt-3 flex flex-wrap items-center justify-end gap-x-2 gap-y-1">
           <div className="mr-auto flex gap-1">

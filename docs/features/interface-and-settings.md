@@ -46,6 +46,8 @@ Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent cha
 
 A buddy shows a new user around in 12 steps, moving next to each part and pointing at it without blocking the page. Start it from the User Guide, the buddy menu, or the one-time offer on a fresh install; pause, resume or end it at any time. It works on every theme and layout, also without a buddy switched on. Two add-on tours show what a MeshCore 1.18 companion and the meshcomod firmware add; each is offered once, the first time such a radio is connected.
 
+After an update with visible changes, a bar offers a **What's new** tour past the changes this browser has not shown yet, at most the 8 newest. **Not now** asks again on the next visit, **Skip this update** waits for a later update. Changes that need something you do not have (a repeater, an Apprise integration) are left out until you do. Replay it from the User Guide or the buddy menu; switch the offer off with **Offer a tour after an update** under Settings > Appearance and accessibility. It is kept per browser, and a new browser starts with everything seen.
+
 ## Installed app (PWA)
 
 The app can be installed as a PWA. The installed app shows the unread count on its icon (Windows, macOS, iOS), has a **Reload app** button under Settings > About and links, and offers a reload when the server was updated while it stayed open.

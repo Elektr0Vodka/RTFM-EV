@@ -95,6 +95,15 @@ Zwei kürzere Touren zeigen, was die Firmware deines Funkgeräts mitbringt. Ihre
 - **Tour meshcomod** (meshcomod-Firmware): der Bereich **Meshcomod (DMC-EV)**, der CAD-Knopf im Chat-Kopf, der eingebaute Kontakt **Meshcomod** (was du ihm schickst, läuft auf dem Funkgerät und geht nie über LoRa hinaus), die Befehlszeile und der **Companion-Empfangsfilter** mit Zählern und Sicherung. Schritte für Funktionen, die dein Build nicht hat, entfallen.
 - Wenn ein Browser so ein Funkgerät zum ersten Mal sieht, bietet eine Karte diese Tour einmal an, auch wenn du die App schon benutzt hast. Es ist immer nur eine Karte zu sehen, und nach **Jetzt nicht** oder **Nicht mehr fragen** folgt bis zum nächsten Besuch keine weitere.
 
+**Was ist neu** zeigt nach einem Update die sichtbaren Änderungen. Gibt es Änderungen, die dieser Browser noch nicht gezeigt hat, meldet eine Leiste unten **RTFM-EV wurde aktualisiert** mit ihrer Anzahl. Ein Update ohne sichtbare Änderungen zeigt keine Leiste.
+
+- **Zeig es mir** führt dich an ihnen vorbei, **Jetzt nicht** fragt beim nächsten Besuch erneut, und **Dieses Update überspringen** lässt sie weg: Erst ein späteres Update fragt wieder.
+- Eine Tour hat höchstens die 8 neuesten Änderungen. Der letzte Schritt sagt, wie viele es noch gibt; über den Link **Changelog-EV** unter **Einstellungen > Info und Links** findest du alle.
+- Eine Änderung, die du noch nicht nutzen kannst (zum Beispiel ohne Repeater oder Apprise-Integration), entfällt und wird später angeboten, sobald es geht.
+- Nach dem Pausieren geht es dort weiter, wo du warst. Kam inzwischen ein weiteres Update, kommen dessen Änderungen dazu.
+- Die Schaltfläche **Was ist neu** im Benutzerhandbuch und im Assistenten-Menü zeigt die neuesten Änderungen jederzeit erneut.
+- Schalte die Leiste mit **Nach einem Update eine Tour anbieten** aus, unter dem Theme bei **Einstellungen > Darstellung und Barrierefreiheit**. Sie kommt auch ohne Assistenten, aber nicht in einem Browser, der die App zum ersten Mal öffnet.
+
 <!-- id: layout -->
 
 ## Der Aufbau
