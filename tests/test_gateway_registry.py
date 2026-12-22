@@ -143,3 +143,15 @@ def test_set_public_key_tracks_history(tmp_path):
     again = _registry(tmp_path)
     again.load()
     assert again.get(radio.id).public_key == KEY_A
+
+
+def test_bluetooth_pin_must_be_digits(tmp_path):
+    reg = _registry(tmp_path)
+    good = BleTransport(address="AA:BB:CC:DD:EE:FF", pin="123456")
+    bad = BleTransport(address="AA:BB:CC:DD:EE:FF", pin="12ab")
+    with pytest.raises(RegistryError, match="1 to 6 digits"):
+        reg.add(name="ble", transport=bad)
+    radio = reg.add(name="ble", transport=good)
+    with pytest.raises(RegistryError, match="1 to 6 digits"):
+        reg.update(radio.id, transport=bad)
+    assert reg.get(radio.id).transport == good

@@ -1145,6 +1145,10 @@
   "toast_public_key_copied": "Öffentlicher Schlüssel kopiert!",
   "toast_reconnected": "Wiederverbunden",
   "toast_reconnection_failed": "Wiederverbindung fehlgeschlagen",
+  "radio_err_ble_pin_refused": "Das Funkgerät hat die Bluetooth-PIN abgelehnt. Vergleiche MESHCORE_BLE_PIN mit der am Funkgerät eingestellten PIN.",
+  "radio_err_ble_pairing_failed": "Die Bluetooth-Kopplung mit dem Funkgerät ist fehlgeschlagen. Prüfe, ob es eingeschaltet, in Reichweite und nicht mit einem Telefon verbunden ist.",
+  "radio_err_ble_connect_after_pairing": "Die Kopplung hat geklappt, aber die Bluetooth-Verbindung nicht. Die App versucht es erneut. Passiert das immer wieder, entferne die alte Kopplung auf dem Server und verbinde neu.",
+  "radio_err_ble_connect_failed": "Keine Bluetooth-Verbindung zum Funkgerät möglich. Prüfe, ob es eingeschaltet, in Reichweite und nicht mit einem Telefon verbunden ist. Wurde es zurückgesetzt oder die PIN geändert, entferne die alte Kopplung auf dem Server und verbinde neu.",
   "toast_new_node_title": "Neuer Knoten: {name}",
   "toast_new_node_body": "{type} - erstmals in diesem Mesh gehört",
   "toast_new_node_batch_title": {

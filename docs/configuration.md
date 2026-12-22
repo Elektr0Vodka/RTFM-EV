@@ -20,7 +20,7 @@ Set exactly one transport. With none set, the server looks for a serial radio by
 | `MESHCORE_TCP_HOST` | (empty) | Address of a TCP (WiFi) companion radio |
 | `MESHCORE_TCP_PORT` | `5000` | TCP port of the radio |
 | `MESHCORE_BLE_ADDRESS` | (empty) | Bluetooth LE address of the radio |
-| `MESHCORE_BLE_PIN` | (empty) | Bluetooth PIN. Required when `MESHCORE_BLE_ADDRESS` is set |
+| `MESHCORE_BLE_PIN` | (empty) | Bluetooth PIN, 1 to 6 digits. Required when `MESHCORE_BLE_ADDRESS` is set; the server refuses to start with another value. In Docker, put it in quotes so a leading zero is kept |
 
 ## Server, storage and logging
 

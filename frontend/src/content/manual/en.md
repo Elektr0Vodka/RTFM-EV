@@ -27,7 +27,7 @@ The server connects to one radio over exactly one transport. You choose it with 
 
 - **Serial (USB):** `MESHCORE_SERIAL_PORT`. `MESHCORE_SERIAL_BAUDRATE` defaults to 115200.
 - **TCP:** `MESHCORE_TCP_HOST` and `MESHCORE_TCP_PORT` (default 5000).
-- **BLE:** `MESHCORE_BLE_ADDRESS` and `MESHCORE_BLE_PIN` (the PIN is required with BLE).
+- **BLE:** `MESHCORE_BLE_ADDRESS` and `MESHCORE_BLE_PIN` (the PIN is required with BLE: 1 to 6 digits).
 
 If you set none of these, the server looks for a radio on the serial ports by itself. If you set more than one transport, the server refuses to start.
 

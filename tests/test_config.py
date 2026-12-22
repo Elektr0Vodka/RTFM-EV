@@ -39,6 +39,20 @@ class TestTransportExclusivity:
         s = Settings(ble_address="AA:BB:CC:DD:EE:FF", ble_pin="123456")
         assert s.connection_type == "ble"
 
+    @pytest.mark.parametrize("pin", ["0", "0042", "999999"])
+    def test_ble_pin_of_one_to_six_digits_accepted(self, pin):
+        assert Settings(ble_address="AA:BB:CC:DD:EE:FF", ble_pin=pin).ble_pin == pin
+
+    @pytest.mark.parametrize("pin", ["1234567", "12a456", " 123456", "123456\n", "\u0661\u0662"])
+    def test_other_ble_pin_rejected_without_repeating_it(self, pin):
+        with pytest.raises(ValidationError, match="MESHCORE_BLE_PIN.*1 to 6 digits") as excinfo:
+            Settings(ble_address="AA:BB:CC:DD:EE:FF", ble_pin=pin)
+        assert "input_value" not in str(excinfo.value)
+        assert pin not in str(excinfo.value)
+
+    def test_ble_pin_ignored_without_an_address(self):
+        assert Settings(ble_pin="not used").connection_type == "serial"
+
     def test_serial_and_tcp_rejected(self):
         with pytest.raises(ValidationError, match="Only one transport"):
             Settings(serial_port="/dev/ttyUSB0", tcp_host="192.168.1.1")

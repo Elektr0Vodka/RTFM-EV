@@ -29,6 +29,7 @@ const AUTH_PROBE_AFTER_FAILURES = 3;
 interface ErrorEvent {
   message: string;
   details?: string;
+  code?: string;
 }
 
 interface SuccessEvent {

@@ -32,7 +32,7 @@ The generator asks for:
 - optional HTTP Basic auth;
 - a self-signed TLS certificate. This is **on by default**, so the app is then served over HTTPS (`https://<host>:8000`). Decline it if you want plain HTTP or terminate TLS elsewhere. The certificate is written to `.docker-certs/`.
 
-It can collect BLE settings, but BLE from Docker still needs manual compose changes (Bluetooth passthrough, possibly privileged mode or host networking).
+It can collect BLE settings, but BLE from Docker still needs [manual compose changes](#bluetooth-radio-in-docker).
 
 In the example file, map your radio by its stable path and keep the container path `/dev/meshcore-radio`:
 
@@ -44,6 +44,26 @@ In the example file, map your radio by its stable path and keep the container pa
 ```
 
 If the `by-id` path contains `:` characters, Compose cannot use it; use a path without colons, such as `/dev/ttyUSB0`. Every other setting is an environment variable; see [Configuration](../configuration.md).
+
+### Bluetooth radio in Docker
+
+This needs a Linux host. The app does not drive the Bluetooth adapter itself: it asks BlueZ, the Bluetooth service of the host, over the host's system D-Bus. So the container needs that socket:
+
+```yaml
+    volumes:
+      - ./data:/app/data
+      - /run/dbus:/run/dbus:ro
+    environment:
+      MESHCORE_BLE_ADDRESS: "AA:BB:CC:DD:EE:FF"
+      MESHCORE_BLE_PIN: "123456"
+```
+
+- BlueZ must be installed and running on the host (`bluetoothctl show` lists the adapter).
+- The app looks for the socket at `/var/run/dbus/system_bus_socket`. Set `DBUS_SYSTEM_BUS_ADDRESS` when it is somewhere else.
+- Run the container as root with rootful Docker. The host's D-Bus rules decide who may talk to BlueZ.
+- Pairings are kept by the host, not in the container. See [Bluetooth pairing](../troubleshooting.md#bluetooth-pairing).
+
+This setup follows the library's source and the [Home Assistant Bluetooth documentation](https://www.home-assistant.io/integrations/bluetooth/), which also adds the `NET_ADMIN` and `NET_RAW` capabilities. It has not been tried with RTFM-EV on real hardware.
 
 ## Start, update, stop
 

@@ -27,7 +27,7 @@ De server maakt verbinding met één radio via precies één verbindingstype. Da
 
 - **Serieel (USB):** `MESHCORE_SERIAL_PORT`. `MESHCORE_SERIAL_BAUDRATE` is standaard 115200.
 - **TCP:** `MESHCORE_TCP_HOST` en `MESHCORE_TCP_PORT` (standaard 5000).
-- **BLE:** `MESHCORE_BLE_ADDRESS` en `MESHCORE_BLE_PIN` (de pincode is verplicht bij BLE).
+- **BLE:** `MESHCORE_BLE_ADDRESS` en `MESHCORE_BLE_PIN` (de pincode is verplicht bij BLE: 1 tot 6 cijfers).
 
 Stel je geen van deze in, dan zoekt de server zelf naar een radio op de seriële poorten. Stel je meer dan één verbindingstype in, dan weigert de server te starten.
 
