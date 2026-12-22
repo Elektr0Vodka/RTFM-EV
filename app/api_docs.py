@@ -72,6 +72,10 @@ API_TAGS_METADATA: list[dict[str, Any]] = [
         "description": "Read-only analyses over stored packets, such as the Loop finder.",
     },
     {
+        "name": "display",
+        "description": "Read-only feed for a wall display or small screen.",
+    },
+    {
         "name": "read-state",
         "description": "Server-side unread counters, mention flags, and mark-all-read operations.",
     },

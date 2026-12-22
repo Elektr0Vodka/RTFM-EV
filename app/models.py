@@ -902,6 +902,43 @@ class ChannelUnreadSummaryResponse(BaseModel):
     )
 
 
+class DisplayMessage(BaseModel):
+    """A channel message as the display feed shows it."""
+
+    id: int
+    channel: str = Field(description="Channel name")
+    sender: str | None = None
+    text: str = Field(description="Plain text without the sender prefix, cut to 200 characters")
+    outgoing: bool = False
+    received_at: int
+
+
+class DisplayChannelActivity(BaseModel):
+    channel: str
+    count: int
+
+
+class DisplayContact(BaseModel):
+    public_key: str
+    name: str | None = None
+    type: int = Field(description="0=unknown, 1=client, 2=repeater, 3=room, 4=sensor")
+    last_seen: int
+
+
+class DisplayFeed(BaseModel):
+    """Everything a wall display needs, from ``GET /api/display/feed``."""
+
+    generated_at: int
+    radio_connected: bool
+    window_minutes: int
+    messages: list[DisplayMessage]
+    channel_message_total: int = Field(description="Channel messages in the window")
+    channel_activity: list[DisplayChannelActivity] = Field(
+        description="Messages per channel in the window, busiest 20 first"
+    )
+    contacts: list[DisplayContact]
+
+
 class ChannelDetail(BaseModel):
     """Comprehensive channel profile data."""
 
