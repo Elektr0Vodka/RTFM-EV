@@ -1,0 +1,88 @@
+{
+  "$schema": "./schema.json",
+  "type": "dmc-filter-template",
+  "version": 1,
+  "id": "spam-city-hub",
+  "name": {
+    "en": "Spam: busy city repeater",
+    "nl": "Spam: drukke stadsrepeater",
+    "de": "Spam: belebter Stadt-Repeater"
+  },
+  "description": {
+    "en": "For a busy repeater in a city, among many others. Flooded direct messages and requests limited to 10 a minute (tapering from 6). Drops the persona names on Public, malformed Public messages and looped floods. Hop limits from what ordinary traffic needed at a busy city spot. Try it in dry-run first.",
+    "nl": "Voor een drukke repeater in een stad, tussen veel andere. Directe berichten als flood en verzoeken beperkt tot 10 per minuut (aflopend vanaf 6). Gooit de persona-namen op Public, ongeldige Public-berichten en floods in een loop weg. Hoplimieten naar wat gewoon verkeer op een drukke plek in de stad nodig had. Probeer het eerst in dry-run.",
+    "de": "Für einen belebten Repeater in einer Stadt, zwischen vielen anderen. Geflutete Direktnachrichten und Anfragen auf 10 pro Minute begrenzt (abfallend ab 6). Verwirft die Persona-Namen auf Public, fehlerhafte Public-Nachrichten und Floods in einer Schleife. Hop-Limits nach dem, was gewöhnlicher Verkehr an einem belebten Ort in der Stadt brauchte. Probiere es zuerst im Dry-run."
+  },
+  "author": "EU MeshCore Analyzer spam study",
+  "minFirmware": "v1.19.0.1-dev",
+  "tags": ["spam", "city", "rate-limits", "personas"],
+  "settings": {
+    "enabled": true,
+    "malformed": true,
+    "loopCheck": true,
+    "perType": [
+      {
+        "hops": 24,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 20,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 12
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 32
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      }
+    ],
+    "senders": [
+      {
+        "pattern": "DeBaron*"
+      },
+      {
+        "pattern": "VluggeJapie*"
+      },
+      {
+        "pattern": "Robin[0-9]*"
+      },
+      {
+        "pattern": "ClownBassie*"
+      },
+      {
+        "pattern": "Adriaan[0-9]*"
+      },
+      {
+        "pattern": "B2-[0-9]*"
+      }
+    ]
+  }
+}

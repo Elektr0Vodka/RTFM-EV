@@ -1,0 +1,64 @@
+{
+  "$schema": "./schema.json",
+  "type": "dmc-filter-template",
+  "version": 1,
+  "id": "spam-1-byte-floods",
+  "name": {
+    "en": "Spam: 1-byte flood emergency",
+    "nl": "Spam: noodgreep tegen 1-byte-floods",
+    "de": "Spam: Notbremse gegen 1-Byte-Floods"
+  },
+  "description": {
+    "en": "Drops every flood with 1-byte path hashes, as the 1-byte flood attacks of June to September 2026 sent them. Many ordinary nodes still use 1-byte hashes, so this also drops real traffic: use it only while such a flood runs, then switch back. Hop limits leave room for long ordinary routes. Try it in dry-run first.",
+    "nl": "Gooit elke flood met 1-byte-pad-hashes weg, zoals de 1-byte-floodaanvallen van juni tot september 2026 ze stuurden. Veel gewone nodes gebruiken nog 1-byte-hashes, dus dit raakt ook echt verkeer: gebruik het alleen zolang zo'n flood loopt en zet daarna terug. De hoplimieten laten lange gewone routes door. Probeer het eerst in dry-run.",
+    "de": "Verwirft jede Flood mit 1-Byte-Pfad-Hashes, wie die 1-Byte-Flood-Angriffe von Juni bis September 2026 sie schickten. Viele gewöhnliche Nodes nutzen noch 1-Byte-Hashes, das trifft also auch echten Verkehr: Nur einsetzen, solange so eine Flood läuft, danach zurückstellen. Die Hop-Limits lassen lange gewöhnliche Routen durch. Probiere es zuerst im Dry-run."
+  },
+  "author": "EU MeshCore Analyzer spam study",
+  "minFirmware": "v1.19.0.1",
+  "tags": ["spam", "1-byte", "emergency"],
+  "settings": {
+    "enabled": true,
+    "minHashBytes": 2,
+    "perType": [
+      {
+        "hops": 24,
+        "rateLimit": 10,
+        "rateSecs": 60,
+        "soft": 6
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 12
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 32
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      },
+      {
+        "hops": 24
+      }
+    ]
+  }
+}

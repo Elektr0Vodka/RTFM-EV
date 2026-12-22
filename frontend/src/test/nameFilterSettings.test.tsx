@@ -85,4 +85,35 @@ describe('NameFilterSettings', () => {
 
     expect(onSave).toHaveBeenCalledWith({ hide_name_filtered: true });
   });
+
+  it('adds the persona names to the box and removes only those again', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    render(
+      <NameFilterSettings
+        appSettings={{ name_filter_patterns: ['Mine\\d+'], hide_name_filtered: false }}
+        onSaveAppSettings={onSave}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /add the persona names/i }));
+    expect(onSave).not.toHaveBeenCalled();
+    await user.click(saveButton());
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith({
+        name_filter_patterns: [
+          'Mine\\d+',
+          'DeBaron.*',
+          'VluggeJapie.*',
+          'Robin[0-9].*',
+          'ClownBassie.*',
+          'Adriaan[0-9].*',
+          'B2-[0-9].*',
+        ],
+      })
+    );
+
+    await user.click(screen.getByRole('button', { name: /remove the persona names/i }));
+    expect(patterns()).toHaveValue('Mine\\d+');
+  });
 });
