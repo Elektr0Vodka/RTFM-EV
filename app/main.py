@@ -84,6 +84,7 @@ from app.routers import (
     contacts,
     dashboards,
     debug,
+    display,
     distress,
     external_map,
     fanout,
@@ -551,6 +552,7 @@ app.include_router(meshdeck.router, prefix="/api")
 app.include_router(dashboards.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")
+app.include_router(display.router, prefix="/api")
 app.include_router(node_watch.router, prefix="/api")
 app.include_router(route_watch.router, prefix="/api")
 app.include_router(filter_stats.router, prefix="/api")

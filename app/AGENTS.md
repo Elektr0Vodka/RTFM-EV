@@ -1104,6 +1104,9 @@ chosen node), and a Prefix Collisions tab badge. The frontend also reads
 `GET /partial-resolutions` to name linked hop prefixes in the packet visualizer
 and the path modal (`hooks/useSoftResolutions.ts`).
 
+### Display feed
+- `GET /display/feed?message_limit&contact_limit&window` - read-only summary for a wall display (`routers/display.py`, `repository/display.py`): latest channel messages, per-channel counts over `window` minutes (1 to 1440), recently heard contacts, `generated_at`, `radio_connected`. Channel messages only, so no DM or room server message can appear. Hides what the chat hides server-side (shared `_build_shown_incoming_sql` and `bot_lists.hidden_senders`, plus muted channels, reactions, `hide_duplicates`). Messages are searched in the newest `SCAN_ROWS` (2000) channel rows. User docs: `docs/integrations/display-feed.md`.
+
 ### Read state
 - `GET /read-state/unreads` - counts, mention flags, `last_message_times`, `last_read_ats`, and `first_unread_ids`
 - `GET /read-state/previews` - newest shown message per conversation (chat list column)
