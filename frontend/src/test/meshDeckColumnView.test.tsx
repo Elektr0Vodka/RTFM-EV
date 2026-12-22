@@ -245,6 +245,7 @@ describe('MeshDeckColumnView', () => {
     const onLatest = vi.fn();
     renderColumn({ onLatest });
     await screen.findByText('message 7');
-    expect(onLatest).toHaveBeenLastCalledWith('c1', 1700000007);
+    // Reported by an effect, which can run after the text is on screen.
+    await waitFor(() => expect(onLatest).toHaveBeenLastCalledWith('c1', 1700000007));
   });
 });

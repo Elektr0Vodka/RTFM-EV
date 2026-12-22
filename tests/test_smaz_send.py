@@ -191,6 +191,37 @@ class TestChannelSend:
         assert row.acked == 2  # two routes; the repeat of a route is not counted
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("on", [True, False])
+    async def test_typed_wire_form_is_stored_readable_and_matches_its_echo(self, test_db, mc, on):
+        from app.packet_processor import create_message_from_decrypted
+
+        await _channel()
+        message = await _send_channel(WIRE, on)
+        assert mc.commands.send_chan_msg.await_args.kwargs["msg"] == WIRE
+        packet_id, _ = await RawPacketRepository.create(b"typed echo", int(time.time()))
+        await create_message_from_decrypted(
+            packet_id=packet_id,
+            channel_key=CHAN,
+            sender="MyNode",
+            message_text=WIRE,
+            timestamp=message.sender_timestamp,
+            path="aa",
+            path_len=1,
+        )
+        [row] = await _rows("CHAN", CHAN)
+        assert row.text == f"MyNode: {PLAIN}"
+        assert row.smaz is True
+        assert row.acked == 1
+
+    @pytest.mark.asyncio
+    async def test_typed_wire_form_stays_as_typed_when_receivers_cannot_split(self, test_db, mc):
+        mc.self_info["name"] = "My: Node"
+        await _channel()
+        message = await _send_channel(WIRE)
+        assert mc.commands.send_chan_msg.await_args.kwargs["msg"] == WIRE
+        assert message.text == f"My: Node: {WIRE}"
+
+    @pytest.mark.asyncio
     async def test_byte_perfect_resend_repeats_the_bytes(self, test_db, mc):
         await _channel()
         message = await _send_channel()

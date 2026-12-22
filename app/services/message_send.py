@@ -1143,7 +1143,10 @@ async def send_channel_message_to_channel(
             radio_manager.radio_operation("send_channel_message") as mc,
         ):
             radio_name = mc.self_info.get("name", "") if mc.self_info else ""
-            if smaz:
+            text, typed_smaz = message_codec.typed_channel_text(text, radio_name)
+            if typed_smaz:
+                wire_text = smaz_codec.encode_if_smaller(text)
+            elif smaz:
                 wire_text = message_codec.compress_outgoing(text, channel_sender_name=radio_name)
             _require_text_fits_radio(wire_text, channel_sender_name=radio_name)
             our_public_key = (mc.self_info.get("public_key") or None) if mc.self_info else None

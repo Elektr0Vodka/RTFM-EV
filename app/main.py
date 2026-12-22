@@ -13,8 +13,11 @@ import sys
 if sys.platform == "win32":
     import asyncio as _asyncio
 
-    _loop = _asyncio.get_event_loop()
-    _is_proactor = type(_loop).__name__ == "ProactorEventLoop"
+    # Only a running loop says something: get_event_loop() fails without one.
+    try:
+        _is_proactor = type(_asyncio.get_running_loop()).__name__ == "ProactorEventLoop"
+    except RuntimeError:
+        _is_proactor = False
     if _is_proactor:
         print(
             "\n" + "!" * 78 + "\n"
@@ -33,7 +36,7 @@ if sys.platform == "win32":
             file=sys.stderr,
             flush=True,
         )
-    del _loop, _is_proactor
+    del _is_proactor
 
 import asyncio
 import os

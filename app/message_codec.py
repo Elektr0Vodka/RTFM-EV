@@ -134,6 +134,24 @@ def has_wire_format(body: str) -> bool:
     )
 
 
+def _receivers_can_split(channel_sender_name: str) -> bool:
+    """Whether receivers find the body behind the ``<name>: `` the radio adds."""
+    return 0 < len(channel_sender_name) < 50 and not any(
+        c in channel_sender_name for c in ":[]\x00"
+    )
+
+
+def typed_channel_text(body: str, channel_sender_name: str) -> tuple[str, bool]:
+    """``(text, smaz)`` for a channel body someone typed in its ``s:`` form.
+
+    Ingest stores our own echo decoded, so the sent row must hold the same text
+    or the echo becomes a second message. Any other body is unchanged.
+    """
+    if not _receivers_can_split(channel_sender_name):
+        return body, False
+    return smaz.decode_message_body(body)
+
+
 def compress_outgoing(body: str, *, channel_sender_name: str | None = None) -> str:
     """The body to put on air: its ``s:`` form when that is allowed and smaller.
 
@@ -141,9 +159,7 @@ def compress_outgoing(body: str, *, channel_sender_name: str | None = None) -> s
     for ``s:`` behind the ``<name>: `` the radio adds, so a name they cannot split
     off (``:``, ``[`` or ``]``, or 50 characters and up) means plain text.
     """
-    if channel_sender_name is not None and (
-        not 0 < len(channel_sender_name) < 50 or any(c in channel_sender_name for c in ":[]\x00")
-    ):
+    if channel_sender_name is not None and not _receivers_can_split(channel_sender_name):
         return body
     return body if has_wire_format(body) else smaz.encode_if_smaller(body)
 

@@ -24,7 +24,8 @@ _R_REACTION_V1 = re.compile(r"^r:(\d{1,16})_(\d{1,10})_(\d{1,10}):(\S+)$")
 _HASH = re.compile(r"^[0-9a-tv-z]{8}$", re.IGNORECASE)
 _CROCKFORD = "0123456789abcdefghjkmnpqrstvwxyz"
 _HEAD = re.compile(r"^(?:([^@\[\]]+)(?:@\[([^\]]+)\])?|@\[([^\]]+)\](.+))$", re.DOTALL)
-_REPLY_PREFIX = re.compile(r"^(@\[[^\]]+\])\s+(.+)$", re.DOTALL)
+# \S after \s+: only one way to split the spaces, so no backtracking over them.
+_REPLY_PREFIX = re.compile(r"^(@\[[^\]]+\])\s+(\S.*)$", re.DOTALL)
 
 
 def _starts_with_emoji(text: str) -> bool:
