@@ -172,6 +172,7 @@ frontend/src/
 │   ├── messageIdentity.ts         # Message identity/dedup helpers
 │   ├── rawPacketInspector.ts      # Raw packet inspection helpers
 │   ├── serverLoginState.ts        # Server login state helpers
+│   ├── repeaterLoginMemory.ts     # sessionStorage: which repeaters this tab is logged in to, per radio identity
 │   └── statusDotPulse.ts          # Status dot pulse animation helpers
 ├── components/
 │   ├── StatusBar.tsx
@@ -536,6 +537,7 @@ The "Contact link" tab only renders when `onImportContactUri` is passed (App wir
 - Byte limit: `MessageInput` does not send while the text is over the limit the counter shows (`overHardLimit`: Send disabled, Enter and form submit ignored, `aria-invalid`, hint `chat_too_long_to_send`). The firmware truncates an over-limit channel message (stored text then differs from on-air text and its echo is not recognised) and refuses an over-limit DM. A message that exactly fills the limit is sent. The count is taken on the trimmed text (what is sent), and the mobile counter appears past 100 bytes, not characters.
 - Override dialogs (`ChannelFloodScopeOverrideModal`, `ChannelPathHashModeOverrideModal`) await `onSetOverride` and close only when it does not resolve `false`; the `useConversationActions` setters resolve `false` on a failed save (after their error toast), so the dialog stays open with the input kept. Buttons are disabled while saving.
 - Server passwords (`useRememberedServerPassword`): `persistAfterLogin` stores the password exactly as typed (spaces kept) and is called only when the login resolved `true` (`useRepeaterDashboard.login` / `loginAsGuest` and `RoomServerPanel.performLogin` return whether the server confirmed it). A rejected or unconfirmed attempt never replaces a remembered password.
+- Repeater and sensor dashboards survive a reload through `utils/repeaterLoginMemory.ts`: public keys only, confirmed logins only, at most 20, dropped on a failed or unconfirmed login, on **Log in again** and when another radio identity connects (`useRadioControl` publishes `config.public_key`). Restoring sends nothing over RF. Room servers are not covered.
 - Sidebar unread badges: a DM row is red when it has unread messages; a room row, like a channel, only for a mention (`highlightUnread` in `sidebar/SidebarConversationRow.tsx`).
 - `api.ts` `fetchJson`: a non-JSON error body is kept only when it is short plain text (`plainErrorText`); an HTML page (a proxy's 524 and the like) becomes `Request failed (HTTP <status>)`, with a "did not answer in time" note for 502/503/504/520/522/524.
 - Build: production builds have no source maps; `FRONTEND_SOURCEMAP=1 npm run build` makes a debug build with them.

@@ -3549,6 +3549,7 @@
   "repeater_last_rssi_label": "Last RSSI",
   "repeater_last_snr_label": "Last SNR",
   "repeater_lat_lon_label": "Lat / Lon",
+  "repeater_log_in_again": "Log in again",
   "repeater_load_all": "Load all",
   "repeater_local_advert_label": "Local advert",
   "repeater_logging_in": "Logging in...",
