@@ -44,7 +44,7 @@ async def websocket_endpoint(websocket: WebSocket) -> None:
             data = await websocket.receive_text()
             # Client can send "ping" to keep alive
             if data == "ping":
-                await websocket.send_text('{"type":"pong"}')
+                await ws_manager.send_text(websocket, '{"type":"pong"}')
     except WebSocketDisconnect:
         await ws_manager.disconnect(websocket)
     except Exception as e:

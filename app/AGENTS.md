@@ -74,6 +74,7 @@ app/
 ├── event_handlers.py    # MeshCore event subscriptions and ACK tracking
 ├── events.py            # Typed WS event payload serialization
 ├── websocket.py         # WS manager + broadcast helpers
+├── background_tasks.py  # run_in_background(): fire-and-forget task that keeps a reference and logs its exception
 ├── security.py          # Optional app-wide HTTP Basic auth middleware for HTTP + WS
 ├── push/                # Web Push notification subsystem
 │   ├── vapid.py                 # VAPID key generation, storage, caching
@@ -1166,6 +1167,7 @@ and the path modal (`hooks/useSoftResolutions.ts`).
 ### WebSocket
 - `WS /ws`
 - `WS /ws?events=chat` - same stream minus the event types in `EVENT_PROFILES["chat"]` (`raw_packet`, `host_repeater`); used by the frontend chat popup. `WebSocketManager` keeps the excluded set per connection and `broadcast()` skips those connections. Unknown profile names mean the full stream.
+- Every send to a socket goes through `WebSocketManager.send_text()` (also `broadcast()`, `send_personal()` and the pong): one at a time per connection, `SEND_TIMEOUT_SECONDS` including the wait for earlier sends, at most `MAX_PENDING_SENDS` waiting. A client that fails, times out or falls too far behind is taken off the list and its socket closed (code 1013) in the background, so the browser reconnects. Never call `websocket.send_text()` directly.
 
 ## WebSocket Events
 

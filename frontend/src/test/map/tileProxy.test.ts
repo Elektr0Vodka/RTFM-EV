@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { BASEMAPS } from '../../map/engine/basemaps';
 import { proxiedUrl, setTileProxyConfig, transformTileRequest } from '../../map/engine/tileProxy';
 import type { TileCacheSource } from '../../types';
 
@@ -58,5 +59,20 @@ describe('tileProxy', () => {
     setTileProxyConfig({ enabled: true, sources: SOURCES });
     const url = 'https://tile.openstreetmap.org/3/1/2.png?v=1';
     expect(proxiedUrl(url)).toBe(url);
+  });
+
+  it('sends only the origin as referrer on direct tile requests', () => {
+    // OpenStreetMap answers a request without a Referer with an "Access
+    // blocked" tile, and a proxy may set Referrer-Policy: no-referrer.
+    expect(transformTileRequest('https://tile.openstreetmap.org/3/1/2.png')).toEqual({
+      url: 'https://tile.openstreetmap.org/3/1/2.png',
+      referrerPolicy: 'strict-origin',
+    });
+  });
+
+  it('loads the light raster from the one host OpenStreetMap asks for', () => {
+    expect(BASEMAPS.find((b) => b.id === 'light')?.tiles).toEqual([
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    ]);
   });
 });

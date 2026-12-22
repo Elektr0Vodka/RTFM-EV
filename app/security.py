@@ -78,9 +78,11 @@ class BasicAuthMiddleware:
         if not sep:
             return False
 
-        return secrets.compare_digest(username, self.username) and secrets.compare_digest(
-            password, self.password
-        )
+        # As bytes: compare_digest raises on non-ASCII text. Both comparisons
+        # always run, so the timing does not tell whether the username is right.
+        username_ok = secrets.compare_digest(username.encode(), self.username.encode())
+        password_ok = secrets.compare_digest(password.encode(), self.password.encode())
+        return username_ok and password_ok
 
     async def _send_http_unauthorized(self, send) -> None:
         await send(

@@ -62,6 +62,48 @@ describe('useWebSocket lifecycle', () => {
     expect(MockWebSocket.instances).toHaveLength(1);
   });
 
+  it('ignores the late events of a socket that has been replaced', () => {
+    // A remount (React StrictMode, hot reload) opens a new socket before the
+    // browser reports the old one closed: close() is asynchronous.
+    const closeSync = MockWebSocket.prototype.close;
+    MockWebSocket.prototype.close = function () {
+      this.readyState = MockWebSocket.CLOSING;
+    };
+    const onHealth = vi.fn();
+    const onReconnect = vi.fn();
+    const { unmount } = renderHook(() => useWebSocket({ onHealth, onReconnect }), {
+      reactStrictMode: true,
+    });
+    try {
+      expect(MockWebSocket.instances).toHaveLength(2);
+      const [old, live] = MockWebSocket.instances;
+      const send = vi.spyOn(live, 'send');
+
+      act(() => {
+        live.onopen?.();
+        old.onopen?.();
+        old.onmessage?.({ data: JSON.stringify({ type: 'health', data: {} }) });
+        old.onclose?.();
+        vi.advanceTimersByTime(31000);
+      });
+
+      expect(MockWebSocket.instances).toHaveLength(2);
+      expect(onReconnect).not.toHaveBeenCalled();
+      expect(onHealth).not.toHaveBeenCalled();
+      expect(send).toHaveBeenCalledWith('ping');
+
+      // The live socket still reconnects.
+      act(() => {
+        live.onclose?.();
+        vi.advanceTimersByTime(3100);
+      });
+      expect(MockWebSocket.instances).toHaveLength(3);
+    } finally {
+      MockWebSocket.prototype.close = closeSync;
+      act(() => unmount());
+    }
+  });
+
   it('checks the session over HTTP after three failed connections in a row', () => {
     // A browser hides the HTTP status of a refused WebSocket handshake, so a
     // lost proxy session and a stopped server look the same from here.

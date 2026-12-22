@@ -58,7 +58,14 @@ export function proxiedUrl(url: string): string {
   return url;
 }
 
-/** MapLibre `transformRequest` hook. */
+/**
+ * MapLibre `transformRequest` hook.
+ *
+ * OpenStreetMap answers a tile request without a Referer with an "Access
+ * blocked" image, so the policy is set per request: that wins over a
+ * `Referrer-Policy: no-referrer` header a proxy puts on the page. Tile servers
+ * see the origin only, never the path.
+ */
 export function transformTileRequest(url: string): RequestParameters {
-  return { url: proxiedUrl(url) };
+  return { url: proxiedUrl(url), referrerPolicy: 'strict-origin' };
 }

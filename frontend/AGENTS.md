@@ -107,7 +107,7 @@ frontend/src/
 │   ├── useRegistryNames.ts         # Channel Registry names for #hashtag links, re-read when a mention is added
 │   ├── useInitialAppData.ts        # First REST loads and the idle raw packet seed
 │   ├── useFavoriteAndMuteToggles.ts # Optimistic favorite and mute toggles; useBlockToggles, useSpamFeedback, useCadToggle, useCreateCrackedChannel: one handler group each
-│   ├── useRoomOrderedMessages.ts   # Room messages in send order; useAutoFocusMessageInput: focus on conversation change
+│   ├── useRoomOrderedMessages.ts   # Room messages: live posts by arrival, replayed history by its (clock-corrected) send time; useAutoFocusMessageInput: focus on conversation change
 │   └── useRememberedServerPassword.ts # Browser-local repeater/room password persistence
 ├── components/
 │   ├── AppShell.tsx            # App-shell layout: status, sidebar, search/settings panes, cracker, modals, security warning
