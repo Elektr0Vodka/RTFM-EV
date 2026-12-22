@@ -1017,9 +1017,9 @@ class Message(BaseModel):
     smaz: bool = Field(
         default=False,
         description=(
-            "True when an incoming message body arrived SMAZ-compressed ('s:<base64>') and "
-            "was decoded at ingest. False for plain text, outgoing messages and rows "
-            "stored before migration 171."
+            "True when the message body travelled SMAZ-compressed ('s:<base64>'): decoded at "
+            "ingest, or compressed when we sent it. 'text' is always the readable text. "
+            "False for plain text and rows stored before migration 171."
         ),
     )
     spam: bool = Field(
@@ -1966,6 +1966,15 @@ class RawPacketDetail(BaseModel):
 
 class SendMessageRequest(BaseModel):
     text: str = Field(min_length=1)
+    smaz: bool = Field(
+        default=False,
+        description=(
+            "Send the text SMAZ-compressed ('s:<base64>', as MeshCore Open does) when that "
+            "takes fewer bytes. Pictures, locations, reactions and other bodies with their "
+            "own format, and texts to a repeater or sensor, always go out as written. "
+            "The returned message's 'smaz' tells which it was."
+        ),
+    )
 
 
 class SendDirectMessageRequest(SendMessageRequest):

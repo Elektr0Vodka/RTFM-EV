@@ -1466,15 +1466,16 @@ export const api = {
       { signal }
     );
   },
-  sendDirectMessage: (destination: string, text: string) =>
+  // `smaz`: send the text SMAZ-compressed when that takes fewer bytes.
+  sendDirectMessage: (destination: string, text: string, smaz = false) =>
     fetchJson<Message>('/messages/direct', {
       method: 'POST',
-      body: JSON.stringify({ destination, text }),
+      body: JSON.stringify({ destination, text, ...(smaz && { smaz }) }),
     }),
-  sendChannelMessage: (channelKey: string, text: string) =>
+  sendChannelMessage: (channelKey: string, text: string, smaz = false) =>
     fetchJson<Message>('/messages/channel', {
       method: 'POST',
-      body: JSON.stringify({ channel_key: channelKey, text }),
+      body: JSON.stringify({ channel_key: channelKey, text, ...(smaz && { smaz }) }),
     }),
   resendChannelMessage: (messageId: number, newTimestamp?: boolean) =>
     fetchJson<ResendChannelMessageResponse>(
