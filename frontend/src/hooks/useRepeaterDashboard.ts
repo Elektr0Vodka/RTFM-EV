@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef, useEffect, useSyncExternalStore } from 'react';
 import { ApiError, api } from '../api';
 import { toast } from '../components/ui/sonner';
 import type {
@@ -25,6 +25,14 @@ import {
   buildServerLoginAttemptFromResponse,
   type ServerLoginAttemptState,
 } from '../utils/serverLoginState';
+import {
+  forgetRepeaterLogin,
+  getConnectedRadioKey,
+  isRepeaterLoginRemembered,
+  onRadioIdentityChange,
+  rememberRepeaterLogin,
+  subscribeConnectedRadioKey,
+} from '../utils/repeaterLoginMemory';
 import { useT, type TFn } from '../i18n';
 
 const MAX_RETRIES = 3;
@@ -93,6 +101,7 @@ function createInitialPaneData(): PaneData {
 }
 
 const repeaterDashboardCache = new Map<string, RepeaterDashboardCacheEntry>();
+onRadioIdentityChange(() => repeaterDashboardCache.clear());
 
 function getLoginToastTitle(t: TFn, status: string): string {
   switch (status) {
@@ -208,6 +217,8 @@ export interface UseRepeaterDashboardResult {
   /** Resolves true only when the server confirmed the login. */
   login: (password: string) => Promise<boolean>;
   loginAsGuest: () => Promise<boolean>;
+  /** Back to the login form. Sends nothing, and forgets the login of this tab. */
+  showLogin: () => void;
   refreshPane: (pane: PaneName) => Promise<void>;
   loadAll: () => Promise<void>;
   sendConsoleCommand: (command: string) => Promise<void>;
@@ -319,6 +330,35 @@ export function useRepeaterDashboard(
   // <RepeaterDashboard key={id}>, so this hook only ever sees one conversation.
   const activeIdRef = useRef(activeConversation?.id ?? null);
 
+  // Restore a login this tab made before a reload, once the radio is known. The
+  // session on the repeater is that radio's, so another identity starts over.
+  const radio = useSyncExternalStore(subscribeConnectedRadioKey, getConnectedRadioKey);
+  const radioRef = useRef(radio);
+  useEffect(() => {
+    const previous = radioRef.current;
+    radioRef.current = radio;
+    if (previous && previous !== radio) {
+      setLoggedIn(false);
+      setLastLoginAttempt(null);
+      setLoginError(null);
+      return;
+    }
+    if (!radio || !conversationId || !isRepeaterLoginRemembered(conversationId)) return;
+    setLoggedIn(true);
+    // Only confirmed logins are remembered, so no warning banner.
+    setLastLoginAttempt(
+      (prior) =>
+        prior ?? {
+          method: 'blank',
+          outcome: 'confirmed',
+          summary: tRef.current('login_attempt_confirmed_repeater'),
+          details: null,
+          heardBack: true,
+          at: Date.now(),
+        }
+    );
+  }, [radio, conversationId]);
+
   // Guard against setting state after unmount (retry timers firing late)
   const mountedRef = useRef(true);
   useEffect(() => {
@@ -363,7 +403,8 @@ export function useRepeaterDashboard(
     if (!prior || prior.outcome === 'confirmed') return;
     setLastLoginAttempt(buildServerLoginAttemptFromAction(tRef.current, prior));
     setLoginError(null);
-  }, []);
+    if (conversationId) rememberRepeaterLogin(conversationId);
+  }, [conversationId]);
 
   useEffect(() => {
     paneDataRef.current = paneData;
@@ -388,8 +429,13 @@ export function useRepeaterDashboard(
 
       setLoginLoading(true);
       setLoginError(null);
+      const radioAtStart = getConnectedRadioKey();
+      forgetRepeaterLogin(publicKey);
       try {
         const result = await api.repeaterLogin(publicKey, password);
+        if (result.authenticated && radioAtStart === getConnectedRadioKey()) {
+          rememberRepeaterLogin(publicKey);
+        }
         if (activeIdRef.current !== conversationId) return false;
         setLastLoginAttempt(
           buildServerLoginAttemptFromResponse(tRef.current, method, result, 'repeater')
@@ -423,6 +469,13 @@ export function useRepeaterDashboard(
   );
 
   const loginAsGuest = useCallback(async () => login(''), [login]);
+
+  const showLogin = useCallback(() => {
+    if (conversationId) forgetRepeaterLogin(conversationId);
+    setLoggedIn(false);
+    setLastLoginAttempt(null);
+    setLoginError(null);
+  }, [conversationId]);
 
   const refreshPane = useCallback(
     async (pane: PaneName) => {
@@ -650,6 +703,7 @@ export function useRepeaterDashboard(
     consoleLoading,
     login,
     loginAsGuest,
+    showLogin,
     refreshPane,
     loadAll,
     sendConsoleCommand,

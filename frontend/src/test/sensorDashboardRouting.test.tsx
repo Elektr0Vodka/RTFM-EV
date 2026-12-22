@@ -43,6 +43,7 @@ const mockHook: {
   consoleLoading: false,
   login: vi.fn(),
   loginAsGuest: vi.fn(),
+  showLogin: vi.fn(),
   refreshPane: vi.fn(),
   loadAll: vi.fn(),
   sendConsoleCommand: vi.fn(),
