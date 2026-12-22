@@ -79,7 +79,7 @@ async def test_broadcast_error_carries_the_code_only_when_given():
     from app import websocket
 
     with patch.object(websocket.ws_manager, "broadcast", new=MagicMock()) as broadcast:
-        with patch("asyncio.create_task"):
+        with patch("app.websocket.run_in_background"):
             websocket.broadcast_error("Reconnection failed", "x", code="ble_pin_refused")
             websocket.broadcast_error("Send failed")
     assert [c.args[1] for c in broadcast.call_args_list] == [

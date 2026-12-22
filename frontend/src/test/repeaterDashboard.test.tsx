@@ -40,6 +40,7 @@ const mockHook: {
   consoleLoading: false,
   login: vi.fn(),
   loginAsGuest: vi.fn(),
+  showLogin: vi.fn(),
   refreshPane: vi.fn(),
   loadAll: vi.fn(),
   sendConsoleCommand: vi.fn(),
@@ -181,6 +182,15 @@ describe('RepeaterDashboard', () => {
     };
     mockHook.consoleHistory = [];
     mockHook.consoleLoading = false;
+  });
+
+  it('offers a way back to the login form', () => {
+    mockHook.loggedIn = true;
+    render(<RepeaterDashboard {...defaultProps} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Log in again' }));
+
+    expect(mockHook.showLogin).toHaveBeenCalled();
   });
 
   it('renders login form when not logged in', () => {

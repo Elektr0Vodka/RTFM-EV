@@ -178,6 +178,170 @@ class TestWebSocketBroadcast:
         await ws_manager.broadcast("test", {"data": "value"})
 
 
+class _FakeSocket:
+    """Records overlapping sends; `gate` holds every send until it is set."""
+
+    def __init__(self, gate: asyncio.Event | None = None) -> None:
+        self.gate = gate
+        self.sent: list[str] = []
+        self.closed = 0
+        self.in_flight = 0
+        self.max_in_flight = 0
+
+    async def accept(self) -> None:
+        pass
+
+    async def _exclusive(self) -> None:
+        self.in_flight += 1
+        self.max_in_flight = max(self.max_in_flight, self.in_flight)
+        try:
+            await asyncio.sleep(0)
+            if self.gate is not None:
+                await self.gate.wait()
+        finally:
+            self.in_flight -= 1
+
+    async def send_text(self, text: str) -> None:
+        await self._exclusive()
+        self.sent.append(text)
+
+    async def close(self, code: int = 1000, reason: str | None = None) -> None:
+        self.in_flight += 1
+        self.max_in_flight = max(self.max_in_flight, self.in_flight)
+        self.closed += 1
+        self.in_flight -= 1
+
+
+async def _wait_until(condition, timeout: float = 2.0) -> None:
+    async with asyncio.timeout(timeout):
+        while not condition():
+            await asyncio.sleep(0.005)
+
+
+class TestDroppedClientIsClosed:
+    """A client taken off the list must lose its socket, or it never reconnects."""
+
+    @pytest.mark.asyncio
+    async def test_failed_send_closes_the_socket(self, ws_manager: WebSocketManager):
+        ws = AsyncMock()
+        ws.send_text.side_effect = RuntimeError("gone")
+        await ws_manager.connect(ws)
+
+        await ws_manager.broadcast("test", {})
+
+        await _wait_until(lambda: ws.close.await_count == 1)
+        assert ws not in ws_manager.active_connections
+
+    @pytest.mark.asyncio
+    async def test_timed_out_send_closes_the_socket(self, ws_manager: WebSocketManager):
+        ws = _FakeSocket(gate=asyncio.Event())
+        await ws_manager.connect(ws)
+
+        with patch("app.websocket.SEND_TIMEOUT_SECONDS", 0.05):
+            await ws_manager.broadcast("test", {})
+
+        await _wait_until(lambda: ws.closed == 1)
+        assert ws not in ws_manager.active_connections
+        assert ws.max_in_flight == 1
+
+    @pytest.mark.asyncio
+    async def test_hanging_or_failing_close_does_not_hold_up_the_broadcast(
+        self, ws_manager: WebSocketManager
+    ):
+        hanging = AsyncMock()
+        hanging.send_text.side_effect = RuntimeError("gone")
+        cancelled = asyncio.Event()
+
+        async def hang(**_kwargs):
+            try:
+                await asyncio.Event().wait()
+            finally:
+                cancelled.set()
+
+        hanging.close.side_effect = hang
+        failing = AsyncMock()
+        failing.send_text.side_effect = RuntimeError("gone")
+        failing.close.side_effect = RuntimeError("already closed")
+        good = AsyncMock()
+        for ws in (hanging, failing, good):
+            await ws_manager.connect(ws)
+
+        with patch("app.websocket.CLOSE_TIMEOUT_SECONDS", 0.05):
+            async with asyncio.timeout(1):
+                await ws_manager.broadcast("test", {})
+                good.send_text.assert_awaited_once()
+                await cancelled.wait()
+
+        failing.close.assert_awaited_once()
+        assert ws_manager.active_connections == [good]
+
+
+class TestSendsAreSerialized:
+    """One socket never sees two sends at the same time."""
+
+    @pytest.mark.asyncio
+    async def test_broadcast_personal_and_raw_text_do_not_overlap(
+        self, ws_manager: WebSocketManager
+    ):
+        ws = _FakeSocket()
+        await ws_manager.connect(ws)
+
+        await asyncio.gather(
+            ws_manager.broadcast("a", {}),
+            ws_manager.send_personal(ws, "b", {}),
+            ws_manager.send_text(ws, '{"type":"pong"}'),
+            ws_manager.broadcast("c", {}),
+        )
+
+        assert ws.max_in_flight == 1
+        types = [json.loads(m)["type"] for m in ws.sent]
+        assert sorted(types) == ["a", "b", "c", "pong"]
+        assert types.index("a") < types.index("c")
+
+    @pytest.mark.asyncio
+    async def test_stuck_client_does_not_delay_the_others(self, ws_manager: WebSocketManager):
+        stuck = _FakeSocket(gate=asyncio.Event())
+        fast = _FakeSocket()
+        await ws_manager.connect(stuck)
+        await ws_manager.connect(fast)
+
+        tasks = [asyncio.create_task(ws_manager.broadcast("test", {"n": n})) for n in range(5)]
+        await _wait_until(lambda: len(fast.sent) == 5)
+
+        assert stuck.sent == []
+        stuck.gate.set()
+        await asyncio.gather(*tasks)
+        assert [json.loads(m)["data"]["n"] for m in stuck.sent] == [0, 1, 2, 3, 4]
+
+    @pytest.mark.asyncio
+    async def test_queue_behind_a_stuck_client_is_bounded(self, ws_manager: WebSocketManager):
+        stuck = _FakeSocket(gate=asyncio.Event())
+        await ws_manager.connect(stuck)
+
+        with patch("app.websocket.MAX_PENDING_SENDS", 3):
+            tasks = [asyncio.create_task(ws_manager.broadcast("test", {})) for _ in range(4)]
+            await _wait_until(lambda: stuck not in ws_manager.active_connections)
+            stuck.gate.set()
+            await asyncio.gather(*tasks)
+
+        await _wait_until(lambda: stuck.closed == 1)
+        # The send in progress finishes; the ones queued behind it are discarded.
+        assert len(stuck.sent) == 1
+        assert stuck.max_in_flight == 1
+
+    @pytest.mark.asyncio
+    async def test_queued_sends_all_end_with_the_first_timeout(self, ws_manager: WebSocketManager):
+        stuck = _FakeSocket(gate=asyncio.Event())
+        await ws_manager.connect(stuck)
+
+        with patch("app.websocket.SEND_TIMEOUT_SECONDS", 0.05):
+            async with asyncio.timeout(1):
+                await asyncio.gather(*[ws_manager.broadcast("test", {}) for _ in range(50)])
+
+        await _wait_until(lambda: stuck.closed == 1)
+        assert stuck.sent == []
+
+
 class TestWebSocketEventProfiles:
     """Per-connection event filtering (the chat popup's `?events=chat`)."""
 

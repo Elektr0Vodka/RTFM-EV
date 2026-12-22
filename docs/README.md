@@ -49,6 +49,7 @@ Grouped like the Tools section of the app's sidebar.
 - [MQTT, webhooks and other integrations](integrations/mqtt-and-automation.md): private and community MQTT, webhooks, Apprise, Amazon SQS, Map Upload, observer poll readings
 - [Home Assistant MQTT discovery](integrations/home-assistant.md): entities, topics and example automations
 - [SNMP agent](integrations/snmp-agent.md): let a monitoring system poll RTFM-EV
+- [Display feed](integrations/display-feed.md): one read-only call for a wall display or small screen
 - [TAK, SAR and tracker apps](integrations/tak.md): ATAK channels, MeshCoreNG trackers and the TAK Stream
 - [Companion bridge](integrations/companion-bridge.md): connect a MeshCore app through RTFM-EV
 - [Metrics and API](integrations/metrics-and-api.md): Prometheus metrics, the REST API and the debug snapshot

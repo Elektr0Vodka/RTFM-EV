@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from meshcore import EventType
 from pydantic import BaseModel, Field
 
+from app.background_tasks import run_in_background
 from app.contact_uri import (
     ContactUriError,
     card_from_export_result,
@@ -528,7 +529,8 @@ async def create_contact(
 ) -> Contact:
     """Create a new contact in the database.
 
-    If the contact already exists, updates the name (if provided).
+    If the contact already exists, updates the name and the manual location
+    (each only if provided).
     If try_historical is True, attempts to decrypt historical DM packets.
     """
     # Validate hex format
@@ -552,6 +554,13 @@ async def create_contact(
                 timestamp=int(time.time()),
                 log=logger,
             )
+
+        if request.manual_lat is not None:
+            await ContactRepository.set_annotations(
+                request.public_key,
+                {"manual_lat": request.manual_lat, "manual_lon": request.manual_lon},
+            )
+            existing = await ContactRepository.get_by_key(request.public_key) or existing
 
         promoted_keys = await promote_prefix_contacts_for_contact(
             public_key=request.public_key,
@@ -579,6 +588,8 @@ async def create_contact(
         name=request.name,
         type=request.type,
         on_radio=False,
+        manual_lat=request.manual_lat,
+        manual_lon=request.manual_lon,
     )
     await ContactRepository.upsert(contact_upsert)
     logger.info("Created contact %s", lower_key[:12])
@@ -904,7 +915,7 @@ async def bulk_set_favorite(request: ContactBulkFavoriteRequest) -> ContactBulkR
                 newly_favorited.append(key)
         result.updated.append(key)
     if newly_favorited:
-        asyncio.create_task(_load_favorites_to_radio(newly_favorited))
+        run_in_background(_load_favorites_to_radio(newly_favorited))
     logger.info(
         "Bulk favorite=%s: %d updated, %d failed",
         request.favorite,
@@ -1552,7 +1563,7 @@ async def request_contact_telemetry(public_key: str) -> ContactTelemetryResponse
     # Dispatch to fanout modules (e.g. HA MQTT)
     from app.fanout.manager import fanout_manager
 
-    asyncio.create_task(
+    run_in_background(
         fanout_manager.broadcast_telemetry(
             {
                 "public_key": contact.public_key,
@@ -1596,7 +1607,7 @@ async def _record_and_forward_lpp_telemetry(contact: Contact, sensors: list[LppS
             timestamp=fetched_at,
             data=data,
         )
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,
@@ -1625,7 +1636,7 @@ async def _record_and_forward_status_telemetry(contact: Contact, response) -> No
             timestamp=now,
             data=status_dict,
         )
-        asyncio.create_task(
+        run_in_background(
             fanout_manager.broadcast_telemetry(
                 {
                     "public_key": contact.public_key,

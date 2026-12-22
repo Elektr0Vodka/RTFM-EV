@@ -98,8 +98,12 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
     const wsUrl = `${protocol}//${base.host}${base.pathname}${events ? `?events=${events}` : ''}`;
 
     const ws = new WebSocket(wsUrl);
+    // Closing is asynchronous: a socket that was replaced or unmounted can still
+    // report events, and those must not touch the connection that took its place.
+    const isCurrent = () => wsRef.current === ws;
 
     ws.onopen = () => {
+      if (!isCurrent()) return;
       // Connection established (or re-established after disconnect)
       if (reconnectTimeoutRef.current) {
         clearTimeout(reconnectTimeoutRef.current);
@@ -114,9 +118,8 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
     };
 
     ws.onclose = () => {
+      if (!isCurrent()) return;
       // Connection lost - will auto-reconnect after delay
-      wsRef.current = null;
-
       if (!shouldReconnectRef.current) {
         return;
       }
@@ -138,10 +141,12 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
     };
 
     ws.onerror = (error) => {
+      if (!isCurrent()) return;
       console.error('WebSocket error:', error);
     };
 
     ws.onmessage = (event) => {
+      if (!isCurrent()) return;
       try {
         const msg = parseWsEvent(event.data);
         // Access handlers through ref to always use current versions
@@ -352,9 +357,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
         clearTimeout(reconnectTimeoutRef.current);
         reconnectTimeoutRef.current = null;
       }
-      if (wsRef.current) {
-        wsRef.current.close();
-      }
+      const ws = wsRef.current;
+      wsRef.current = null;
+      ws?.close();
     };
   }, [connect]);
 }

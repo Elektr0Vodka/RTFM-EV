@@ -74,6 +74,7 @@ app/
 ├── event_handlers.py    # MeshCore event subscriptions and ACK tracking
 ├── events.py            # Typed WS event payload serialization
 ├── websocket.py         # WS manager + broadcast helpers
+├── background_tasks.py  # run_in_background(): fire-and-forget task that keeps a reference and logs its exception
 ├── security.py          # Optional app-wide HTTP Basic auth middleware for HTTP + WS
 ├── push/                # Web Push notification subsystem
 │   ├── vapid.py                 # VAPID key generation, storage, caching
@@ -696,7 +697,7 @@ Behaviour modelled on flackrat/openhop-spamguard v5.11.3, code written from scra
 - `GET /contacts`
 - `GET /contacts/analytics` - unified keyed-or-name analytics payload (keyed lookups include `path_scores`, the scored DM route history)
 - `GET /contacts/repeaters/advert-paths` - recent advert paths for all contacts
-- `POST /contacts`
+- `POST /contacts` - body `{public_key, name?, type?, try_historical?, manual_lat?, manual_lon?}`; an existing contact gets the name and location only when given. `manual_lat`/`manual_lon` are the same user-set fallback location as in `annotations` (advert ingest never writes them): both or neither (422), finite, -90..90 / -180..180, `0,0` counts as neither. Nothing is transmitted
 - `POST /contacts/bulk-favorite` - body `{public_keys, favorite}` (up to 5000): sets (not toggles) the favorite flag; keys are lowercased and de-duplicated; returns `{updated: [keys], failed: [{public_key, error}]}` (unknown keys are `failed`, "Contact not found"). Contacts that become favorites are then loaded onto the radio in one background task (`ensure_contact_on_radio(force=True)`, a local radio contact-list change, nothing transmitted), like the single toggle; clearing never removes from the radio. No WebSocket event per contact: the Contact Manager refetches the list
 - `POST /contacts/bulk-radio-policy` - body `{public_keys, policy}` (`auto`/`pinned`/`excluded`, up to 5000): database only, applied by the radio-sync selection on its own schedule, like the single `radio-policy`; same response and no per-contact WebSocket event
 - `POST /contacts/bulk-delete` - body `{public_keys, scope?, messages?}` (same meaning as the single delete; one purge transaction per node, unknown keys skipped); keys are lowercased and de-duplicated; returns `{deleted, radio_deleted, radio_failed, radio_failures: [{public_key, error}], scope, messages_deleted}`. The database rows are always removed; a radio that refuses or does not answer a removal is reported per contact, and one failure does not skip the rest
@@ -1104,6 +1105,9 @@ chosen node), and a Prefix Collisions tab badge. The frontend also reads
 `GET /partial-resolutions` to name linked hop prefixes in the packet visualizer
 and the path modal (`hooks/useSoftResolutions.ts`).
 
+### Display feed
+- `GET /display/feed?message_limit&contact_limit&window` - read-only summary for a wall display (`routers/display.py`, `repository/display.py`): latest channel messages, per-channel counts over `window` minutes (1 to 1440), recently heard contacts, `generated_at`, `radio_connected`. Channel messages only, so no DM or room server message can appear. Hides what the chat hides server-side (shared `_build_shown_incoming_sql` and `bot_lists.hidden_senders`, plus muted channels, reactions, `hide_duplicates`). Messages are searched in the newest `SCAN_ROWS` (2000) channel rows. User docs: `docs/integrations/display-feed.md`.
+
 ### Read state
 - `GET /read-state/unreads` - counts, mention flags, `last_message_times`, `last_read_ats`, and `first_unread_ids`
 - `GET /read-state/previews` - newest shown message per conversation (chat list column)
@@ -1163,6 +1167,7 @@ and the path modal (`hooks/useSoftResolutions.ts`).
 ### WebSocket
 - `WS /ws`
 - `WS /ws?events=chat` - same stream minus the event types in `EVENT_PROFILES["chat"]` (`raw_packet`, `host_repeater`); used by the frontend chat popup. `WebSocketManager` keeps the excluded set per connection and `broadcast()` skips those connections. Unknown profile names mean the full stream.
+- Every send to a socket goes through `WebSocketManager.send_text()` (also `broadcast()`, `send_personal()` and the pong): one at a time per connection, `SEND_TIMEOUT_SECONDS` including the wait for earlier sends, at most `MAX_PENDING_SENDS` waiting. A client that fails, times out or falls too far behind is taken off the list and its socket closed (code 1013) in the background, so the browser reconnects. Never call `websocket.send_text()` directly.
 
 ## WebSocket Events
 
