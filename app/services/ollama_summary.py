@@ -1,4 +1,4 @@
-"""Ollama-backed summaries of unread channel messages."""
+"""Model-written summaries of unread channel messages."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Hashable
 
 from app.models import Message
-from app.services.ollama_client import ollama_chat
+from app.services.llm_client import LlmConfig, llm_chat
 
 logger = logging.getLogger(__name__)
 
@@ -90,19 +90,17 @@ def format_messages_for_prompt(messages: list[Message]) -> str:
 
 async def summarize_channel_messages(
     *,
-    base_url: str,
-    model: str,
+    config: LlmConfig,
     channel_name: str,
     messages: list[Message],
 ) -> str:
-    """Ask Ollama to summarize channel messages. Raises on transport/API failure."""
+    """Ask the model to summarize channel messages. Raises on transport/API failure."""
     transcript = format_messages_for_prompt(messages)
     if not transcript:
         raise ValueError("No message text to summarize")
 
-    return await ollama_chat(
-        base_url=base_url,
-        model=model,
+    return await llm_chat(
+        config,
         system=_SYSTEM_PROMPT,
         user=(
             f"Summarize these {len(messages)} unread message(s) "

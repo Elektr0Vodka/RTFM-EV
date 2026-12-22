@@ -1252,7 +1252,7 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify({ note }),
     }),
-  /** Translate a stored message with the Ollama server set for summaries. Local only, no RF. */
+  /** Translate a stored message with the model provider set for summaries. Local only, no RF. */
   // Distress alerts (receive only; acknowledging is local)
   getDistressEvents: (openOnly = false, limit = 200) =>
     fetchJson<DistressEvent[]>(`/distress?open=${openOnly ? 'true' : 'false'}&limit=${limit}`),

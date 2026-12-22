@@ -220,13 +220,13 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden** (niet bij je eigen ber
 
 ### Vertalen
 
-**Vertalen** (het taalicoon bij de acties van een bericht) laat een model op je eigen Ollama-server het bericht vertalen naar de taal waarop de app staat. Het is er alleen als de Ollama-server en het model onder **Instellingen > Berichten en chat** zijn ingevuld en aanstaan (dezelfde die de samenvattingen van ongelezen berichten schrijven), en niet bij afbeeldingen of reacties.
+**Vertalen** (het taalicoon bij de acties van een bericht) laat een taalmodel het bericht vertalen naar de taal waarop de app staat. Het is er alleen als de modelaanbieder en het model onder **Instellingen > Berichten en chat** zijn ingevuld en aanstaan (dezelfde die de samenvattingen van ongelezen berichten schrijven), en niet bij afbeeldingen of reacties.
 
 - Eén bericht per klik, alleen als je erom vraagt. De vertaling staat onder het origineel met **Machinevertaling door** en de naam van het model; die kan fout zijn, dus controleer wat ertoe doet. **Vertaling verbergen** (hetzelfde icoon, of het kruisje) klapt hem weer in.
 - Als het model vindt dat het bericht al in jouw taal is, staat er **Al in jouw taal**.
 - Elk antwoord wordt op de server bewaard per bericht, taal en model, dus nog eens vertalen gaat meteen. Een ander model geeft een nieuwe vertaling. Het bericht verwijderen, of de bewaartermijn, ruimt hem ook op.
-- De tekst van het bericht dat je vertaalt gaat naar de Ollama-server die je hebt ingesteld (standaard op je eigen netwerk). Er gaat niets via de radio, en wat je zelf verstuurt wordt niet vertaald.
-- **Kan de Ollama-server niet bereiken** betekent dat de server of het model niet antwoordde; controleer het adres en het model in Instellingen en kies **Opnieuw proberen**.
+- De tekst van het bericht dat je vertaalt gaat naar de modelaanbieder die je hebt ingesteld. Standaard is dat een eigen Ollama-server; bij een gehoste aanbieder verlaat de tekst deze computer en kan het geld kosten. Er gaat niets via de radio, en wat je zelf verstuurt wordt niet vertaald.
+- **Kan de Ollama-server niet bereiken** betekent dat de server of het model niet antwoordde; controleer het adres en het model in Instellingen en kies **Opnieuw proberen**. Bij een andere aanbieder noemt de melding de reden, zoals een geweigerde sleutel of geen tegoed.
 
 ### Vermeldingen
 
@@ -795,7 +795,13 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 ### Berichten en chat
 
-**Chatweergave** (deze browser): laatste gesprek opnieuw openen, focus op het berichtveld, rijke inhoud, hopbreedte bij paden, chatopmaak, citaten bij antwoorden, het SMAZ-pictogram, gesplitste berichten en kaartvoorbeelden van locaties. **Chatverwerking** (server): klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en van coördinaten. **Vervangen tijdens het typen** (deze browser), en de Ollama-server en het model voor **Vertalen** en samenvattingen van ongelezen berichten (server).
+**Chatweergave** (deze browser): laatste gesprek opnieuw openen, focus op het berichtveld, rijke inhoud, hopbreedte bij paden, chatopmaak, citaten bij antwoorden, het SMAZ-pictogram, gesplitste berichten en kaartvoorbeelden van locaties. **Chatverwerking** (server): klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en van coördinaten. **Vervangen tijdens het typen** (deze browser), en de modelaanbieder voor **Vertalen** en samenvattingen van ongelezen berichten (server).
+
+**Samenvattingen van ongelezen kanaalberichten** (server, standaard uit) laat een taalmodel een korte samenvatting schrijven als je een kanaal met ongelezen berichten opent. **Modelaanbieder** is Ollama op je eigen server, een OpenAI-compatibele API (OpenAI, OpenRouter, of je eigen LM Studio, vLLM of llama.cpp) of de Anthropic API.
+
+- Bij een gehoste aanbieder verlaten de ongelezen berichten van elk kanaal dat je opent en de berichten die je vertaalt deze computer, met namen van afzenders en kanalen, en elk verzoek kan geld kosten.
+- Er wordt niets verstuurd tot het adres en het model zijn ingevuld en de schakelaar aan staat. Een andere aanbieder zet dit weer uit en verwijdert de opgeslagen sleutel.
+- **API-sleutel** staat op de server en wordt nooit meer getoond; een databaseback-up bevat hem wel. Een adres op een andere server verwijdert hem. **Sleutel verwijderen** wist hem.
 
 ### Meldingen en geluid
 

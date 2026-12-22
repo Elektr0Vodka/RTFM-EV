@@ -220,13 +220,13 @@ Fahre mit der Maus über eine Nachricht für **Reagieren**, **Antworten** (nicht
 
 ### Übersetzen
 
-**Übersetzen** (das Sprachsymbol bei den Aktionen einer Nachricht) lässt ein Modell auf deinem eigenen Ollama-Server die Nachricht in die Sprache übersetzen, auf die die App eingestellt ist. Es ist nur da, wenn Ollama-Server und Modell unter **Einstellungen > Nachrichten und Chat** eingetragen und eingeschaltet sind (dieselben, die die Zusammenfassungen ungelesener Nachrichten schreiben), und nicht bei Bildern oder Reaktionen.
+**Übersetzen** (das Sprachsymbol bei den Aktionen einer Nachricht) lässt ein Sprachmodell die Nachricht in die Sprache übersetzen, auf die die App eingestellt ist. Es ist nur da, wenn Modellanbieter und Modell unter **Einstellungen > Nachrichten und Chat** eingetragen und eingeschaltet sind (dieselben, die die Zusammenfassungen ungelesener Nachrichten schreiben), und nicht bei Bildern oder Reaktionen.
 
 - Eine Nachricht pro Klick, nur wenn du darum bittest. Die Übersetzung steht unter dem Original mit **Maschinelle Übersetzung durch** und dem Namen des Modells; sie kann falsch sein, prüfe also, was wichtig ist. **Übersetzung ausblenden** (dasselbe Symbol oder das Kreuz) klappt sie wieder ein.
 - Findet das Modell die Nachricht bereits in deiner Sprache, steht dort **Bereits in deiner Sprache**.
 - Jede Antwort wird auf dem Server pro Nachricht, Sprache und Modell gespeichert, erneutes Übersetzen geht also sofort. Ein anderes Modell ergibt eine neue Übersetzung. Das Löschen der Nachricht oder die Aufbewahrungsfrist entfernt sie mit.
-- Der Text der Nachricht, die du übersetzt, geht an den eingestellten Ollama-Server (standardmäßig in deinem eigenen Netz). Über Funk geht nichts, und was du selbst sendest, wird nicht übersetzt.
-- **Der Ollama-Server ist nicht erreichbar** heißt, dass Server oder Modell nicht geantwortet haben; prüfe Adresse und Modell in den Einstellungen und wähle **Erneut versuchen**.
+- Der Text der Nachricht, die du übersetzt, geht an den eingestellten Modellanbieter. Standardmäßig ist das ein eigener Ollama-Server; bei einem gehosteten Anbieter verlässt der Text diesen Computer und kann Geld kosten. Über Funk geht nichts, und was du selbst sendest, wird nicht übersetzt.
+- **Der Ollama-Server ist nicht erreichbar** heißt, dass Server oder Modell nicht geantwortet haben; prüfe Adresse und Modell in den Einstellungen und wähle **Erneut versuchen**. Bei einem anderen Anbieter nennt die Meldung den Grund, etwa einen abgelehnten Schlüssel oder fehlendes Guthaben.
 
 ### Erwähnungen
 
@@ -795,7 +795,13 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 ### Nachrichten und Chat
 
-**Chat-Anzeige** (dieser Browser): letzte Unterhaltung erneut öffnen, Fokus auf das Nachrichtenfeld, reiche Inhalte, Hop-Breite bei Pfaden, Chat-Formatierung, Zitate bei Antworten, das SMAZ-Symbol, geteilte Nachrichten und Kartenvorschauen von Standorten. **Chat-Erkennung** (Server): anklickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), Erkennung öffentlicher Schlüssel und von Koordinaten. **Beim Tippen ersetzen** (dieser Browser), sowie der Ollama-Server und das Modell für **Übersetzen** und Zusammenfassungen ungelesener Nachrichten (Server).
+**Chat-Anzeige** (dieser Browser): letzte Unterhaltung erneut öffnen, Fokus auf das Nachrichtenfeld, reiche Inhalte, Hop-Breite bei Pfaden, Chat-Formatierung, Zitate bei Antworten, das SMAZ-Symbol, geteilte Nachrichten und Kartenvorschauen von Standorten. **Chat-Erkennung** (Server): anklickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), Erkennung öffentlicher Schlüssel und von Koordinaten. **Beim Tippen ersetzen** (dieser Browser), sowie der Modellanbieter für **Übersetzen** und Zusammenfassungen ungelesener Nachrichten (Server).
+
+**Zusammenfassungen ungelesener Kanalnachrichten** (Server, standardmäßig aus) lässt ein Sprachmodell eine kurze Zusammenfassung schreiben, wenn du einen Kanal mit ungelesenen Nachrichten öffnest. **Modellanbieter** ist Ollama auf deinem eigenen Server, eine OpenAI-kompatible API (OpenAI, OpenRouter oder dein eigenes LM Studio, vLLM oder llama.cpp) oder die Anthropic API.
+
+- Bei einem gehosteten Anbieter verlassen die ungelesenen Nachrichten jedes Kanals, den du öffnest, und die Nachrichten, die du übersetzt, diesen Computer, mit Absender- und Kanalnamen, und jede Anfrage kann Geld kosten.
+- Es wird nichts gesendet, bis Adresse und Modell eingetragen sind und der Schalter an ist. Ein anderer Anbieter schaltet es wieder aus und entfernt den gespeicherten Schlüssel.
+- **API-Schlüssel** liegt auf dem Server und wird nie wieder angezeigt; ein Datenbank-Backup enthält ihn. Eine Adresse auf einem anderen Server entfernt ihn. **Schlüssel entfernen** löscht ihn.
 
 ### Benachrichtigungen und Ton
 

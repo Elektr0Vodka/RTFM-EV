@@ -15,8 +15,25 @@ Step-by-step use of every screen is in the in-app User Guide, section Messaging 
 - **Failed and Retry:** a direct message with no acknowledgement after all retries shows **Failed**, with **Retry**.
 - **Mark unread from here** (stored on the server) and **Delete** from your local history (nothing is sent). Read state is shared live: read a conversation on one device and its unread badge clears in every other open browser.
 - **Message details** (click the hop count or tick on a message): the sender's own send time next to the time it was received, with a note when the sender's clock is a minute or more off, hop count, path hash size and region, above the routes it came in on.
-- **Translate** a message with a model on your own Ollama server (the one set for unread summaries under Settings > Messages and chat). One message per click; the text of that message is sent to your Ollama server, nothing goes over the radio.
-- **Unread channel summaries** (off by default) are written by the same Ollama model. When on, the unread text of the channel you open is sent to that server.
+- **Translate** a message with a language model (the provider set for unread summaries under Settings > Messages and chat). One message per click; the text of that message is sent to that provider, nothing goes over the radio.
+- **Unread channel summaries** (off by default) are written by the same model. When on, the unread text of the channel you open is sent to that provider. See [Model provider](#model-provider-for-summaries-and-translate).
+
+## Model provider for summaries and Translate
+
+Set under **Settings > Messages and chat > Unread channel summaries**. The RTFM-EV server makes the requests, so the address must be reachable from the server.
+
+| Provider | Address | Key |
+| --- | --- | --- |
+| Ollama (default) | Your Ollama server, `http://localhost:11434` by default | None |
+| OpenAI-compatible API | The part before `/chat/completions`, for example `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, or your own LM Studio, vLLM or llama.cpp server such as `http://localhost:1234/v1` | Optional |
+| Anthropic API | `https://api.anthropic.com` | Needed |
+
+- **A hosted provider gets your messages.** The unread messages of every channel you open (at most the newest 100) and each message you translate leave this computer, with sender and channel names, and go to that company. It may charge you for each request: one per channel you open with unread messages, and one per translation. Ask the people on a private channel first.
+- Nothing is sent until an address and a model are set and the switch is on. Choosing another provider switches it off again and clears the address, model and key.
+- **Model:** type the name exactly as the provider writes it. A small model is enough.
+- **API key:** stored on the server and never shown again. An address on another server (or another port, or http instead of https) removes the saved key, so it is never sent somewhere else. See [Security](../security.md#trusted-networks-only).
+- An answer must arrive within 60 seconds and is limited to 4096 tokens, including the model's own reasoning. The same unread messages are not summarized twice, and translations are kept.
+- When a hosted provider fails, the summary box or the translation says why: key refused, unknown model or address, no credit, too many requests, no answer in time, a refusal, or an empty or cut-off answer. With Ollama a failed summary stays hidden.
 
 ## Chat list
 

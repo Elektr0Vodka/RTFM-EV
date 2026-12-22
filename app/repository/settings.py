@@ -3,7 +3,7 @@ import logging
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, get_args
 
 import aiosqlite
 
@@ -17,6 +17,7 @@ from app.models import (
     ChannelSet,
     ContactGroup,
     HandyInfoSettings,
+    LlmProvider,
     MentionSoundMeta,
     SidebarFavoriteSortOrders,
     SidebarHidden,
@@ -110,6 +111,7 @@ class AppSettingsRepository:
                    blocked_keys, blocked_names, hidden_hop_widths, hidden_radio_sfs, hide_malformed,
                    name_filter_patterns, hide_name_filtered, malformed_clock_ahead_minutes,
                    ollama_enabled, ollama_base_url, ollama_model,
+                   llm_provider, llm_base_url, llm_model, llm_api_key,
                    spam_guard_enabled, hide_spam, hide_duplicates, hide_bots,
                    discovery_blocked_types, discovery_require_location_types,
                    tracked_telemetry_repeaters, tracked_telemetry_contacts,
@@ -397,6 +399,18 @@ class AppSettingsRepository:
             ollama_enabled = False
             ollama_base_url = "http://localhost:11434"
             ollama_model = ""
+
+        # Model provider for summaries and Translate (migration _192)
+        llm_provider: LlmProvider = "ollama"
+        llm_base_url = llm_model = llm_api_key = ""
+        try:
+            if row["llm_provider"] in get_args(LlmProvider):
+                llm_provider = row["llm_provider"]
+                llm_base_url = row["llm_base_url"] or ""
+                llm_model = row["llm_model"] or ""
+                llm_api_key = row["llm_api_key"] or ""
+        except (KeyError, TypeError, IndexError):
+            pass
         # Parse the Spam Guard switches (migration _137)
         try:
             spam_guard_enabled = bool(row["spam_guard_enabled"])
@@ -743,6 +757,10 @@ class AppSettingsRepository:
             ollama_enabled=ollama_enabled,
             ollama_base_url=ollama_base_url,
             ollama_model=ollama_model,
+            llm_provider=llm_provider,
+            llm_base_url=llm_base_url,
+            llm_model=llm_model,
+            llm_api_key=llm_api_key,
             spam_guard_enabled=spam_guard_enabled,
             hide_spam=hide_spam,
             hide_duplicates=hide_duplicates,
@@ -849,6 +867,10 @@ class AppSettingsRepository:
         ollama_enabled: bool | None = None,
         ollama_base_url: str | None = None,
         ollama_model: str | None = None,
+        llm_provider: LlmProvider | None = None,
+        llm_base_url: str | None = None,
+        llm_model: str | None = None,
+        llm_api_key: str | None = None,
         spam_guard_enabled: bool | None = None,
         hide_spam: bool | None = None,
         hide_duplicates: bool | None = None,
@@ -1098,6 +1120,17 @@ class AppSettingsRepository:
         if ollama_model is not None:
             updates.append("ollama_model = ?")
             params.append(ollama_model)
+
+        for llm_column, llm_value in (
+            ("llm_provider", llm_provider),
+            ("llm_base_url", llm_base_url),
+            ("llm_model", llm_model),
+            ("llm_api_key", llm_api_key),
+        ):
+            if llm_value is not None:
+                updates.append(f"{llm_column} = ?")
+                params.append(llm_value)
+
         if spam_guard_enabled is not None:
             updates.append("spam_guard_enabled = ?")
             params.append(1 if spam_guard_enabled else 0)
@@ -1343,6 +1376,10 @@ class AppSettingsRepository:
         ollama_enabled: bool | None = None,
         ollama_base_url: str | None = None,
         ollama_model: str | None = None,
+        llm_provider: LlmProvider | None = None,
+        llm_base_url: str | None = None,
+        llm_model: str | None = None,
+        llm_api_key: str | None = None,
         spam_guard_enabled: bool | None = None,
         hide_spam: bool | None = None,
         hide_duplicates: bool | None = None,
@@ -1447,6 +1484,10 @@ class AppSettingsRepository:
                 ollama_enabled=ollama_enabled,
                 ollama_base_url=ollama_base_url,
                 ollama_model=ollama_model,
+                llm_provider=llm_provider,
+                llm_base_url=llm_base_url,
+                llm_model=llm_model,
+                llm_api_key=llm_api_key,
                 spam_guard_enabled=spam_guard_enabled,
                 hide_spam=hide_spam,
                 hide_duplicates=hide_duplicates,

@@ -448,7 +448,7 @@ This table is a representative subset, not the full route list (for example the 
 | POST | `/api/channels/bulk-hashtag` | Create multiple hashtag channels |
 | DELETE | `/api/channels/{key}` | Delete channel |
 | POST | `/api/channels/{key}/flood-scope-override` | Set or clear a per-channel regional flood-scope override |
-| POST | `/api/channels/{key}/summarize-unread` | Summarize a channel's unread messages through the configured Ollama server (off unless enabled) |
+| POST | `/api/channels/{key}/summarize-unread` | Summarize a channel's unread messages through the configured model provider: Ollama, an OpenAI-compatible API or Anthropic (off unless enabled) |
 | POST | `/api/channels/{key}/path-hash-mode-override` | Set or clear a per-channel path hash mode override |
 | POST | `/api/channels/{key}/mark-read` | Mark channel as read |
 | GET | `/api/messages` | List with filters (`q`, `after`/`after_id` for forward pagination) |
@@ -458,7 +458,7 @@ This table is a representative subset, not the full route list (for example the 
 | GET/PUT/DELETE | `/api/dashboards/{id}` | One dashboard with its document / replace name and document / delete (409 for the built-in `my-node`) |
 | PUT | `/api/dashboards/order` | Reorder: `{ids}` must list every dashboard id exactly once (else 422) |
 | POST | `/api/dashboards/{id}/reset` | Built-in dashboard only: clear its document back to the frontend default layout (409 otherwise) |
-| POST | `/api/messages/{id}/translate` | Translate: one message into a UI language through the configured Ollama server (off unless enabled), cached per message, language and model |
+| POST | `/api/messages/{id}/translate` | Translate: one message into a UI language through the same model provider (off unless enabled), cached per message, language and model |
 | POST | `/api/messages/direct` | Send direct message |
 | POST | `/api/messages/channel` | Send channel message |
 | POST | `/api/messages/direct/{message_id}/resend` | Retry a failed DM: sends a new copy (new timestamp/ACK code) and removes the failed row; only for DMs marked failed without an ACK |

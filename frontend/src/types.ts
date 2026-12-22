@@ -1121,10 +1121,14 @@ export interface ContactBulkResult {
 }
 
 /** POST /channels/{key}/summarize-unread */
+export type LlmProvider = 'ollama' | 'openai' | 'anthropic';
+
 export interface ChannelUnreadSummary {
   summary: string | null;
   message_count: number;
   reason: string | null;
+  /** Set when a provider other than Ollama failed (`LLM_ERROR_KEYS`). */
+  error_code?: string | null;
 }
 
 export interface MessagesAroundResponse {
@@ -1713,10 +1717,15 @@ export interface AppSettings {
    * was received is flagged malformed (sender clock running fast). 0 = off.
    */
   malformed_clock_ahead_minutes?: number;
-  /** Ollama unread summaries: off until enabled and a model is named. */
+  /** Unread summaries and Translate, any provider: off until enabled and a model is named. */
   ollama_enabled: boolean;
   ollama_base_url: string;
   ollama_model: string;
+  llm_provider?: LlmProvider;
+  llm_base_url?: string;
+  llm_model?: string;
+  /** The key itself is write-only and never in a response. */
+  llm_api_key_set?: boolean;
   /** Master switch for Spam Guard (channel spam detection). */
   spam_guard_enabled?: boolean;
   /**
@@ -2230,6 +2239,10 @@ export interface AppSettingsUpdate {
   ollama_enabled?: boolean;
   ollama_base_url?: string;
   ollama_model?: string;
+  llm_provider?: LlmProvider;
+  llm_base_url?: string;
+  llm_model?: string;
+  llm_api_key?: string;
   spam_guard_enabled?: boolean;
   hide_spam?: boolean;
   hide_duplicates?: boolean;
@@ -4562,12 +4575,12 @@ export interface BookmarkEntry {
   conversation_name: string | null;
 }
 
-/** A machine translation of one message (Translate, through the Ollama server). */
+/** A machine translation of one message (Translate, through the set model provider). */
 export interface MessageTranslation {
   message_id: number;
   /** UI language the text was translated into. */
   target: string;
-  /** Ollama model that made it. */
+  /** Model that made it. */
   model: string;
   /** The translation; empty when same_language is true. */
   text: string;

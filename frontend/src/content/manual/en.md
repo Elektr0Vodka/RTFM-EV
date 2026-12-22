@@ -220,13 +220,13 @@ Hover a message for **React**, **Reply** (not on your own messages), **Mark unre
 
 ### Translate
 
-**Translate** (the language icon in a message's actions) has a model on your own Ollama server translate the message into the language the app is set to. It is there only while the Ollama server and model under **Settings > Messages and chat** are set and switched on (the same ones that write unread summaries), and not on pictures or reactions.
+**Translate** (the language icon in a message's actions) has a language model translate the message into the language the app is set to. It is there only while the model provider and model under **Settings > Messages and chat** are set and switched on (the same ones that write unread summaries), and not on pictures or reactions.
 
 - One message per click, only when you ask. The translation shows under the original with **Machine translation by** and the model name; it can be wrong, so check what matters. **Hide translation** (the same icon, or the cross) folds it away.
 - When the model finds the message already in your language it says **Already in your language**.
 - Each answer is kept on the server per message, language and model, so translating it again is instant. A different model gives a new translation. Deleting the message, or data retention, removes it too.
-- The text of the message you translate is sent to the Ollama server you set (on your own network by default). Nothing goes over the radio, and nothing you send is translated.
-- **Could not reach the Ollama server** means the server or model did not answer; check the address and model in Settings and use **Try again**.
+- The text of the message you translate is sent to the model provider you set. By default that is an Ollama server of your own; with a hosted provider the text leaves this computer and may cost money. Nothing goes over the radio, and nothing you send is translated.
+- **Could not reach the Ollama server** means the server or model did not answer; check the address and model in Settings and use **Try again**. With another provider the message names the reason, such as a refused key or no credit.
 
 ### Mentions
 
@@ -795,7 +795,13 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Messages and chat
 
-**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you type** (this browser), and the Ollama server and model used for **Translate** and unread summaries (server).
+**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you type** (this browser), and the model provider used for **Translate** and unread summaries (server).
+
+**Unread channel summaries** (server, off by default) lets a language model write a short summary when you open a channel with unread messages. **Model provider** is Ollama on your own server, any OpenAI-compatible API (OpenAI, OpenRouter, or your own LM Studio, vLLM or llama.cpp), or the Anthropic API.
+
+- With a hosted provider the unread messages of every channel you open and the messages you translate leave this computer, with sender and channel names, and each request may cost money.
+- Nothing is sent until the address and model are filled in and the switch is on. Another provider switches it off again and removes the saved key.
+- **API key** is stored on the server and never shown again; a database backup contains it. An address on another server removes it. **Remove key** deletes it.
 
 ### Notifications and sound
 

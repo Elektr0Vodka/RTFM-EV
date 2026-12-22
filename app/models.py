@@ -900,6 +900,13 @@ class ChannelUnreadSummaryResponse(BaseModel):
     reason: str | None = Field(
         default=None, description="Why no summary was produced, when summary is null"
     )
+    error_code: str | None = Field(
+        default=None,
+        description=(
+            "Stable code of a failed call to a provider other than Ollama "
+            "(LlmErrorCode in services/llm_client.py)"
+        ),
+    )
 
 
 class ChannelDetail(BaseModel):
@@ -1382,7 +1389,7 @@ class MessageTranslation(BaseModel):
 
     message_id: int
     target: str = Field(description="Language code the text was translated into")
-    model: str = Field(description="Ollama model that made the translation")
+    model: str = Field(description="Model that made the translation")
     text: str = Field(description="The translation; empty when same_language is true")
     same_language: bool = Field(
         default=False, description="The model found the message already in the target language"
@@ -3221,6 +3228,9 @@ class TeamBeaconSettings(BaseModel):
 MAX_WORDLIST_SYNC_URLS = 10
 
 
+LlmProvider = Literal["ollama", "openai", "anthropic"]
+
+
 class AppSettings(BaseModel):
     """Application settings stored in the database."""
 
@@ -3388,9 +3398,9 @@ class AppSettings(BaseModel):
     ollama_enabled: bool = Field(
         default=False,
         description=(
-            "When enabled, opening a channel with unread messages shows a catch-up summary "
-            "written by the configured Ollama server. The unread channel text is sent to "
-            "that server."
+            "Master switch for unread summaries and Translate, whichever llm_provider is "
+            "set. When enabled, opening a channel with unread messages sends the unread text "
+            "to the configured provider for a catch-up summary."
         ),
     )
     ollama_base_url: str = Field(
@@ -3400,6 +3410,25 @@ class AppSettings(BaseModel):
     ollama_model: str = Field(
         default="",
         description="Ollama model used for unread channel summaries (e.g. phi3:mini)",
+    )
+    llm_provider: LlmProvider = Field(
+        default="ollama",
+        description=(
+            "Who writes unread summaries and translations: 'ollama' (ollama_base_url and "
+            "ollama_model), 'openai' (any OpenAI-compatible chat API) or 'anthropic'."
+        ),
+    )
+    llm_base_url: str = Field(
+        default="", description="Base URL of the 'openai' or 'anthropic' provider"
+    )
+    llm_model: str = Field(default="", description="Model of the 'openai' or 'anthropic' provider")
+    llm_api_key: str = Field(
+        default="",
+        repr=False,
+        description=(
+            "API key of the 'openai' or 'anthropic' provider. Write-only: masked in all "
+            "serialised output, see llm_api_key_set."
+        ),
     )
     spam_guard_enabled: bool = Field(
         default=False,
@@ -3809,6 +3838,17 @@ class AppSettings(BaseModel):
     def _mask_openhop_api_token(self, value: str | None) -> None:
         """Write-only: never expose the token in any serialised output."""
         return None
+
+    @field_serializer("llm_api_key")
+    def _mask_llm_api_key(self, value: str) -> None:
+        """Write-only: never expose the key in any serialised output."""
+        return None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def llm_api_key_set(self) -> bool:
+        """Whether a model provider API key is stored (without exposing it)."""
+        return bool(self.llm_api_key)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
