@@ -29,18 +29,24 @@ async def _node(key, name="Node", kind=2, heard=NOW - 60, **extra):
     )
 
 
-async def test_find_by_name_nickname_prefix_and_kind(test_db):
+async def test_find_by_name_prefix_and_kind(test_db):
     await _node(A, "Tower West", heard=NOW - 100)
     await _node(B, "Tower 100%", kind=1)
-    await ContactRepository.set_annotations(B, {"nickname": "Home"})
+    await ContactRepository.set_annotations(B, {"nickname": "My boss"})
     names = [n.name for n in (await tools.find_nodes("tower", None, 25)).nodes]
-    assert names == ["Home", "Tower West"]
-    assert [n.public_key for n in (await tools.find_nodes("home", None, 25)).nodes] == [B]
+    assert names == ["Tower 100%", "Tower West"]
+    assert (await tools.find_nodes("my boss", None, 25)).total == 0  # a private note
     assert [n.public_key for n in (await tools.find_nodes("AAAA", None, 25)).nodes] == [A]
     assert [n.kind for n in (await tools.find_nodes(None, "client", 25)).nodes] == ["client"]
     assert (await tools.find_nodes("0%", None, 25)).total == 1
     limited = await tools.find_nodes(None, None, 1)
     assert len(limited.nodes) == 1 and limited.total == 2
+
+
+async def test_names_ignore_case_beyond_ascii(test_db):
+    await _node(A, "M\u00dcNCHEN")
+    assert (await tools.find_nodes("m\u00fcnchen", None, 25)).total == 1
+    assert (await tools.get_node("m\u00fcnchen")).public_key == A
 
 
 async def test_ambiguous_name_lists_candidates(test_db):
@@ -113,6 +119,8 @@ async def test_position_readings_stay_out(test_db):
 async def test_quiet_repeaters(test_db):
     hour = 3600
     await _node(A, "quiet", heard=NOW - 25 * hour)
+    with pytest.raises(ToolError, match="seen_within_days"):
+        await tools.list_quiet_repeaters(800, 30)
     await _node(B, "awake", heard=NOW - 23 * hour)
     await _node(C, "gone", heard=NOW - 31 * 24 * hour)
     await _node("dd" * 32, "client", kind=1, heard=NOW - 25 * hour)

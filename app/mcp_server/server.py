@@ -13,6 +13,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 from starlette.types import ASGIApp
 
+from app.database import read_deadline
 from app.mcp_server import tools
 from app.mcp_server.access import BearerGuard
 from app.mcp_server.views import (
@@ -53,16 +54,18 @@ class ToolRunner:
         async with self._slots:
             started = time.monotonic()
             outcome = "failed"
+            # SQLite stops at the deadline; the timeout is for anything else.
+            token = read_deadline.set(started + CALL_TIMEOUT_SECONDS)
             try:
-                async with asyncio.timeout(CALL_TIMEOUT_SECONDS):
+                async with asyncio.timeout(CALL_TIMEOUT_SECONDS + 1):
                     result = await call()
                 outcome = "ok"
                 return result
             except ToolError:
                 raise
-            except TimeoutError:
-                raise ToolError("This took too long. Ask for a shorter period.") from None
             except Exception as exc:
+                if time.monotonic() - started >= CALL_TIMEOUT_SECONDS:
+                    raise ToolError("This took too long. Ask for a shorter period.") from None
                 # Type and place only: the message can quote data from the database.
                 where = traceback.extract_tb(exc.__traceback__)[-1]
                 logger.error(
@@ -74,6 +77,7 @@ class ToolRunner:
                 )
                 raise ToolError("The tool failed. The server log has the cause.") from None
             finally:
+                read_deadline.reset(token)
                 logger.info("MCP tool %s %s in %.2f s", name, outcome, time.monotonic() - started)
 
 

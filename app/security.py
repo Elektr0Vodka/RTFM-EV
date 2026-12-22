@@ -31,12 +31,14 @@ class BasicAuthMiddleware:
         password: str,
         realm: str = _AUTH_REALM,
         exempt_prefixes: tuple[str, ...] = (),
+        exempt_paths: tuple[str, ...] = (),
     ) -> None:
         self.app = app
         self.username = username
         self.password = password
         self.realm = realm
         self.exempt_prefixes = exempt_prefixes
+        self.exempt_paths = exempt_paths
         self._challenge_value = f'Basic realm="{realm}", charset="UTF-8"'.encode("latin-1")
 
     def _is_exempt(self, path: str) -> bool:
@@ -57,6 +59,12 @@ class BasicAuthMiddleware:
             elif path == prefix or path.startswith(prefix + "/"):
                 return True
         return False
+
+    @staticmethod
+    def _route_path(scope: dict[str, Any]) -> str:
+        """The path the router matches: without uvicorn's ``--root-path``."""
+        path, root = scope.get("path", ""), scope.get("root_path", "")
+        return path[len(root) :] if root and path.startswith(f"{root}/") else path
 
     def _is_authorized(self, scope: dict[str, Any]) -> bool:
         headers = Headers(scope=scope)
@@ -131,7 +139,11 @@ class BasicAuthMiddleware:
             await self.app(scope, receive, send)
             return
 
-        if self._is_exempt(scope.get("path", "")) or self._is_authorized(scope):
+        if (
+            self._is_exempt(scope.get("path", ""))
+            or self._route_path(scope) in self.exempt_paths
+            or self._is_authorized(scope)
+        ):
             await self.app(scope, receive, send)
             return
 
@@ -150,14 +162,13 @@ def add_optional_basic_auth_middleware(app, settings) -> None:
     # The wardrive page and its API have their own accounts and sessions; the
     # owner admin (/api/wardrive-admin/) stays behind this login.
     exempt = (PAGE_PREFIX, API_PREFIX) if wardrive_active(settings) else ()
-    # Its own token guards it (app/mcp_server/access.py).
-    if mcp_active(settings):
-        exempt = (*exempt, "/mcp")
     app.add_middleware(
         BasicAuthMiddleware,
         username=settings.basic_auth_username,
         password=settings.basic_auth_password,
         exempt_prefixes=exempt,
+        # Its own token guards it (app/mcp_server/access.py). Only this exact path.
+        exempt_paths=("/mcp",) if mcp_active(settings) else (),
     )
 
 

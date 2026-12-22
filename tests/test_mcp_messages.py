@@ -187,7 +187,7 @@ async def test_query_uses_an_index(channels, keys):
     sql, params = await queries.channel_message_sql(
         channel_keys=keys, text="x", sender="y", since=0, limit=5
     )
-    async with queries.db.readonly() as conn:
+    async with queries._reader() as conn:
         async with conn.execute(f"EXPLAIN QUERY PLAN {sql}", params) as cursor:
             plan = " | ".join(row["detail"] for row in await cursor.fetchall())
     assert "SEARCH m USING INDEX" in plan and "SCAN m" not in plan
@@ -202,3 +202,17 @@ async def test_status(channels):
     assert status.server_time == "2027-01-15T08:00:00Z"
     assert status.newest_channel_message_at == "2027-01-15T07:59:55Z"
     assert status.searchable_channels == len((await tools.list_channels(False)).channels)
+
+
+async def test_search_cannot_probe_a_removed_key(channels):
+    await _say(f"join secret={PRIVATE.lower()} now")
+    assert await _texts(text="now") == ["join secret=[key removed] now"]
+    assert await _texts(text=PRIVATE[:4]) == []
+    assert await _texts(text=f"secret={PRIVATE[:6]}") == []
+
+
+async def test_text_filter_ignores_the_sender_and_case(channels):
+    await _say("hello", sender="Bob")
+    await _say("Gr\u00fc\u00dfe aus M\u00dcNCHEN", sender="Al", at=NOW - 50)
+    assert await _texts(text="bob") == []
+    assert await _texts(text="m\u00fcnchen") == ["Gr\u00fc\u00dfe aus M\u00dcNCHEN"]

@@ -62,3 +62,25 @@ def test_iso():
 def test_views_have_no_secret_fields(name):
     banned = {"key", "conversation_key", "sender_key", "owner_key", "notes", "connection_info"}
     assert not banned & set(getattr(views, name).model_fields)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"meshcore%3A%2F%2Fchannel%2Fadd%3Fname%3Dx%26secret%3D{KEY}",
+        f"x%3D{KEY}",
+        "secret%3DizOH6cXN6mrJ5e26oRXNcg%3D%3D",
+        "izOH6cXN6mrJ5e26oRXNcg%3D%3D",
+        "key izOH6cXN6mrJ5e26oRXNcg",
+        "psk: izOH6cXN6mrJ5e26oRXNcg",
+        f"%22k%22%3A%22{'A1b2' * 10}xyz%22",
+    ],
+)
+def test_encoded_and_unpadded_keys_are_removed(text):
+    cleaned = clean_text(text)
+    assert "[key removed]" in cleaned
+    assert KEY not in cleaned and "izOH6" not in cleaned and "A1b2" not in cleaned
+
+
+def test_public_key_after_the_word_key_stays():
+    assert clean_text("public key " + "ab" * 32) == "public key " + "ab" * 32

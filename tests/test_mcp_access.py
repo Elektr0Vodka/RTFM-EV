@@ -245,3 +245,52 @@ async def test_failure_and_log_hold_no_content(caplog):
     assert "secret-text" not in caplog.text
     assert "MCP tool search_messages ok" in caplog.text
     assert "RuntimeError" in caplog.text
+
+
+@pytest.mark.parametrize("path", ["/mcp/", "/mcp/anything", "/mcp/api/health"])
+async def test_only_the_exact_path_skips_the_app_login(path):
+    settings = _settings(basic_auth_username="u", basic_auth_password="p")
+    async with _http(settings) as client:
+        assert (await client.get(path)).status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("root", "path", "challenge"),
+    [("/mesh", "/mesh/mcp", "Bearer"), ("/mcp", "/mcp/api/health", "Basic")],
+)
+async def test_login_choice_follows_the_root_path(root, path, challenge):
+    settings = _settings(basic_auth_username="u", basic_auth_password="p")
+    async with _app(settings) as app:
+        transport = httpx.ASGITransport(app=app, root_path=root)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.post(path, json=INIT, headers=HEADERS)
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"].startswith(challenge)
+
+
+async def test_slow_sql_is_stopped_and_the_reader_is_free(tmp_path, monkeypatch):
+    from app.database import Database
+
+    monkeypatch.setattr(server, "CALL_TIMEOUT_SECONDS", 0.3)
+    db = Database(str(tmp_path / "t.db"))
+    await db.connect()
+
+    async def slow():
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c WHERE x < 1e9) "
+                "SELECT COUNT(*) FROM c"
+            ) as cursor:
+                await cursor.fetchone()
+
+    try:
+        started = asyncio.get_running_loop().time()
+        with pytest.raises(ToolError, match="too long"):
+            await ToolRunner().run("x", slow)
+        for _ in range(4):  # more than there are readers
+            async with db.readonly() as conn:
+                async with conn.execute("SELECT 1") as cursor:
+                    assert await cursor.fetchone()
+        assert asyncio.get_running_loop().time() - started < 3
+    finally:
+        await db.disconnect()

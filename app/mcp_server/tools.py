@@ -14,7 +14,6 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from app.channel_constants import is_public_channel_key
-from app.chat_markup import plain_chat_text
 from app.mcp_server import queries
 from app.mcp_server.views import (
     AlertList,
@@ -36,9 +35,10 @@ from app.mcp_server.views import (
     clean_name,
     clean_text,
     iso,
+    shown_channel_text,
 )
 from app.models import CONTACT_TYPE_REPEATER, Channel, Contact
-from app.reaction_payloads import channel_sender, message_body
+from app.reaction_payloads import channel_sender
 from app.repository import (
     AppSettingsRepository,
     ChannelRepository,
@@ -155,7 +155,7 @@ async def search_messages(
                 channel=clean_text(by_key[row["conversation_key"].upper()].name, 100),
                 channel_ref=channel_ref(row["conversation_key"]),
                 sender=clean_name(row["sender_name"] or channel_sender(row["text"])),
-                text=clean_text(plain_chat_text(message_body(row["text"], "CHAN"))),
+                text=shown_channel_text(row["text"]),
                 received_at=iso(row["received_at"]) or "",
                 outgoing=bool(row["outgoing"]),
                 hops=None if row["outgoing"] else _hops(row["paths"]),
@@ -188,7 +188,8 @@ def _node_fields(contact: Contact) -> dict:
     placed = bool(contact.lat or contact.lon)
     return {
         "public_key": contact.public_key,
-        "name": clean_name((contact.nickname or "").strip() or contact.name),
+        # Not the nickname: that is the owner's own note.
+        "name": clean_name(contact.name),
         "kind": _KINDS.get(contact.type, "unknown"),
         # The same value Node watch uses: this server's receive time. The
         # advert's own time can come from a wrong clock.
@@ -313,6 +314,8 @@ async def get_node_telemetry(node: str, hours: int) -> TelemetryView:
 
 
 async def list_quiet_repeaters(quiet_hours: int, seen_within_days: int) -> NodeList:
+    if quiet_hours >= seen_within_days * 24:
+        raise ToolError("seen_within_days must cover more time than quiet_hours.")
     now = int(time.time())
     contacts, total = await queries.find_contacts(
         kind=CONTACT_TYPE_REPEATER,

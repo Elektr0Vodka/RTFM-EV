@@ -57,9 +57,9 @@ A search goes back at most 7 days (168 hours) and returns at most 100 rows. Two 
 ## What it never returns
 
 - Direct messages and room server messages.
-- Channel keys. A channel is named by a short `channel_ref`, and a channel key inside a message is replaced by `[key removed]`.
-- Your notes on a contact, passwords, and settings.
-- Messages the chat hides: blocked senders, and spam, malformed messages and the like when you hide those.
+- Channel keys. A channel is named by a short `channel_ref`, and a channel key inside a message, in the usual hex, base64 and link forms, is replaced by `[key removed]`. Someone who spells a key out in another way in a channel can still be read.
+- Your notes and nicknames for a contact, passwords, and settings.
+- Messages the chat hides: blocked senders, and spam, malformed messages and the like when you hide those. Muted channels are included, and a blocked node can still be found as a node.
 
 A channel whose name starts with `#` but that has its own secret key, such as a community channel, counts as private.
 
