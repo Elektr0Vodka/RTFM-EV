@@ -18,6 +18,7 @@ dependencies = [
     "boto3>=1.38.0",
     "pywebpush>=0.14.0",
     "python-multipart>=0.0.9",
+    "mcp>=2.4,<3",
 ]
 
 [tool.pytest.ini_options]

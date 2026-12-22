@@ -11,6 +11,7 @@ from typing import Any
 
 from starlette.datastructures import Headers
 
+from app.mcp_server import mcp_active
 from app.wardrive.module import API_PREFIX, PAGE_PREFIX, wardrive_active
 
 logger = logging.getLogger(__name__)
@@ -149,6 +150,9 @@ def add_optional_basic_auth_middleware(app, settings) -> None:
     # The wardrive page and its API have their own accounts and sessions; the
     # owner admin (/api/wardrive-admin/) stays behind this login.
     exempt = (PAGE_PREFIX, API_PREFIX) if wardrive_active(settings) else ()
+    # Its own token guards it (app/mcp_server/access.py).
+    if mcp_active(settings):
+        exempt = (*exempt, "/mcp")
     app.add_middleware(
         BasicAuthMiddleware,
         username=settings.basic_auth_username,

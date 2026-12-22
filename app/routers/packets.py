@@ -64,6 +64,7 @@ from app.services.historical_group_scan import (
 )
 from app.services.host_repeater_engine import lora_airtime_ms
 from app.services.host_repeater_link import radio_snapshot
+from app.services.mesh_health import MeshHealthResponse, build_mesh_health
 from app.services.messages import backfill_message_regions, create_group_data_message
 from app.services.prefix_collisions import compute_prefix_collisions
 from app.services.radio_runtime import radio_runtime as radio_manager
@@ -1009,48 +1010,6 @@ async def get_historical_stats(start_ts: int, end_ts: int) -> HistoricalStatsRes
     )
 
 
-# Flood-advert-count thresholds for mesh-health alerts (flood adverts per window).
-# Only flood-routed adverts count toward the warning level: direct adverts happen
-# far more often by default and do not carry the same mesh cost as a flooded one.
-MESH_HEALTH_HIGH_THRESHOLD = 8
-MESH_HEALTH_MEDIUM_THRESHOLD = 2
-
-
-class MeshHealthContact(BaseModel):
-    public_key: str
-    name: str | None
-    advert_count: int
-    direct_count: int = 0
-    flood_count: int = 0
-    first_seen: int | None
-    last_seen: int | None
-    lat: float | None
-    lon: float | None
-    min_path_len: int | None
-    hash_mode: int | None = None
-
-
-class MeshHealthAlert(BaseModel):
-    level: str  # "HIGH" | "MEDIUM"
-    public_key: str
-    name: str | None
-    advert_count: int  # flood-routed adverts that triggered the warning
-    adverts_per_hour: float  # flood adverts per hour
-
-
-class MeshHealthResponse(BaseModel):
-    start_ts: int
-    end_ts: int
-    window_hours: float
-    total_contacts: int
-    high_alert_count: int
-    medium_alert_count: int
-    high_advert_threshold: int
-    medium_advert_threshold: int
-    alerts: list[MeshHealthAlert]
-    contacts: list[MeshHealthContact]
-
-
 @router.get("/raw-feed-stats")
 async def get_raw_feed_stats(start_ts: int, end_ts: int) -> dict:
     """DB-computed Raw Packet Feed breakdowns for a time window (historical fill).
@@ -1078,80 +1037,7 @@ async def get_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
     if end_ts <= start_ts:
         raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
 
-    window_hours = (end_ts - start_ts) / 3600.0
-
-    event_rows = await AdvertEventRepository.mesh_health_rows(start_ts, end_ts)
-
-    contacts: list[MeshHealthContact] = []
-    alerts: list[MeshHealthAlert] = []
-    high_count = 0
-    medium_count = 0
-
-    for row in event_rows:
-        pk = row["public_key"]
-        contact = await ContactRepository.get_by_key(pk)
-        direct = row["direct_count"]
-        flood = row["flood_count"]
-        advert_count = direct + flood
-        first_seen = row["first_seen"]
-        if first_seen is not None and first_seen < start_ts:
-            first_seen = start_ts
-        # advert_events.hop_width is the byte count per hop (1/2/3); the frontend
-        # hash_mode is 0-based (0=1-byte, 1=2-byte, 2=3-byte). Direct-only
-        # contacts carry no path, so hop_width is None -> hash_mode stays unknown.
-        hop_width = row["hop_width"]
-        hash_mode = (hop_width - 1) if hop_width is not None else None
-        contacts.append(
-            MeshHealthContact(
-                public_key=pk,
-                name=contact.name if contact else None,
-                advert_count=advert_count,
-                direct_count=direct,
-                flood_count=flood,
-                first_seen=first_seen,
-                last_seen=(contact.last_seen if contact else None) or row["last_event"],
-                lat=contact.lat if contact else None,
-                lon=contact.lon if contact else None,
-                min_path_len=row["min_path_len"],
-                hash_mode=hash_mode,
-            )
-        )
-
-        # Warnings key off flood-routed adverts only; direct adverts do not count.
-        flood_per_hour = flood / max(window_hours, 0.01)
-        if flood > MESH_HEALTH_HIGH_THRESHOLD:
-            level = "HIGH"
-            high_count += 1
-        elif flood > MESH_HEALTH_MEDIUM_THRESHOLD:
-            level = "MEDIUM"
-            medium_count += 1
-        else:
-            continue
-
-        alerts.append(
-            MeshHealthAlert(
-                level=level,
-                public_key=pk,
-                name=contact.name if contact else None,
-                advert_count=flood,
-                adverts_per_hour=round(flood_per_hour, 2),
-            )
-        )
-
-    contacts.sort(key=lambda c: c.advert_count, reverse=True)
-
-    return MeshHealthResponse(
-        start_ts=start_ts,
-        end_ts=end_ts,
-        window_hours=round(window_hours, 2),
-        total_contacts=len(contacts),
-        high_alert_count=high_count,
-        medium_alert_count=medium_count,
-        high_advert_threshold=MESH_HEALTH_HIGH_THRESHOLD,
-        medium_advert_threshold=MESH_HEALTH_MEDIUM_THRESHOLD,
-        alerts=alerts,
-        contacts=contacts,
-    )
+    return await build_mesh_health(start_ts, end_ts)
 
 
 class HeardBin(BaseModel):
