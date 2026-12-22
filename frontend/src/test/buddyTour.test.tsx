@@ -24,6 +24,12 @@ vi.mock('../hooks/useUpdateStatus', () => ({
   useUpdateStatus: () => useUpdateStatusMock(),
 }));
 
+// The changes of this build have tests of their own (buddyWhatsNew*.test).
+vi.mock('../buddy/whatsnew', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../buddy/whatsnew')>()),
+  whatsNewStops: () => [],
+}));
+
 import { BuddyHost, __resetBuddySessionState } from '../buddy/BuddyHost';
 import { BUDDY_ANCHOR_ATTR, BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { emitBuddyEvent } from '../buddy/buddyEvents';

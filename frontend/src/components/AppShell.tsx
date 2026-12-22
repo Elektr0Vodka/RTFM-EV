@@ -109,6 +109,8 @@ interface AppShellProps {
   onCloseNewMessage: () => void;
   onCloseBulkAddResults: () => void;
   onLocalLabelChange: (label: LocalLabel) => void;
+  /** The contacts and channels of the page load are in; the buddy's what's-new card waits for them. */
+  initialDataLoaded?: boolean;
   statusProps: Pick<
     ComponentProps<typeof StatusBar>,
     'health' | 'config' | 'brandName' | 'brandHidden' | 'brandIcon'
@@ -168,6 +170,7 @@ function AppShellInner({
   onCloseNewMessage,
   onCloseBulkAddResults,
   onLocalLabelChange,
+  initialDataLoaded = false,
   statusProps,
   sidebarProps,
   conversationPaneProps,
@@ -773,6 +776,7 @@ function AppShellInner({
         health={statusProps.health}
         contacts={sidebarProps.contacts}
         channels={sidebarProps.channels}
+        dataLoaded={initialDataLoaded}
         activePage={showSettings ? 'settings' : (activeType ?? null)}
         onSelectConversation={selectLeavingSettings}
         onOpenSettings={handleOpenSettings}

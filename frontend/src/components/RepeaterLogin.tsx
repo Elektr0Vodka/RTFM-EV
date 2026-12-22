@@ -4,6 +4,7 @@ import { Button } from './ui/button';
 import { Checkbox } from './ui/checkbox';
 import { shouldAutoFocusInput } from '../utils/autoFocusInput';
 import { useT } from '../i18n';
+import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 
 interface RepeaterLoginProps {
   repeaterName: string;
@@ -54,7 +55,7 @@ export function RepeaterLogin({
   return (
     <div className="flex-1 flex items-center justify-center p-4">
       <div className="w-full max-w-sm space-y-6">
-        <div className="text-center space-y-1">
+        <div className="text-center space-y-1" data-buddy-anchor={BUDDY_ANCHORS.serverLogin}>
           <h2 className="text-lg font-semibold">{repeaterName}</h2>
           <p className="text-sm text-muted-foreground">{resolvedDescription}</p>
         </div>

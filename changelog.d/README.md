@@ -16,6 +16,9 @@ each other.
   headings. Mention a migration if there is one.
 - One fragment per pull request. Never edit `CHANGELOG-DMC-EV.md` itself in a
   feature pull request.
+- A visible change also gets a what's-new stop: one file in
+  `frontend/src/buddy/whatsnew/` (how: `frontend/AGENTS.md`, "What's new after
+  an update").
 
 ## Folding
 

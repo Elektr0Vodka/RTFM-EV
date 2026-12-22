@@ -891,6 +891,7 @@ export const ChatHeader = memo(function ChatHeader({
               variant="ghost"
               size="icon-sm"
               type="button"
+              data-buddy-anchor={BUDDY_ANCHORS.chatSmaz}
               onClick={toggleSmazSend}
               aria-pressed={smazSend}
               aria-label={t('chat_smaz_send_toggle')}

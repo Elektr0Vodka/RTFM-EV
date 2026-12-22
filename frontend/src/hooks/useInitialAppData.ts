@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 
 import { api } from '../api';
 import type { PopoutMode } from '../popout/popoutMode';
@@ -18,7 +18,8 @@ interface UseInitialAppDataArgs {
 }
 
 /**
- * Initial fetch for config, settings, and data.
+ * Initial fetch for config, settings, and data. Returns whether the contacts
+ * and the channels are in (or could not be fetched).
  *
  * App calls this after useWebSocket, so the socket is already connecting when
  * the first request goes out.
@@ -32,7 +33,8 @@ export function useInitialAppData({
   setContacts,
   setContactsLoaded,
   popoutMode,
-}: UseInitialAppDataArgs): void {
+}: UseInitialAppDataArgs): boolean {
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     fetchConfig();
     fetchAppSettings();
@@ -57,8 +59,10 @@ export function useInitialAppData({
     };
 
     // Fetch contacts and channels via REST (parallel, faster than WS serial push)
-    takePrefetchOrFetch('channels', api.getChannels).then(setChannels).catch(console.error);
-    fetchAllContacts()
+    const channelsDone = takePrefetchOrFetch('channels', api.getChannels)
+      .then(setChannels)
+      .catch(console.error);
+    const contactsDone = fetchAllContacts()
       .then((data) => {
         setContacts(data);
         setContactsLoaded(true);
@@ -68,6 +72,7 @@ export function useInitialAppData({
         setContactsLoaded(true);
       })
       .finally(seedRecentPackets);
+    void Promise.all([channelsDone, contactsDone]).then(() => setLoaded(true));
   }, [
     fetchConfig,
     fetchAppSettings,
@@ -78,4 +83,6 @@ export function useInitialAppData({
     setContactsLoaded,
     popoutMode,
   ]);
+
+  return loaded;
 }

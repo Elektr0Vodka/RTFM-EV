@@ -27,6 +27,7 @@ import {
   setBuddyQuietHours,
   unmuteBuddy,
 } from '../../buddy/buddyPrefs';
+import { setWhatsNewOfferOn, useWhatsNewOfferOn } from '../../buddy/buddyTour';
 import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
@@ -46,6 +47,33 @@ const GROUP_LABEL_KEYS: Record<BuddyGroup, string> = {
 
 const MUTE_15_MINUTES_MS = 15 * 60 * 1000;
 const MUTE_1_HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Whether the buddy offers its what's-new tour after an update. Apart from
+ * `BuddySettings`: the offer also comes without a buddy, so this always shows.
+ */
+export function WhatsNewSetting() {
+  const t = useT();
+  const id = useId();
+  const on = useWhatsNewOfferOn();
+  return (
+    <div className="mt-4 flex items-start gap-2" data-testid="whats-new-setting">
+      <Checkbox
+        id={id}
+        className="mt-0.5"
+        checked={on}
+        aria-describedby={`${id}-help`}
+        onCheckedChange={(checked) => setWhatsNewOfferOn(checked === true)}
+      />
+      <div className="space-y-1">
+        <Label htmlFor={id}>{t('settings_buddy_whatsnew_label')}</Label>
+        <p id={`${id}-help`} className="text-compact text-muted-foreground">
+          {t('settings_buddy_whatsnew_description')}
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** Desktop buddy picker + battery warning threshold, and (unless `compact`)
  *  what it talks about, the mute and the quiet hours. Always shown under the

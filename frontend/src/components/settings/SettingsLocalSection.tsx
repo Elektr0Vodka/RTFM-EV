@@ -32,7 +32,7 @@ import {
 import { ThemeSelector } from './ThemeSelector';
 import { CrtEffects } from './CrtEffects';
 import { WinterSettings } from './WinterSettings';
-import { BuddySettings } from './BuddySettings';
+import { BuddySettings, WhatsNewSetting } from './BuddySettings';
 import { BrandingSettings } from './BrandingSettings';
 import { LanguageSelector } from './LanguageSelector';
 import { getLocalLabel, setLocalLabel, type LocalLabel } from '../../utils/localLabel';
@@ -268,6 +268,7 @@ export function SettingsLocalSection({
           <CrtEffects />
           {/* Desktop buddy: always under Windows 95, elsewhere once Windows 95 was used. */}
           <BuddySettings />
+          <WhatsNewSetting />
           <ThemePreview className="mt-6" />
         </div>
       </SettingsBlock>

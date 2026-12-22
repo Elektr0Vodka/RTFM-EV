@@ -7,6 +7,7 @@ import { handleKeyboardActivate } from '../utils/a11y';
 import { ContactStatusInfo } from './ContactStatusInfo';
 import type { Contact, Conversation, PathDiscoveryResponse } from '../types';
 import { cn } from '../lib/utils';
+import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { RepeaterDashboardBody } from './repeater/RepeaterDashboardBody';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 import { useT } from '../i18n';
@@ -66,6 +67,7 @@ export function RepeaterDashboard({
     <div className="flex-1 flex flex-col min-h-0">
       {/* Header */}
       <header
+        data-buddy-anchor={BUDDY_ANCHORS.chatHeader}
         className={cn(
           'grid items-start gap-x-2 gap-y-0.5 border-b border-border px-4 py-2.5',
           contact

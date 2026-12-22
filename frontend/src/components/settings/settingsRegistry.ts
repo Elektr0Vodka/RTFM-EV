@@ -699,6 +699,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_buddy_mute_description',
       'settings_buddy_quiet_hours_label',
       'settings_buddy_quiet_hours_description',
+      'settings_buddy_whatsnew_label',
+      'settings_buddy_whatsnew_description',
       'settings_crt_map_tint_hint',
     ],
   },

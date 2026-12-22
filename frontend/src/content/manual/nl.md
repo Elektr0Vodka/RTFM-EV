@@ -95,6 +95,15 @@ Twee kortere rondleidingen laten zien wat de firmware van je radio toevoegt. Hun
 - **Rondleiding meshcomod** (meshcomod-firmware): het paneel **Meshcomod (DMC-EV)**, de CAD-knop in de chatkop, het ingebouwde contact **Meshcomod** (wat je het stuurt, draait op de radio en gaat nooit via LoRa de lucht in), de opdrachtregel, en het **Companion-ontvangstfilter** met tellers en back-up. Stappen voor functies die jouw build niet heeft, worden overgeslagen.
 - De eerste keer dat een browser zo'n radio ziet, biedt een kaartje die rondleiding één keer aan, ook als je de app al eerder gebruikte. Er staat steeds één kaartje in beeld, en na **Nu niet** of **Niet meer vragen** volgt er tot het volgende bezoek geen ander kaartje.
 
+**Wat is er nieuw** laat na een update de zichtbare wijzigingen zien. Zijn er wijzigingen die deze browser nog niet heeft laten zien, dan meldt een balk onderaan **RTFM-EV is bijgewerkt** met het aantal. Een update zonder zichtbare wijzigingen geeft geen balk.
+
+- **Laat zien** loopt ze met je langs, **Nu niet** vraagt het bij het volgende bezoek opnieuw, en **Deze update overslaan** laat ze zitten: alleen een latere update vraagt het weer.
+- Een rondleiding heeft hoogstens de 8 nieuwste wijzigingen. De laatste stap zegt hoeveel er nog meer zijn; via de link **Changelog-EV** in **Instellingen > Over en links** vind je ze allemaal.
+- Een wijziging die je nog niet kunt gebruiken (bijvoorbeeld zonder repeater of Apprise-koppeling) wordt overgeslagen en later aangeboden, zodra het wel kan.
+- Pauzeer je, dan ga je later verder waar je was. Kwam er intussen nog een update, dan komen de wijzigingen daarvan erbij.
+- De knop **Wat is er nieuw** in de Gebruikershandleiding en in het maatjesmenu laat de nieuwste wijzigingen altijd opnieuw zien.
+- Zet de balk uit met **Rondleiding aanbieden na een update**, onder het thema bij **Instellingen > Weergave en toegankelijkheid**. Hij komt ook zonder maatje, en niet in een browser die de app voor het eerst opent.
+
 <!-- id: layout -->
 
 ## De indeling
