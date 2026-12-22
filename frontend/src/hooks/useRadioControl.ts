@@ -12,6 +12,7 @@ import type {
   RadioRegionDiscoveryResponse,
 } from '../types';
 import { useT } from '../i18n';
+import { setConnectedRadioKey } from '../utils/repeaterLoginMemory';
 
 export function useRadioControl() {
   const t = useT();
@@ -27,6 +28,8 @@ export function useRadioControl() {
 
   const prevHealthRef = useRef<HealthStatus | null>(null);
   const rebootPollTokenRef = useRef(0);
+
+  useEffect(() => setConnectedRadioKey(config?.public_key), [config?.public_key]);
 
   // Cancel any in-flight reboot polling on unmount
   useEffect(() => {

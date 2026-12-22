@@ -867,10 +867,22 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ public_keys: publicKeys, policy }),
     }),
-  createContact: (publicKey: string, name?: string, tryHistorical?: boolean, type?: number) =>
+  createContact: (
+    publicKey: string,
+    name?: string,
+    tryHistorical?: boolean,
+    type?: number,
+    location?: { manual_lat: number; manual_lon: number }
+  ) =>
     fetchJson<Contact>('/contacts', {
       method: 'POST',
-      body: JSON.stringify({ public_key: publicKey, name, type, try_historical: tryHistorical }),
+      body: JSON.stringify({
+        public_key: publicKey,
+        name,
+        type,
+        try_historical: tryHistorical,
+        ...location,
+      }),
     }),
   getOwnContactUri: () => fetchJson<ContactUriResult>('/radio/contact-uri'),
   getContactUri: (publicKey: string) =>
@@ -1466,15 +1478,16 @@ export const api = {
       { signal }
     );
   },
-  sendDirectMessage: (destination: string, text: string) =>
+  // `smaz`: send the text SMAZ-compressed when that takes fewer bytes.
+  sendDirectMessage: (destination: string, text: string, smaz = false) =>
     fetchJson<Message>('/messages/direct', {
       method: 'POST',
-      body: JSON.stringify({ destination, text }),
+      body: JSON.stringify({ destination, text, ...(smaz && { smaz }) }),
     }),
-  sendChannelMessage: (channelKey: string, text: string) =>
+  sendChannelMessage: (channelKey: string, text: string, smaz = false) =>
     fetchJson<Message>('/messages/channel', {
       method: 'POST',
-      body: JSON.stringify({ channel_key: channelKey, text }),
+      body: JSON.stringify({ channel_key: channelKey, text, ...(smaz && { smaz }) }),
     }),
   resendChannelMessage: (messageId: number, newTimestamp?: boolean) =>
     fetchJson<ResendChannelMessageResponse>(

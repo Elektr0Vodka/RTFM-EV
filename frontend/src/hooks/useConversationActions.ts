@@ -38,7 +38,8 @@ interface UseConversationActionsArgs {
 }
 
 interface UseConversationActionsResult {
-  handleSendMessage: (text: string) => Promise<void>;
+  /** `smaz`: send the text SMAZ-compressed when that is smaller. */
+  handleSendMessage: (text: string, smaz?: boolean) => Promise<void>;
   handleResendChannelMessage: (messageId: number, newTimestamp?: boolean) => Promise<void>;
   handleRetryDirectMessage: (messageId: number) => Promise<void>;
   /** The override setters resolve true once saved, false when saving failed. */
@@ -101,14 +102,14 @@ export function useConversationActions({
   );
 
   const handleSendMessage = useCallback(
-    async (text: string) => {
+    async (text: string, smaz = false) => {
       if (!activeConversation) return;
 
       const conversationId = activeConversation.id;
       const sent =
         activeConversation.type === 'channel'
-          ? await api.sendChannelMessage(activeConversation.id, text)
-          : await api.sendDirectMessage(activeConversation.id, text);
+          ? await api.sendChannelMessage(activeConversation.id, text, smaz)
+          : await api.sendDirectMessage(activeConversation.id, text, smaz);
 
       if (activeConversationRef.current?.id === conversationId) {
         observeMessage(sent);

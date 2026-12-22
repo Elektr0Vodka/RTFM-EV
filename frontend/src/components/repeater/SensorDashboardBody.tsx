@@ -38,6 +38,7 @@ export function SensorDashboardBody({
     consoleLoading,
     login,
     loginAsGuest,
+    showLogin,
     refreshPane,
     loadAll,
     sendConsoleCommand,
@@ -84,15 +85,26 @@ export function SensorDashboardBody({
           onRetryBlank={handleGuestLogin}
           blankRetryLabel={t('repeater_retry_existing_access_login')}
         />
-        <Button
-          variant="outline"
-          size="xs"
-          onClick={loadAll}
-          disabled={anyLoading}
-          className="shrink-0 text-tiny leading-none border-success text-success hover:bg-success/10 hover:text-success sm:h-8 sm:px-3 sm:text-xs"
-        >
-          {anyLoading ? t('common_loading') : t('repeater_load_all')}
-        </Button>
+        <div className="ml-auto flex shrink-0 flex-col gap-2 sm:flex-row">
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={showLogin}
+            disabled={loginLoading}
+            className="shrink-0 text-tiny leading-none sm:h-8 sm:px-3 sm:text-xs"
+          >
+            {t('repeater_log_in_again')}
+          </Button>
+          <Button
+            variant="outline"
+            size="xs"
+            onClick={loadAll}
+            disabled={anyLoading}
+            className="shrink-0 text-tiny leading-none border-success text-success hover:bg-success/10 hover:text-success sm:h-8 sm:px-3 sm:text-xs"
+          >
+            {anyLoading ? t('common_loading') : t('repeater_load_all')}
+          </Button>
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:items-stretch">
         <div className="flex flex-col gap-4">

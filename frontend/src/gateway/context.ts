@@ -42,7 +42,10 @@ const PER_RADIO_LOCAL_KEYS = [
   'meshcore_browser_notifications_enabled_by_conversation',
   'meshcore_mention_sound_muted_by_conversation',
 ];
-const PER_RADIO_SESSION_KEYS = ['meshcore_radio_identity_prompt_dismissed'];
+const PER_RADIO_SESSION_KEYS = [
+  'meshcore_radio_identity_prompt_dismissed',
+  'remoteterm-repeater-logins',
+];
 const PER_RADIO_KEYS = new Set([...PER_RADIO_LOCAL_KEYS, ...PER_RADIO_SESSION_KEYS]);
 
 const MIGRATED_MARKER = 'r1:remoteterm-radio-keys-migrated';

@@ -455,6 +455,22 @@ class CreateContactRequest(BaseModel):
         default=False,
         description="Attempt to decrypt historical DM packets for this contact",
     )
+    manual_lat: float | None = Field(
+        default=None,
+        ge=-90,
+        le=90,
+        allow_inf_nan=False,
+        description="Hand-entered latitude; give both or neither, 0,0 counts as neither",
+    )
+    manual_lon: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def _location_pair(self) -> CreateContactRequest:
+        if (self.manual_lat is None) != (self.manual_lon is None):
+            raise ValueError("manual_lat and manual_lon must be given together")
+        if self.manual_lat == 0 and self.manual_lon == 0:
+            self.manual_lat = self.manual_lon = None
+        return self
 
 
 class ContactUriResponse(BaseModel):
@@ -909,6 +925,43 @@ class ChannelUnreadSummaryResponse(BaseModel):
     )
 
 
+class DisplayMessage(BaseModel):
+    """A channel message as the display feed shows it."""
+
+    id: int
+    channel: str = Field(description="Channel name")
+    sender: str | None = None
+    text: str = Field(description="Plain text without the sender prefix, cut to 200 characters")
+    outgoing: bool = False
+    received_at: int
+
+
+class DisplayChannelActivity(BaseModel):
+    channel: str
+    count: int
+
+
+class DisplayContact(BaseModel):
+    public_key: str
+    name: str | None = None
+    type: int = Field(description="0=unknown, 1=client, 2=repeater, 3=room, 4=sensor")
+    last_seen: int
+
+
+class DisplayFeed(BaseModel):
+    """Everything a wall display needs, from ``GET /api/display/feed``."""
+
+    generated_at: int
+    radio_connected: bool
+    window_minutes: int
+    messages: list[DisplayMessage]
+    channel_message_total: int = Field(description="Channel messages in the window")
+    channel_activity: list[DisplayChannelActivity] = Field(
+        description="Messages per channel in the window, busiest 20 first"
+    )
+    contacts: list[DisplayContact]
+
+
 class ChannelDetail(BaseModel):
     """Comprehensive channel profile data."""
 
@@ -1024,9 +1077,9 @@ class Message(BaseModel):
     smaz: bool = Field(
         default=False,
         description=(
-            "True when an incoming message body arrived SMAZ-compressed ('s:<base64>') and "
-            "was decoded at ingest. False for plain text, outgoing messages and rows "
-            "stored before migration 171."
+            "True when the message body travelled SMAZ-compressed ('s:<base64>'): decoded at "
+            "ingest, or compressed when we sent it. 'text' is always the readable text. "
+            "False for plain text and rows stored before migration 171."
         ),
     )
     spam: bool = Field(
@@ -1973,6 +2026,15 @@ class RawPacketDetail(BaseModel):
 
 class SendMessageRequest(BaseModel):
     text: str = Field(min_length=1)
+    smaz: bool = Field(
+        default=False,
+        description=(
+            "Send the text SMAZ-compressed ('s:<base64>', as MeshCore Open does) when that "
+            "takes fewer bytes. Pictures, locations, reactions and other bodies with their "
+            "own format, and texts to a repeater or sensor, always go out as written. "
+            "The returned message's 'smaz' tells which it was."
+        ),
+    )
 
 
 class SendDirectMessageRequest(SendMessageRequest):
