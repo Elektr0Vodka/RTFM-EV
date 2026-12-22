@@ -3354,6 +3354,8 @@
   "settings_fanout_message_format_heading": "Nachrichtenformat",
   "settings_fanout_apprise_markdown_formatting_label": "Markdown-Formatierung",
   "settings_fanout_apprise_markdown_formatting_desc": "Wenn Benachrichtigungen bei Diensten wie Telegram aufgrund von Sonderzeichen in Absendernamen fehlschlagen, deaktivieren Sie diese Option.",
+  "settings_fanout_apprise_mentions_only_label": "Nur Kanalnachrichten, die mich erwähnen",
+  "settings_fanout_apprise_mentions_only_desc": "Kanalnachrichten werden nur gesendet, wenn sie @[Name deines Funkgeräts] enthalten. Direktnachrichten sind davon nicht betroffen.",
   "settings_fanout_apprise_available_variables": "Verfügbare Variablen",
   "settings_fanout_apprise_var_text": "Nachrichtentext",
   "settings_fanout_apprise_var_sender_name": "Anzeigename des Absenders",

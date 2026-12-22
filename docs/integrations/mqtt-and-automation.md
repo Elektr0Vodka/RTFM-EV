@@ -19,6 +19,14 @@ The Meshcomod contact's chat is never sent to any integration. Mesh text is untr
 
 With [several radios](../multiple-radios.md), integrations are set up per workspace.
 
+## Apprise
+
+Enter one [Apprise URL](https://github.com/caronc/apprise/wiki#supported-notifications) per line. The message scope picks which channels and contacts are sent.
+
+- **Only channel messages that mention me** (off by default): a channel message is sent only when it contains `@[your radio name]`, in any case. It uses the radio's current name and the same match as the unread mention flag, so reactions do not count. While no radio name is known, no channel messages are sent. Direct messages are not affected.
+- **Delivery:** each URL is sent and retried on its own (3 attempts), so one failing service does not repeat the alert on the others.
+- **Errors:** a URL that Apprise refuses, or that stays unreachable, shows as an error on the integration. URLs hold tokens, so errors and logs name them by position and scheme only, for example `URL 2 (tgram://)`.
+
 ## Observer poll readings
 
 Observer repeaters running the DMC / agessaman poll firmware (testing channel only) log in to nearby repeaters as a guest, read their battery, temperature and status, and publish each reading over MQTT, signed with the observer's own key. RTFM-EV can read those messages and add them to the repeater telemetry history, so a repeater's charts fill in even when your own radio never polls it. It never transmits for this.

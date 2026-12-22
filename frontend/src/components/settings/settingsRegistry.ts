@@ -906,6 +906,8 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_fanout_apprise_markdown_formatting_desc',
       'settings_fanout_apprise_dm_format_label',
       'settings_fanout_apprise_channel_format_label',
+      'settings_fanout_apprise_mentions_only_label',
+      'settings_fanout_apprise_mentions_only_desc',
       'settings_fanout_webhook_desc',
       'settings_fanout_url_label',
       'settings_fanout_http_method_label',

@@ -662,6 +662,35 @@ describe('SettingsFanoutSection', () => {
     );
   });
 
+  it('saves the Apprise mention-only option, off for existing configs', async () => {
+    const appriseConfig: FanoutConfig = {
+      id: 'ap-1',
+      type: 'apprise',
+      name: 'Apprise Feed',
+      enabled: true,
+      config: { urls: 'discord://abc' },
+      scope: { messages: 'all', raw_packets: 'none' },
+      sort_order: 0,
+      created_at: 1000,
+    };
+    mockedApi.getFanoutConfigs.mockResolvedValue([appriseConfig]);
+    mockedApi.updateFanoutConfig.mockResolvedValue(appriseConfig);
+
+    renderSection();
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const option = await screen.findByLabelText(/Only channel messages that mention me/);
+    expect(option).not.toBeChecked();
+    fireEvent.click(option);
+    fireEvent.click(screen.getByRole('button', { name: 'Save as enabled' }));
+
+    await waitFor(() =>
+      expect(mockedApi.updateFanoutConfig).toHaveBeenCalledWith(
+        'ap-1',
+        expect.objectContaining({ config: { urls: 'discord://abc', mentions_only: true } })
+      )
+    );
+  });
+
   it('can enable outgoing forwarding for an existing Apprise integration', async () => {
     const appriseConfig: FanoutConfig = {
       id: 'ap-1',

@@ -842,6 +842,23 @@ class MessageRepository:
         )
 
     @staticmethod
+    def _mention_sql(text_expr: str) -> str:
+        """The mention match: ``text_expr`` holds ``@[name]`` (bind that token to the
+        ``?``), in any case, and is not a reaction payload."""
+        return f"INSTR(LOWER({text_expr}), LOWER(?)) > 0 AND NOT is_reaction_text({text_expr})"
+
+    @staticmethod
+    async def text_mentions(text: str, name: str) -> bool:
+        """Whether a message text mentions ``name``; same match as unread mentions."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"SELECT {MessageRepository._mention_sql('body')} FROM (SELECT ? AS body)",
+                (f"@[{name}]", text),
+            ) as cursor:
+                row = await cursor.fetchone()
+        return bool(row and row[0])
+
+    @staticmethod
     async def get_mentions(
         name: str,
         *,
@@ -885,8 +902,7 @@ class MessageRepository:
                 if sort == "conversation"
                 else ""
             )
-            + "WHERE m.outgoing = 0 AND INSTR(LOWER(m.text), LOWER(?)) > 0 "
-            "AND NOT is_reaction_text(m.text)"
+            + f"WHERE m.outgoing = 0 AND {MessageRepository._mention_sql('m.text')}"
         )
         params: list[Any] = [token]
         blocked_clause, blocked_params = MessageRepository._build_blocked_incoming_clause(
@@ -1727,9 +1743,8 @@ class MessageRepository:
         # Conversations come from the channels table (counts need a channels
         # row) or from a skip-scan over the distinct keys in the messages index
         # (DMs and boundaries also cover keys with no channels/contacts row).
-        mention_sql = """SUM(CASE
-                               WHEN ? <> '' AND INSTR(LOWER(m.text), LOWER(?)) > 0
-                                    AND NOT is_reaction_text(m.text) THEN 1
+        mention_sql = f"""SUM(CASE
+                               WHEN ? <> '' AND {MessageRepository._mention_sql("m.text")} THEN 1
                                ELSE 0
                            END) > 0 as has_mention"""
         mention_params = (mention_token or "", mention_token or "")
