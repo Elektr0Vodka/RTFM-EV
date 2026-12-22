@@ -36,6 +36,10 @@ export const BUDDY_ANCHORS = {
   chatCli: 'chat-cli-toggle',
   /** The meshcomod CAD toggle in a chat header. */
   chatCad: 'chat-cad',
+  /** The "Send compressed" toggle in a chat header (on a phone: in its overflow menu). */
+  chatSmaz: 'chat-smaz',
+  /** The heading of a repeater, sensor or room login form (on a phone the panel would cover the form). */
+  serverLogin: 'server-login',
   /** The Remote CLI permission switch in a contact's info. */
   remoteCli: 'contact-remote-cli',
   sensorPanel: 'sensor-panel',
@@ -63,6 +67,16 @@ export function toolAnchor(key: string): string {
  */
 export function railGroupAnchor(toolKey: string): string {
   return `rail-group:${toolKey}`;
+}
+
+/** Anchor id of a block in Settings; `id` is its id in settingsRegistry.ts. */
+export function settingsBlockAnchor(id: string): string {
+  return `settings-block:${id}`;
+}
+
+/** Anchor id of the integrations of one type ("apprise") in Settings > Integrations. */
+export function fanoutAnchor(type: string): string {
+  return `fanout:${type}`;
 }
 
 /** Anchor id of a tab in the Atlas phone tab bar. */

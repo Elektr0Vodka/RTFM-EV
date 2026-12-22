@@ -605,7 +605,7 @@ export function App() {
     }
   }, [activeConversationRef, t]);
 
-  useInitialAppData({
+  const initialDataLoaded = useInitialAppData({
     fetchConfig,
     fetchAppSettings,
     fetchUndecryptedCount,
@@ -631,6 +631,7 @@ export function App() {
         <AppShell
           {...sharedShellProps}
           onOpenChatWindow={handleOpenChatWindow}
+          initialDataLoaded={initialDataLoaded}
           localLabel={localLabel}
           showSettings={showSettings}
           settingsSection={settingsSection}

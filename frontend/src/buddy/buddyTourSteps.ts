@@ -1,20 +1,30 @@
-import { CONTACT_TYPE_CLIENT, CONTACT_TYPE_SENSOR, type Contact } from '../types';
+import type { SettingsSection } from '../components/settings/settingsConstants';
+import type { Locale } from '../i18n';
+import {
+  CONTACT_TYPE_CLIENT,
+  CONTACT_TYPE_REPEATER,
+  CONTACT_TYPE_SENSOR,
+  type Contact,
+} from '../types';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
 import { BUDDY_ANCHORS, railGroupAnchor, tabAnchor, toolAnchor } from './buddyAnchors';
+import { whatsNewStops } from './whatsnew';
 
 /**
- * The tours the buddy can give: the walkthrough of the app, and two add-on
- * tours for what a MeshCore 1.18 companion and the meshcomod firmware add.
+ * The tours the buddy can give: the walkthrough of the app, two add-on tours
+ * for what a MeshCore 1.18 companion and the meshcomod firmware add, and the
+ * visible changes after an update.
  */
-export type BuddyTourId = 'main' | 'mc118' | 'meshcomod';
+export type BuddyTourId = 'main' | 'mc118' | 'meshcomod' | 'whatsnew';
 
 /** In the order their first-run cards are offered. */
-export const BUDDY_TOUR_IDS: readonly BuddyTourId[] = ['main', 'mc118', 'meshcomod'];
+export const BUDDY_TOUR_IDS: readonly BuddyTourId[] = ['main', 'mc118', 'meshcomod', 'whatsnew'];
 
 /**
  * What a stop opens before it points. Nothing here types, clicks or sends.
- * `contact`, `contact-info`, `sensor` and `meshcomod-contact` open the
- * contacts picked by `pickBuddyTourContacts`.
+ * `contact`, `contact-info`, `sensor`, `repeater` and `meshcomod-contact` open
+ * the contacts picked by `pickBuddyTourContacts`; `settings:<section>` opens
+ * that section of Settings.
  */
 export type BuddyTourPage =
   | 'channel'
@@ -26,11 +36,21 @@ export type BuddyTourPage =
   | 'contact'
   | 'contact-info'
   | 'sensor'
-  | 'meshcomod-contact';
+  | 'repeater'
+  | 'meshcomod-contact'
+  | `settings:${SettingsSection}`;
 
 /** What a stop needs to be part of a run; see `BuddyTourContext`. */
 export type BuddyTourNeed =
-  'channel' | 'cli' | 'cad' | 'filter' | 'contact' | 'sensor' | 'meshcomodContact';
+  | 'channel'
+  | 'cli'
+  | 'cad'
+  | 'filter'
+  | 'contact'
+  | 'sensor'
+  | 'repeater'
+  | 'meshcomodContact'
+  | 'apprise';
 
 export interface BuddyTourStep {
   /** Also the middle part of its i18n keys: `buddy_tour_<id>_title` / `_text`. Unique over all tours. */
@@ -50,6 +70,9 @@ export interface BuddyTourStep {
   textVariants?: Readonly<Record<string, string>>;
   /** Left out of the run when one of these is missing. */
   needs?: BuddyTourNeed[];
+  /** A what's-new stop brings its own words instead of i18n keys. */
+  title?: Readonly<Record<Locale, string>>;
+  text?: Readonly<Record<Locale, string>>;
 }
 
 /** What this browser knows about the radio and the contacts, for leaving stops out. */
@@ -64,9 +87,25 @@ export interface BuddyTourContext {
   /** A companion contact to open for the remote command line stops. */
   contactKey: string | null;
   sensorKey: string | null;
+  /** A repeater to open (its login form; nothing is sent). */
+  repeaterKey: string | null;
   /** meshcomod's built-in command contact. */
   meshcomodContactKey: string | null;
+  /** An Apprise integration is running. */
+  apprise: boolean;
 }
+
+export const NO_BUDDY_TOUR_CONTEXT: BuddyTourContext = {
+  hasChannel: false,
+  cli: false,
+  cad: false,
+  filter: false,
+  contactKey: null,
+  sensorKey: null,
+  repeaterKey: null,
+  meshcomodContactKey: null,
+  apprise: false,
+};
 
 /**
  * The guided walkthrough, in order. A new stop needs a row here and its two
@@ -213,16 +252,24 @@ export const MESHCOMOD_TOUR_STEPS: readonly BuddyTourStep[] = [
   { id: 'mcm_done', page: null, anchors: [] },
 ];
 
-export const BUDDY_TOURS: Readonly<Record<BuddyTourId, readonly BuddyTourStep[]>> = {
+/** The tours with a fixed table; the what's-new stops are one file each (`whatsnew/`). */
+export const BUDDY_TOURS: Readonly<
+  Record<Exclude<BuddyTourId, 'whatsnew'>, readonly BuddyTourStep[]>
+> = {
   main: BUDDY_TOUR_STEPS,
   mc118: MC118_TOUR_STEPS,
   meshcomod: MESHCOMOD_TOUR_STEPS,
 };
 
+/** Every stop `tour` can have, in order. */
+export function buddyTourTable(tour: BuddyTourId): readonly BuddyTourStep[] {
+  return tour === 'whatsnew' ? whatsNewStops() : BUDDY_TOURS[tour];
+}
+
 /** The tour a stop belongs to (stop ids are unique over all tours). */
 export function buddyTourOfStep(stepId: string | null): BuddyTourId {
   for (const tour of BUDDY_TOUR_IDS) {
-    if (BUDDY_TOURS[tour].some((step) => step.id === stepId)) return tour;
+    if (buddyTourTable(tour).some((step) => step.id === stepId)) return tour;
   }
   return 'main';
 }
@@ -241,16 +288,23 @@ function hasNeed(need: BuddyTourNeed, context: BuddyTourContext): boolean {
       return context.contactKey !== null;
     case 'sensor':
       return context.sensorKey !== null;
+    case 'repeater':
+      return context.repeaterKey !== null;
     case 'meshcomodContact':
       return context.meshcomodContactKey !== null;
+    case 'apprise':
+      return context.apprise;
   }
+}
+
+/** Whether nothing this stop needs is missing. */
+export function canShowBuddyTourStep(step: BuddyTourStep, context: BuddyTourContext): boolean {
+  return (step.needs ?? []).every((need) => hasNeed(need, context));
 }
 
 /** The stops of a run of `tour`: a stop is left out when something it needs is missing. */
 export function buddyTourStepsFor(tour: BuddyTourId, context: BuddyTourContext): BuddyTourStep[] {
-  return BUDDY_TOURS[tour].filter((step) =>
-    (step.needs ?? []).every((need) => hasNeed(need, context))
-  );
+  return buddyTourTable(tour).filter((step) => canShowBuddyTourStep(step, context));
 }
 
 /** The stops of a run of the walkthrough: the chat stops need a channel to open. */
@@ -281,13 +335,13 @@ function mostRecent(contacts: Contact[]): string | null {
 }
 
 /**
- * The contacts the add-on tours open: the most recently heard companion with
- * a full key (never meshcomod's command contact, which runs on the radio
- * itself), the most recently heard sensor, and meshcomod's command contact.
+ * The contacts the tours open: the most recently heard companion with a full
+ * key (never meshcomod's command contact, which runs on the radio itself), the
+ * most recently heard sensor and repeater, and meshcomod's command contact.
  */
 export function pickBuddyTourContacts(
   contacts: Contact[]
-): Pick<BuddyTourContext, 'contactKey' | 'sensorKey' | 'meshcomodContactKey'> {
+): Pick<BuddyTourContext, 'contactKey' | 'sensorKey' | 'repeaterKey' | 'meshcomodContactKey'> {
   // Prefix-only contacts (shorter key) hide the Remote CLI switch and the console.
   const full = contacts.filter((contact) => contact.public_key.length === 64);
   const meshcomod = full.find((contact) => isMeshcomodCommandContact(contact.public_key));
@@ -299,6 +353,7 @@ export function pickBuddyTourContacts(
       )
     ),
     sensorKey: mostRecent(full.filter((contact) => contact.type === CONTACT_TYPE_SENSOR)),
+    repeaterKey: mostRecent(full.filter((contact) => contact.type === CONTACT_TYPE_REPEATER)),
     meshcomodContactKey: meshcomod?.public_key ?? null,
   };
 }

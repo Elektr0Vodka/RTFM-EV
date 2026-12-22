@@ -265,6 +265,7 @@ def _validate_apprise_config(config: dict) -> None:
 
     config["markdown_format"] = bool(config.get("markdown_format", True))
     config["include_outgoing"] = bool(config.get("include_outgoing", False))
+    config["mentions_only"] = bool(config.get("mentions_only", False))
 
 
 def _validate_webhook_config(config: dict) -> None:

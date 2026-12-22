@@ -95,6 +95,15 @@ Twee kortere rondleidingen laten zien wat de firmware van je radio toevoegt. Hun
 - **Rondleiding meshcomod** (meshcomod-firmware): het paneel **Meshcomod (DMC-EV)**, de CAD-knop in de chatkop, het ingebouwde contact **Meshcomod** (wat je het stuurt, draait op de radio en gaat nooit via LoRa de lucht in), de opdrachtregel, en het **Companion-ontvangstfilter** met tellers en back-up. Stappen voor functies die jouw build niet heeft, worden overgeslagen.
 - De eerste keer dat een browser zo'n radio ziet, biedt een kaartje die rondleiding één keer aan, ook als je de app al eerder gebruikte. Er staat steeds één kaartje in beeld, en na **Nu niet** of **Niet meer vragen** volgt er tot het volgende bezoek geen ander kaartje.
 
+**Wat is er nieuw** laat na een update de zichtbare wijzigingen zien. Zijn er wijzigingen die deze browser nog niet heeft laten zien, dan meldt een balk onderaan **RTFM-EV is bijgewerkt** met het aantal. Een update zonder zichtbare wijzigingen geeft geen balk.
+
+- **Laat zien** loopt ze met je langs, **Nu niet** vraagt het bij het volgende bezoek opnieuw, en **Deze update overslaan** laat ze zitten: alleen een latere update vraagt het weer.
+- Een rondleiding heeft hoogstens de 8 nieuwste wijzigingen. De laatste stap zegt hoeveel er nog meer zijn; via de link **Changelog-EV** in **Instellingen > Over en links** vind je ze allemaal.
+- Een wijziging die je nog niet kunt gebruiken (bijvoorbeeld zonder repeater of Apprise-koppeling) wordt overgeslagen en later aangeboden, zodra het wel kan.
+- Pauzeer je, dan ga je later verder waar je was. Kwam er intussen nog een update, dan komen de wijzigingen daarvan erbij.
+- De knop **Wat is er nieuw** in de Gebruikershandleiding en in het maatjesmenu laat de nieuwste wijzigingen altijd opnieuw zien.
+- Zet de balk uit met **Rondleiding aanbieden na een update**, onder het thema bij **Instellingen > Weergave en toegankelijkheid**. Hij komt ook zonder maatje, en niet in een browser die de app voor het eerst opent.
+
 <!-- id: layout -->
 
 ## De indeling
@@ -868,7 +877,7 @@ Open **Instellingen > Koppelingen** en kies **Integratie toevoegen**. Soorten:
 - **Community MQTT/meshcoretomqtt:** een feed van ruwe pakketten voor community-aggregators, zodat je radio als observer kan dienen. Regionale voorinstellingen zijn ingebouwd. Onder **Pakketten publiceren** kun je de payloadtypes aanvinken die verzonden worden (niets aangevinkt verzendt alles). Pakketten die binnenkomen terwijl de broker onbereikbaar is, worden bewaard (tot het ingestelde aantal, standaard 500) en met de tijd waarop ze zijn gehoord verzonden zodra de verbinding terug is. **Weigeringen van de broker tonen** leest het foutentopic van je node, voor brokers die er een publiceren.
 - **Home Assistant MQTT Discovery:** apparaten en entiteiten verschijnen automatisch in Home Assistant: een apparaat voor de lokale radio, een berichtgebeurtenis, telemetriesensoren voor gevolgde repeaters en GPS-trackers voor gekozen contacten. Repeaters moeten eerst gevolgd worden voor telemetrie voordat ze in de keuzelijst verschijnen.
 - **Webhook:** ontsleutelde berichten naar een URL, optioneel ondertekend.
-- **Apprise:** stuurt berichten door naar Discord, Telegram, e-mail en vele andere diensten.
+- **Apprise:** stuurt berichten door naar Discord, Telegram, e-mail en vele andere diensten. Onder het berichtbereik beperkt **Alleen kanaalberichten die mij vermelden** de kanaalmeldingen tot berichten met `@[naam van je radio]`; directe berichten veranderen niet. Een URL die mislukt wordt apart opnieuw geprobeerd, en een URL die Apprise weigert of niet kan bereiken verschijnt als fout bij de integratie.
 - **Amazon SQS:** ruwe of ontsleutelde pakketten naar een wachtrij.
 - **Kaartupload:** uploadt gehoorde repeaters en roomservers naar map.meshcore.io of een vergelijkbaar eindpunt, met een proefmodus en een optionele geofence.
 - **Observer-pollmetingen:** alleen ontvangen. Leest de ondertekende repeatertelemetrie die DMC-observer-pollfirmware via MQTT publiceert, controleert elke handtekening en voegt de metingen toe aan de telemetriegeschiedenis van de repeater. Er gaat niets over de radio.

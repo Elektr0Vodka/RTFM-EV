@@ -12,6 +12,20 @@ from app.path_utils import split_path_hex
 
 logger = logging.getLogger(__name__)
 
+_URL_RE = re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://)\S+")
+# Apprise repeats input it cannot parse, which need not look like a URL.
+_BAD_URL_RE = re.compile(r"((?:Unsupported|Unparseable) .*?URL:? )\S+")
+
+
+def _redact_urls(record: logging.LogRecord) -> bool:
+    """Keep URLs, which hold tokens, out of Apprise's own log lines."""
+    message = _BAD_URL_RE.sub(r"\1****", record.getMessage())
+    record.msg, record.args = _URL_RE.sub(r"\1****", message), ()
+    return True
+
+
+logging.getLogger("apprise").addFilter(_redact_urls)
+
 _MAX_SEND_ATTEMPTS = 3
 _RETRY_DELAY_S = 2
 
@@ -189,23 +203,66 @@ def _format_body(
         return _apply_format(default, variables)
 
 
-def _send_sync(urls_raw: str, body: str, *, preserve_identity: bool, markdown: bool = True) -> bool:
-    """Send notification synchronously via Apprise. Returns True on success."""
-    import apprise as apprise_lib
-    from apprise import NotifyFormat
+def _split_urls(raw: str) -> list[str]:
+    """One entry per service; a line may hold several, split the way Apprise does."""
+    from apprise.utils.parse import parse_urls
 
-    urls = _parse_urls(urls_raw)
-    if not urls:
-        return False
+    return [url for line in _parse_urls(raw) for url in (parse_urls(line) or [line])]
+
+
+def _url_label(position: int, url: str) -> str:
+    """Name a URL by position and scheme only: the rest can hold tokens."""
+    match = _URL_RE.match(url)
+    return f"URL {position} ({match.group(1)})" if match else f"URL {position}"
+
+
+def _build_notifier(url: str, *, preserve_identity: bool):
+    """An Apprise instance holding this one URL, or None when Apprise refuses it."""
+    import apprise as apprise_lib
 
     notifier = apprise_lib.Apprise()
-    for url in urls:
+    try:
         if preserve_identity:
             url = _normalize_discord_url(url)
-        notifier.add(url)
+        return notifier if notifier.add(url) else None
+    except ValueError:
+        return None
+
+
+def _refused_urls(urls_raw: str, *, preserve_identity: bool) -> list[str]:
+    """One error per URL Apprise will not add. Sends nothing."""
+    return [
+        f"Apprise refused {_url_label(position, url)}"
+        for position, url in enumerate(_split_urls(urls_raw), start=1)
+        if _build_notifier(url, preserve_identity=preserve_identity) is None
+    ]
+
+
+def _send_sync(
+    url: str, body: str, *, preserve_identity: bool, markdown: bool = True
+) -> bool | None:
+    """Send to one URL. True on delivery, False on failure, None when refused."""
+    from apprise import NotifyFormat
+
+    notifier = _build_notifier(url, preserve_identity=preserve_identity)
+    if notifier is None:
+        return None
 
     body_fmt = NotifyFormat.MARKDOWN if markdown else NotifyFormat.TEXT
     return bool(notifier.notify(title="", body=body, body_format=body_fmt))
+
+
+async def _mentions_me(data: dict) -> bool:
+    """Whether a message mentions the radio's current name."""
+    from app.repository import MessageRepository
+    from app.services.radio_runtime import radio_runtime
+
+    mc = radio_runtime.meshcore
+    name = mc.self_info.get("name") if mc and mc.self_info else None
+    text = data.get("text")
+    if not name or not isinstance(text, str):
+        return False
+    return await MessageRepository.text_mentions(text, name)
 
 
 class AppriseModule(FanoutModule):
@@ -213,6 +270,17 @@ class AppriseModule(FanoutModule):
 
     def __init__(self, config_id: str, config: dict, *, name: str = "") -> None:
         super().__init__(config_id, config, name=name)
+
+    async def start(self) -> None:
+        """Report URLs Apprise refuses without waiting for the first message."""
+        refused = await asyncio.to_thread(
+            _refused_urls,
+            self.config.get("urls", ""),
+            preserve_identity=self.config.get("preserve_identity", True),
+        )
+        for error in refused:
+            logger.warning("%s for module %s", error, self.config_id)
+        self._set_last_error("; ".join(refused) or None)
 
     async def on_message(self, data: dict) -> None:
         # Skip outgoing messages by default. Operators can opt in when they
@@ -222,6 +290,14 @@ class AppriseModule(FanoutModule):
 
         urls = self.config.get("urls", "")
         if not urls or not urls.strip():
+            return
+
+        # Opt-in filter for channel messages, on top of the message scope.
+        if (
+            data.get("type") == "CHAN"
+            and self.config.get("mentions_only", False)
+            and not await _mentions_me(data)
+        ):
             return
 
         preserve_identity = self.config.get("preserve_identity", True)
@@ -265,42 +341,54 @@ class AppriseModule(FanoutModule):
             markdown=markdown,
         )
 
-        last_exc: Exception | None = None
-        for attempt in range(_MAX_SEND_ATTEMPTS):
-            try:
-                success = await asyncio.to_thread(
-                    _send_sync,
-                    urls,
+        errors = await asyncio.gather(
+            *(
+                self._deliver(
+                    _url_label(position, url),
+                    url,
                     body,
                     preserve_identity=preserve_identity,
                     markdown=markdown,
                 )
-                if success:
-                    self._set_last_error(None)
-                    return
-                logger.warning(
-                    "Apprise notification failed for module %s (attempt %d/%d)",
-                    self.config_id,
-                    attempt + 1,
-                    _MAX_SEND_ATTEMPTS,
+                for position, url in enumerate(_split_urls(urls), start=1)
+            )
+        )
+        self._set_last_error("; ".join(error for error in errors if error) or None)
+
+    async def _deliver(
+        self, label: str, url: str, body: str, *, preserve_identity: bool, markdown: bool
+    ) -> str | None:
+        """Send to one URL, retrying only this one. Returns the error, or None."""
+        raised = ""
+        for attempt in range(_MAX_SEND_ATTEMPTS):
+            try:
+                sent = await asyncio.to_thread(
+                    _send_sync,
+                    url,
+                    body,
+                    preserve_identity=preserve_identity,
+                    markdown=markdown,
                 )
+                if sent:
+                    return None
+                if sent is None:
+                    logger.warning("Apprise refused %s for module %s", label, self.config_id)
+                    return f"Apprise refused {label}"
+                raised = ""
             except Exception as exc:
-                last_exc = exc
-                logger.warning(
-                    "Apprise send error for module %s (attempt %d/%d): %s",
-                    self.config_id,
-                    attempt + 1,
-                    _MAX_SEND_ATTEMPTS,
-                    exc,
-                )
+                # The exception text can repeat the URL, so only its type is kept.
+                raised = f" ({type(exc).__name__})"
+            logger.warning(
+                "Apprise %s failed for module %s (attempt %d/%d)%s",
+                label,
+                self.config_id,
+                attempt + 1,
+                _MAX_SEND_ATTEMPTS,
+                raised,
+            )
             if attempt < _MAX_SEND_ATTEMPTS - 1:
                 await asyncio.sleep(_RETRY_DELAY_S)
-
-        # All attempts exhausted
-        if last_exc is not None:
-            self._set_last_error(str(last_exc))
-        else:
-            self._set_last_error("Apprise notify returned failure")
+        return f"{label} not delivered after {_MAX_SEND_ATTEMPTS} attempts{raised}"
 
     @property
     def status(self) -> str:

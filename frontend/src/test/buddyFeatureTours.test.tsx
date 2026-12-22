@@ -25,6 +25,12 @@ vi.mock('../hooks/useUpdateStatus', () => ({
   useUpdateStatus: () => ({ status: null }),
 }));
 
+// The changes of this build have tests of their own (buddyWhatsNew*.test).
+vi.mock('../buddy/whatsnew', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../buddy/whatsnew')>()),
+  whatsNewStops: () => [],
+}));
+
 import { BuddyHost, __resetBuddySessionState } from '../buddy/BuddyHost';
 import { takeSettingsSection } from '../utils/settingsNavigation';
 import { clearBuddyHistory } from '../buddy/buddyHistory';
@@ -53,6 +59,7 @@ import {
   buddyTourStepsFor,
   buddyTourTextKey,
   buddyTourTitleKey,
+  NO_BUDDY_TOUR_CONTEXT,
   pickBuddyTourContacts,
   type BuddyTourContext,
 } from '../buddy/buddyTourSteps';
@@ -81,16 +88,7 @@ const CONTACTS: Contact[] = [
 ];
 
 function context(overrides: Partial<BuddyTourContext> = {}): BuddyTourContext {
-  return {
-    hasChannel: false,
-    cli: false,
-    cad: false,
-    filter: false,
-    contactKey: null,
-    sensorKey: null,
-    meshcomodContactKey: null,
-    ...overrides,
-  };
+  return { ...NO_BUDDY_TOUR_CONTEXT, ...overrides };
 }
 
 function health(info: Partial<NonNullable<HealthStatus['radio_device_info']>>): HealthStatus {
@@ -275,12 +273,14 @@ describe('add-on tour stops', () => {
     expect(pickBuddyTourContacts(CONTACTS)).toEqual({
       contactKey: BOB_KEY,
       sensorKey: SENSOR_KEY,
+      repeaterKey: null,
       meshcomodContactKey: MESHCOMOD_KEY,
     });
     const prefixOnly = contact('d4'.repeat(6), 'Short', CONTACT_TYPE_CLIENT, 999);
     expect(pickBuddyTourContacts([prefixOnly])).toEqual({
       contactKey: null,
       sensorKey: null,
+      repeaterKey: null,
       meshcomodContactKey: null,
     });
   });

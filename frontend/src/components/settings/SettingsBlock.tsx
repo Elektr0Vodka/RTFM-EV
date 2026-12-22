@@ -1,4 +1,5 @@
 import { createContext, useContext, type ReactNode } from 'react';
+import { settingsBlockAnchor } from '../../buddy/buddyAnchors';
 import { useT } from '../../i18n';
 import { cn } from '../../lib/utils';
 import { getSettingsBlock } from './settingsRegistry';
@@ -57,6 +58,7 @@ export function SettingsBlock({
     <div
       id={settingsBlockElementId(id)}
       data-settings-block={id}
+      data-buddy-anchor={settingsBlockAnchor(id)}
       className={cn(
         'settings-block flow-root min-w-0 scroll-mt-20 rounded-sm border-t border-border pt-4',
         className

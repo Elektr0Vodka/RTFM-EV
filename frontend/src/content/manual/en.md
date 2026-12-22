@@ -95,6 +95,15 @@ Two shorter tours show what your radio's firmware adds. Their buttons appear in 
 - **meshcomod tour** (meshcomod firmware): the **Meshcomod (DMC-EV)** panel, the CAD button in a chat header, the built-in **Meshcomod** contact (what you send it runs on the radio and never goes out over LoRa), the command line, and the **Companion receive filter** with its counters and backup. Stops for features your build does not have are left out.
 - The first time a browser sees such a radio, a card offers that tour once, also when you have used the app before. One card shows at a time, and after **Not now** or **Don't ask again** no other card follows until the next visit.
 
+**What's new** shows the visible changes after an update. When there are changes this browser has not shown yet, a bar at the bottom says **RTFM-EV was updated** with their number. An update without visible changes shows no bar.
+
+- **Show me** walks you past them, **Not now** asks again on the next visit, and **Skip this update** leaves them out: only a later update asks again.
+- A tour has at most the 8 newest changes. The last step says how many more there are; the **Changelog-EV** link in **Settings > About and links** has them all.
+- A change you cannot use yet (for example without a repeater or an Apprise integration) is left out and offered later, once you can.
+- Pause it and it carries on where you left it. If another update came in between, its changes are added.
+- The **What's new** button in the User Guide and in the buddy menu shows the newest changes again at any time.
+- Switch the bar off with **Offer a tour after an update**, below the theme under **Settings > Appearance and accessibility**. It comes without a buddy too, and not in a browser that is new to the app.
+
 <!-- id: layout -->
 
 ## The layout
@@ -868,7 +877,7 @@ Open **Settings > Integrations** and choose **Add integration**. Types:
 - **Community MQTT/meshcoretomqtt:** a raw packet feed for community aggregators, so your radio can act as an observer. Regional presets are built in. Under **Publish packets** you can tick the payload types to send (none ticked sends all). Packets heard while the broker cannot be reached are kept (up to the number you set, 500 by default) and sent with the time they were heard once the connection is back. **Show the broker's refusal messages** reads the broker's error topic for your node, for brokers that publish one.
 - **Home Assistant MQTT Discovery:** devices and entities appear in Home Assistant automatically: a local radio device, a message event, telemetry sensors for tracked repeaters, and GPS trackers for selected contacts. Repeaters must be tracked for telemetry before they show up in the picker.
 - **Webhook:** decrypted messages to a URL, optionally signed.
-- **Apprise:** forwards messages to Discord, Telegram, email and many other services.
+- **Apprise:** forwards messages to Discord, Telegram, email and many other services. Under the message scope, **Only channel messages that mention me** limits channel alerts to messages with `@[your radio name]`; direct messages are not affected. A URL that fails is retried on its own, and a URL Apprise refuses or cannot deliver to shows as an error on the integration.
 - **Amazon SQS:** raw or decrypted packets to a queue.
 - **Map upload:** uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry run mode and an optional geofence.
 - **Observer poll readings:** receive only. Reads the signed repeater telemetry that DMC observer poll firmware publishes over MQTT, checks each signature, and adds the readings to the repeater telemetry history. Nothing is sent over the radio.

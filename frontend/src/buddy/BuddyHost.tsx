@@ -55,13 +55,16 @@ import { HeldBack } from './buddyQuiet';
 import { BuddyTourRunner } from './BuddyTourRunner';
 import {
   isBuddyTourRunning,
+  noteBuddyTourContext,
   noteBuddyTourRadio,
   pauseBuddyTour,
   subscribeBuddyTour,
+  useBuddyTourFeatures,
   useBuddyTourOffer,
   useRunningBuddyTour,
 } from './buddyTour';
 import { BuddyTourOffer } from './BuddyTourOffer';
+import { pickBuddyTourContacts, type BuddyTourContext } from './buddyTourSteps';
 import { setVisibleInterval } from '../utils/visibleInterval';
 
 /** Speech waiting in the agent's queue beyond this many lines is dropped. */
@@ -102,6 +105,8 @@ export interface BuddyHostProps {
   health: HealthStatus | null;
   contacts: Contact[];
   channels: Channel[];
+  /** The contacts and channels are in: until then no what's-new card, its count would be wrong. */
+  dataLoaded?: boolean;
   /** Page currently on screen; drives the once-per-session page tips. */
   activePage: BuddyPage | null;
   onSelectConversation: (conversation: Conversation) => void;
@@ -194,6 +199,35 @@ export function BuddyHost(props: BuddyHostProps) {
     });
   }, [cliSupported, isMeshcomod, filterSupported, cadSupported]);
 
+  // What the stops can show here. The what's-new card counts only those.
+  const { cli, cad, filter } = useBuddyTourFeatures();
+  const hasChannel = props.channels.length > 0;
+  const { contactKey, sensorKey, repeaterKey, meshcomodContactKey } = useMemo(
+    () => pickBuddyTourContacts(props.contacts),
+    [props.contacts]
+  );
+  const apprise = Object.values(props.health?.fanout_statuses ?? {}).some(
+    (entry) => entry.type === 'apprise'
+  );
+  const tourContext = useMemo<BuddyTourContext>(
+    () => ({
+      hasChannel,
+      cli,
+      cad,
+      filter,
+      contactKey,
+      sensorKey,
+      repeaterKey,
+      meshcomodContactKey,
+      apprise,
+    }),
+    [hasChannel, cli, cad, filter, contactKey, sensorKey, repeaterKey, meshcomodContactKey, apprise]
+  );
+  const contextKnown = props.dataLoaded === true && props.health !== null;
+  useEffect(() => {
+    if (contextKnown) noteBuddyTourContext(tourContext);
+  }, [contextKnown, tourContext]);
+
   const offer = useBuddyTourOffer();
   // The walkthrough's card comes on a fresh install, before any buddy is shown.
   if (offer === 'main') return <BuddyTourOffer tour="main" />;
@@ -208,6 +242,7 @@ export function BuddyHost(props: BuddyHostProps) {
         agentId={shownId}
         tourOnly={agentId === null}
         touring={touring}
+        tourContext={tourContext}
         onDismiss={onDismiss}
         {...props}
       />
@@ -220,6 +255,7 @@ function ActiveBuddy({
   agentId,
   tourOnly,
   touring,
+  tourContext,
   onDismiss,
   ...props
 }: BuddyHostProps & {
@@ -227,6 +263,7 @@ function ActiveBuddy({
   /** Summoned for the guided walkthrough only: no lines, no polling. */
   tourOnly: boolean;
   touring: boolean;
+  tourContext: BuddyTourContext;
   onDismiss: () => void;
 }) {
   const t = useT();
@@ -733,6 +770,7 @@ function ActiveBuddy({
         summoned={tourOnly}
         channels={props.channels}
         contacts={props.contacts}
+        context={tourContext}
         activePage={activePage}
         zIndex={BUDDY_Z_INDEX}
         onSelectConversation={props.onSelectConversation}

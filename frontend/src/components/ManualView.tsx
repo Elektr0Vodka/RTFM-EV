@@ -101,12 +101,15 @@ export function ManualView() {
   const tour = useBuddyTour();
   const running = useRunningBuddyTour();
   const features = useBuddyTourFeatures();
-  // The add-on tours, when the radio seen on this page load has what they show.
+  // The add-on tours, when the radio seen on this page load has what they show,
+  // and what changed in the last updates.
   const mc118Tour = useBuddyTour('mc118');
   const meshcomodTour = useBuddyTour('meshcomod');
+  const whatsNewTour = useBuddyTour('whatsnew');
   const addOns = [
     { id: 'mc118' as const, state: mc118Tour },
     { id: 'meshcomod' as const, state: meshcomodTour },
+    { id: 'whatsnew' as const, state: whatsNewTour },
   ].filter((addOn) => isBuddyTourAvailable(addOn.id, features));
   const sections = useMemo(
     () => parseManual(MANUAL_SOURCES[locale] ?? MANUAL_SOURCES.en),

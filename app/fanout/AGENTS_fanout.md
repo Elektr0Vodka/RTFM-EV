@@ -168,6 +168,8 @@ Push notifications via Apprise library. Config blob:
 - `preserve_identity` - suppress Discord webhook name/avatar override
 - `include_outgoing` - when true, RemoteTerm-originated manual messages are forwarded to Apprise; missing/false preserves the legacy incoming-only behavior
 - `include_path` - include routing path in notification body
+- `mentions_only` (bool, default `false`) - channel messages are sent only when they mention the radio's current name (`MessageRepository.text_mentions`, the unread mention match); DMs are not affected, and with no radio name no channel message is sent. Applied on top of the message scope.
+- Each URL gets its own Apprise instance and retry loop. Refused URLs and failed deliveries become `last_error` ("URL 2 (json://) ..."): never put a URL or exception text there or in logs. A filter on the `apprise` logger redacts URLs Apprise logs itself.
 - Channel notifications normalize stored message text by stripping a leading `"{sender_name}: "` prefix when it matches the payload sender so alerts do not duplicate the name.
 
 ### sqs (sqs.py)

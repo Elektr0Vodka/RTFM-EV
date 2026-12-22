@@ -10,6 +10,7 @@ import { toast } from '../ui/sonner';
 import { cn } from '@/lib/utils';
 import { api } from '../../api';
 import { useT } from '../../i18n';
+import { fanoutAnchor } from '../../buddy/buddyAnchors';
 import { useConfirm } from '../ui/confirm-dialog';
 import type { FanoutConfig, HealthStatus } from '../../types';
 import { COMMUNITY_MQTT_PRESETS, detectPresetId } from './communityMqttPresets';
@@ -511,6 +512,7 @@ export function SettingsFanoutSection({
           {configGroups.map((group) => (
             <section
               key={group.type}
+              data-buddy-anchor={fanoutAnchor(group.type)}
               className="mb-4 inline-block w-full break-inside-avoid space-y-2"
               aria-label={t('settings_fanout_group_integrations_aria', { label: group.label })}
             >
