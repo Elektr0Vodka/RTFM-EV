@@ -2,7 +2,8 @@
 
 meshcore-open can send DM and channel text SMAZ-compressed, base64-encoded and
 prefixed with ``s:``. This decodes those bodies on receive so stored text,
-mentions and reaction hashes work on the readable message.
+mentions and reaction hashes work on the readable message, and encodes our own
+sends when the user turned compression on (``message_codec.compress_outgoing``).
 
 Ported from meshcore-open ``lib/helpers/smaz.dart``
 (https://github.com/zjs81/meshcore-open, MIT License, Copyright (c) 2025 zjs81).
@@ -73,8 +74,10 @@ def decompress(data: bytes) -> bytes:
 def compress(data: bytes) -> bytes:
     """Greedy longest-match SMAZ encoding, byte-for-byte the meshcore-open encoder.
 
-    Used here only to check that a received body is canonical; the backend does
-    not send SMAZ.
+    Deterministic: a sent message is stored as plain text plus the ``smaz`` flag,
+    and a resend or an echo check rebuilds the same bytes from those two. The
+    browser has the same encoder (``frontend/src/utils/smaz.ts``) for its byte
+    counter; ``tests/fixtures/smaz_send_vectors.json`` checks both.
     """
     out = bytearray()
     verbatim = bytearray()
@@ -116,6 +119,23 @@ def compress(data: bytes) -> bytes:
             flush_verbatim()
     flush_verbatim()
     return bytes(out)
+
+
+# No text longer than this fits one packet: 160 bytes on air hold 118 stream bytes
+# of at most 7 characters each. Also keeps the encoder off oversized requests.
+MAX_PLAIN_BYTES = 1024
+
+
+def encode_if_smaller(text: str) -> str:
+    """``s:<base64>`` for ``text`` when that takes fewer UTF-8 bytes, else ``text``.
+
+    The meshcore-open ``Smaz.encodeIfSmaller``: standard base64 with padding.
+    """
+    raw = text.encode("utf-8")
+    if not raw or text.startswith(_PREFIX) or len(raw) > MAX_PLAIN_BYTES:
+        return text
+    encoded = _PREFIX + base64.b64encode(compress(raw)).decode("ascii")
+    return encoded if len(encoded) < len(raw) else text
 
 
 def _decode_base64_flexible(encoded: str) -> bytes:

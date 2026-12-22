@@ -49,6 +49,9 @@ import {
 import { api } from '../api';
 import { useT } from '../i18n';
 import { useConfirm } from './ui/confirm-dialog';
+import { canSendSmaz } from '../utils/smaz';
+import { useSmazSend } from '../utils/smazSendPreference';
+import { getStateKey } from '../utils/conversationState';
 import { isMeshcomodCommandContact, isRiskyMeshcomodCommand } from '../utils/meshcomodContact';
 import { useIsMobile } from '../map/controls/breakpoints';
 import type { SearchNavigateTarget } from './SearchView';
@@ -212,7 +215,7 @@ interface ConversationPaneProps {
   onLoadNewer: () => Promise<void>;
   onJumpToBottom: () => void;
   onDismissUnreadMarker: () => void;
-  onSendMessage: (text: string) => Promise<void>;
+  onSendMessage: (text: string, smaz?: boolean) => Promise<void>;
   onToggleNotifications: () => void;
   soundMuted?: boolean;
   onToggleSoundMute?: () => void;
@@ -431,6 +434,12 @@ export function ConversationPane({
     if (!activeConversation || activeConversation.type !== 'contact') return null;
     return contacts.find((candidate) => candidate.public_key === activeConversation.id) ?? null;
   }, [activeConversation, contacts]);
+  // Per chat, in this browser: send text SMAZ-compressed (the chat header button).
+  const smazSend = useSmazSend(
+    activeConversation?.type === 'channel' || activeConversation?.type === 'contact'
+      ? getStateKey(activeConversation.type, activeConversation.id)
+      : null
+  );
   const activeContactIsRoom = activeContact?.type === CONTACT_TYPE_ROOM;
   // Sensors keep their chat (alerts arrive as plain DMs) with the sensor
   // dashboard as a collapsible panel above it.
@@ -1147,6 +1156,7 @@ export function ConversationPane({
           disabled={!health?.radio_connected}
           conversationType={activeConversation.type}
           senderName={config?.name}
+          smaz={smazSend && canSendSmaz(activeConversation, activeContact)}
           onSendPicture={
             activeConversation.type === 'channel'
               ? (bodyB64) =>

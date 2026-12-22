@@ -14,6 +14,7 @@ import {
   MapPin,
   Repeat,
   Route,
+  Shrink,
   Star,
   TerminalSquare,
   Trash2,
@@ -38,6 +39,9 @@ import { useT } from '../i18n';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
 import { isPublicChannelKey } from '../utils/publicChannel';
+import { canSendSmaz } from '../utils/smaz';
+import { setSavedSmazSend, useSmazSend } from '../utils/smazSendPreference';
+import { getStateKey } from '../utils/conversationState';
 import { stripRegionScopePrefix, floodScopeOverrideLabel } from '../utils/regionScope';
 import { getContactDisplayName, isPrefixOnlyContact } from '../utils/pubkey';
 import { buildNodeLookupUrl } from '../utils/analyzerLink';
@@ -306,6 +310,12 @@ export const ChatHeader = memo(function ChatHeader({
         activeContact.nickname
       )
     : conversation.name;
+  const smazKey =
+    (conversation.type === 'channel' || conversation.type === 'contact') &&
+    canSendSmaz(conversation, activeContact)
+      ? getStateKey(conversation.type, conversation.id)
+      : null;
+  const smazSend = useSmazSend(smazKey);
   const activeContactIsRoomServer = activeContact?.type === CONTACT_TYPE_ROOM;
   // meshcomod's command contact runs on the radio: no route, trace, scope or location.
   const isMeshcomodChat = !!activeContact && isMeshcomodCommandContact(activeContact.public_key);
@@ -341,6 +351,14 @@ export const ChatHeader = memo(function ChatHeader({
   const handleEditPathHashModeOverride = () => {
     if (conversation.type !== 'channel' || !onSetChannelPathHashModeOverride) return;
     setPathHashModeOverrideOpen(true);
+  };
+
+  const toggleSmazSend = () => {
+    if (!smazKey) return;
+    setSavedSmazSend(smazKey, !smazSend);
+    // Said on every switch-on: a tooltip does not show on a phone.
+    if (smazSend) toast.success(t('chat_smaz_send_off'));
+    else toast.info(t('chat_smaz_send_on'), { description: t('chat_smaz_send_warning') });
   };
 
   const handleOpenConversationInfo = () => {
@@ -865,6 +883,24 @@ export const ChatHeader = memo(function ChatHeader({
                 aria-hidden="true"
               />
             </button>
+          )
+        )}
+        {overflow(
+          smazKey && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              onClick={toggleSmazSend}
+              aria-pressed={smazSend}
+              aria-label={t('chat_smaz_send_toggle')}
+              title={`${t('chat_smaz_send_toggle')}. ${t('chat_smaz_send_warning')}`}
+            >
+              <Shrink
+                className={cn('h-4 w-4', smazSend ? 'text-primary' : 'text-muted-foreground')}
+                aria-hidden="true"
+              />
+            </Button>
           )
         )}
         {overflow(

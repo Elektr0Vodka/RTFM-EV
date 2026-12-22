@@ -95,8 +95,27 @@ describe('useConversationActions', () => {
       await result.current.handleSendMessage(sentMessage.text);
     });
 
-    expect(mocks.api.sendChannelMessage).toHaveBeenCalledWith(publicChannel.key, sentMessage.text);
+    expect(mocks.api.sendChannelMessage).toHaveBeenCalledWith(
+      publicChannel.key,
+      sentMessage.text,
+      false
+    );
     expect(args.observeMessage).toHaveBeenCalledWith(sentMessage);
+  });
+
+  it('passes the SMAZ choice on to the send request', async () => {
+    mocks.api.sendChannelMessage.mockResolvedValue(sentMessage);
+    const { result } = renderHook(() => useConversationActions(createArgs()));
+
+    await act(async () => {
+      await result.current.handleSendMessage(sentMessage.text, true);
+    });
+
+    expect(mocks.api.sendChannelMessage).toHaveBeenCalledWith(
+      publicChannel.key,
+      sentMessage.text,
+      true
+    );
   });
 
   it('does not append a sent message after the active conversation changes', async () => {

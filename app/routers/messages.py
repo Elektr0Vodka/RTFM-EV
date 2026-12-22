@@ -422,6 +422,7 @@ async def send_direct_message(request: SendDirectMessageRequest) -> Message:
         track_pending_ack_fn=track_pending_ack,
         now_fn=time.time,
         error_broadcast_fn=broadcast_error,
+        smaz=request.smaz,
         message_repository=MessageRepository,
         contact_repository=ContactRepository,
     )
@@ -521,6 +522,7 @@ async def send_channel_message(request: SendChannelMessageRequest) -> Message:
         now_fn=time.time,
         temp_radio_slot=TEMP_RADIO_SLOT,
         flood_scope_override=flood_scope_override,
+        smaz=request.smaz,
         message_repository=MessageRepository,
     )
 

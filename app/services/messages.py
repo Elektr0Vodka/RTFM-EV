@@ -176,6 +176,7 @@ async def build_stored_outgoing_channel_message(
     sender_key: str | None,
     channel_name: str | None,
     send_status: MessageSendStatus = "confirmed",
+    smaz: bool = False,
     message_repository=MessageRepository,
 ) -> Message:
     """Build the current payload for a stored outgoing channel message."""
@@ -198,6 +199,7 @@ async def build_stored_outgoing_channel_message(
         sender_key=sender_key,
         channel_name=channel_name,
         radio_stamp=stored_stamp,
+        smaz=smaz,
     )
 
 
@@ -1115,9 +1117,10 @@ async def create_outgoing_direct_message(
     send_status: MessageSendStatus = "confirmed",
     broadcast_fn: BroadcastFn,
     broadcast: bool = True,
+    smaz: bool = False,
     message_repository=MessageRepository,
 ) -> Message | None:
-    """Store and broadcast an outgoing direct message."""
+    """Store and broadcast an outgoing direct message (``smaz``: sent compressed)."""
     msg_id = await message_repository.create(
         msg_type="PRIV",
         text=text,
@@ -1126,6 +1129,7 @@ async def create_outgoing_direct_message(
         received_at=received_at,
         outgoing=True,
         send_status=send_status,
+        smaz=smaz,
     )
     if msg_id is None:
         return None
@@ -1140,6 +1144,7 @@ async def create_outgoing_direct_message(
         outgoing=True,
         acked=0,
         send_status=send_status,
+        smaz=smaz,
     )
     if broadcast:
         broadcast_message(message=message, broadcast_fn=broadcast_fn)
@@ -1158,9 +1163,10 @@ async def create_outgoing_channel_message(
     broadcast_fn: BroadcastFn,
     broadcast: bool = True,
     send_status: MessageSendStatus = "confirmed",
+    smaz: bool = False,
     message_repository=MessageRepository,
 ) -> Message | None:
-    """Store and broadcast an outgoing channel message."""
+    """Store and broadcast an outgoing channel message (``smaz``: sent compressed)."""
     msg_id = await message_repository.create(
         msg_type="CHAN",
         text=text,
@@ -1171,6 +1177,7 @@ async def create_outgoing_channel_message(
         send_status=send_status,
         sender_name=sender_name,
         sender_key=sender_key,
+        smaz=smaz,
     )
     if msg_id is None:
         return None
@@ -1185,6 +1192,7 @@ async def create_outgoing_channel_message(
         sender_key=sender_key,
         channel_name=channel_name,
         send_status=send_status,
+        smaz=smaz,
         message_repository=message_repository,
     )
     if broadcast:

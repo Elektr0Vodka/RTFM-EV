@@ -4,6 +4,7 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from app import smaz
 from app.decoder import TXT_TYPE_CLI_COMMAND
 from app.log_redaction import redact_cli_command
 from app.message_codec import decode_message_body
@@ -155,6 +156,26 @@ async def resolve_direct_message_sender_metadata(
     return None, normalized_sender or None
 
 
+async def decode_own_dm(
+    conversation_key: str, text: str, sender_timestamp: int
+) -> tuple[str, bool]:
+    """``(stored text, was_smaz)`` for one of our own DMs heard on air.
+
+    A text that was typed or relayed as ``s:...`` itself is stored that way, so
+    an existing row with the text as heard goes first.
+    """
+    decoded, was_smaz = smaz.decode_message_body(text)
+    if was_smaz and await MessageRepository.get_by_content(
+        msg_type="PRIV",
+        conversation_key=conversation_key,
+        text=text,
+        sender_timestamp=sender_timestamp,
+        outgoing=True,
+    ):
+        return text, False
+    return decoded, was_smaz
+
+
 async def _store_direct_message(
     *,
     packet_id: int | None,
@@ -190,9 +211,11 @@ async def _store_direct_message(
         # (`set wifi.pwd`, `set pin`): store and log it masked, never in clear.
         text = redact_cli_command(text)
     elif not outgoing and txt_type != 1:
-        # Incoming SMAZ bodies ("s:<base64>") are stored decoded. Our own sends
-        # are never SMAZ, so outgoing echoes keep matching the stored row.
+        # Incoming SMAZ bodies ("s:<base64>") are stored decoded.
         text, was_smaz = await decode_message_body(text)
+    elif outgoing:
+        # Our own SMAZ send heard back: its row holds the readable text.
+        text, was_smaz = await decode_own_dm(conversation_key, text, sender_timestamp)
 
     async def store() -> Message | None:
         if linked_packet_dedup and packet_id is not None:

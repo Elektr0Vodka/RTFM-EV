@@ -1,5 +1,7 @@
 """Compressed and packaged message bodies, decoded once at ingest.
 
+Also decides which outgoing bodies may go out as SMAZ (``compress_outgoing``).
+
 Text bodies: ``s:`` (SMAZ), ``mct:`` (MCOtxt), ``mcmp3:`` / ``mcmp2:`` (MCMP).
 GRP_DATA datagrams: the MCO Advanced envelope (``data_type 0x0120`` and the
 older ``0xFFF0`` / ``0xFFF1``), see ``docs/CHANNEL_APP_DATA.md`` upstream.
@@ -9,11 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 from dataclasses import dataclass
 
-from app import mcmp, mcotxt, smaz
+from app import atak_payloads, mcmp, mcoimg_v3, mcoimg_v4, mcotxt, smaz, team_payloads
 from app.mcoimg_v3 import APP_DATA_TYPE, parse_app_envelope
 from app.mcotxt import ByteReader, McoTextMessage
+from app.reaction_payloads import is_reaction_text
 
 logger = logging.getLogger(__name__)
 
@@ -94,6 +98,54 @@ async def decode_message_body(text: str) -> tuple[str, bool]:
 
 async def decode_message_text(text: str) -> str:
     return (await decode_message_body(text))[0]
+
+
+# Bodies another program parses: they go on air as written, never compressed.
+# Mirrored in ``frontend/src/utils/smaz.ts``.
+_WIRE_FORMAT_PREFIXES = (
+    "s:",  # already SMAZ
+    "g:",  # meshcore-open GIF
+    "m:",  # meshcore-open location marker
+    "r:",  # meshcore-open reaction
+    "V1|",  # meshcore-open structured DM
+    "S:",  # MeshCore SAR marker
+    "S2:",
+    "MECP/",  # distress alerts must stay readable for everyone
+    "!SOS",
+    "meshcore://",
+    mcoimg_v3.TEXT_PREFIX,
+    mcoimg_v4.TEXT_PREFIX,
+    mcotxt.TEXT_PREFIX,
+    mcmp.TEXT_PREFIX_V2,
+    mcmp.TEXT_PREFIX_V3,
+    atak_payloads.ENVELOPE_PREFIX,
+    *team_payloads.MAP_PREFIXES,
+    team_payloads.CAPABILITY_PREFIX,
+)
+_REPLY_LEAD = re.compile(r"^@\[[^\]]+\]\s+")
+
+
+def has_wire_format(body: str) -> bool:
+    """Whether a body, or what follows its ``@[Name] `` reply lead, has its own format."""
+    trimmed = body.strip()
+    return trimmed.startswith(_WIRE_FORMAT_PREFIXES) or (
+        _REPLY_LEAD.sub("", trimmed, count=1).startswith(_WIRE_FORMAT_PREFIXES)
+        or is_reaction_text(trimmed)
+    )
+
+
+def compress_outgoing(body: str, *, channel_sender_name: str | None = None) -> str:
+    """The body to put on air: its ``s:`` form when that is allowed and smaller.
+
+    ``channel_sender_name``: our radio name for a channel message. Receivers look
+    for ``s:`` behind the ``<name>: `` the radio adds, so a name they cannot split
+    off (``:``, ``[`` or ``]``, or 50 characters and up) means plain text.
+    """
+    if channel_sender_name is not None and (
+        not 0 < len(channel_sender_name) < 50 or any(c in channel_sender_name for c in ":[]\x00")
+    ):
+        return body
+    return body if has_wire_format(body) else smaz.encode_if_smaller(body)
 
 
 @dataclass(frozen=True)
