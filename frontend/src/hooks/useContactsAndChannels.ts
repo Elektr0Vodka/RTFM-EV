@@ -1,7 +1,8 @@
-import { useState, useCallback, useRef, type MutableRefObject } from 'react';
+import { useState, useCallback, useMemo, useRef, type MutableRefObject } from 'react';
 import { api } from '../api';
 import { takePrefetchOrFetch } from '../prefetch';
 import { toast } from '../components/ui/sonner';
+import { withManualLocation } from '../utils/pathUtils';
 import { getContactDisplayName } from '../utils/pubkey';
 import { findPublicChannel, PUBLIC_CHANNEL_KEY, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import type {
@@ -19,6 +20,8 @@ interface UseContactsAndChannelsArgs {
   pendingDeleteFallbackRef: MutableRefObject<boolean>;
   hasSetDefaultConversation: MutableRefObject<boolean>;
   removeConversationMessages: (conversationId: string) => void;
+  /** App setting: a contact's hand-set location goes before the advertised one. */
+  manualLocationFirst?: boolean;
 }
 
 export function useContactsAndChannels({
@@ -26,12 +29,19 @@ export function useContactsAndChannels({
   pendingDeleteFallbackRef,
   hasSetDefaultConversation,
   removeConversationMessages,
+  manualLocationFirst = false,
 }: UseContactsAndChannelsArgs) {
   const t = useT();
   const confirm = useConfirm();
   const tRef = useRef(t);
   tRef.current = t;
-  const [contacts, setContacts] = useState<Contact[]>([]);
+  // As the server has them; `contacts` below is what the screens get.
+  const [storedContacts, setContacts] = useState<Contact[]>([]);
+  const contacts = useMemo(
+    () =>
+      manualLocationFirst ? storedContacts.map((c) => withManualLocation(c, true)) : storedContacts,
+    [storedContacts, manualLocationFirst]
+  );
   const [contactsLoaded, setContactsLoaded] = useState(false);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [undecryptedCount, setUndecryptedCount] = useState(0);

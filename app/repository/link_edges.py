@@ -3,8 +3,9 @@
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from app.contact_location import effective_latlon
 from app.database import db
-from app.repository.advert_links import _effective_latlon
+from app.repository.settings import AppSettingsRepository
 from app.services.traffic_links import EdgeObservation, KnownNode
 
 EndpointKind = Literal["contact", "external", "unknown"]
@@ -119,6 +120,7 @@ class LinkEdgesRepository:
         1-byte prefix shared with an unlocated contact is not mistaken for a
         unique match.
         """
+        manual_first = (await AppSettingsRepository.get()).manual_location_first
         by_pk: dict[str, KnownNode] = {}
         async with db.readonly() as conn:
             async with conn.execute(
@@ -129,7 +131,9 @@ class LinkEdgesRepository:
                     pk = (r["public_key"] or "").lower()
                     if not pk:
                         continue
-                    loc = _effective_latlon(r["lat"], r["lon"], r["manual_lat"], r["manual_lon"])
+                    loc = effective_latlon(
+                        r["lat"], r["lon"], r["manual_lat"], r["manual_lon"], manual_first
+                    )
                     lat, lon = loc if loc is not None else (None, None)
                     by_pk[pk] = KnownNode(pk, lat, lon)
         return list(by_pk.values())
@@ -315,6 +319,7 @@ class LinkEdgesRepository:
         pubkey: str,
     ) -> tuple[str | None, EndpointKind, float | None, float | None]:
         """(name, kind, lat, lon) for a pubkey from contacts, else analyzer nodes."""
+        manual_first = (await AppSettingsRepository.get()).manual_location_first
         async with db.readonly() as conn:
             async with conn.execute(
                 "SELECT name, lat, lon, manual_lat, manual_lon FROM contacts "
@@ -323,8 +328,8 @@ class LinkEdgesRepository:
             ) as cur:
                 row = await cur.fetchone()
             if row is not None:
-                loc = _effective_latlon(
-                    row["lat"], row["lon"], row["manual_lat"], row["manual_lon"]
+                loc = effective_latlon(
+                    row["lat"], row["lon"], row["manual_lat"], row["manual_lon"], manual_first
                 )
                 lat, lon = loc if loc is not None else (None, None)
                 return row["name"], "contact", lat, lon
@@ -334,7 +339,7 @@ class LinkEdgesRepository:
             ) as cur:
                 row = await cur.fetchone()
             if row is not None:
-                loc = _effective_latlon(row["lat"], row["lon"], None, None)
+                loc = effective_latlon(row["lat"], row["lon"], None, None, False)
                 lat, lon = loc if loc is not None else (None, None)
                 return row["name"], "external", lat, lon
         return None, "unknown", None, None

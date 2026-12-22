@@ -8,6 +8,7 @@ import { handleKeyboardActivate } from '../utils/a11y';
 import { getContactDisplayName } from '../utils/pubkey';
 import { useContactInfoData } from '../hooks/useContactInfoData';
 import { ContactAvatar } from './ContactAvatar';
+import { withManualLocation } from '../utils/pathUtils';
 import { ContactInfoBody, contactTypeLabel } from './ContactInfoBody';
 import { ContactStatusInfo } from './ContactStatusInfo';
 import { ContactRenameButton } from './contacts/ContactRename';
@@ -118,7 +119,8 @@ export function ContactInfoView({
   const [pathDiscoveryOpen, setPathDiscoveryOpen] = useState(false);
 
   const liveContact = contacts.find((c) => c.public_key === publicKey) ?? null;
-  const contact = liveContact ?? analytics?.contact ?? null;
+  const contact =
+    liveContact ?? (analytics?.contact ? withManualLocation(analytics.contact) : null);
 
   if (loading && !contact) {
     return (

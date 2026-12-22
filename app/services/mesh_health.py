@@ -2,7 +2,8 @@
 
 from pydantic import BaseModel
 
-from app.repository import AdvertEventRepository, ContactRepository
+from app.contact_location import shown_latlon
+from app.repository import AdvertEventRepository, AppSettingsRepository, ContactRepository
 
 # Flood-advert-count thresholds for mesh-health alerts (flood adverts per window).
 # Only flood-routed adverts count toward the warning level: direct adverts happen
@@ -57,6 +58,7 @@ async def build_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
     high_count = 0
     medium_count = 0
 
+    manual_first = (await AppSettingsRepository.get()).manual_location_first
     for row in event_rows:
         pk = row["public_key"]
         contact = await ContactRepository.get_by_key(pk)
@@ -71,6 +73,13 @@ async def build_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
         # contacts carry no path, so hop_width is None -> hash_mode stays unknown.
         hop_width = row["hop_width"]
         hash_mode = (hop_width - 1) if hop_width is not None else None
+        lat, lon = (
+            shown_latlon(
+                contact.lat, contact.lon, contact.manual_lat, contact.manual_lon, manual_first
+            )
+            if contact
+            else (None, None)
+        )
         contacts.append(
             MeshHealthContact(
                 public_key=pk,
@@ -80,8 +89,8 @@ async def build_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
                 flood_count=flood,
                 first_seen=first_seen,
                 last_seen=(contact.last_seen if contact else None) or row["last_event"],
-                lat=contact.lat if contact else None,
-                lon=contact.lon if contact else None,
+                lat=lat,
+                lon=lon,
                 min_path_len=row["min_path_len"],
                 hash_mode=hash_mode,
             )

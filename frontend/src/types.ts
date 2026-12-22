@@ -506,6 +506,10 @@ export interface Contact {
   owner_key?: string | null;
   manual_lat?: number | null;
   manual_lon?: number | null;
+  /** Browser only: the advertised position, set while `withManualLocation` has put
+   *  the hand-set one in `lat`/`lon`. Never sent by the server. */
+  advert_lat?: number | null;
+  advert_lon?: number | null;
   /** Per-node battery chemistry override; null = use the global default (Settings). */
   battery_chemistry?: BatteryChemistry | null;
   /** Per-node power source override; null = auto (detected from the name, utils/powerSource.ts). */
@@ -1761,6 +1765,9 @@ export interface AppSettings {
   map_home_lon: number | null;
   /** Home zoom level for map_home_mode='home' (null = unset). */
   map_home_zoom: number | null;
+  /** Use a contact's hand-set location instead of the advertised one (migration _193).
+   *  Optional: older servers lack it. */
+  manual_location_first?: boolean;
   /** Where Line of sight reads elevation (migration _186). Optional: older servers lack it. */
   los_elevation_source?: LosElevationSource;
   /** Own elevation tile URL with {z}, {x}, {y} for los_elevation_source 'custom'. */
@@ -2263,6 +2270,7 @@ export interface AppSettingsUpdate {
   map_home_lat?: number | null;
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
+  manual_location_first?: boolean;
   los_elevation_source?: LosElevationSource;
   los_custom_tiles_url?: string;
   los_custom_tiles_encoding?: 'terrarium' | 'mapbox';

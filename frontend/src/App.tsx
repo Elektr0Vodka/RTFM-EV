@@ -64,6 +64,7 @@ import { computeRegionSeed } from './lib/regionSeed';
 import { useLocale, useT } from './i18n';
 import { getSettingsHash } from './utils/urlHash';
 import { resolveDateTimeFormat, setActiveDateTimeFormat } from './utils/dateTimeFormat';
+import { setManualLocationFirst } from './utils/pathUtils';
 import { DEFAULT_BATTERY_CHEMISTRY, setActiveBatteryChemistry } from './utils/batteryDisplay';
 import { setSoundscapeContacts } from './soundscape/controller';
 
@@ -163,6 +164,8 @@ export function App() {
   // Keep the global default battery chemistry in sync with the setting. Callers
   // that display a specific node's battery (e.g. the telemetry map layer) pass
   // that node's own override instead; everything else falls back to this.
+  // Same pattern, for the few screens that fetch contacts themselves.
+  setManualLocationFirst(appSettings?.manual_location_first ?? false);
   setActiveBatteryChemistry(appSettings?.battery_chemistry ?? DEFAULT_BATTERY_CHEMISTRY);
 
   // Mention/DM notification sound. Plays via the websocket message path below.
@@ -200,6 +203,7 @@ export function App() {
     pendingDeleteFallbackRef,
     hasSetDefaultConversation,
     removeConversationMessages: removeConversationMessagesViaRef,
+    manualLocationFirst: appSettings?.manual_location_first ?? false,
   });
   const {
     contacts,

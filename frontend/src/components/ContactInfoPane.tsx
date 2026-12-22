@@ -1,5 +1,6 @@
 import type { SearchNavigateTarget } from './SearchView';
 import { Ban, Search } from 'lucide-react';
+import { withManualLocation } from '../utils/pathUtils';
 import { formatTime } from '../utils/messageParser';
 import { useT } from '../i18n';
 import { ContactAvatar } from './ContactAvatar';
@@ -97,7 +98,8 @@ export function ContactInfoPane({
   const chartsReady = useEntranceSettled(contactKey !== null);
 
   // Use live contact data where available, fall back to analytics snapshot
-  const contact = liveContact ?? analytics?.contact ?? null;
+  const contact =
+    liveContact ?? (analytics?.contact ? withManualLocation(analytics.contact) : null);
 
   return (
     <Sheet open={contactKey !== null} onOpenChange={(open) => !open && onClose()}>

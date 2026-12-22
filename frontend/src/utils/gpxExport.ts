@@ -1,5 +1,5 @@
 import { pad2 } from './timeStamp';
-import { getEffectiveLocation, isValidLocation } from './pathUtils';
+import { getEffectiveLocation, isManuallyPlaced } from './pathUtils';
 
 /** The subset of Contact fields a GPX waypoint needs. */
 export interface GpxExportContact {
@@ -10,6 +10,7 @@ export interface GpxExportContact {
   lon: number | null;
   manual_lat?: number | null;
   manual_lon?: number | null;
+  advert_lat?: number | null;
 }
 
 export interface GpxExportOptions {
@@ -57,7 +58,7 @@ export function buildNodesGpx(contacts: GpxExportContact[], options: GpxExportOp
     const loc = getEffectiveLocation(contact);
     if (!loc) continue;
 
-    const isManual = !isValidLocation(contact.lat, contact.lon);
+    const isManual = isManuallyPlaced(contact);
     const name = contact.name?.trim() || contact.public_key.slice(0, 12);
     let desc = `${options.typeLabel(contact.type)} - ${contact.public_key}`;
     if (isManual) desc += ` (${options.manualLocationLabel})`;

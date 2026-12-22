@@ -132,7 +132,10 @@ export function NeighborsPane({
     return Number.isFinite(parsed) ? parsed : null;
   }, [nodeInfo?.lon]);
 
+  // Set only while the hand-set location goes first (withManualLocation).
+  const handSet = repeaterContact?.advert_lat !== undefined;
   const positionSource = useMemo(() => {
+    if (handSet) return { lat: advertLat, lon: advertLon, source: 'manual' as const };
     if (isValidLocation(radioLat, radioLon)) {
       return { lat: radioLat, lon: radioLon, source: 'reported' as const };
     }
@@ -140,18 +143,20 @@ export function NeighborsPane({
       return { lat: advertLat, lon: advertLon, source: 'advert' as const };
     }
     return { lat: null, lon: null, source: null };
-  }, [advertLat, advertLon, radioLat, radioLon]);
+  }, [handSet, advertLat, advertLon, radioLat, radioLon]);
 
   const radioName = nodeInfo?.name || repeaterContact?.name || repeaterName;
   const hasValidRepeaterGps = positionSource.source !== null;
   const headerNote =
-    positionSource.source === 'reported'
-      ? t('repeater_neighbors_using_reported_position')
-      : positionSource.source === 'advert'
-        ? t('repeater_neighbors_using_advert_position')
-        : nodeInfoState.loading
-          ? t('repeater_neighbors_waiting_position')
-          : t('repeater_neighbors_no_position');
+    positionSource.source === 'manual'
+      ? t('repeater_neighbors_using_manual_position')
+      : positionSource.source === 'reported'
+        ? t('repeater_neighbors_using_reported_position')
+        : positionSource.source === 'advert'
+          ? t('repeater_neighbors_using_advert_position')
+          : nodeInfoState.loading
+            ? t('repeater_neighbors_waiting_position')
+            : t('repeater_neighbors_no_position');
 
   const [sortField, setSortField] = useState<SortField>('snr');
   const [sortDir, setSortDir] = useState<SortDir>('desc');

@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { useT } from '../../../../i18n';
 import type { CardRenderProps, CardSettingsProps } from '../../cardTypes';
 import { useSharedQuery } from '../../data/sharedQuery';
+import { withManualLocation } from '../../../../utils/pathUtils';
 import { CONTACTS_KEY, RADIO_CONFIG_KEY, fetchAllContacts, fetchRadioConfig } from './appData';
 import { CardEmpty, CardError, CardLoading } from './CardState';
 import { NodePicker } from '../../NodePicker';
@@ -85,8 +86,9 @@ function NodeMap({ node, zoom, editing }: { node: NodeRef; zoom: number; editing
   const { data, error, loading } = useSharedQuery(CONTACTS_KEY, fetchAllContacts);
   if (loading) return <CardLoading />;
   if (error && !data) return <CardError />;
-  const contact = findNode(data, node.public_key);
-  if (!contact) return <UnknownNodeNotice hint={node.name_hint} editing={editing} />;
+  const stored = findNode(data, node.public_key);
+  if (!stored) return <UnknownNodeNotice hint={node.name_hint} editing={editing} />;
+  const contact = withManualLocation(stored);
   return (
     <MapOrEmpty
       pos={located(contact.lat, contact.lon)}
@@ -109,7 +111,9 @@ export function MapSettings({ config, onChange }: CardSettingsProps<MapConfig>) 
   const t = useT();
   const c = parseMapConfig(config);
   const contacts = useSharedQuery(c.target === 'node' ? CONTACTS_KEY : null, fetchAllContacts);
-  const withLocation = contacts.data?.filter((x) => located(x.lat, x.lon));
+  const withLocation = contacts.data
+    ?.map((x) => withManualLocation(x))
+    .filter((x) => located(x.lat, x.lon));
   return (
     <div className="space-y-3">
       <SettingSelect

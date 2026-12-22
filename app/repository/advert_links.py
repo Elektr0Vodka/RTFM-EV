@@ -1,32 +1,12 @@
 """Read queries backing the advert-links map layer."""
 
+from app.contact_location import effective_latlon
 from app.database import db
+from app.repository.settings import AppSettingsRepository
 from app.services.advert_links import AdvertPathRow, LocatedNode
 
 # Cap on advert_events rows scanned per request (newest first) to bound work.
 DEFAULT_EVENT_LIMIT = 5000
-
-
-def _is_placed(lat: float | None, lon: float | None) -> bool:
-    """True when a coordinate pair is set. (0, 0) is the Atlantic-Ocean
-    "unset GPS" sentinel and is treated as not placed."""
-    return lat is not None and lon is not None and not (lat == 0 and lon == 0)
-
-
-def _effective_latlon(
-    lat: float | None,
-    lon: float | None,
-    manual_lat: float | None,
-    manual_lon: float | None,
-) -> tuple[float, float] | None:
-    """Advertised coordinates win; fall back to the manual override; else None.
-    Mirrors the frontend ``getEffectiveLocation`` helper so a node with only a
-    manual location override is placed on the advert-links layer."""
-    if _is_placed(lat, lon):
-        return (lat, lon)  # type: ignore[return-value]
-    if _is_placed(manual_lat, manual_lon):
-        return (manual_lat, manual_lon)  # type: ignore[return-value]
-    return None
 
 
 class AdvertLinksRepository:
@@ -81,6 +61,7 @@ class AdvertLinksRepository:
         are left out, so a hop hash cannot resolve to a node that may sit far
         outside radio range (for example across the North Sea).
         """
+        manual_first = (await AppSettingsRepository.get()).manual_location_first
         by_pk: dict[str, LocatedNode] = {}
         heard_clause = "AND last_seen IS NOT NULL" if heard_only else ""
         async with db.heavy_readonly() as conn:
@@ -108,7 +89,9 @@ class AdvertLinksRepository:
                     pk = (r["public_key"] or "").lower()
                     if not pk:
                         continue
-                    loc = _effective_latlon(r["lat"], r["lon"], r["manual_lat"], r["manual_lon"])
+                    loc = effective_latlon(
+                        r["lat"], r["lon"], r["manual_lat"], r["manual_lon"], manual_first
+                    )
                     if loc is not None:
                         by_pk[pk] = LocatedNode(pk, loc[0], loc[1], "contact")
         return list(by_pk.values())

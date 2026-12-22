@@ -269,8 +269,9 @@ export function contactExportRecords(
       notes: c.notes ?? null,
       owner_info: c.owner_info ?? null,
       owner_key: c.owner_key ?? null,
-      lat: c.lat,
-      lon: c.lon,
+      // The advertised pair; the hand-set one has its own columns.
+      lat: c.advert_lat !== undefined ? c.advert_lat : c.lat,
+      lon: c.advert_lon !== undefined ? c.advert_lon : c.lon,
       manual_lat: c.manual_lat ?? null,
       manual_lon: c.manual_lon ?? null,
       power_source: c.power_source ?? null,

@@ -10,6 +10,7 @@ import { Label } from '../ui/label';
 import { SettingsTileCacheSection } from './SettingsTileCacheSection';
 import { AntennaRegisterSyncCard } from './AntennaRegisterSyncCard';
 import { LosElevationSettings } from './LosElevationSettings';
+import { ManualLocationSettings } from './ManualLocationSettings';
 import { ExternalMapSyncSettings } from './ExternalMapSyncSettings';
 import { Select } from '../ui/select';
 import { SettingsBlock } from './SettingsBlock';
@@ -243,6 +244,10 @@ export function SettingsMapSection({
             </div>
           </div>
         )}
+      </SettingsBlock>
+
+      <SettingsBlock id="manual-location">
+        <ManualLocationSettings appSettings={appSettings} onSaveAppSettings={onSaveAppSettings} />
       </SettingsBlock>
 
       <SettingsBlock id="los-elevation">

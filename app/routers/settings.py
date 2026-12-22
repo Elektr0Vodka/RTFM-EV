@@ -33,6 +33,7 @@ from app.repository import (
     ContactRepository,
     MentionSoundRepository,
 )
+from app.services import link_edges
 from app.services.llm_client import (
     LlmConfigError,
     llm_settings_update,
@@ -505,6 +506,10 @@ class AppSettingsUpdate(BaseModel):
         ge=0,
         le=22,
         description="Home zoom level for map_home_mode='home'",
+    )
+    manual_location_first: bool | None = Field(
+        default=None,
+        description="Use a contact's hand-set location instead of the advertised one",
     )
     los_elevation_source: (
         Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] | None
@@ -1232,6 +1237,9 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
 
     # Line of sight elevation source. The custom URL must be http(s) with the
     # three tile placeholders, so the browser can build tile addresses from it.
+    if update.manual_location_first is not None:
+        kwargs["manual_location_first"] = update.manual_location_first
+
     if update.los_elevation_source is not None:
         kwargs["los_elevation_source"] = update.los_elevation_source
     if update.los_custom_tiles_url is not None:
@@ -1386,6 +1394,10 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
 
     if kwargs:
         result = await AppSettingsRepository.update(**kwargs)
+
+        if "manual_location_first" in kwargs:
+            # The link resolver caches node positions for a minute.
+            link_edges.reset_context()
 
         # Apply flood scope to radio immediately if changed
         if flood_scope_changed:
