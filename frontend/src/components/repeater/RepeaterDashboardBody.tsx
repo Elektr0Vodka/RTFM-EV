@@ -23,6 +23,9 @@ import { ConsolePane } from './RepeaterConsolePane';
 import { TelemetryHistoryPane } from './RepeaterTelemetryHistoryPane';
 import { RepeaterConfigHistoryPane } from './RepeaterConfigHistoryPane';
 import { useT } from '../../i18n';
+import { setVisibleInterval } from '../../utils/visibleInterval';
+
+const SENSOR_HISTORY_REFRESH_MS = 5 * 60_000;
 
 interface RepeaterDashboardBodyProps {
   conversation: Conversation;
@@ -104,6 +107,31 @@ export function RepeaterDashboardBody({
     telemetryHistorySourceRef.current = 'live';
     setTelemetryHistory(liveHistory);
   }, [paneData.status?.telemetry_history]);
+
+  // Telemetry pushes and LPP fetches are stored in the contact telemetry
+  // history, not with the status snapshots. Read again after an LPP fetch and on
+  // a slow timer, since pushes arrive by themselves (a DB read, no radio traffic).
+  const [sensorHistory, setSensorHistory] = useState<TelemetryHistoryEntry[]>([]);
+  useEffect(() => {
+    setSensorHistory([]);
+  }, [conversation.id]);
+  useEffect(() => {
+    if (!loggedIn) return;
+    let cancelled = false;
+    const load = () =>
+      api
+        .contactTelemetryHistory(conversation.id)
+        .then((history) => {
+          if (!cancelled) setSensorHistory(history);
+        })
+        .catch(() => {});
+    void load();
+    const stop = setVisibleInterval(load, SENSOR_HISTORY_REFRESH_MS);
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [loggedIn, conversation.id, paneStates.lppTelemetry.fetched_at]);
 
   // A password is remembered only once the repeater confirmed it.
   const handleRepeaterLogin = async (nextPassword: string) => {
@@ -289,6 +317,7 @@ export function RepeaterDashboardBody({
       {/* Telemetry history chart - full width, below console */}
       <TelemetryHistoryPane
         entries={telemetryHistory}
+        sensorEntries={sensorHistory}
         publicKey={conversation.id}
         contacts={contacts}
         trackedTelemetryRepeaters={trackedTelemetryRepeaters}

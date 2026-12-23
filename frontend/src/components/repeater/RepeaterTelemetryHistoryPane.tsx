@@ -277,7 +277,10 @@ export function buildTelemetryCsv(
 }
 
 interface TelemetryHistoryPaneProps {
+  /** Status snapshots (repeater telemetry history). */
   entries: TelemetryHistoryEntry[];
+  /** Sensor-only rows: telemetry pushes and LPP fetches (contact telemetry history). */
+  sensorEntries: TelemetryHistoryEntry[];
   publicKey: string;
   contacts: Contact[];
   trackedTelemetryRepeaters: string[];
@@ -364,6 +367,7 @@ function BrushZoomWrap({
 
 export function TelemetryHistoryPane({
   entries,
+  sensorEntries,
   publicKey,
   contacts,
   trackedTelemetryRepeaters,
@@ -373,7 +377,7 @@ export function TelemetryHistoryPane({
   // Several series in one chart: colourblind palette when a mode is on.
   const seriesColor = useSeriesColor();
   const { distanceUnit } = useDistanceUnit();
-  const [metric, setMetric] = useState<string>('battery_volts');
+  const [metric, setMetric] = useState<string | null>(null);
   const [toggling, setToggling] = useState(false);
   const [brushRange, setBrushRange] = useState<{ start: number; end: number } | null>(null);
 
@@ -385,11 +389,14 @@ export function TelemetryHistoryPane({
   const isTracked = trackedTelemetryRepeaters.includes(publicKey);
   const slotsFull = trackedTelemetryRepeaters.length >= MAX_TRACKED && !isTracked;
 
+  const allEntries = useMemo(() => [...entries, ...sensorEntries], [entries, sensorEntries]);
+
   // Discover unique LPP sensors across all history entries
   const lppMetrics = useMemo(() => {
     const seen = new Map<string, { type_name: string; channel: number; occurrence: number }>();
-    for (const e of entries) {
+    for (const e of allEntries) {
       for (const { sensor: s, key: k, occurrence } of assignLppKeys(e.data.lpp_sensors ?? [])) {
+        if (typeof s.value !== 'number') continue; // GPS and other multi-value readings
         if (!seen.has(k)) seen.set(k, { type_name: s.type_name, channel: s.channel, occurrence });
       }
     }
@@ -411,17 +418,28 @@ export function TelemetryHistoryPane({
       colorIdx++;
     }
     return result;
-  }, [entries, distanceUnit]);
+  }, [allEntries, distanceUnit]);
 
   const allMetricKeys = useMemo(
     () => [...BUILTIN_METRICS, ...lppMetrics.map((m) => m.key)],
     [lppMetrics]
   );
 
-  // If the selected metric disappears (e.g. different repeater), reset to default
-  const activeMetric = allMetricKeys.includes(metric) ? metric : 'battery_volts';
+  // Nothing picked, or the picked metric disappeared (e.g. different repeater):
+  // battery, or the first sensor when there are only sensor rows.
+  const defaultMetric =
+    entries.length === 0 ? (lppMetrics[0]?.key ?? 'battery_volts') : 'battery_volts';
+  const activeMetric = metric !== null && allMetricKeys.includes(metric) ? metric : defaultMetric;
 
   const isBuiltin = BUILTIN_METRICS.includes(activeMetric as BuiltinMetric);
+
+  // The two kinds of metric can plot a different number of rows, so an
+  // index-based zoom window does not carry over.
+  const hasSensorEntries = sensorEntries.length > 0;
+  useEffect(() => {
+    if (hasSensorEntries) setBrushRange(null);
+  }, [isBuiltin, hasSensorEntries]);
+
   const activeConfig: MetricConfig = useMemo(
     () =>
       isBuiltin
@@ -448,10 +466,11 @@ export function TelemetryHistoryPane({
     return map;
   }, [entries]);
 
-  const chartData = useMemo(() => {
+  const allPoints = useMemo(() => {
     // Sort chronologically so per-sample deltas compare against the true
     // predecessor (entries are not guaranteed ordered by the API).
-    const ordered = [...entries].sort((a, b) => a.timestamp - b.timestamp);
+    const sensorOnly = new Set(sensorEntries);
+    const ordered = [...allEntries].sort((a, b) => a.timestamp - b.timestamp);
     let prevRecv: number | undefined;
     let prevSent: number | undefined;
     return ordered.map((e) => {
@@ -491,6 +510,8 @@ export function TelemetryHistoryPane({
         region_count: d.region_count,
         // 1 for a row read over SNMP (shown in the tooltip); not a chart series.
         from_snmp: telemetryPointSource(d as Record<string, unknown>) === 'snmp' ? 1 : undefined,
+        // 1 for a sensor-only row; not a chart series.
+        sensor_only: sensorOnly.has(e) ? 1 : undefined,
       };
       // Flatten LPP sensors into the point, converting units as needed
       for (const { sensor: s, key } of assignLppKeys(d.lpp_sensors ?? [])) {
@@ -500,7 +521,14 @@ export function TelemetryHistoryPane({
       }
       return point;
     });
-  }, [entries, distanceUnit]);
+  }, [allEntries, sensorEntries, distanceUnit]);
+
+  // Sensor-only rows hold no status values: in a status metric they would cut
+  // the line into loose dots, so they only join the sensor metrics.
+  const chartData = useMemo(
+    () => (isBuiltin ? allPoints.filter((p) => p.sensor_only !== 1) : allPoints),
+    [allPoints, isBuiltin]
+  );
 
   // Series descriptors drive axes, colors, labels, and tooltip formatting.
   // Cumulative counters render as filled areas on the left axis; derived
@@ -733,7 +761,7 @@ export function TelemetryHistoryPane({
   // Exports the full stored history, not the brushed viewport - the button is
   // about archiving the data, while the brush is a chart-reading aid.
   const handleDownloadCsv = () => {
-    const csv = buildTelemetryCsv(chartData, buildCsvColumns(lppMetrics, t));
+    const csv = buildTelemetryCsv(allPoints, buildCsvColumns(lppMetrics, t));
     // Excel only detects UTF-8 in a CSV via the BOM, and LPP units include
     // non-ASCII characters such as "°C".
     const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8;' });
@@ -753,13 +781,13 @@ export function TelemetryHistoryPane({
       <div className="flex items-center justify-between px-3 py-2 bg-muted/50 border-b border-border">
         <div className="flex items-center gap-2">
           <h3 className="text-sm font-medium">{t('repeater_telemetry_history_title')}</h3>
-          {entries.length > 0 && (
+          {allEntries.length > 0 && (
             <span className="text-micro text-muted-foreground">
-              {t('repeater_samples_count', { count: entries.length })}
+              {t('repeater_samples_count', { count: allEntries.length })}
             </span>
           )}
         </div>
-        {entries.length > 0 && (
+        {allEntries.length > 0 && (
           <Button
             variant="outline"
             size="sm"
@@ -861,7 +889,7 @@ export function TelemetryHistoryPane({
           ))}
         </div>
 
-        {entries.length === 0 ? (
+        {chartData.length === 0 ? (
           <p className="text-sm text-muted-foreground italic">{t('repeater_history_no_data')}</p>
         ) : (
           <ExpandableChart
@@ -878,6 +906,9 @@ export function TelemetryHistoryPane({
             <BrushZoomWrap zoom={zoom} isPanning={isPanning} hint={t('chart_zoom_hint')}>
               <ResponsiveContainer width="100%" height={210}>
                 <AreaChart
+                  // recharts' brush draws NaN when its end index outruns the rows it
+                  // still holds, so start fresh when the number of rows changes.
+                  key={chartData.length}
                   data={chartData}
                   margin={{
                     top: 4,
@@ -944,7 +975,9 @@ export function TelemetryHistoryPane({
                       dataKey={s.key}
                       yAxisId={s.axis}
                       isAnimationActive={false}
-                      connectNulls={false}
+                      // Status rows without sensor readings sit between the
+                      // pushed ones; do not let them break a sensor line.
+                      connectNulls={!isBuiltin && hasSensorEntries}
                       stroke={s.color}
                       fill={s.color}
                       fillOpacity={s.line ? 0 : 0.15}
