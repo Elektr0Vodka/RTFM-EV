@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { RepeaterDashboard } from '../components/RepeaterDashboard';
 import type { UseRepeaterDashboardResult } from '../hooks/useRepeaterDashboard';
-import type { Contact, Conversation } from '../types';
+import type { Contact, Conversation, TelemetryHistoryEntry } from '../types';
 
 // Mock the hook - typed as mutable version of the return type
 const mockHook: {
@@ -60,6 +60,7 @@ vi.mock('../hooks/useRepeaterDashboard', () => ({
 vi.mock('../api', () => ({
   api: {
     repeaterTelemetryHistory: vi.fn().mockResolvedValue([]),
+    contactTelemetryHistory: vi.fn().mockResolvedValue([]),
     repeaterConfigHistory: vi.fn().mockResolvedValue([]),
     repeaterNeighborHistory: vi.fn().mockResolvedValue({ neighbors: [] }),
     setContactRoutingOverride: vi.fn().mockResolvedValue({ status: 'ok' }),
@@ -792,6 +793,23 @@ describe('RepeaterDashboard', () => {
       await waitFor(() => {
         expect(screen.getByText('1 samples')).toBeInTheDocument();
       });
+    });
+
+    it('adds pushed sensor readings to the history', async () => {
+      const { api } = await import('../api');
+      vi.mocked(api.contactTelemetryHistory).mockResolvedValueOnce([
+        {
+          timestamp: 1700000060,
+          data: { lpp_sensors: [{ channel: 2, type_name: 'current', value: -0.003 }] },
+        },
+      ] as TelemetryHistoryEntry[]);
+      mockHook.loggedIn = true;
+
+      render(<RepeaterDashboard {...defaultProps} />);
+
+      expect(await screen.findByRole('button', { name: 'Current Ch2' })).toBeInTheDocument();
+      expect(api.contactTelemetryHistory).toHaveBeenCalledWith(REPEATER_KEY);
+      expect(screen.getByText('1 samples')).toBeInTheDocument();
     });
 
     it('does not let an older preload overwrite newer live status history', async () => {
