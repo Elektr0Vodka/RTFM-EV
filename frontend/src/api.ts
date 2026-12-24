@@ -940,6 +940,13 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ route }),
     }),
+  setContactKeepRoute: (publicKey: string, keep: boolean) =>
+    fetchJson<Contact>(`/contacts/${publicKey}/keep-route`, {
+      method: 'POST',
+      body: JSON.stringify({ keep }),
+    }),
+  forgetContactRoute: (publicKey: string) =>
+    fetchJson<Contact>(`/contacts/${publicKey}/forget-route`, { method: 'POST' }),
   setContactRadioPolicy: (publicKey: string, policy: RadioPolicy) =>
     fetchJson<{ status: string; public_key: string; radio_policy: string }>(
       `/contacts/${publicKey}/radio-policy`,

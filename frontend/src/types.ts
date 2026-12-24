@@ -476,6 +476,14 @@ export interface Contact {
   route_override_path?: string | null;
   route_override_len?: number | null;
   route_override_hash_mode?: number | null;
+  /** Write the routing override back when the radio replaced it. */
+  route_keep?: boolean;
+  route_override_set_at?: number | null;
+  /** When the radio last had another route than the override, and when it was written back. */
+  route_replaced_at?: number | null;
+  route_written_back_at?: number | null;
+  /** Where the learned route came from; null = not known. */
+  direct_path_source?: 'reply' | 'discovery' | null;
   effective_route?: ContactRoute | null;
   effective_route_source?: 'override' | 'direct' | 'flood';
   direct_route?: ContactRoute | null;

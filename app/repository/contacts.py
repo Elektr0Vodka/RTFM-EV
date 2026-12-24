@@ -1,7 +1,7 @@
 import logging
 import time
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 from app.database import db
 from app.models import (
@@ -111,6 +111,15 @@ class ContactRepository:
                     direct_path_hash_mode = COALESCE(
                         excluded.direct_path_hash_mode, contacts.direct_path_hash_mode
                     ),
+                    -- A learned route that changes here has no known origin.
+                    direct_path_source = CASE
+                        WHEN excluded.direct_path_len IS NULL
+                          OR (excluded.direct_path_len IS contacts.direct_path_len
+                              AND COALESCE(excluded.direct_path, '')
+                                  = COALESCE(contacts.direct_path, ''))
+                        THEN contacts.direct_path_source
+                        ELSE NULL
+                    END,
                     direct_path_updated_at = COALESCE(
                         excluded.direct_path_updated_at, contacts.direct_path_updated_at
                     ),
@@ -213,6 +222,23 @@ class ContactRepository:
             route_override_path=route_override_path,
             route_override_len=route_override_len,
             route_override_hash_mode=route_override_hash_mode,
+            route_keep=bool(row["route_keep"]) if "route_keep" in available_columns else False,
+            route_override_set_at=(
+                row["route_override_set_at"]
+                if "route_override_set_at" in available_columns
+                else None
+            ),
+            route_replaced_at=(
+                row["route_replaced_at"] if "route_replaced_at" in available_columns else None
+            ),
+            route_written_back_at=(
+                row["route_written_back_at"]
+                if "route_written_back_at" in available_columns
+                else None
+            ),
+            direct_path_source=(
+                row["direct_path_source"] if "direct_path_source" in available_columns else None
+            ),
             last_advert=row["last_advert"],
             lat=row["lat"],
             lon=row["lon"],
@@ -527,11 +553,15 @@ class ContactRepository:
         path_len: int,
         path_hash_mode: int | None = None,
         updated_at: int | None = None,
+        source: Literal["reply", "discovery"] = "reply",
     ) -> None:
         """Persist a learned direct route for a contact.
 
-        Both callers (the RF PATH packet processor and the firmware PATH_UPDATE
-        event handler) are RF-backed: firmware ``onContactPathUpdated`` only
+        ``source`` is kept with the route: a path the contact returned, or a
+        path discovery the user ran.
+
+        All callers (the RF PATH packet processor, the firmware PATH_UPDATE
+        event handler and path discovery) are RF-backed: firmware ``onContactPathUpdated`` only
         fires from ``onContactPathRecv`` during RF PATH packet reception. So
         this method also advances ``last_seen`` monotonically. Never moves
         ``last_seen`` backwards if an out-of-order arrival lands with an older
@@ -548,6 +578,7 @@ class ContactRepository:
                 """UPDATE contacts SET direct_path = ?, direct_path_len = ?,
                    direct_path_hash_mode = COALESCE(?, direct_path_hash_mode),
                    direct_path_updated_at = ?,
+                   direct_path_source = ?,
                    last_seen = CASE
                        WHEN last_seen IS NULL THEN ?
                        WHEN ? > last_seen THEN ?
@@ -559,6 +590,7 @@ class ContactRepository:
                     normalized_path_len,
                     normalized_hash_mode,
                     ts,
+                    source,
                     ts,
                     ts,
                     ts,
@@ -671,13 +703,16 @@ class ContactRepository:
             async with conn.execute(
                 """
                 UPDATE contacts
-                SET route_override_path = ?, route_override_len = ?, route_override_hash_mode = ?
+                SET route_override_path = ?, route_override_len = ?, route_override_hash_mode = ?,
+                    route_override_set_at = ?, route_replaced_at = NULL,
+                    route_written_back_at = NULL
                 WHERE public_key = ?
                 """,
                 (
                     normalized_path,
                     normalized_len,
                     normalized_hash_mode,
+                    int(time.time()),
                     public_key.lower(),
                 ),
             ):
@@ -691,10 +726,65 @@ class ContactRepository:
                 UPDATE contacts
                 SET route_override_path = NULL,
                     route_override_len = NULL,
-                    route_override_hash_mode = NULL
+                    route_override_hash_mode = NULL,
+                    route_keep = 0,
+                    route_override_set_at = NULL,
+                    route_replaced_at = NULL,
+                    route_written_back_at = NULL
                 WHERE public_key = ?
                 """,
                 (public_key.lower(),),
+            ):
+                pass
+
+    @staticmethod
+    async def forget_route(public_key: str) -> None:
+        """Clear the routing override and the learned route, so the next send floods."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                """
+                UPDATE contacts
+                SET route_override_path = NULL,
+                    route_override_len = NULL,
+                    route_override_hash_mode = NULL,
+                    route_keep = 0,
+                    route_override_set_at = NULL,
+                    route_replaced_at = NULL,
+                    route_written_back_at = NULL,
+                    direct_path = '',
+                    direct_path_len = -1,
+                    direct_path_hash_mode = -1,
+                    direct_path_updated_at = NULL,
+                    direct_path_source = NULL
+                WHERE public_key = ?
+                """,
+                (public_key.lower(),),
+            ):
+                pass
+
+    @staticmethod
+    async def set_route_keep(public_key: str, keep: bool) -> None:
+        async with db.tx() as conn:
+            async with conn.execute(
+                "UPDATE contacts SET route_keep = ? WHERE public_key = ?",
+                (int(keep), public_key.lower()),
+            ):
+                pass
+
+    @staticmethod
+    async def record_route_check(
+        public_key: str, *, replaced_at: int | None, written_back_at: int | None
+    ) -> None:
+        """Note when the radio replaced the override and when it was written back."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                """
+                UPDATE contacts
+                SET route_replaced_at = COALESCE(?, route_replaced_at),
+                    route_written_back_at = COALESCE(?, route_written_back_at)
+                WHERE public_key = ?
+                """,
+                (replaced_at, written_back_at, public_key.lower()),
             ):
                 pass
 

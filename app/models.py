@@ -299,6 +299,16 @@ class Contact(BaseModel):
     route_override_path: str | None = None
     route_override_len: int | None = None
     route_override_hash_mode: int | None = None
+    route_keep: bool = Field(
+        default=False,
+        description="Write the routing override back when the radio replaced it",
+    )
+    route_override_set_at: int | None = None
+    # When the radio last had another route than the override, and when it was written back.
+    route_replaced_at: int | None = None
+    route_written_back_at: int | None = None
+    # Where direct_path came from; None = not known (for example read from the radio).
+    direct_path_source: Literal["reply", "discovery"] | None = None
     last_advert: int | None = None
     lat: float | None = None
     lon: float | None = None
@@ -559,6 +569,12 @@ class ContactRoutingOverrideRequest(BaseModel):
             '"-1" forces flood, "0" forces direct, and explicit routes are '
             "comma-separated 1/2/3-byte hop hex values"
         )
+    )
+
+
+class ContactKeepRouteRequest(BaseModel):
+    keep: bool = Field(
+        description="Write the routing override back when the radio replaced it with another route"
     )
 
 

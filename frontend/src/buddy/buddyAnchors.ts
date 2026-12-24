@@ -42,6 +42,8 @@ export const BUDDY_ANCHORS = {
   serverLogin: 'server-login',
   /** The Remote CLI permission switch in a contact's info. */
   remoteCli: 'contact-remote-cli',
+  /** Keep this route / Forget route in a contact's info. */
+  keepRoute: 'contact-keep-route',
   sensorPanel: 'sensor-panel',
   /** The Meshcomod (DMC-EV) panel in Settings > Radio. */
   meshcomod: 'settings-meshcomod',
