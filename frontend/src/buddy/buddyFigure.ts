@@ -71,6 +71,12 @@ export interface BuddyFigure {
    * that ends the bookkeeping without calling `done`.
    */
   attend?(notice: BuddyNotice, done: () => void): () => void;
+  /**
+   * Move its mouth, or stop doing that. While it is on, `stand()` shows a pose
+   * with a mouth. Only there for a figure that has mouths to show; one that
+   * moves its mouth in its own way leaves it out.
+   */
+  talk?: (on: boolean) => void;
 }
 
 export interface SpriteFrame {
@@ -82,9 +88,36 @@ export interface SpriteFrame {
   branching?: { branches: readonly { frameIndex: number; weight: number }[] };
 }
 
-/** The animation data clippyjs reads (`agent.json`). */
+/**
+ * The mouths of a character (`scripts/buddy/acs_to_clippy.py` writes them).
+ * `mouth.png` is one column of patches of `size`, numbered from the top.
+ */
+export interface SpriteMouths {
+  size: readonly number[];
+  /** The first is the pose it talks in; the others are its pointing gestures. */
+  poses: readonly {
+    /** The picture this is for: its place in the sheet. */
+    at: readonly number[];
+    /** Where the patch goes in that picture: x, y, width, height. */
+    box: readonly number[];
+    /**
+     * Patch per mouth shape, null when that looks like the picture itself. The
+     * shapes are Microsoft Agent's: 0 closed, 1 to 4 wide open, 5 half, 6 narrow.
+     */
+    shapes: readonly (number | null)[];
+  }[];
+}
+
+/** The mouth to draw over the current picture. */
+export interface SpriteMouth {
+  patch: number;
+  box: readonly number[];
+}
+
+/** The animation data clippyjs reads (`agent.json`), with the mouths added. */
 export interface SpriteData {
   framesize: readonly number[];
+  mouths?: SpriteMouths;
   animations: Record<string, { frames: readonly SpriteFrame[]; useExitBranching?: boolean }>;
 }
 
@@ -103,6 +136,10 @@ interface Run {
 
 /** Frames of 0 ms that do have a picture stay for this long. */
 const MIN_FRAME_MS = 10;
+/** A mouth keeps one shape this long; the balloon takes 200 ms for a word. */
+const MOUTH_MS = 100;
+/** How often an open mouth closes, instead of taking another shape. */
+const CLOSE_CHANCE = 0.4;
 /** Empty 0 ms frames passed in one go before the browser gets a turn. */
 const MAX_HOPS = 100;
 
@@ -137,21 +174,32 @@ export class SpriteFigure implements BuddyFigure {
   private layers: BuddyPicture['layers'] = [];
   /** The next picture does not follow from the one before it. */
   private cut = true;
+  /** Moves its mouth, when the character has mouths (see `BuddyFigure`). */
+  readonly talk?: (on: boolean) => void;
+  private mouthTimer = 0;
+  private mouthShape = 0;
 
   /**
    * `paint` gets the layers of every new picture; none means nothing to see.
    * With `cut` it is a jump: another animation, or its exit. `size` is how
-   * large a frame is on screen, when that is not its own size.
+   * large a frame is on screen, when that is not its own size. It talks when
+   * it gets `mouths`.
    */
   constructor(
     private readonly data: SpriteData,
     private readonly image: BuddyPicture['image'],
-    private readonly paint: (layers: BuddyPicture['layers'], cut: boolean) => void,
-    size?: { width: number; height: number }
+    private readonly paint: (
+      layers: BuddyPicture['layers'],
+      cut: boolean,
+      mouth: SpriteMouth | null
+    ) => void,
+    size?: { width: number; height: number },
+    private readonly mouths?: SpriteMouths
   ) {
     const [width = 124, height = 93] = data.framesize;
     this.frame = { width, height };
     this.size = size ?? this.frame;
+    if (mouths) this.talk = this.moveMouth;
   }
 
   names(): string[] {
@@ -179,7 +227,7 @@ export class SpriteFigure implements BuddyFigure {
   }
 
   stand(): void {
-    const rest = restLayers(this.data);
+    const rest = this.talkingPose() ?? restLayers(this.data);
     this.cut = true;
     if (rest.length > 0) this.draw(rest);
   }
@@ -216,6 +264,46 @@ export class SpriteFigure implements BuddyFigure {
     this.run = null;
   }
 
+  private readonly moveMouth = (on: boolean): void => {
+    window.clearInterval(this.mouthTimer);
+    this.mouthTimer = 0;
+    this.mouthShape = 0;
+    if (on) {
+      this.mouthTimer = window.setInterval(() => {
+        this.mouthShape = this.nextShape();
+        this.paintNow();
+      }, MOUTH_MS);
+    }
+    this.paintNow();
+  };
+
+  private nextShape(): number {
+    if (this.mouthShape > 0 && Math.random() < CLOSE_CHANCE) return 0;
+    const others = [1, 2, 3, 4, 5, 6].filter((shape) => shape !== this.mouthShape);
+    return others[Math.floor(Math.random() * others.length)];
+  }
+
+  /** The pose it talks in, while it does. */
+  private talkingPose(): BuddyPicture['layers'] | null {
+    if (!this.mouthTimer || !this.mouths) return null;
+    const [x, y] = this.mouths.poses[0].at;
+    return [[x, y]];
+  }
+
+  /** The mouth over the current picture; null leaves it as it is in the sheet. */
+  private mouth(): SpriteMouth | null {
+    if (!this.mouthTimer || !this.mouths || this.layers.length !== 1) return null;
+    const [[x, y]] = this.layers;
+    const pose = this.mouths.poses.find(({ at }) => at[0] === x && at[1] === y);
+    const patch = pose?.shapes[this.mouthShape];
+    return pose && typeof patch === 'number' ? { patch, box: pose.box } : null;
+  }
+
+  private paintNow(): void {
+    this.paint(this.layers, this.cut, this.mouth());
+    this.cut = false;
+  }
+
   private later(run: Run, ms: number, step: () => void): void {
     this.timer = window.setTimeout(() => {
       this.timer = 0;
@@ -230,8 +318,7 @@ export class SpriteFigure implements BuddyFigure {
 
   private draw(layers: BuddyPicture['layers']): void {
     this.layers = layers;
-    this.paint(layers, this.cut);
-    this.cut = false;
+    this.paintNow();
   }
 
   /** The frame after the current one, or null at the end. */

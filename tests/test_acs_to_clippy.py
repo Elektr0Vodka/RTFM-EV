@@ -119,7 +119,7 @@ def _image(rows: list[list[int]], compressed: bool, size_prefix: bool = True) ->
     return head + body + struct.pack("<II", 0, 0)
 
 
-def _frame(images, sound=0xFFFF, duration=10, exit_frame=-2, branches=(), overlays=0) -> bytes:
+def _frame(images, sound=0xFFFF, duration=10, exit_frame=-2, branches=(), overlays=()) -> bytes:
     out = struct.pack("<H", len(images))
     for index, x, y in images:
         out += struct.pack("<Ihh", index, x, y)
@@ -127,10 +127,10 @@ def _frame(images, sound=0xFFFF, duration=10, exit_frame=-2, branches=(), overla
     out += struct.pack("<B", len(branches))
     for target, weight in branches:
         out += struct.pack("<HH", target, weight)
-    out += struct.pack("<B", overlays)
-    for _ in range(overlays):
+    out += struct.pack("<B", len(overlays))
+    for shape, replaces_top, index, x, y in overlays:
         region = b"\xaa" * 5
-        out += struct.pack("<BBHBBhhHH", 1, 0, 1, 0, 1, 0, 0, 1, 1)
+        out += struct.pack("<BBHBBhhHH", shape, replaces_top, index, 0, 1, x, y, 1, 1)
         out += struct.pack("<I", len(region)) + region
     return out
 
@@ -243,7 +243,7 @@ def build_acs(flags: int = 0x220, size_prefix: bool = True) -> bytes:
                         duration=5,
                         exit_frame=1,
                         branches=[(0, 30), (1, 70)],
-                        overlays=1,
+                        overlays=[(1, 0, 1, 0, 0)],
                     ),
                     _frame([(0, 0, 0)]),
                 ],
@@ -355,7 +355,8 @@ class TestParse:
         assert [(i.image_index, i.x, i.y) for i in first.images] == [(1, 3, 1), (0, 0, 0)]
         assert (first.sound_index, first.duration, first.exit_frame) == (0, 5, 1)
         assert first.branches == [(0, 30), (1, 70)]
-        assert first.overlay_count == 1
+        assert [(m.shape, m.replaces_top) for m in first.mouths] == [(1, False)]
+        assert first.mouths[0].image == acs.FrameImage(1, 0, 0)
         assert idle.frames[1].exit_frame == -2
 
     @pytest.mark.parametrize("flags", [0x220, 0x020, 0x200, 0x000])
@@ -441,9 +442,100 @@ class TestConvert:
         notes = acs.plan_animations(acs.parse_acs(build_acs())).notes
         assert '"Hide" made as one empty frame (the file has none)' in notes
         assert not any('"Show"' in note for note in notes)
-        assert any("mouth overlays" in note for note in notes)
         # Idle1_1 names RESTPOSE as its return animation; the file has none.
         assert "1 return animations are missing or empty" in notes
+
+
+def build_talker(show_mouths, extra: dict[str, bytes] | None = None, states=None) -> bytes:
+    """A character that stands in a pose of two images, the patch on top."""
+    show = _frame([(1, 3, 1), (0, 0, 0)], overlays=show_mouths)
+    return make_acs(
+        width=WIDTH,
+        height=HEIGHT,
+        clear=CLEAR,
+        palette=[(255, 0, 255), (255, 0, 0), (0, 255, 0), (0, 0, 255)],
+        images=[_image(BODY, compressed=True), _image(PATCH, compressed=True)],
+        animations={"Show": _animation("Show", 2, "", [show]), **(extra or {})},
+        states=states or {},
+        sounds=[],
+        names={0x0409: ("Talker", "")},
+    )
+
+
+def mouth(result, pose: dict, shape: int) -> list[list[int]]:
+    """The patch of one mouth shape, as wide and high as its box."""
+    image = decode_png(result.mouth_png)
+    width, height = result.agent["mouths"]["size"]
+    assert image["width"] == width
+    top = pose["shapes"][shape] * height
+    return [row[: pose["box"][2]] for row in image["rows"][top : top + pose["box"][3]]]
+
+
+class TestMouths:
+    def test_keeps_only_the_part_that_changes(self):
+        shapes = [
+            (0, 1, 1, 3, 1),  # the same as the picture itself
+            (1, 0, 1, 1, 1),  # over the picture
+            (2, 1, 1, 1, 1),  # instead of the top-most image
+            (3, 0, 1, 1, 1),  # the same as shape 1
+        ]
+        result = acs.convert(acs.parse_acs(build_talker(shapes)))
+        (pose,) = result.agent["mouths"]["poses"]
+        assert pose["at"] == result.agent["animations"]["Show"]["frames"][0]["images"][0]
+        assert pose["box"] == [1, 1, 4, 2]
+        assert result.agent["mouths"]["size"] == [4, 2]
+        assert pose["shapes"] == [None, 0, 1, 0, None, None, None]
+        # Each patch is the whole picture inside the box, the body included.
+        assert mouth(result, pose, 1) == [[3, 3, 3, 3], [0, 2, 0, 2]]
+        assert mouth(result, pose, 2) == [[3, 3, 0, 0], [0, 2, 0, 0]]
+        assert decode_png(result.mouth_png)["height"] == 2 * 2
+
+    def test_pointing_gestures_talk_too(self):
+        left = _frame([(0, 0, 0)], overlays=[(1, 0, 1, 2, 1)])
+        result = acs.convert(
+            acs.parse_acs(
+                build_talker(
+                    [(1, 0, 1, 1, 1)],
+                    {
+                        "GestureLeft": _animation("GestureLeft", 2, "", [left]),
+                        "Explain": _animation("Explain", 2, "", [left]),
+                    },
+                )
+            )
+        )
+        stand, gesture = result.agent["mouths"]["poses"]
+        assert stand["box"] == [1, 1, 2, 2]
+        assert gesture["box"] == [2, 1, 2, 2]
+        frames = result.agent["animations"]["GestureLeft"]["frames"]
+        assert gesture["at"] == frames[0]["images"][0]
+
+    def test_talks_in_another_pose_when_the_one_it_stands_in_has_no_mouth(self):
+        talk = _frame([(0, 0, 0)], overlays=[(1, 0, 1, 2, 1)])
+        result = acs.convert(
+            acs.parse_acs(
+                build_talker(
+                    [],
+                    {"Explain": _animation("Explain", 2, "", [talk])},
+                    {"SPEAKING": ["Explain"]},
+                )
+            )
+        )
+        (pose,) = result.agent["mouths"]["poses"]
+        frames = result.agent["animations"]["Explain"]["frames"]
+        assert pose["at"] == frames[0]["images"][0]
+
+    def test_without_a_mouth_to_talk_with(self):
+        # Idle1_1 has one, but it is not what the buddy does while it talks.
+        result = acs.convert(acs.parse_acs(build_acs()))
+        assert result.mouth_png is None
+        assert "mouths" not in result.agent
+
+    def test_ignores_mouths_that_cannot_be_drawn(self):
+        # A shape Agent does not have, and an image that is not in the file.
+        shapes = [(9, 0, 1, 1, 1), (1, 0, 77, 1, 1)]
+        char = acs.parse_acs(build_talker(shapes))
+        assert char.warnings == []
+        assert acs.convert(char).mouth_png is None
 
 
 def build_quirky_acs(states: dict[str, list[str]] | None = None) -> bytes:
@@ -847,10 +939,14 @@ class TestAgent15:
         assert [(i.image_index, i.x, i.y) for i in second.images] == [(2, 0, 0)]
         assert (first.sound_index, first.duration, first.exit_frame) == (0, 5, -1)
         assert first.branches == [(0, 40)]
-        assert first.overlay_count == 2
+        # Shape 0 has no picture. The mouth comes after all pictures of the frames.
+        assert [(m.shape, m.replaces_top) for m in first.mouths] == [(1, False)]
+        assert (first.mouths[0].image.x, first.mouths[0].image.y) == (3, 1)
+        assert char.images[first.mouths[0].image.image_index].pixels[:2] == bytes(PATCH[1])
         assert second.sound_index == acs.NO_SOUND
         assert char.animations[0].transition == acs.TRANSITION_NONE
-        assert [f.images[0].image_index for f in char.animations[3].frames] == [5, 122]
+        # The mouth of anim2 has a number too, so anim3 holds image 4.
+        assert [f.images[0].image_index for f in char.animations[3].frames] == [6, 123]
 
     @pytest.mark.parametrize("minor", [30, 31])
     @pytest.mark.parametrize("flags", [0x220, 0x020, 0x200, 0x000])

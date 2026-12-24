@@ -95,6 +95,7 @@ type LibraryAgent = Awaited<ReturnType<typeof initAgent>>;
 interface AgentModuleLoaders {
   agent: () => Promise<{ default: unknown }>;
   map: () => Promise<{ default: string }>;
+  mouth?: () => Promise<{ default: string }>;
 }
 
 const AGENT_MODULES: Record<ClippyjsAgentId, () => Promise<{ default: AgentModuleLoaders }>> = {
@@ -128,20 +129,33 @@ const BALLOON_GAP_PX = 12;
  * page, the balloon and dragging; its own animator and queue are left idle,
  * because an animation that never ends blocks them for good.
  */
-function playerFor(id: string, agent: LibraryAgent, sheet: HTMLImageElement): BuddyPlayer {
+function playerFor(
+  id: string,
+  agent: LibraryAgent,
+  sheet: HTMLImageElement,
+  mouthSheet: HTMLImageElement | null
+): BuddyPlayer {
   const el = agent._el;
   const data = agent._animator._data as SpriteData;
   // The library shows the sheet as a background, one element per layer.
   el.style.background = '';
   el.replaceChildren();
   const [width, height] = data.framesize;
-  const painter = new BuddyPainter(el, sheet, { width, height }, restLayers(data));
+  const mouths = mouthSheet ? data.mouths : undefined;
+  const painter = new BuddyPainter(
+    el,
+    sheet,
+    { width, height },
+    restLayers(data),
+    mouthSheet && mouths ? { image: mouthSheet, height: mouths.size[1] } : undefined
+  );
   el.dataset.buddyPainted = '1';
   const figure = new SpriteFigure(
     data,
     sheet,
-    (layers, cut) => painter.paint(layers, cut),
-    painter.size
+    (layers, cut, mouth) => painter.paint(layers, cut, mouth),
+    painter.size,
+    mouths
   );
 
   // Its own double-click plays a random animation through that queue.
@@ -203,6 +217,16 @@ export function isOwnBuddy(id: BuddyAgentId): id is OwnAgentId | MadeAgentId {
   return isEvCharacterId(id) || isMadeBuddy(id);
 }
 
+/** The mouths of a character. One that cannot be loaded costs only the talking. */
+async function loadMouths({ mouth }: AgentModuleLoaders): Promise<HTMLImageElement | null> {
+  if (!mouth) return null;
+  try {
+    return await loadSheet((await mouth()).default);
+  } catch {
+    return null;
+  }
+}
+
 /** Load the character's data + sprite sheet and create it (hidden, appended to body). */
 export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
   if (isEvCharacterId(id)) {
@@ -231,7 +255,11 @@ export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
     sound: async () => ({ default: {} }),
   });
   try {
-    return playerFor(id, agent, await loadSheet(agent._animator._mapUrl));
+    const [sheet, mouthSheet] = await Promise.all([
+      loadSheet(agent._animator._mapUrl),
+      loadMouths(loaders),
+    ]);
+    return playerFor(id, agent, sheet, mouthSheet);
   } catch (error) {
     agent.dispose();
     throw error;

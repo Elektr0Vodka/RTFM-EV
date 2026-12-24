@@ -26,10 +26,11 @@ import argparse
 import base64
 import json
 import math
+import re
 import struct
 import sys
 import zlib
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 ACS_SIGNATURE = 0xABCDABC3
@@ -178,13 +179,22 @@ class FrameImage:
 
 
 @dataclass
+class Mouth:
+    """One shape of the mouth over a frame (0 closed, 1 to 4 wide open, 5 medium, 6 narrow)."""
+
+    shape: int
+    image: FrameImage
+    replaces_top: bool  # it takes the place of the frame's top-most image
+
+
+@dataclass
 class Frame:
     images: list[FrameImage]
     sound_index: int
     duration: int  # 1/100 s
     exit_frame: int
     branches: list[tuple[int, int]]  # (frame index, probability %)
-    overlay_count: int
+    mouths: list[Mouth]
 
 
 @dataclass
@@ -310,14 +320,17 @@ def _read_frame(r: Reader) -> Frame:
     duration = r.u16()
     exit_frame = r.i16()
     branches = [(r.u16(), r.u16()) for _ in range(r.u8())]
-    overlay_count = r.u8()
-    for _ in range(overlay_count):
-        r.raw(1 + 1 + 2 + 1)  # type, replace flag, image index, unknown
+    mouths = []
+    for _ in range(r.u8()):
+        shape, replaces_top, image_index = r.u8(), r.u8(), r.u16()
+        r.u8()  # unknown
         has_region = r.u8()
-        r.raw(2 + 2 + 2 + 2)  # x, y, width, height
+        x, y = r.i16(), r.i16()
+        r.raw(2 + 2)  # width, height
         if has_region:
             r.raw(r.u32())
-    return Frame(images, sound_index, duration, exit_frame, branches, overlay_count)
+        mouths.append(Mouth(shape, FrameImage(image_index, x, y), bool(replaces_top)))
+    return Frame(images, sound_index, duration, exit_frame, branches, mouths)
 
 
 # unknown byte, width, height, compression flag, data size
@@ -538,24 +551,31 @@ def _read_v15_animation(
         images.append(Image(width, height, r.raw(size)))
         r.raw(r.u32())  # region data
 
+    image_count = len(images)
+    mouth_images: list[Image] = []
     frames = []
     for _ in range(r.u16()):
         image_index, sound_index, duration = r.u16(), r.u16(), r.u16()
         r.u32()  # always 0
         branches = [(r.u16(), r.u16()) for _ in range(r.u8())]
-        overlay_count = r.u8()
-        for _ in range(overlay_count):
-            r.u8()  # mouth shape
-            size = r.u32()
-            if size:
-                r.raw(1 + 2 + 2 + 2 + 2)  # always 0, x, y, width, height
-                r.raw(size)
-        placed = [FrameImage(image_base + image_index, 0, 0)] if image_index < len(images) else []
+        mouths = []
+        for _ in range(r.u8()):
+            shape, size = r.u8(), r.u32()
+            if not size:
+                continue
+            r.u8()  # always 0
+            x, y, mouth_width, mouth_height = r.i16(), r.i16(), r.u16(), r.u16()
+            pixels = r.raw(size)
+            if size == ((mouth_width + 3) & ~3) * mouth_height:
+                placed_mouth = FrameImage(image_base + image_count + len(mouth_images), x, y)
+                mouth_images.append(Image(mouth_width, mouth_height, pixels))
+                mouths.append(Mouth(shape, placed_mouth, False))
+        placed = [FrameImage(image_base + image_index, 0, 0)] if image_index < image_count else []
         sound = sound_base + sound_index if sound_index < len(sounds) else NO_SOUND
-        frames.append(Frame(placed, sound, duration, -1, branches, overlay_count))
+        frames.append(Frame(placed, sound, duration, -1, branches, mouths))
     if r.pos != len(body):
         raise AcsError("animation has unread bytes")
-    return frames, images, sounds
+    return frames, images + mouth_images, sounds
 
 
 def parse_v15(data: bytes) -> Character:
@@ -660,12 +680,16 @@ def parse_acs(data: bytes) -> Character:
     for _ in range(r.u32()):
         image_locs.append(r.locator())
         r.u32()  # checksum
-    used = {img.image_index for anim in animations for fr in anim.frames for img in fr.images}
+    frames = [frame for anim in animations for frame in anim.frames]
+    drawn = {image.image_index for frame in frames for image in frame.images}
+    # A missing mouth is no loss worth a warning: the buddy just does not talk.
+    used = drawn | {mouth.image.image_index for frame in frames for mouth in frame.mouths}
     images: list[Image | None] = [None] * len(image_locs)
     empty = 0
     for index in sorted(used):
         if index >= len(image_locs):
-            warnings.append(f"frame references missing image {index}")
+            if index in drawn:
+                warnings.append(f"frame references missing image {index}")
             continue
         offset, size = image_locs[index]
         if size < _IMAGE_HEADER_SIZE:
@@ -861,16 +885,94 @@ def plan_animations(char: Character, chain_returns: bool = True, aliases: bool =
             notes.append(f'no "{required}" animation: agent.{required.lower()}() will not work')
     if not any(name.startswith("Idle") for name in names):
         notes.append('no animation named "Idle...": the buddy stands still between actions')
-    overlays = sum(fr.overlay_count for anim in char.animations for fr in anim.frames)
-    if overlays:
-        notes.append(f"{overlays} mouth overlays dropped (clippyjs has no lip sync)")
     return Plan(animations, copies, synthesized, notes)
+
+
+MOUTH_SHAPES = 7
+
+
+@dataclass
+class MouthPose:
+    """The mouths for one picture: what is inside `box`, by shape."""
+
+    box: tuple[int, int, int, int]  # x, y, width, height in the frame
+    patches: list[bytes | None]  # None: as in the picture itself
+
+
+def mouth_pose(char: Character, frame: Frame) -> MouthPose | None:
+    """Draw every mouth over a frame and keep the part that changes."""
+    width = char.width
+    shut = composite_frame(char, frame)
+    drawn: dict[int, bytes] = {}
+    for mouth in frame.mouths:
+        index = mouth.image.image_index
+        if mouth.shape >= MOUTH_SHAPES or index >= len(char.images) or not char.images[index]:
+            continue
+        below = frame.images[1:] if mouth.replaces_top else frame.images
+        cell = composite_frame(char, replace(frame, images=[mouth.image, *below]))
+        if cell != shut:
+            drawn[mouth.shape] = cell
+    changed = [
+        i
+        for cell in drawn.values()
+        for i, (a, b) in enumerate(zip(cell, shut, strict=True))
+        if a != b
+    ]
+    if not changed:
+        return None
+    left, right = min(i % width for i in changed), max(i % width for i in changed) + 1
+    top, bottom = min(changed) // width, max(changed) // width + 1
+
+    def crop(cell: bytes) -> bytes:
+        return b"".join(cell[y * width + left : y * width + right] for y in range(top, bottom))
+
+    patches = [crop(drawn[s]) if s in drawn else None for s in range(MOUTH_SHAPES)]
+    return MouthPose((left, top, right - left, bottom - top), patches)
+
+
+def talking_frames(char: Character, plan: Plan) -> list[Frame]:
+    """The frames the buddy talks in: the pose it stands in, then its pointing gestures.
+
+    The first is the last picture of "Show" when that has mouths, which is how
+    the app lets a buddy stand; otherwise that of the rest pose or of an
+    animation of the SPEAKING state.
+    """
+
+    def last_with_mouth(name: str) -> Frame | None:
+        name = plan.aliases.get(name, name)
+        if name not in plan.animations:
+            synthesized = plan.synthesized.get(name)
+            return synthesized if synthesized and synthesized.mouths else None
+        anim, back = plan.animations[name]
+        frames = anim.frames + (back.frames if back else [])
+        if name == plan.aliases.get("Show", "Show"):
+            # Only the picture it stops at counts.
+            frames = [frame for frame in frames if frame.images][-1:]
+        return next((frame for frame in reversed(frames) if frame.mouths), None)
+
+    actual = {name.upper(): name for name in plan.animations}
+    speaking = [
+        n for state, names in char.states.items() if "SPEAK" in state.upper() for n in names
+    ]
+    candidates = ["Show", *(actual.get(n.upper(), n) for n in ["RESTPOSE", *speaking])]
+    pose = next((frame for frame in map(last_with_mouth, candidates) if frame), None)
+    if pose is None:
+        return []
+    gestures = [
+        frame
+        for name, (anim, _back) in plan.animations.items()
+        if re.fullmatch(r"Gesture(Up|Down|Left|Right)", name)
+        for frame in anim.frames
+        if frame.mouths
+    ]
+    return [pose, *gestures]
 
 
 @dataclass
 class Conversion:
     agent: dict
     png: bytes
+    mouth_png: bytes | None
     sheet_size: tuple[int, int]
     cells: int
     frames: int
@@ -956,7 +1058,52 @@ def convert(
         "animations": animations,
     }
     png = encode_indexed_png(sheet_w, sheet_h, bytes(sheet), char.palette, char.transparent_index)
-    return Conversion(agent, png, (sheet_w, sheet_h), len(cells), total_frames, plan.notes)
+
+    poses: dict[tuple[int, int], MouthPose] = {}
+    for frame in talking_frames(char, plan):
+        place = tuple(sprite(frame)[0]) if sprite(frame) else None
+        if place is None or place in poses:
+            continue
+        pose = mouth_pose(char, frame)
+        if pose:
+            poses[place] = pose
+        elif not poses:
+            break  # without mouths in the pose it stands in it does not talk
+    mouth_png = None
+    if poses:
+        mouth_w = max(pose.box[2] for pose in poses.values())
+        mouth_h = max(pose.box[3] for pose in poses.values())
+        row = bytes([char.transparent_index])
+        patches: dict[bytes, int] = {}
+
+        def number(patch: bytes | None, width: int) -> int | None:
+            if patch is None:
+                return None
+            lines = (patch[i : i + width].ljust(mouth_w, row) for i in range(0, len(patch), width))
+            return patches.setdefault(b"".join(lines).ljust(mouth_w * mouth_h, row), len(patches))
+
+        agent["mouths"] = {
+            "size": [mouth_w, mouth_h],
+            "poses": [
+                {
+                    "at": list(place),
+                    "box": list(pose.box),
+                    "shapes": [number(patch, pose.box[2]) for patch in pose.patches],
+                }
+                for place, pose in poses.items()
+            ],
+        }
+        # One column: shape n starts n times the height down.
+        mouth_png = encode_indexed_png(
+            mouth_w,
+            mouth_h * len(patches),
+            b"".join(patches),
+            char.palette,
+            char.transparent_index,
+        )
+    return Conversion(
+        agent, png, mouth_png, (sheet_w, sheet_h), len(cells), total_frames, plan.notes
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -1122,6 +1269,8 @@ def main(argv: list[str] | None = None) -> int:
         json.dumps(result.agent, separators=(",", ":")), encoding="utf-8"
     )
     (args.out / "map.png").write_bytes(result.png)
+    if result.mouth_png:
+        (args.out / "mouth.png").write_bytes(result.mouth_png)
     if args.preview:
         title = char.name or args.acs.stem
         (args.out / "preview.html").write_text(
@@ -1138,6 +1287,9 @@ def main(argv: list[str] | None = None) -> int:
         f"{result.cells} unique cells, sheet {result.sheet_size[0]}x{result.sheet_size[1]} "
         f"({len(result.png) / 1024:.0f} KiB) -> {args.out}"
     )
+    if result.mouth_png:
+        poses = len(result.agent["mouths"]["poses"])
+        print(f"  mouths for {poses} poses ({len(result.mouth_png) / 1024:.0f} KiB)")
     for note in result.notes + char.warnings:
         print(f"  note: {note}")
     return 0
