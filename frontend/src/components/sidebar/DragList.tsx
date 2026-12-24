@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { GripVertical, ChevronUp, ChevronDown, Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
+import { FavoriteStar } from './ToolFavoriteFrame';
 
 interface DragListProps<T extends string> {
   items: T[];
@@ -15,6 +16,11 @@ interface DragListProps<T extends string> {
   onToggleHidden?: (key: T) => void;
   showLabel?: string;
   hideLabel?: string;
+  /** Keys marked as favorite. When provided, each row gets a star toggle. */
+  favoriteKeys?: ReadonlySet<string>;
+  onToggleFavorite?: (key: T) => void;
+  /** Accessible name of a row's star, which says what a press does. */
+  favoriteLabel?: (key: T, isFavorite: boolean) => string;
 }
 
 export function move<T>(items: T[], from: number, to: number): T[] {
@@ -39,6 +45,9 @@ export function DragList<T extends string>({
   onToggleHidden,
   showLabel,
   hideLabel,
+  favoriteKeys,
+  onToggleFavorite,
+  favoriteLabel,
 }: DragListProps<T>) {
   const dragIndex = useRef<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
@@ -58,6 +67,7 @@ export function DragList<T extends string>({
     <ul className="space-y-1" role="list">
       {items.map((item, i) => {
         const isHidden = hiddenKeys?.has(item) ?? false;
+        const isFavorite = favoriteKeys?.has(item) ?? false;
         return (
           <li
             key={item}
@@ -74,7 +84,9 @@ export function DragList<T extends string>({
               setOverIndex(null);
             }}
             className={cn(
-              'flex items-center gap-2 rounded px-2 py-1.5 bg-background border border-border select-none transition-all',
+              'flex items-center rounded px-2 py-1.5 bg-background border border-border select-none transition-all',
+              // Four buttons in a narrow list: the name needs the room more.
+              onToggleFavorite ? 'gap-1' : 'gap-2',
               overIndex === i && dragIndex.current !== i && 'border-primary bg-accent'
             )}
           >
@@ -84,16 +96,29 @@ export function DragList<T extends string>({
             />
             <span
               className={cn(
-                'text-compact flex-1 truncate',
+                'text-compact flex-1',
+                onToggleFavorite ? 'min-w-0 break-words leading-tight' : 'truncate',
                 isHidden ? 'text-muted-foreground/50 line-through' : 'text-foreground'
               )}
             >
               {labels[item] ?? item}
             </span>
+            {onToggleFavorite && (
+              <button
+                type="button"
+                className="p-0.5 rounded text-muted-foreground hover:text-foreground pointer-coarse:p-1.5"
+                onClick={() => onToggleFavorite(item)}
+                aria-label={favoriteLabel?.(item, isFavorite)}
+                aria-pressed={isFavorite}
+                title={favoriteLabel?.(item, isFavorite)}
+              >
+                <FavoriteStar filled={isFavorite} className="h-3.5 w-3.5" />
+              </button>
+            )}
             {canHide && (
               <button
                 type="button"
-                className="p-0.5 rounded text-muted-foreground hover:text-foreground"
+                className="p-0.5 rounded text-muted-foreground hover:text-foreground pointer-coarse:p-1.5"
                 onClick={() => onToggleHidden?.(item)}
                 aria-label={isHidden ? showLabel : hideLabel}
                 aria-pressed={isHidden}

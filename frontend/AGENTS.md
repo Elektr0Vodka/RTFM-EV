@@ -191,10 +191,11 @@ frontend/src/
 │   │   ├── useSidebarLists.ts         # Channels and contacts: dedupe, sort, block and search filter, split off favorites
 │   │   ├── useSidebarRows.ts          # Rows with unread/mention state, contact type pills, SF filter, Owned, group members
 │   │   ├── ChatSections.tsx           # Favorites, Channels, Contacts, Owned and contact group sections
-│   │   ├── SidebarSectionHeader.tsx   # Section heading: fold, sort, counts, mark read
+│   │   ├── SidebarSectionHeader.tsx   # Heading of a section (level 1) or a group inside one (level 2): fold, sort, counts, mark read
 │   │   ├── SidebarConversationRow.tsx # One channel or contact row
 │   │   ├── SidebarActionRow.tsx       # Row (or rail icon) that opens a page or panel; ChatsEntry.tsx is the "Chats" entry built on it
 │   │   ├── ToolRows.tsx               # Tool rows under their group headings (ToolGroupRows) and the rail's icon list (ToolIcons)
+│   │   ├── ToolFavoriteFrame.tsx      # A tool row with its favorite star (hover/focus) and the long-press choice (touch)
 │   │   ├── CustomizeSidebarPanel.tsx  # "Customize sidebar": DragList, GroupDragList, OffToolsHint, contact groups, reset
 │   │   └── SidebarRail.tsx            # The collapsed sidebar: RailToolGroups or ToolIcons, then RailConversations
 │   ├── QuickSwitcher.tsx       # Phone "Switch chat" header button + bottom sheet (favourites, recent, "All chats" opens the drawer)
@@ -1323,6 +1324,15 @@ Do not rely on old class-only layout assumptions.
 - Tests that only need the answer: `vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));` then `confirmMock.mockReset().mockResolvedValue(true)`.
 - **Dialog width** comes from `<DialogContent size="...">`, not from width classes: `sm` 28rem, `md` 32rem (default), `lg` 36rem, `xl` 45rem, `2xl` 60rem, `full` 96vw up to 82rem. Each is a cap; on a phone the dialog is as wide as the screen.
 - Footer order: Cancel first, the action last (`DialogFooter` puts the action on top on phones).
+
+### Sidebar headings and favorite tools
+
+- Three levels, one look each. `SidebarSectionHeader` draws both headings (`level` 1 = a section, 2 = a group inside one: favorite type, node type under Contacts and Owned, tool group); the rows under them are the third. Sizes: `text-sm` semibold on a shaded band, `text-compact` medium, `text-compact` (rows), headings in capitals and in the foreground colour. Never type a heading's classes in a section; `test/sidebarHeadings.test.tsx` checks that every heading of a level has the same ones. Both are `role="heading"` (levels 2 and 3, as a `div`: MCEU styles the `h2`/`h3` tags) around a fold button with `aria-expanded`, whose `::before` makes the whole row the target.
+- A theme with headings of its own hooks on `sidebar-heading-1`, `sidebar-heading-2` and `sidebar-heading-label`. MCEU keeps the analyzer's one size there and sets the outer level apart by colour only (`themes-mceu-shell.css`).
+- Folds: sections and favorite groups in `useSidebarCollapse`, tool groups in `rtfm-sidebar-tool-group-collapse-state`, node types in `rtfm-sidebar-type-group-collapse-state` (`contacts:repeaters`). All localStorage; what is not listed is open.
+- Favorite tools: any menu entry (page registry key) can be a favorite. They are stored in `sidebar_favorites_order` as `tool:<key>` after the favorite group keys (`resolveFavoriteTools`, `serializeFavoritesOrder`), the way tool group markers live in `sidebar_tool_order`, so there is no column of their own. Unknown keys are dropped, a merged page's key follows it, a key whose feature is off stays stored and is not shown. **Reset to defaults** keeps them.
+- The group is `tools` in `ALL_FAVORITE_GROUP_KEYS` (last by default, movable and hideable like the others). A tool hidden under Tools still shows there. The tools-only sidebar (chat list column) shows Favorites with this group alone; the rail lists them as icons above the favorite chats, also in column mode.
+- The row under Favorites has no buddy anchor (`anchored={false}`), so a tour stop always points at Tools. The star is a sibling of the row's button, never inside it. On touch it only marks a favorite (`pointer-coarse:pointer-events-none`); `useLongPress` puts "Add to favorites" on the row.
 
 ### Sidebar rail, tablet default and phone switcher
 

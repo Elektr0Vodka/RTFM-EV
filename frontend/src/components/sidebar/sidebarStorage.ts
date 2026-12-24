@@ -38,6 +38,7 @@ export type CollapseState = {
   favRooms: boolean;
   favRepeaters: boolean;
   favSensors: boolean;
+  favTools: boolean;
 };
 
 const SIDEBAR_COLLAPSE_STATE_KEY = 'remoteterm-sidebar-collapse-state';
@@ -55,6 +56,7 @@ const DEFAULT_COLLAPSE_STATE: CollapseState = {
   favRooms: false,
   favRepeaters: false,
   favSensors: false,
+  favTools: false,
 };
 
 export function loadCollapsedState(): CollapseState {
@@ -75,6 +77,7 @@ export function loadCollapsedState(): CollapseState {
       favRooms: parsed.favRooms ?? DEFAULT_COLLAPSE_STATE.favRooms,
       favRepeaters: parsed.favRepeaters ?? DEFAULT_COLLAPSE_STATE.favRepeaters,
       favSensors: parsed.favSensors ?? DEFAULT_COLLAPSE_STATE.favSensors,
+      favTools: parsed.favTools ?? DEFAULT_COLLAPSE_STATE.favTools,
     };
   } catch {
     return DEFAULT_COLLAPSE_STATE;

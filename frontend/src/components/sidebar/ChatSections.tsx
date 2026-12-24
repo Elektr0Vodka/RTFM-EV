@@ -4,14 +4,14 @@ import { ArrowDownUp } from 'lucide-react';
 import { useT } from '../../i18n';
 import type { ContactGroup, FavoriteSortOrder, SidebarFavoriteSortOrders } from '../../types';
 import type { ContactPill } from '../../utils/contactPillPreference';
-import type { FavoriteGroupKey } from '../../utils/sidebarLayout';
+import type { FavoriteChatGroupKey, FavoriteGroupKey } from '../../utils/sidebarLayout';
 import { Button } from '../ui/button';
 import { SegmentedPills } from '../ui/segmented';
 import { Select } from '../ui/select';
 import { SidebarSectionHeader } from './SidebarSectionHeader';
 import { groupSort, type SectionSort } from './sidebarSort';
 import type { CollapseState } from './sidebarStorage';
-import type { ConversationRow } from './sidebarTypes';
+import type { ContactPillBucket, ConversationRow } from './sidebarTypes';
 import {
   getSectionUnreadCount,
   identitiesOf,
@@ -27,6 +27,9 @@ export interface ChatSectionShared {
   countNew: (identities: string[]) => number;
   /** Mark the unread chats of a section read and all its rows seen. */
   onClear: (rows: ConversationRow[]) => void;
+  /** Folded node types inside Contacts and Owned, keyed `<section>:<type>`. */
+  typeGroupCollapsed: Record<string, boolean>;
+  onToggleTypeGroup: (key: string) => void;
 }
 
 /** Section heading with the unread, mention and new counts of its rows. */
@@ -38,6 +41,7 @@ function RowsHeader({
   onToggle,
   sort,
   action,
+  extraCount = 0,
 }: {
   title: string;
   rows: ConversationRow[];
@@ -46,6 +50,8 @@ function RowsHeader({
   onToggle: () => void;
   sort?: SectionSort;
   action?: ReactNode;
+  /** Entries of the section that are not chats. */
+  extraCount?: number;
 }) {
   const unreadCount = getSectionUnreadCount(rows);
   const newCount = shared.countNew(identitiesOf(rows));
@@ -59,7 +65,7 @@ function RowsHeader({
       unreadCount={unreadCount}
       highlightUnread={sectionHasMention(rows)}
       action={action}
-      totalCount={rows.length}
+      totalCount={rows.length + extraCount}
       newCount={newCount}
       onClear={unreadCount > 0 || newCount > 0 ? () => shared.onClear(rows) : null}
     />
@@ -68,7 +74,7 @@ function RowsHeader({
 
 // Label and fold state of each favorite type group.
 const FAVORITE_GROUP_META: Record<
-  FavoriteGroupKey,
+  FavoriteChatGroupKey,
   { labelKey: string; collapseKey: keyof CollapseState }
 > = {
   channels: { labelKey: 'nav_favorite_channels', collapseKey: 'favChannels' },
@@ -78,7 +84,10 @@ const FAVORITE_GROUP_META: Record<
   sensors: { labelKey: 'nav_favorite_sensors', collapseKey: 'favSensors' },
 };
 
-/** Favorites, split by type; each type folds and sorts on its own. */
+/**
+ * Favorites: the chats split by type, each folding and sorting on its own, and
+ * the favorite menu entries, in the order the user gave them.
+ */
 export function FavoritesSection({
   rows,
   shared,
@@ -88,15 +97,23 @@ export function FavoritesSection({
   onToggleSort,
   collapsed,
   onToggle,
+  chatsElsewhere = false,
+  toolCount,
+  renderTools,
 }: {
   rows: SidebarRows;
   shared: ChatSectionShared;
   order: FavoriteGroupKey[];
   hidden: string[];
   sortOrders: SidebarFavoriteSortOrders;
-  onToggleSort: (group: FavoriteGroupKey) => void;
+  onToggleSort: (group: FavoriteChatGroupKey) => void;
   collapsed: CollapseState;
   onToggle: (section: keyof CollapseState) => void;
+  /** The chat list column has the chats: only the menu entries are left here. */
+  chatsElsewhere?: boolean;
+  /** How many favorite menu entries there are to show; 0 leaves their group out. */
+  toolCount: number;
+  renderTools: () => ReactNode;
 }) {
   const t = useT();
   const { isSearching, renderRow } = shared;
@@ -104,15 +121,32 @@ export function FavoritesSection({
     <div>
       <RowsHeader
         title={t('nav_favorites_heading')}
-        rows={rows.favoriteRows}
+        rows={chatsElsewhere ? [] : rows.favoriteRows}
         shared={shared}
         collapsed={collapsed.favorites}
         onToggle={() => onToggle('favorites')}
+        extraCount={toolCount}
       />
       {(isSearching || !collapsed.favorites) && (
         <>
           {order.map((group) => {
             if (hidden.includes(group)) return null;
+            if (group === 'tools') {
+              if (toolCount === 0) return null;
+              return (
+                <Fragment key="fav-grp-tools">
+                  <SidebarSectionHeader
+                    level={2}
+                    title={t('nav_favorite_tools')}
+                    collapsed={collapsed.favTools}
+                    onToggle={() => onToggle('favTools')}
+                    isSearching={isSearching}
+                  />
+                  {!collapsed.favTools && renderTools()}
+                </Fragment>
+              );
+            }
+            if (chatsElsewhere) return null;
             const groupRows = rows.favoriteRowsByGroup[group];
             if (groupRows.length === 0) return null;
             const meta = FAVORITE_GROUP_META[group];
@@ -120,6 +154,7 @@ export function FavoritesSection({
             return (
               <Fragment key={`fav-grp-${group}`}>
                 <SidebarSectionHeader
+                  level={2}
                   title={t(meta.labelKey)}
                   collapsed={groupCollapsed}
                   onToggle={() => onToggle(meta.collapseKey)}
@@ -134,6 +169,38 @@ export function FavoritesSection({
       )}
     </div>
   );
+}
+
+/** The rows of a section under a heading per node type, each folding on its own. */
+function TypeGroups({
+  section,
+  buckets,
+  shared,
+}: {
+  section: 'contacts' | 'owned';
+  buckets: { pill: ContactPillBucket['pill']; label: string; rows: ConversationRow[] }[];
+  shared: ChatSectionShared;
+}) {
+  // One type needs no heading.
+  if (buckets.length <= 1) return buckets.flatMap((bucket) => bucket.rows.map(shared.renderRow));
+  return buckets
+    .filter((bucket) => bucket.rows.length > 0)
+    .map((bucket) => {
+      const key = `${section}:${bucket.pill}`;
+      const collapsed = shared.typeGroupCollapsed[key] === true;
+      return (
+        <div key={key}>
+          <SidebarSectionHeader
+            level={2}
+            title={bucket.label}
+            collapsed={collapsed}
+            onToggle={() => shared.onToggleTypeGroup(key)}
+            isSearching={shared.isSearching}
+          />
+          {(shared.isSearching || !collapsed) && bucket.rows.map(shared.renderRow)}
+        </div>
+      );
+    });
 }
 
 interface ChatSectionProps {
@@ -234,22 +301,18 @@ export function ContactsSection({
               </Select>
             </div>
           )}
-          {rows.effectiveContactPill === 'all'
-            ? rows.contactPillBuckets.map((bucket) => {
-                const bucketRows = bucket.rows.filter(rows.sfVisible);
-                if (bucketRows.length === 0) return null;
-                return (
-                  <div key={`grp-${bucket.pill}`}>
-                    {rows.contactPillBuckets.length > 1 && (
-                      <div className="px-3 pt-2 pb-0.5 text-micro uppercase tracking-wider text-muted-foreground/70">
-                        {bucket.label}
-                      </div>
-                    )}
-                    {bucketRows.map(renderRow)}
-                  </div>
-                );
-              })
-            : rows.activeContactRows.map(renderRow)}
+          {rows.effectiveContactPill === 'all' ? (
+            <TypeGroups
+              section="contacts"
+              buckets={rows.contactPillBuckets.map((bucket) => ({
+                ...bucket,
+                rows: bucket.rows.filter(rows.sfVisible),
+              }))}
+              shared={shared}
+            />
+          ) : (
+            rows.activeContactRows.map(renderRow)
+          )}
         </>
       )}
     </div>
@@ -259,7 +322,6 @@ export function ContactsSection({
 /** Nodes this radio owns, bucketed by type. */
 export function OwnedSection({ rows, shared, collapsed, onToggle }: ChatSectionProps) {
   const t = useT();
-  const { isSearching, renderRow } = shared;
   return (
     <div>
       <RowsHeader
@@ -269,17 +331,9 @@ export function OwnedSection({ rows, shared, collapsed, onToggle }: ChatSectionP
         collapsed={collapsed}
         onToggle={onToggle}
       />
-      {(isSearching || !collapsed) &&
-        rows.ownedBuckets.map((bucket) => (
-          <div key={`owned-${bucket.pill}`}>
-            {rows.ownedBuckets.length > 1 && (
-              <div className="px-3 pt-2 pb-0.5 text-micro uppercase tracking-wider text-muted-foreground/70">
-                {bucket.label}
-              </div>
-            )}
-            {bucket.rows.map(renderRow)}
-          </div>
-        ))}
+      {(shared.isSearching || !collapsed) && (
+        <TypeGroups section="owned" buckets={rows.ownedBuckets} shared={shared} />
+      )}
     </div>
   );
 }

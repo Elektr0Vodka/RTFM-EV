@@ -966,12 +966,21 @@
     transition: color 150ms ease;
   }
 
+  /* The star sits beside the row; pointing at it keeps the row lit. */
+  @media (hover: hover) {
+    .sidebar-tool-frame:hover .sidebar-action-row {
+      background-color: hsl(var(--accent));
+    }
+  }
+
+  .sidebar-tool-frame:hover .sidebar-tool-icon,
   .sidebar-action-row:hover .sidebar-tool-icon,
   .sidebar-action-row:focus-visible .sidebar-tool-icon {
     color: var(--sidebar-icon-hover-color);
     opacity: 1;
   }
 
+  .sidebar-tool-frame:hover .sidebar-tool-label,
   .sidebar-action-row:hover .sidebar-tool-label,
   .sidebar-action-row:focus-visible .sidebar-tool-label {
     color: var(--sidebar-label-hover-color);

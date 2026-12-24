@@ -23,6 +23,7 @@ import { Input } from '../ui/input';
 import { DragList } from './DragList';
 import { GroupDragList } from './GroupDragList';
 import { OffToolsHint } from './OffToolsHint';
+import { favoriteName } from './ToolRows';
 import type { SidebarContactGroups } from './useSidebarContactGroups';
 import type { SidebarLayout } from './useSidebarLayout';
 
@@ -68,6 +69,9 @@ export function CustomizeSidebarPanel({
   const availableToolOrder = layout.toolOrder.filter((k) =>
     isToolAvailable(k, { spamGuardEnabled, wardriveEnabled })
   );
+  const favoriteToolSet = new Set<string>(layout.favoriteTools);
+  // Only the ones that can show; the others keep their place in the stored list.
+  const favoriteTools = layout.favoriteTools.filter((k) => availableToolOrder.includes(k));
   const customizeToolGroups = groupToolKeys(availableToolOrder, layout.toolGroupOrder);
 
   const sectionLabels: Record<string, string> = {
@@ -90,6 +94,15 @@ export function CustomizeSidebarPanel({
     repeaters: t('nav_favorite_repeaters'),
     rooms: t('nav_favorite_room_servers'),
     sensors: t('nav_favorite_sensors'),
+    tools: t('nav_favorite_tools'),
+  };
+  const favoriteStar = {
+    favoriteKeys: favoriteToolSet,
+    onToggleFavorite: layout.handleToggleFavoriteTool,
+    favoriteLabel: (key: SidebarToolKey, isFavorite: boolean) =>
+      t(isFavorite ? 'nav_tool_favorite_remove' : 'nav_tool_favorite_add', {
+        name: favoriteName(key, t),
+      }),
   };
 
   return (
@@ -143,6 +156,7 @@ export function CustomizeSidebarPanel({
               onToggleHidden={(k) => layout.handleToggleHidden('tools', k)}
               showLabel={t('nav_show_entry')}
               hideLabel={t('nav_hide_entry')}
+              {...favoriteStar}
             />
           )}
         />
@@ -163,6 +177,23 @@ export function CustomizeSidebarPanel({
           showLabel={t('nav_show_entry')}
           hideLabel={t('nav_hide_entry')}
         />
+      </div>
+      <div>
+        <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">
+          {t('nav_favorite_tools')}
+        </div>
+        {favoriteTools.length === 0 ? (
+          <p className="text-xs text-muted-foreground">{t('nav_favorite_tools_empty')}</p>
+        ) : (
+          <DragList
+            items={favoriteTools}
+            labels={toolLabels}
+            onReorder={layout.handleReorderFavoriteTools}
+            moveUpLabel={t('nav_move_up')}
+            moveDownLabel={t('nav_move_down')}
+            {...favoriteStar}
+          />
+        )}
       </div>
       <div>
         <div className="text-micro uppercase tracking-wider text-muted-foreground mb-1.5">

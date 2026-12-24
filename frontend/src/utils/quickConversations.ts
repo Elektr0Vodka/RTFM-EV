@@ -21,7 +21,7 @@ import {
   resolveFavoriteSortOrders,
   resolveFavoritesOrder,
   resolveHidden,
-  type FavoriteGroupKey,
+  type FavoriteChatGroupKey,
 } from './sidebarLayout';
 
 export interface QuickConversation {
@@ -136,7 +136,7 @@ export function buildQuickConversations(input: QuickConversationInput): QuickCon
   });
 
   // Favourites, grouped and ordered like the sidebar's Favorites section.
-  type Fav = { group: FavoriteGroupKey; time: number; entry: QuickConversation };
+  type Fav = { group: FavoriteChatGroupKey; time: number; entry: QuickConversation };
   const favs: Fav[] = [];
   for (const channel of uniqueChannels) {
     if (!channel.favorite) continue;
@@ -157,7 +157,8 @@ export function buildQuickConversations(input: QuickConversationInput): QuickCon
   const favorites: QuickConversation[] = [];
   if (!hiddenSections.has('favorites')) {
     for (const group of favoritesOrder) {
-      if (hiddenFavoriteGroups.has(group)) continue;
+      // Favorite menu entries are not conversations.
+      if (group === 'tools' || hiddenFavoriteGroups.has(group)) continue;
       const items = favs.filter((f) => f.group === group);
       items.sort((a, b) => {
         if (sortOrders[group] !== 'alpha') {

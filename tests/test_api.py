@@ -459,6 +459,61 @@ class TestDebugEndpoint:
         assert response.json()["sidebar_favorites_order"][0] == "sensors"
 
     @pytest.mark.asyncio
+    async def test_favorite_tools_share_the_favorites_order(self, test_db, client):
+        """Favorite menu entries are stored in the same list, each once, in order."""
+        response = await client.patch(
+            "/api/settings",
+            json={
+                "sidebar_favorites_order": [
+                    "tools",
+                    "channels",
+                    "tool:map",
+                    "tool:snmp",
+                    "tool:map",
+                ]
+            },
+        )
+        assert response.status_code == 200
+        response = await client.get("/api/settings")
+        assert response.json()["sidebar_favorites_order"] == [
+            "tools",
+            "channels",
+            "tool:map",
+            "tool:snmp",
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "order",
+        [
+            ["tool:"],
+            ["tool:<b>map</b>"],
+            ["tool:tool:map"],
+            ["Map"],
+            ["tool:map\n"],
+            ["tool:" + "a" * 65],
+            [f"tool:p{i}" for i in range(201)],
+        ],
+    )
+    async def test_favorites_order_takes_plain_ids_only(self, test_db, client, order):
+        await client.patch("/api/settings", json={"sidebar_favorites_order": ["tool:map"]})
+        response = await client.patch("/api/settings", json={"sidebar_favorites_order": order})
+        assert response.status_code == 400
+        response = await client.get("/api/settings")
+        assert response.json()["sidebar_favorites_order"] == ["tool:map"]
+
+    @pytest.mark.asyncio
+    async def test_contact_group_changes_leave_the_favorite_tools(self, test_db, client):
+        """Renaming and deleting a contact group saves the groups only."""
+        order = ["channels", "tool:map", "tool:snmp"]
+        await client.patch("/api/settings", json={"sidebar_favorites_order": order})
+        group = {"id": "grp-1", "name": "Hikers", "contact_keys": [], "channel_keys": []}
+        for groups in ([group], [{**group, "name": "Walkers"}], []):
+            response = await client.patch("/api/settings", json={"contact_groups": groups})
+            assert response.status_code == 200
+            assert response.json()["sidebar_favorites_order"] == order
+
+    @pytest.mark.asyncio
     async def test_sidebar_hidden_round_trip(self, test_db, client):
         """Hidden sidebar entries default to empty lists and persist via PATCH."""
         response = await client.get("/api/settings")
