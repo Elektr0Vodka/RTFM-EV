@@ -1,0 +1,243 @@
+"""What LAN observers report and how they are set up (see the package docstring).
+
+``LanStatus`` and ``LanConfig`` are the fields kept from a message, checked
+strictly: another type or an absurd value refuses the message. Fields that are
+not listed are dropped, on purpose for the owner text, the owner key and the
+position in the settings report. The names are those of the DMC observer firmware
+(``MQTTPayloadBuilder.cpp``, ``MQTTMessageBuilder.cpp``).
+"""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
+
+Text = Annotated[str, Field(max_length=100)]
+Count = Annotated[int, Field(ge=0, le=2**32)]
+Byte = Annotated[int, Field(ge=0, le=255)]
+Name = Annotated[str, Field(min_length=1, max_length=64)]
+PublicKey = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+Color = Annotated[str, Field(pattern=r"^#[0-9a-f]{6}$")]
+
+# ── reported by a node ──────────────────────────────────────────────────
+
+
+class _Reported(BaseModel):
+    model_config = ConfigDict(strict=True, extra="ignore")
+
+
+class LanStatus(_Reported):
+    status: Text | None = None
+    model: Text | None = None
+    firmware_version: Text | None = None
+    client_version: Text | None = None
+    radio: Text | None = None
+    role: Text | None = None
+    repeat: Text | None = None
+    battery_mv: Count | None = None
+    uptime_secs: Count | None = None
+    noise_floor: Annotated[int, Field(ge=-200, le=50)] | None = None
+    tx_air_secs: Count | None = None
+    rx_air_secs: Count | None = None
+    packets_sent: Count | None = None
+    packets_received: Count | None = None
+    recv_errors: Count | None = None
+    errors: Count | None = None
+    queue_len: Count | None = None
+    mqtt_slots_up: Count | None = None
+    mqtt_slots_total: Count | None = None
+
+
+class LanConfigRadio(_Reported):
+    freq: Annotated[float, Field(ge=0, le=10_000)] | None = None
+    bw: Annotated[float, Field(ge=0, le=10_000)] | None = None
+    sf: Byte | None = None
+    cr: Byte | None = None
+    tx_power: Annotated[int, Field(ge=-128, le=127)] | None = None
+
+
+class LanConfigRepeat(_Reported):
+    disable_fwd: Byte | None = None
+    flood_max: Byte | None = None
+
+
+class LanConfigMqtt(_Reported):
+    status: Byte | None = None
+    packets: Byte | None = None
+    raw: Byte | None = None
+    # 0 off, 1 on, 2 only the node's own adverts
+    tx: Byte | None = None
+    rx: Byte | None = None
+    status_interval: Count | None = None  # ms
+    filter_interval: Count | None = None  # ms, also the interval of this report
+    iata: Annotated[str, Field(max_length=16)] | None = None
+    slot_presets: Annotated[list[Annotated[str, Field(max_length=64)]], Field(max_length=16)] = []
+    # bit mask of packet types per slot, 0xFFFF = all
+    slot_filters: Annotated[list[Count], Field(max_length=16)] = []
+
+
+class LanConfig(_Reported):
+    node_name: Text | None = None
+    advert_interval: Count | None = None  # minutes
+    flood_advert_interval: Count | None = None  # hours
+    radio: LanConfigRadio = LanConfigRadio()
+    repeat: LanConfigRepeat = LanConfigRepeat()
+    mqtt: LanConfigMqtt = LanConfigMqtt()
+
+
+# ── API ─────────────────────────────────────────────────────────────────
+
+
+class _BrokerFields(BaseModel):
+    enabled: bool = False
+    broker_host: Annotated[str, Field(max_length=253)] = ""
+    broker_port: Annotated[int, Field(ge=1, le=65535)] = 1883
+    transport: Literal["tcp", "websockets"] = "tcp"
+    websocket_path: Annotated[str, Field(max_length=200)] = "/mqtt"
+    username: Annotated[str, Field(max_length=200)] = ""
+    use_tls: bool = False
+    tls_insecure: bool = False
+    topic_prefix: Annotated[str, Field(max_length=100)] = "meshcore"
+    history_days: Annotated[int, Field(ge=1, le=90)] = 7
+
+
+class LanObserverSettings(_BrokerFields):
+    """The stored settings as the API returns them: without the password."""
+
+    password_set: bool = False
+
+
+class LanObserverSettingsUpdate(_BrokerFields):
+    # A blank address is checked too, against ``enabled``. Not in a model validator:
+    # its error would carry the whole input, password included, into the answer.
+    model_config = ConfigDict(extra="forbid", validate_default=True)
+
+    password: Annotated[str, Field(max_length=500)] | None = Field(
+        default=None,
+        description=(
+            "Left out or null keeps the stored password, but only for the same broker "
+            "with no less protection. Empty removes it."
+        ),
+    )
+
+    @field_validator("broker_host", "username")
+    @classmethod
+    def _trim(cls, value: str) -> str:
+        return value.strip()
+
+    @field_validator("broker_host")
+    @classmethod
+    def _plain_host(cls, value: str, info: ValidationInfo) -> str:
+        if not value and info.data.get("enabled"):
+            raise ValueError("a broker address is needed to turn this on")
+        if any(c.isspace() or c in "/@?#" for c in value):
+            raise ValueError("give the host name or address only, without mqtt:// or a path")
+        return value
+
+    @field_validator("topic_prefix")
+    @classmethod
+    def _prefix(cls, value: str) -> str:
+        value = value.strip().strip("/")
+        if not value or any(c in "+#" or ord(c) < 32 for c in value):
+            raise ValueError("the topic prefix must not be empty or contain + or #")
+        return value
+
+    @field_validator("websocket_path")
+    @classmethod
+    def _path(cls, value: str) -> str:
+        value = value.strip()
+        if any(c.isspace() for c in value):
+            raise ValueError("the WebSocket path must not contain spaces")
+        return value if value.startswith("/") else f"/{value}"
+
+
+class LanObserverCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    public_key: PublicKey
+    name: Name
+    color: Color | None = None
+    enabled: bool = True
+
+    @field_validator("public_key", "color", mode="before")
+    @classmethod
+    def _lower(cls, value: object) -> object:
+        return value.strip().lower() if isinstance(value, str) else value
+
+
+class LanObserverUpdate(BaseModel):
+    """Only what is sent changes; ``color: null`` removes the colour."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    name: Name = ""
+    color: Color | None = None
+    enabled: bool = True
+
+    @field_validator("color", mode="before")
+    @classmethod
+    def _lower(cls, value: object) -> object:
+        return value.lower() if isinstance(value, str) else value
+
+
+class LanStatusSnapshot(BaseModel):
+    received_at: int
+    reported_at: int | None = None
+    data: LanStatus
+
+
+class LanConfigSnapshot(BaseModel):
+    received_at: int
+    reported_at: int | None = None
+    data: LanConfig
+
+
+class LanObserver(BaseModel):
+    public_key: str
+    name: str
+    color: str | None = None
+    enabled: bool = True
+    # The key of the radio RTFM-EV itself uses: listed, but never read.
+    own_radio: bool = False
+    created_at: int
+    last_seen: int | None = None
+    reported_name: str | None = None
+    status: LanStatusSnapshot | None = None
+    config: LanConfigSnapshot | None = None
+    # Since RTFM-EV started.
+    accepted: int = 0
+    rejected: dict[str, int] = {}
+
+
+class LanUnlistedNode(BaseModel):
+    """A node seen on the broker that is not on the list; only its key is read."""
+
+    public_key: str
+    last_seen: int
+
+
+class LanObserverLink(BaseModel):
+    state: Literal["off", "connecting", "connected", "error"] = "off"
+    error: str | None = None
+    # "event_loop": MQTT cannot run on this server's event loop (Windows).
+    error_code: str | None = None
+    since: int | None = None
+    last_message_at: int | None = None
+
+
+class LanObserverOverview(BaseModel):
+    settings: LanObserverSettings
+    link: LanObserverLink
+    observers: list[LanObserver]
+    unlisted: list[LanUnlistedNode]
+    # Messages that belong to no listed observer, and those the queue had no room for.
+    ignored: dict[str, int]
+    # Attempts to send LAN data out that the guard stopped: always empty, or a bug.
+    refusals: dict[str, int]
+
+
+class LanStatusSample(BaseModel):
+    received_at: int
+    battery_mv: int | None = None
+    noise_floor: int | None = None
+    tx_air_secs: int | None = None
+    rx_air_secs: int | None = None

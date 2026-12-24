@@ -269,6 +269,7 @@ NETWORK_USERS = {
     "app/fanout/map_upload.py": CHECKED + "dispatcher",
     "app/fanout/mqtt_base.py": CHECKED + "BaseMqttPublisher.publish",
     "app/fanout/observer_poll.py": "only receives",
+    "app/lan_observer/broker.py": "only subscribes; the client is private to SubscribeOnlyClient",
     "app/fanout/sqs.py": CHECKED + "dispatcher",
     "app/fanout/webhook.py": CHECKED + "dispatcher",
     # other ways out with a check
