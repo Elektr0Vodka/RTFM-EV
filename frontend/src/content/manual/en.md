@@ -330,7 +330,7 @@ At the bottom of a channel's info panel, **Send channel data (developers)** floo
 
 Click an avatar or name to open a contact's info. On desktop it is a full page in three columns (Identity & actions, Your data & telemetry, Network & activity). On a phone it opens as a side sheet. It shows, among other things:
 
-- Type, public key, last heard, distance, hops and route. **Hop width** gets a warning sign when the contact's adverts use fewer bytes per hop than your radio.
+- Type, public key, last heard, distance, hops and route. **Hop width** shows the width of the route to the contact and of the contact's own adverts; when the two differ it names both (a direct route has no hops, so only the adverts count there). It gets a warning sign when the adverts use fewer bytes per hop than your radio, also when the route is as wide as yours. The route width alone never warns.
 - **Message routes (scored):** the routes your direct messages used, ranked by delivery and speed. Display only.
 - **Positions** over time, **Recent Advert Paths**, and the nearest repeaters by hops and by distance. The lists of positions, TEAM beacons and tracker fixes have a **Newest first / Oldest first** switch.
 - **Loops (48 h):** stored packets whose path passed this node twice in the last 48 hours, by kind, with the most recent ones (see **Loops** under Mesh Health). Repeaters always show it; other contacts only when a loop points at them.

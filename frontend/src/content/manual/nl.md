@@ -330,7 +330,7 @@ Onderaan het infopaneel van een kanaal verzendt **Kanaaldata verzenden (ontwikke
 
 Klik op een avatar of naam om de info van een contact te openen. Op een computer is dat een volledige pagina in drie kolommen (Identiteit & acties, Jouw gegevens & telemetrie, Netwerk & activiteit). Op een telefoon opent het als zijpaneel. Je ziet onder andere:
 
-- Type, publieke sleutel, laatst gehoord, afstand, hops en route. **Hopbreedte** krijgt een waarschuwingsteken als de advertenties van het contact minder bytes per hop gebruiken dan jouw radio.
+- Type, publieke sleutel, laatst gehoord, afstand, hops en route. **Hopbreedte** toont de breedte van de route naar het contact en van de eigen advertenties van het contact; als die verschillen, staan ze er allebei (een directe route heeft geen hops, dan tellen alleen de advertenties). Er komt een waarschuwingsteken bij als de advertenties minder bytes per hop gebruiken dan jouw radio, ook als de route even breed is als de jouwe. De breedte van de route alleen geeft nooit een waarschuwing.
 - **Berichtroutes (gescoord):** de routes die je directe berichten namen, gerangschikt op aflevering en snelheid. Alleen ter informatie.
 - **Posities** door de tijd, **Recente Advertentiepaden**, en de dichtstbijzijnde repeaters op hops en op afstand. De lijsten met posities, TEAM-bakens en trackerposities hebben een schakelaar **Nieuwste eerst / Oudste eerst**.
 - **Lussen (48 u):** opgeslagen pakketten waarvan het pad in de laatste 48 uur twee keer langs deze node kwam, per soort, met de meest recente (zie **Lussen** onder Meshgezondheid). Repeaters tonen het altijd; andere contacten alleen als een lus naar hen wijst.
