@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { actingFor, type BuddyActing } from '../buddy/buddyActing';
 import type { BuddyFigure, FigureCallbacks, SpriteData, SpriteFrame } from '../buddy/buddyFigure';
 import { SpriteFigure } from '../buddy/buddyFigure';
 import {
@@ -159,7 +160,7 @@ function fakeFigure(names: string[], extra: Partial<BuddyFigure> = {}) {
     size: { width: 100, height: 80 },
     names: () => names,
     has: (name) => names.includes(name),
-    moves: () => true,
+    moves: (name) => names.includes(name),
     play: (name, callbacks) => {
       log.push(name);
       on = callbacks;
@@ -178,7 +179,13 @@ function fakeFigure(names: string[], extra: Partial<BuddyFigure> = {}) {
   return { figure, log, end, hold };
 }
 
-function makePlayer(figure: BuddyFigure) {
+/** The general rules, with the character's own idle animations only. */
+function plainActing(figure: BuddyFigure): BuddyActing {
+  const acting = actingFor('test', figure);
+  return { ...acting, idles: acting.idles.filter((idle) => idle.animation) };
+}
+
+function makePlayer(figure: BuddyFigure, acting: BuddyActing = plainActing(figure)) {
   const el = document.createElement('div');
   const balloonEl = document.createElement('div');
   document.body.append(el, balloonEl);
@@ -190,6 +197,7 @@ function makePlayer(figure: BuddyFigure) {
     el,
     balloon: { el: balloonEl, speak: vi.fn(), hide: vi.fn() },
     figure,
+    acting,
     reposition: vi.fn(),
     dispose: vi.fn(),
   };
@@ -399,6 +407,65 @@ describe('BuddyPlayer', () => {
     player.goTo({ x: 5, y: 300, ms: 700, target: null });
     vi.advanceTimersByTime(3000);
     expect(log).toEqual(['Idle1', 'exit']);
+  });
+
+  it('takes longer for a longer trip, and jumps with reduced motion', () => {
+    const { player } = makePlayer(fakeFigure([]).figure);
+    expect(player.travelMs({ x: 510, y: 300 })).toBe(350);
+    expect(player.travelMs({ x: 1500, y: 300 })).toBe(700);
+    expect(player.travelMs({ x: 5000, y: 300 })).toBe(1100);
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    expect(player.travelMs({ x: 1500, y: 300 })).toBe(0);
+  });
+
+  it('acts with the whole figure when the character has no animation for it', () => {
+    const { figure, log } = fakeFigure(['Idle1', 'Idle2', 'Idle3']);
+    const { player, el } = makePlayer(figure);
+    const animation = { cancel: vi.fn() };
+    const animate = vi.fn(() => animation);
+    el.animate = animate as unknown as typeof el.animate;
+    const onEnd = vi.fn();
+    player.act('attention', { maxMs: 3000, onEnd });
+    expect(log).toEqual(['stand']);
+    expect(animate).toHaveBeenCalledTimes(1);
+    // A press lets go of the movement; the act still takes its time.
+    player.still();
+    expect(animation.cancel).toHaveBeenCalled();
+    expect(onEnd).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(500);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('moves nothing by itself with reduced motion', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const { figure } = fakeFigure([]);
+    const { player, el } = makePlayer(figure);
+    el.animate = vi.fn();
+    const onEnd = vi.fn();
+    player.act('attention', { maxMs: 3000, onEnd });
+    expect(onEnd).toHaveBeenCalledTimes(1);
+    expect(el.animate).not.toHaveBeenCalled();
+  });
+
+  it('mirrors a gesture for as long as it lasts', () => {
+    const { figure, end } = fakeFigure(['GestureLeft']);
+    const { player, el } = makePlayer(figure, actingFor('rover', figure));
+    player.pointAt({ x: 0, y: 340 }, { maxMs: 2000 });
+    expect(el.style.scale).toBe('-1 1');
+    end();
+    expect(el.style.scale).toBe('');
+  });
+
+  it('ends a pose with the animation that belongs to it', () => {
+    const { figure, log, end } = fakeFigure(['GetAttention', 'GetAttentionReturn']);
+    const { player } = makePlayer(figure, actingFor('merlin', figure));
+    const onEnd = vi.fn();
+    player.act('attention', { maxMs: 3000, onEnd });
+    end();
+    expect(log).toEqual(['GetAttention', 'GetAttentionReturn']);
+    expect(onEnd).not.toHaveBeenCalled();
+    end();
+    expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
   it('leaves a trip to a figure that travels in its own way', () => {

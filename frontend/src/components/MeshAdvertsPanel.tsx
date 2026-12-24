@@ -26,6 +26,7 @@ import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared
 import { handleKeyboardActivate } from '../utils/a11y';
 import { isNarrowerHash, ownHashBytes } from '../utils/hashWidth';
 import { NarrowHashMarker } from './NarrowHashMarker';
+import { MeshIngestLimits } from './MeshIngestLimits';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import {
@@ -765,6 +766,9 @@ export function MeshAdvertsPanel({
           ))}
         </div>
       )}
+
+      {/* Limits on what adverts may add, and what was left out */}
+      <MeshIngestLimits />
 
       {/* Direct vs flood advert split */}
       {directFloodDist.length > 0 && (

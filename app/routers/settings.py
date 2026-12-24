@@ -562,6 +562,22 @@ class AppSettingsUpdate(BaseModel):
             "from unread counts, mentions and Web Push."
         ),
     )
+    advert_new_contacts_per_hour: int | None = Field(
+        default=None,
+        ge=0,
+        le=100000,
+        description=(
+            "Most new contacts made from received adverts per hour; further new nodes are "
+            "added when a later advert of theirs arrives. 0 = no limit."
+        ),
+    )
+    contact_cleanup_enabled: bool | None = Field(
+        default=None,
+        description=(
+            "Remove contacts that were not heard for 30 days and that nobody used "
+            "(no favourite, no messages, no notes or other settings)."
+        ),
+    )
     name_filter_patterns: list[str] | None = Field(
         default=None,
         description=(
@@ -1034,6 +1050,13 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
 
     if update.hide_malformed is not None:
         kwargs["hide_malformed"] = update.hide_malformed
+
+    if update.advert_new_contacts_per_hour is not None:
+        kwargs["advert_new_contacts_per_hour"] = update.advert_new_contacts_per_hour
+
+    if update.contact_cleanup_enabled is not None:
+        logger.info("Updating contact_cleanup_enabled to %s", update.contact_cleanup_enabled)
+        kwargs["contact_cleanup_enabled"] = update.contact_cleanup_enabled
 
     if update.name_filter_patterns is not None:
         try:

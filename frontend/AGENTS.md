@@ -28,7 +28,7 @@ Keep it aligned with `frontend/src` source code.
 
 ## Frontend Map
 
-```text
+````text
 frontend/src/
 ├── main.tsx                # React entry point (StrictMode, root render)
 ├── App.tsx                 # Composition root: calls the hooks (their order is the effect order) and hands the props to AppShell or a popup shell
@@ -385,13 +385,14 @@ frontend/src/
     ├── fontScale.test.ts
     └── wsEvents.test.ts
 
-```
+````
 
 ## Architecture Notes
 
 ### State ownership
 
 `App.tsx` is now a thin composition entrypoint over the hook layer. `AppShell.tsx` owns shell layout/composition:
+
 - local label banner
 - status bar
 - desktop/mobile sidebar container. The phone drawer starts with `shell/PhoneDrawerHead` (brand on the left, not a button; close X on the right), so nothing tappable sits where the menu button was and the sidebar's "Add Channel/Contact" row starts below it (upstream #366). It also ignores taps for `OPEN_TAP_GUARD_MS`, 500 ms, after it opens via `hooks/useOpenTapGuard.ts`, so a fast second tap on the menu button does not hit "Add Channel/Contact" under the finger, upstream #366; it stops pointer-down without preventing its default, because Radix skips its own inside-tap bookkeeping on a prevented pointer-down and would close the drawer)
@@ -400,6 +401,7 @@ frontend/src/
 - new-message modal and info panes
 
 High-level state is delegated to hooks:
+
 - `useAppShell`: app-shell view state (settings section, sidebar, cracker, new-message modal)
 - `useRadioControl`: radio health/config state, reconnect/reboot polling
 - `useAppSettings`: settings CRUD, favorites, preferences migration. A failed `handleSaveAppSettings` re-reads the settings, rejects, and toasts; a caller that reports the failure itself calls `markSettingsSaveErrorHandled(err)` (`utils/settingsSaveError.ts`) at the top of its catch so it is not reported twice
@@ -434,6 +436,7 @@ Every state change in `App` re-renders `App`, `AppShell` and `ConversationPane`.
 `src/test/appRenderBoundaries.test.tsx` mounts the real `App` with a mocked API and replays live events (packets, adverts, messages, typing, health), counting renders of each boundary. `src/test/messageListRowCache.test.tsx` covers row reuse (new message, ack, nickname, unread divider). Set `WHY_RENDER=<file>` when running the first to list the props that broke a boundary, and `RENDER_COUNTS_OUT=<file>` to keep the counts.
 
 Rules for adding state or props:
+
 - A prop passed to a boundary keeps its reference while unchanged: `useCallback` for handlers, a module-level constant for an empty fallback (`appSettings?.x ?? NO_STRINGS`, never `?? []`), `useMemo` for derived arrays and objects, and a ref when a handler only needs the latest value at call time (`contactsRef`, `activeConversationRef`, the battery ref in `useConversationActions`). One inline arrow or fresh array silently redraws the whole subtree on every App render.
 - A context provider value is memoised (`useMemo`), or every consumer redraws on each App render.
 - State that changes several times a second does not go in `App`: keep it in a store with a subscribing leaf, as `stores/rawPacketStore.ts` does.
@@ -441,6 +444,7 @@ Rules for adding state or props:
 - A new value a row reads in `MessageList` goes in `rowShared` (list-wide) or `rowInputs` (per row); a value missing there leaves rows showing stale content.
 
 `ConversationPane.tsx` owns the main active-conversation surface branching:
+
 - empty state
 - map view
 - visualizer
@@ -486,14 +490,17 @@ Snow, settled snow, frost, a snowman and a small game over the whole app. `Winte
 
 - `buddyCatalog.ts` is the table of line kinds (`LINE_KINDS`: group and mood per kind) plus one builder per kind that returns a `BuddyLine` (`kind`, `group`, `mood`, `anchor`, `text`, `target`, `count`). Every line the buddy says goes through `say(line)` in `BuddyHost`. A new kind needs a row, a builder and a trigger; a new Tools page gets its tip key from its page registry entry (`tipKey`).
 - `say()` order: group switched off = dropped; quiet (mute or quiet hours, `isBuddyQuiet`) = stored in `buddyHistory.ts` as not shown and counted in `HeldBack` by `line.count` (a page tip is dropped instead and not marked as said); otherwise queued, capped at 3 pending lines. When quiet ends (checked every 20 s and on every prefs change) one `quiet-summary` line is said.
-- Player (`buddyPlayer.ts`, `loadBuddyAgent` returns one): decides what the buddy does and when. Every animation ends: by itself, or at its `maxMs` plus 1.5 s for the exit frames, then it is cut. Idle animations and tricks are soft: they get 1.2 s to make way for anything else. After something was done it idles, with pauses of 5 to 20 s and blinks in between (`prefers-reduced-motion`: one idle animation, then it stands still). At rest only the timer of the next pause runs; in a hidden tab nothing is played, what was on is cut and its `onEnd` is called. `hide()` always reaches its callback. `TRICKS` lists the animations that are fine out of nowhere: none that say something happened (`Alert`, `EmptyTrash`), leave the screen or are half of a movement (`...Return`).
+- Player (`buddyPlayer.ts`, `loadBuddyAgent` returns one): decides what the buddy does and when. Every animation ends: by itself, or at its `maxMs` plus 1.5 s for the exit frames, then it is cut. Idle animations and tricks are soft: they get 1.2 s to make way for anything else. After something was done it idles, with pauses of 5 to 20 s and blinks in between (`prefers-reduced-motion`: one idle animation, then it stands still). At rest only the timer of the next pause runs; in a hidden tab nothing is played, what was on is cut and its `onEnd` is called. `hide()` always reaches its callback. `TRICKS` (`buddyActing.ts`) lists the animations that are fine out of nowhere: none that say something happened (`Alert`, `EmptyTrash`), leave the screen or are half of a movement (`...Return`).
 - Figure (`buddyFigure.ts`): what the buddy looks like. The player knows only the `BuddyFigure` interface, so a character that is not a sprite sheet can be added: it plays named animations, gives its current `picture()`, and may travel in its own way with `goTo(trip, done)` (the trip has the spot, the time and the box it is going to). `SpriteFigure` steps clippyjs data. An empty 0 ms frame is a branching point or the end marker and is never drawn (drawing it made Merlin, Genie, Bonzi, Wabbit and Birdie vanish); an animation that wraps up only goes forward, so a loop without an exit ends too.
 - Own buddies (`buddy/own/`, see its `README.md`): ElektroVodka, Sarkasper and Richard are 3D figures built from code with three.js, one shared system (rig, movements, screen face, options, character-cell output) with a preset per character in `evCharacters.ts`. Everything up to `evAnimator.ts` is pure and steps time by hand; `evModel.ts` / `evRenderer.ts` / `evBuddy.ts` need a canvas or WebGL. `evFigure.ts` is the adapter: `createOwnPlayer` gives a `BuddyPlayer` with its own element, balloon (four styles, theme tokens) and dragging, and maps the player's Microsoft Agent names to movements (`MOVES`). Nothing in the app imports it yet. It may only ever be reached through a dynamic import, so three.js is not fetched for anyone who uses another buddy.
 - Seam additions for a figure that is not a sprite: optional `BuddyFigure.attend(notice, done)` (go to what a line is about; `BuddyPlayer.attend` wraps it with a 25 s limit), and on `BuddyBody` an optional `voice` and `onBack`. While an own buddy is on an errand its figure ignores `play` / `exit` / `stop` for other animations, or the player's idle animations would take the errand away.
-- Voices (`buddyVoice.ts`): `voicedT(t, voice)` takes `buddy_<line>__<voice>` when the catalog has it, else the plain key, so line builders need no change.  A voiced line must take the same placeholders as the plain one. Excuses after wandering off are `buddy_excuse_<1..6>__<voice>`, said as a `tip` line.
+- Voices (`buddyVoice.ts`): `voicedT(t, voice)` takes `buddy_<line>__<voice>` when the catalog has it, else the plain key, so line builders need no change. A voiced line must take the same placeholders as the plain one. Excuses after wandering off are `buddy_excuse_<1..6>__<voice>`, said as a `tip` line.
 - Making an own buddy (people's version: `docs/features/making-a-buddy.md`, keep the two in step). A character is a preset, `buddy/own/presets/<id>.json`: values only (`format`, `id`, `name`, `options`, `voice`, `habits`, optional `moves`), no code and nothing that is fetched. `parseEvPreset` (`evPreset.ts`) refuses unknown fields and values and lists every problem in words; `EV_CHARACTERS` is built with `loadEvPreset`, so a broken shipped preset fails at import. To add one: `npm run buddies:new -- <id> "<Name>"` (copies `_template.json`), edit it, add the id to `EV_CHARACTER_IDS` and `EV_CHARACTERS`, optional lines `buddy_<line>__<id>` in all three catalogs, then `npx vitest run src/test/evPresets.test.ts` (reads every preset file, plays every mapped animation, lays the face into cells) and `npm run buddies:check` (type-check, ESLint and Prettier of `harness/buddies/`, a CI step). Preview and screenshots: `npm run buddies` (port 5198, `evShots.all()` in the console). A new part is code in `evOptions.ts` + `evParts.ts` + `evModel.ts`, a new movement a clip in `evClips.ts` plus an entry in `evClearance.test.ts`; add either to the allowed values in the how-to. House rules for a character: original design, no logos or brand marks, no real person without consent, shared parts or new parts made in code, no outside models, textures, fonts or images.
 - Not observable in jsdom: anything drawn (no WebGL, no 2D canvas). `evFigure.test.ts` checks the seam with fake timers; looks and motion are checked on the preview page (`frontend/harness/buddies/`).
 - Expression: `buddyMood.ts` maps a mood to an animation chain and `pickAnimation` takes the first one the character has (characters differ; Gourdy has none). The mood animation plays before the text (3 s cap). The gesture toward `line.anchor` plays while the text is shown; the queue step completes when both are done. `enqueue` is the player's own queue; a step must call `done`.
+- Acting (`buddyActing.ts`): `actingFor(id, figure)` gives a `BuddyScene` (animation, movement of the whole figure, mirror image) for every cue: five moods, pointing and travelling in four directions. General rules first: the first name in `CHAINS` that really moves (some characters have names that are one still picture), else a `BodyMotion` (hop, shake, bounce, nod, tilt, lean, travel; keyframes from `motionKeyframes`, played with `Element.animate`, never with reduced motion). `NOTES` holds what names do not tell, judged by eye from the frames: Milton and Charlie are drawn the other way round (`swapped`), a one-sided gesture that may be mirrored (`mirrors`), separate `...Return` animations (`returns`, only Merlin, Genie, Peedy and Bonzi: the converter joins them for the others) and extra idle animations. A new character works without a row; `buddyActing.test.ts` checks every cue of every character.
+- A line (`BuddyHost`): the mood plays first (3 s cap); the text comes when it ends, or after 1.2 s; then the gesture toward `line.anchor`, held for up to 2 s. The queue step completes when both the acting and the text are done. `enqueue` is the player's own queue; a step must call `done`.
+- Movements are transforms on the buddy element, so its drawn box is off while one runs. `BuddyPlayer.still()` cancels it on mousedown, before the library reads that box for dragging.
 - Anchors (`buddyAnchors.ts`): components tag an element with `data-buddy-anchor` (`Sidebar` conversation rows via `conversationAnchor`, and `status-radio` / `status-battery` / `status-update` in `StatusBar`). `findAnchorPoint` runs when the line is said and returns null for an element that is absent, has no size or is off screen; then there is no gesture. clippyjs only knows four directions. The other ids in `BUDDY_ANCHORS`, `toolAnchor` (sidebar Tools rows) and `tabAnchor` (Atlas phone tabs) exist for the guided walkthrough below.
 - Prefs (`buddyPrefs.ts`, localStorage): `rtfm-buddy-groups-off`, `rtfm-buddy-mute-until` (a mute "until reload" is kept in memory only), `rtfm-buddy-quiet-hours`, `rtfm-buddy-battery-warned` (seed for `BatteryWatch`, so a reload does not repeat a warning). `BuddySettings` renders everything in Settings > Appearance and accessibility and only the picker and threshold in the theme dialog (`compact`).
 - Outages (`OutageWatch` in `buddyLogic.ts`, one instance in `ActiveBuddy`, warned keys persisted in `rtfm-buddy-services-warned`): a key warns once after it has been down for the grace period without a break and re-arms when it is seen up. `fanout:<config id>` comes from `health.fanout_statuses` (up = status `connected`, 60 s grace, checked on every health update and every 30 s); `snmp:<public key>` from `api.snmpNodes()` every 5 minutes (stored data only, nodes with `poll_enabled`, down = `last_error` set, no grace). Neither is tracked while the `services` group is switched off, so nothing is marked as warned that was never said. The buddy must never call `api.pollSnmp` or `api.discoverSnmpAddress`.
@@ -516,7 +523,7 @@ A buddy-led tour of the app. It never blocks the page (no backdrop, no focus tra
 - Fresh install (`buddyTourBoot.ts`): the FIRST import of `main.tsx` (also before `gateway/bootstrap`, which writes a marker key on the first load in multi-radio mode), with no imports of its own. It writes `offer` when localStorage holds no app data and `existing` otherwise, once. Other modules write defaults while they load (the theme, the sidebar state), so anything imported before it would make every browser look like an existing user. Keys that can exist before the app ran go in `NOT_APP_DATA`.
 - Stops (`buddyTourSteps.ts`): one row per stop with `page` (opened through the `BuddyHost` navigation props) and `anchors` in order of preference. The first anchor on screen wins, which is how one table serves the classic layout, Atlas, the sidebar rail and both phone layouts (there the sidebar stops fall back to the menu button or an Atlas tab; the drawer is a modal sheet and is not opened). A stop about a sidebar Tools row falls back to the Tools section (`sidebar-tools`), because the row is not rendered while Tools (folded by default) or its group is folded, or the tool is hidden. In the rail's Groups mode the `tools` stop points at the group icons (`rail-groups`) and the `my_node` and `guide` stops at the icon whose menu holds the tool (`railGroupAnchor(key)`; one element can carry several anchor ids, separated by spaces), each with its own text. While the sidebar is the collapsed rail, the `sidebar` and `conversations` stops point at its expand button (`sidebar-expand`, set by `Sidebar` only then); a stop's `textVariants` gives an anchor its own text, `buddy_tour_<id>_<variant>_text`. No anchor on screen: text only, the buddy stays home. `needsChannel` stops are left out when there is no channel. A new stop needs a row and `buddy_tour_<id>_title` / `_text` in every locale.
 - Runner (`BuddyTourRunner.tsx`, rendered by `ActiveBuddy` while running): re-reads the target every 300 ms and on resize, scrolls a target that is rendered but out of view into view, and again during the first 10 s if the loading page pushes it away (any wheel, touch, pointer or key input ends that), and waits up to 2.5 s for the target of a page that is still loading. A block taller than half the screen counts as on screen when its top is, even if its middle is not. Placement is pure geometry in `buddyTourPlacement.ts`: the buddy stands beside the target and outside the `nav` / `header` / `aside` / `form` / dialog it is part of; the panel goes next to the buddy, clear of the target. Once the user drags the buddy it stays put for that stop.
-- Movement (`BuddyPlayer.goTo`): the figure's own `goTo` when it has one, else a CSS transition on the buddy element plus the character's own `Move<direction>` animation when it has one, not the library's `moveTo()`. `prefers-reduced-motion` makes it a jump. Clearing the inline transition does not stop a transition that is already running; a later glide retargets it.
+- Movement (`BuddyPlayer.goTo`): the figure's own `goTo` when it has one, else a CSS transition on the buddy element plus its travel scene, not the library's `moveTo()`. `travelMs` gives 350 to 1100 ms by distance, and 0 (a jump) with `prefers-reduced-motion`. Clearing the inline transition does not stop a transition that is already running; a later glide retargets it.
 - `BuddyHost` gate: `offer` renders only the card (no sprite is loaded). `running` without an active buddy mounts `ActiveBuddy` with the default buddy and `tourOnly`: `talker` is null, so nothing is said or polled, and the buddy is disposed when the tour stops. The preference and the discovered flag are not written.
 - With an active buddy, a running tour counts as quiet: `say()` holds lines back and the summary follows when it ends. Lines still waiting in the agent's queue when a tour starts are held back too (`waitingRef`), then `clearSteps()` empties the queue; the step that is running is left to complete, and its gesture is skipped. The click menu stays closed, the idle tricks pause, and the saved position is not written during a tour. A right-click or "Hide until reload" pauses the tour.
 - Add-on tours (`BUDDY_TOURS` in `buddyTourSteps.ts`): `main` (the walkthrough), `mc118` (MeshCore 1.18 companion) and `meshcomod`. Each has its own localStorage key (`buddyTourStorageKey`: `rtfm-buddy-tour` for `main`, `rtfm-buddy-tour-<id>` for the others) and its own paused stop; one runs at a time (`getRunningBuddyTour`), and starting another leaves the first paused. Stop ids are unique over all tours (`buddyTourOfStep`). `getBuddyTourState(tour)` defaults to `main`, so the walkthrough API is unchanged.
@@ -724,6 +731,7 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - Settings: master switch and Hide spam in `SettingsLocalSection` (block `spam-guard`, shown under Protection); `SpamGuardStatusLine` in the host repeater and OpenHop settings.
 
 ### Bot lists
+
 - `utils/botLists.ts` is a small store outside React holding the `GET /bot-lists` body: `setBotListsState`, `getBotListsState`, `subscribeBotLists`, `useBotLists()` (re-renders on change), `isBotName(name)`, `botSenderName(msg)` (the sender chat shows: `sender_name`, or for a channel row stored without one, as happens for a name with brackets, the `Sender: ` prefix of its text) and `isBotMessage(msg)` (that shown name, or public key: `sender_key`, or the contact of a DM; never an outgoing message). `App` calls `loadBotLists()` once and `useRealtimeAppState` again on every WebSocket reconnect; `useWebSocket` writes the WS `bot_lists` event into the store. Every changing API call answers with the new state, which callers pass to `setBotListsState`.
 - Chat: `MessageList` shows a Bot chip on `isBotMessage` (independent of Spam Guard), and props `hideBots` / `onHideBotsChange` filter listed senders out of the view next to the hop-size, malformed and spam filters; the filter menu has "Hide bots". `MessageRowActions` gets `onAddToBotList` (opens `AddToBotListDialog`, which adds the sender to a local list and switches on a list it creates) and `onNotABot` (adds the name to the exceptions; only offered when the name itself is listed). `useRealtimeAppState` takes `hideBotsRef` and treats a hidden bot message like a muted one. `App` refetches unread totals when the store changes while Hide bots is on.
 - UI: `settings/SettingsBotListsSection.tsx` is the Bot lists tab of `SpamGuardView` (Hide bots, lists with their Enabled switch, New list, Import file, Export, Delete, "Never a bot") and `settings/BotListDialog.tsx` (the names on one list; editable for a local list only, and only once its names have loaded, because saving replaces the whole list). The tab works without Spam Guard: while `state.enabled` is false `SpamGuardView` shows only this tab (the sidebar still hides the page). Settings > Protection keeps a "Bot lists" line with an "Open bot lists" button (`onOpenBotLists`, wired in `AppShell`): it calls `requestSpamGuardTab('bot-lists')` (`utils/spamGuardNavigation.ts`, same pattern as `manualNavigation.ts`) and leaves Settings for the `spam-guard` conversation; `SpamGuardView` takes the requested tab on mount and on `SPAM_GUARD_TAB_EVENT`.
@@ -745,7 +753,7 @@ Settings are grouped by task (`settingsConstants.ts` `SETTINGS_SECTION_ORDER`): 
 - Two adapters bind it to our two chart systems, so both feel identical:
   - **Recharts:** `useChartZoom` hook + `ZoomableChart` wrapper. The chart binds
     the returned `domain` onto a numeric `<XAxis domain allowDataOverflow
-    type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
+type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
     `HistoryPane` is the exception: it drives its existing `<Brush>` window
     instead (skips drags that start on `.recharts-brush`).
   - **Custom SVG (`MyNodeView`):** `SvgZoomFrame` owns the wheel/drag/dblclick;
@@ -816,6 +824,7 @@ Adding a page: add its type to `ConversationType` (`types.ts`), add one `PAGE_LI
 A hash that names no route (`isUnknownHash`) shows a "Page not found" toast once and then falls back like an empty hash. Channel and contact hashes are not "unknown": they are resolved, or reported as not found, after their data loads. A new page route goes in the page registry (above); a new settings section in `SETTINGS_SECTION_ORDER` (an old key in `LEGACY_SETTINGS_SECTION_ALIASES`). Anything else is reported as unknown. `#main-content` (the skip link) is ignored.
 
 Supported routes:
+
 - `#raw`
 - `#map`
 - `#map/focus/{pubkey_or_prefix}`
@@ -842,6 +851,7 @@ Legacy name-based channel/contact hashes are still accepted for compatibility.
 ## Conversation State Keys (`utils/conversationState.ts`)
 
 `getStateKey(type, id)` produces:
+
 - channels: `channel-{channelKey}`
 - contacts: `contact-{publicKey}`
 
@@ -855,6 +865,7 @@ Canonical persistence for unread and sort metadata is server-side (`app_settings
 ### `utils/pubkey.ts`
 
 Exports:
+
 - `getContactDisplayName(name, pubkey, lastAdvert?, nickname?)`: the local nickname when set, else `name`, else `[unknown sender]` (full key never advertised) or a 12-char prefix. Call sites pass `contact.nickname`.
 - `contactMatchesQuery(contact, query)`: search on nickname, advertised name or key prefix (Sidebar, Node Map search).
 
@@ -904,8 +915,10 @@ its `1m/5m/10m`/`session` windows stay in-memory (`isRawFeedLiveWindow`).
 ## Types and Contracts (`types.ts`)
 
 `AppSettings` currently includes:
+
 - `max_radio_contacts`
 - `auto_decrypt_dm_on_advert`
+- `advert_new_contacts_per_hour`, `contact_cleanup_enabled` (Settings > Data and storage, block `db-new-contacts`)
 - `last_message_times`
 - `advert_interval`
 - `last_advert_time`
@@ -935,7 +948,7 @@ Counts are incremented live over WebSocket while `first_unread_ids` only arrives
 
 **Read in another browser** (upstream #368): the server broadcasts `read_state` after every mark-read, mark-unread and mark-all-read; `useRealtimeAppState.onReadState` hands it to `useUnreadCounts.applyRemoteReadState`. It only sets state and never posts, so browsers cannot set each other off, and it is idempotent because the browser that made the change gets its own event back. `has_unread: false` drops that conversation's count, mention and `first_unread_ids` entry and stores its `last_read_at`, with no request. `has_unread: true` (a boundary read that left newer messages, or mark-unread) fetches `/unreads` through `loadUnreads` (not `fetchUnreads`, which would mark the open conversation read and broadcast again), debounced `REMOTE_READ_REFETCH_DEBOUNCE_MS` (500 ms) so a burst shares one fetch. `type: 'all'` clears every count and mention. The conversation open in this browser is never touched (for `all`, its `first_unread_ids` and `last_read_ats` entries are kept), so its unread divider and "summarize after" point stay where they were.
 
-**Mark unread from here**: a message-row action (`MessageRowActions`, envelope icon, incoming messages only) calls `useUnreadCounts.markConversationUnreadFromMessage`, which hits `api.markContactUnread`/`api.markChannelUnread` (`POST .../mark-unread {message_id}`) and then resyncs via `refreshUnreads`. Decision: read state stays server-side and shared across browsers, consistent with mark-read. Because the app auto-re-marks the active conversation as read on every `/unreads` refresh (WS reconnect, mute toggle, `channelsLen`/`contactsLen` change - see `fetchUnreads`), marking the *currently open* conversation unread would otherwise be wiped out on the very next such refresh. `useUnreadCounts` suppresses that auto re-mark for the conversation just marked unread (`suppressAutoReadKeyRef`) until the user genuinely navigates away and back to it (`prevActiveKeyRef` distinguishes a real navigation from an incidental re-render with a new `activeConversation` object for the same conversation) - at that point it is treated as read again, like any other conversation. There is no sidebar-level "mark unread" (no context-menu pattern exists on the sidebar rows to hang it off); only the per-message row action exists.
+**Mark unread from here**: a message-row action (`MessageRowActions`, envelope icon, incoming messages only) calls `useUnreadCounts.markConversationUnreadFromMessage`, which hits `api.markContactUnread`/`api.markChannelUnread` (`POST .../mark-unread {message_id}`) and then resyncs via `refreshUnreads`. Decision: read state stays server-side and shared across browsers, consistent with mark-read. Because the app auto-re-marks the active conversation as read on every `/unreads` refresh (WS reconnect, mute toggle, `channelsLen`/`contactsLen` change - see `fetchUnreads`), marking the _currently open_ conversation unread would otherwise be wiped out on the very next such refresh. `useUnreadCounts` suppresses that auto re-mark for the conversation just marked unread (`suppressAutoReadKeyRef`) until the user genuinely navigates away and back to it (`prevActiveKeyRef` distinguishes a real navigation from an incidental re-render with a new `activeConversation` object for the same conversation) - at that point it is treated as read again, like any other conversation. There is no sidebar-level "mark unread" (no context-menu pattern exists on the sidebar rows to hang it off); only the per-message row action exists.
 
 ## Contact Info Pane
 
@@ -973,7 +986,7 @@ Counts are incremented live over WebSocket while `first_unread_ids` only arrives
 
 **Fleet config library** (plan 32 phase 1): `components/fleet/FleetAssetConfigs.tsx` is the Configs block on the asset page (history, import, view by section, compare, export, "save as template", "create from a template"); `components/FleetTemplatesView.tsx` is the templates page (`#fleet/templates`, conversation id `templates`, its own lazy chunk). Both work with the vault switched off. The pure helpers are in `components/fleet/fleetConfigShared.ts`: `configSections` (document to rows), `diffConfigs`, `configFilename` (a toolbox file is named `config-<role>-<name>.json`, like the toolbox's own export) and `roleFromFilename`. A stored document holds `{"$secret": id | null}` where the file had a secret, so the frontend never has a secret value to show: it renders "Secret, in the vault" or "Secret, not stored", and compares secrets by vault id only. `api.importFleetConfig` sends the vault token when there is one; the answer's `secrets_left_out` drives the warning under the list. "Export with secrets" is only rendered while the vault is unlocked and needs two clicks. An opened config also shows "What the node reported" (`ConfigReportedView`, plan 32 phase 2): it calls `api.fleetConfigReported` (`GET /api/fleet/configs/{id}/reported`), which compares on the server with stored pane snapshots and SNMP polls only. The view lists the rows that differ, counts the ones that are the same, names the settings without a stored report, and shows a sentence instead of a table for the statuses `nothing_stored`, `no_public_key` and `not_a_device_file`. A pane source is labelled with the repeater page's own title key (`repeater_<kind>_title`).
 
-**Config over a USB cable** (plan 32 phase 3): `components/fleet/FleetUsbDevice.tsx`, at the end of the Configs block (`FleetAssetConfigs` passes `assetPublicKey`, `onAssetChanged` and `onLogChanged` from `FleetAssetView`). `utils/serialCli.ts` is the transport only: `webSerialStatus()` (`no_api` / `insecure` / `ok`; Web Serial needs Chrome or Edge and a secure context), `SerialCli` (writes `<command>\r`, waits for the echo, then takes what follows `  -> ` up to `\r\n`; 5 s per reply, 100 ms between commands, one command at a time; null on no answer) and `commandAllowed`, which mirrors the server's `command_allowed` and refuses before anything is written. `utils/fleetUsb.ts` has `readDevice` (rounds of `api.fleetDeviceReadStep`) and `runApply` (per step: send, read back when `check === 'value'`, `api.checkFleetApplyStep`, stop at the first not-ok, then `api.logFleetConfigApply` with the `display` strings). The server decides everything; nothing in the frontend parses a device reply. Rules the component keeps: the two ticks (private key, radio) start off and any change of tick or config drops the plan; "Prepare" always reads the device again first; Send is disabled until the confirm box is ticked; a step's `command` (which can hold a secret) is sent but never rendered, `display` is; a read is stored only when the device's key is the asset's, or the asset has none and "give this asset the device's public key" is ticked. The port is closed on Disconnect and on unmount. Tests: `test/serialCli.test.ts` (a fake port that echoes and answers in pieces), `test/fleetUsb.test.ts`, `test/fleetUsbDevice.test.tsx` (mocks `utils/serialCli`). The plan, confirm and run part is `components/fleet/FleetApplyPlanView.tsx`, shared with the wizard; the parent keys it by a plan counter so a new plan never inherits a tick or a result.
+**Config over a USB cable** (plan 32 phase 3): `components/fleet/FleetUsbDevice.tsx`, at the end of the Configs block (`FleetAssetConfigs` passes `assetPublicKey`, `onAssetChanged` and `onLogChanged` from `FleetAssetView`). `utils/serialCli.ts` is the transport only: `webSerialStatus()` (`no_api` / `insecure` / `ok`; Web Serial needs Chrome or Edge and a secure context), `SerialCli` (writes `<command>\r`, waits for the echo, then takes what follows ` ->` up to `\r\n`; 5 s per reply, 100 ms between commands, one command at a time; null on no answer) and `commandAllowed`, which mirrors the server's `command_allowed` and refuses before anything is written. `utils/fleetUsb.ts` has `readDevice` (rounds of `api.fleetDeviceReadStep`) and `runApply` (per step: send, read back when `check === 'value'`, `api.checkFleetApplyStep`, stop at the first not-ok, then `api.logFleetConfigApply` with the `display` strings). The server decides everything; nothing in the frontend parses a device reply. Rules the component keeps: the two ticks (private key, radio) start off and any change of tick or config drops the plan; "Prepare" always reads the device again first; Send is disabled until the confirm box is ticked; a step's `command` (which can hold a secret) is sent but never rendered, `display` is; a read is stored only when the device's key is the asset's, or the asset has none and "give this asset the device's public key" is ticked. The port is closed on Disconnect and on unmount. Tests: `test/serialCli.test.ts` (a fake port that echoes and answers in pieces), `test/fleetUsb.test.ts`, `test/fleetUsbDevice.test.tsx` (mocks `utils/serialCli`). The plan, confirm and run part is `components/fleet/FleetApplyPlanView.tsx`, shared with the wizard; the parent keys it by a plan counter so a new plan never inherits a tick or a result.
 
 **Web config on the LAN** (plan 32 phase 4): `components/fleet/FleetLanDevice.tsx`, after the USB part of the Configs block. The browser never talks to the node: it gives the LAN address (remembered per asset in localStorage, `rtfm-fleet-lan-host-<id>`, try/catch), calls `api.fleetWebconfigRead` / `api.fleetWebconfigPlan`, and runs the plan through `FleetApplyPlanView` with `transport={{runStep, transport: 'webconfig'}}`, where `runStep` is `api.fleetWebconfigStep` (the server sends, waits and reads back; `runApply` then skips its own send and check). Start and stop (`api.startFleetWebconfig` / `stopFleetWebconfig`, the only radio use) need a second click on the same button, with a warning shown after the first; the start reply's address fills the host. Read, prepare and store are disabled until the vault is open and a host is typed. There is no private key tick here: the private key is never set over the LAN.
 
@@ -1450,14 +1463,14 @@ One implementation each; use these instead of a local copy:
 
 One scale, in `rem` so every step follows the user's font-size setting (`utils/fontScale.ts` sets the root size). Sizes below are at the default 100%.
 
-| Class | Size | Use for |
-| --- | --- | --- |
-| `text-micro` | 0.625rem, 10px | badges, chips, uppercase captions, stat-tile labels, the smallest meta |
-| `text-tiny` | 0.6875rem, 11px | secondary meta: timestamps, counts, hints under a row, table cells in dense panels |
-| `text-xs` | 0.75rem, 12px | small UI text, alerts, metadata lines |
-| `text-compact` | 0.8125rem, 13px | dense body text: helper text under settings, list rows, message details |
-| `text-sm` | 0.875rem, 14px | body text (the page default) |
-| `text-base` and up | Tailwind scale | titles |
+| Class              | Size            | Use for                                                                            |
+| ------------------ | --------------- | ---------------------------------------------------------------------------------- |
+| `text-micro`       | 0.625rem, 10px  | badges, chips, uppercase captions, stat-tile labels, the smallest meta             |
+| `text-tiny`        | 0.6875rem, 11px | secondary meta: timestamps, counts, hints under a row, table cells in dense panels |
+| `text-xs`          | 0.75rem, 12px   | small UI text, alerts, metadata lines                                              |
+| `text-compact`     | 0.8125rem, 13px | dense body text: helper text under settings, list rows, message details            |
+| `text-sm`          | 0.875rem, 14px  | body text (the page default)                                                       |
+| `text-base` and up | Tailwind scale  | titles                                                                             |
 
 - `text-micro`, `text-tiny` and `text-compact` are defined in `src/index.css` (`@theme static`). They set only the font size, no line height, like the `text-[..]` values they replaced. `text-xs` and up are Tailwind's own and also set a line height. In an inline style use `var(--text-micro)` and so on.
 - `cn()` (`lib/utils.ts`) knows the three tokens. Without that, tailwind-merge reads `text-tiny` as a colour and drops the text colour next to it (`cnFontTokens.test.ts`).
@@ -1469,14 +1482,14 @@ One scale, in `rem` so every step follows the user's font-size setting (`utils/f
 
 Colours come from theme tokens, never a Tailwind palette class (`text-amber-600`, `bg-white`) or a colour literal (`'#0ea5e9'`, `'rgb(..)'`) in a component. Pick by meaning:
 
-| Meaning | Text | Fill, border, ring, dot |
-| --- | --- | --- |
-| Theme surfaces and text | `text-foreground`, `text-muted-foreground`, `text-primary` | `bg-card`, `bg-muted`, `border-border`, `bg-primary` |
-| Status: ok, warning, info | `text-success-text`, `text-warning-text`, `text-info-text` | `bg-success/10`, `border-warning/40`, `bg-info` |
-| Status: error | `text-destructive` | `bg-destructive/10`, `border-destructive` |
-| Text on a solid status fill | `text-success-foreground` (and so on) | |
-| A category (chart series, byte field, kind of badge) | `text-cat-purple-text` (and so on) | `bg-cat-sky/20`, `border-cat-violet`, `ring-cat-lime/35`; in TS `CAT.sky` or `'var(--cat-sky)'` |
-| Region override | `text-region-override` | |
+| Meaning                                              | Text                                                       | Fill, border, ring, dot                                                                         |
+| ---------------------------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Theme surfaces and text                              | `text-foreground`, `text-muted-foreground`, `text-primary` | `bg-card`, `bg-muted`, `border-border`, `bg-primary`                                            |
+| Status: ok, warning, info                            | `text-success-text`, `text-warning-text`, `text-info-text` | `bg-success/10`, `border-warning/40`, `bg-info`                                                 |
+| Status: error                                        | `text-destructive`                                         | `bg-destructive/10`, `border-destructive`                                                       |
+| Text on a solid status fill                          | `text-success-foreground` (and so on)                      |                                                                                                 |
+| A category (chart series, byte field, kind of badge) | `text-cat-purple-text` (and so on)                         | `bg-cat-sky/20`, `border-cat-violet`, `ring-cat-lime/35`; in TS `CAT.sky` or `'var(--cat-sky)'` |
+| Region override                                      | `text-region-override`                                     |                                                                                                 |
 
 - Defined in `src/index.css`: the Tailwind colours in `@theme`, the values in the "Colour tokens" block. The older tokens are HSL triplets (`hsl(var(--primary))`); the new ones (`--success-text` and siblings, `--cat-*`) hold a whole colour, so in a style write `var(--cat-sky)`, not `hsl(var(--cat-sky))`.
 - `--success-text`, `--warning-text`, `--info-text`: the status colour itself on dark surfaces; on light surfaces (`:root[data-tone='light']`, set from the card's lightness) mixed toward the text colour so the text is at least 4.5:1 on cards, popovers and the page in all 19 themes, colourblind mode included. The plain status tokens are fills and dots; as text they fall under 4.5:1 on several light themes.
@@ -1542,7 +1555,7 @@ frontend changes, or format just the files you touched
 Windows caveat: a local `npm run format:check` flags every file with CRLF line
 endings (Prettier is configured `endOfLine: lf`), so it can report hundreds of
 false positives from your checkout, not your edits. CI checks out LF and only
-fails on real formatting issues. To see whether *your* change is clean without
+fails on real formatting issues. To see whether _your_ change is clean without
 the CRLF noise, run `npx prettier --check` on the specific files you edited, or
 trust CI. Do not "fix" files you did not touch.
 
@@ -1602,6 +1615,8 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 
 ### Mesh Health contacts-table page size
 
+`MeshAdvertsPanel` shows `MeshIngestLimits` under its summary tiles: the counters of `GET /packets/mesh-health/ingest-limits` (new contacts in the last hour against the limit, what was left out since the app started), refreshed every 30 s while the page is visible. `ContactAdvertClockNotice` (in `ContactInfoBody`, identity column) appears while `contact.advert_stale_count > 0`: adverts of that node are left out because their time is older than one received before; its button calls `api.resetContactAdvertClock`.
+
 `MeshAdvertsPanel`'s "All Advertised Contacts Heard" table has a "Show max rows" `<select>` (10/25/50/100/All) in the block header. It drives the existing client-side pager; `All` (value `0`) renders every row and hides the pager. The choice is persisted server-side in `app_settings.mesh_health_page_size` (`int`, `0` = all, default `50`) and threaded from `App.tsx` via `conversationPaneProps` (`meshHealthPageSize` + `onSaveAppSettings`) → `MeshHealthView` (`pageSize`) → `MeshAdvertsPanel`. Same convention as `packet_feed_sort` above.
 
 ### Initial bundle
@@ -1659,20 +1674,20 @@ the same word.
 
 ### Glossary (English UI terms)
 
-| Say | Not | Meaning |
-| --- | --- | --- |
-| advert | advertisement | a node's announcement packet |
-| node | device | anything on the mesh |
-| contact | | a node (person or machine) stored in the app |
-| companion | client | the node type a person chats from |
-| repeater | relay | the node type; "relay" only for the act or role of forwarding a packet |
-| room server | room | the node type; "room" only inside its name |
-| channel | group | a shared chat; "group" is a contact group or a sidebar tool group |
-| packet | raw packet | "raw packet" only where it contrasts with a decoded message |
-| favorite | favourite | |
-| Sync now | Sync Now | |
-| settings | configuration, config | the app's own options; "config" for a radio's or repeater's configuration |
-| Remove / Delete / Clear | | Remove takes something off a list and keeps it; Delete destroys it; Clear empties a field or a whole list |
+| Say                     | Not                   | Meaning                                                                                                   |
+| ----------------------- | --------------------- | --------------------------------------------------------------------------------------------------------- |
+| advert                  | advertisement         | a node's announcement packet                                                                              |
+| node                    | device                | anything on the mesh                                                                                      |
+| contact                 |                       | a node (person or machine) stored in the app                                                              |
+| companion               | client                | the node type a person chats from                                                                         |
+| repeater                | relay                 | the node type; "relay" only for the act or role of forwarding a packet                                    |
+| room server             | room                  | the node type; "room" only inside its name                                                                |
+| channel                 | group                 | a shared chat; "group" is a contact group or a sidebar tool group                                         |
+| packet                  | raw packet            | "raw packet" only where it contrasts with a decoded message                                               |
+| favorite                | favourite             |                                                                                                           |
+| Sync now                | Sync Now              |                                                                                                           |
+| settings                | configuration, config | the app's own options; "config" for a radio's or repeater's configuration                                 |
+| Remove / Delete / Clear |                       | Remove takes something off a list and keeps it; Delete destroys it; Clear empties a field or a whole list |
 
 ### What lint catches
 

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { actingFor } from '../buddy/buddyActing';
+import type { BuddyFigure } from '../buddy/buddyFigure';
 import { EvAnimator } from '../buddy/own/evAnimator';
 import { evCellsFromPixels, evCellText, evPlaceFace } from '../buddy/own/evCells';
 import { EV_CHARACTER_IDS, EV_CHARACTERS, evFaceStyleOf } from '../buddy/own/evCharacters';
@@ -87,6 +89,28 @@ describe('buddy presets: what a character must be able to do', () => {
       ]) {
         expect(player.has(name), `${file} lacks ${name}`).toBe(true);
       }
+      // Every mood and direction of the acting table is one of his own movements.
+      const acting = actingFor(character.id, {
+        names: () => names.filter((n) => player.has(n)),
+        has: (n: string) => player.has(n),
+        moves: (n: string) => player.has(n),
+      } as unknown as BuddyFigure);
+      for (const cue of [
+        'attention',
+        'happy',
+        'alert',
+        'info',
+        'explain',
+        'pointLeft',
+        'pointRight',
+        'pointUp',
+        'pointDown',
+      ] as const) {
+        const scene = acting.scene(cue);
+        expect(scene.animation && player.has(scene.animation), `${file}: ${cue}`).toBe(true);
+        expect(scene.motion, `${file}: ${cue}`).toBeUndefined();
+      }
+      expect(acting.idles.length).toBeGreaterThan(0);
       for (const name of names.filter((n) => player.has(n))) {
         const ended = vi.fn();
         player.play(name, { maxMs: 5000, onEnd: ended });

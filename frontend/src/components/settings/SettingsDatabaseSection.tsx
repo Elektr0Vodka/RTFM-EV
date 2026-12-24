@@ -76,6 +76,8 @@ export function SettingsDatabaseSection({
   const [cleaning, setCleaning] = useState(false);
   const [purgingDecryptedRaw, setPurgingDecryptedRaw] = useState(false);
   const [autoDecryptOnAdvert, setAutoDecryptOnAdvert] = useState(false);
+  const [newContactsPerHour, setNewContactsPerHour] = useState('500');
+  const [contactCleanup, setContactCleanup] = useState(false);
   const [backupToPath, setBackupToPath] = useState(false);
   const [backupPath, setBackupPath] = useState('');
   const [savingBackup, setSavingBackup] = useState(false);
@@ -105,6 +107,8 @@ export function SettingsDatabaseSection({
 
   useEffect(() => {
     setAutoDecryptOnAdvert(appSettings.auto_decrypt_dm_on_advert);
+    setNewContactsPerHour(String(appSettings.advert_new_contacts_per_hour ?? 500));
+    setContactCleanup(appSettings.contact_cleanup_enabled ?? false);
     setBackupToPath(appSettings.backup_to_path_enabled ?? false);
     setBackupPath(appSettings.backup_destination_path ?? '');
     setSyncUrl(appSettings.registry_sync_url ?? '');
@@ -211,6 +215,20 @@ export function SettingsDatabaseSection({
     });
     saveChainRef.current = chained;
     return chained;
+  };
+
+  const handleSaveNewContactsPerHour = () => {
+    const saved = appSettings.advert_new_contacts_per_hour ?? 500;
+    const parsed = parseInt(newContactsPerHour, 10);
+    if (isNaN(parsed) || parsed < 0 || parsed > 100000) {
+      setNewContactsPerHour(String(saved));
+      return;
+    }
+    setNewContactsPerHour(String(parsed));
+    if (parsed === saved) return;
+    void persistAppSettings({ advert_new_contacts_per_hour: parsed }, () =>
+      setNewContactsPerHour(String(saved))
+    );
   };
 
   const handleSaveAnalyzerUrl = () => {
@@ -495,6 +513,53 @@ export function SettingsDatabaseSection({
             <span className="text-sm">{t('settings_db_auto_decrypt_label')}</span>
           </label>
           <p className="text-compact text-muted-foreground">{t('settings_db_auto_decrypt_desc')}</p>
+        </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="db-new-contacts">
+        {/* ── New contacts ── */}
+        <div className="space-y-3">
+          <h3 className="text-base font-semibold tracking-tight">
+            {t('settings_db_new_contacts_heading')}
+          </h3>
+          <div className="space-y-1">
+            <Label htmlFor="new-contacts-per-hour" className="text-sm">
+              {t('settings_db_new_contacts_limit_label')}
+            </Label>
+            <Input
+              id="new-contacts-per-hour"
+              type="number"
+              min="0"
+              max="100000"
+              value={newContactsPerHour}
+              onChange={(e) => setNewContactsPerHour(e.target.value)}
+              onBlur={handleSaveNewContactsPerHour}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSaveNewContactsPerHour();
+              }}
+              className="w-28"
+            />
+          </div>
+          <p className="text-compact text-muted-foreground">
+            {t('settings_db_new_contacts_limit_desc')}
+          </p>
+          <label className="flex items-center gap-3 cursor-pointer">
+            <Checkbox
+              checked={contactCleanup}
+              onCheckedChange={(checked) => {
+                const next = checked === true;
+                const prev = contactCleanup;
+                setContactCleanup(next);
+                void persistAppSettings({ contact_cleanup_enabled: next }, () =>
+                  setContactCleanup(prev)
+                );
+              }}
+            />
+            <span className="text-sm">{t('settings_db_contact_cleanup_label')}</span>
+          </label>
+          <p className="text-compact text-muted-foreground">
+            {t('settings_db_contact_cleanup_desc')}
+          </p>
         </div>
       </SettingsBlock>
 
