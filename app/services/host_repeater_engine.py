@@ -931,12 +931,12 @@ class ForwardingEngine:
                 "window_h": s.filter_advert_hours,
                 "cache": self._advert_window.count,
                 "cache_size": DMC_ADVERT_CACHE_SIZE,
-                "time": {
-                    "enabled": s.filter_advert_time,
-                    "skew_mins": s.filter_advert_skew_minutes,
-                    "replay": c.advert_replay,
-                    "future": c.advert_future,
-                },
+            },
+            "advert_time": {
+                "enabled": s.filter_advert_time,
+                "skew_mins": s.filter_advert_skew_minutes,
+                "replay": c.advert_replay,
+                "future": c.advert_future,
             },
             "loop": {"enabled": s.filter_loop_check, "types": dict(c.loop)},
             "path_first": {"hops": s.filter_path_first, "later": c.path_later},

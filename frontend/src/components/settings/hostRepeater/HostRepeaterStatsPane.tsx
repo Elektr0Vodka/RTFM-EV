@@ -55,7 +55,7 @@ function FilterDetail({
       .join(', ');
   const looped = perType(f.loop?.types);
   const unscoped = perType(f.unscoped?.drops);
-  const time = f.advert.time;
+  const time = f.advert_time;
   const limit = f.whitelist?.enabled && f.whitelist.limit.per_day > 0 ? f.whitelist.limit : null;
   return (
     <div className="grid gap-1 rounded border border-input p-2 text-sm">

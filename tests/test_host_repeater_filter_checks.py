@@ -280,7 +280,7 @@ def test_advert_time_check():
     assert advert(eng, key, WALL).reason == "filter_advert_time"
     assert advert(eng, SigningKey.generate(), WALL).forward
     got = snap(eng)
-    assert got["advert"]["time"] == {"enabled": True, "skew_mins": 10, "replay": 1, "future": 1}
+    assert got["advert_time"] == {"enabled": True, "skew_mins": 10, "replay": 1, "future": 1}
     assert got["totals"]["advert_time"] == 2
 
 

@@ -4225,8 +4225,8 @@ export interface HostRepeaterFilterStats {
     window_h: number;
     cache: number;
     cache_size: number;
-    time?: { enabled: boolean; skew_mins: number; replay: number; future: number };
   };
+  advert_time?: { enabled: boolean; skew_mins: number; replay: number; future: number };
   loop?: { enabled: boolean; types: Record<string, number> };
   /** `later`: floods with a blocked prefix past the first hops, so relayed. */
   path_first?: { hops: number; later: number };
