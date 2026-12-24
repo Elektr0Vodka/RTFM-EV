@@ -1,8 +1,11 @@
+import base64
 import json
 import logging
+import re
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
 import aiosqlite
@@ -1785,7 +1788,55 @@ class AppSettingsRepository:
         return sets
 
 
+_SECRET_COLUMN_RE = re.compile(r"api_key|token|private_key|password|secret", re.IGNORECASE)
+
+
+@dataclass
+class DiagnosticsPrivateValues:
+    """What the log masker has to recognise by value."""
+
+    names: list[str]
+    secrets: list[str]
+    channel_keys: list[str]
+
+
 class StatisticsRepository:
+    @staticmethod
+    async def get_diagnostics_private_values() -> DiagnosticsPrivateValues:
+        """Contact, nickname, channel and blocked names, and stored key material."""
+        names: list[str] = []
+        secrets: list[str] = []
+        channel_keys: list[str] = []
+        async with db.readonly() as conn:
+
+            async def rows(sql: str) -> list[aiosqlite.Row]:
+                async with conn.execute(sql) as cursor:
+                    return list(await cursor.fetchall())
+
+            for row in await rows("SELECT name, nickname FROM contacts"):
+                names.extend(value for value in (row["name"], row["nickname"]) if value)
+            for row in await rows("SELECT key, name FROM channels"):
+                channel_keys.append(row["key"])
+                names.append(row["name"])
+            for row in await rows("SELECT name, secret FROM communities"):
+                names.append(row["name"])
+                secret = bytes(row["secret"])
+                secrets.extend([secret.hex(), base64.b64encode(secret).decode().rstrip("=")])
+            for table in ("contact_snmp", "snmp_agent"):
+                for row in await rows(f"SELECT community FROM {table}"):
+                    # The two default community strings are ordinary words.
+                    if row["community"] not in ("public", "private"):
+                        secrets.append(row["community"])
+            for row in await rows("SELECT * FROM app_settings"):
+                for column, value in dict(row).items():
+                    if isinstance(value, str) and value and _SECRET_COLUMN_RE.search(column):
+                        secrets.append(value)
+                try:
+                    names.extend(str(n) for n in json.loads(row["blocked_names"] or "[]"))
+                except (ValueError, TypeError):
+                    pass
+        return DiagnosticsPrivateValues(names=names, secrets=secrets, channel_keys=channel_keys)
+
     @staticmethod
     async def get_stored_counts() -> dict:
         """Row counts for the metrics endpoint.

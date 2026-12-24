@@ -273,7 +273,7 @@ async def create_channel(request: CreateChannelRequest) -> Channel:
     requested_name = request.name
     key_hex, channel_name, is_hashtag = _derive_channel_identity(requested_name, request.key)
 
-    logger.info("Creating channel %s: %s (hashtag=%s)", key_hex, channel_name, is_hashtag)
+    logger.info("Creating channel %s (hashtag=%s)", channel_name, is_hashtag)
 
     # Store in database only - radio sync happens at send time
     await ChannelRepository.upsert(
@@ -687,7 +687,7 @@ async def import_channels(
         imported_channels.append(stored)
         decrypt_targets.append((key_bytes, key_hex, channel_name))
         _broadcast_channel_update(stored)
-        logger.info("Imported channel %s (%s)", channel_name, key_hex)
+        logger.info("Imported channel %s", channel_name)
 
     decrypt_started = False
     decrypt_total_packets = 0
@@ -761,7 +761,8 @@ async def delete_channel(key: str) -> dict:
             status_code=400, detail="The canonical Public channel cannot be deleted"
         )
 
-    logger.info("Deleting channel %s from database", key)
+    existing = await ChannelRepository.get_by_key(key)
+    logger.info("Deleting channel %s from database", existing.name if existing else "(unknown)")
     await ChannelRepository.delete(key)
 
     broadcast_event("channel_deleted", {"key": key})

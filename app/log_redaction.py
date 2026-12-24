@@ -48,6 +48,13 @@ def redact_cli_command(command: str) -> str:
     return _SECRET_ARG_RE.sub(lambda m: m.group(1) + _REDACTED, command)
 
 
+def cli_command_label(command: str) -> str:
+    """The command's first two words, for logs: what follows is user text."""
+    words = redact_cli_command(command).split()
+    label = " ".join(words[:2])
+    return f"{label} ..." if len(words) > 2 else label
+
+
 def is_secret_cli_command(command: str) -> bool:
     """True when the command sets or reads a secret, so its reply may carry one."""
     return _SECRET_COMMAND_RE.match(command) is not None
