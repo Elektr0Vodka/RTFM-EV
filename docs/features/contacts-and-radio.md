@@ -24,7 +24,7 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 ## Repeaters, room servers and sensors
 
 - **Repeater dashboard:** login, status and settings panes, a CLI console with command suggestions (stock MeshCore 1.19, DMC firmware and meshcomod commands), telemetry history, config change history, and a settings editor that confirms and reads back each change. That includes SNMP on and off on observer firmware and the read-only login password (firmware 1.19+). Repeaters on firmware 1.19+ can push live telemetry (needs a read-only or admin login); pushed values join the sensor lines in the telemetry history graph and its CSV.
-- **Room server dashboard** with telemetry, ACL, sensor data, console and ACL change history. **Sync now** asks the room server for recent messages again; **Resync history** fetches every post the room still holds.
+- **Room server dashboard** with telemetry, ACL, sensor data, console and ACL change history. **Sync now** asks the room server for recent messages again; **Resync history** fetches every post the room still holds. When a room's clock went back behind its own newest post (more than 5 minutes, read from its adverts, nothing is sent), the conversation and contact page say so and offer the resync.
 - **Sensor dashboard** above the sensor's chat: login, LPP telemetry, min/max/average, access list, console and live telemetry push (firmware 1.18+: the sensor sends new readings when a watched value changes; from 1.19 also when it moves more than a set distance).
 - **SNMP over your LAN** for observer firmware repeaters and room servers and for meshcomod companions: see [Network and assets](network-and-assets.md#snmp).
 

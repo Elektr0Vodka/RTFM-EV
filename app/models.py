@@ -2103,6 +2103,15 @@ class RepeaterLoginRequest(BaseModel):
     )
 
 
+class RoomClockStatus(BaseModel):
+    """Whether a room server's clock is behind its own posts (stored data only)."""
+
+    behind: bool
+    newest_post_timestamp: int | None = None
+    advert_timestamp: int | None = None
+    advert_heard_at: int | None = None
+
+
 class RoomLoginRequest(RepeaterLoginRequest):
     """Request to log in to a room server."""
 

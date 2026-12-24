@@ -12,6 +12,7 @@ vi.mock('../api', () => ({
     roomAcl: vi.fn(),
     roomLppTelemetry: vi.fn(),
     roomConfigHistory: vi.fn(),
+    roomClock: vi.fn(),
     sendRepeaterCommand: vi.fn(),
   },
 }));
@@ -49,12 +50,84 @@ const roomContact: Contact = {
   first_seen: null,
 };
 
+const clockOk = {
+  behind: false,
+  newest_post_timestamp: 1_800_000_000,
+  advert_timestamp: 1_800_000_000,
+  advert_heard_at: 1_800_000_100,
+};
+const clockBehind = { ...clockOk, behind: true, advert_timestamp: 1_767_225_600 };
+
 describe('RoomServerPanel', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
     resetRoomCacheForTests();
     resetRememberedServerPasswordsForTests();
+    mockApi.roomClock.mockResolvedValue(clockOk);
+  });
+
+  async function openRoom() {
+    mockApi.roomLogin.mockResolvedValue({ status: 'ok', authenticated: true, message: null });
+    const view = render(<RoomServerPanel contact={roomContact} />);
+    fireEvent.click(screen.getByText('Login with Existing Access / Guest'));
+    await screen.findByText('Sync now');
+    return view;
+  }
+
+  const noticeTitle = "This room's clock went back";
+
+  it('shows the clock notice without sending anything', async () => {
+    mockApi.roomClock.mockResolvedValue(clockBehind);
+    await openRoom();
+
+    expect(await screen.findByText(noticeTitle)).toBeInTheDocument();
+    expect(
+      screen.getByText('Resync sends one login over the mesh.', { exact: false })
+    ).toBeInTheDocument();
+    // Only the login the user clicked: detection never logs in or resyncs.
+    expect(mockApi.roomLogin).toHaveBeenCalledTimes(1);
+    expect(mockApi.roomLogin).toHaveBeenCalledWith(roomContact.public_key, '');
+  });
+
+  it('shows no notice when the clock is fine', async () => {
+    await openRoom();
+
+    await waitFor(() => expect(mockApi.roomClock).toHaveBeenCalled());
+    expect(screen.queryByText(noticeTitle)).not.toBeInTheDocument();
+  });
+
+  it('resyncs from the notice after a second click, then reads the state again', async () => {
+    mockApi.roomClock.mockResolvedValue(clockBehind);
+    await openRoom();
+    await screen.findByText(noticeTitle);
+    mockApi.roomClock.mockResolvedValue(clockOk);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Resync history' }));
+    expect(mockApi.roomLogin).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: 'Click again to resync' }));
+
+    await waitFor(() =>
+      expect(mockApi.roomLogin).toHaveBeenLastCalledWith(roomContact.public_key, '', true)
+    );
+    await waitFor(() => expect(screen.queryByText(noticeTitle)).not.toBeInTheDocument());
+  });
+
+  it('keeps a dismissed notice away until the condition changes', async () => {
+    mockApi.roomClock.mockResolvedValue(clockBehind);
+    const first = await openRoom();
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByText(noticeTitle)).not.toBeInTheDocument();
+    first.unmount();
+
+    const second = render(<RoomServerPanel contact={roomContact} />);
+    await waitFor(() => expect(mockApi.roomClock).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(noticeTitle)).not.toBeInTheDocument();
+    second.unmount();
+
+    mockApi.roomClock.mockResolvedValue({ ...clockBehind, newest_post_timestamp: 1_800_000_500 });
+    render(<RoomServerPanel contact={roomContact} />);
+    expect(await screen.findByText(noticeTitle)).toBeInTheDocument();
   });
 
   const storageKey = `remoteterm-server-password:room:${roomContact.public_key}`;

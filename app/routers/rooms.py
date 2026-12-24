@@ -1,4 +1,5 @@
 import logging
+import time
 
 from fastapi import APIRouter, HTTPException
 from meshcore import EventType
@@ -12,6 +13,7 @@ from app.models import (
     RepeaterLoginResponse,
     RepeaterLppTelemetryResponse,
     RepeaterStatusResponse,
+    RoomClockStatus,
     RoomLoginRequest,
 )
 from app.radio_sync import _evict_removed_contact_from_library_cache, poll_for_messages
@@ -28,6 +30,7 @@ from app.routers.server_control import (
     require_server_capable_contact,
 )
 from app.services.radio_runtime import radio_runtime as radio_manager
+from app.services.room_clock import mark_resynced, room_clock_status
 from app.services.room_status import room_status_fields
 from app.services.route_timeout import contact_timeout_seconds
 
@@ -83,6 +86,8 @@ async def room_login(public_key: str, request: RoomLoginRequest) -> RepeaterLogi
         pause_polling=True,
         suspend_auto_fetch=True,
     ) as mc:
+        # Posts the room sends from here on are stored at or after this.
+        started_at = int(time.time())
         if request.resync_history:
             logger.info("Room resync: resetting the sync cursor of %s", contact.public_key[:12])
             await _reset_room_sync_cursor(mc, contact)
@@ -93,6 +98,8 @@ async def room_login(public_key: str, request: RoomLoginRequest) -> RepeaterLogi
             label="room server",
         )
         if login.authenticated:
+            if request.resync_history:
+                mark_resynced(contact.public_key, at=started_at)
             # The room server pushes the posts since our last sync as soon as
             # it accepts the login. Auto-fetch is stopped while this operation
             # holds the radio and does not look at the queue when it starts
@@ -100,6 +107,14 @@ async def room_login(public_key: str, request: RoomLoginRequest) -> RepeaterLogi
             # our own radio only; nothing goes on air.
             await poll_for_messages(mc)
         return login
+
+
+@router.get("/{public_key}/room/clock", response_model=RoomClockStatus)
+async def room_clock(public_key: str) -> RoomClockStatus:
+    """Whether the room's clock went back behind its own posts (read-only, no radio)."""
+    contact = await _resolve_contact_or_404(public_key)
+    _require_room(contact)
+    return await room_clock_status(contact.public_key)
 
 
 @router.post("/{public_key}/room/status", response_model=RepeaterStatusResponse)
