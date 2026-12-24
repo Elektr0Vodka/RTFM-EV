@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from meshcore import EventType
 
-from app.models import CommandRequest, RoomLoginRequest
+from app.models import CommandRequest, RepeaterLoginResponse, RoomLoginRequest
 from app.radio import radio_manager
 from app.repository import ContactRepository
 from app.routers.repeaters import send_repeater_command
@@ -66,6 +66,29 @@ async def _insert_contact(public_key: str, name: str, contact_type: int):
             "first_seen": None,
         }
     )
+
+
+class TestRoomResyncClock:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("authenticated", "marked"), [(True, True), (False, False)])
+    async def test_only_a_confirmed_resync_counts(self, test_db, authenticated, marked):
+        await _insert_contact(ROOM_KEY, name="Room Server", contact_type=3)
+        radio_manager._meshcore = _mock_mc()
+        login = RepeaterLoginResponse(status="ok", authenticated=authenticated)
+
+        with (
+            patch("app.routers.rooms._reset_room_sync_cursor", new=AsyncMock()),
+            patch(
+                "app.routers.rooms.prepare_authenticated_contact_connection",
+                new=AsyncMock(return_value=login),
+            ),
+            patch("app.routers.rooms.poll_for_messages", new=AsyncMock()),
+            patch("app.routers.rooms.mark_resynced") as mark,
+            patch("app.routers.rooms.radio_manager.require_connected"),
+        ):
+            await room_login(ROOM_KEY, RoomLoginRequest(password="pw", resync_history=True))
+
+        assert mark.called is marked
 
 
 class TestRoomLogin:

@@ -215,6 +215,7 @@ import type {
   RepeaterAclResponse,
   RepeaterAdvertIntervalsResponse,
   RepeaterLoginResponse,
+  RoomClockStatus,
   RepeaterLppTelemetryResponse,
   RepeaterNeighborHistoryResponse,
   RepeaterNeighborsResponse,
@@ -2571,6 +2572,7 @@ export const api = {
   // Stored pane snapshots (plan 14), read-only: no radio access.
   repeaterConfigHistory: (publicKey: string) =>
     fetchJson<DeviceConfigHistoryEntry[]>(`/contacts/${publicKey}/repeater/config-history`),
+  roomClock: (publicKey: string) => fetchJson<RoomClockStatus>(`/contacts/${publicKey}/room/clock`),
   roomConfigHistory: (publicKey: string) =>
     fetchJson<DeviceConfigHistoryEntry[]>(`/contacts/${publicKey}/room/config-history`),
   contactLocationHistory: (publicKey: string) =>

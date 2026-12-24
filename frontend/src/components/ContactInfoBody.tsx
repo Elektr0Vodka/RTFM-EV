@@ -40,6 +40,7 @@ import { ContactScopeAuditSection } from './ContactScopeAuditSection';
 import { ContactSnmpSection } from './snmp/ContactSnmpSection';
 import { ContactFleetSection } from './fleet/ContactFleetSection';
 import { ContactNodeWatchSection } from './nodeWatch/ContactNodeWatchSection';
+import { RoomClockNotice } from './RoomClockNotice';
 import { formatContactShare } from '../utils/chatEntities';
 import { formatDuration } from './repeater/repeaterPaneShared';
 import { toast } from './ui/sonner';
@@ -396,6 +397,9 @@ export function ContactInfoBody({
               />
             )}
           </div>
+          {contact.type === CONTACT_TYPE_ROOM && (
+            <RoomClockNotice contact={contact} className="mt-2" />
+          )}
         </div>
       )}
 

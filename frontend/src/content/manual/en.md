@@ -387,6 +387,8 @@ Room servers also have a password or guest login, with telemetry, ACL, sensor da
 
 A room server sends you the posts that are newer than what your radio already received. **Sync Now** logs in again to ask for those. If posts are still missing (for example after the radio restarted, or after many messages arrived at once), open **Show Tools** and use **Resync history**. It makes the room server send every post it still holds again, up to 32. Posts you already have are not duplicated, and your own posts are not sent back. It takes a second click to confirm, because it uses the airtime of all those posts; the posts arrive over the next minutes.
 
+When a room server's clock jumps back (often after a reboot without a clock sync), its new posts count as older than what you already have, so nothing new arrives. The room's conversation and contact page then show **This room's clock went back**: it appears when the newest advert from the room, heard after your last post from it, carries a time more than 5 minutes before that post. Nothing is sent to find this out, so it needs such an advert first. The notice has **Resync history** (same second click) and **Dismiss**, which hides it for that room until your newest post from it changes. The app never resyncs by itself. The notice goes away when the room's clock is past that post again, or after a confirmed resync. If the server restarts before the room has sent a new post, the notice can come back.
+
 ### Telemetry
 
 - On a non-repeater contact, **Request** fetches its sensor readings on demand, with history charts.
