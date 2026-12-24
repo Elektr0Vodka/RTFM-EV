@@ -36,8 +36,9 @@ import { usePacketFilters } from '../hooks/usePacketFilters';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
 
-// Read when the test runs, not imported: the image build type-checks this file
-// with only frontend/ present, where the shared fixtures folder does not exist.
+// Read when the test runs, not imported: an image build from a tar stream
+// type-checks this file with only frontend/ present, where the shared fixtures
+// folder does not exist.
 const fixtures = JSON.parse(
   readFileSync(resolve(__dirname, '../../../tests/fixtures/websocket_events.json'), 'utf-8')
 ) as { channel_message: { channel_key_hex?: string; raw_packet_hex: string } };

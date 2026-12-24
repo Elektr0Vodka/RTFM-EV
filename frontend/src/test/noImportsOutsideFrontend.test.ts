@@ -1,7 +1,10 @@
 /**
- * The image build copies only frontend/ before it type-checks and bundles, so a
- * static import of a file outside frontend/ passes in a full checkout and then
- * fails that build. Shared fixtures are read with readFileSync when a test runs.
+ * The image build copies only frontend/ into its build stage. A source file that
+ * statically imports something outside frontend/ therefore cannot be compiled
+ * there. For test files the published build is saved by .dockerignore, which
+ * leaves the tests out, but a build from a tar stream (`git archive | docker
+ * build -`, the local rebuild recipe) does not apply .dockerignore and stops at
+ * tsc. Shared fixtures are read with readFileSync when a test runs.
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
