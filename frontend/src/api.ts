@@ -4,6 +4,7 @@ import type {
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
+import type { ClockReport } from './components/MeshClocksPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -1995,6 +1996,9 @@ export const api = {
   getTelemetrySchedule: () => fetchJson<TelemetrySchedule>('/settings/tracked-telemetry/schedule'),
 
   // Clock sync for a tracked repeater (rides on the telemetry cycle)
+  /** Every node's clock offset from the server, from stored adverts. Sends nothing. */
+  getClockReport: (startTs: number, signal?: AbortSignal) =>
+    fetchJson<ClockReport>(`/packets/mesh-health/clocks?start_ts=${startTs}`, { signal }),
   toggleClockSyncRepeater: (publicKey: string) =>
     fetchJson<{ clock_sync_repeaters: string[] }>('/settings/clock-sync-repeaters/toggle', {
       method: 'POST',

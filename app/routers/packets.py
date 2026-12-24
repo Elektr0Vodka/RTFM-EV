@@ -55,6 +55,7 @@ from app.services.advert_links import (
 )
 from app.services.analyzer_packet_lookup import fetch_packet_observations
 from app.services.analyzer_path_check import AnalyzerCheckError, analyzer_base_url
+from app.services.clock_report import ClockReportResponse, build_clock_report
 from app.services.historical_group_scan import (
     DEFAULT_PER_HASH,
     DEFAULT_ROUND_LIMIT,
@@ -1047,6 +1048,15 @@ async def get_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
         raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
 
     return await build_mesh_health(start_ts, end_ts)
+
+
+@router.get("/mesh-health/clocks", response_model=ClockReportResponse)
+async def get_clock_report(start_ts: int) -> ClockReportResponse:
+    """Clock offset of every node with an advert since ``start_ts``.
+
+    Tracked repeaters are listed even without one. Read-only, nothing is sent.
+    """
+    return await build_clock_report(start_ts)
 
 
 class HeardBin(BaseModel):

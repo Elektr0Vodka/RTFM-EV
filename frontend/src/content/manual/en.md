@@ -523,7 +523,14 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 - **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
 - **Link walk:** the observed links of one node, walked node by node. See **Link walk** below.
+- **Clocks:** how far each node's clock is from this server, from the newest advert of each node in the last 7 days. See **Clocks** below.
 - **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
+
+### Clocks
+
+The offset is the time a node put in its advert compared with when this server heard it. Within 2 minutes counts as **In sync**. The tab shows the counts, a histogram from far behind to far ahead, your tracked repeaters (always listed), and the other nodes that are out of sync, largest offset first. Click a column to sort, **Repeaters only** to filter, or a row to open the contact page. Reading the tab sends nothing.
+
+**Sync clocks...** is for tracked repeaters that are behind or have no reading. It asks for confirmation first, then logs in to each repeater over the mesh in turn, 5 seconds apart, sends the current time and shows the result per repeater. It uses the password this browser remembered for that repeater, otherwise a blank one; setting a clock needs admin permission. A repeater's clock can only be moved forward, so check that the time on your device is right. The offset in the list changes when the repeater advertises again.
 
 ### Route watch
 

@@ -27,6 +27,13 @@ function loadStoredPassword(kind: ServerLoginKind, publicKey: string): StoredPas
   }
 }
 
+/** The password this browser remembered for a server, or '' when none. */
+export function getRememberedServerPassword(kind: ServerLoginKind, publicKey: string): string {
+  const stored =
+    loadStoredPassword(kind, publicKey) ?? inMemoryPasswords.get(getStorageKey(kind, publicKey));
+  return stored?.password ?? '';
+}
+
 export function resetRememberedServerPasswordsForTests() {
   inMemoryPasswords.clear();
 }
