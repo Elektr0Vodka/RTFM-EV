@@ -53,14 +53,13 @@ import { resolveChatToOpen } from '../utils/chatListRows';
 import { useOpenTapGuard } from '../hooks/useOpenTapGuard';
 import { PhoneDrawerHead } from './shell/PhoneDrawerHead';
 import { AtlasSidebarFoot, AtlasSidebarHead } from './shell/AtlasSidebar';
-import { AtlasTabBar, type AtlasTab } from './shell/AtlasTabBar';
 import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
 import type { CrackerPanelProps } from './CrackerPanel';
 import type { SearchViewProps } from './SearchView';
 import type { SettingsModalProps } from './SettingsModal';
 import { pageConversation } from '../navigation/pageRegistry';
 import { closeSettingsThen } from '../utils/closeSettingsThen';
-import type { Conversation } from '../types';
+import type { Contact, Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
@@ -72,6 +71,7 @@ import {
 } from './settings/settingsUnsavedGuard';
 import { QuickSwitchButton, QuickSwitcherSheet } from './QuickSwitcher';
 import { getStateKey } from '../utils/conversationState';
+import { summarizeChatsUnread } from '../utils/chatsUnread';
 import { Button } from './ui/button';
 
 const SettingsModal = lazy(() =>
@@ -215,9 +215,9 @@ function AppShellInner({
   const t = useT();
   // Themes with `layout: 'atlas'` get the analyzer's shell on desktop: the
   // brand and the app controls sit in a full-height sidebar and the top bar
-  // shrinks to a radio-status bar inside the content column. On phones the
-  // menu button gives way to a bottom tab bar, and the drawer is split in two:
-  // conversations behind the Chats tab, tools and app controls behind More.
+  // shrinks to a radio-status bar inside the content column. On phones a bar
+  // with the menu, radio status, chats and search stays on top, and one drawer
+  // holds the brand, the chats, the tools and the app controls.
   const themeLayout = useThemeLayout();
   const isMobile = useIsMobile();
   const atlasShell = themeLayout === 'atlas' && !isMobile;
@@ -237,7 +237,6 @@ function AppShellInner({
     !openType || openType === 'channel' || openType === 'contact' || openType === 'contact-info';
   const chatListColumn = chatListInColumn && (chatsOnly || !showSettings);
   const chatListParked = chatsOnly && (showSettings || !onChatPage);
-  const [drawerTab, setDrawerTab] = useState<'chats' | 'more'>('chats');
   // Owned here, not by the bar or the sidebar foot that opens it: picking a
   // theme with another layout unmounts whichever of the two opened it.
   const [themeSettingsOpen, setThemeSettingsOpen] = useState(false);
@@ -246,8 +245,7 @@ function AppShellInner({
   const [quickSwitchOpen, setQuickSwitchOpen] = useState(false);
   const swipeHandlers = useSwipeable({
     onSwipedRight: ({ initial }) => {
-      if (initial[0] < 30 && !sidebarOpen && window.innerWidth < 768) {
-        setDrawerTab('chats');
+      if (initial[0] < 30 && !sidebarOpen && (atlasPhone || window.innerWidth < 768)) {
         onSidebarOpenChange(true);
       }
     },
@@ -278,7 +276,7 @@ function AppShellInner({
     [onSettingsSectionChange, onToggleSettingsView, showSettings]
   );
 
-  // Desktop buddy click-to-jump and the Atlas phone navigation: leave the
+  // Desktop buddy click-to-jump and the Atlas phone drawer: leave the
   // settings page when opening a conversation.
   const selectConversation = sidebarProps.onSelectConversation;
   const selectConversationRef = useRef(selectConversation);
@@ -421,6 +419,40 @@ function AppShellInner({
     [showSettings, onToggleSettingsView, onOpenChatWindow, openThemeSettings]
   );
   const openSidebar = useCallback(() => onSidebarOpenChange(true), [onSidebarOpenChange]);
+  const openQuickSwitch = useCallback(() => setQuickSwitchOpen(true), []);
+
+  // The unread total on the Atlas phone bar.
+  const {
+    channels: chatChannels,
+    contacts: chatContacts,
+    unreadCounts: chatUnreadCounts,
+    mentions: chatMentions,
+    blockedKeys,
+    blockedNames,
+  } = sidebarProps;
+  const chatsUnread = useMemo(
+    () =>
+      atlasPhone
+        ? summarizeChatsUnread({
+            channels: chatChannels,
+            contacts: chatContacts,
+            unreadCounts: chatUnreadCounts,
+            mentions: chatMentions,
+            isContactBlocked: (c: Contact) =>
+              blockedKeys?.includes(c.public_key.toLowerCase()) === true ||
+              (c.name != null && blockedNames?.includes(c.name) === true),
+          })
+        : undefined,
+    [
+      atlasPhone,
+      chatChannels,
+      chatContacts,
+      chatUnreadCounts,
+      chatMentions,
+      blockedKeys,
+      blockedNames,
+    ]
+  );
 
   const statusBar = (
     <>
@@ -433,7 +465,10 @@ function AppShellInner({
         settingsMode={showSettings}
         onSettingsClick={onToggleSettingsView}
         onOpenChatWindow={onOpenChatWindow}
-        onMenuClick={showSettings ? undefined : openSidebar}
+        // The Atlas drawer has no settings half: it leads back out of settings.
+        onMenuClick={showSettings && !atlasPhone ? undefined : openSidebar}
+        onChatsClick={atlasPhone ? openQuickSwitch : undefined}
+        chatsUnread={chatsUnread}
         variant={atlasShell ? 'topbar' : atlasPhone ? 'phonebar' : 'bar'}
         onOpenThemeSettings={openThemeSettings}
       />
@@ -447,10 +482,11 @@ function AppShellInner({
     </>
   );
 
-  // The phone drawer's More half ends in the same rows as the desktop foot.
-  // Each of them leaves the drawer.
+  // The phone drawer ends in the same foot as the desktop sidebar. What opens a
+  // window or a dialog leaves the drawer.
   const drawerFoot = () => (
     <AtlasSidebarFoot
+      form="icons"
       settingsMode={showSettings}
       onSettingsClick={onToggleSettingsView}
       onOpenChatWindow={
@@ -467,19 +503,6 @@ function AppShellInner({
     />
   );
 
-  const activeTab: AtlasTab | null = sidebarOpen
-    ? drawerTab
-    : showSettings
-      ? 'more'
-      : activeType === 'map'
-        ? 'map'
-        : activeType === 'node'
-          ? 'node'
-          : activeType === 'contact' || activeType === 'channel'
-            ? 'chats'
-            : activeType
-              ? 'more'
-              : null;
   // Dot on the "Switch chat" button: another conversation has unread messages
   // (muted channels do not count, as in the sidebar).
   const activeStateKey =
@@ -494,23 +517,11 @@ function AppShellInner({
   );
   // One element per otherUnread value: ChatHeader is a memo boundary and takes it as a prop.
   const quickSwitchButton = useMemo(
-    () => <QuickSwitchButton onClick={() => setQuickSwitchOpen(true)} otherUnread={otherUnread} />,
-    [otherUnread]
+    () => <QuickSwitchButton onClick={openQuickSwitch} otherUnread={otherUnread} />,
+    [openQuickSwitch, otherUnread]
   );
-
-  const handleTabSelect = (tab: AtlasTab) => {
-    if (tab === 'chats' || tab === 'more') {
-      setDrawerTab(tab);
-      onSidebarOpenChange(true);
-      return;
-    }
-    onSidebarOpenChange(false);
-    selectLeavingSettings(
-      tab === 'map'
-        ? { type: 'map', id: 'map', name: t('nav_node_map') }
-        : { type: 'node', id: 'node', name: t('nav_my_node') }
-    );
-  };
+  // The Atlas phone bar has the chats button on every page.
+  const headLeading = atlasPhone ? null : quickSwitchButton;
 
   // `desktop` is the fixed sidebar; the classic mobile drawer gets no Atlas parts.
   const settingsSidebarContent = (desktop: boolean) => (
@@ -580,8 +591,8 @@ function AppShellInner({
           {...sidebarProps}
           onSelectConversation={selectLeavingSettings}
           forceExpanded
-          sectionFilter={drawerTab === 'more' ? 'tools' : 'chats'}
-          shellFoot={drawerTab === 'more' ? drawerFoot : undefined}
+          toolsLast
+          shellFoot={drawerFoot}
         />
       );
     }
@@ -624,7 +635,11 @@ function AppShellInner({
       {!atlasShell && statusBar}
 
       <div className="flex flex-1 overflow-hidden">
-        <div className="hidden md:block min-h-0 overflow-hidden">{renderSidebar(false)}</div>
+        {/* Not beside the Atlas phone bar, whose drawer it would repeat: at 768px
+            that bar is on while `md` already applies. */}
+        <div className={cn('hidden min-h-0 overflow-hidden', !atlasPhone && 'md:block')}>
+          {renderSidebar(false)}
+        </div>
         {chatListColumn && (
           // Parked, not unmounted: no width, invisible and out of reach.
           <div
@@ -651,7 +666,10 @@ function AppShellInner({
         <Sheet open={sidebarOpen} onOpenChange={onSidebarOpenChange}>
           <SheetContent
             side="left"
-            className="w-[280px] p-0 flex flex-col"
+            className={cn(
+              'p-0 flex flex-col',
+              atlasPhone ? 'atlas-drawer w-[min(84vw,320px)] gap-0' : 'w-[280px]'
+            )}
             hideCloseButton
             onOpenAutoFocus={(event) => {
               event.preventDefault();
@@ -693,11 +711,11 @@ function AppShellInner({
             {/* Chat rows are cards under the Atlas layout, bubbles otherwise. */}
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
               <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
-                <PageLeadingContext.Provider value={quickSwitchButton}>
+                <PageLeadingContext.Provider value={headLeading}>
                   <ConversationPane
                     {...conversationPaneProps}
                     sidebarOpen={sidebarOpen}
-                    chatHeaderLeading={quickSwitchButton}
+                    chatHeaderLeading={headLeading}
                   />
                 </PageLeadingContext.Provider>
               </PageErrorBoundary>
@@ -772,7 +790,7 @@ function AppShellInner({
         )}
       </div>
 
-      {/* Above the tab bar: its tour offer is a bar in this column, not an overlay. */}
+      {/* Its tour offer is a bar at the end of this column, not an overlay. */}
       <BuddyHost
         health={statusProps.health}
         contacts={sidebarProps.contacts}
@@ -783,8 +801,6 @@ function AppShellInner({
         onOpenSettings={handleOpenSettings}
         onNavigateMentionToMessage={handleBuddyMention}
       />
-
-      {atlasPhone && <AtlasTabBar active={activeTab} onSelect={handleTabSelect} />}
 
       <QuickSwitcherSheet
         open={quickSwitchOpen}
@@ -801,10 +817,7 @@ function AppShellInner({
         sidebarFavoriteSortOrders={sidebarProps.sidebarFavoriteSortOrders}
         activeConversation={conversationPaneProps.activeConversation}
         onSelect={selectLeavingSettings}
-        onOpenAllChats={() => {
-          setDrawerTab('chats');
-          onSidebarOpenChange(true);
-        }}
+        onOpenAllChats={openSidebar}
       />
       <NewMessageModal
         {...newMessageModalProps}

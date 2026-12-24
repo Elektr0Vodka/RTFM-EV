@@ -116,9 +116,11 @@ From left to right the top bar shows the app name, the connection status dot, a 
 
 With the **MCEU Light** and **MCEU Dark** themes on a desktop or tablet screen the same controls sit elsewhere. The top bar has the connection status, the radio menu (with several radios), the battery and the **Reconnect** button on the left, a **Search anything** field in the middle that opens the command palette, and the packet rate graph, the **Repeating** badge, the soundscape and the radio name with its key on the right. The app name is at the top of the sidebar, with the button that collapses the sidebar beside it. **Settings** is at the bottom of the sidebar, and under it are three buttons: chat window, language (a two-letter code) and theme. The collapsed sidebar has no language button; expand it, or use Settings.
 
-On narrow screens a menu button at the far left opens the sidebar. In a conversation the **Switch chat** button (two arrows, left of the name) opens a short list of your favorites and recent conversations; a dot on it means another conversation has unread messages. Tap one to open it, or **All chats** for the full sidebar.
+On a phone these two themes have one bar at the top of every page. From left to right: the menu button (a dot on it means unread chats), the connection status, the radio menu (with several radios), a dot that is orange while the radio hears packets, **Chats** with the number of unread messages, and **Search anything**. Tap the connection status for the battery, the radio name with its key, the packet rate, **Reconnect** when the connection is lost, and the soundscape. The menu holds everything else in one list: your chats first, then **Tools**, and at the bottom **Settings** with the chat window, language and theme buttons. The **Tools** heading stays at the bottom edge of a long list; tap it to go to the tools. On most tool pages the page title scrolls away with the page.
 
-On a phone the chat header keeps the notification bell and the favorite star next to the name. Every other header button (such as Path Discovery, Direct Trace, share location and delete) is in the **More actions** menu (three dots). Held upright, a message shows its **Reply** button; tap the message for the other actions. Tool pages have a **Switch chat** button before their title.
+On narrow screens a menu button at the far left opens the sidebar. In a conversation the **Switch chat** button (two arrows, left of the name) opens a short list of your favorites and recent conversations; a dot on it means another conversation has unread messages. Tap one to open it, or **All chats** for the full sidebar. With an MCEU theme the **Chats** button in the top bar opens this list, and there is no **Switch chat** button beside the name.
+
+On a phone the chat header keeps the notification bell and the favorite star next to the name. Every other header button (such as Path Discovery, Direct Trace, share location and delete) is in the **More actions** menu (three dots). Held upright, a message shows its **Reply** button; tap the message for the other actions. Tool pages have a **Switch chat** button before their title (not with an MCEU theme).
 
 ### Sidebar
 
@@ -834,7 +836,7 @@ This page. Open it from Tools or with the `#manual` address. It follows the inte
 
 ## Settings
 
-Open Settings with the button in the top bar. The sections are grouped by task; on a phone each section expands in place.
+Open Settings with the button in the top bar (with an MCEU theme: at the bottom of the sidebar or the phone menu). The sections are grouped by task; on a phone each section expands in place.
 
 - **Search settings** (at the top) finds a setting by its name or description, in the language you use, across all sections. Pick a result to open its section at that setting.
 - A badge next to each group says where it is kept: **This browser** (only this browser), **Server** (every browser that opens the app) or **Radio** (the connected radio).
