@@ -178,3 +178,11 @@ async def test_snapshot_holds_no_channel_key_name_or_message_text(logs, client):
     for value in (CHANNEL_TEXT, DM_TEXT, "CarolContact", "Dave from dock", "Harbour Talk"):
         assert value not in text
     assert CHANNEL_KEY[:8] not in text.upper()
+
+
+def test_unterminated_bytes_literal_does_not_backtrack():
+    started = time.perf_counter()
+
+    Masker().text('psk:b"' + "\\a" * 40)
+
+    assert time.perf_counter() - started < 1

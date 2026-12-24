@@ -34,7 +34,7 @@ _POSITION_RE = re.compile(
 )
 # Key material printed as a bytes literal: 'channel_secret': b'...'
 _BYTES_SECRET_RE = re.compile(
-    r"""(?i)((?:secret|private_key|psk)["']?\s*[=:]\s*)b(['"])(?:\\.|(?!\2).)*\2"""
+    r"""(?i)((?:secret|private_key|psk)["']?\s*[=:]\s*)b(['"])(?:\\.|(?!\2)[^\\])*\2"""
 )
 # Validation errors quote what they were given, which can be a message.
 _INPUT_VALUE_RE = re.compile(r"(?s)(input_value=).*?(?=, input_type=|$)")
