@@ -566,6 +566,46 @@ class ContactRepository:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
 
+    # ── Spam Guard: contacts the user has a relationship with ────────────
+
+    @staticmethod
+    async def related_client_names(limit: int = 2000) -> list[tuple[str, str]]:
+        """``(name, public key)`` of the people the user has a relationship with:
+        favourites, contacts pinned on the radio, and contacts with whom direct
+        messages went both ways. Spam Guard counts these names as trusted.
+
+        Having heard an advert is not a relationship, and neither is a direct
+        message that was never answered. Favourites and pinned contacts come
+        first, then whoever the user wrote to last, so what is heard on the mesh
+        does not decide who is on the list. Type 0 is a contact added by hand
+        whose own advert has not been heard yet.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                """
+                WITH dm AS (
+                    SELECT conversation_key,
+                           MAX(CASE WHEN outgoing = 1 THEN received_at END) AS sent,
+                           MAX(CASE WHEN outgoing = 0 THEN received_at END) AS heard
+                    FROM messages
+                    WHERE type = 'PRIV'
+                    GROUP BY conversation_key
+                )
+                SELECT c.name, c.public_key,
+                       (COALESCE(c.favorite, 0) = 1 OR c.radio_policy = 'pinned') AS marked
+                FROM contacts c
+                LEFT JOIN dm ON dm.conversation_key = c.public_key
+                WHERE c.type IN (0, ?) AND length(c.public_key) = 64
+                      AND c.name IS NOT NULL AND TRIM(c.name) != ''
+                      AND (marked OR (dm.sent IS NOT NULL AND dm.heard IS NOT NULL))
+                ORDER BY marked DESC, dm.sent DESC, c.public_key
+                LIMIT ?
+                """,
+                (CONTACT_TYPE_CLIENT, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [(row["name"], row["public_key"]) for row in rows]
+
     @staticmethod
     async def advertised_client_names(limit: int = 2000) -> list[str]:
         """Names of the stored client contacts heard by advert, most recently

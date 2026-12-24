@@ -5,7 +5,9 @@ import time
 from types import SimpleNamespace
 
 import pytest
+from nacl.signing import SigningKey
 
+from app.mcoimg_v3 import base91_encode
 from app.repository import (
     AppSettingsRepository,
     ChannelRepository,
@@ -20,6 +22,8 @@ from app.repository.spam import (
 from app.routers.settings import AppSettingsUpdate, update_settings
 from app.services import spam_guard as spam_guard_module
 from app.services.host_repeater import HostRepeaterRuntime, _lifetime_rule_key
+from app.services.host_repeater_policy import evaluate_layers
+from app.services.host_repeater_settings import PolicyConfig
 from app.services.messages import (
     create_fallback_channel_message,
     create_message_from_decrypted,
@@ -28,6 +32,7 @@ from app.services.retention_pruner import prune_once
 from app.services.spam_backend_host import HostBackend
 from app.services.spam_guard import SpamGuardRuntime, default_config, split_path
 from app.spam.settings import SpamConfig
+from tests.test_signed_posts import _body, _sign
 
 PUBLIC = "8B3387E9C5CDEA6AC9E5EDBAA115CD72"
 OTHER = "EE" * 16
@@ -35,6 +40,8 @@ SPAM = "Amazing offer cheap radios available now at the usual place come quickly
 LONG = "Selling brand new radios at half price visit the shop on the corner today"
 GENERATED = ["UD6DWREK", "QK3ZP9XV", "ZX8CV2BN"]
 NOW = 1_800_000_000
+SIGNER = SigningKey(bytes(range(32)))
+KEY_HEX = SIGNER.verify_key.encode().hex()
 
 
 class Clock:
@@ -621,10 +628,10 @@ class TestSettingsAndActions:
         assert (await AppSettingsRepository.get()).spam_guard_enabled is True
 
 
-async def add_contact(name, *, key, contact_type=1, last_advert=1_700_000_000):
+async def add_contact(name, *, key, contact_type=1, last_advert=1_700_000_000, public_key=None):
     await ContactRepository.upsert(
         {
-            "public_key": key * 32,
+            "public_key": public_key or key * 32,
             "name": name,
             "type": contact_type,
             "flags": 0,
@@ -642,13 +649,174 @@ async def add_contact(name, *, key, contact_type=1, last_advert=1_700_000_000):
     )
 
 
+async def direct_message(key, *, outgoing, at=NOW):
+    assert await MessageRepository.create(
+        msg_type="PRIV",
+        text=f"hello there {key} {outgoing} {at}",
+        received_at=at,
+        conversation_key=key * 32,
+        sender_timestamp=at,
+        outgoing=outgoing,
+    )
+
+
+async def related() -> list[str]:
+    return [name for name, _ in await ContactRepository.related_client_names()]
+
+
+class TestRelatedClientNames:
+    """The contacts the user has a relationship with."""
+
+    @pytest.mark.asyncio
+    async def test_an_advert_alone_is_no_relationship(self, test_db):
+        await add_contact("Anna", key="a1")
+        await add_contact("Bert", key="b2", last_advert=NOW)
+        assert await related() == []
+
+    @pytest.mark.asyncio
+    async def test_favourites_and_pinned_contacts(self, test_db):
+        await add_contact("Anna", key="a1")
+        await add_contact("Bert", key="b2", last_advert=None)
+        await add_contact("Cees", key="c3")
+        await ContactRepository.set_favorite("a1" * 32, True)
+        await ContactRepository.set_radio_policy("b2" * 32, "pinned")
+        await ContactRepository.set_radio_policy("c3" * 32, "excluded")
+        assert await ContactRepository.related_client_names() == [
+            ("Anna", "a1" * 32),
+            ("Bert", "b2" * 32),
+        ]
+        await ContactRepository.set_favorite("a1" * 32, False)
+        assert await related() == ["Bert"]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("sent,heard", [(0, 0), (1, 0), (0, 1), (0, 5), (1, 1), (3, 2)])
+    async def test_direct_messages_count_when_they_went_both_ways(self, test_db, sent, heard):
+        await add_contact("Anna", key="a1")
+        for index in range(sent):
+            await direct_message("a1", outgoing=True, at=NOW + index)
+        for index in range(heard):
+            await direct_message("a1", outgoing=False, at=NOW + index)
+        assert await related() == (["Anna"] if sent and heard else [])
+
+    @pytest.mark.asyncio
+    async def test_only_people_with_a_name(self, test_db):
+        for key, name, kind in (
+            ("a1", "Hilltop Repeater", 2),
+            ("b2", "Club Room", 3),
+            ("c3", "Weather Sensor", 4),
+            ("d4", "  ", 1),
+            ("e5", "Anna", 1),
+            ("f6", "Added By Hand", 0),
+        ):
+            await add_contact(name, key=key, contact_type=kind)
+            await ContactRepository.set_favorite(key * 32, True)
+        assert sorted(await related()) == ["Added By Hand", "Anna"]
+
+    @pytest.mark.asyncio
+    async def test_marked_first_then_who_was_written_to_last(self, test_db):
+        for index, key in enumerate(("a1", "b2", "c3", "d4")):
+            await add_contact(f"Person {key}", key=key, last_advert=NOW + index)
+        for key, sent_at in (("a1", NOW - 50), ("b2", NOW - 10), ("c3", NOW - 90)):
+            await direct_message(key, outgoing=True, at=sent_at)
+            await direct_message(key, outgoing=False, at=NOW)
+        await ContactRepository.set_favorite("d4" * 32, True)
+        order = [f"Person {key}" for key in ("d4", "b2", "a1", "c3")]
+        assert await related() == order
+        limited = await ContactRepository.related_client_names(2)
+        assert [name for name, _ in limited] == order[:2]
+
+    @pytest.mark.asyncio
+    async def test_new_adverts_do_not_change_the_list(self, test_db):
+        await add_contact("Anna", key="a1", last_advert=NOW - 86400)
+        await ContactRepository.set_favorite("a1" * 32, True)
+        async with test_db.tx() as conn:
+            await conn.executemany(
+                "INSERT INTO contacts (public_key, name, type, last_advert) VALUES (?, ?, 1, ?)",
+                [(f"{index:064x}", f"Newcomer {index}", NOW) for index in range(2500)],
+            )
+        assert await related() == ["Anna"]
+
+
+class TestSignedSender:
+    """A verified sender the user has a relationship with, during a lockdown."""
+
+    async def locked(self, feed):
+        await add_contact("Anna", key=KEY_HEX[:2], public_key=KEY_HEX)
+        await protect(feed, enable_hop_rules=False, dedupe_enabled=False)
+        for index in range(3):
+            await feed.say("Anna", f"chat number {index} from home", path="c9b1")
+        feed.clock.now += 130
+        await feed.runtime.tick()
+        await feed.runtime.action("lockdown", {"minutes": 30})
+
+    def verdict(self, feed, path):
+        engine = feed.runtime.host._runtime.engine
+        event = feed.runtime.detector.events[-1]
+        fields = {
+            "payload_type": 5,
+            "channel_hash": "11",
+            "channel_sender": event.sender,
+            "channel_message_body": event.text,
+            "hop_count": len(path) // 2,
+            "path_first": path[:2],
+        }
+        decision = evaluate_layers(
+            engine._managed_before, PolicyConfig(), engine._managed_after, fields
+        )
+        return event.matched, decision.action
+
+    async def signed(self, feed, signing_key):
+        ts = int(feed.clock.now) + 5
+        text = "on the road today"
+        signature = _sign(
+            sender="Anna",
+            flags=2,
+            text=text,
+            ts=ts,
+            key=signing_key,
+            psk=bytes.fromhex(PUBLIC),
+        )
+        wire = "mcmp3:" + base91_encode(_body(text, ts, signature=signature))
+        await feed.say("Anna", wire, path="d4b1")
+        return self.verdict(feed, "d4b1")
+
+    @pytest.mark.asyncio
+    async def test_passes_from_a_new_first_hop(self, feed):
+        await self.locked(feed)
+        await feed.say("Anna", "at home", path="c9b1")
+        assert self.verdict(feed, "c9b1") == (None, "allow")
+        # A contact with a valid signature, but no relationship: judged by the place.
+        assert await self.signed(feed, SIGNER) == ("lockdown", "drop")
+        await ContactRepository.set_favorite(KEY_HEX, True)
+        await feed.runtime.tick()
+        await feed.say("Anna", "unsigned, elsewhere", path="d4b1")
+        assert self.verdict(feed, "d4b1") == ("lockdown", "drop")
+        assert await self.signed(feed, SIGNER) == (None, "allow")
+
+    @pytest.mark.asyncio
+    async def test_another_contact_with_the_same_name_is_not_it(self, feed):
+        await self.locked(feed)
+        await ContactRepository.set_favorite(KEY_HEX, True)
+        other = SigningKey(bytes(range(2, 34)))
+        other_hex = other.verify_key.encode().hex()
+        await add_contact("Anna", key=other_hex[:2], public_key=other_hex)
+        await feed.runtime.tick()
+        assert await self.signed(feed, other) == ("lockdown", "drop")
+        assert await self.signed(feed, SIGNER) == (None, "allow")
+
+
 class TestTrustedContacts:
     @pytest.mark.asyncio
-    async def test_clients_heard_by_advert_are_trusted_from_the_next_tick(self, feed):
+    async def test_people_you_have_a_relationship_with_are_trusted_from_the_next_tick(self, feed):
         await add_contact("Anna", key="a1")
         await add_contact("Hilltop Repeater", key="b2", contact_type=2)
         await add_contact("Never Heard", key="c3", last_advert=None)
         detector = feed.runtime.detector
+        await feed.runtime.tick()
+        # An advert alone does not make a name trusted.
+        assert detector.contact_senders == set()
+        for key in ("a1", "b2"):
+            await ContactRepository.set_favorite(key * 32, True)
         assert not detector.trusts("Anna")
         await feed.runtime.tick()
         assert detector.trusts("Anna")
@@ -659,8 +827,25 @@ class TestTrustedContacts:
         assert feed.runtime.config.allow_senders == []
 
     @pytest.mark.asyncio
+    async def test_an_advert_alone_does_not_pass_a_lockdown(self, feed):
+        await protect(feed)
+        await feed.runtime.action("lockdown", {"minutes": 60})
+        await add_contact("Peter", key="a1")
+        await add_contact("Anna", key="b2")
+        await ContactRepository.set_favorite("b2" * 32, True)
+        await feed.runtime.tick()
+        for name, text, matched in (
+            ("Peter", "good evening", "lockdown"),
+            ("Quirijn", "is this on?", "lockdown"),
+            ("Anna", "rain again today", None),
+        ):
+            await feed.say(name, text)
+            assert feed.runtime.detector.events[-1].matched == matched
+
+    @pytest.mark.asyncio
     async def test_read_on_load_and_dropped_when_switched_off(self, feed):
         await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
         await feed.runtime.load()
         assert feed.runtime.detector.trusts("Anna")
         off = feed.runtime.config.model_copy(update={"trust_contacts": False})
@@ -688,7 +873,9 @@ class TestTrustedContacts:
     @pytest.mark.asyncio
     async def test_never_trusted_action_is_stored(self, feed):
         await add_contact("Anna", key="a1")
+        await ContactRepository.set_favorite("a1" * 32, True)
         await feed.runtime.tick()
+        assert feed.runtime.detector.trusts("Anna")
         await feed.runtime.action("deny_sender", {"sender": "Anna"})
         assert feed.runtime.config.deny_senders == ["Anna"]
         assert not feed.runtime.detector.trusts("Anna")

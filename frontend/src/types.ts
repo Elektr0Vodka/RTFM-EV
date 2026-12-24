@@ -4416,7 +4416,7 @@ export interface SpamGuardSettings {
   allow_texts: string[];
   /** Names that never count as known or trusted. */
   deny_senders: string[];
-  /** Names of stored contacts heard by advert count as trusted. */
+  /** Names of favorites, pinned contacts and people with direct messages both ways count as trusted. */
   trust_contacts: boolean;
   /** The names on allow_senders count as trusted. Off keeps the list. */
   trust_allow_senders: boolean;
@@ -4439,7 +4439,7 @@ export interface SpamKnownPerson {
   first: number | null;
   last: number | null;
   known: boolean;
-  /** Trusted as a stored contact heard by advert. */
+  /** Trusted as a contact the user has a relationship with. */
   contact: boolean;
 }
 
