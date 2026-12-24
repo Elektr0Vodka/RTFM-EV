@@ -43,7 +43,7 @@ import { SidebarConversationRow } from './sidebar/SidebarConversationRow';
 import { SidebarRail } from './sidebar/SidebarRail';
 import { SidebarSectionHeader } from './sidebar/SidebarSectionHeader';
 import { DrawerToolsSection } from './sidebar/DrawerToolsSection';
-import { ToolGroupRows, type ToolRowShared } from './sidebar/ToolRows';
+import { FavoriteToolRows, ToolGroupRows, type ToolRowShared } from './sidebar/ToolRows';
 import { nextSortOrder, type SectionSort } from './sidebar/sidebarSort';
 import { loadInitialSectionSortOrders } from './sidebar/sidebarStorage';
 import type { ConversationRow, SidebarProps } from './sidebar/sidebarTypes';
@@ -57,7 +57,7 @@ import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
 
-// Rail chats: at most this many favourites and recent conversations.
+// Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
 const RAIL_MAX_RECENT = 8;
 
@@ -212,7 +212,8 @@ export const Sidebar = memo(function Sidebar({
     markSeen(identitiesOf(sectionRows));
   };
 
-  const { toolOrder, toolGroupOrder, hidden, favoritesOrder, favoriteSortOrders } = layout;
+  const { toolOrder, toolGroupOrder, hidden, favoritesOrder, favoriteTools, favoriteSortOrders } =
+    layout;
   // Memoised for RailToolGroups, which is a memo boundary.
   const visibleToolGroups = useMemo(
     () =>
@@ -225,6 +226,12 @@ export const Sidebar = memo(function Sidebar({
       ),
     [toolOrder, toolGroupOrder, hidden.tools, spamGuardEnabled, wardriveEnabled]
   );
+  // Favorite menu entries. A tool hidden under Tools still shows here; one whose
+  // feature is off does not, and comes back with the feature.
+  const shownFavoriteTools =
+    hidden.favorites.includes('tools') || (hidden.sections as string[]).includes('favorites')
+      ? []
+      : favoriteTools.filter((k) => isToolAvailable(k, { spamGuardEnabled, wardriveEnabled }));
   const toolRow: ToolRowShared = {
     activeConversation,
     onSelect: handleSelectConversation,
@@ -232,6 +239,8 @@ export const Sidebar = memo(function Sidebar({
     crackerRunning,
     onToggleCracker,
     dashboards: dashboardList,
+    favorites: favoriteTools,
+    onToggleFavorite: layout.handleToggleFavoriteTool,
   };
 
   // Rail chats: favourites, then recent conversations, capped so the rail
@@ -324,6 +333,8 @@ export const Sidebar = memo(function Sidebar({
     ),
     countNew,
     onClear: clearSection,
+    typeGroupCollapsed: layout.typeGroupCollapsed,
+    onToggleTypeGroup: layout.toggleTypeGroup,
   };
   const sectionSort = (section: SidebarSortableSection): SectionSort => ({
     order: sectionSortOrders[section],
@@ -342,7 +353,8 @@ export const Sidebar = memo(function Sidebar({
 
   const renderSection = (key: SidebarSectionKey): ReactNode => {
     if ((hidden.sections as string[]).includes(key)) return null;
-    if (sectionFilter === 'tools' && key !== 'tools') return null;
+    // The chats are elsewhere; of the favorites only the tools are left.
+    if (sectionFilter === 'tools' && key !== 'tools' && key !== 'favorites') return null;
     if (isGroupSectionKey(key)) {
       const group = contactGroups.find((g) => g.id === groupIdFromSectionKey(key));
       return group ? (
@@ -386,8 +398,11 @@ export const Sidebar = memo(function Sidebar({
             {(sectionFilter === 'tools' || !collapsed.tools) && toolGroupRows}
           </div>
         );
-      case 'favorites':
-        return lists.favoriteItems.length > 0 ? (
+      case 'favorites': {
+        // Like the tools, favorite tools are left out of a search.
+        const toolCount = isSearching ? 0 : shownFavoriteTools.length;
+        const chatsElsewhere = sectionFilter === 'tools';
+        return toolCount > 0 || (!chatsElsewhere && lists.favoriteItems.length > 0) ? (
           <FavoritesSection
             key="sec-favorites"
             rows={rows}
@@ -398,8 +413,12 @@ export const Sidebar = memo(function Sidebar({
             onToggleSort={layout.handleFavoriteGroupSortToggle}
             collapsed={collapsed}
             onToggle={toggleCollapsed}
+            chatsElsewhere={chatsElsewhere}
+            toolCount={toolCount}
+            renderTools={() => <FavoriteToolRows keys={shownFavoriteTools} shared={toolRow} />}
           />
         ) : null;
+      }
       case 'channels':
         return lists.nonFavoriteChannels.length > 0 ? (
           <ChannelsSection
@@ -454,6 +473,7 @@ export const Sidebar = memo(function Sidebar({
           toolsMode={railToolsMode}
           toolGroups={visibleToolGroups}
           toolRow={toolRow}
+          favoriteTools={shownFavoriteTools.slice(0, RAIL_MAX_FAVORITES)}
           chats={railLists}
         />
       ) : (

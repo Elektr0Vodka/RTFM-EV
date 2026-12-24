@@ -55,15 +55,21 @@ export function groupIdFromSectionKey(key: string): string {
 export type { SidebarToolKey };
 export { ALL_TOOL_KEYS, isToolAvailable };
 
-// Favorite type groups, orderable within the Favorites section (by-type mode).
-export type FavoriteGroupKey = 'channels' | 'companions' | 'repeaters' | 'rooms' | 'sensors';
+// Favorite groups, orderable within the Favorites section: the chats by type,
+// and the menu entries (Tools rows) marked as favorite.
+export type FavoriteChatGroupKey = 'channels' | 'companions' | 'repeaters' | 'rooms' | 'sensors';
+export type FavoriteGroupKey = FavoriteChatGroupKey | 'tools';
 
-export const ALL_FAVORITE_GROUP_KEYS: FavoriteGroupKey[] = [
+export const ALL_FAVORITE_CHAT_GROUP_KEYS: FavoriteChatGroupKey[] = [
   'channels',
   'companions',
   'repeaters',
   'rooms',
   'sensors',
+];
+export const ALL_FAVORITE_GROUP_KEYS: FavoriteGroupKey[] = [
+  ...ALL_FAVORITE_CHAT_GROUP_KEYS,
+  'tools',
 ];
 
 // Customize-sidebar entries the user has hidden from the sidebar. Each list
@@ -196,12 +202,59 @@ export function replaceShownGroupOrder(
   order: readonly NavGroupId[],
   shownOrder: readonly NavGroupId[]
 ): NavGroupId[] {
+  return replaceShown(order, shownOrder);
+}
+
+/** Entries of `shownOrder` take the slots those entries had in `order`. */
+function replaceShown<T>(order: readonly T[], shownOrder: readonly T[]): T[] {
   const shown = new Set(shownOrder);
   const queue = [...shownOrder];
-  return order.map((group) => (shown.has(group) ? (queue.shift() ?? group) : group));
+  return order.map((key) => (shown.has(key) ? (queue.shift() ?? key) : key));
 }
 export function resolveFavoritesOrder(serverValue: unknown): FavoriteGroupKey[] {
   return reconcile<FavoriteGroupKey>(serverValue, ALL_FAVORITE_GROUP_KEYS);
+}
+
+// Favorite menu entries. They live in the same `sidebar_favorites_order` list as
+// `tool:<key>` entries, in the user's order (as the group markers do in
+// `sidebar_tool_order`), so they need no setting of their own and sync the same
+// way. resolveFavoritesOrder ignores them (they are not group keys).
+const FAVORITE_TOOL_MARKER = 'tool:';
+
+/**
+ * The favorite menu entries in the stored list, in order. Keys of a page that
+ * no longer exists are dropped; one that became a tab of another page stands for
+ * that page. Whether a page is available here is the caller's question
+ * (isToolAvailable): the mark stays stored while its feature is off.
+ */
+export function resolveFavoriteTools(serverValue: unknown): SidebarToolKey[] {
+  if (!Array.isArray(serverValue)) return [];
+  const keys = serverValue
+    .filter((k): k is string => typeof k === 'string' && k.startsWith(FAVORITE_TOOL_MARKER))
+    .map((k) => k.slice(FAVORITE_TOOL_MARKER.length));
+  return [...new Set(renameTools(keys, true))].filter((k): k is SidebarToolKey =>
+    ALL_TOOL_KEYS.includes(k as SidebarToolKey)
+  );
+}
+
+/** The value to store for `sidebar_favorites_order`: groups (when not the default) + entries. */
+export function serializeFavoritesOrder(
+  groups: readonly FavoriteGroupKey[],
+  tools: readonly SidebarToolKey[]
+): string[] {
+  const isDefault = groups.every((g, i) => g === ALL_FAVORITE_GROUP_KEYS[i]);
+  return [...(isDefault ? [] : groups), ...tools.map((k) => `${FAVORITE_TOOL_MARKER}${k}`)];
+}
+
+/**
+ * Put the reordered shown favorites back into the full list: the ones that are
+ * not available here (their feature is off) keep their places.
+ */
+export function replaceShownFavoriteTools(
+  all: readonly SidebarToolKey[],
+  shownOrder: readonly SidebarToolKey[]
+): SidebarToolKey[] {
+  return replaceShown(all, shownOrder);
 }
 
 // Default sort order applied to a favorite group with no stored preference.
@@ -305,31 +358,10 @@ export function resetSidebarLayout(): void {
 // group id. Client-local, same as every other section's collapse state.
 const GROUP_COLLAPSE_KEY = 'remoteterm-sidebar-group-collapse-state';
 
-export function loadGroupCollapsed(): Record<string, boolean> {
+/** A stored "which of these are folded" map; anything not listed is open. */
+function loadFolds(key: string): Record<string, boolean> {
   try {
-    const raw = localStorage.getItem(GROUP_COLLAPSE_KEY);
-    if (!raw) return {};
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== 'object') return {};
-    return Object.fromEntries(
-      Object.entries(parsed as Record<string, unknown>).filter(([, v]) => typeof v === 'boolean')
-    ) as Record<string, boolean>;
-  } catch {
-    return {};
-  }
-}
-
-export function saveGroupCollapsed(state: Record<string, boolean>): void {
-  saveJson(GROUP_COLLAPSE_KEY, state);
-}
-
-// Which tool groups (Chat tools, Map, Monitor, ...) are collapsed inside the
-// Tools section, keyed by group id. Client-local; a group not listed is open.
-const TOOL_GROUP_COLLAPSE_KEY = 'rtfm-sidebar-tool-group-collapse-state';
-
-export function loadToolGroupCollapsed(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(TOOL_GROUP_COLLAPSE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return {};
     const parsed = JSON.parse(raw) as unknown;
     if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -341,8 +373,36 @@ export function loadToolGroupCollapsed(): Record<string, boolean> {
   }
 }
 
+export function loadGroupCollapsed(): Record<string, boolean> {
+  return loadFolds(GROUP_COLLAPSE_KEY);
+}
+
+export function saveGroupCollapsed(state: Record<string, boolean>): void {
+  saveJson(GROUP_COLLAPSE_KEY, state);
+}
+
+// Which tool groups (Chat tools, Map, Monitor, ...) are collapsed inside the
+// Tools section, keyed by group id. Client-local; a group not listed is open.
+const TOOL_GROUP_COLLAPSE_KEY = 'rtfm-sidebar-tool-group-collapse-state';
+
+export function loadToolGroupCollapsed(): Record<string, boolean> {
+  return loadFolds(TOOL_GROUP_COLLAPSE_KEY);
+}
+
 export function saveToolGroupCollapsed(state: Record<string, boolean>): void {
   saveJson(TOOL_GROUP_COLLAPSE_KEY, state);
+}
+
+// Which node types are folded inside Contacts and Owned, keyed
+// `<section>:<type>` (`contacts:repeaters`). Client-local; not listed is open.
+const TYPE_GROUP_COLLAPSE_KEY = 'rtfm-sidebar-type-group-collapse-state';
+
+export function loadTypeGroupCollapsed(): Record<string, boolean> {
+  return loadFolds(TYPE_GROUP_COLLAPSE_KEY);
+}
+
+export function saveTypeGroupCollapsed(state: Record<string, boolean>): void {
+  saveJson(TYPE_GROUP_COLLAPSE_KEY, state);
 }
 
 // --- Contact groups: pure state-transition helpers -------------------------

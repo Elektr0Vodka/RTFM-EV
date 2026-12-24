@@ -1,13 +1,13 @@
 import { Fragment, type ReactNode } from 'react';
-import { ChevronDown, ChevronRight } from 'lucide-react';
 
-import { useT } from '../../i18n';
+import { useT, type TFn } from '../../i18n';
 import type { useDashboardList } from '../../lib/dashboards/useDashboardList';
 import {
   CHANNEL_FINDER_ENTRY,
   NAV_ENTRY_BY_KEY,
   NAV_GROUP_TITLE_KEYS,
   isPageActive,
+  navEntryTitleKey,
   pageConversation,
   type NavGroupId,
 } from '../../navigation/pageRegistry';
@@ -18,6 +18,15 @@ import { cn } from '@/lib/utils';
 import { ChannelFinderLabel } from './ChannelFinderLabel';
 import type { RailToolGroup } from './RailToolGroups';
 import { SidebarActionRow } from './SidebarActionRow';
+import { SidebarSectionHeader } from './SidebarSectionHeader';
+import { ToolFavoriteFrame } from './ToolFavoriteFrame';
+
+/** Name of an entry in "Add ... to favorites"; the finder's row says what a click does. */
+export function favoriteName(key: SidebarToolKey, t: TFn): string {
+  return t(
+    key === CHANNEL_FINDER_ENTRY.key ? 'cracker_popout_window_title' : navEntryTitleKey(key)
+  );
+}
 
 /** What every tool row needs, whatever the tool. */
 export interface ToolRowShared {
@@ -27,30 +36,50 @@ export interface ToolRowShared {
   crackerRunning: boolean;
   onToggleCracker: () => void;
   dashboards: ReturnType<typeof useDashboardList>;
+  favorites: readonly SidebarToolKey[];
+  onToggleFavorite: (key: SidebarToolKey) => void;
 }
 
 /**
  * Single source of truth for a tool row, used for both the full list and the
  * icon-only rail. Name, icon and target come from the page registry; order
- * is data-driven via `toolOrder` (utils/sidebarLayout).
+ * is data-driven via `toolOrder` (utils/sidebarLayout). `inFavorites` is the
+ * second row a favorite has, under Favorites.
  */
 function ToolRow({
   toolKey,
   iconOnly,
   shared,
+  inFavorites = false,
 }: {
   toolKey: SidebarToolKey;
   iconOnly: boolean;
   shared: ToolRowShared;
+  inFavorites?: boolean;
 }): ReactNode {
   const t = useT();
   const { activeConversation, onSelect, showCracker, crackerRunning, onToggleCracker, dashboards } =
     shared;
   const entry = NAV_ENTRY_BY_KEY[toolKey];
   if (!entry) return null;
+  const framed = (row: ReactNode) =>
+    iconOnly ? (
+      row
+    ) : (
+      <ToolFavoriteFrame
+        name={favoriteName(toolKey, t)}
+        favorite={shared.favorites.includes(toolKey)}
+        onToggle={() => shared.onToggleFavorite(toolKey)}
+        showMark={!inFavorites}
+      >
+        {row}
+      </ToolFavoriteFrame>
+    );
+  // Room for the star.
+  const rowClass = iconOnly ? undefined : 'pr-10';
   if (entry.kind === 'channel-finder') {
     const FinderIcon = CHANNEL_FINDER_ENTRY.icon;
-    return (
+    return framed(
       <SidebarActionRow
         rowKey="tool-cracker"
         active={showCracker}
@@ -60,12 +89,14 @@ function ToolRow({
         label={<ChannelFinderLabel open={showCracker} running={crackerRunning} />}
         onClick={onToggleCracker}
         iconOnly={iconOnly}
+        anchored={!inFavorites}
+        className={rowClass}
       />
     );
   }
   const { page } = entry;
   const PageIcon = page.icon;
-  const row = (
+  const row = framed(
     <SidebarActionRow
       rowKey={`tool-${toolKey}`}
       active={isPageActive(page, activeConversation)}
@@ -73,9 +104,11 @@ function ToolRow({
       label={t(page.titleKey)}
       onClick={() => onSelect(pageConversation(page.type, t))}
       iconOnly={iconOnly}
+      anchored={!inFavorites}
+      className={rowClass}
     />
   );
-  if (toolKey !== 'dashboards' || iconOnly) return row;
+  if (toolKey !== 'dashboards' || iconOnly || inFavorites) return row;
   // One indented row per user dashboard (the built-in one is not listed yet).
   return (
     <Fragment>
@@ -125,27 +158,31 @@ export function ToolGroupRows({
     const collapsed = collapsedGroups[group] === true;
     return (
       <div key={`tool-group-${group}`} role="group" aria-label={title}>
-        <button
-          type="button"
-          className="sidebar-tool-group flex w-full items-center gap-1.5 px-3 pb-1 pt-2 text-left text-tiny font-medium text-muted-foreground transition-colors hover:text-foreground"
-          aria-expanded={!collapsed}
-          onClick={() => onToggleGroup(group)}
-          title={t(collapsed ? 'nav_expand_section' : 'nav_collapse_section', {
-            section: title,
-          })}
-        >
-          {collapsed ? (
-            <ChevronRight className="h-3 w-3" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-3 w-3" aria-hidden="true" />
-          )}
-          <span className="truncate">{title}</span>
-        </button>
+        <SidebarSectionHeader
+          level={2}
+          title={title}
+          collapsed={collapsed}
+          onToggle={() => onToggleGroup(group)}
+          isSearching={false}
+        />
         {!collapsed &&
           keys.map((k) => <ToolRow key={k} toolKey={k} iconOnly={false} shared={shared} />)}
       </div>
     );
   });
+}
+
+/** The favorite tools, in the user's own order (Favorites > Favorite tools). */
+export function FavoriteToolRows({
+  keys,
+  shared,
+}: {
+  keys: readonly SidebarToolKey[];
+  shared: ToolRowShared;
+}) {
+  return keys.map((k) => (
+    <ToolRow key={`fav-tool-${k}`} toolKey={k} iconOnly={false} shared={shared} inFavorites />
+  ));
 }
 
 /** Rail with every tool: no room for headings, so a thin rule between groups. */

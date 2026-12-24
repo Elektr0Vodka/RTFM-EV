@@ -1,6 +1,14 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type FocusEvent, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useT, type TFn } from '../../i18n';
+import {
+  NAV_ENTRY_BY_KEY,
+  isPageActive,
+  navEntryIcon,
+  navEntryTitleKey,
+  pageConversation,
+  type SidebarToolKey,
+} from '../../navigation/pageRegistry';
 import { cn } from '@/lib/utils';
 import type { Conversation } from '../../types';
 import type { QuickConversation, QuickConversationLists } from '../../utils/quickConversations';
@@ -17,17 +25,34 @@ export function quickConversationLabel(item: QuickConversation, t: TFn): string 
 
 type Tip = { name: string; top: number; left: number };
 
+const NO_CHATS: QuickConversationLists = { favorites: [], recent: [] };
+
+const railItemClass = (active: boolean) =>
+  cn(
+    'w-full py-1.5 flex items-center justify-center border-l-2 border-transparent hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
+    active && 'bg-accent border-l-primary'
+  );
+
 /**
- * Favourites and recent conversations in the collapsed sidebar rail, as
- * avatars with unread badges. The name shows in a label beside the rail on
+ * Favourites and recent conversations in the collapsed sidebar rail: favourite
+ * menu entries as icons, then chats as avatars with unread badges. The name shows in a label beside the rail on
  * hover and keyboard focus; the list scrolls inside the rail.
  */
 export function RailConversations({
-  lists,
+  lists: listsProp,
+  tools,
+  finderOpen,
+  finderRunning,
+  onToggleFinder,
   activeConversation,
   onSelect,
 }: {
-  lists: QuickConversationLists;
+  /** Null while the chat list column carries the chats. */
+  lists: QuickConversationLists | null;
+  tools: readonly SidebarToolKey[];
+  finderOpen: boolean;
+  finderRunning: boolean;
+  onToggleFinder: () => void;
   activeConversation: Conversation | null;
   onSelect: (conversation: Conversation) => void;
 }) {
@@ -36,7 +61,9 @@ export function RailConversations({
   // The entry the label belongs to, so a scroll can move the label with it.
   const tipAnchor = useRef<{ el: HTMLElement; name: string } | null>(null);
 
-  if (lists.favorites.length === 0 && lists.recent.length === 0) return null;
+  const lists = listsProp ?? NO_CHATS;
+  const hasChats = lists.favorites.length > 0 || lists.recent.length > 0;
+  if (!hasChats && tools.length === 0) return null;
 
   const showTip = (el: HTMLElement, name: string) => {
     tipAnchor.current = { el, name };
@@ -55,6 +82,46 @@ export function RailConversations({
     else hideTip();
   };
 
+  const tipHandlers = (name: string) => ({
+    onMouseEnter: (e: MouseEvent<HTMLElement>) => showTip(e.currentTarget, name),
+    onMouseLeave: hideTip,
+    onFocus: (e: FocusEvent<HTMLElement>) => showTip(e.currentTarget, name),
+    onBlur: hideTip,
+  });
+
+  const renderTool = (key: SidebarToolKey) => {
+    const entry = NAV_ENTRY_BY_KEY[key];
+    const Icon = navEntryIcon(key);
+    const title = t(navEntryTitleKey(key));
+    // The Channel Finder is a panel to switch on and off, not a page.
+    const isFinder = entry.kind === 'channel-finder';
+    const name = isFinder && finderRunning ? t('nav_rail_finder_running', { name: title }) : title;
+    const active = entry.kind === 'page' && isPageActive(entry.page, activeConversation);
+    return (
+      <li key={key}>
+        <button
+          type="button"
+          data-testid="rail-favorite-tool"
+          className={railItemClass(active || (isFinder && finderOpen))}
+          aria-label={name}
+          aria-current={active ? 'page' : undefined}
+          aria-pressed={isFinder ? finderOpen : undefined}
+          {...tipHandlers(name)}
+          onClick={() => {
+            hideTip();
+            if (entry.kind === 'page') onSelect(pageConversation(entry.page.type, t));
+            else onToggleFinder();
+          }}
+        >
+          {/* As tall as the avatars below it. */}
+          <span className="inline-flex h-7 w-7 items-center justify-center" aria-hidden="true">
+            <Icon className="h-4 w-4" />
+          </span>
+        </button>
+      </li>
+    );
+  };
+
   const renderItem = (item: QuickConversation) => {
     const active = activeConversation?.type === item.type && activeConversation?.id === item.id;
     return (
@@ -62,16 +129,10 @@ export function RailConversations({
         <button
           type="button"
           data-testid="rail-conversation"
-          className={cn(
-            'w-full py-1.5 flex items-center justify-center border-l-2 border-transparent hover:bg-accent transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            active && 'bg-accent border-l-primary'
-          )}
+          className={railItemClass(active)}
           aria-label={quickConversationLabel(item, t)}
           aria-current={active ? 'page' : undefined}
-          onMouseEnter={(e) => showTip(e.currentTarget, item.name)}
-          onMouseLeave={hideTip}
-          onFocus={(e) => showTip(e.currentTarget, item.name)}
-          onBlur={hideTip}
+          {...tipHandlers(item.name)}
           onClick={() => {
             hideTip();
             onSelect({ type: item.type, id: item.id, name: item.name });
@@ -86,23 +147,33 @@ export function RailConversations({
   return (
     <div
       className="flex-[0_1_auto] min-h-20 overflow-y-auto overflow-x-hidden border-t border-border py-1"
-      role="group"
-      aria-label={t('nav_rail_chats')}
       data-testid="rail-conversations"
       onScroll={handleScroll}
     >
-      {lists.favorites.length > 0 && (
-        <ul role="list" aria-label={t('nav_favorites_heading')}>
-          {lists.favorites.map(renderItem)}
+      {tools.length > 0 && (
+        <ul role="list" aria-label={t('nav_favorite_tools')}>
+          {tools.map(renderTool)}
         </ul>
       )}
-      {lists.favorites.length > 0 && lists.recent.length > 0 && (
+      {tools.length > 0 && hasChats && (
         <div className="mx-2 my-1 border-t border-border/60" aria-hidden="true" />
       )}
-      {lists.recent.length > 0 && (
-        <ul role="list" aria-label={t('nav_rail_recent')}>
-          {lists.recent.map(renderItem)}
-        </ul>
+      {hasChats && (
+        <div role="group" aria-label={t('nav_rail_chats')}>
+          {lists.favorites.length > 0 && (
+            <ul role="list" aria-label={t('nav_favorites_heading')}>
+              {lists.favorites.map(renderItem)}
+            </ul>
+          )}
+          {lists.favorites.length > 0 && lists.recent.length > 0 && (
+            <div className="mx-2 my-1 border-t border-border/60" aria-hidden="true" />
+          )}
+          {lists.recent.length > 0 && (
+            <ul role="list" aria-label={t('nav_rail_recent')}>
+              {lists.recent.map(renderItem)}
+            </ul>
+          )}
+        </div>
       )}
       {tip &&
         createPortal(

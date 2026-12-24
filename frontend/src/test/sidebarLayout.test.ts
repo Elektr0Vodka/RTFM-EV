@@ -52,6 +52,7 @@ describe('sidebarLayout server-order reconcilers', () => {
       'companions',
       'repeaters',
       'rooms',
+      'tools',
     ]);
   });
 

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { BUDDY_ANCHORS } from '../../buddy/buddyAnchors';
+import type { SidebarToolKey } from '../../navigation/pageRegistry';
 import type { QuickConversationLists } from '../../utils/quickConversations';
 import type { RailToolsMode } from '../../utils/railToolsPreference';
 import { cn } from '@/lib/utils';
@@ -17,17 +18,20 @@ interface SidebarRailProps {
   /** Memoised by the sidebar: RailToolGroups is a memo boundary. */
   toolGroups: RailToolGroup[];
   toolRow: ToolRowShared;
+  /** Favorite menu entries, above the favorite chats. */
+  favoriteTools: readonly SidebarToolKey[];
   /** Chats of the rail; null while the chat list column carries them. */
   chats: QuickConversationLists | null;
 }
 
-/** The collapsed sidebar: tool icons, then favorite and recent chats as avatars. */
+/** The collapsed sidebar: tool icons, then favorite tools, favorite and recent chats. */
 export function SidebarRail({
   railToggle,
   chatsEntry,
   toolsMode,
   toolGroups,
   toolRow,
+  favoriteTools,
   chats,
 }: SidebarRailProps) {
   return (
@@ -42,7 +46,9 @@ export function SidebarRail({
       <div
         className={cn(
           'min-h-20 overflow-y-auto overflow-x-hidden flex flex-col items-stretch py-1',
-          chats && toolsMode === 'groups' ? 'flex-none max-h-[calc(100%-8rem)]' : 'flex-[0_1_auto]'
+          (chats || favoriteTools.length > 0) && toolsMode === 'groups'
+            ? 'flex-none max-h-[calc(100%-8rem)]'
+            : 'flex-[0_1_auto]'
         )}
         data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}
       >
@@ -65,9 +71,13 @@ export function SidebarRail({
           <ToolIcons groups={toolGroups} shared={toolRow} />
         )}
       </div>
-      {chats && (
+      {(chats || favoriteTools.length > 0) && (
         <RailConversations
           lists={chats}
+          tools={favoriteTools}
+          finderOpen={toolRow.showCracker}
+          finderRunning={toolRow.crackerRunning}
+          onToggleFinder={toolRow.onToggleCracker}
           activeConversation={toolRow.activeConversation}
           onSelect={toolRow.onSelect}
         />

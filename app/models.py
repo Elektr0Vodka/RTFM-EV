@@ -3617,7 +3617,10 @@ class AppSettings(BaseModel):
     )
     sidebar_favorites_order: list[str] = Field(
         default_factory=list,
-        description="User's Favorites group drag order; empty = client default.",
+        description=(
+            "User's Favorites group drag order (empty = client default), then the "
+            "favorite menu entries in their own order as 'tool:<menu key>'."
+        ),
     )
     sidebar_favorite_sort_orders: SidebarFavoriteSortOrders = Field(
         default_factory=SidebarFavoriteSortOrders,

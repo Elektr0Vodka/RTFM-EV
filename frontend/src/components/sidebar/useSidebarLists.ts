@@ -17,10 +17,10 @@ import {
 import { contactMatchesQuery, getContactDisplayName } from '../../utils/pubkey';
 import { isPublicChannelKey } from '../../utils/publicChannel';
 import {
-  ALL_FAVORITE_GROUP_KEYS,
+  ALL_FAVORITE_CHAT_GROUP_KEYS,
   isChannelGrouped,
   isContactGrouped,
-  type FavoriteGroupKey,
+  type FavoriteChatGroupKey,
 } from '../../utils/sidebarLayout';
 import { contactSortName, favoriteGroupOf, nameCollator } from './sidebarSort';
 import type { FavoriteItem } from './sidebarTypes';
@@ -312,7 +312,7 @@ export function useSidebarLists({
       ...favContacts.map((contact) => ({ type: 'contact' as const, contact })),
     ];
 
-    const byGroup: Record<FavoriteGroupKey, FavoriteItem[]> = {
+    const byGroup: Record<FavoriteChatGroupKey, FavoriteItem[]> = {
       channels: [],
       companions: [],
       repeaters: [],
@@ -322,13 +322,13 @@ export function useSidebarLists({
     for (const item of items) {
       byGroup[favoriteGroupOf(item)].push(item);
     }
-    const sortedByGroup = {} as Record<FavoriteGroupKey, FavoriteItem[]>;
-    for (const group of ALL_FAVORITE_GROUP_KEYS) {
+    const sortedByGroup = {} as Record<FavoriteChatGroupKey, FavoriteItem[]>;
+    for (const group of ALL_FAVORITE_CHAT_GROUP_KEYS) {
       sortedByGroup[group] = sortFavoriteItemsByOrder(byGroup[group], favoriteSortOrders[group]);
     }
 
     return {
-      favoriteItems: ALL_FAVORITE_GROUP_KEYS.flatMap((group) => sortedByGroup[group]),
+      favoriteItems: ALL_FAVORITE_CHAT_GROUP_KEYS.flatMap((group) => sortedByGroup[group]),
       favoriteItemsByGroup: sortedByGroup,
       nonFavoriteChannels: nonFavChannels,
       nonFavoriteContacts: nonFavContacts,

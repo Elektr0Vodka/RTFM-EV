@@ -7,13 +7,13 @@ import {
   type SidebarSortableSection,
   type SortOrder,
 } from '../../utils/conversationState';
-import type { FavoriteGroupKey } from '../../utils/sidebarLayout';
+import type { FavoriteChatGroupKey } from '../../utils/sidebarLayout';
 import type { FavoriteItem } from './sidebarTypes';
 
 // Which favorite type group an item belongs to. Channels are their own group;
 // contacts use the shared classifier so sensors are split out from companions,
 // matching the merged Contacts section.
-export function favoriteGroupOf(item: FavoriteItem): FavoriteGroupKey {
+export function favoriteGroupOf(item: FavoriteItem): FavoriteChatGroupKey {
   if (item.type === 'channel') return 'channels';
   return contactPillFor(item.contact); // 'companions' | 'sensors' | 'repeaters' | 'rooms'
 }

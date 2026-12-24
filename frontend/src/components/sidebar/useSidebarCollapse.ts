@@ -29,6 +29,7 @@ export function useSidebarCollapse(isSearching: boolean): {
     initialCollapsedState.favRepeaters
   );
   const [favSensorsCollapsed, setFavSensorsCollapsed] = useState(initialCollapsedState.favSensors);
+  const [favToolsCollapsed, setFavToolsCollapsed] = useState(initialCollapsedState.favTools);
   const collapseSnapshotRef = useRef<CollapseState | null>(null);
 
   // Expand sections while searching; restore prior collapse state when search ends.
@@ -48,6 +49,7 @@ export function useSidebarCollapse(isSearching: boolean): {
           favRooms: favRoomsCollapsed,
           favRepeaters: favRepeatersCollapsed,
           favSensors: favSensorsCollapsed,
+          favTools: favToolsCollapsed,
         };
       }
 
@@ -63,7 +65,8 @@ export function useSidebarCollapse(isSearching: boolean): {
         favContactsCollapsed ||
         favRoomsCollapsed ||
         favRepeatersCollapsed ||
-        favSensorsCollapsed
+        favSensorsCollapsed ||
+        favToolsCollapsed
       ) {
         setToolsCollapsed(false);
         setFavoritesCollapsed(false);
@@ -77,6 +80,7 @@ export function useSidebarCollapse(isSearching: boolean): {
         setFavRoomsCollapsed(false);
         setFavRepeatersCollapsed(false);
         setFavSensorsCollapsed(false);
+        setFavToolsCollapsed(false);
       }
       return;
     }
@@ -96,6 +100,7 @@ export function useSidebarCollapse(isSearching: boolean): {
       setFavRoomsCollapsed(prev.favRooms);
       setFavRepeatersCollapsed(prev.favRepeaters);
       setFavSensorsCollapsed(prev.favSensors);
+      setFavToolsCollapsed(prev.favTools);
     }
   }, [
     isSearching,
@@ -111,6 +116,7 @@ export function useSidebarCollapse(isSearching: boolean): {
     favRoomsCollapsed,
     favRepeatersCollapsed,
     favSensorsCollapsed,
+    favToolsCollapsed,
   ]);
 
   useEffect(() => {
@@ -129,6 +135,7 @@ export function useSidebarCollapse(isSearching: boolean): {
       favRooms: favRoomsCollapsed,
       favRepeaters: favRepeatersCollapsed,
       favSensors: favSensorsCollapsed,
+      favTools: favToolsCollapsed,
     };
 
     saveCollapsedState(state);
@@ -146,6 +153,7 @@ export function useSidebarCollapse(isSearching: boolean): {
     favRoomsCollapsed,
     favRepeatersCollapsed,
     favSensorsCollapsed,
+    favToolsCollapsed,
   ]);
 
   const collapsed: CollapseState = {
@@ -161,6 +169,7 @@ export function useSidebarCollapse(isSearching: boolean): {
     favRooms: favRoomsCollapsed,
     favRepeaters: favRepeatersCollapsed,
     favSensors: favSensorsCollapsed,
+    favTools: favToolsCollapsed,
   };
   const setters = {
     tools: setToolsCollapsed,
@@ -175,6 +184,7 @@ export function useSidebarCollapse(isSearching: boolean): {
     favRooms: setFavRoomsCollapsed,
     favRepeaters: setFavRepeatersCollapsed,
     favSensors: setFavSensorsCollapsed,
+    favTools: setFavToolsCollapsed,
   };
   return { collapsed, toggle: (section) => setters[section]((prev) => !prev) };
 }
