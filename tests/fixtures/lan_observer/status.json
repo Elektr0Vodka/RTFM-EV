@@ -1,0 +1,30 @@
+{
+  "status": "online",
+  "timestamp": "2026-12-24T10:15:30.000000+00:00",
+  "origin": "Attic Observer",
+  "origin_id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+  "model": "Heltec V3",
+  "firmware_version": "v1.19.0-dmc",
+  "radio": "869.617981,62.5,8,8",
+  "client_version": "dmc-observer/1.0",
+  "repeat": "on",
+  "role": "repeater",
+  "stats": {
+    "battery_mv": 4012,
+    "uptime_secs": 86400,
+    "packets_sent": 120,
+    "packets_received": 4300,
+    "errors": 0,
+    "queue_len": 1,
+    "noise_floor": -112,
+    "tx_air_secs": 340,
+    "rx_air_secs": 5100,
+    "recv_errors": 12,
+    "internal_heap": 91000,
+    "heap_largest": 60000,
+    "heap_min": 52000,
+    "reset_reason": "poweron",
+    "mqtt_slots_up": 2,
+    "mqtt_slots_total": 2
+  }
+}

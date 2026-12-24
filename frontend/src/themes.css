@@ -1445,8 +1445,9 @@
 }
 
 /* Its speech balloon looks like the menus. The tail is a turned square of which
-   only the outer half shows; data-side says where the balloon hangs. */
-[data-buddy-balloon] {
+   only the outer half shows; data-side says where the balloon hangs. A buddy
+   that brings its own balloon has no data-side and styles that itself. */
+[data-buddy-balloon][data-side] {
   padding: 0.5rem 0.625rem;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius);
@@ -1456,7 +1457,7 @@
   font-size: 0.875rem;
   line-height: 1.4;
 }
-[data-buddy-balloon]::after {
+[data-buddy-balloon][data-side]::after {
   position: absolute;
   width: 12px;
   height: 12px;
@@ -1479,7 +1480,7 @@
 [data-buddy-balloon][data-side$='right']::after {
   left: 44px;
 }
-:root[data-theme='windows-95'] [data-buddy-balloon] {
+:root[data-theme='windows-95'] [data-buddy-balloon][data-side] {
   border-color: #000;
   background: #ffc;
   color: #000;

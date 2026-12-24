@@ -11,6 +11,8 @@ interface Props {
   stats: HostRepeaterStats | null;
   /** `lifetime` also starts the persisted totals over. */
   onReset: (lifetime?: boolean) => void;
+  /** Fresh daily budgets for the channels that are not on the whitelist. */
+  onResetWhitelistLimit: () => void;
 }
 
 const RECENT_ROWS = 25;
@@ -36,7 +38,10 @@ function reasonLabel(t: ReturnType<typeof useT>, reason: string): string {
   return t(reasonKey(reason));
 }
 
-function FilterDetail({ stats }: { stats: HostRepeaterStats }) {
+function FilterDetail({
+  stats,
+  onResetWhitelistLimit,
+}: Pick<Props, 'onResetWhitelistLimit'> & { stats: HostRepeaterStats }) {
   const t = useT();
   const f = stats.filter;
   if (!f || (!f.enabled && f.dryrun_hits === 0)) return null;
@@ -44,6 +49,14 @@ function FilterDetail({ stats }: { stats: HostRepeaterStats }) {
   const totals = Object.entries(f.totals).filter(([k, n]) => n > 0 && k !== 'allow');
   const allowed = (f.allow ?? []).filter((a) => a.hits > 0);
   const malformed = Object.entries(f.malformed).filter(([, n]) => n > 0);
+  const perType = (counts: Record<string, number> = {}) =>
+    Object.entries(counts)
+      .map(([k, n]) => `${k}: ${n}`)
+      .join(', ');
+  const looped = perType(f.loop?.types);
+  const unscoped = perType(f.unscoped?.drops);
+  const time = f.advert_time;
+  const limit = f.whitelist?.enabled && f.whitelist.limit.per_day > 0 ? f.whitelist.limit : null;
   return (
     <div className="grid gap-1 rounded border border-input p-2 text-sm">
       <span className="font-semibold">
@@ -90,6 +103,75 @@ function FilterDetail({ stats }: { stats: HostRepeaterStats }) {
             size: f.advert.cache_size,
           })}
         </span>
+      )}
+      {looped && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_loop', { list: looped })}
+        </span>
+      )}
+      {unscoped && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_unscoped', { list: unscoped })}
+        </span>
+      )}
+      {f.path_first && f.path_first.hops > 0 && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_path_later', { count: f.path_first.later })}
+        </span>
+      )}
+      {time?.enabled && (
+        <span className="text-muted-foreground">
+          {t('settings_host_repeater_filter_stats_advert_time', {
+            replay: time.replay,
+            future: time.future,
+          })}
+        </span>
+      )}
+      {f.whitelist?.enabled && f.whitelist.channels === 0 && (
+        <span className="text-warning">
+          {t('settings_host_repeater_filter_stats_whitelist_empty')}
+        </span>
+      )}
+      {limit && (
+        <div className="grid gap-1 text-muted-foreground">
+          <span>
+            {t('settings_host_repeater_filter_stats_limit', {
+              limit: limit.per_day,
+              passed: limit.passed,
+              over: limit.over,
+              blocked: limit.blocked,
+            })}
+            {limit.next_check_secs != null &&
+              ` ${t('settings_host_repeater_filter_stats_limit_next', {
+                hours: (limit.next_check_secs / 3600).toFixed(1),
+              })}`}
+          </span>
+          {limit.unlisted.length > 0 && (
+            <span>
+              {t('settings_host_repeater_filter_stats_limit_list', {
+                list: limit.unlisted
+                  .map((c) => {
+                    const state =
+                      c.state === 'ok'
+                        ? ''
+                        : ` (${t(`settings_host_repeater_filter_stats_limit_${c.state}`)})`;
+                    return `${c.hash}: ${c.count}${state}`;
+                  })
+                  .join(', '),
+              })}
+            </span>
+          )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="justify-self-start"
+            disabled={limit.unlisted.length === 0}
+            onClick={onResetWhitelistLimit}
+          >
+            {t('settings_host_repeater_filter_stats_limit_reset')}
+          </Button>
+        </div>
       )}
       {f.age.max_mins > 0 && !f.age.clock_set && (
         <span className="text-warning">{t('settings_host_repeater_filter_stats_clock_unset')}</span>
@@ -188,7 +270,7 @@ function Percentiles({ label, p }: { label: string; p: HostRepeaterPercentiles }
 }
 
 /** Shadow-mode statistics: what RTFM-EV would have forwarded, how fast, at what airtime. */
-export function HostRepeaterStatsPane({ stats, onReset }: Props) {
+export function HostRepeaterStatsPane({ stats, onReset, onResetWhitelistLimit }: Props) {
   const t = useT();
   // Share card 5d: the lifetime totals (a PNG; no history is kept to animate).
   const [shareOpen, setShareOpen] = useState(false);
@@ -272,6 +354,14 @@ export function HostRepeaterStatsPane({ stats, onReset }: Props) {
             percent: a.would_forward_percent_last_hour.toFixed(2),
           })}
         </span>
+        {a.hour_budget_ms != null && (
+          <span className="text-muted-foreground">
+            {t('settings_host_repeater_stats_hour_budget', {
+              used: fmtMs(a.hour_used_ms),
+              budget: fmtMs(a.hour_budget_ms),
+            })}
+          </span>
+        )}
         <span>
           {t('settings_host_repeater_stats_saved', { total: fmtMs(a.saved_total_ms ?? 0) })}
         </span>
@@ -323,7 +413,7 @@ export function HostRepeaterStatsPane({ stats, onReset }: Props) {
         )}
       </div>
 
-      <FilterDetail stats={stats} />
+      <FilterDetail stats={stats} onResetWhitelistLimit={onResetWhitelistLimit} />
       <NeighbourDetail stats={stats} />
 
       {tx && (tx.armed || tx.sent > 0 || tx.send_errors > 0) && (

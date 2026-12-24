@@ -68,6 +68,10 @@ jobs:
         run: npm run format:check
         working-directory: frontend
 
+      - name: Buddy workshop check
+        run: npm run buddies:check
+        working-directory: frontend
+
       - name: Frontend tests
         run: npm run test:run
         working-directory: frontend

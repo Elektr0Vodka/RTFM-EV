@@ -13,7 +13,10 @@
     "lint": "eslint src/ --cache",
     "lint:fix": "eslint src/ --fix --cache",
     "format": "prettier --write src/",
-    "format:check": "prettier --check src/"
+    "format:check": "prettier --check src/",
+    "buddies": "vite -c harness/buddies/vite.config.ts",
+    "buddies:new": "node harness/buddies/new-buddy.mjs",
+    "buddies:check": "tsc --noEmit -p harness/buddies/tsconfig.json && eslint harness/buddies && prettier --check harness/buddies"
   },
   "dependencies": {
     "@michaelhart/meshcore-decoder": "npm:meshcore-decoder-multibyte-patch@0.3.0",

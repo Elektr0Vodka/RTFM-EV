@@ -31,6 +31,14 @@ export interface BuddyTrip {
   target: { left: number; top: number; width: number; height: number } | null;
 }
 
+/** Something a line is about: how many, and where it is on screen (viewport px). */
+export interface BuddyNotice {
+  count: number;
+  /** A short name for it, when the figure can show one. */
+  label?: string;
+  point: { x: number; y: number };
+}
+
 export interface BuddyFigure {
   readonly size: { width: number; height: number };
   /** Animation names, in the vocabulary of Microsoft Agent (`Show`, `Idle...`, `GestureLeft`). */
@@ -56,6 +64,13 @@ export interface BuddyFigure {
    * function that ends the trip without calling `done`.
    */
   goTo?(trip: BuddyTrip, done: () => void): () => void;
+  /**
+   * Go to what a line is about and point it out in its own way (walk over and
+   * knock on the glass, say), then come back. Without this the player plays a
+   * gesture toward it. `done` is called once it is over. Returns a function
+   * that ends the bookkeeping without calling `done`.
+   */
+  attend?(notice: BuddyNotice, done: () => void): () => void;
 }
 
 export interface SpriteFrame {

@@ -55,6 +55,7 @@ describe('page registry: hashes', () => {
     ['#performance', { type: 'performance', name: 'performance' }],
     ['#soundscape', { type: 'soundscape', name: 'soundscape' }],
     ['#lan-scan', { type: 'lan-scan', name: 'lan-scan' }],
+    ['#lan-observers', { type: 'lan-observers', name: 'lan-observers' }],
     ['#wardrive', { type: 'wardrive', name: 'map' }],
     ['#wardrive-map', { type: 'wardrive', name: 'map' }],
     ['#wardrive/reports', { type: 'wardrive', name: 'reports' }],

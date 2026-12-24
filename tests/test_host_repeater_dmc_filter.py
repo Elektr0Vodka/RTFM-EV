@@ -35,6 +35,7 @@ from tests.test_host_repeater_engine import (
     ACK,
     DIRECT,
     FLOOD,
+    GRP_DATA,
     GRP_TXT,
     NOW,
     OUR_KEY,
@@ -430,6 +431,44 @@ def test_blocked_channel_does_not_use_the_group_text_budget(by_key):
     assert judge(eng, public(b"a: 1")).forward
     assert judge(eng, public(b"a: 2")).forward
     assert judge(eng, public(b"a: 3")).reason == "filter_rate"
+
+
+def group_data(payload: bytes) -> bytes:
+    return frame(FLOOD, GRP_DATA, 0x00, b"", payload)
+
+
+@pytest.mark.parametrize("by_key", [True, False])
+def test_the_channel_block_list_covers_group_data(by_key):
+    """``channelListsDrop`` runs for GRP_DATA too, ahead of its rate limit."""
+    hash_byte = hashlib.sha256(hashlib.sha256(b"#spam").digest()[:16]).digest()[0]
+    entry = BlockedChannel(name="#spam") if by_key else BlockedChannel(hash=f"{hash_byte:02x}")
+    eng = filtering(
+        filter_types={"GRP_DATA": DmcTypeLimits(hops_max=8, rate_limit=2, rate_secs=60)},
+        filter_channels=[entry],
+    )
+    for n in range(3):
+        blocked = decide(eng, group_data(_hashtag_grp("#spam", WALL + n, b"a: hi")))
+        assert blocked.reason == "filter_channel"
+    # The blocked packets used none of the budget.
+    assert decide(eng, group_data(public(b"a: 1"))).forward
+    assert decide(eng, group_data(public(b"a: 2"))).forward
+    assert decide(eng, group_data(public(b"a: 3"))).reason == "filter_rate"
+    assert snap(eng)["channels"][0]["drops"] == 3
+
+
+def test_a_blocked_name_leaves_group_data_of_a_colliding_channel_alone():
+    hash_byte = hashlib.sha256(hashlib.sha256(b"#spam").digest()[:16]).digest()[0]
+    other = private(_colliding_secret(hash_byte), b"a: hi")
+    eng = filtering(filter_channels=[BlockedChannel(name="#spam")])
+    assert decide(eng, group_data(other)).forward
+
+
+def test_group_data_gets_none_of_the_text_checks():
+    eng = filtering(
+        filter_malformed=True, filter_age_minutes=1, filter_sender_rules=[rule("Spammer")]
+    )
+    assert decide(eng, group_data(public(b"Spammer: hi", WALL - 86400))).forward
+    assert decide(eng, group_data(public(b""))).forward
 
 
 # ── rate limiter (test_soft_limiter, test_filter_limits) ────────────────

@@ -1,0 +1,12 @@
+{
+  "origin": "Attic Observer",
+  "origin_id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+  "timestamp": "2026-12-24T10:15:33.000000+00:00",
+  "neighbors": [
+    {
+      "id": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+      "snr": 6.0,
+      "last_heard": 40
+    }
+  ]
+}

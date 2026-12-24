@@ -7,7 +7,7 @@ import {
   type BuddyScene,
   type BuddySide,
 } from './buddyActing';
-import type { BuddyFigure, BuddyTrip } from './buddyFigure';
+import type { BuddyFigure, BuddyNotice, BuddyTrip } from './buddyFigure';
 
 /** Time an animation gets for its exit frames before it is cut. */
 export const EXIT_GRACE_MS = 1500;
@@ -18,6 +18,8 @@ const IDLE_MAX_MS = 45 * 1000;
 const TRICK_MAX_MS = 10 * 1000;
 const SHOW_MAX_MS = 6000;
 const HIDE_MAX_MS = 4000;
+/** A figure that goes to what a line is about gets this long, then the line moves on. */
+const ATTEND_MAX_MS = 25 * 1000;
 /** A trip takes longer the further it is, between these. */
 const TRAVEL_MIN_MS = 350;
 const TRAVEL_MAX_MS = 1100;
@@ -42,6 +44,13 @@ export interface BuddyBody {
     hide(): void;
   };
   figure: BuddyFigure;
+  /** The buddy's own voice, when it has one: picks its versions of the lines (see buddyVoice.ts). */
+  voice?: string;
+  /**
+   * A buddy that wanders off by itself tells the host when it is back, so the
+   * host can have it say why it was gone. Returns a function that stops that.
+   */
+  onBack?(handler: () => void): () => void;
   /** What the character does for a mood, a direction or a trip. */
   acting: BuddyActing;
   /** Bring the buddy and its balloon back on screen. */
@@ -107,6 +116,16 @@ export class BuddyPlayer {
     // Movements of the whole figure turn and stretch from the feet.
     this.el.style.transformOrigin = '50% 100%';
     document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Its own voice for the lines, or null. */
+  get voice(): string | null {
+    return this.body.voice ?? null;
+  }
+
+  /** Be told when a buddy that wandered off is back; a buddy that never does calls nothing. */
+  onBack(handler: () => void): () => void {
+    return this.body.onBack?.(handler) ?? (() => {});
   }
 
   get size(): { width: number; height: number } {
@@ -310,6 +329,35 @@ export class BuddyPlayer {
       stopMove();
       style.transition = '';
     };
+  }
+
+  /** Whether the figure can go to what a line is about (see `attend`). */
+  get canAttend(): boolean {
+    return typeof this.figure.attend === 'function';
+  }
+
+  /**
+   * Have the figure go to what a line is about and point it out, if it can.
+   * `done` is called exactly once: when it is over, at once when the figure
+   * cannot or nothing may move, or after a time limit.
+   */
+  attend(notice: BuddyNotice, done: () => void): void {
+    if (!this.figure.attend || this.gone || document.hidden) {
+      done();
+      return;
+    }
+    let over = false;
+    const finish = () => {
+      if (over) return;
+      over = true;
+      window.clearTimeout(timer);
+      done();
+    };
+    const cancel = this.figure.attend(notice, finish);
+    const timer = window.setTimeout(() => {
+      cancel();
+      finish();
+    }, ATTEND_MAX_MS);
   }
 
   dispose(): void {

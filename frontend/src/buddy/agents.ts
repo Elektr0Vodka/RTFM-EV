@@ -132,6 +132,8 @@ function playerFor(id: string, agent: LibraryAgent, sheet: HTMLImageElement): Bu
   });
   Object.assign(balloon._content.style, { fontFamily: '', fontSize: '' });
   balloon._tip.remove();
+  // Set from the start: the look hangs on it, and the balloon is measured first.
+  balloon._balloon.dataset.side = 'top-left';
   balloon._positionTip = (side: string) => {
     balloon._balloon.dataset.side = side;
   };

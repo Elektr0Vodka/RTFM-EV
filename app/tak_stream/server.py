@@ -13,6 +13,7 @@ import logging
 import time
 
 from app.models import TrackerObject, TrackerPosition
+from app.outbound_guard import OutboundPath, check_outbound
 from app.perf.recorders import loops as perf_loops
 from app.repository import AppSettingsRepository, ContactRepository
 from app.repository.trackers import TrackerRepository
@@ -96,6 +97,8 @@ class TakStreamServer:
 
     def publish_tracker(self, item: TrackerPosition | TrackerObject) -> None:
         """Queue one decoded tracker item for every client; no-op when not running."""
+        # The client's write loop is another task, so check on the way in.
+        check_outbound(OutboundPath.TAK_STREAM, item)
         if self._server is None or not self._clients:
             return
         now = int(time.time())

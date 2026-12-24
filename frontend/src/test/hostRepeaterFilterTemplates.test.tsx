@@ -23,6 +23,15 @@ const start = {
   filter_watch_keys: { private: '' },
   filter_snr_min: null,
   filter_age_minutes: 0,
+  filter_loop_check: false,
+  filter_path_first: 0,
+  filter_unscoped_hops: {},
+  filter_advert_time: false,
+  filter_advert_skew_minutes: 60,
+  filter_whitelist_enabled: false,
+  filter_whitelist: [],
+  filter_whitelist_limit: 0,
+  filter_whitelist_limit_hour: 0,
 } as unknown as HostRepeaterSettings;
 
 let draft = start;
@@ -78,7 +87,9 @@ describe('HostRepeaterFilterTemplates', () => {
       'was up to 8 hops, 5 per 60 s, becomes up to 24 hops, 10 per 60 s, tapering from 6'
     );
     expect(screen.getByText(/Ordinary traffic is hit too.*1\.4%/)).toBeInTheDocument();
-    expect(screen.getByText(/looped floods are not dropped here/)).toBeInTheDocument();
+    expect(changes.getByText('Loop check:').parentElement).toHaveTextContent('was off, becomes on');
+    expect(screen.queryByText(/Skipped, because/)).toBeNull();
+    expect(screen.getByText(/Measured without the loop check/)).toBeInTheDocument();
     expect(draft).toBe(start);
     expect(undoButton()).toBeNull();
   });

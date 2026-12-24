@@ -2,6 +2,7 @@ import { Check, ChevronDown } from 'lucide-react';
 
 import { LOCALES, useLocale, useT, type Locale } from '../i18n';
 import { cn } from '@/lib/utils';
+import { FOOT_ICON_CLASS } from './shell/footIcon';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,28 +22,38 @@ const LANG_LABELS: Record<Locale, { flag: string; name: string }> = {
  * options with a check on the active one. Mirrors the full LanguageSelector in
  * Settings but sized for the status bar.
  *
- * `variant="row"` is the same switcher as a full-width row at the foot of the
- * Atlas sidebar: it shows the language name and opens its menu upwards.
+ * The other two sit at the foot of the Atlas sidebar and open their menu
+ * upwards: `variant="icon"` is the two-letter code in the row of icon buttons
+ * (its menu hangs from that row, so it stays inside the sidebar), and
+ * `variant="row"` is a full-width row with the language name (phone drawer).
  */
-export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' | 'row' }) {
+export function HeaderLanguageMenu({
+  variant = 'header',
+}: {
+  variant?: 'header' | 'icon' | 'row';
+}) {
   const row = variant === 'row';
+  const icon = variant === 'icon';
   const { locale, setLocale } = useLocale();
   const t = useT();
   const handleSelect = (l: Locale) => setLocale(l);
 
   return (
-    <DropdownMenu>
+    <DropdownMenu className={icon ? 'flex flex-1' : undefined}>
       <DropdownMenuTrigger
         aria-label={t('settings_language')}
         title={t('settings_language')}
         className={cn(
-          'flex items-center transition-colors',
-          row
-            ? 'atlas-foot-row w-full gap-2 border-l-2 border-transparent px-3 py-2 text-left text-compact hover:bg-accent focus-visible:ring-inset'
-            : 'gap-1 px-1.5 py-1 pointer-coarse:min-h-10 rounded-sm text-muted-foreground hover:text-foreground'
+          icon ? FOOT_ICON_CLASS : 'flex items-center transition-colors',
+          row &&
+            'atlas-foot-row w-full gap-2 border-l-2 border-transparent px-3 py-2 text-left text-compact hover:bg-accent focus-visible:ring-inset',
+          variant === 'header' &&
+            'gap-1 px-1.5 py-1 pointer-coarse:min-h-10 rounded-sm text-muted-foreground hover:text-foreground'
         )}
       >
-        {row ? (
+        {icon ? (
+          <span className="text-compact font-medium">{locale.toUpperCase()}</span>
+        ) : row ? (
           <>
             <span className="flex h-4 w-4 items-center justify-center" aria-hidden="true">
               {LANG_LABELS[locale].flag}
@@ -61,7 +72,12 @@ export function HeaderLanguageMenu({ variant = 'header' }: { variant?: 'header' 
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
-        className={cn('min-w-36 bg-card', row ? 'bottom-full left-2 mb-1' : 'right-0 mt-1')}
+        className={cn(
+          'min-w-36 bg-card',
+          row && 'bottom-full left-2 mb-1',
+          icon && 'inset-x-2 bottom-full mb-1',
+          variant === 'header' && 'right-0 mt-1'
+        )}
       >
         {LOCALES.map((l) => (
           <DropdownMenuItem

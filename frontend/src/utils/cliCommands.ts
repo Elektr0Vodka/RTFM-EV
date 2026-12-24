@@ -21,7 +21,7 @@
 //   `gps advert` still works on 1.19 but the docs prefer `get/set advert.loc`.
 //
 // The DMC firmware block (description ends in "(DMC)" or "(DMC observer)") is
-// from Dutch-MeshCore/MeshCore dmc-dev 0ecf6d4c and dmc-observer-dev 9805f288;
+// from Dutch-MeshCore/MeshCore dmc-dev 0ecf6d4c (packet filter: bd30f19b) and dmc-observer-dev 9805f288;
 // see the comment above that block. Stock firmware answers those with
 // "Unknown command".
 //
@@ -551,6 +551,8 @@ export const CLI_COMMANDS: CliCommand[] = [
   // "(DMC)": Dutch-MeshCore dmc-dev 0ecf6d4c, docs/cli_commands.md,
   // docs/packet_filter_reference.md, examples/simple_repeater/MyMesh.cpp,
   // Filter.cpp and Fleet.cpp, src/helpers/CommonRadioPrefs.cpp and Radio2.h.
+  // The packet filter commands follow bd30f19b (Filter.cpp, FilterFeatures.h); a board
+  // built without one of them (STM32) says so in its reply.
   // "(DMC observer)": dmc-observer-dev 9805f288, src/helpers/ObserverCLI.cpp,
   // NodeDiagCLI.cpp and CommonCLI.cpp. Stock firmware answers these with
   // "Unknown command"; observer-only ones need an observer build.
@@ -868,7 +870,12 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Filter',
     syntax: 'filter help',
-    description: 'List every filter subcommand (DMC)',
+    description: 'List the main filter commands and the help groups (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter help <limits|route|channels|content>',
+    description: 'Settings and stats topics of one group (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter on', description: 'Enable the packet filter (DMC)' },
   { category: 'DMC Filter', syntax: 'filter off', description: 'Disable the packet filter (DMC)' },
@@ -897,7 +904,7 @@ export const CLI_COMMANDS: CliCommand[] = [
   {
     category: 'DMC Filter',
     syntax:
-      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr>',
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key>',
     description: 'Drops for one topic (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter hops', description: 'View hop limits (DMC)' },
@@ -905,6 +912,16 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Filter',
     syntax: 'filter hops <type> <max_hops>',
     description: 'Drop floods of a type at this many hops, 0-64 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter hops unscoped',
+    description: 'View hop limits for floods without a region (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter hops unscoped <type> <max_hops|off>',
+    description: 'Second hop limit for floods without a region, 0-64 (DMC)',
   },
   { category: 'DMC Filter', syntax: 'filter rate', description: 'View rate limits (DMC)' },
   {
@@ -930,6 +947,61 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
+    syntax: 'filter whitelist',
+    description: 'Whitelist command help (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist <on|off>',
+    description: 'Relay group packets on listed channels only (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist list',
+    description: 'Whitelisted channels (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist add <#name|Public|hex_byte>',
+    description: 'Whitelist a channel or a channel hash byte, up to 16 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist add hash <#name|Public>',
+    description: 'Whitelist on the channel hash byte alone (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist remove <#name|Public|hex_byte>',
+    description: 'Take a channel off the whitelist (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist limit',
+    description: 'View the daily limit for unlisted channels (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist limit <1-9999|off>',
+    description: 'Packets a day an unlisted channel may still send (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist limit hour <0-23>',
+    description: 'UTC hour of the daily check (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist limit list',
+    description: 'Daily counts per unlisted channel hash (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter whitelist limit reset',
+    description: 'Start the daily counts over (DMC)',
+  },
+  {
+    category: 'DMC Filter',
     syntax: 'filter hash',
     description: 'View minimum path hash size (DMC)',
   },
@@ -940,6 +1012,16 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
+    syntax: 'filter loop',
+    description: 'View loop check state (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter loop <on|off>',
+    description: 'Drop floods with the same 2- or 3-byte repeater hash twice (DMC)',
+  },
+  {
+    category: 'DMC Filter',
     syntax: 'filter malformed',
     description: 'View malformed scan state (DMC)',
   },
@@ -947,6 +1029,16 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Filter',
     syntax: 'filter malformed <on|off>',
     description: 'Drop public texts with a bad time, no text or bad UTF-8 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter multipart',
+    description: 'View multipart check state (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter multipart <on|off>',
+    description: 'Hold multipart packets to the hop limit of the type they carry (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -965,18 +1057,43 @@ export const CLI_COMMANDS: CliCommand[] = [
   },
   {
     category: 'DMC Filter',
+    syntax: 'filter advert time',
+    description: 'View the advert time check (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter advert time <on|off>',
+    description: 'Drop adverts that are not newer or stamped too far ahead (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter advert time <1-10080>',
+    description: 'Minutes an advert may be stamped ahead, default 60 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
     syntax: 'filter path list',
     description: 'Blocked path prefixes (DMC)',
   },
   {
     category: 'DMC Filter',
     syntax: 'filter path add <hex>',
-    description: 'Block a path prefix, 2-8 hex digits (DMC)',
+    description: 'Block a path prefix, 2-8 hex digits, up to 16 (DMC)',
   },
   {
     category: 'DMC Filter',
     syntax: 'filter path remove <hex>',
     description: 'Unblock a path prefix (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter path first',
+    description: 'View which hops the path prefixes are matched on (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter path first <1-3|off>',
+    description: 'Match path prefixes on the first hops only (DMC)',
   },
   {
     category: 'DMC Filter',
@@ -1046,6 +1163,81 @@ export const CLI_COMMANDS: CliCommand[] = [
     category: 'DMC Filter',
     syntax: 'filter snr <dB|off>',
     description: 'Do not relay floods heard below this SNR, -30 to 20 (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow',
+    description: 'View the limiter per sender and destination (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow <on|off>',
+    description: 'Limit packets per sender and destination (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow <req|conv|group|anon> <burst> <secs>',
+    description: 'Bucket size (0-255) and seconds per packet (1-3600) for one class (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow direct <on|off>',
+    description: 'Limit direct-routed packets too (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow acl <1-16>',
+    description: 'Bucket multiplier for clients on the access list (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow clear',
+    description: 'Forget the remembered flows (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow sweep <targets> <minutes>',
+    description: 'Logins to this many targets (1-8) per window (1-1440 min) (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow sweep off',
+    description: 'Turn the login target limit off (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow dead <requests> <minutes>',
+    description: 'Hold a flow after this many unanswered requests (1-50) (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter flow dead off',
+    description: 'Turn the unanswered request hold off (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter key',
+    description: 'Key rule command help (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter key list [from]',
+    description: 'Key rules for adverts and logins (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter key add <hex> [secs]',
+    description: 'Block or throttle a node by 8-16 hex digits of its key (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter key remove <hex>',
+    description: 'Remove a key rule (DMC)',
+  },
+  {
+    category: 'DMC Filter',
+    syntax: 'filter key clear',
+    description: 'Remove every key rule (DMC)',
   },
 
   { category: 'DMC Fleet', syntax: 'fleet', description: 'Fleet job state and last job (DMC)' },
