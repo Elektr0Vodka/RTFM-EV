@@ -14,6 +14,9 @@ import { Button } from '../ui/button';
 import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
+import { SpamListGroup } from '../spamGuard/SpamListGroup';
+import { ROW_COMPACT, ROW_LIST } from '../spamGuard/spamRowLayout';
+import { useShowMore } from '../spamGuard/useShowMore';
 import { toast } from '../ui/sonner';
 import { BotListDialog } from './BotListDialog';
 import { BotListReviewDialog } from './BotListReviewDialog';
@@ -21,6 +24,8 @@ import { SubscribeBotListDialog } from './SubscribeBotListDialog';
 
 /** Several Spam Guard or host repeater events in a burst become one reload. */
 const STATUS_RELOAD_MS = 400;
+/** Exception names shown before Show more. */
+const EXCEPTIONS_PAGE = 50;
 
 function hostOf(url: string | null): string {
   try {
@@ -102,6 +107,7 @@ export function SettingsBotListsSection({
 
   const lists = state?.lists ?? [];
   const exceptions = state?.exceptions ?? [];
+  const exceptionList = useShowMore(exceptions, EXCEPTIONS_PAGE);
   const sourceLabel = (list: BotList) =>
     list.source === 'shipped'
       ? t('settings_bot_lists_source_shipped')
@@ -176,12 +182,12 @@ export function SettingsBotListsSection({
       {lists.length === 0 ? (
         <p className="text-sm italic text-muted-foreground">{t('settings_bot_lists_none')}</p>
       ) : (
-        <div className="space-y-2">
+        <div className={`space-y-2 ${ROW_LIST}`}>
           {lists.map((list) => (
             <div
               key={list.id}
               data-testid="bot-list-row"
-              className="flex flex-wrap items-center gap-2 rounded border border-border/40 p-2"
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 rounded border border-border/40 p-2 @lg:grid-cols-[auto_minmax(10rem,1fr)_auto]"
             >
               <Checkbox
                 checked={list.enabled}
@@ -190,8 +196,8 @@ export function SettingsBotListsSection({
                   void run(() => api.updateBotList(list.id, { enabled: checked === true }))
                 }
               />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm">{list.name}</div>
+              <div className="min-w-0">
+                <div className="wrap-break-word text-sm">{list.name}</div>
                 <div className="text-xs text-muted-foreground">
                   <span>{sourceLabel(list)}</span>
                   {' · '}
@@ -230,69 +236,74 @@ export function SettingsBotListsSection({
                   </Button>
                 )}
               </div>
-              <label className="flex items-center gap-1.5 text-xs">
-                <Checkbox
-                  checked={list.block_forward}
-                  // Offered on an enabled list; one that is on can always be switched off.
-                  disabled={!list.enabled && !list.block_forward}
-                  aria-label={t('settings_bot_lists_block_aria', { name: list.name })}
-                  onCheckedChange={(checked) => {
-                    // A subscription's names come from someone else: show them first.
-                    if (checked === true && list.source === 'url') {
-                      setReview({ list, mode: 'enable' });
-                      return;
-                    }
-                    void run(() => api.updateBotList(list.id, { block_forward: checked === true }));
-                  }}
-                />
-                {t('settings_bot_lists_block_label')}
-              </label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="xs"
-                className="px-3"
-                onClick={() => setOpenList(list)}
-              >
-                {t('settings_bot_lists_entries_button')}
-              </Button>
-              {list.source === 'url' && (
+              {/* The switch and buttons: under the name, or in a column on the right. */}
+              <div className="col-start-2 flex flex-wrap items-center gap-2 @lg:col-start-3 @lg:justify-end">
+                <label className="flex items-center gap-1.5 text-xs">
+                  <Checkbox
+                    checked={list.block_forward}
+                    // Offered on an enabled list; one that is on can always be switched off.
+                    disabled={!list.enabled && !list.block_forward}
+                    aria-label={t('settings_bot_lists_block_aria', { name: list.name })}
+                    onCheckedChange={(checked) => {
+                      // A subscription's names come from someone else: show them first.
+                      if (checked === true && list.source === 'url') {
+                        setReview({ list, mode: 'enable' });
+                        return;
+                      }
+                      void run(() =>
+                        api.updateBotList(list.id, { block_forward: checked === true })
+                      );
+                    }}
+                  />
+                  {t('settings_bot_lists_block_label')}
+                </label>
                 <Button
                   type="button"
                   variant="ghost"
                   size="xs"
                   className="px-3"
-                  disabled={refreshing.includes(list.id)}
-                  onClick={() => void refresh(list.id)}
+                  onClick={() => setOpenList(list)}
                 >
-                  {refreshing.includes(list.id)
-                    ? t('settings_bot_lists_refreshing')
-                    : t('settings_bot_lists_refresh_button')}
+                  {t('settings_bot_lists_entries_button')}
                 </Button>
-              )}
-              <Button asChild variant="ghost" size="xs" className="px-3">
-                <a href={api.botListExportUrl(list.id)} download>
-                  {t('settings_bot_lists_export_button')}
-                </a>
-              </Button>
-              {list.source !== 'shipped' && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  className="px-3"
-                  onClick={async () => {
-                    const ok = await confirm({
-                      description: t('settings_bot_lists_delete_confirm', { name: list.name }),
-                      confirmLabel: t('common_delete'),
-                      destructive: true,
-                    });
-                    if (ok) void run(() => api.deleteBotList(list.id));
-                  }}
-                >
-                  {t('settings_bot_lists_delete_button')}
+                {list.source === 'url' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="px-3"
+                    disabled={refreshing.includes(list.id)}
+                    onClick={() => void refresh(list.id)}
+                  >
+                    {refreshing.includes(list.id)
+                      ? t('settings_bot_lists_refreshing')
+                      : t('settings_bot_lists_refresh_button')}
+                  </Button>
+                )}
+                <Button asChild variant="ghost" size="xs" className="px-3">
+                  <a href={api.botListExportUrl(list.id)} download>
+                    {t('settings_bot_lists_export_button')}
+                  </a>
                 </Button>
-              )}
+                {list.source !== 'shipped' && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    className="px-3"
+                    onClick={async () => {
+                      const ok = await confirm({
+                        description: t('settings_bot_lists_delete_confirm', { name: list.name }),
+                        confirmLabel: t('common_delete'),
+                        destructive: true,
+                      });
+                      if (ok) void run(() => api.deleteBotList(list.id));
+                    }}
+                  >
+                    {t('settings_bot_lists_delete_button')}
+                  </Button>
+                )}
+              </div>
             </div>
           ))}
         </div>
@@ -325,21 +336,26 @@ export function SettingsBotListsSection({
         />
       </div>
 
-      <div className="space-y-2" data-testid="bot-exceptions">
-        <div className="text-xs font-medium text-muted-foreground">
-          {t('settings_bot_lists_exceptions_heading')}
-        </div>
+      <SpamListGroup
+        id="bot-exceptions"
+        title={t('settings_bot_lists_exceptions_heading')}
+        count={exceptions.length}
+        level="h4"
+        remaining={exceptionList.remaining}
+        onShowMore={exceptionList.showMore}
+        testId="bot-exceptions"
+      >
         <p className="text-compact text-muted-foreground">
           {t('settings_bot_lists_exceptions_desc')}
         </p>
-        {exceptions.map((name) => (
-          <div key={name} className="flex items-center justify-between gap-2">
-            <span className="truncate text-sm">{name}</span>
+        {exceptionList.shown.map((name) => (
+          <div key={name} className={ROW_COMPACT}>
+            <span className="min-w-0 wrap-break-word text-sm">{name}</span>
             <Button
               type="button"
               variant="ghost"
               size="xs"
-              className="shrink-0 px-3"
+              className="px-3"
               aria-label={t('settings_bot_lists_exception_remove', { name })}
               onClick={() =>
                 void run(() => api.setBotListExceptions(exceptions.filter((n) => n !== name)))
@@ -362,7 +378,7 @@ export function SettingsBotListsSection({
             {t('settings_bot_lists_exception_add')}
           </Button>
         </div>
-      </div>
+      </SpamListGroup>
 
       <BotListDialog list={openList} onClose={() => setOpenList(null)} />
       <SubscribeBotListDialog open={subscribeOpen} onClose={() => setSubscribeOpen(false)} />

@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
 import type { SpamGuardState } from '../../types';
@@ -7,6 +5,9 @@ import { Button } from '../ui/button';
 import { ListOrderControl } from '../ListOrderControl';
 import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 import { formatDuration } from './spamGuardText';
+import { SpamListGroup } from './SpamListGroup';
+import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
+import { useShowMore } from './useShowMore';
 
 const PAGE = 10;
 
@@ -22,17 +23,22 @@ export function SpamHeldSection({
   guard: SpamGuardController;
 }) {
   const t = useT();
-  const [heldShown, setHeldShown] = useState(PAGE);
   const [order, setOrder] = useListOrder('spam-held');
+  // The server sends the held list newest first.
+  const { shown, remaining, showMore } = useShowMore(inListOrder(state.held, order), PAGE);
   const now = Date.now() / 1000;
   const disabled = guard.busy || !state.enabled;
   if (state.held.length === 0) return null;
 
   return (
-    <section className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-foreground">{t('spam_held_title')}</h3>
-        <div className="flex items-center gap-2">
+    <SpamListGroup
+      id="held"
+      title={t('spam_held_title')}
+      count={state.held.length}
+      remaining={remaining}
+      onShowMore={showMore}
+      actions={
+        <>
           <ListOrderControl value={order} onChange={setOrder} data-testid="spam-held-order" />
           <Button
             size="sm"
@@ -42,30 +48,29 @@ export function SpamHeldSection({
           >
             {t('spam_list_clear')}
           </Button>
-        </div>
-      </div>
+        </>
+      }
+    >
       <p className="text-compact text-muted-foreground">{t('spam_held_desc')}</p>
-      <ul className="space-y-2">
-        {/* The server sends the held list newest first. */}
-        {inListOrder(state.held, order)
-          .slice(0, heldShown)
-          .map((held) => (
-            <li
-              key={`${held.ts}-${held.sender}-${held.matched}`}
-              className="flex flex-wrap items-start justify-between gap-2 rounded-md border border-border/60 p-3"
-            >
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-foreground">{held.sender}</div>
-                <div className="wrap-break-word text-compact text-muted-foreground">
-                  {held.text}
-                </div>
-                <div className="text-xs text-muted-foreground">
-                  {t('spam_held_meta', {
-                    path: held.path.join(' > ') || t('spam_path_direct'),
-                    time: formatDuration(now - held.ts, t),
-                  })}
-                </div>
+      <ul className={`space-y-2 ${ROW_LIST}`}>
+        {shown.map((held) => (
+          <li
+            key={`${held.ts}-${held.sender}-${held.matched}`}
+            className={`rounded-md border border-border/60 p-3 ${ROW_GRID}`}
+          >
+            <div className="min-w-0">
+              <div className="wrap-break-word text-sm font-medium text-foreground">
+                {held.sender}
               </div>
+              <div className="wrap-break-word text-compact text-muted-foreground">{held.text}</div>
+              <div className="text-xs text-muted-foreground">
+                {t('spam_held_meta', {
+                  path: held.path.join(' > ') || t('spam_path_direct'),
+                  time: formatDuration(now - held.ts, t),
+                })}
+              </div>
+            </div>
+            <div className={ROW_ACTIONS}>
               <Button
                 size="sm"
                 variant="outline"
@@ -80,14 +85,10 @@ export function SpamHeldSection({
               >
                 {t('spam_let_through')}
               </Button>
-            </li>
-          ))}
+            </div>
+          </li>
+        ))}
       </ul>
-      {state.held.length > heldShown && (
-        <Button size="sm" variant="ghost" onClick={() => setHeldShown((n) => n + PAGE)}>
-          {t('spam_show_more')}
-        </Button>
-      )}
-    </section>
+    </SpamListGroup>
   );
 }

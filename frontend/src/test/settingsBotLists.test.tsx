@@ -151,6 +151,26 @@ describe('SettingsBotListsSection', () => {
     await waitFor(() => expect(mocks.setBotListExceptions).toHaveBeenCalledWith(['Alice', 'Bob']));
   });
 
+  it('counts the exceptions, shows a long list in steps and can fold it away', async () => {
+    localStorage.clear();
+    const names = Array.from({ length: 53 }, (_, i) => `Station ${i}`);
+    mocks.getBotLists.mockResolvedValue(state([SHIPPED], names));
+    mocks.setBotListExceptions.mockResolvedValue(state([SHIPPED], names.slice(0, 52)));
+    render(<SettingsBotListsSection appSettings={null} />);
+    const exceptions = screen.getByTestId('bot-exceptions');
+    const heading = await within(exceptions).findByRole('button', { name: /\(53\)$/ });
+    expect(within(exceptions).queryByRole('button', { name: 'Remove Station 52' })).toBeNull();
+    fireEvent.click(within(exceptions).getByRole('button', { name: 'Show more (3)' }));
+    fireEvent.click(within(exceptions).getByRole('button', { name: 'Remove Station 52' }));
+    await waitFor(() =>
+      expect(mocks.setBotListExceptions).toHaveBeenCalledWith(names.slice(0, 52))
+    );
+    fireEvent.click(heading);
+    expect(heading).toHaveAttribute('aria-expanded', 'false');
+    expect(within(exceptions).queryByPlaceholderText('Sender name')).toBeNull();
+    localStorage.clear();
+  });
+
   it('cannot save a list whose names did not load', async () => {
     mocks.getBotListEntries.mockRejectedValue(new Error('offline'));
     render(<SettingsBotListsSection appSettings={null} />);
