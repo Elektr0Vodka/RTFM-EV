@@ -211,7 +211,13 @@ export function LanObserverCard({
           {observer.status.reported_at === null
             ? t('lan_obs_no_clock')
             : t('lan_obs_reported_at', {
-                time: formatDateTime(observer.status.reported_at * 1000),
+                time: formatDateTime(observer.status.reported_at * 1000, {
+                  day: 'numeric',
+                  month: 'numeric',
+                  year: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
               })}
         </p>
       )}
@@ -223,7 +229,7 @@ export function LanObserverCard({
               <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning-text" aria-hidden />
               <span>
                 {t(`lan_obs_hint_${hint.id}`, { slot: hint.slot ?? 0 })}{' '}
-                <code className="break-all font-mono">{hint.command}</code>
+                <code className="whitespace-nowrap font-mono">{hint.command}</code>
               </span>
             </li>
           ))}

@@ -241,6 +241,41 @@ describe('LanObserversView', () => {
     expect(mocks.saveLanObserverSettings.mock.calls[1][0]).toMatchObject({ password: 'typed' });
   });
 
+  it('does not hide an error that came in while the settings were being saved', async () => {
+    show();
+    const base = overview();
+    const failed = { ...base.link, state: 'error' as const, error: 'Not authorized' };
+    mocks.saveLanObserverSettings.mockImplementation(async () => {
+      emitLanObserverEvent({ link: failed });
+      return { ...base, link: { ...base.link, state: 'connecting' } };
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    mocks.lanObservers.mockResolvedValue({ ...base, link: failed });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Not authorized');
+    expect(screen.getByTestId('lan-obs-link')).toHaveTextContent('No connection');
+  });
+
+  it('says so when it is connected but nothing came in yet', async () => {
+    const base = overview();
+    show({ ...base, link: { ...base.link, since: 100, last_message_at: 90 } });
+    expect(await screen.findByTestId('lan-obs-nothing-yet')).toHaveTextContent(/may read/);
+    act(() => emitLanObserverEvent({ observer: observer() }));
+    expect(screen.queryByTestId('lan-obs-nothing-yet')).not.toBeInTheDocument();
+  });
+
+  it('shows the time of day of the observer, not only the date', async () => {
+    const reported = Math.floor(new Date(2026, 11, 24, 14, 37).getTime() / 1000);
+    show(
+      overview({
+        observers: [
+          observer({ status: { received_at: now(), reported_at: reported, data: STATUS } }),
+        ],
+      })
+    );
+    expect(await screen.findByText(/Time on the observer/)).toHaveTextContent(/:37/);
+  });
+
   it('adds a node that is already on the broker', async () => {
     show(overview({ observers: [], unlisted: [{ public_key: OTHER, last_seen: now() - 5 }] }));
     mocks.addLanObserver.mockResolvedValue(

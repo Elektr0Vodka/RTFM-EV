@@ -51,10 +51,12 @@ export function applyLanObserverEvent(
   overview: LanObserverOverview,
   event: LanObserverEventPayload
 ): LanObserverOverview {
-  const { link, observer } = event;
+  const { observer } = event;
+  const link = event.link ?? overview.link;
+  const seen = Math.max(link.last_message_at ?? 0, observer?.last_seen ?? 0);
   return {
     ...overview,
-    link: link ?? overview.link,
+    link: { ...link, last_message_at: seen || null },
     observers: observer
       ? overview.observers.map((old) => (old.public_key === observer.public_key ? observer : old))
       : overview.observers,

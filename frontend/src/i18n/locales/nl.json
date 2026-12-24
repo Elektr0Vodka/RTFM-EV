@@ -7882,6 +7882,7 @@
   "lan_obs_link_error": "Geen verbinding",
   "lan_obs_link_failed": "Geen verbinding met de broker: {error}. RTFM-EV blijft het proberen.",
   "lan_obs_link_event_loop": "Deze server draait op een Windows-eventloop die geen MQTT kan gebruiken. Start hem met \"--loop none\", zoals de installatiehandleiding beschrijft.",
+  "lan_obs_nothing_yet": "Verbonden, maar er is nog niets binnengekomen. Status komt elke 5 minuten. Blijft het zo, controleer dan de regiocode op de observer, het topic-voorvoegsel en of deze login de topics mag lezen: niet elke broker meldt dat.",
   "lan_obs_load_failed": "LAN-observers laden is mislukt: {error}",
   "lan_obs_save_failed": "Niet opgeslagen: {error}",
   "lan_obs_broker_button": "Broker",

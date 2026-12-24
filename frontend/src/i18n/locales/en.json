@@ -7880,6 +7880,7 @@
   "lan_obs_link_error": "No connection",
   "lan_obs_link_failed": "No connection to the broker: {error}. RTFM-EV keeps trying.",
   "lan_obs_link_event_loop": "This server runs on a Windows event loop that cannot use MQTT. Start it with \"--loop none\", as the installation guide describes.",
+  "lan_obs_nothing_yet": "Connected, but nothing has come in yet. Status comes every 5 minutes. If it stays like this, check the region code on the observer, the topic prefix, and whether this login may read the topics: not every broker reports that.",
   "lan_obs_load_failed": "Could not load the LAN observers: {error}",
   "lan_obs_save_failed": "Not saved: {error}",
   "lan_obs_broker_button": "Broker",

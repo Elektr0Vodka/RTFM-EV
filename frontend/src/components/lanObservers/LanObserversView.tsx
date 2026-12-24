@@ -126,6 +126,8 @@ export function LanObserversView() {
   const settings = overview?.settings;
   const notSetUp = settings !== undefined && settings.broker_host === '';
   const ignored = overview ? reasonCounts(overview.ignored, t) : '';
+  // Mosquitto accepts a subscription the login may not read, so this is not an error.
+  const nothingYet = link?.state === 'connected' && (link.last_message_at ?? 0) < (link.since ?? 0);
   const refused = overview ? Object.values(overview.refusals).reduce((a, b) => a + b, 0) : 0;
 
   return (
@@ -183,11 +185,19 @@ export function LanObserversView() {
                   : t('lan_obs_link_failed', { error: link.error ?? '' })}
               </p>
             )}
+            {nothingYet && (
+              <p className="text-xs text-muted-foreground" data-testid="lan-obs-nothing-yet">
+                {t('lan_obs_nothing_yet')}
+              </p>
+            )}
             {(showBroker || notSetUp) && (
               <LanBrokerForm
                 settings={settings}
                 onSaved={(next) => {
                   change(() => next);
+                  // The connection may have failed or come up while the answer was under
+                  // way; then the event came first and `next` is older.
+                  void refresh();
                   setShowBroker(false);
                 }}
                 onCancel={notSetUp ? undefined : () => setShowBroker(false)}

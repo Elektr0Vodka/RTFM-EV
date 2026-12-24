@@ -75,5 +75,5 @@ A message is refused, and counted under the card, when it is larger than 4 KB (s
 |---|---|
 | No connection | The error on the page; address, port, login |
 | "the broker does not allow this login to read ..." | The broker's access rules for this user |
-| Connected, but nothing arrives | The region code on the observer, the topic prefix, and `get mqtt4.diag` on the observer |
+| Connected, but nothing arrives | The region code on the observer, the topic prefix, `get mqtt4.diag` on the observer, and whether RTFM-EV's login may read the topics: Mosquitto accepts the connection either way |
 | Silent | No message for more than 15 minutes |
