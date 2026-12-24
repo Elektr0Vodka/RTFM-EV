@@ -67,43 +67,47 @@ export function SidebarSectionHeader({
   return (
     <div
       className={cn(
-        'relative flex items-center px-3 py-1 text-foreground transition-colors',
+        'relative flex flex-wrap items-center px-3 py-1 text-foreground transition-colors',
         look.row
       )}
     >
-      <div role="heading" aria-level={look.ariaLevel} className="flex min-w-0">
-        {/* The button's ::before fills the row, so all of it folds the section. */}
-        <button
-          type="button"
-          className={cn(
-            'sidebar-heading-label flex min-w-0 items-center gap-1.5 rounded text-left uppercase tracking-wide before:absolute before:inset-0',
-            look.label,
-            isSearching && 'cursor-default'
-          )}
-          aria-expanded={!effectiveCollapsed}
-          onClick={() => {
-            if (!isSearching) onToggle();
-          }}
-          title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
-            section: title,
-          })}
-        >
-          {effectiveCollapsed ? (
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          ) : (
-            <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          )}
-          <span className="min-w-0 break-words leading-tight">{title}</span>
-        </button>
+      {/* As wide as the longest word at least: with a large font the controls go
+          to a second line before a word is broken. */}
+      <div className="flex min-w-0 grow basis-[min-content] items-center">
+        <div role="heading" aria-level={look.ariaLevel} className="flex min-w-0">
+          {/* The button's ::before fills the row, so all of it folds the section. */}
+          <button
+            type="button"
+            className={cn(
+              'sidebar-heading-label flex min-w-0 items-center gap-1.5 rounded text-left uppercase tracking-wide before:absolute before:inset-0',
+              look.label,
+              isSearching && 'cursor-default'
+            )}
+            aria-expanded={!effectiveCollapsed}
+            onClick={() => {
+              if (!isSearching) onToggle();
+            }}
+            title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
+              section: title,
+            })}
+          >
+            {effectiveCollapsed ? (
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span className="min-w-0 break-words leading-tight">{title}</span>
+          </button>
+        </div>
+        {totalCount > 0 && (
+          <span
+            className="ml-1.5 text-micro font-semibold tabular-nums text-muted-foreground/70"
+            aria-label={t('a11y_total_count', { count: totalCount })}
+          >
+            {totalCount}
+          </span>
+        )}
       </div>
-      {totalCount > 0 && (
-        <span
-          className="ml-1.5 text-micro font-semibold tabular-nums text-muted-foreground/70"
-          aria-label={t('a11y_total_count', { count: totalCount })}
-        >
-          {totalCount}
-        </span>
-      )}
       {(sort || unreadCount > 0 || newCount > 0 || action || onClear) && (
         <div className="relative ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">
           {action}
