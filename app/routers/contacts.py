@@ -1290,6 +1290,23 @@ async def set_contact_keep_route(public_key: str, request: ContactKeepRouteReque
     return updated
 
 
+@router.post("/{public_key}/advert-clock/reset", response_model=Contact)
+async def reset_contact_advert_clock(public_key: str) -> Contact:
+    """Forget the time of the newest advert taken from this contact.
+
+    An advert only counts when its own time is newer than the last one taken.
+    A node whose clock was set back is therefore left out until its clock
+    passes the stored time. After this call the next advert is taken whatever
+    its time. Changes the app's database only; nothing is sent.
+    """
+    contact = await _resolve_contact_or_404(public_key)
+    await ContactRepository.clear_advert_clock(contact.public_key)
+    logger.info("Reset the advert clock for %s", contact.public_key[:12])
+    updated = await _resolve_contact_or_404(contact.public_key)
+    await _broadcast_contact_update(updated)
+    return updated
+
+
 @router.post("/{public_key}/forget-route", response_model=Contact)
 async def forget_contact_route(public_key: str) -> Contact:
     """Clear the route on the radio and in the app, so the next send floods once.

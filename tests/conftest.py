@@ -83,6 +83,34 @@ def _reset_new_node_notify_state():
 
 
 @pytest.fixture(autouse=True)
+def _reset_ingest_limits():
+    """Start each test with fresh ingest limits.
+
+    The hourly count of new contacts, the contacts waiting for a search of old
+    direct messages, the cached shared secrets and the log throttles are module
+    state; without a reset one test's packets would count against the next.
+    """
+    from app import decoder, packet_processor
+    from app.services.ingest_guard import ingest_guard
+
+    def _reset() -> None:
+        ingest_guard.reset()
+        packet_processor.reset_auto_scan_state()
+        decoder.reset_shared_secret_cache()
+        for throttle in (
+            decoder._location_warning,
+            decoder._signature_error_warning,
+            packet_processor._unparsed_warning,
+            packet_processor._bad_signature_warning,
+        ):
+            throttle.reset()
+
+    _reset()
+    yield
+    _reset()
+
+
+@pytest.fixture(autouse=True)
 def _no_send_spacing():
     """Turn send spacing off and start each test with fresh send history.
 

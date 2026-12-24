@@ -1,4 +1,5 @@
 import type { initAgent } from 'clippyjs';
+import { actingFor } from './buddyActing';
 import { SpriteFigure, type SpriteData } from './buddyFigure';
 import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
@@ -86,7 +87,7 @@ const BALLOON_LINGER_MS = 6000;
  * page, the balloon and dragging; its own animator and queue are left idle,
  * because an animation that never ends blocks them for good.
  */
-function playerFor(agent: LibraryAgent): BuddyPlayer {
+function playerFor(id: string, agent: LibraryAgent): BuddyPlayer {
   const el = agent._el;
   const { _data: data, _mapUrl: mapUrl, _overlays: overlays } = agent._animator;
   // An empty picture hides the buddy but keeps its box, which the balloon and
@@ -104,15 +105,18 @@ function playerFor(agent: LibraryAgent): BuddyPlayer {
   el.removeEventListener('dblclick', agent._dblClickHandle);
   // While the button is down the library keeps the buddy at the target of the
   // last drag, also when the buddy has been moved since.
-  el.addEventListener('mousedown', () => {
+  const settle = () => {
+    // Before the library reads where the buddy is (this runs first: capture).
+    player.still();
     const { left, top } = el.getBoundingClientRect();
     agent._targetX = left;
     agent._targetY = top;
-  });
+  };
+  el.addEventListener('mousedown', settle, { capture: true });
 
   const balloon = agent._balloon;
   balloon.CLOSE_BALLOON_DELAY = BALLOON_LINGER_MS;
-  return new BuddyPlayer({
+  const player = new BuddyPlayer({
     el,
     balloon: {
       el: balloon._balloon,
@@ -120,9 +124,11 @@ function playerFor(agent: LibraryAgent): BuddyPlayer {
       hide: () => balloon.hide(true),
     },
     figure,
+    acting: actingFor(id, figure),
     reposition: () => agent.reposition(),
     dispose: () => agent.dispose(),
   });
+  return player;
 }
 
 /** Load the character's data + sprite sheet and create it (hidden, appended to body). */
@@ -138,5 +144,5 @@ export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
     // Silent: an empty sound map means the animator never creates <audio>.
     sound: async () => ({ default: {} }),
   });
-  return playerFor(agent);
+  return playerFor(id, agent);
 }

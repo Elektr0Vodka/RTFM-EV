@@ -329,6 +329,15 @@ class Contact(BaseModel):
     last_contacted: int | None = None  # Last time we sent/received a message
     last_read_at: int | None = None  # Server-side read state tracking
     first_seen: int | None = None
+    # The node's own clock in the newest advert taken from it. An advert that is
+    # not newer than this changes nothing. None = the next advert is taken.
+    advert_timestamp: int | None = None
+    # Adverts left out because their clock was older than ``advert_timestamp``:
+    # when the last one came in, its clock, and how many since the last advert
+    # that was taken. None / 0 when none.
+    advert_stale_at: int | None = None
+    advert_stale_timestamp: int | None = None
+    advert_stale_count: int = 0
     flood_scope_override: str | None = Field(
         default=None,
         description=(
@@ -3363,6 +3372,21 @@ class AppSettings(BaseModel):
     auto_decrypt_dm_on_advert: bool = Field(
         default=True,
         description="Whether to attempt historical DM decryption on new contact advertisement",
+    )
+    advert_new_contacts_per_hour: int = Field(
+        default=500,
+        ge=0,
+        description=(
+            "Most new contacts made from received adverts per hour; further new nodes "
+            "are added when a later advert of theirs arrives. 0 = no limit"
+        ),
+    )
+    contact_cleanup_enabled: bool = Field(
+        default=False,
+        description=(
+            "Remove contacts that were not heard for 30 days and that nobody used "
+            "(no favourite, no messages, no notes or other settings)"
+        ),
     )
     advert_retention_days: int = Field(
         default=30,

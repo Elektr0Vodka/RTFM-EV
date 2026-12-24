@@ -1,6 +1,16 @@
 import { vi } from 'vitest';
+import type { BuddyCue } from '../../buddy/buddyActing';
 import type { BuddyTrip } from '../../buddy/buddyFigure';
 import type { PlayOptions } from '../../buddy/buddyPlayer';
+
+/** What the stand-in plays for a mood, when it has the animation. */
+const MOODS: Partial<Record<BuddyCue, string>> = {
+  attention: 'GetAttention',
+  happy: 'Congratulate',
+  alert: 'Alert',
+  info: 'Explain',
+  explain: 'Explain',
+};
 
 const DEFAULT_ANIMATIONS = [
   'GetAttention',
@@ -33,6 +43,16 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
   const complete = () => {
     done.count += 1;
   };
+  const play = vi.fn((name: string | null, { onEnd = () => {} }: PlayOptions) => {
+    if (!name || !animations.includes(name)) {
+      onEnd();
+    } else {
+      actions.push(`play:${name}`);
+      played.push(name);
+      playback.run(name, onEnd);
+    }
+    return () => {};
+  });
   const agent = {
     el,
     balloonEl,
@@ -43,17 +63,14 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
       const y = parseFloat(el.style.top);
       return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
     },
-    directionTo: vi.fn(() => 'Left'),
-    play: vi.fn((name: string | null, { onEnd = () => {} }: PlayOptions) => {
-      if (!name || !animations.includes(name)) {
-        onEnd();
-      } else {
-        actions.push(`play:${name}`);
-        played.push(name);
-        playback.run(name, onEnd);
-      }
-      return () => {};
-    }),
+    play,
+    act: vi.fn((cue: BuddyCue | null, options: PlayOptions) =>
+      play((cue && MOODS[cue]) ?? null, options)
+    ),
+    pointAt: vi.fn((spot: { x: number; y: number } | null, options: PlayOptions) =>
+      play(spot && 'GestureLeft', options)
+    ),
+    travelMs: () => 700,
     goTo: vi.fn(({ x, y, ms }: BuddyTrip, arrived: () => void = () => {}) => {
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
