@@ -136,6 +136,7 @@ import type {
   DashboardDoc,
   DashboardSummary,
   BookmarkEntry,
+  DmOutboxItem,
   MessageTranslation,
   DistressEvent,
   DistressSettings,
@@ -1242,6 +1243,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ emoji }),
     }),
+  // DM outbox ("Send later"). Queueing, listing and cancelling never transmit.
+  getDmOutbox: () => fetchJson<DmOutboxItem[]>('/dm-outbox'),
+  queueDm: (body: {
+    contact_key: string;
+    text: string;
+    mode: DmOutboxItem['mode'];
+    send_at?: number | null;
+    smaz?: boolean;
+  }) => fetchJson<DmOutboxItem>('/dm-outbox', { method: 'POST', body: JSON.stringify(body) }),
+  cancelDmOutbox: (id: number) =>
+    fetchJson<{ status: string }>(`/dm-outbox/${id}`, { method: 'DELETE' }),
+  /** Transmits: the message goes out as soon as the send slot is free. */
+  sendDmOutboxNow: (id: number) =>
+    fetchJson<DmOutboxItem>(`/dm-outbox/${id}/send-now`, { method: 'POST' }),
   /** Bookmarks, newest bookmark first; `conversation_key` limits to one chat. */
   getBookmarks: (
     params?: {
