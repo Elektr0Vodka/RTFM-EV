@@ -16,6 +16,7 @@ import {
   isToolAvailable,
   type FavoriteGroupKey,
   type SidebarToolKey,
+  GROUP_NAME_MAX_LENGTH,
 } from '../../utils/sidebarLayout';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -180,6 +181,7 @@ export function CustomizeSidebarPanel({
                 <Input
                   autoFocus
                   value={groupNameDraft}
+                  maxLength={GROUP_NAME_MAX_LENGTH}
                   onChange={(e) => setGroupNameDraft(e.target.value)}
                   onBlur={() => handleRenameGroup(group.id, groupNameDraft)}
                   onKeyDown={(e) => {
@@ -211,7 +213,7 @@ export function CustomizeSidebarPanel({
                 size="icon-xs"
                 type="button"
                 className="text-muted-foreground hover:text-destructive"
-                onClick={() => handleDeleteGroup(group.id, group.name)}
+                onClick={() => handleDeleteGroup(group.id)}
                 aria-label={t('nav_group_delete_label', { name: group.name })}
                 title={t('nav_group_delete_label', { name: group.name })}
               >
@@ -223,6 +225,7 @@ export function CustomizeSidebarPanel({
         <div className="flex items-center gap-1.5">
           <Input
             value={newGroupName}
+            maxLength={GROUP_NAME_MAX_LENGTH}
             onChange={(e) => setNewGroupName(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleCreateGroup();

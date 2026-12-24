@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactsView } from '../components/contacts/ContactsView';
@@ -73,10 +73,10 @@ const settings = {
   contact_groups: [{ id: 'g1', name: 'Family', contact_keys: [KEY_C], channel_keys: [] }],
 } as unknown as AppSettings;
 
-function setup() {
+function setup(over: Partial<AppSettings> = {}) {
   const props = {
     contacts,
-    appSettings: settings,
+    appSettings: { ...settings, ...over } as AppSettings,
     onSaveAppSettings: vi.fn().mockResolvedValue(undefined),
     onToggleBlockedKey: vi.fn(),
     onToggleBlockedName: vi.fn(),
@@ -283,5 +283,158 @@ describe('ContactsView', () => {
     await waitFor(() =>
       expect(api.updateContactAnnotations).toHaveBeenCalledWith(KEY_A, { nickname: null })
     );
+  });
+});
+
+describe('ContactsView blocked view', () => {
+  const blockedToggle = () => screen.getByRole('button', { name: /^Blocked \(/ });
+  // Bob is blocked by key, Carol by name, and 'Ghost' matches no contact.
+  const blocks = { blocked_keys: [KEY_B], blocked_names: ['Carol', 'Ghost'] };
+
+  it('counts blocked contacts and lists only those, saying why', () => {
+    setup(blocks);
+    expect(blockedToggle()).toHaveTextContent('Blocked (2)');
+    expect(blockedToggle()).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(blockedToggle());
+
+    expect(blockedToggle()).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Mum' })).toBeNull();
+    const rows = screen.getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    const bob = rows.find((r) => within(r).queryByRole('button', { name: 'Bob' }))!;
+    expect(within(bob).getByText('Key')).toBeInTheDocument();
+    const carol = rows.find((r) => within(r).queryByRole('button', { name: 'Carol' }))!;
+    expect(within(carol).getByText('Name')).toBeInTheDocument();
+
+    fireEvent.click(blockedToggle());
+    expect(screen.getByRole('button', { name: 'Mum' })).toBeInTheDocument();
+  });
+
+  // The toggles flip one entry on the server; a whole-list save built from
+  // state that is not refreshed yet would put the first unblock back.
+  it('unblocks a key with the single-entry toggle, not a list save', async () => {
+    const props = setup(blocks);
+    fireEvent.click(blockedToggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock Bob' }));
+    await waitFor(() => expect(props.onToggleBlockedKey).toHaveBeenCalledWith(KEY_B));
+    expect(props.onToggleBlockedName).not.toHaveBeenCalled();
+    expect(props.onSaveAppSettings).not.toHaveBeenCalled();
+    expect(blockedToggle()).toHaveFocus();
+  });
+
+  it('unblocks a name, and both entries when a contact has both', async () => {
+    const byName = setup(blocks);
+    fireEvent.click(blockedToggle());
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock Carol' }));
+    await waitFor(() => expect(byName.onToggleBlockedName).toHaveBeenCalledWith('Carol'));
+    expect(byName.onToggleBlockedKey).not.toHaveBeenCalled();
+    cleanup();
+
+    const both = setup({ blocked_keys: [KEY_C], blocked_names: ['Carol'] });
+    fireEvent.click(blockedToggle());
+    expect(screen.getByText('Key and name')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock Carol' }));
+    await waitFor(() => expect(both.onToggleBlockedName).toHaveBeenCalledWith('Carol'));
+    expect(both.onToggleBlockedKey).toHaveBeenCalledWith(KEY_C);
+  });
+
+  it('points at the blocked list for entries that match no contact', () => {
+    setup(blocks);
+    expect(screen.queryByText(/matches no contact/)).toBeNull();
+    fireEvent.click(blockedToggle());
+    expect(screen.getByText('1 blocked name or key matches no contact.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Show blocked list' }));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Ghost')).toBeInTheDocument();
+  });
+
+  it('says when nothing is blocked', () => {
+    setup();
+    expect(blockedToggle()).toHaveTextContent('Blocked (0)');
+    fireEvent.click(blockedToggle());
+    expect(screen.getByText('No contacts are blocked.')).toBeInTheDocument();
+  });
+});
+
+describe('ContactsView group editing', () => {
+  const groups = [
+    { id: 'g1', name: 'Family', contact_keys: [KEY_C], channel_keys: [] },
+    { id: 'g2', name: 'Repeaters', contact_keys: [KEY_B], channel_keys: ['CH'] },
+  ];
+  const openDialog = () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Edit groups' }));
+    return screen.getByRole('dialog');
+  };
+  const startRename = (name: string, value: string) => {
+    const dialog = openDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: `Rename group ${name}` }));
+    const input = within(dialog).getByRole('textbox', { name: `Rename group ${name}` });
+    fireEvent.change(input, { target: { value } });
+    return { dialog, input };
+  };
+
+  it('renames a group, trimmed, and keeps its members', async () => {
+    const props = setup({ contact_groups: groups });
+    const { input } = startRename('Family', '  Relatives ');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() =>
+      expect(props.onSaveAppSettings).toHaveBeenCalledWith({
+        contact_groups: [{ ...groups[0], name: 'Relatives' }, groups[1]],
+      })
+    );
+    expect(confirmMock).not.toHaveBeenCalled();
+  });
+
+  it('refuses an empty name', () => {
+    const props = setup({ contact_groups: groups });
+    const { dialog, input } = startRename('Family', '   ');
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+    expect(within(dialog).getByText('Enter a group name.')).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(props.onSaveAppSettings).not.toHaveBeenCalled();
+  });
+
+  it('leaves the name on Escape and keeps the dialog open', () => {
+    const props = setup({ contact_groups: groups });
+    const { dialog, input } = startRename('Family', 'Something');
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    expect(props.onSaveAppSettings).not.toHaveBeenCalled();
+    expect(within(dialog).getByRole('button', { name: 'Rename group Family' })).toHaveFocus();
+  });
+
+  it('merges into a group of that name only after a yes', async () => {
+    confirmMock.mockResolvedValue(false);
+    const props = setup({ contact_groups: groups });
+    const { dialog, input } = startRename('Family', 'repeaters');
+    fireEvent.keyDown(input, { key: 'Enter' });
+    await waitFor(() => expect(confirmMock).toHaveBeenCalled());
+    expect(String(confirmMock.mock.calls[0][0].description)).toContain('Repeaters');
+    expect(props.onSaveAppSettings).not.toHaveBeenCalled();
+
+    confirmMock.mockResolvedValue(true);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Rename group Family' }));
+    const again = within(dialog).getByRole('textbox', { name: 'Rename group Family' });
+    fireEvent.change(again, { target: { value: 'repeaters' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(props.onSaveAppSettings).toHaveBeenCalledWith({
+        contact_groups: [{ ...groups[1], contact_keys: [KEY_B, KEY_C] }],
+      })
+    );
+  });
+
+  it('removes a group after a confirm and deletes no contact', async () => {
+    const props = setup({ contact_groups: groups });
+    const dialog = openDialog();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete group Family' }));
+    await waitFor(() =>
+      expect(props.onSaveAppSettings).toHaveBeenCalledWith({ contact_groups: [groups[1]] })
+    );
+    expect(confirmMock).toHaveBeenCalled();
+    expect(props.onContactsDeleted).not.toHaveBeenCalled();
+    expect(api.bulkDeleteContacts).not.toHaveBeenCalled();
   });
 });

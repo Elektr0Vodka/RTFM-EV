@@ -12,6 +12,7 @@ import { withManualLocation } from '../utils/pathUtils';
 import { ContactInfoBody, contactTypeLabel } from './ContactInfoBody';
 import { ContactStatusInfo } from './ContactStatusInfo';
 import { ContactRenameButton } from './contacts/ContactRename';
+import { ContactBlockedNotice } from './contactInfo/ContactBlockedNotice';
 import { DirectTraceIcon } from './DirectTraceIcon';
 import { ContactPathDiscoveryModal } from './ContactPathDiscoveryModal';
 import { RepeaterDashboardBody } from './repeater/RepeaterDashboardBody';
@@ -306,6 +307,15 @@ export function ContactInfoView({
       </header>
 
       <div className="flex-1 overflow-y-auto">
+        <ContactBlockedNotice
+          key={contact.public_key}
+          contact={contact}
+          blockedKeys={blockedKeys}
+          blockedNames={blockedNames}
+          onToggleBlockedKey={onToggleBlockedKey}
+          onToggleBlockedName={onToggleBlockedName}
+          className="mx-4 my-3"
+        />
         {(isRepeater || isRoom || isSensor) && (
           <LoginRegion
             t={t}

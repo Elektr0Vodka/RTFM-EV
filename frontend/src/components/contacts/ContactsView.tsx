@@ -13,6 +13,7 @@ import {
   Pencil,
   ShieldBan,
   Star,
+  Tags,
   UserPlus,
   Wrench,
   X,
@@ -38,6 +39,7 @@ import {
   DEFAULT_CONTACT_FILTERS,
   filterContactRows,
   sortContactRows,
+  unmatchedBlocks,
   type ContactFilters,
   type ContactRow,
   type ContactSortField,
@@ -58,6 +60,7 @@ import { Input } from '../ui/input';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
+import { ContactGroupsDialog } from './ContactGroupsDialog';
 import { ContactsMaintenanceDialog } from './ContactsMaintenance';
 import { ContactRenameDialog } from './ContactRename';
 
@@ -68,9 +71,14 @@ const BULK_CHUNK = 100;
 const DELETE_CHUNK = 25;
 const ROW_HEIGHT = 40;
 const CARD_HEIGHT = 84;
+const BLOCKED_CARD_HEIGHT = 124;
 // Fixed columns, so the virtual rows line up with the header.
 const GRID_COLUMNS =
   '2.25rem minmax(12rem,1.6fr) 6rem 9.5rem 8.5rem 8.5rem 4rem 7rem 3rem 4.5rem minmax(8rem,1fr) 2.75rem';
+// The blocked view: "Blocked by" with Unblock right after the name, so it is on
+// screen without scrolling sideways, and no separate Blocked icon column.
+const BLOCKED_GRID_COLUMNS =
+  '2.25rem minmax(12rem,1.6fr) 14rem 6rem 9.5rem 8.5rem 8.5rem 4rem 7rem 3rem minmax(8rem,1fr) 2.75rem';
 
 export interface ContactsViewProps {
   contacts: Contact[];
@@ -169,7 +177,11 @@ export function ContactsView({
   const [result, setResult] = useState<BulkResult | null>(null);
   const [renameRow, setRenameRow] = useState<ContactRow | null>(null);
   const [maintenanceOpen, setMaintenanceOpen] = useState(false);
+  const [groupsOpen, setGroupsOpen] = useState(false);
+  const blockedToggleRef = useRef<HTMLButtonElement>(null);
   const busy = progress !== null;
+  const showingBlocked = filters.state === 'blocked';
+  const gridColumns = showingBlocked ? BLOCKED_GRID_COLUMNS : GRID_COLUMNS;
 
   const groupNames = useMemo(() => new Map(groups.map((g) => [g.id, g.name])), [groups]);
   const allRows = useMemo(
@@ -177,6 +189,12 @@ export function ContactsView({
     [contacts, blockedKeys, blockedNames, groups]
   );
   const rowByKey = useMemo(() => new Map(allRows.map((r) => [r.key, r])), [allRows]);
+  const blockedCount = useMemo(() => allRows.filter((r) => r.blocked).length, [allRows]);
+  const unmatched = useMemo(
+    () => unmatchedBlocks(contacts, blockedKeys, blockedNames),
+    [contacts, blockedKeys, blockedNames]
+  );
+  const unmatchedCount = unmatched.keys.length + unmatched.names.length;
   const rows = useMemo(
     () => sortContactRows(filterContactRows(allRows, filters), sortField, sortDir, groupNames),
     [allRows, filters, sortField, sortDir, groupNames]
@@ -194,6 +212,15 @@ export function ContactsView({
       return changed ? next : prev;
     });
   }, [rowByKey]);
+
+  // A group that was deleted or merged away no longer filters the list.
+  useEffect(() => {
+    setFilters((prev) =>
+      prev.group === 'all' || prev.group === 'none' || groupNames.has(prev.group)
+        ? prev
+        : { ...prev, group: 'all' }
+    );
+  }, [groupNames]);
 
   const selectedKeys = useMemo(() => [...selected], [selected]);
   const visibleSelected = rows.reduce((n, r) => n + (selected.has(r.key) ? 1 : 0), 0);
@@ -357,6 +384,20 @@ export function ContactsView({
     });
   };
 
+  /**
+   * Lifts whatever blocks this one contact: its key, its name or both. Uses the
+   * single-entry toggles: two quick unblocks as whole-list saves would undo
+   * each other.
+   */
+  const unblockRow = async (row: ContactRow) => {
+    // The row leaves the view with the block, and its button with it.
+    blockedToggleRef.current?.focus();
+    if (row.blockedBy === 'key' || row.blockedBy === 'both') await onToggleBlockedKey(row.key);
+    if ((row.blockedBy === 'name' || row.blockedBy === 'both') && row.advertisedName) {
+      await onToggleBlockedName(row.advertisedName);
+    }
+  };
+
   const bulkGroup = async (groupId: string, add: boolean) => {
     const group = groups.find((g) => g.id === groupId);
     if (!group) return;
@@ -438,12 +479,13 @@ export function ContactsView({
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: () => (isMobile ? CARD_HEIGHT : ROW_HEIGHT),
+    estimateSize: () =>
+      isMobile ? (showingBlocked ? BLOCKED_CARD_HEIGHT : CARD_HEIGHT) : ROW_HEIGHT,
     overscan: 12,
   });
   useEffect(() => {
     virtualizer.measure();
-  }, [isMobile, virtualizer]);
+  }, [isMobile, showingBlocked, virtualizer]);
 
   const sortHeader = (field: ContactSortField, label: string, className?: string) => {
     const active = sortField === field;
@@ -497,6 +539,25 @@ export function ContactsView({
       .filter(Boolean)
       .join(', ');
 
+  const unblockButton = (row: ContactRow) => (
+    <Button
+      variant="outline"
+      size="xs"
+      type="button"
+      className="shrink-0"
+      disabled={busy}
+      aria-label={t('contacts_page_unblock_row', { name: row.label })}
+      title={
+        row.blockedBy !== 'key' && row.advertisedName
+          ? t('contacts_page_unblock_name_hint', { name: row.advertisedName })
+          : undefined
+      }
+      onClick={() => void unblockRow(row)}
+    >
+      {t('settings_radioapp_unblock_button')}
+    </Button>
+  );
+
   const renderTableRow = (row: ContactRow) => {
     const c = row.contact;
     const lastHeard = row.lastHeard;
@@ -508,7 +569,7 @@ export function ContactsView({
           'grid h-full items-center gap-x-2 border-b border-border px-3 text-sm',
           selected.has(row.key) && 'bg-accent/60'
         )}
-        style={{ gridTemplateColumns: GRID_COLUMNS }}
+        style={{ gridTemplateColumns: gridColumns }}
       >
         <div role="cell">
           <Checkbox
@@ -522,6 +583,17 @@ export function ContactsView({
         <div role="cell" className="min-w-0">
           {nameCell(row)}
         </div>
+        {showingBlocked && row.blockedBy && (
+          <div role="cell" className="flex min-w-0 items-center justify-between gap-2">
+            <span
+              className="truncate text-xs"
+              title={t(`contacts_page_blocked_by_${row.blockedBy}`)}
+            >
+              {t(`contacts_page_blocked_reason_${row.blockedBy}`)}
+            </span>
+            {unblockButton(row)}
+          </div>
+        )}
         <div role="cell" className="truncate text-muted-foreground">
           {typeLabel(t, c.type)}
         </div>
@@ -563,14 +635,16 @@ export function ContactsView({
             />
           )}
         </div>
-        <div role="cell">
-          {row.blocked && (
-            <ShieldBan
-              className="h-4 w-4 text-destructive"
-              aria-label={t('contacts_page_col_blocked')}
-            />
-          )}
-        </div>
+        {!showingBlocked && (
+          <div role="cell">
+            {row.blockedBy && (
+              <ShieldBan
+                className="h-4 w-4 text-destructive"
+                aria-label={t(`contacts_page_blocked_by_${row.blockedBy}`)}
+              />
+            )}
+          </div>
+        )}
         <div role="cell" className="truncate text-xs text-muted-foreground" title={groupText(row)}>
           {groupText(row)}
         </div>
@@ -625,10 +699,10 @@ export function ContactsView({
                 aria-label={t('contacts_page_col_favorite')}
               />
             )}
-            {row.blocked && (
+            {row.blockedBy && !showingBlocked && (
               <ShieldBan
                 className="h-3.5 w-3.5 shrink-0 text-destructive"
-                aria-label={t('contacts_page_col_blocked')}
+                aria-label={t(`contacts_page_blocked_by_${row.blockedBy}`)}
               />
             )}
           </div>
@@ -648,6 +722,14 @@ export function ContactsView({
             {c.on_radio && ` · ${t('contacts_page_on_radio_yes')}`}
             {groupText(row) && ` · ${groupText(row)}`}
           </div>
+          {showingBlocked && row.blockedBy && (
+            <div className="mt-1 flex min-w-0 items-center justify-between gap-2">
+              <span className="truncate text-xs">
+                {t(`contacts_page_blocked_by_${row.blockedBy}`)}
+              </span>
+              {unblockButton(row)}
+            </div>
+          )}
         </div>
         <div role="cell" className="flex shrink-0 flex-col">
           <button
@@ -774,6 +856,21 @@ export function ContactsView({
               ))}
             </Select>
           </div>
+          <Button
+            ref={blockedToggleRef}
+            type="button"
+            variant={showingBlocked ? 'default' : 'outline'}
+            size="sm"
+            aria-pressed={showingBlocked}
+            onClick={() => setFilter('state', showingBlocked ? 'all' : 'blocked')}
+          >
+            <ShieldBan className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('contacts_page_blocked_toggle', { count: blockedCount })}
+          </Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => setGroupsOpen(true)}>
+            <Tags className="mr-1.5 h-4 w-4" aria-hidden="true" />
+            {t('contacts_page_groups_button')}
+          </Button>
           <div className="flex items-center gap-2 sm:ml-auto">
             <span className="text-xs text-muted-foreground">{exportScope}</span>
             <Button
@@ -888,6 +985,15 @@ export function ContactsView({
         </div>
       )}
 
+      {showingBlocked && unmatchedCount > 0 && (
+        <div className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-muted/40 px-4 py-2 text-sm">
+          <span>{t('contacts_page_blocked_unmatched', { count: unmatchedCount })}</span>
+          <Button variant="outline" size="sm" onClick={() => setMaintenanceOpen(true)}>
+            {t('contacts_page_blocked_unmatched_button')}
+          </Button>
+        </div>
+      )}
+
       {progress && (
         <div className="border-b border-border px-4 py-2" role="status" aria-live="polite">
           <div className="mb-1 text-xs text-muted-foreground">
@@ -997,7 +1103,7 @@ export function ContactsView({
               <div
                 role="row"
                 className="sticky top-0 z-10 grid h-9 items-center gap-x-2 border-b border-border bg-background px-3 text-xs font-medium text-muted-foreground"
-                style={{ gridTemplateColumns: GRID_COLUMNS }}
+                style={{ gridTemplateColumns: gridColumns }}
               >
                 <div role="columnheader">
                   <Checkbox
@@ -1011,6 +1117,11 @@ export function ContactsView({
                   />
                 </div>
                 {sortHeader('name', t('contacts_page_col_name'))}
+                {showingBlocked && (
+                  <div role="columnheader" className="truncate">
+                    {t('contacts_page_col_blocked_by')}
+                  </div>
+                )}
                 {sortHeader('type', t('contacts_page_col_type'))}
                 {sortHeader('key', t('contacts_page_col_key'))}
                 {sortHeader('last_heard', t('contacts_page_col_last_heard'))}
@@ -1018,7 +1129,7 @@ export function ContactsView({
                 {sortHeader('hops', t('contacts_page_col_hops'))}
                 {sortHeader('on_radio', t('contacts_page_col_on_radio'))}
                 {sortHeader('favorite', t('contacts_page_col_favorite_short'))}
-                {sortHeader('blocked', t('contacts_page_col_blocked'))}
+                {!showingBlocked && sortHeader('blocked', t('contacts_page_col_blocked'))}
                 {sortHeader('groups', t('contacts_page_col_groups'))}
                 <div role="columnheader" className="sr-only">
                   {t('contacts_page_col_actions')}
@@ -1028,7 +1139,11 @@ export function ContactsView({
 
             {rows.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">
-                {allRows.length === 0 ? t('contacts_page_empty') : t('contacts_page_no_match')}
+                {allRows.length === 0
+                  ? t('contacts_page_empty')
+                  : showingBlocked && blockedCount === 0
+                    ? t('contacts_page_blocked_none')
+                    : t('contacts_page_no_match')}
               </p>
             ) : (
               <div style={{ height: virtualizer.getTotalSize(), position: 'relative' }}>
@@ -1055,6 +1170,12 @@ export function ContactsView({
         contact={renameRow?.contact ?? null}
         onClose={() => setRenameRow(null)}
         onSaved={onRefreshContacts}
+      />
+      <ContactGroupsDialog
+        open={groupsOpen}
+        onOpenChange={setGroupsOpen}
+        groups={groups}
+        onSave={(next) => onSaveAppSettings({ contact_groups: next })}
       />
       <ContactsMaintenanceDialog
         open={maintenanceOpen}

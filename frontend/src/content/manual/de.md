@@ -159,7 +159,7 @@ Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen
 
 - Abschnitte, Werkzeuge und Favoritengruppen umsortieren (Abschnittsreihenfolge, Werkzeugreihenfolge, Favoriten-Reihenfolge). Unter Werkzeugreihenfolge verschieben die Schaltflächen nach oben und nach unten an einer Gruppenüberschrift die ganze Gruppe (Karte, Überwachung, Paket-Tools und so weiter); Werkzeuge verschiebst du innerhalb ihrer Gruppe.
 - Einen Abschnitt oder ein Werkzeug ausblenden (**Aus Seitenleiste ausblenden** / **In Seitenleiste anzeigen**).
-- **Kontaktgruppen** anlegen. Eine Gruppe wird ein eigener Abschnitt der Seitenleiste. Einträge fügst du im Infobereich eines Kontakts oder Kanals zu Gruppen hinzu, und ein Eintrag kann in mehreren Gruppen stehen. Beim Löschen einer Gruppe bleiben ihre Kontakte und Kanäle erhalten.
+- **Kontaktgruppen** anlegen. Eine Gruppe wird ein eigener Abschnitt der Seitenleiste. Einträge fügst du im Infobereich eines Kontakts oder Kanals zu Gruppen hinzu, und ein Eintrag kann in mehreren Gruppen stehen. Beim Löschen einer Gruppe bleiben ihre Kontakte und Kanäle erhalten. Umbenennen oder löschen kannst du eine Gruppe hier, unter **Kontaktübersicht > Gruppen bearbeiten** oder mit den Knöpfen neben der Gruppe in der Info eines Kontakts oder Kanals. Ein Gruppenname hat höchstens 64 Zeichen, Groß- und Kleinschreibung zählen als derselbe Name: Wird eine Gruppe auf den Namen einer anderen umbenannt, wird gefragt, ob beide zusammengeführt werden sollen, und eine neue Gruppe mit einem schon benutzten Namen fügt zu dieser Gruppe hinzu.
 - **Auf Standard zurücksetzen**.
 
 ### Befehlspalette
@@ -346,13 +346,15 @@ Klicke auf einen Avatar oder Namen, um die Info eines Kontakts zu öffnen. Am Co
 - **Telemetrie-Freigabe:** was dein Funkgerät teilt, wenn dieser Kontakt Telemetrie anfragt.
 - **Kontaktlink:** einen `meshcore://`-Link anzeigen oder kopieren.
 - **Name über Analyzer auflösen** für Kontakte, die nur über den öffentlichen Schlüssel bekannt sind. Nur dieser Schlüssel wird an die Seite gesendet.
-- Links zu eingerichteten Analyzern, **Triangulieren** und das Blockieren von Schlüssel oder Namen. Die Chat-Kopfzeile eines Kontakts hat dieselbe Suche als Symbol, und die Paketdetails haben **Absender auf** einer Website **nachschlagen**, wenn das Paket einen vollständigen Absenderschlüssel ergab.
+- Links zu eingerichteten Analyzern, **Triangulieren** und das Blockieren von Schlüssel oder Namen. Die Chat-Kopfzeile eines Kontakts hat dieselbe Suche als Symbol, und die Paketdetails haben **Absender auf** einer Website **nachschlagen**, wenn das Paket einen vollständigen Absenderschlüssel ergab. Ein blockierter Kontakt sagt das oben in der Kontaktinfo, mit **Entsperren**.
 
 Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktnachrichten bestätigen kann.
 
 ### Kontaktübersicht
 
 **Bibliothek > Kontaktübersicht** zeigt jeden Kontakt, den die App kennt, in einer Tabelle: Name, Typ, öffentlicher Schlüssel (gekürzt, mit Kopierknopf), zuletzt gehört, zuerst gehört, Hops (**Flood**, wenn keine Route gespeichert ist), auf dem Funkgerät (mit **Fest** oder **Nur App**), Favorit, blockiert und Gruppen. Suche nach Name, eigenem Namen oder Schlüssel, filtere nach Typ, Status und Gruppe, und klicke auf eine Spaltenüberschrift zum Sortieren; ein weiterer Klick dreht die Reihenfolge um. Auf einem Telefon werden die Zeilen zu Karten mit einem Menü **Sortieren nach**. Ein Name öffnet die Kontaktinfo.
+
+Blockierte Kontakte fehlen in Seitenleiste, Chatliste und Karte, bleiben aber in dieser Tabelle. **Blockiert (Anzahl)** über der Tabelle zeigt nur sie, mit dem, was jeden blockiert (Schlüssel, Name oder beides), und **Entsperren**. Einen Namen zu entsperren gilt auch für alle anderen, die ihn verwenden. Blockierte Namen und Schlüssel, die zu keinem Kontakt gehören, stehen unter **Blockiert und Aufräumen**; die Blockiert-Ansicht verlinkt dorthin. **Gruppen bearbeiten** benennt Kontaktgruppen um oder löscht sie.
 
 Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste. Um eine ganze Reihe von Kontakten anzuhaken, hake einen an und klicke mit Umschalt auf einen anderen: alles dazwischen folgt.
 
