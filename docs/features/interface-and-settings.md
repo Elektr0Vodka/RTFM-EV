@@ -19,12 +19,12 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 
 ## Themes and accessibility
 
-Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme, CRT effects and accessibility are stored per browser.
+Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme and CRT effects are [the same on all your devices](#the-same-on-all-your-devices); font size and accessibility are per browser.
 
 - **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and on phones, described below) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
-- **Accessibility**, on top of every theme: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
-- **Relative font size**, **Date & time format** and the **Status bar** (battery display, status dot).
+- **Accessibility**, on top of every theme and per browser, because it depends on the screen: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
+- **Relative font size** (per browser), **Date & time format** and the **Status bar** (battery display, status dot).
 - **Languages:** English, Dutch and German, per browser. Distance units and coordinate format (decimal, DMS or MGRS) are under Settings > Map and location.
 
 The MCEU themes place the controls as the analyzer does, from 769 px wide:
@@ -48,14 +48,26 @@ Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent cha
 
 Three buddies are RTFM-EV's own: ElektroVodka, Sarkasper and Richard, 3D figures with a terminal for a head, built from code (no image files). They walk to what a line is about and knock on the glass there, look at what you attend to, wander off when nothing happens and come back with an excuse, and each has his own wording and speech balloon. The **character editor** (Make your own buddy) builds a buddy from their parts; made buddies are stored on the server (`/api/buddies/made`, at most 24) and can be passed on as a share code.
 
+## The same on all your devices
+
+Six settings are shared by every browser that opens the app: the **theme**, the **CRT effects**, the **map tint**, **Winter**, the **sounds** and the **buddy**. They are stored on the server. Change one and every open browser follows at once; a closed one follows the next time it opens.
+
+- **This device only**, a small box beside each of the six, lets a browser keep its own choice. It starts from what is on screen, and lasts until you untick the box.
+- **Settings > Appearance and accessibility > The same on all your devices** says which settings this browser keeps to itself. **Use these settings on all my devices** makes this browser's choices the shared ones; **Follow the shared settings here** drops its own choices. Another browser with its own choice keeps it until you follow the shared settings there.
+- **After the update to this version nothing changes on screen.** A browser that was already in use keeps its own theme, CRT effects, map tint, Winter and buddy. The first time you change one of the shared settings there, it asks once whether to follow from now on: **Follow from now on** or **Keep this browser as it is**. A browser that never opened the app before follows without asking.
+- Sounds were on the server already, so every browser keeps following those.
+- The chat window and the wardrive page use the same choices as the browser they are opened in. The wardrive page takes over a change from another device the next time it loads.
+- **Shared by whom:** the app has no user accounts, so there is one set of shared settings per install, for everybody who opens it. With several radios each radio has its own set, like its other settings, and which settings a browser keeps to itself is chosen per radio.
+- Font size, colourblind mode and reading font are not shared: they depend on the screen and stay in the browser. The size and movement of the buddy are per browser too.
+
 ## Winter
 
 **Settings > Appearance and accessibility > Winter**, or the sun or moon icon in the top bar. Falling snow, snow that settles, a snowman and a small game with him. It is on by itself from 1 December to 6 January (by the clock of the device) and off the rest of the year; with reduced motion set in the system it stays off until you switch it on. **Winter fun** switches all of it.
 
 - **Snowfall**, **Settled snow** and **Snowman** each have their own switch, with sliders for amount, build-up, frost and how often something happens. Frost is off until you choose it, because the ice ends up over the whole window (you can still see through it).
 - The snow lies on the bottom of the window. On a phone it lies on top of the message box. On desktop it stays low while a chat is open, so it does not cover what you type.
-- A press on a button, link, chat row, form or map is always the app's. A press the winter layer does use (the snowman, a present, the shovel) does not reach what lies under it. Nothing in it sends anything over the radio or to the server.
-- Everything is per browser, scores and unlocked parts included. It does not show in the chat window or on the radios page, and nothing is downloaded while it is off.
+- A press on a button, link, chat row, form or map is always the app's. A press the winter layer does use (the snowman, a present, the shovel) does not reach what lies under it. Nothing in it sends anything over the radio.
+- The switches and sliders are [the same on all your devices](#the-same-on-all-your-devices); scores, unlocked parts and the snowman you built are per browser. A device that asks for reduced motion stays still when Winter is switched on elsewhere, until you switch it on there. It does not show in the chat window or on the radios page, and nothing is downloaded while it is off.
 
 ## Guided walkthrough
 
@@ -91,7 +103,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |
-| Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
+| Appearance and accessibility | Language, The same on all your devices, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
 | Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, New contacts (hourly limit, cleanup of unused contacts), Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |

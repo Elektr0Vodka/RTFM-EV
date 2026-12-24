@@ -1,6 +1,7 @@
 import { useT } from '../../i18n';
 import {
   openWinterDialog,
+  ownWinterValues,
   setGentle,
   setSnow,
   setSnowman,
@@ -15,6 +16,7 @@ import { WINTER_STEPS, type WinterStepKind } from '../../winter/prefs';
 import { Button } from '../ui/button';
 import { SettingRow } from '../ui/setting-row';
 import { Slider } from '../ui/slider';
+import { ThisDeviceOnly } from './ThisDeviceOnly';
 
 /** One position per step, with what the chosen step does under it. */
 function StepSlider({ kind }: { kind: WinterStepKind }) {
@@ -37,7 +39,7 @@ function StepSlider({ kind }: { kind: WinterStepKind }) {
   );
 }
 
-/** Snow and the snowman, per browser. Rendered in Settings and in the theme dialog. */
+/** Snow and the snowman. Rendered in Settings and in the theme dialog. */
 export function WinterSettings() {
   const t = useT();
   const s = useWinter();
@@ -48,6 +50,9 @@ export function WinterSettings() {
 
   return (
     <section className="space-y-1" data-testid="winter-settings">
+      <div className="flex justify-end">
+        <ThisDeviceOnly setting="winter" values={ownWinterValues} />
+      </div>
       <SettingRow
         label={t('winter_switch')}
         hint={t('winter_switch_hint')}

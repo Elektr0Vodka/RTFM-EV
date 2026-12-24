@@ -7,8 +7,10 @@
  *  overlay: when an effect attribute is '1' it renders on top of ANY theme.
  *  Effects default ON while a CRT theme is active and OFF otherwise, so picking
  *  a CRT theme gives the full look out of the box while other themes stay clean
- *  until the user opts in. All state lives in localStorage and is applied as
- *  data attributes on <html>. */
+ *  until the user opts in. The state is a shared setting (sharedSettings.ts) and
+ *  is applied as data attributes on <html>. */
+
+import { readSetting, writeSetting } from './sharedSettings';
 
 export const CRT_PHOSPHORS = ['green', 'amber', 'white', 'blue'] as const;
 export type CrtPhosphor = (typeof CRT_PHOSPHORS)[number];
@@ -32,11 +34,9 @@ export const CRT_PHOSPHOR_HUE: Record<CrtPhosphor, number> = {
  *  change). The map listens to re-tint live. */
 export const CRT_CHANGE_EVENT = 'remoteterm-crt-change';
 
-const MAP_TINT_KEY = 'remoteterm-crt-map-tint';
 /** Retired: the standalone phosphor preference, read only to migrate the old
  *  single `crt` theme to the matching `crt-<phosphor>` theme (see theme.ts). */
 const LEGACY_PHOSPHOR_KEY = 'remoteterm-crt-phosphor';
-const effectKey = (effect: CrtEffect): string => `remoteterm-crt-${effect}`;
 
 function dispatchCrtChange(): void {
   if (typeof window === 'undefined') return;
@@ -78,41 +78,25 @@ export function legacyCrtThemeId(): string {
 /** Whether to tint the Nova Dark map basemap to the active phosphor colour.
  *  Off by default: only an explicit '1' enables it. */
 export function getCrtMapTint(): boolean {
-  try {
-    return localStorage.getItem(MAP_TINT_KEY) === '1';
-  } catch {
-    return false;
-  }
+  return readSetting('map_tint', 'map_tint') === '1';
 }
 
 export function setCrtMapTint(enabled: boolean): void {
-  try {
-    localStorage.setItem(MAP_TINT_KEY, enabled ? '1' : '0');
-  } catch {
-    // ignore
-  }
+  writeSetting('map_tint', { map_tint: enabled ? '1' : '0' });
   dispatchCrtChange();
 }
 
 /** An effect's on/off state. An explicit stored value wins; otherwise the
  *  default follows the active theme: ON under a CRT theme, OFF elsewhere. */
 export function getCrtEffect(effect: CrtEffect): boolean {
-  try {
-    const stored = localStorage.getItem(effectKey(effect));
-    if (stored === '1') return true;
-    if (stored === '0') return false;
-  } catch {
-    // fall through to the theme-derived default
-  }
+  const stored = readSetting('crt', effect);
+  if (stored === '1') return true;
+  if (stored === '0') return false;
   return getActiveCrtPhosphor() !== null;
 }
 
 export function setCrtEffect(effect: CrtEffect, enabled: boolean): void {
-  try {
-    localStorage.setItem(effectKey(effect), enabled ? '1' : '0');
-  } catch {
-    // ignore
-  }
+  writeSetting('crt', { [effect]: enabled ? '1' : '0' });
   applyCrt();
   dispatchCrtChange();
 }

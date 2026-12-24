@@ -1,5 +1,12 @@
 import { refreshCvdTokens } from './accessibility';
 import { applyCrt, CRT_CHANGE_EVENT, legacyCrtThemeId } from './crt';
+import {
+  onSharedChange,
+  OWN_KEYS,
+  readSetting,
+  writeSetting,
+  writeUnasked,
+} from './sharedSettings';
 
 /** Page layout a theme asks for. 'atlas' is the EU MeshCore Analyzer shell. */
 export type ThemeLayout = 'classic' | 'atlas';
@@ -151,25 +158,28 @@ export const THEMES: Theme[] = [
   },
 ];
 
-export const THEME_KEY = 'remoteterm-theme';
+/** Holds the theme of a browser that keeps its own (see sharedSettings.ts). */
+export const THEME_KEY = OWN_KEYS.theme.theme;
 
+/**
+ * The theme where neither this browser nor the server has one. The only place
+ * that decides it; it is never stored by itself.
+ */
+export const DEFAULT_THEME_ID = 'original';
+
+/**
+ * The theme chosen for this browser: its own, else the shared one, else the
+ * default. May be 'follow-os', or an id this version does not know.
+ */
 export function getSavedTheme(): string {
-  try {
-    const raw = localStorage.getItem(THEME_KEY);
-    // Migrate the retired single 'crt' theme to the matching phosphor theme.
-    if (raw === 'crt') {
-      const migrated = legacyCrtThemeId();
-      try {
-        localStorage.setItem(THEME_KEY, migrated);
-      } catch {
-        // localStorage may be unavailable; still return the migrated id
-      }
-      return migrated;
-    }
-    return raw ?? 'original';
-  } catch {
-    return 'original';
+  const raw = readSetting('theme', 'theme');
+  // Migrate the retired single 'crt' theme to the matching phosphor theme.
+  if (raw === 'crt') {
+    const migrated = legacyCrtThemeId();
+    writeUnasked('theme', { theme: migrated });
+    return migrated;
   }
+  return raw ?? DEFAULT_THEME_ID;
 }
 
 /** Resolves "Follow OS" to a concrete theme id by inspecting the OS color-scheme preference. */
@@ -212,12 +222,12 @@ export function isDarkTheme(): boolean {
   return lightness < 50;
 }
 
+/**
+ * Paint a theme, and store it when it is another one than was chosen before:
+ * `applyTheme(getSavedTheme())` (every page start) only paints.
+ */
 export function applyTheme(themeId: string): void {
-  try {
-    localStorage.setItem(THEME_KEY, themeId);
-  } catch {
-    // localStorage may be unavailable
-  }
+  if (themeId !== getSavedTheme()) writeSetting('theme', { theme: themeId });
 
   const effective = themeId === FOLLOW_OS_THEME_ID ? resolveFollowOS() : themeId;
 
@@ -269,6 +279,20 @@ export function applyTheme(themeId: string): void {
     // the rendered appearance should call getEffectiveTheme().
     window.dispatchEvent(new CustomEvent(THEME_CHANGE_EVENT, { detail: themeId }));
   }
+}
+
+/**
+ * Repaint when the look changes elsewhere: the shared value on the server,
+ * another tab, or this browser starting or stopping to follow. Call once at
+ * boot. Returns a function that stops it.
+ */
+export function followSharedLook(): () => void {
+  return onSharedChange((ids) => {
+    // Covers the CRT effects and tells the map about its tint as well.
+    if (ids.includes('theme') || ids.includes('crt') || ids.includes('map_tint')) {
+      applyTheme(getSavedTheme());
+    }
+  });
 }
 
 let followOSInitialized = false;

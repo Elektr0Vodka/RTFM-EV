@@ -39,6 +39,8 @@ const PER_RADIO_LOCAL_KEYS = [
   'remoteterm-recent-traces',
   'remoteterm-recent-trace-nodes',
   'remoteterm-local-label',
+  'rtfm-own-settings',
+  'rtfm-shared-settings',
   'meshcore_browser_notifications_enabled_by_conversation',
   'meshcore_mention_sound_muted_by_conversation',
 ];

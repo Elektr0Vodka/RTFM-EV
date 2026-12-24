@@ -40,3 +40,13 @@ export function messageSoundChoice(
   const event = msg.type === 'CHAN' ? events.channel : ctx.isRoom ? events.room : events.dm;
   return event.enabled ? event.choice : null;
 }
+
+/**
+ * The unread state keys of another radio that `events` asks a sound for: a
+ * contact key is a direct message or a room post, a channel key a mention.
+ * Same rule as `audible_keys` in app/gateway/unreads.py.
+ */
+export function audibleStateKeys(keys: string[], events: SoundEvents): string[] {
+  const contacts = events.dm.enabled || events.room.enabled;
+  return keys.filter((key) => (key.startsWith('contact-') ? contacts : events.mention.enabled));
+}

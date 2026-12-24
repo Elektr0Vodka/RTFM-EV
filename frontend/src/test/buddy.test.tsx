@@ -57,7 +57,9 @@ import {
   unmuteBuddy,
   __resetBuddyMuteForTests,
 } from '../buddy/buddyPrefs';
+import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { applyTheme } from '../utils/theme';
+import { setThisDeviceOnly } from '../utils/sharedSettings';
 import { takeManualSection } from '../utils/manualNavigation';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
 
@@ -92,6 +94,9 @@ function hostProps(overrides: Partial<Parameters<typeof BuddyHost>[0]> = {}) {
 
 beforeEach(() => {
   localStorage.clear();
+  resetSharedSettingsForTests();
+  // A browser with its own theme and buddy (following is in sharedSettings.test.ts).
+  localStorage.setItem('rtfm-own-settings', JSON.stringify({ own: ['theme', 'buddy'] }));
   applyTheme('original');
   __resetBuddySessionState();
   __resetBuddyMuteForTests();
@@ -233,6 +238,16 @@ describe('BuddyHost', () => {
     render(<BuddyHost {...hostProps()} />);
     await act(async () => {});
     expect(loadBuddyAgentMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a followed buddy on offer when it becomes this device only', async () => {
+    localStorage.setItem('rtfm-own-settings', '{"own":[],"ask":false}');
+    localStorage.setItem('rtfm-shared-settings', '{"buddy":"merlin"}');
+    loadBuddyAgentMock.mockResolvedValue(makeFakeBuddy().agent);
+    render(<BuddyHost {...hostProps()} />);
+    await act(async () => setThisDeviceOnly('buddy', true));
+    expect(isBuddyAvailable('original')).toBe(true);
+    expect(getBuddyAgent('original')).toBe('merlin');
   });
 
   it('shows Clippy by default under Windows 95 when nothing was chosen', async () => {
@@ -1027,7 +1042,8 @@ describe('BuddySettings', () => {
     render(<BuddySettings />);
     const tips = screen.getByRole('checkbox', { name: 'Page tips' });
     expect(tips).toBeChecked();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(8);
+    // Eight switches, and "This device only".
+    expect(screen.getAllByRole('checkbox')).toHaveLength(9);
     expect(screen.getByRole('checkbox', { name: 'Integrations and SNMP' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Watched nodes and routes' })).toBeChecked();
 

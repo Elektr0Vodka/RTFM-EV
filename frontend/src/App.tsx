@@ -60,7 +60,7 @@ import {
 } from './popout/popoutMode';
 import type { MessageInputHandle } from './components/MessageInput';
 import { useEventSounds } from './hooks/useEventSounds';
-import { DEFAULT_SOUND_EVENTS } from './lib/soundEvents';
+import { useSoundSettings } from './hooks/useSharedSettings';
 import { CONTACT_TYPE_ROOM } from './types';
 import type { Channel, Contact, ContactGroup, Conversation } from './types';
 import { computeRegionSeed } from './lib/regionSeed';
@@ -172,9 +172,10 @@ export function App() {
   setActiveBatteryChemistry(appSettings?.battery_chemistry ?? DEFAULT_BATTERY_CHEMISTRY);
 
   // Event sounds. Message sounds play via the websocket message path below.
+  const { own: ownSounds, events, volume } = useSoundSettings(appSettings);
   const soundSettings = {
-    events: appSettings?.sound_events ?? DEFAULT_SOUND_EVENTS,
-    volume: appSettings?.mention_sound_volume ?? 80,
+    events,
+    volume,
     customVersion: appSettings?.mention_sound_custom?.updated_at ?? null,
   };
   const soundContactsRef = useRef<Contact[]>([]);
@@ -185,6 +186,7 @@ export function App() {
   );
   const { notifyMentionSound, playAlertSound } = useMentionSound({
     ...soundSettings,
+    ownSwitches: ownSounds,
     isRoomContact,
   });
   // Multi-radio mode: unread badges and the sound for the other radios. The
@@ -405,6 +407,7 @@ export function App() {
     renameConversationState,
     removeConversationState,
     applyRemoteReadState,
+    applySharedSettings: settings.applySharedSettings,
     checkMention: filters.checkMention,
     pendingDeleteFallbackRef,
     setActiveConversation,
