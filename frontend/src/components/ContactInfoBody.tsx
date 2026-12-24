@@ -77,6 +77,8 @@ import {
   ContactTrackerFixesSection,
 } from './contactInfo/ContactLocationSections';
 import { Button } from './ui/button';
+import { NarrowHashMarker } from './NarrowHashMarker';
+import { advertPathHashBytes, isNarrowerHash, ownHashBytes } from '../utils/hashWidth';
 export { SectionLabel, InfoItem } from './contactInfo/ContactInfoParts';
 export {
   ChannelAttributionWarning,
@@ -236,6 +238,12 @@ export function ContactInfoBody({
     effectiveRoute && effectiveRoute.pathLen >= 0
       ? formatPathHashMode(effectiveRoute.pathHashMode, t)
       : null;
+  // The node's own width shows in its adverts; a stored route's width need not be it.
+  const ownBytes = ownHashBytes(config);
+  const advertBytes = analytics ? advertPathHashBytes(analytics.advert_paths) : null;
+  const narrowBytes = isNarrowerHash(advertBytes, ownBytes) ? advertBytes : null;
+  const hopWidthLabel =
+    pathHashModeLabel ?? (narrowBytes !== null ? formatPathHashMode(narrowBytes - 1, t) : null);
   const learnedRouteLabel = directRoute ? formatRouteLabel(directRoute.path_len, true) : null;
   const isPrefixOnlyResolvedContact = contactIsPrefixOnly;
   // The pubkey to hand an analyzer lookup: the contact's own full key, or, for a
@@ -379,8 +387,20 @@ export function ContactInfoBody({
             {hasRoutingOverride(contact) && learnedRouteLabel && (
               <InfoItem label={t('contact_learned_route')} value={learnedRouteLabel} />
             )}
-            {pathHashModeLabel && (
-              <InfoItem label={t('contact_hop_width')} value={pathHashModeLabel} />
+            {hopWidthLabel && (
+              <InfoItem
+                label={t('contact_hop_width')}
+                value={
+                  narrowBytes !== null && ownBytes !== null ? (
+                    <span className="inline-flex items-center gap-1">
+                      {hopWidthLabel}
+                      <NarrowHashMarker nodeBytes={narrowBytes} ownBytes={ownBytes} />
+                    </span>
+                  ) : (
+                    hopWidthLabel
+                  )
+                }
+              />
             )}
             {analytics?.clock && (
               <InfoItem

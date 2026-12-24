@@ -17,6 +17,7 @@ import type {
   LinkPacketRow,
   LinkSummary,
   LinkTimeseries,
+  LinkWalk,
   ObserverPollObserver,
   TrafficLinkEdge,
   AppSettings,
@@ -257,6 +258,9 @@ import type {
   NoiseFloorSample,
   ReachMeasuredLinks,
   RawFeedHistoricalStats,
+  NewNode,
+  NewNodesResponse,
+  NewNodesWindow,
   StatisticsResponse,
   TraceResponse,
   UnreadCounts,
@@ -806,6 +810,9 @@ export const api = {
     setWindow(qs, opts);
     return fetchJson<TrafficLinkEdge[]>(withQuery('/packets/traffic-links', qs), { signal });
   },
+  /** Observed links of one node from stored evidence (Link walk). Never transmits. */
+  getNodeLinks: (node: string, signal?: AbortSignal) =>
+    fetchJson<LinkWalk>(`/links/${node}`, { signal }),
   getLinkSummary: (a: string, b: string, w: LinkWindow = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     setWindow(qs, w);
@@ -2056,6 +2063,16 @@ export const api = {
 
   // Statistics
   getStatistics: () => fetchJson<StatisticsResponse>('/statistics'),
+  getNewNodes: (window: NewNodesWindow, tz: string, type: number | null) => {
+    const qs = new URLSearchParams({ window, tz });
+    if (type != null) qs.set('type', String(type));
+    return fetchJson<NewNodesResponse>(`/statistics/new-nodes?${qs}`);
+  },
+  getNewNodeList: (start: number, end: number, type: number | null) => {
+    const qs = new URLSearchParams({ start: String(start), end: String(end) });
+    if (type != null) qs.set('type', String(type));
+    return fetchJson<NewNode[]>(`/statistics/new-nodes/list?${qs}`);
+  },
   /** Measured direct links of one node, for the Reach forecast's calibration panel. */
   getReachMeasuredLinks: (node: string, days: number) =>
     fetchJson<ReachMeasuredLinks>(

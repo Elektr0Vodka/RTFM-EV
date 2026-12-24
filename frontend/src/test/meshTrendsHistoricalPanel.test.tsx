@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { StatisticsResponse } from '../types';
 
 const { getStatistics } = vi.hoisted(() => ({ getStatistics: vi.fn() }));
-vi.mock('../api', () => ({ api: { getStatistics } }));
+vi.mock('../api', () => ({
+  api: { getStatistics, getNewNodes: () => new Promise(() => {}) },
+}));
 
 import { MeshTrendsHistoricalPanel } from '../components/MeshTrendsHistoricalPanel';
 

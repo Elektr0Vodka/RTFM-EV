@@ -278,6 +278,28 @@ class ContactRepository:
         )
 
     @staticmethod
+    async def get_first_heard(
+        since: int | None, until: int, node_type: int | None = None
+    ) -> list[dict[str, Any]]:
+        """Full-key contacts first heard in [since, until], oldest first."""
+        clauses = ["length(public_key) = 64", "first_seen > 0", "first_seen <= ?"]
+        params: list[int] = [until]
+        if since is not None:
+            clauses.append("first_seen >= ?")
+            params.append(since)
+        if node_type is not None:
+            clauses.append("type = ?")
+            params.append(node_type)
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT public_key, name, type, first_seen FROM contacts "
+                f"WHERE {' AND '.join(clauses)} ORDER BY first_seen, public_key",
+                params,
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [dict(row) for row in rows]
+
+    @staticmethod
     async def get_by_key(public_key: str) -> Contact | None:
         async with db.readonly() as conn:
             async with conn.execute(
