@@ -2,6 +2,8 @@
  * Packets reported by LAN observers on the Packets page. The rule they live by:
  * shown when asked for, marked, and never taken along by anything that leaves the app.
  */
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   act,
   fireEvent,
@@ -33,7 +35,12 @@ import { useLanPacketList } from '../components/lanPackets/useLanPacketList';
 import { usePacketFilters } from '../hooks/usePacketFilters';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
-import fixtures from '../../../tests/fixtures/websocket_events.json';
+
+// Read when the test runs, not imported: the image build type-checks this file
+// with only frontend/ present, where the shared fixtures folder does not exist.
+const fixtures = JSON.parse(
+  readFileSync(resolve(__dirname, '../../../tests/fixtures/websocket_events.json'), 'utf-8')
+) as { channel_message: { channel_key_hex?: string; raw_packet_hex: string } };
 
 const KEY = 'a1'.repeat(32);
 const SHED = 'b2'.repeat(32);
