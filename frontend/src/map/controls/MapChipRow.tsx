@@ -115,7 +115,7 @@ export function MapChipRow({ main, rest, openId, cardId, onOpen }: MapChipRowPro
         data-more-left={more.left ? '' : undefined}
         data-more-right={more.right ? '' : undefined}
         // The padding keeps the chips' shadow and focus ring inside the scroller.
-        className="-m-1.5 flex items-center gap-2 overflow-x-auto overscroll-x-contain p-1.5 scroll-px-10 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-m-1.5 flex items-center gap-2 overflow-x-auto overscroll-x-contain p-1.5 scroll-px-16 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         onScroll={sync}
         onPointerDown={(e) => {
           drag.current =
@@ -132,6 +132,12 @@ export function MapChipRow({ main, rest, openId, cardId, onOpen }: MapChipRowPro
           }
           drag.current = null;
         }}
+        // A chip that is clicked under the faded end comes out of it.
+        onClick={(e) =>
+          (e.target as Element)
+            .closest('[data-slot="map-chip"]')
+            ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+        }
       >
         {main.map(chip)}
         {main.length > 0 && rest.length > 0 && <span aria-hidden data-slot="map-chip-divider" />}

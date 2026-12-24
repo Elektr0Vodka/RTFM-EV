@@ -388,7 +388,7 @@ export function MapChipControls({
         )}
       </div>
       {/* Between the chip row and the attribution button. */}
-      <div className="pointer-events-none absolute bottom-11 right-2.5 top-16 z-map-chrome flex items-end md:right-3">
+      <div className="pointer-events-none absolute bottom-11 right-2.5 top-16 z-map-chrome md:right-3">
         <MapButtons
           {...buttons}
           map={map}

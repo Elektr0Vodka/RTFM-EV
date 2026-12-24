@@ -83,7 +83,7 @@ export function MapButtons({
       aria-label={t('map_nav_group')}
       data-slot="map-buttons"
       data-testid="map-buttons"
-      className="grid max-h-full grid-flow-col gap-2"
+      className="grid h-full grid-flow-col content-end gap-2"
     >
       <ShareMenu items={shareItems} />
       {turned && (
