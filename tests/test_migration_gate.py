@@ -5,6 +5,7 @@ import importlib
 import logging
 import sqlite3
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import httpx
 import pytest
@@ -12,6 +13,7 @@ from fastapi.testclient import TestClient
 from starlette.websockets import WebSocketDisconnect
 
 import app.main as main
+from app import migrations
 from app.database import Database, db
 from app.migration_progress import PAGE_HEADER, migration_progress, pick_language
 from app.migrations import latest_version
@@ -137,14 +139,18 @@ async def test_answers_during_a_migration_and_hands_over(database, slow_migratio
 
 
 async def test_counts_the_steps(database, slow_migration):
-    _set_version(database, LATEST - 2)
+    # Migration numbers may skip, so take the last three from the files.
+    before, previous, _ = sorted(
+        int(path.name.split("_")[1]) for path in Path(migrations.__file__).parent.glob("_[0-9]*.py")
+    )[-3:]
+    _set_version(database, before)
     async with main.lifespan(main.app), _client() as client:
         async with asyncio.timeout(10):
             while migration_progress.step < 2:
                 await asyncio.sleep(0.01)
         migration = (await client.get("/api/health")).json()["migration"]
         assert (migration["step"], migration["total"]) == (2, 2)
-        assert migration["current_version"] == LATEST - 1
+        assert migration["current_version"] == previous
         slow_migration.set()
         await _until_open()
 
