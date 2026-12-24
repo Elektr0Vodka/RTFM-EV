@@ -403,7 +403,7 @@ export function TraceRecordsPanel({
         ) : null}
         {data && data.trace_count > 0 ? (
           <>
-            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
               {BOARDS.map((board) => {
                 const record = data.records.find((entry) => entry.board === board);
                 return (
