@@ -72,7 +72,7 @@ async def fetch_neighbours(
                 claimed = page.get("neighbours_count")
                 reported = reported or claimed is not None
                 claimed = len(entries) if claimed is None else claimed
-                claimed = max(0, min(claimed, MAX_NEIGHBOURS_TOTAL))
+                claimed = max(0, min(int(claimed), MAX_NEIGHBOURS_TOTAL))
                 changed = total is not None and claimed != total
                 if total is None:
                     total = claimed
