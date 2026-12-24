@@ -589,6 +589,7 @@ FORBIDDEN_IMPORTS = (
 @pytest.mark.parametrize(
     "module_name",
     [
+        "app.services.host_repeater_checks",
         "app.services.host_repeater_engine",
         "app.services.host_repeater_policy",
         "app.services.host_repeater_settings",
@@ -781,3 +782,11 @@ async def test_stats_reset_endpoint_lifetime_flag(test_db, runtime):
     assert runtime.lifetime.observed == 0
     stats = await router_module.get_host_repeater_stats()
     assert stats["lifetime"]["observed"] == 0 and stats["advert_limiter"]["enabled"] is False
+
+
+@pytest.mark.asyncio
+async def test_whitelist_limit_reset_endpoint(test_db, runtime, client):
+    with patch.object(runtime.engine, "reset_whitelist_limit") as reset:
+        response = await client.post("/api/radio/host-repeater/whitelist-limit/reset")
+    assert response.status_code == 200 and response.json() == {"status": "ok"}
+    reset.assert_called_once_with()

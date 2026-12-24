@@ -805,7 +805,11 @@ def test_dmc_advert_origin_window():
     assert decide(eng, _signed_advert(key, 2), now=NOW + 60).reason == "filter_advert"
     assert decide(eng, _signed_advert(key, 3), now=NOW + 3601).forward
     snap = eng.filter_snapshot(time.time())
-    assert snap["advert"] == {"window_h": 1, "cache": 1, "cache_size": 65536}
+    assert {k: snap["advert"][k] for k in ("window_h", "cache", "cache_size")} == {
+        "window_h": 1,
+        "cache": 1,
+        "cache_size": 65536,
+    }
     assert snap["totals"]["advert"] == 1
 
 

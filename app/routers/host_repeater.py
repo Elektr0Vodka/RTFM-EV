@@ -259,3 +259,11 @@ async def reset_host_repeater_stats(
     else:
         host_repeater.reset_stats()
     return {"status": "ok"}
+
+
+@router.post("/whitelist-limit/reset")
+async def reset_host_repeater_whitelist_limit() -> dict[str, str]:
+    """Give every channel that is not on the filter's whitelist a fresh daily budget."""
+    await host_repeater.ensure_loaded()
+    host_repeater.engine.reset_whitelist_limit()
+    return {"status": "ok"}
