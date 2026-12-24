@@ -17,7 +17,7 @@ Node names and public keys are labels. Keep the endpoint on a trusted network, o
 
 ## Debug snapshot
 
-`GET /api/debug` (or **Settings > About and links > Open debug support snapshot**) returns a support snapshot for bug reports. See [Debug logs and bug reports](../troubleshooting.md#debug-logs-and-bug-reports).
+`GET /api/debug` (or **Settings > About and links > Open debug support snapshot**) returns a support snapshot for bug reports. `GET /api/debug/summary` returns the short diagnostics block shown in the same place. Both take `anonymize` (default `true`), which masks addresses, host names, account names and the radio's identity. See [Debug logs and bug reports](../troubleshooting.md#debug-logs-and-bug-reports).
 
 ## Backup and retention endpoints
 

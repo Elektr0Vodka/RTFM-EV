@@ -2,7 +2,7 @@
 name: Feature request
 about: Suggest an idea or improvement for RemoteTerm for MeshCore
 title: ''
-labels: 'feature to add'
+labels: 'enhancement'
 assignees: ''
 ---
 

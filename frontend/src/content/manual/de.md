@@ -898,7 +898,7 @@ Datenbankübersicht, Speicherbereinigung, **Datenaufbewahrung**, Sicherung und W
 
 ### Info und Links
 
-Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung und **Debug-Support-Snapshot öffnen**.
+Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung, **Diagnose für einen Fehlerbericht** und **Debug-Support-Snapshot öffnen**.
 
 **Links und externe Werkzeuge** (früher Praktische Infos): **Einrichten** listet externe Knoten-Analyzer und Synchronisationsquellen auf. Die Namensauflösung über einen Analyzer sendet pro Abfrage nur einen öffentlichen Schlüssel, und nur, wenn du auf eine Schaltfläche drückst. **Links** enthält nützliche Nachschlageseiten; mit dem Buch-Symbol bei einem Link erscheint er unter Werkzeuge > Wissensdatenbank.
 
@@ -969,4 +969,12 @@ Wähle eine Datei oder drücke **Wiederherstellen** neben einer Datei unter **Si
 
 **Eine Nachricht zeigt Fehlgeschlagen.** Nach allen Versuchen kam keine Bestätigung. Nutze **Erneut versuchen**, um eine neue Kopie zu senden.
 
-**Einen Fehler melden.** Starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen** unter Einstellungen > Info und Links. Logs können Kanalnamen oder Schlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
+**Einen Fehler melden.** Unter Einstellungen > Info und Links liefert **Diagnose für einen Fehlerbericht** einen kurzen Block mit Versionen, Funkgerät, Verbindung, Anzahl der Integrationen, Datenbankgröße und Anzahl der Fehler. Nutze **Kopieren** oder **Herunterladen**. Er enthält keine geheimen Schlüssel, Passwörter, Positionen, Nachrichten oder Kontaktnamen.
+
+**Fehler melden** in derselben Karte öffnet einen Dialog mit Kategorie (Fehler, Funktionswunsch, Frage / Sonstiges), Titel, deiner Beschreibung und, falls angehakt, dem Diagnoseblock und der aktuellen Seite. Er zeigt genau den Text, den **Meldung kopieren** kopiert. **Issue-Seite öffnen** öffnet ein neues GitHub-Issue mit nur Vorlage und Titel im Link; füge deine Meldung dort ein. Die App sendet nichts. **Melde-Schaltfläche in der oberen Leiste anzeigen** (standardmäßig aus) legt denselben Dialog einen Klick entfernt.
+
+Screenshots: Datei auswählen, einfügen oder **Bildschirm aufnehmen** nutzen (nur über https oder localhost). Sie bleiben im Browser, bis du den Dialog schließt; kopiere oder lade sie herunter und füge sie selbst ins Issue ein. Ein Screenshot kann Namen, Nachrichten, Schlüssel und Positionen zeigen, und Anonymisieren gilt dafür nicht.
+
+**Anonymisieren** ist standardmäßig aktiv und maskiert Adressen, Hostnamen, deinen Kontonamen in Dateipfaden sowie Name und öffentlichen Schlüssel deines Funkgeräts. Es gilt auch für den Debug-Support-Snapshot und dessen Logzeilen.
+
+Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Logzeilen können weiterhin Kontaktnamen, Kanalnamen, Nachrichtentext oder Kanalschlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
