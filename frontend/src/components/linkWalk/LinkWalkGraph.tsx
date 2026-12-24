@@ -45,7 +45,8 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
         viewBox={`0 0 ${width} ${height}`}
         role="group"
         aria-label={t('link_walk_graph_label', { name: nameOf(centre) })}
-        className="block"
+        // Reduced motion gives everything a 0.01 ms transition, which would animate cx and x.
+        className="block **:transition-none"
         data-testid="link-walk-graph"
       >
         {drawn.map((link, i) => (

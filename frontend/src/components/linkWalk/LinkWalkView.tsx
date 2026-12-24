@@ -121,7 +121,7 @@ export function LinkWalkView({
   const shown = data && data.node.pubkey === current ? data : null;
 
   return (
-    <div className="space-y-3" data-testid="link-walk">
+    <div className="min-w-0 space-y-3" data-testid="link-walk">
       <div className="flex flex-wrap items-center gap-2">
         <nav aria-label={t('link_walk_trail_label')} className="min-w-0 flex-1 basis-48">
           <ol className="flex flex-wrap items-center gap-1 text-sm">
@@ -171,7 +171,7 @@ export function LinkWalkView({
       )}
 
       {shown && (
-        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <section className="min-w-0 space-y-2 rounded-md border border-border/60 p-3">
             <h3 className="text-xs text-muted-foreground">
               {t('link_walk_graph_title', {
