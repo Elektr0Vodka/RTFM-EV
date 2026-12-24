@@ -105,6 +105,9 @@ class TestParseMeshcoreMapNodes:
             _parse_meshcore_map_nodes({"nodes": []})
 
 
+PROJECT_UA = r"RTFM-EV/\S+ \(\+https://github\.com/Elektr0Vodka/RTFM-EV\)"
+
+
 class TestSyncSource:
     @pytest.mark.asyncio
     async def test_meshcore_map_ignores_url_and_identifies(self, test_db):
@@ -117,16 +120,17 @@ class TestSyncSource:
         assert count == 1
         url, headers = calls[0]
         assert url == MESHCORE_MAP_NODES_URL
-        assert re.fullmatch(r"RTFM-EV/\S+", headers["User-Agent"])
+        assert re.fullmatch(PROJECT_UA, headers["User-Agent"])
 
     @pytest.mark.asyncio
-    async def test_analyzer_uses_url_and_default_user_agent(self, test_db):
+    async def test_analyzer_uses_url_and_identifies(self, test_db):
         calls: list = []
         fake = _FakeResponse(payload=[{"ID": "a" * 64, "Lat": 52.0, "Lon": 4.0}])
         with _patch_client(response=fake, calls=calls):
             count, _ = await sync_external_map("https://analyzer.example/api/nodes", "analyzer")
         assert count == 1
-        assert calls == [("https://analyzer.example/api/nodes", {})]
+        assert [url for url, _ in calls] == ["https://analyzer.example/api/nodes"]
+        assert re.fullmatch(PROJECT_UA, calls[0][1]["User-Agent"])
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize("url", [None, "", "   "])

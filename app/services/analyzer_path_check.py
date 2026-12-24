@@ -26,6 +26,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from app.models import ContactRouteSuggestion, ContactRouteValidation
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 
@@ -136,7 +137,11 @@ async def validate_suggestions(
     ``not_checked``. A contact the analyzer does not know (404) has no neighbours.
     """
     verdicts: list[ContactRouteValidation] = []
-    async with httpx.AsyncClient(timeout=FETCH_TIMEOUT_SECONDS, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        timeout=FETCH_TIMEOUT_SECONDS,
+        follow_redirects=True,
+        headers={"User-Agent": contact_user_agent()},
+    ) as client:
         reach = await _get_json(client, "GET", f"{base_url}/api/nodes/{contact_key.lower()}/reach")
         neighbours = reach.get("neighbourList") if isinstance(reach, dict) else None
         if not isinstance(neighbours, list):
