@@ -19,7 +19,7 @@ A contributed character must be:
 | Presets, one file per character | `frontend/src/buddy/own/presets/` |
 | The template to start from | `frontend/src/buddy/own/presets/_template.json` |
 | The check that reads a preset | `frontend/src/buddy/own/evPreset.ts` |
-| The list of characters in the app | `frontend/src/buddy/own/evCharacters.ts` |
+| The list of characters in the app | `frontend/src/buddy/own/evIds.ts` (ids and names) and `evCharacters.ts` |
 | Parts and colours | `evOptions.ts`, `evPalette.ts`, `evParts.ts`, `evModel.ts` in that folder |
 | Movements | `evClips.ts` in that folder |
 | Lines (translated text) | `frontend/src/i18n/locales/{en,nl,de}.json` |
@@ -38,7 +38,7 @@ All commands run in `frontend/`.
    This writes `src/buddy/own/presets/my-buddy.json`.
 
 2. Edit the preset (fields below).
-3. Add the id to `EV_CHARACTER_IDS` and an entry to `EV_CHARACTERS` in `evCharacters.ts`, the same way as the three that are there.
+3. Add the id and the name to `evIds.ts`, and an entry to `EV_CHARACTERS` in `evCharacters.ts`, the same way as the three that are there.
 4. Look at it in the workshop:
 
    ```bash
@@ -112,10 +112,10 @@ This is code, not preset data.
 
 ## What a pull request for a buddy contains
 
-- The preset file, and the two lines in `evCharacters.ts`.
+- The preset file, the id and name in `evIds.ts`, and the entry in `evCharacters.ts`.
 - Lines in English, Dutch and German, if he has his own.
 - Screenshots from the workshop in the pull request text: front, three-quarter, a few movements, the character-cell output.
 - A sentence that the design is your own and follows the house rules. For a real person: that they agreed.
 - The checks from step 6, and the normal frontend checks (`docs/agents/ci-checks.md`).
 
-A new character is a preset file plus two lines in `evCharacters.ts` (step 3): a file alone is not picked up. A preset is read from a file in the repository when the app is built. Loading a preset file in a running app is not possible yet.
+A new character is a preset file plus its id and name in `evIds.ts` and one entry in `evCharacters.ts` (step 3): a file alone is not picked up. A preset is read from a file in the repository when the app is built. Loading a preset file in a running app is not possible yet.

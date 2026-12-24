@@ -121,7 +121,9 @@ class EvFigure implements BuddyFigure {
 
   stand(): void {
     this.shown = true;
-    this.buddy.stopActing();
+    // The player asks this after every animation, also the ones he skipped
+    // because he is away: it must not take his walk from him.
+    if (!this.trip && !this.away) this.buddy.stopActing();
   }
 
   picture(): BuddyPicture | null {
@@ -140,7 +142,9 @@ class EvFigure implements BuddyFigure {
     this.ending = end;
     // On his way somewhere he finishes that first: the player's idle animations
     // and tricks would otherwise take his errand away from him.
-    if (!move || this.trip) {
+    // Gone for a walk, he is not called back for an idle animation either:
+    // only something that is about the user brings him home.
+    if (!move || this.trip || (this.away && name.startsWith(IDLE_PREFIX))) {
       window.setTimeout(end, 0);
       return;
     }
@@ -156,7 +160,7 @@ class EvFigure implements BuddyFigure {
   exit(): void {
     const end = this.ending;
     this.ending = null;
-    if (!this.trip) this.buddy.stopActing();
+    if (!this.trip && !this.away) this.buddy.stopActing();
     // Nothing of his holds a pose: asked to wrap up, he is done.
     if (end) window.setTimeout(end, 0);
   }
@@ -165,7 +169,12 @@ class EvFigure implements BuddyFigure {
     this.token += 1;
     this.ending = null;
     // A trip ends through the function `goTo` or `attend` returned, not here.
-    if (!this.trip) this.buddy.stopActing();
+    if (!this.trip && !this.away) this.buddy.stopActing();
+  }
+
+  /** Wandered off, or on his way out or back. */
+  private get away(): boolean {
+    return this.roaming || this.buddy.animator.isAway;
   }
 
   /** The element's top-left corner as the point between his feet, and back. */

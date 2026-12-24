@@ -352,8 +352,11 @@ export class EvAnimator {
 
   /** Switch wandering on (with the stage and his home) or off (null). */
   setWander(wander: EvWander | null): void {
+    // Told again where his stage and home are, he does not start counting anew:
+    // the app tells him on every animation it plays.
+    const fresh = !this.wander || !wander;
     this.wander = wander;
-    this.wanderIn = this.wanderGap();
+    if (fresh) this.wanderIn = this.wanderGap();
     if (!wander && this.presence !== 'here') this.presence = 'returning';
   }
 
@@ -418,6 +421,12 @@ export class EvAnimator {
       this.wanderIn = this.wanderGap();
       this.touch();
       this.events.push('returned');
+      return;
+    }
+    // Stopped on his way out (his script was taken away): he turns back
+    // instead of standing there for ever, neither here nor gone.
+    if (this.presence === 'leaving' && this.script.length === 0 && !this.walk) {
+      this.presence = 'returning';
       return;
     }
     if (this.presence !== 'here' || this.asleep) return;

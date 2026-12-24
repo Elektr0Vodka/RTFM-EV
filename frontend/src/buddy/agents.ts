@@ -4,6 +4,12 @@ import { restLayers, SpriteFigure, type SpriteData } from './buddyFigure';
 import { BuddyPainter, loadSheet } from './buddyPainter';
 import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
+import {
+  EV_CHARACTER_IDS,
+  EV_CHARACTER_NAMES,
+  isEvCharacterId,
+  type EvCharacterId,
+} from './own/evIds';
 
 /**
  * The desktop buddies shipped by `clippyjs` (MIT library code; the characters
@@ -27,11 +33,38 @@ const CLIPPYJS_AGENT_IDS = [
 type ClippyjsAgentId = (typeof CLIPPYJS_AGENT_IDS)[number];
 type CustomAgentId = keyof typeof CUSTOM_BUDDY_AGENTS;
 
-export type BuddyAgentId = ClippyjsAgentId | CustomAgentId;
+/**
+ * RTFM-EV's own buddies (`own/`): 3D characters built from code, not sprite
+ * sheets. Their chunk (with three.js) is only downloaded when one is picked.
+ */
+export type OwnAgentId = EvCharacterId;
+
+/** A buddy somebody made in the character editor; the part after the colon is its id on the server. */
+export type MadeAgentId = `made:${string}`;
+
+export type BuddyAgentId = ClippyjsAgentId | CustomAgentId | OwnAgentId | MadeAgentId;
+
+const MADE_ID = /^made:[0-9a-f]{32}$/;
+
+export function isMadeBuddy(id: unknown): id is MadeAgentId {
+  return typeof id === 'string' && MADE_ID.test(id);
+}
+
+export function madeAgentId(serverId: string): MadeAgentId {
+  return `made:${serverId}`;
+}
 
 /** Buddies converted from `.acs` files (see `customAgents.ts`), keyed by id. */
 const CUSTOM_AGENTS: Record<string, CustomBuddyAgent> = CUSTOM_BUDDY_AGENTS;
 
+/** RTFM-EV's own buddies, for a picker that lists them first. */
+export const OWN_BUDDY_IDS: readonly OwnAgentId[] = EV_CHARACTER_IDS;
+
+/**
+ * The sprite-sheet buddies. The own ones are in `OWN_BUDDY_IDS` and made ones
+ * come from the server: they are not sprite sheets, and code that steps
+ * through this list reads sprite data.
+ */
 export const BUDDY_AGENT_IDS: readonly BuddyAgentId[] = [
   ...CLIPPYJS_AGENT_IDS,
   ...(Object.keys(CUSTOM_AGENTS) as CustomAgentId[]),
@@ -52,6 +85,7 @@ const CLIPPYJS_AGENT_NAMES: Record<ClippyjsAgentId, string> = {
 };
 
 export const BUDDY_AGENT_NAMES = {
+  ...EV_CHARACTER_NAMES,
   ...CLIPPYJS_AGENT_NAMES,
   ...Object.fromEntries(Object.entries(CUSTOM_AGENTS).map(([id, custom]) => [id, custom.name])),
 } as Record<BuddyAgentId, string>;
@@ -77,7 +111,11 @@ const AGENT_MODULES: Record<ClippyjsAgentId, () => Promise<{ default: AgentModul
 };
 
 export function isBuddyAgentId(value: unknown): value is BuddyAgentId {
-  return typeof value === 'string' && (BUDDY_AGENT_IDS as readonly string[]).includes(value);
+  return (
+    isMadeBuddy(value) ||
+    isEvCharacterId(value) ||
+    (typeof value === 'string' && (BUDDY_AGENT_IDS as readonly string[]).includes(value))
+  );
 }
 
 /** How long the balloon lingers after the last word (library default: 2 s). */
@@ -155,8 +193,32 @@ function playerFor(id: string, agent: LibraryAgent, sheet: HTMLImageElement): Bu
   return player;
 }
 
+/** One of the three family members (not a made buddy). */
+export function isEvOwnId(id: unknown): id is OwnAgentId {
+  return isEvCharacterId(id);
+}
+
+/** Whether this buddy is one of RTFM-EV's own 3D characters, or one made from them. */
+export function isOwnBuddy(id: BuddyAgentId): id is OwnAgentId | MadeAgentId {
+  return isEvCharacterId(id) || isMadeBuddy(id);
+}
+
 /** Load the character's data + sprite sheet and create it (hidden, appended to body). */
 export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
+  if (isEvCharacterId(id)) {
+    const { createOwnPlayer } = await import('./own/evFigure');
+    return createOwnPlayer(id);
+  }
+  if (isMadeBuddy(id)) {
+    const [{ createOwnPlayer }, { evCharacterOf }, { findMadeBuddy }] = await Promise.all([
+      import('./own/evFigure'),
+      import('./own/evEditor'),
+      import('./own/madeBuddies'),
+    ]);
+    // A made buddy that is gone (deleted on another device) leaves the first of the family.
+    const made = await findMadeBuddy(id.slice('made:'.length));
+    return createOwnPlayer(made ? evCharacterOf(made.buddy) : 'elektrovodka');
+  }
   const custom: AgentModuleLoaders | undefined = CUSTOM_AGENTS[id];
   const [{ initAgent: init }, loaders] = await Promise.all([
     import('clippyjs'),

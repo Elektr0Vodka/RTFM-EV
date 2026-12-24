@@ -371,6 +371,55 @@ describe('ElektroVodka wandering off', () => {
     expect(animator.position).toEqual(home);
   });
 
+  it('keeps counting when he is told his stage and home again', () => {
+    // The app does that with every animation it plays; it must not put the walk off for ever.
+    const animator = make();
+    let wandered = false;
+    for (let t = 0; t < 12 && !wandered; t += 1) {
+      animator.setWander({ stage, home, minSeconds: 4, maxSeconds: 5 });
+      for (let i = 0; i < 60; i += 1) {
+        if (animator.tick(DT).events.includes('wandered')) wandered = true;
+      }
+    }
+    expect(animator.isAway).toBe(true);
+  });
+
+  it('wanders off in the app, where an idle animation plays every few seconds', () => {
+    // What the buddy player does: stage and home again, then a short script, then a pause.
+    const animator = new EvAnimator({ heightPx: 150, fidgets: false, seed: 9 });
+    animator.place(home);
+    let seconds = 0;
+    let wandered = false;
+    while (seconds < 420 && !wandered) {
+      // Once he is on his way out the figure keeps idle animations from him.
+      if (!animator.isAway) {
+        animator.setWander({ stage, home });
+        animator.run([{ do: 'act', name: 'chin' }]);
+      }
+      for (let i = 0; i < 12 * 60 && !wandered; i += 1) {
+        if (animator.tick(DT).events.includes('wandered')) wandered = true;
+      }
+      seconds += 12;
+    }
+    expect(wandered).toBe(true);
+    // 75 to 180 s without anything to do, and the animations in between do not count.
+    expect(seconds).toBeGreaterThan(75);
+    expect(seconds).toBeLessThan(300);
+  });
+
+  it('turns back when he is stopped on his way out, and can leave again later', () => {
+    const animator = make();
+    runUntil(animator, () => animator.isAway, 40);
+    // Leaving, not gone yet.
+    expect(animator.tick(DT).events).not.toContain('wandered');
+    animator.stop();
+    const back = runUntil(animator, (frame) => frame.events.includes('returned'), 40);
+    expect(back.length).toBeGreaterThan(0);
+    expect(animator.isAway).toBe(false);
+    runUntil(animator, (frame) => frame.events.includes('wandered'), 40);
+    expect(animator.isAway).toBe(true);
+  });
+
   it('does not wander while busy, asleep or switched off', () => {
     const busy = make();
     for (let t = 0; t < 30; t += 1) {
