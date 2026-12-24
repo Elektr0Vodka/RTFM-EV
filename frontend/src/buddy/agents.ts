@@ -1,4 +1,6 @@
 import type { initAgent } from 'clippyjs';
+import { SpriteFigure, type SpriteData } from './buddyFigure';
+import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
 
 /**
@@ -52,7 +54,7 @@ export const BUDDY_AGENT_NAMES = {
   ...Object.fromEntries(Object.entries(CUSTOM_AGENTS).map(([id, custom]) => [id, custom.name])),
 } as Record<BuddyAgentId, string>;
 
-export type BuddyAgent = Awaited<ReturnType<typeof initAgent>>;
+type LibraryAgent = Awaited<ReturnType<typeof initAgent>>;
 
 interface AgentModuleLoaders {
   agent: () => Promise<{ default: unknown }>;
@@ -76,17 +78,65 @@ export function isBuddyAgentId(value: unknown): value is BuddyAgentId {
   return typeof value === 'string' && (BUDDY_AGENT_IDS as readonly string[]).includes(value);
 }
 
-/** Load the agent's data + sprite sheet and create it (hidden, appended to body). */
-export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyAgent> {
+/** How long the balloon lingers after the last word (library default: 2 s). */
+const BALLOON_LINGER_MS = 6000;
+
+/**
+ * A player for a sprite sheet character. clippyjs supplies the elements on the
+ * page, the balloon and dragging; its own animator and queue are left idle,
+ * because an animation that never ends blocks them for good.
+ */
+function playerFor(agent: LibraryAgent): BuddyPlayer {
+  const el = agent._el;
+  const { _data: data, _mapUrl: mapUrl, _overlays: overlays } = agent._animator;
+  // An empty picture hides the buddy but keeps its box, which the balloon and
+  // the menu are placed by.
+  const figure = new SpriteFigure(data as SpriteData, mapUrl, (layers) => {
+    el.style.visibility = layers.length > 0 ? '' : 'hidden';
+    overlays.forEach((overlay, i) => {
+      const layer = layers[i];
+      if (layer) overlay.style.backgroundPosition = `${-layer[0]}px ${-layer[1]}px`;
+      if (overlay !== el) overlay.style.display = layer ? 'block' : 'none';
+    });
+  });
+
+  // Its own double-click plays a random animation through that queue.
+  el.removeEventListener('dblclick', agent._dblClickHandle);
+  // While the button is down the library keeps the buddy at the target of the
+  // last drag, also when the buddy has been moved since.
+  el.addEventListener('mousedown', () => {
+    const { left, top } = el.getBoundingClientRect();
+    agent._targetX = left;
+    agent._targetY = top;
+  });
+
+  const balloon = agent._balloon;
+  balloon.CLOSE_BALLOON_DELAY = BALLOON_LINGER_MS;
+  return new BuddyPlayer({
+    el,
+    balloon: {
+      el: balloon._balloon,
+      speak: (text, done) => balloon.speak(done, text, false),
+      hide: () => balloon.hide(true),
+    },
+    figure,
+    reposition: () => agent.reposition(),
+    dispose: () => agent.dispose(),
+  });
+}
+
+/** Load the character's data + sprite sheet and create it (hidden, appended to body). */
+export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
   const custom: AgentModuleLoaders | undefined = CUSTOM_AGENTS[id];
   const [{ initAgent: init }, loaders] = await Promise.all([
     import('clippyjs'),
     custom ?? AGENT_MODULES[id as ClippyjsAgentId]().then((module) => module.default),
   ]);
-  return init({
+  const agent = await init({
     agent: loaders.agent,
     map: loaders.map,
     // Silent: an empty sound map means the animator never creates <audio>.
     sound: async () => ({ default: {} }),
   });
+  return playerFor(agent);
 }

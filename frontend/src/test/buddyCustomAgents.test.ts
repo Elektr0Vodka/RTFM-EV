@@ -17,6 +17,7 @@ const clippyLoaders = vi.hoisted(() => ({
 }));
 vi.mock('clippyjs/agents/clippy', () => ({ default: clippyLoaders }));
 
+import { BuddyPlayer } from '../buddy/buddyPlayer';
 import {
   BUDDY_AGENT_IDS,
   BUDDY_AGENT_NAMES,
@@ -28,7 +29,12 @@ import {
 const TESTER = 'tester' as BuddyAgentId;
 
 beforeEach(() => {
-  initAgentMock.mockReset().mockResolvedValue({ fake: 'agent' });
+  const el = document.createElement('div');
+  initAgentMock.mockReset().mockResolvedValue({
+    _el: el,
+    _animator: { _data: { framesize: [6, 4], animations: {} }, _mapUrl: '', _overlays: [el] },
+    _balloon: { _balloon: document.createElement('div') },
+  });
 });
 
 describe('custom buddy agents', () => {
@@ -42,7 +48,9 @@ describe('custom buddy agents', () => {
   });
 
   it('hands the converted data and sprite sheet to clippyjs, without sounds', async () => {
-    await expect(loadBuddyAgent(TESTER)).resolves.toEqual({ fake: 'agent' });
+    const player = await loadBuddyAgent(TESTER);
+    expect(player).toBeInstanceOf(BuddyPlayer);
+    expect(player.size).toEqual({ width: 6, height: 4 });
     const loaders = initAgentMock.mock.calls[0][0];
     expect(loaders.agent).toBe(tester.agent);
     expect(loaders.map).toBe(tester.map);

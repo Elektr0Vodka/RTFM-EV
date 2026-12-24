@@ -3,12 +3,13 @@ import { Button } from '../components/ui/button';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import { useLocale, useT } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
+import { prefersReducedMotion } from '../utils/a11y';
 import { getContactDisplayName } from '../utils/pubkey';
 import { requestSettingsSection } from '../utils/settingsNavigation';
-import type { BuddyAgent } from './agents';
 import { findAnchorElement } from './buddyAnchors';
 import type { BuddyPage } from './buddyCatalog';
-import { buddyFrameSize, buddySpot, gestureAnimationAt, glideTo, playBriefly } from './buddyMotion';
+import { gestureAnimationAt } from './buddyMotion';
+import type { BuddyPlayer } from './buddyPlayer';
 import {
   buddyTourStepIndex,
   endBuddyTour,
@@ -51,7 +52,7 @@ const PANEL_SIZE_GUESS: Size = { width: 320, height: 190 };
 export interface BuddyTourRunnerProps {
   /** The tour on screen. */
   tour: BuddyTourId;
-  agent: BuddyAgent;
+  agent: BuddyPlayer;
   /** The buddy is only here for the tour and is removed when it stops. */
   summoned: boolean;
   channels: Channel[];
@@ -66,13 +67,6 @@ export interface BuddyTourRunnerProps {
 
 function viewportSize(): Size {
   return { width: window.innerWidth, height: window.innerHeight };
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
 }
 
 /** The bar or panel an element is part of: the buddy stands outside it. */
@@ -174,14 +168,14 @@ export function BuddyTourRunner({
   const step = steps[index];
 
   // Where the buddy was when the tour started; it goes back there afterwards.
-  const [home] = useState(() => buddySpot(agent));
+  const [home] = useState(() => agent.spot());
   const [target, setTarget] = useState<Box | null>(null);
   // Some stops word their text after what they point at.
   const [anchor, setAnchor] = useState<string | null>(null);
   const [buddyBox, setBuddyBox] = useState<Box>(() => ({
     left: home?.x ?? 0,
     top: home?.y ?? 0,
-    ...buddyFrameSize(agent),
+    ...agent.size,
   }));
   const [viewport, setViewport] = useState(viewportSize);
   const [panelSize, setPanelSize] = useState(PANEL_SIZE_GUESS);
@@ -211,14 +205,10 @@ export function BuddyTourRunner({
 
   // The buddy returns to where it stood. A summoned buddy is simply removed.
   useEffect(() => {
-    try {
-      agent._balloon.hide(true);
-    } catch {
-      // No balloon to clear.
-    }
+    agent.hideBalloon();
     return () => {
-      if (summoned || !home || !agent._el.isConnected) return;
-      glideTo(agent, home.x, home.y, prefersReducedMotion() ? 0 : TRAVEL_MS);
+      if (summoned || !home || !agent.el.isConnected) return;
+      agent.goTo({ ...home, ms: prefersReducedMotion() ? 0 : TRAVEL_MS, target: null });
     };
   }, [agent, home, summoned]);
 
@@ -296,7 +286,7 @@ export function BuddyTourRunner({
 
   // Follow the stop's target and keep the buddy next to it.
   useEffect(() => {
-    const el = agent._el;
+    const { el } = agent;
     const startedAt = Date.now();
     let current: Box | null | undefined;
     let currentViewport = viewportSize();
@@ -341,23 +331,19 @@ export function BuddyTourRunner({
       setViewport(size);
       if (dragged) return;
 
-      const frame = buddyFrameSize(agent);
+      const frame = agent.size;
       const spot = box
         ? placeBuddy(box, frame, size, found?.around ?? null)
-        : (home ?? buddySpot(agent));
+        : (home ?? agent.spot());
       if (!spot) return;
       cancelGlide();
       cancelGesture();
       setBuddyBox({ left: spot.x, top: spot.y, ...frame });
-      cancelGlide = glideTo(agent, spot.x, spot.y, prefersReducedMotion() ? 0 : TRAVEL_MS, () => {
+      const trip = { ...spot, ms: prefersReducedMotion() ? 0 : TRAVEL_MS, target: box };
+      cancelGlide = agent.goTo(trip, () => {
         if (!box) return;
         const point = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-        cancelGesture = playBriefly(
-          agent,
-          gestureAnimationAt(agent, point),
-          GESTURE_MAX_MS,
-          () => {}
-        );
+        cancelGesture = agent.play(gestureAnimationAt(agent, point), { maxMs: GESTURE_MAX_MS });
       });
     };
 
@@ -368,7 +354,7 @@ export function BuddyTourRunner({
     const onRelease = () => {
       if (!dragged) return;
       const rect = el.getBoundingClientRect();
-      setBuddyBox({ left: rect.left, top: rect.top, ...buddyFrameSize(agent) });
+      setBuddyBox({ left: rect.left, top: rect.top, ...agent.size });
     };
 
     track();
