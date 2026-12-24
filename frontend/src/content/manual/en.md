@@ -548,6 +548,8 @@ The colour is the average SNR: your own measurement when there is one, otherwise
 
 The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Network, Messages, Activity, busiest channels, packets per hour, path hash width, region scope, noise floor and MQTT broker stats. **Live · this session** shows packet statistics. Its short windows (1, 5 and 10 minutes, and this session) come from your browser; longer windows are computed from the database.
 
+**New nodes per day** (Historical, under Activity) shows how many nodes were heard for the first time, one bar per hour (**24h**), per day (**7d**, **30d**) or, with **All**, per day, week or month depending on how far back your contacts go. Days follow your browser's time zone. You can limit it to one node type. The line below gives the total and names the busiest bar. Click a bar to list its nodes; a name opens that node. **+** opens the chart large. It counts your stored contacts, so a deleted contact no longer counts.
+
 ### Watches
 
 The home of **Node watch** (see above), in the Monitor group: the Web Push switch, the watched nodes with their state, and the recent alerts. **Edit rules** on a node opens its rules in place, with **Stop watching**. **Watch another node** takes a node's name (pick it from the list) or its full public key. **Route watch** stays a tab of Mesh Health; the page has a button that opens it. Nothing here is sent over the radio.

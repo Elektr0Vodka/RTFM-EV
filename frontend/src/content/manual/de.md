@@ -548,6 +548,8 @@ Die Farbe ist der mittlere SNR: deine eigene Messung, wenn es eine gibt, sonst d
 
 Der Tab **Trends** von Mesh-Zustand. **Historisch** zeigt gespeicherte Auswertungen: Netzwerk, Nachrichten, Aktivität, die aktivsten Kanäle, Pakete pro Stunde, Pfad-Hash-Breite, Regions-Scope, Rauschpegel und MQTT-Broker-Statistiken. **Live · diese Sitzung** zeigt Paketstatistiken. Die kurzen Zeitfenster (1, 5 und 10 Minuten sowie diese Sitzung) stammen aus deinem Browser; längere Zeitfenster werden aus der Datenbank berechnet.
 
+**Neue Nodes pro Tag** (Historisch, unter Aktivität) zeigt, wie viele Nodes zum ersten Mal gehört wurden, mit einem Balken pro Stunde (**24h**), pro Tag (**7T**, **30T**) oder, mit **Alle**, pro Tag, Woche oder Monat, je nachdem, wie weit deine Kontakte zurückreichen. Die Tage folgen der Zeitzone deines Browsers. Du kannst die Anzeige auf einen Node-Typ beschränken. Die Zeile darunter nennt die Gesamtzahl und den stärksten Balken. Ein Klick auf einen Balken listet seine Nodes auf; ein Name öffnet diesen Node. **+** öffnet das Diagramm groß. Gezählt werden deine gespeicherten Kontakte, ein gelöschter Kontakt zählt also nicht mehr.
+
 ### Beobachtung
 
 Der Ort von **Node watch** (siehe oben), in der Gruppe Überwachung: der Web-Push-Schalter, die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen. **Regeln bearbeiten** bei einem Knoten öffnet seine Regeln an Ort und Stelle, mit **Nicht mehr beobachten**. **Weiteren Knoten beobachten** nimmt den Namen eines Knotens (aus der Liste wählen) oder seinen vollständigen öffentlichen Schlüssel. **Route watch** bleibt ein Tab von Mesh-Zustand; die Seite hat eine Schaltfläche, die ihn öffnet. Hier wird nichts über Funk gesendet.

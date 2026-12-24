@@ -548,6 +548,8 @@ De kleur is de gemiddelde SNR: je eigen meting als die er is, anders de burentab
 
 Het tabblad **Trends** van Meshgezondheid. **Historisch** toont opgeslagen overzichten: Netwerk, Berichten, Activiteit, drukste kanalen, pakketten per uur, padhashbreedte, regioscope, ruisvloer en MQTT-brokerstatistieken. **Live · deze sessie** toont pakketstatistieken. De korte vensters (1, 5 en 10 minuten, en deze sessie) komen uit je browser; langere vensters worden uit de database berekend.
 
+**Nieuwe nodes per dag** (Historisch, onder Activiteit) toont hoeveel nodes voor het eerst zijn gehoord, met een staaf per uur (**24u**), per dag (**7d**, **30d**) of, met **Alles**, per dag, week of maand, afhankelijk van hoe ver je contacten teruggaan. Dagen volgen de tijdzone van je browser. Je kunt het beperken tot één type node. De regel eronder geeft het totaal en noemt de drukste staaf. Klik op een staaf voor de lijst met nodes; een naam opent die node. **+** opent de grafiek groot. Geteld worden je opgeslagen contacten, dus een verwijderd contact telt niet meer mee.
+
 ### Volglijst
 
 De plek van **Node watch** (zie hierboven), in de groep Bewaking: de Web Push-schakelaar, de gevolgde nodes met hun toestand en de recente meldingen. **Regels bewerken** bij een node opent de regels ter plekke, met **Niet meer volgen**. **Nog een node volgen** neemt de naam van een node (kies hem uit de lijst) of de volledige publieke sleutel. **Route watch** blijft een tabblad van Meshgezondheid; de pagina heeft een knop die het opent. Hier wordt niets via de radio verzonden.

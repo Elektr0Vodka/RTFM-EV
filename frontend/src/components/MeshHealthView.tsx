@@ -279,7 +279,7 @@ export function MeshHealthView({
               <p className="p-4 text-sm text-muted-foreground">{t('common_loading_mesh_trends')}</p>
             }
           >
-            <MeshTrendsPanel contacts={contacts} />
+            <MeshTrendsPanel contacts={contacts} onOpenNode={onOpenNode} />
           </Suspense>
         </PageBody>
       ) : (
