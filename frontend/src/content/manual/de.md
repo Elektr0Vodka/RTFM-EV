@@ -211,7 +211,7 @@ Einen Kanal aus einem Link fügst du über **Kanal/Kontakt hinzufügen**, Reiter
 
 ### Communities sowie Import und Export
 
-Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
+Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Jede Zeile ist `Name - Schlüssel`; Namen werden genau so geschrieben und gelesen, und der Name eines Hashtag-Kanals beginnt mit `#`. Eine Datei aus einer früheren Version hatte `#` vor jedem Namen: beim Import wird es bei Kanälen wieder entfernt, deren Schlüssel nicht zu diesem Hashtag-Namen gehört. Ein Kanal, den du schon hast, wird übersprungen und nicht umbenannt. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
 
 ### Lesen und Senden
 
