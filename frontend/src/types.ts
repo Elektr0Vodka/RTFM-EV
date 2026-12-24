@@ -4610,6 +4610,7 @@ export interface SpamGuardChannel {
 export interface SpamGuardTunables {
   enable_hop_rules: boolean;
   hop_match_mode: SpamGuardHopMatch;
+  mark_hop_catches: boolean;
   hop_random_senders: number;
   hop_new_senders: number;
   hop_campaign_senders: number;

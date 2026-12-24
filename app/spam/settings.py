@@ -112,6 +112,9 @@ class SpamTunables(BaseModel):
     # Blocking by source repeater
     enable_hop_rules: bool = True
     hop_match_mode: HopMatch = "contains_known"
+    # A repeater block only stops forwards. On: what it catches is also flagged
+    # as spam in chat, except from trusted names and with an allowed text.
+    mark_hop_catches: bool = False
     hop_random_senders: int = Field(default=3, ge=1, le=100)
     hop_new_senders: int = Field(default=6, ge=2, le=200)
     hop_campaign_senders: int = Field(default=3, ge=2, le=100)

@@ -58,6 +58,7 @@ const NOW = Date.now() / 1000;
 const TUNABLES: SpamGuardTunables = {
   enable_hop_rules: true,
   hop_match_mode: 'contains_known',
+  mark_hop_catches: false,
   hop_random_senders: 3,
   hop_new_senders: 6,
   hop_campaign_senders: 3,
@@ -1056,7 +1057,7 @@ describe('SpamGuardView settings', () => {
         notes += 1;
       }
     }
-    expect(notes).toBe(45);
+    expect(notes).toBe(46);
   });
 
   it('protects another channel found by searching', async () => {
@@ -1840,6 +1841,23 @@ describe('SpamGuardView round 2', () => {
     const setting = screen.getByTestId('spam-setting-malformed_signal');
     expect(within(setting).getByText('Treat malformed messages as spam')).toBeInTheDocument();
     expect(within(setting).getByRole('checkbox')).not.toBeChecked();
+  });
+
+  it('offers and saves marking what a repeater block catches', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    const setting = screen.getByTestId('spam-setting-mark_hop_catches');
+    expect(
+      within(setting).getByText('Mark what a repeater block catches as spam in chat')
+    ).toBeInTheDocument();
+    const box = within(setting).getByRole('checkbox');
+    expect(box).not.toBeChecked();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(mocks.saveSpamGuardSettings).toHaveBeenCalled());
+    expect(mocks.saveSpamGuardSettings.mock.calls[0][1].overrides).toEqual({
+      mark_hop_catches: true,
+    });
   });
 
   it('offers and saves the learn-known-people switch', async () => {
