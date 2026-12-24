@@ -56,7 +56,7 @@ _NODE_HISTORY_COLUMNS: tuple[tuple[str, str], ...] = (
 # Most contacts tried for one direct message or PATH packet. They are tried in
 # the order of ``_CANDIDATE_ORDER_SQL``: favourites, then contacts a direct
 # message was exchanged with, then the most recently heard.
-DM_CANDIDATE_LIMIT = 32
+DM_CANDIDATE_LIMIT = 64
 # Most same-name contacts whose key a signed channel message is checked against.
 SIGNATURE_CANDIDATE_LIMIT = 8
 # Most rows ``get_by_name`` returns; its callers only ask whether a name is unique.

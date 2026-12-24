@@ -12,7 +12,7 @@ Branch: `fix/ingest-hardening`. Migration `_198`.
 
 ### Direct messages and routes
 
-- Decrypting direct messages now costs the same however many contacts are stored: the shared secret per contact is kept, and a received message or returned path is tried against at most 32 contacts (favourites first, then contacts you exchanged direct messages with, then the most recently heard).
+- Decrypting direct messages now costs the same however many contacts are stored: the shared secret per contact is kept, and a received message or returned path is tried against at most 64 contacts (favourites first, then contacts you exchanged direct messages with, then the most recently heard).
 - Looking for old direct messages when a new contact appears is now rate limited: new contacts are collected for half a minute and searched in one pass, with five minutes between passes, and the search waits while many new contacts arrive. A search you start yourself runs at once.
 - A repeated route update no longer replaces a working route: a returned path that was received before changes nothing, and one that does not answer a message of yours does not replace a route that delivered a message in the last 10 minutes.
 
