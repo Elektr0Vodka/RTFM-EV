@@ -87,7 +87,7 @@ export function markBuddyDiscovered(): void {
 }
 
 /** This browser follows a buddy (or Off) that was chosen in another one. */
-function isBuddyShared(): boolean {
+export function isBuddyShared(): boolean {
   return !isOwnSetting('buddy') && readSetting('buddy', 'buddy') !== null;
 }
 

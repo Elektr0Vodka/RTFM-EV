@@ -267,6 +267,16 @@ describe('changing a setting', () => {
 });
 
 describe('following live', () => {
+  it('does not bring back the look of a page that was opened long ago', () => {
+    usedBrowser({ 'remoteterm-theme': 'light' });
+    pageWith({ theme: 'ios' });
+    followSharedLook();
+    // Another tab knows better by now, and stops keeping its own theme.
+    localStorage.setItem(SHARED_COPY_KEY, JSON.stringify({ theme: 'cyberpunk' }));
+    localStorage.setItem(OWN_LIST_KEY, JSON.stringify({ own: [], ask: false }));
+    expect(getSavedTheme()).toBe('cyberpunk');
+  });
+
   it('repaints when the shared look changes, not when this browser has its own', () => {
     followSharedLook();
     receiveSharedSettings({ theme: 'ios' });

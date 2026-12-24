@@ -59,6 +59,7 @@ import {
 } from '../buddy/buddyPrefs';
 import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { applyTheme } from '../utils/theme';
+import { setThisDeviceOnly } from '../utils/sharedSettings';
 import { takeManualSection } from '../utils/manualNavigation';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
 
@@ -237,6 +238,16 @@ describe('BuddyHost', () => {
     render(<BuddyHost {...hostProps()} />);
     await act(async () => {});
     expect(loadBuddyAgentMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps a followed buddy on offer when it becomes this device only', async () => {
+    localStorage.setItem('rtfm-own-settings', '{"own":[],"ask":false}');
+    localStorage.setItem('rtfm-shared-settings', '{"buddy":"merlin"}');
+    loadBuddyAgentMock.mockResolvedValue(makeFakeBuddy().agent);
+    render(<BuddyHost {...hostProps()} />);
+    await act(async () => setThisDeviceOnly('buddy', true));
+    expect(isBuddyAvailable('original')).toBe(true);
+    expect(getBuddyAgent('original')).toBe('merlin');
   });
 
   it('shows Clippy by default under Windows 95 when nothing was chosen', async () => {

@@ -51,6 +51,7 @@ import {
   getWarnedServices,
   isBuddyGroupOn,
   isBuddyQuiet,
+  isBuddyShared,
   markBuddyDiscovered,
   setBuddyPosition,
   setWarnedBatteries,
@@ -158,7 +159,8 @@ export function BuddyHost(props: BuddyHostProps) {
   const agentIdRef = useRef(agentId);
   useEffect(() => {
     const sync = () => {
-      if (getEffectiveTheme() === BUDDY_THEME_ID) markBuddyDiscovered();
+      // One followed from another browser stays on offer when this one stops following.
+      if (getEffectiveTheme() === BUDDY_THEME_ID || isBuddyShared()) markBuddyDiscovered();
       const next = getBuddyAgent();
       // A different buddy (by choice or theme) brings back one that was right-click dismissed.
       if (next !== agentIdRef.current) {

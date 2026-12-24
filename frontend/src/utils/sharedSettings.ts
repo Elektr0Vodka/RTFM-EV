@@ -459,6 +459,8 @@ export function setSharedSaver(next: SharedSaver | null): void {
 /** Called with the settings that changed other than by `writeSetting` in this window. */
 export function onSharedChange(listener: ChangeListener): () => void {
   if (listeners.size === 0 && typeof window !== 'undefined') {
+    // What the page carries is new now; read later, it would undo what came since.
+    readShared();
     window.addEventListener('storage', onStorage);
   }
   listeners.add(listener);
