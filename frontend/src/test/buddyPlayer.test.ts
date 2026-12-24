@@ -9,6 +9,7 @@ import type {
   SpriteMouths,
 } from '../buddy/buddyFigure';
 import { SpriteFigure } from '../buddy/buddyFigure';
+import type { BuddyMotion } from '../buddy/buddyLook';
 import {
   BuddyPlayer,
   EXIT_GRACE_MS,
@@ -262,7 +263,11 @@ function plainActing(figure: BuddyFigure): BuddyActing {
   return { ...acting, idles: acting.idles.filter((idle) => idle.animation) };
 }
 
-function makePlayer(figure: BuddyFigure, acting: BuddyActing = plainActing(figure)) {
+function makePlayer(
+  figure: BuddyFigure,
+  acting: BuddyActing = plainActing(figure),
+  motion?: BuddyMotion
+) {
   const el = document.createElement('div');
   const balloonEl = document.createElement('div');
   document.body.append(el, balloonEl);
@@ -275,6 +280,7 @@ function makePlayer(figure: BuddyFigure, acting: BuddyActing = plainActing(figur
     balloon: { el: balloonEl, speak: vi.fn(), hide: vi.fn() },
     figure,
     acting,
+    motion,
     reposition: vi.fn(),
     dispose: vi.fn(),
   };
@@ -366,6 +372,21 @@ describe('BuddyPlayer', () => {
     vi.advanceTimersByTime(10 * 60_000);
     expect(log).toHaveLength(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('goes by the chosen motion before what the system asks for', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+    const lively = fakeFigure(['Idle1', 'Idle2']);
+    makePlayer(lively.figure, undefined, 'full').player.show();
+    vi.advanceTimersByTime(0);
+    lively.end();
+    vi.advanceTimersByTime(60_000);
+    expect(lively.log.length).toBeGreaterThan(1);
+
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList);
+    const { player } = makePlayer(fakeFigure(['Idle1']).figure, undefined, 'calm');
+    player.show();
+    expect(player.travelMs({ x: 1500, y: 300 })).toBe(0);
   });
 
   it('only does tricks that mean nothing', () => {

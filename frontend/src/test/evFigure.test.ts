@@ -9,8 +9,11 @@ import { createOwnPlayer } from '../buddy/own/evFigure';
  */
 describe('own buddies as a buddy figure', () => {
   let player: BuddyPlayer;
-  const make = (who: Parameters<typeof createOwnPlayer>[0] = 'elektrovodka') => {
-    player = createOwnPlayer(who);
+  const make = (
+    who: Parameters<typeof createOwnPlayer>[0] = 'elektrovodka',
+    look?: Parameters<typeof createOwnPlayer>[1]
+  ) => {
+    player = createOwnPlayer(who, look);
     player.el.style.left = '600px';
     player.el.style.top = '400px';
     return player;
@@ -113,6 +116,47 @@ describe('own buddies as a buddy figure', () => {
     expect(Math.min(...seen)).toBeLessThan(200);
     expect(seen.length).toBeLessThan(22);
     expect(player.spot()).toEqual({ x: 600, y: 400 });
+  });
+
+  it('takes the size from the settings, element and canvas alike', () => {
+    const normal = make().size;
+    player.dispose();
+    for (const [size, times] of [
+      ['small', 0.7],
+      ['large', 1.4],
+    ] as const) {
+      make('richard', { size, motion: 'system' });
+      expect(player.size.width / normal.width).toBeCloseTo(times, 1);
+      expect(player.size.height / normal.height).toBeCloseTo(times, 1);
+      expect(player.el.style.height).toBe(`${player.size.height}px`);
+      expect(player.el.querySelector('canvas')?.style.height).toBe(`${player.size.height}px`);
+      player.dispose();
+    }
+  });
+
+  it('keeps calm when the settings say so, and moves when they say that', () => {
+    const arrived = vi.fn();
+    make('elektrovodka', { size: 'normal', motion: 'calm' });
+    player.show();
+    player.goTo({ x: 200, y: 300, ms: 1500, target: null }, arrived);
+    vi.advanceTimersByTime(0);
+    // No walk: he is simply there.
+    expect(arrived).toHaveBeenCalledTimes(1);
+    player.dispose();
+
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    } as unknown as MediaQueryList);
+    make('elektrovodka', { size: 'normal', motion: 'full' });
+    player.show();
+    const walked = vi.fn();
+    player.goTo({ x: 200, y: 300, ms: 1500, target: null }, walked);
+    vi.advanceTimersByTime(200);
+    expect(walked).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(8000);
+    expect(walked).toHaveBeenCalledTimes(1);
   });
 
   it('plays a buddy made in the editor', () => {

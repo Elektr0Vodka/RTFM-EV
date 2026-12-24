@@ -407,7 +407,7 @@ describe('BuddyHost with the walkthrough', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start walkthrough' }));
 
     await waitForPanel();
-    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy');
+    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy', expect.anything());
     expect(within(panel()).getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
     expect(within(panel()).getByText('Step 1 of 12')).toBeInTheDocument();
     expect(localStorage.getItem('rtfm-buddy-agent')).toBeNull();
