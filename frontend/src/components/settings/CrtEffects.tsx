@@ -61,39 +61,46 @@ export function CrtEffects() {
 
   return (
     <section className="mt-4 space-y-3">
-      <fieldset className="relative space-y-2">
-        <legend className="text-compact font-medium">{t('settings_crt_effects_legend')}</legend>
+      <div className="relative">
         <ThisDeviceOnly setting="crt" className="absolute right-0 top-0 min-h-0!" />
-        <div className="space-y-2">
-          {CRT_EFFECTS.map((e) => (
-            <div key={e} className="flex items-center gap-3 rounded-md border border-border/60 p-3">
-              <Checkbox
-                id={`crt-effect-${e}`}
-                checked={effects[e]}
-                onCheckedChange={(c) => handleEffect(e, c === true)}
-              />
-              <Label htmlFor={`crt-effect-${e}`}>{effectLabel[e]}</Label>
-            </div>
-          ))}
-        </div>
-      </fieldset>
-
-      <fieldset className="relative space-y-2">
-        <legend className="text-compact font-medium">{t('settings_crt_map_legend')}</legend>
-        <ThisDeviceOnly setting="map_tint" className="absolute right-0 top-0 min-h-0!" />
-        <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-          <Checkbox
-            id="crt-map-tint"
-            checked={mapTint}
-            onCheckedChange={(c) => handleMapTint(c === true)}
-            className="mt-0.5"
-          />
-          <div className="space-y-1">
-            <Label htmlFor="crt-map-tint">{t('settings_crt_map_tint')}</Label>
-            <p className="text-xs text-muted-foreground">{t('settings_crt_map_tint_hint')}</p>
+        <fieldset className="space-y-2">
+          <legend className="text-compact font-medium">{t('settings_crt_effects_legend')}</legend>
+          <div className="space-y-2">
+            {CRT_EFFECTS.map((e) => (
+              <div
+                key={e}
+                className="flex items-center gap-3 rounded-md border border-border/60 p-3"
+              >
+                <Checkbox
+                  id={`crt-effect-${e}`}
+                  checked={effects[e]}
+                  onCheckedChange={(c) => handleEffect(e, c === true)}
+                />
+                <Label htmlFor={`crt-effect-${e}`}>{effectLabel[e]}</Label>
+              </div>
+            ))}
           </div>
-        </div>
-      </fieldset>
+        </fieldset>
+      </div>
+
+      <div className="relative">
+        <ThisDeviceOnly setting="map_tint" className="absolute right-0 top-0 min-h-0!" />
+        <fieldset className="space-y-2">
+          <legend className="text-compact font-medium">{t('settings_crt_map_legend')}</legend>
+          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+            <Checkbox
+              id="crt-map-tint"
+              checked={mapTint}
+              onCheckedChange={(c) => handleMapTint(c === true)}
+              className="mt-0.5"
+            />
+            <div className="space-y-1">
+              <Label htmlFor="crt-map-tint">{t('settings_crt_map_tint')}</Label>
+              <p className="text-xs text-muted-foreground">{t('settings_crt_map_tint_hint')}</p>
+            </div>
+          </div>
+        </fieldset>
+      </div>
     </section>
   );
 }
