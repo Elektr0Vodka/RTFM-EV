@@ -13,6 +13,7 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 - **Discovery filters:** block discovery of new node types, or skip new nodes of a type whose advert has no location.
 - **Sidebar:** favorites split by node type, your own contact groups, and an **Owned** section for nodes your radio owns.
 - **Routing:** routing override, Path Discovery and Direct Trace per contact; copy a received message path in reverse to use as a routing override.
+- **Keep this route / Forget route** on the contact page: write your routing override back when the radio replaced it (at most once a minute per contact, nothing is transmitted), see when that happened and where the route came from, or clear the route so the next message floods once.
 - **Suggested DM routes** for companions, built from the paths they were heard on, with an optional analyzer check. Suggest only: you pick one to set it as the routing override.
 - **Per-contact region** for direct messages: scope flood-routed DMs to a region, force them unscoped, or follow the global setting.
 - **Name resolution** for contacts known only by public key, from the synced analyzer map or opt-in analyzer lookups.

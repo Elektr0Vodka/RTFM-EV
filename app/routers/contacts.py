@@ -32,6 +32,7 @@ from app.models import (
     ContactBulkResult,
     ContactClockReading,
     ContactFloodScopeOverrideRequest,
+    ContactKeepRouteRequest,
     ContactLocationHistory,
     ContactRadioPolicyRequest,
     ContactRadioProfile,
@@ -81,6 +82,7 @@ from app.repository.contact_radio_sightings import (
     ContactRadioSightingsRepository,
 )
 from app.repository.contacts import ContactLocationHistoryRepository
+from app.services import kept_route
 from app.services.analyzer_path_check import (
     AnalyzerCheckError,
     analyzer_base_url,
@@ -108,6 +110,8 @@ router = APIRouter(prefix="/contacts", tags=["contacts"])
 
 TRACE_HASH_BYTES = 4
 TRACE_FLAGS_4BYTE = 2
+# Companion protocol ERR_CODE_NOT_FOUND
+RADIO_ERR_NOT_FOUND = 2
 
 
 def _ambiguous_contact_detail(err: AmbiguousPublicKeyPrefixError) -> str:
@@ -1165,6 +1169,7 @@ async def request_path_discovery(public_key: str) -> PathDiscoveryResponse:
             forward_path,
             forward_len,
             forward_mode,
+            source="discovery",
         )
         refreshed_contact = await _resolve_contact_or_404(contact.public_key)
 
@@ -1266,6 +1271,54 @@ async def set_contact_routing_override(
         await _broadcast_contact_update(updated_contact)
 
     return {"status": "ok", "public_key": contact.public_key}
+
+
+@router.post("/{public_key}/keep-route", response_model=Contact)
+async def set_contact_keep_route(public_key: str, request: ContactKeepRouteRequest) -> Contact:
+    """Keep the routing override: write it back when the radio replaced it."""
+    contact = await _resolve_contact_or_404(public_key)
+    _reject_meshcomod_command_contact(contact)
+    if request.keep and not contact.has_route_override():
+        raise HTTPException(status_code=409, detail="Set a routing override first")
+
+    await ContactRepository.set_route_keep(contact.public_key, request.keep)
+    if request.keep:
+        kept_route.request_check(contact.public_key)
+
+    updated = await _resolve_contact_or_404(contact.public_key)
+    await _broadcast_contact_update(updated)
+    return updated
+
+
+@router.post("/{public_key}/forget-route", response_model=Contact)
+async def forget_contact_route(public_key: str) -> Contact:
+    """Clear the route on the radio and in the app, so the next send floods once.
+
+    Needs the radio: a route left on it would be read back into the app at the
+    next contact sync.
+    """
+    radio_manager.require_connected()
+    contact = await _resolve_contact_or_404(public_key)
+    _reject_meshcomod_command_contact(contact)
+
+    async with radio_manager.radio_operation("forget_contact_route") as mc:
+        result = await mc.commands.reset_path(contact.public_key)
+        if result is None:
+            raise HTTPException(status_code=504, detail="No response from the radio")
+        # Not in the radio's contact table: it has no route to clear.
+        if (
+            result.type == EventType.ERROR
+            and (result.payload or {}).get("error_code") != RADIO_ERR_NOT_FOUND
+        ):
+            raise HTTPException(
+                status_code=422, detail=f"Failed to reset the route: {result.payload}"
+            )
+        await ContactRepository.forget_route(contact.public_key)
+    logger.info("Forgot the route for %s", contact.public_key[:12])
+
+    updated = await _resolve_contact_or_404(contact.public_key)
+    await _broadcast_contact_update(updated)
+    return updated
 
 
 @router.get("/{public_key}/route-suggestions", response_model=ContactRouteSuggestions)

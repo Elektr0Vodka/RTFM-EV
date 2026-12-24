@@ -44,6 +44,7 @@ app/
 │   ├── dm_ack_apply.py          # Shared DM ACK application over pending/buffered ACK state
 │   ├── dm_path_outcomes.py      # Which route each DM attempt used + ACK/failed outcomes (plan 28 1.15)
 │   ├── path_scoring.py          # meshcore-open path score port (display only, pure)
+│   ├── kept_route.py            # Write a kept routing override back after the radio replaced it (rate-limited)
 │   ├── route_suggestions.py     # DM route suggestions from heard paths, reversed + ranked (suggest only, pure)
 │   ├── analyzer_path_check.py   # On-request analyzer check of suggested routes (reach + paths/inspect)
 │   ├── analyzer_packet_lookup.py # On-request "who heard this": the analyzer's observers of one packet hash
@@ -290,6 +291,8 @@ The gate is the innermost middleware, so Basic auth, the worker token and the In
 - DM retry timing follows the firmware-provided `suggested_timeout` from `PACKET_MSG_SENT`; do not replace it with a fixed app timeout unless you intentionally want more aggressive duplicate-prone retries.
 - Direct-message send behavior is intended to emulate `meshcore_py.commands.send_msg_with_retry(...)` when the radio provides an expected ACK code: stage the effective contact route on the radio, send, wait for ACK, and on the final retry force flood via `reset_path(...)`.
 - Non-final DM attempts use the contact's effective route (`override > direct > flood`). The final retry is intentionally sent as flood even when a routing override exists.
+- `services/kept_route.py` restores a routing override the radio lost ("Keep this route", `contacts.route_keep`). `on_path_update` and the final DM retry call `request_check`, which runs in the background: it reads the contact back from the radio (PATH_UPDATE carries only the public key), notes `route_replaced_at` for any override, and writes the override back only with `route_keep`. At most one check per contact per 60 s (later requests are combined into one at the end), never while disconnected, never for a contact missing from the radio's table. `forget-route` resets the radio and clears override + learned route inside one radio operation, so a pending check cannot undo it.
+- `contacts.direct_path_source` is `reply` (a returned path) or `discovery`; an upsert that changes the learned route without knowing its origin sets it to NULL ("unknown"). Do not guess it.
 - Outgoing DM sender timestamps are made unique per *text across all recipients* (`allocate_outgoing_sender_timestamp`): the firmware ACK code is sha256(timestamp, attempt, text, sender pubkey) and does not include the recipient, so the same text to two contacts in the same second would otherwise share an ACK code. Channel timestamps stay unique per channel.
 - DM ACK state is terminal on first ACK. Retry attempts may register multiple expected ACK codes for the same message, but sibling pending codes are cleared once one ACK wins so a DM should not accrue multiple delivery confirmations from retries.
 - ACKs are delivery state, not routing state. Bundled ACKs inside PATH packets still satisfy pending DM sends, but ACK history does not feed contact route learning.
@@ -1314,6 +1317,7 @@ tests/
 ├── test_ack_tracking_wiring.py # DM ACK tracking extraction and wiring
 ├── test_api.py                 # REST endpoint integration tests
 ├── test_analyzer_resolution.py # Analyzer name resolution: directory, cache TTLs, opted-in sites, endpoints
+├── test_kept_route.py          # Keep this route (write-back, rate limit, retry reset) and Forget route
 ├── test_route_suggestions.py   # DM route suggestions: path reversal, source merge, score terms, ranking
 ├── test_analyzer_path_check.py # Analyzer route check: verdict mapping, reach/inspect calls, failures
 ├── test_packet_who_heard.py    # Who heard this: hash vs a real analyzer packet, answer parsing, HTTP failures, endpoint

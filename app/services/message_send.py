@@ -27,7 +27,7 @@ from app.repository import (
     ContactRepository,
     MessageRepository,
 )
-from app.services import dm_ack_tracker, dm_path_outcomes, send_pacer
+from app.services import dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
 from app.services.flood_scope import set_radio_flood_scope, temporary_flood_scope
 from app.services.messages import (
     BroadcastFn,
@@ -630,6 +630,9 @@ async def _retry_direct_message_until_acked(
 
                 if attempt == DM_SEND_MAX_ATTEMPTS - 1:
                     reset_result = await mc.commands.reset_path(contact.public_key)
+                    if contact.has_route_override():
+                        # Runs once this send has released the radio.
+                        kept_route.request_check(contact.public_key)
                     if reset_result is None:
                         logger.warning(
                             "No response from radio for reset_path to %s before final DM retry",
