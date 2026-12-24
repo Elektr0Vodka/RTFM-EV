@@ -163,6 +163,7 @@ describe('HostRepeaterFilterExtras', () => {
       });
       fireEvent.click(add);
       expect(current().filter_unscoped_hops).toEqual({ GRP_TXT: 0 });
+      expect(within(box).getByText('dropped from 0 hops')).toBeInTheDocument();
       expect(type()).toHaveValue('ADVERT'); // GRP_TXT has its limit now
       fireEvent.click(within(box).getByText(t('settings_host_repeater_channel_remove')));
       expect(current().filter_unscoped_hops).toEqual({});

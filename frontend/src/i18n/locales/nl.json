@@ -6720,6 +6720,7 @@
   "settings_host_repeater_filter_advert_skew_minutes_desc": "1-10080, standaard 60. Alleen gebruikt zolang de klok van deze server is ingesteld.",
   "settings_host_repeater_filter_unscoped_heading": "Hoplimiet zonder regio",
   "settings_host_repeater_filter_unscoped_desc": "Een tweede, meestal lagere, hoplimiet per pakkettype voor floods zonder regio. Floods met zoveel hops of meer worden gedropt (0 dropt ze allemaal); floods met een regio houden de limiet uit de tabel hierboven.",
+  "settings_host_repeater_filter_unscoped_from": "gedropt vanaf {hops} hops",
   "settings_host_repeater_filter_unscoped_type": "Pakkettype voor de limiet zonder regio",
   "settings_host_repeater_filter_unscoped_hops": "Max hops zonder regio",
   "settings_host_repeater_filter_whitelist_heading": "Kanaal-whitelist",

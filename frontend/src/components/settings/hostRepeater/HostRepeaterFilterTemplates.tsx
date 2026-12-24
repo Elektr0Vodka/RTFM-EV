@@ -92,7 +92,8 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     row('filter_unscoped_heading', (b) =>
       list(
         Object.entries(b.filter_unscoped_hops).map(
-          ([name, hops]) => `${name} (${t('settings_host_repeater_template_hops', { hops })})`
+          ([name, hops]) =>
+            `${name} (${t('settings_host_repeater_filter_unscoped_from', { hops })})`
         )
       )
     ),

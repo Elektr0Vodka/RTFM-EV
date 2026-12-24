@@ -6720,6 +6720,7 @@
   "settings_host_repeater_filter_advert_skew_minutes_desc": "1-10080, Standard 60. Nur verwendet, solange die Uhr dieses Servers gestellt ist.",
   "settings_host_repeater_filter_unscoped_heading": "Hop-Limit ohne Region",
   "settings_host_repeater_filter_unscoped_desc": "Ein zweites, meist niedrigeres Hop-Limit pro Pakettyp für Floods ohne Region. Floods mit so vielen Hops oder mehr werden verworfen (0 verwirft alle); Floods mit Region behalten das Limit aus der Tabelle oben.",
+  "settings_host_repeater_filter_unscoped_from": "verworfen ab {hops} Hops",
   "settings_host_repeater_filter_unscoped_type": "Pakettyp für das Limit ohne Region",
   "settings_host_repeater_filter_unscoped_hops": "Max. Hops ohne Region",
   "settings_host_repeater_filter_whitelist_heading": "Kanal-Whitelist",

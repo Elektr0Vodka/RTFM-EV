@@ -146,7 +146,7 @@ function UnscopedHops({ types, limits, onChange }: UnscopedHopsProps) {
             <li key={name} className="flex items-center gap-2 text-sm">
               <span className="font-mono text-xs">{name}</span>
               <span className="text-xs">
-                {t('settings_host_repeater_template_hops', { hops: limits[name] })}
+                {t('settings_host_repeater_filter_unscoped_from', { hops: limits[name] })}
               </span>
               <Button
                 variant="link"
