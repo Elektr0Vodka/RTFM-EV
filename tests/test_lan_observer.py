@@ -579,6 +579,23 @@ async def test_leaving_the_password_out_keeps_it_for_the_same_broker_only(api, s
 
 
 @pytest.mark.parametrize(
+    ("before", "after", "kept"),
+    [
+        ({"use_tls": False}, {"use_tls": True}, True),
+        ({"use_tls": True}, {"use_tls": False}, False),
+        ({"use_tls": True}, {"use_tls": True, "tls_insecure": True}, False),
+        ({"use_tls": True, "tls_insecure": True}, {"use_tls": True}, True),
+        ({}, {"broker_port": 1884}, False),
+    ],
+)
+async def test_a_stored_password_is_not_used_with_less_protection(api, before, after, kept):
+    await api.put("/api/lan-observers/settings", json=SETTINGS | before)
+    without = {k: v for k, v in SETTINGS.items() if k != "password"}
+    saved = await api.put("/api/lan-observers/settings", json=without | after)
+    assert saved.json()["settings"]["password_set"] is kept
+
+
+@pytest.mark.parametrize(
     "change",
     [
         {"broker_host": ""},
