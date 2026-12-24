@@ -41,6 +41,7 @@ import { MapNavGroup } from './MapNavGroup';
 import { MapToolsMenu, type MapToolItem } from './MapToolsMenu';
 import { MapChipControls } from './MapChipControls';
 import { useMapArrangement } from './useMapArrangement';
+import { useRailRows } from './useRailRows';
 import {
   LAYER_ORDER,
   SETTINGS_ORDER,
@@ -729,6 +730,8 @@ export function MapControls(props: MapControlsProps) {
   const desktopPanelOpen = !compact && activePanel != null;
   const panelRef = useRef<HTMLElement>(null);
   const railRef = useRef<HTMLDivElement>(null);
+  // Only the desktop button column; the phone bar and the chip row have no rows to count.
+  const railRows = useRailRows(railRef, !asChips && !(full && compact));
   const closePanel = (focusTrigger: boolean) => {
     const id = openPanel;
     setOpenPanel(null);
@@ -941,7 +944,9 @@ export function MapControls(props: MapControlsProps) {
         {!compact && chips}
         <div className="flex min-h-0 flex-1 items-start gap-2">
           {/* A column of 40 px buttons; on a short map the rest flows into a
-              second column instead of dropping below the map. */}
+              second column instead of dropping below the map. The row count
+              comes from useRailRows; auto-fit is only the fallback until the
+              column is laid out. */}
           <div
             ref={railRef}
             data-testid="map-fab-rail"
@@ -949,6 +954,7 @@ export function MapControls(props: MapControlsProps) {
               'pointer-events-auto grid max-h-full grid-flow-col grid-rows-[repeat(auto-fit,2.5rem)] gap-2.5',
               compact && activePanel && 'invisible'
             )}
+            style={railRows ? { gridTemplateRows: `repeat(${railRows}, 2.5rem)` } : undefined}
             data-buddy-anchor={BUDDY_ANCHORS.mapControls}
           >
             {panels.map(panelButton)}
