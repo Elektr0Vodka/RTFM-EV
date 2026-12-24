@@ -17,6 +17,7 @@ import { LppTelemetryPane } from './repeater/RepeaterLppTelemetryPane';
 import { ConsolePane } from './repeater/RepeaterConsolePane';
 import { RepeaterConfigHistoryPane } from './repeater/RepeaterConfigHistoryPane';
 import { RepeaterLogin } from './RepeaterLogin';
+import { RoomClockNotice } from './RoomClockNotice';
 import { ServerLoginStatusBanner } from './ServerLoginStatusBanner';
 import { useRememberedServerPassword } from '../hooks/useRememberedServerPassword';
 import {
@@ -161,6 +162,8 @@ export function RoomServerPanel({
     cached?.consoleHistory ?? []
   );
   const [consoleLoading, setConsoleLoading] = useState(false);
+  // Bumped after a resync, so the clock notice reads the room's state again.
+  const [resyncCount, setResyncCount] = useState(0);
 
   // Persist to cache on every state change
   useEffect(() => {
@@ -240,6 +243,7 @@ export function RoomServerPanel({
           : await api.roomLogin(contact.public_key, nextPassword);
         setLastLoginAttempt(buildServerLoginAttemptFromResponse(t, method, result, 'room'));
         setAuthenticated(true);
+        if (resyncHistory) setResyncCount((count) => count + 1);
         if (result.authenticated) {
           toast.success(
             resyncHistory ? t('room_resync_started_toast') : t('room_login_confirmed_toast')
@@ -373,6 +377,20 @@ export function RoomServerPanel({
   return (
     <section className="border-b border-border bg-muted/20 px-4 py-3">
       <div className="space-y-3">
+        <RoomClockNotice
+          contact={contact}
+          refreshKey={resyncCount}
+          resync={{
+            label: loginLoading
+              ? t('room_syncing')
+              : confirmResync
+                ? t('room_resync_history_confirm')
+                : t('room_resync_history'),
+            disabled: loginLoading,
+            confirming: confirmResync,
+            onClick: handleResyncHistory,
+          }}
+        />
         {showLoginFailureState ? (
           <ServerLoginStatusBanner
             attempt={lastLoginAttempt}

@@ -81,6 +81,28 @@ class MessageRepository:
             return None
 
     @staticmethod
+    async def get_last_room_post(public_key: str, *, since: int = 0) -> tuple[int, int] | None:
+        """``(sender_timestamp, received_at)`` of the last post stored from a room server.
+
+        Room posts are the incoming signed messages (``txt_type`` 2) of the
+        room's conversation; only those received at or after ``since`` count.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                """
+                SELECT sender_timestamp, received_at FROM messages
+                WHERE type = 'PRIV' AND conversation_key = ? AND outgoing = 0
+                  AND txt_type = 2 AND sender_timestamp IS NOT NULL AND received_at >= ?
+                ORDER BY id DESC LIMIT 1
+                """,
+                (public_key.lower(), since),
+            ) as cur:
+                row = await cur.fetchone()
+        if row is None:
+            return None
+        return int(row["sender_timestamp"]), int(row["received_at"])
+
+    @staticmethod
     async def create(
         msg_type: str,
         text: str,
