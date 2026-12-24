@@ -15,7 +15,7 @@ class LinkSignalRepository:
     async def record_repeater_samples(
         repeater_pubkey: str, neighbors: list[dict], observed_at: int
     ) -> None:
-        """Insert one row per neighbour from a fetch_all_neighbours result.
+        """Insert one row per neighbour from a neighbour list read.
 
         ``neighbors`` items use the meshcore dict shape: ``pubkey`` (hex prefix),
         ``snr`` (float), ``secs_ago`` (int). No-op on an empty list.

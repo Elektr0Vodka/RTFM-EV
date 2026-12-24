@@ -68,6 +68,7 @@ from app.routers.server_control import (
 )
 from app.services import repeater_settings
 from app.services.companion_cli import radio_cli_supported
+from app.services.neighbour_fetch import fetch_neighbours
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.route_timeout import contact_timeout_seconds
 
@@ -337,7 +338,8 @@ async def repeater_neighbors(public_key: str) -> RepeaterNeighborsResponse:
         # Ensure contact is on radio for routing
         await _ensure_on_radio(mc, contact)
 
-        neighbors_data = await mc.commands.fetch_all_neighbours(
+        neighbors_data = await fetch_neighbours(
+            mc,
             contact.public_key,
             timeout=contact_timeout_seconds(contact, flood_timeout=10.0),
             min_timeout=5,

@@ -112,7 +112,7 @@ class TestCaptureSiteEndpoint:
         }
 
         mc = MagicMock()
-        mc.commands.fetch_all_neighbours = AsyncMock(return_value=neighbours)
+        mc.commands.req_neighbours_sync = AsyncMock(return_value=neighbours)
 
         class _Op:
             async def __aenter__(self):
@@ -198,7 +198,7 @@ class TestCaptureSiteCycle:
         contact = _repeater_contact(rep_key)
 
         mc = MagicMock()
-        mc.commands.fetch_all_neighbours = AsyncMock(
+        mc.commands.req_neighbours_sync = AsyncMock(
             return_value={
                 "neighbours_count": 1,
                 "neighbours": [{"pubkey": "aabbccdd", "snr": 3.0, "secs_ago": 5}],

@@ -55,6 +55,7 @@ from app.services.contact_reconciliation import (
 )
 from app.services.discovery_filter import should_skip_new_contact
 from app.services.messages import create_fallback_channel_message
+from app.services.neighbour_fetch import fetch_neighbours
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.room_status import room_status_fields
 from app.services.route_timeout import contact_timeout_seconds
@@ -2066,7 +2067,8 @@ async def _collect_repeater_neighbor_signal(mc: MeshCore, contact: Contact) -> b
     caller's telemetry step.
     """
     try:
-        data = await mc.commands.fetch_all_neighbours(
+        data = await fetch_neighbours(
+            mc,
             contact.public_key,
             timeout=_request_timeout(contact),
             min_timeout=5,
@@ -2241,7 +2243,8 @@ async def _collect_repeater_telemetry(mc: MeshCore, contact: Contact) -> bool:
     # they chart alongside battery/noise. Lightweight extra fetches on the same
     # schedule; each is best-effort and simply omits its metric on failure.
     try:
-        neighbours = await mc.commands.fetch_all_neighbours(
+        neighbours = await fetch_neighbours(
+            mc,
             contact.public_key,
             timeout=_request_timeout(contact),
             min_timeout=5,
