@@ -3,6 +3,7 @@ import { RefreshCw } from 'lucide-react';
 import type { HealthStatus } from '../../types';
 import { Button } from '../ui/button';
 import { Separator } from '../ui/separator';
+import { DiagnosticsCard } from './DiagnosticsCard';
 import { toast } from '../ui/sonner';
 import { useT } from '../../i18n';
 import { useUpdateStatus } from '../../hooks/useUpdateStatus';
@@ -242,16 +243,7 @@ export function SettingsAboutSection({
 
         <Separator />
 
-        <div className="text-center">
-          <a
-            href="./api/debug"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-muted-foreground hover:text-primary hover:underline"
-          >
-            {t('settings_about_debug_snapshot')}
-          </a>
-        </div>
+        <DiagnosticsCard />
       </div>
     </div>
   );

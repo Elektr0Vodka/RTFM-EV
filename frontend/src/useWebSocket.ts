@@ -9,6 +9,7 @@ import { emitSpamGuardEvent } from './utils/spamGuardEvents';
 import { emitTrackerEvent } from './utils/trackerEvents';
 import { recordDamagedFrame } from './stores/damagedFrameStore';
 import { markDistressAcknowledged, recordDistressEvent } from './stores/distressStore';
+import { setDmOutboxItems } from './stores/dmOutboxStore';
 import { emitBuddyEvent } from './buddy/buddyEvents';
 import { setBotListsState } from './utils/botLists';
 import {
@@ -236,6 +237,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
             break;
           case 'distress_ack':
             markDistressAcknowledged(msg.data.ids);
+            break;
+          case 'dm_outbox':
+            setDmOutboxItems(msg.data.items);
             break;
           case 'node_watch':
             emitNodeWatchEvent(msg.data);

@@ -13,6 +13,8 @@ import {
 import { ChatHeader } from './ChatHeader';
 import { ChannelUnreadSummaryBanner } from './ChannelUnreadSummaryBanner';
 import { MessageInput, type MessageInputHandle } from './MessageInput';
+import { DmOutboxStrip } from './DmOutbox';
+import { loadDmOutbox } from '../stores/dmOutboxStore';
 import { MessageList } from './MessageList';
 import { PacketsPage } from './PacketsPage';
 import { RoomServerPanel } from './RoomServerPanel';
@@ -463,6 +465,15 @@ export function ConversationPane({
     !isPrefixOnlyActiveContact &&
     !isMeshcomodChat &&
     isUnknownFullKeyContact(activeContact.public_key, activeContact.last_advert);
+
+  // Send later (DM outbox): messages to people only, not commands or room posts.
+  const canSendLater =
+    activeConversation?.type === 'contact' &&
+    activeContact !== null &&
+    !isPrefixOnlyActiveContact &&
+    !isMeshcomodChat &&
+    !activeContactIsRepeater &&
+    !activeContactIsRoom;
 
   // ChatHeader is a memo boundary: its callbacks keep one reference per conversation.
   const activeConversationId = activeConversation?.id;
@@ -1151,6 +1162,12 @@ export function ConversationPane({
           translateEnabled={translateEnabled}
         />
       )}
+      {canSendLater && (
+        <DmOutboxStrip
+          contactKey={activeConversation.id}
+          contactName={activeContact?.name || activeConversation.id.slice(0, 12)}
+        />
+      )}
       {showRoomChat && !(activeConversation.type === 'contact' && isPrefixOnlyActiveContact) ? (
         <MessageInput
           key={`${activeConversation.type}:${activeConversation.id}`}
@@ -1161,6 +1178,21 @@ export function ConversationPane({
           conversationType={activeConversation.type}
           senderName={config?.name}
           smaz={smazSend && canSendSmaz(activeConversation, activeContact)}
+          contactName={activeContact?.name || activeConversation.id.slice(0, 12)}
+          onSendLater={
+            canSendLater
+              ? (text, mode, sendAt, smaz) =>
+                  api
+                    .queueDm({
+                      contact_key: activeConversation.id,
+                      text,
+                      mode,
+                      send_at: sendAt,
+                      smaz,
+                    })
+                    .then(() => loadDmOutbox())
+              : undefined
+          }
           onSendPicture={
             activeConversation.type === 'channel'
               ? (bodyB64) =>

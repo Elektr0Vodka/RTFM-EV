@@ -17,6 +17,7 @@ export const MESH_HEALTH_TABS = [
   'scope-audit',
   'route-watch',
   'link-walk',
+  'clocks',
 ] as const;
 export type MeshHealthTab = (typeof MESH_HEALTH_TABS)[number];
 

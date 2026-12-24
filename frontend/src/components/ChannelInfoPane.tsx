@@ -17,6 +17,7 @@ import { isPublicChannelKey } from '../utils/publicChannel';
 import { Textarea } from './ui/textarea';
 import { Checkbox } from './ui/checkbox';
 import { Button } from './ui/button';
+import { ChannelShareSection } from './ChannelShareSection';
 
 // The pie chart brings recharts; loaded with the pane's first chart, not with the app.
 const HopWidthChart = lazy(() =>
@@ -171,6 +172,8 @@ export function ChannelInfoPane({
                 )}
               </div>
             </div>
+
+            <ChannelShareSection channel={channel} />
 
             {/* Favorite toggle */}
             <div className="px-5 py-3 border-b border-border">

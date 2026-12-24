@@ -1814,6 +1814,35 @@ class StatisticsRepository:
         }
 
     @staticmethod
+    async def get_diagnostics_counts() -> dict[str, Any]:
+        """Row counts, stored history span and schema version for bug reports."""
+        tables = ("contacts", "channels", "messages", "raw_packets", "advert_events")
+        rows: dict[str, int] = {}
+        async with db.readonly() as conn:
+            for table in tables:
+                async with conn.execute(f"SELECT COUNT(*) FROM {table}") as cursor:
+                    row = await cursor.fetchone()
+                rows[table] = row[0] if row else 0
+            async with conn.execute(
+                """
+                SELECT MIN(first), MAX(last) FROM (
+                    SELECT MIN(received_at) AS first, MAX(received_at) AS last FROM messages
+                    UNION ALL
+                    SELECT MIN(timestamp), MAX(timestamp) FROM raw_packets
+                )
+                """
+            ) as cursor:
+                span = await cursor.fetchone()
+            async with conn.execute("PRAGMA user_version") as cursor:
+                version = await cursor.fetchone()
+        return {
+            "rows": rows,
+            "oldest": span[0] if span else None,
+            "newest": span[1] if span else None,
+            "schema_version": version[0] if version else 0,
+        }
+
+    @staticmethod
     async def get_database_message_totals() -> dict[str, int]:
         """Return message totals needed by lightweight debug surfaces."""
         async with db.readonly() as conn:

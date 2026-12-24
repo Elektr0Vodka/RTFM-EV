@@ -197,11 +197,17 @@ Klik op **Kanaal/contact toevoegen**. Het venster heeft deze tabbladen:
   **Locatie (optioneel):** typ een breedte- en lengtegraad, plak een `lat, lon`-paar in een van de velden of gebruik **Kies op kaart...**. Vul beide in of geen van beide; `0, 0` telt als geen. Het wordt opgeslagen als de handmatige locatie van het contact (dezelfde die je in de contactinfo kunt aanpassen) en wordt dus alleen gebruikt zolang de node zelf geen positie adverteert (of altijd, zie **Instellingen > Kaart en locatie > Handmatige locaties**). Voeg je een bestaand contact opnieuw toe met beide velden leeg, dan blijft de locatie behouden. Er wordt niets verzonden.
 - **Add-contact-link:** als je `#add-contact?pubkey=<64 hex>&name=<naam>` op je RTFM-EV-adres opent, opent dit tabblad met de sleutel en naam ingevuld. De link voegt het contact nooit zelf toe en verdwijnt uit de adresbalk, zodat herladen het formulier niet opnieuw opent. De naam is platte tekst, maximaal 32 tekens. De typelijst heeft Client, Repeater en Room Server; een sensor kun je zo niet toevoegen.
 - **Contactlink:** plak een `meshcore://`-link uit een andere MeshCore-client. De handtekening van de advert wordt gecontroleerd voordat het contact wordt geïmporteerd. Er wordt niets verzonden.
-- **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel.
+- **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel. Plak een kanaal dat iemand met je deelt in **Kanaallink** (zie **Een kanaal delen** hieronder).
 - **Hashtagkanaal:** word lid van een openbaar hashtagkanaal. De sleutel wordt afgeleid van de kanaalnaam, dus iedereen die dezelfde naam typt komt in hetzelfde kanaal.
 - **Kanalen in bulk toevoegen:** plak meerdere namen van hashtagkanalen (één per regel, of gescheiden door spaties of komma's). Dit tabblad verschijnt alleen als je Alt (Option op macOS) ingedrukt houdt terwijl je op Kanaal/Contact toevoegen klikt.
 
 Kanaalnamen mogen maximaal 32 bytes zijn, inclusief de `#`. Standaard worden namen omgezet naar kleine letters, cijfers en streepjes. Zet **Hoofdletters, spaties en uitgebreide tekens toestaan** aan om de naam precies zoals getypt te hashen, zoals andere MeshCore-clients dat doen. Als er opgeslagen pakketten zijn die nog niet ontsleuteld konden worden, biedt het venster aan de nieuwe sleutel daarop te proberen.
+
+### Een kanaal delen
+
+Open de info van een kanaal door op de naam in de chatkop te klikken. **Kanaal delen** toont een QR-code en een `meshcore://channel/add`-link waarmee MeshCore-apps een kanaal toevoegen. **Link kopiëren** kopieert de link en **QR-afbeelding opslaan** downloadt de code als PNG. Bij een privékanaal blijven de code en de link verborgen tot je op **QR-code tonen** klikt; de twee knoppen werken ook zonder ze te tonen. Een regio die voor het kanaal is ingesteld, gaat mee in de link. De link bevat de kanaalsleutel, dus wie de link heeft, kan het kanaal lezen. De code wordt in je browser gemaakt en er wordt niets verzonden.
+
+Een kanaal uit een link voeg je toe met **Kanaal/contact toevoegen**, tabblad **Privékanaal**, door de link in **Kanaallink** te plakken. De naam en sleutel worden ingevuld en er wordt niets toegevoegd totdat je op **Aanmaken** klikt. Een kanaallink in een chatbericht verschijnt als de kanaalnaam met **Kanaal toevoegen**, dat eerst om bevestiging vraagt. Een kanaal dat je al hebt, blijft zoals het is. Een link waarvan de naam met `#` begint maar de sleutel niet bij die naam hoort, wordt geweigerd.
 
 ### Community's en importeren/exporteren
 
@@ -210,6 +216,7 @@ Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Ex
 ### Lezen en versturen
 
 - Typ in het berichtvak en verstuur. Tot 30 seconden na het versturen van een kanaalbericht kun je het opnieuw versturen. Directe berichten die na alle pogingen geen bevestiging krijgen, tonen **Mislukt**.
+- **Later verzenden** (de klokknop naast **Verzenden**, in directe berichten aan personen) zet het getypte bericht in **Postvak uit** en verstuurt het niet meteen. Kies **Zodra ... weer gehoord wordt** om het te versturen zodra er weer een advert of een direct bericht van dat contact binnenkomt, of **Op een vast tijdstip...** om een dag en tijd te kiezen. Wachtende berichten staan in een strook boven het berichtvak, elk met waarop het wacht, **Nu verzenden** en **Annuleren**; **Hele postvak uit** in hetzelfde menu toont de wachtende berichten van alle contacten. Als het moment daar is, gaat het bericht de lucht in zoals elk direct bericht en verschijnt het in de chat. Zonder bevestiging volgt een nieuwe poging na 2, 5, 15 en 30 minuten (een bericht dat op het contact wacht, wacht ook tot het contact weer gehoord is), 5 pogingen in totaal; daarna staat het als **mislukt** in de strook, met **Opnieuw proberen** en **Verwijderen**. Per contact is er steeds maar een wachtend bericht onderweg en latere berichten houden hun volgorde. Zolang de radio niet verbonden is, wordt er niets verstuurd: een tijdstip dat intussen voorbij is, wordt later alsnog verstuurd zodra de radio terug is. Postvak uit staat op de server, overleeft dus een herstart en is in elke browser gelijk. Een contact met een wachtend bericht blijft in de contactlijst van de radio. Later verzenden is er niet voor kanalen, repeaters, roomservers en het meshcomod-commandocontact.
 - De **Emoji-kiezer** heeft zoeken, recente emoji en huidskleuren. Hij toont hoeveel bytes elke emoji kost, want berichten hebben een maximale grootte.
 - Berichten die de radio waarschijnlijk zou afkappen, of die het via meerdere repeaters misschien niet redden, worden onder het invoerveld gemarkeerd.
 - Berichten tonen het aantal hops en, met **Padhopbreedte tonen** aan, de breedte van elke hop-ID. Klik op het pad van een bericht om de route en eventuele gehoorde echo's te zien.
@@ -517,7 +524,14 @@ Elk tabblad heeft een eigen adres (bijvoorbeeld `#mesh-health/loops`), zodat je 
 - **Scope-controle:** per repeater de regio's die hij zegt te floodden, naast de regio's van de gescopete (transport-flood) pakketten die je radio hem hoorde doorsturen. Een kopie telt voor de relay waarvan hij gehoord werd (de laatste hop) als die id 2 bytes of langer is en precies één bekende node hem heeft; de regio wordt benoemd uit **Bekende Regio's**. De lijst van een repeater is het laatste regio-antwoord dat je zelf hebt opgehaald: het **Regio's**-paneel op zijn dashboard, het `region`-commando in zijn Console, of **Regio's ontdekken**. De app bewaart dat antwoord, dus het blijft na een herstart; hij vraagt een repeater nooit uit zichzelf om zijn regio's. Markeringen: een opgegeven regio die nooit gehoord is (oranje), een gehoorde regio die hij niet opgeeft (rood, ook als hij hem als geblokkeerd opgeeft), en **Onbekende scope**, het deel van zijn kopieën waarvan de regio niet in Bekende Regio's staat. Een opgegeven naam die niet in Bekende Regio's staat kan niet in verkeer herkend worden en wordt gestippeld getoond in plaats van gemarkeerd. **Niet gehoord** betekent dat hij een lijst heeft maar geen kopie in het venster van hem kwam; relays die zonder opgeslagen lijst gehoord zijn staan achter **Toon ook**. Alleen wat je eigen radio hoorde telt, en er wordt niets verstuurd.
 - **Route watch:** routes die je zelf opgeeft (twee of meer repeaters of room servers in volgorde), elk beoordeeld op de opgeslagen pakketpaden. Zie **Route watch** hieronder.
 - **Link walk:** de waargenomen links van één node, node voor node te doorlopen. Zie **Link walk** hieronder.
+- **Klokken:** hoe ver de klok van elke node afwijkt van deze server, uit de nieuwste advert van elke node van de afgelopen 7 dagen. Zie **Klokken** hieronder.
 - **Trends:** verkeer door de tijd, de vroegere pagina Mesh-trends (`#mesh-trends` opent hem nog steeds). Zie **Trends** hieronder.
+
+### Klokken
+
+De afwijking is de tijd die een node in zijn advert zette, vergeleken met het moment waarop deze server hem hoorde. Binnen 2 minuten telt als **Gelijk**. Het tabblad toont de aantallen, een histogram van ver achter tot ver voor, je gevolgde repeaters (altijd in de lijst) en de andere nodes die niet gelijk lopen, grootste afwijking eerst. Klik op een kolom om te sorteren, op **Alleen repeaters** om te filteren, of op een rij om de contactpagina te openen. Het tabblad bekijken verzendt niets.
+
+**Klokken synchroniseren...** is voor gevolgde repeaters die achterlopen of geen meting hebben. Eerst volgt een bevestiging, daarna logt het via de mesh om de beurt in op elke repeater, 5 seconden na elkaar, stuurt de huidige tijd en toont het resultaat per repeater. Het gebruikt het wachtwoord dat deze browser voor die repeater heeft onthouden, anders een leeg wachtwoord; een klok zetten vraagt beheerdersrechten. De klok van een repeater kan alleen vooruit, dus controleer of de tijd op je apparaat klopt. De afwijking in de lijst verandert pas als de repeater weer een advert stuurt.
 
 ### Route watch
 
@@ -893,7 +907,7 @@ Databaseoverzicht, opslag opruimen, **Databewaring**, back-up en herstel, en syn
 
 ### Over en links
 
-Versie, links naar de changelog en het melden van bugs, een updatecontrole, en **Debug-ondersteuningssnapshot openen**.
+Versie, links naar de changelog en het melden van bugs, een updatecontrole, **Diagnose voor een bugmelding** en **Debug-ondersteuningssnapshot openen**.
 
 **Links en externe tools** (voorheen Handige Info): **Instellen** toont externe node-analyzers en synchronisatiebronnen. Namen opzoeken via een analyzer stuurt per opzoeking maar één publieke sleutel, en alleen als je op een knop drukt. **Links** bevat handige naslagsites; met het boekpictogram bij een link verschijnt hij in Hulpmiddelen > Kennisbank.
 
@@ -964,4 +978,12 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 **Een bericht toont Mislukt.** Er kwam na alle pogingen geen bevestiging. Gebruik **Opnieuw proberen** om een nieuwe kopie te versturen.
 
-**Een bug melden.** Start de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik **Debug-ondersteuningssnapshot openen** onder Instellingen > Over en links. Logs kunnen kanaalnamen of sleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.
+**Een bug melden.** Onder Instellingen > Over en links geeft **Diagnose voor een bugmelding** één kort blok met de versies, radio, verbinding, aantallen integraties, databasegrootte en aantallen fouten. Gebruik **Kopiëren** of **Downloaden**. Er staan geen geheime sleutels, wachtwoorden, posities, berichten of contactnamen in.
+
+**Een bug melden** in dezelfde kaart opent een venster met een categorie (Bug, Functieverzoek, Vraag / anders), een titel, je omschrijving en, indien aangevinkt, het diagnoseblok en de huidige pagina. Je ziet precies de tekst die **Melding kopiëren** kopieert. **Issuepagina openen** opent een nieuwe GitHub-issue met alleen het sjabloon en de titel in de link; plak je melding daar. De app verstuurt niets. **Toon een meldknop in de bovenbalk** (standaard uit) zet hetzelfde venster één klik dichtbij.
+
+Schermafbeeldingen: kies een bestand, plak het, of gebruik **Scherm vastleggen** (alleen via https of localhost). Ze blijven in de browser tot je het venster sluit; kopieer of download ze en voeg ze zelf aan de issue toe. Een schermafbeelding kan namen, berichten, sleutels en posities tonen, en Anonimiseren geldt daar niet voor.
+
+**Anonimiseren** staat standaard aan en maskeert adressen, hostnamen, je accountnaam in bestandspaden en de naam en publieke sleutel van je radio. Het geldt ook voor de debug-ondersteuningssnapshot en de logregels daarin.
+
+Voor logs start je de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik je **Debug-ondersteuningssnapshot openen**. Logregels kunnen nog steeds contactnamen, kanaalnamen, berichttekst of kanaalsleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.

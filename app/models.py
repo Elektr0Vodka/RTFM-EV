@@ -632,8 +632,8 @@ class ContactRadioResidency(BaseModel):
     """One contact currently selected to occupy the radio, with the reason."""
 
     public_key: str = Field(description="Contact public key (64-char hex)")
-    reason: Literal["pinned", "loadout", "favorite", "recent-dm", "recent-advert"] = Field(
-        description="Why this contact is selected for the radio"
+    reason: Literal["pinned", "loadout", "favorite", "outbox", "recent-dm", "recent-advert"] = (
+        Field(description="Why this contact is selected for the radio")
     )
 
 

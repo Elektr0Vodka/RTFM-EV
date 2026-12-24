@@ -80,7 +80,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
 | Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
-| About and links | Version, update check, debug support snapshot, Links and external tools |
+| About and links | Version, update check, [diagnostics for a bug report](../troubleshooting.md#debug-logs-and-bug-reports) and debug support snapshot, Links and external tools |
 
 Older links to the sections from before this grouping (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still open the section that now holds that content.
 

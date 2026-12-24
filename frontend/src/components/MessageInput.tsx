@@ -15,6 +15,7 @@ import { ImagePlus, Smile } from 'lucide-react';
 import { Button } from './ui/button';
 import { EmojiPicker } from './EmojiPicker';
 import { PictureSendDialog } from './PictureSendDialog';
+import { SendLaterControl } from './DmOutbox';
 import { toast } from './ui/sonner';
 import { cn } from '@/lib/utils';
 import {
@@ -63,6 +64,15 @@ interface MessageInputProps {
   smaz?: boolean;
   /** Send an MCOimg v3 picture (base64 body). Shows the Picture button when set. */
   onSendPicture?: (bodyB64: string) => Promise<void>;
+  /** Queue the text in the DM outbox. Shows the Send later control when set. */
+  onSendLater?: (
+    text: string,
+    mode: 'when_heard' | 'at_time',
+    sendAt: number | null,
+    smaz: boolean
+  ) => Promise<void>;
+  /** Name of the contact, for the Send later choices. */
+  contactName?: string;
 }
 
 type LimitState = 'normal' | 'warning' | 'danger' | 'error';
@@ -84,6 +94,8 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     senderName,
     smaz = false,
     onSendPicture,
+    onSendLater,
+    contactName,
   },
   ref
 ) {
@@ -256,6 +268,29 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
     [text, sending, disabled, overHardLimit, onSend, confirmSend, smaz, t]
   );
 
+  // Send later: the text goes to the outbox, nothing is sent now.
+  const handleSendLater = useCallback(
+    async (mode: 'when_heard' | 'at_time', sendAt: number | null) => {
+      const trimmed = text.trim();
+      if (!onSendLater || !trimmed || sending || overHardLimit) return;
+      refocusAfterSendRef.current = true;
+      setSending(true);
+      try {
+        await onSendLater(trimmed, mode, sendAt, smaz);
+        setText('');
+        toast.success(t('dm_outbox_queued_toast'));
+      } catch (err) {
+        console.error('Failed to queue message:', err);
+        toast.error(t('dm_outbox_queue_failed'), {
+          description: err instanceof Error ? err.message : undefined,
+        });
+      } finally {
+        setSending(false);
+      }
+    },
+    [text, sending, overHardLimit, onSendLater, smaz, t]
+  );
+
   const handleChange = useCallback((e: ChangeEvent<HTMLTextAreaElement>) => {
     const input = e.target;
     const raw = input.value;
@@ -378,6 +413,14 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
         <Button type="submit" disabled={disabled || sending || !canSubmit} className="shrink-0">
           {sending ? t('common_sending') : t('common_send')}
         </Button>
+        {onSendLater && (
+          <SendLaterControl
+            contactName={contactName ?? ''}
+            canQueue={canSubmit && !disabled}
+            busy={sending}
+            onQueue={handleSendLater}
+          />
+        )}
       </div>
       {showCharCounter && (
         <>
