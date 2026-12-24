@@ -1057,7 +1057,7 @@ describe('SpamGuardView settings', () => {
         notes += 1;
       }
     }
-    expect(notes).toBe(45);
+    expect(notes).toBe(46);
   });
 
   it('protects another channel found by searching', async () => {
