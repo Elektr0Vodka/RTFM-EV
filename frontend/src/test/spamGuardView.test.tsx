@@ -1247,7 +1247,9 @@ describe('SpamGuardView settings', () => {
       )
     );
     const card = screen.getByTestId('spam-trusted-contacts');
-    expect(within(card).getByText(/counts as a trusted name, 2 now/)).toBeInTheDocument();
+    expect(
+      within(card).getByText(/people you exchanged direct messages with count as trusted, 2 now/)
+    ).toBeInTheDocument();
     await waitFor(() =>
       expect(within(card).getAllByTestId('spam-trusted-contact')).toHaveLength(2)
     );
@@ -1952,5 +1954,20 @@ describe('SpamGuardView list order', () => {
     expect(lines()[0]).toMatch(/hop:27/);
     fireEvent.click(within(screen.getByTestId('spam-activity-order')).getByText('Oldest first'));
     expect(lines()[0]).toMatch(/hop:99/);
+  });
+
+  it('words the lockdown limit and the trusted contacts notes in the activity log', async () => {
+    await renderView(
+      makeState({
+        activity: [
+          { ts: NOW - 5, event: 'lockdown_limit', hours: 2 },
+          { ts: NOW - 50, event: 'contact_trust_changed' },
+        ],
+      })
+    );
+    openTab('Messages');
+    const section = screen.getByText('Activity').closest('section')!;
+    expect(within(section).getByText(/has used its 2 hours for today/)).toBeInTheDocument();
+    expect(within(section).getByText(/Trusted contacts now means/)).toBeInTheDocument();
   });
 });

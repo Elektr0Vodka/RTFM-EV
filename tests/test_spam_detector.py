@@ -2,11 +2,18 @@
 
 import json
 import pathlib
+import random
 import time
 
 import pytest
 
+from app.spam import detector as detector_module
 from app.spam.detector import (
+    AUTO_LOCKDOWN_DAY_SECONDS,
+    AUTO_LOCKDOWN_HOPS,
+    AUTO_LOCKDOWN_NAMES,
+    AUTO_LOCKDOWN_SECONDS,
+    HOME_MESSAGES,
     LOCKDOWN_KEY,
     STATE_VERSION,
     SettledOutcome,
@@ -1429,12 +1436,21 @@ class TestSpamNotOpinions:
 
 
 MADE_UP_FLOOD = [f"Q{index:02d}ZP9XV" for index in range(14)]
+FLOOD_HOPS = [f"{0xA0 + index:02X}" for index in range(12)]
+
+
+def carried(det, clock, hops, *, messages=2, age=7200.0):
+    """Repeaters that carried genuine messages, on routes first heard ``age`` ago."""
+    for hop in hops:
+        det.routes[f"{hop}>B1"] = [clock.now - age, clock.now - 60, messages, 0]
 
 
 class TestAutoLockdown:
     quiet = {"enable_hop_rules": False, "enable_rotation_guard": False, "dedupe_enabled": False}
 
-    def flood(self, det, clock, names=12, hops=6, step=5.0):
+    def flood(self, det, clock, names=12, hops=6, step=5.0, genuine=True):
+        if genuine:
+            carried(det, clock, FLOOD_HOPS)
         for index in range(names):
             hop = f"{0xA0 + index % hops:02X}"
             say(
@@ -1513,6 +1529,304 @@ class TestAutoLockdown:
         det, clock = make(overrides={**self.quiet, "auto_lockdown": False})
         self.flood(det, clock)
         assert LOCKDOWN_KEY not in det.blocks
+
+    def test_unknown_first_repeaters_do_not_start_it(self):
+        det, clock = make(overrides=self.quiet)
+        self.flood(det, clock, names=14, hops=7, genuine=False)
+        assert LOCKDOWN_KEY not in det.blocks
+        assert say(det, clock, "Newbie", "hello, just joined").matched is None
+
+    @pytest.mark.parametrize(
+        "messages,age,starts",
+        [(2, 7200.0, True), (1, 7200.0, False), (2, 3600.0, True), (9, 3000.0, False)],
+    )
+    def test_what_a_genuine_history_is(self, messages, age, starts):
+        det, clock = make(overrides=self.quiet)
+        # The flood takes a minute: the age is the one at its last message.
+        carried(det, clock, FLOOD_HOPS[:6], messages=messages, age=age - 60)
+        self.flood(det, clock, genuine=False)
+        assert (LOCKDOWN_KEY in det.blocks) is starts
+
+    def test_routes_that_only_carried_spam_are_no_genuine_history(self):
+        det, clock = make(overrides=self.quiet)
+        for hop in FLOOD_HOPS:
+            det.routes[f"{hop}>B1"] = [clock.now - 7200, clock.now - 60, 0, 50]
+            det.relays[hop] = clock.now - 60
+        self.flood(det, clock, genuine=False)
+        assert LOCKDOWN_KEY not in det.blocks
+
+    def test_relaying_genuine_messages_and_being_allowed_are_a_genuine_history(self):
+        det, clock = make(overrides=self.quiet, allow_hops=[FLOOD_HOPS[5]])
+        for hop in FLOOD_HOPS[:5]:
+            det.routes[f"44>{hop}>B1"] = [clock.now - 7200, clock.now - 60, 2, 0]
+        self.flood(det, clock, genuine=False)
+        assert det.blocks[LOCKDOWN_KEY].detail == {"count": 12, "origins": 6}
+
+    @pytest.mark.parametrize("names", [AUTO_LOCKDOWN_NAMES - 1, AUTO_LOCKDOWN_NAMES, 14])
+    @pytest.mark.parametrize("genuine", range(AUTO_LOCKDOWN_HOPS - 2, AUTO_LOCKDOWN_HOPS + 3))
+    @pytest.mark.parametrize("unknown", [0, 3])
+    def test_both_thresholds(self, names, genuine, unknown):
+        det, clock = make(overrides=self.quiet)
+        carried(det, clock, FLOOD_HOPS[:genuine])
+        self.flood(det, clock, names=names, hops=genuine + unknown, genuine=False)
+        assert (LOCKDOWN_KEY in det.blocks) is (
+            names >= AUTO_LOCKDOWN_NAMES and genuine >= AUTO_LOCKDOWN_HOPS
+        )
+
+
+class TestLockdownRenewal:
+    """An automatic lockdown renews while the flood goes on, within a daily limit."""
+
+    def judge(self, going_on, minutes, monkeypatch, *, minute=60.0):
+        """Per minute, whether an automatic lockdown is on, with ``going_on(ts)``
+        saying whether there was a flood in the two minutes up to ``ts``."""
+        det, clock = make()
+        monkeypatch.setattr(
+            det,
+            "_flood",
+            lambda _, end, now: {"count": 12, "origins": 6} if going_on(end) else None,
+        )
+        on = []
+        for _ in range(minutes):
+            clock.tick(minute)
+            det.decide()
+            on.append(LOCKDOWN_KEY in det.blocks)
+        return on, det, clock
+
+    def test_one_burst_does_not_renew_it(self):
+        det, clock = make(overrides=TestAutoLockdown.quiet)
+        flood = TestAutoLockdown()
+        flood.flood(det, clock)
+        assert LOCKDOWN_KEY in det.blocks
+        clock.tick(AUTO_LOCKDOWN_SECONDS + 1)
+        det.decide()
+        assert LOCKDOWN_KEY not in det.blocks
+        flood.flood(det, clock)
+        assert LOCKDOWN_KEY not in det.blocks
+
+    def test_after_a_quiet_hour_it_can_start_again(self):
+        det, clock = make(overrides=TestAutoLockdown.quiet)
+        flood = TestAutoLockdown()
+        flood.flood(det, clock)
+        clock.tick(AUTO_LOCKDOWN_SECONDS + detector_module.AUTO_LOCKDOWN_REST + 1)
+        flood.flood(det, clock)
+        assert LOCKDOWN_KEY in det.blocks
+
+    def test_a_flood_that_goes_on_renews_it(self):
+        det, clock = make(overrides=TestAutoLockdown.quiet)
+        carried(det, clock, FLOOD_HOPS)
+        start = clock.now
+        held = []
+        for index in range(240):  # 40 minutes, a new made-up name every ten seconds
+            say(
+                det,
+                clock,
+                f"Q{index:03d}ZPXV",
+                f"junk number {index} here",
+                path=(FLOOD_HOPS[index % 8], "B1"),
+                step=9.0,
+            )
+            det.decide()
+            held.append((clock.now - start, LOCKDOWN_KEY in det.blocks))
+        first = next(ts for ts, on in held if on)
+        assert first <= 130
+        assert all(on for ts, on in held if ts >= first)
+
+    @pytest.mark.parametrize("busy", range(6))
+    def test_how_much_of_the_flood_has_to_go_on(self, busy, monkeypatch):
+        needed = detector_module.AUTO_LOCKDOWN_RENEW_NEEDED
+        det, clock = make()
+        windows = set(range(busy))  # 0 is the newest two minutes
+        det.lockdowns = [[clock.now - 900, clock.now]]
+        monkeypatch.setattr(
+            det,
+            "_flood",
+            lambda _, end, now: (
+                {"count": 12, "origins": 6} if round((now - end) / 120) in windows else None
+            ),
+        )
+        det.decide()
+        assert (LOCKDOWN_KEY in det.blocks) is (busy >= needed)
+
+    @pytest.mark.parametrize("seed", range(6))
+    def test_never_more_than_the_daily_limit(self, seed, monkeypatch):
+        """Whatever the flood does, no 24 hours hold more lockdown than the limit."""
+        rng = random.Random(seed)
+        spells, ts = [], 1_800_000_000.0
+        while ts < 1_800_000_000.0 + 3 * 86400:
+            length = rng.choice([120, 600, 3600, 6 * 3600, 86400])
+            spells.append((ts, ts + length))
+            ts += length + rng.choice([60, 300, 900, 3700, 4 * 3600])
+
+        def going_on(at):
+            return any(start <= at <= end for start, end in spells)
+
+        on, det, _ = self.judge(going_on, 3 * 1440, monkeypatch)
+        # A lockdown ends at the first look after its time: allow that minute per lockdown.
+        most = max(sum(on[i : i + 1440]) for i in range(0, len(on) - 1439, 5))
+        assert 0 < most <= AUTO_LOCKDOWN_DAY_SECONDS / 60 + 1
+        spent = [end - start for start, end in det.lockdowns]
+        assert all(0 < length <= AUTO_LOCKDOWN_SECONDS for length in spent)
+
+    def test_the_limit_is_said_once(self, monkeypatch):
+        on, det, _ = self.judge(lambda _: True, 600, monkeypatch)
+        assert sum(on) == AUTO_LOCKDOWN_DAY_SECONDS / 60
+        assert [a["hours"] for a in det.activity if a["event"] == "lockdown_limit"] == [2]
+
+    def test_your_own_lockdown_has_no_part_in_the_limit(self, monkeypatch):
+        _, det, clock = self.judge(lambda _: True, 600, monkeypatch)
+        assert LOCKDOWN_KEY not in det.blocks
+        det.action("lockdown", minutes=120)
+        assert det.blocks[LOCKDOWN_KEY].expires == clock.now + 7200
+
+    def test_time_after_you_ended_it_is_not_counted(self):
+        det, clock = make(overrides=TestAutoLockdown.quiet)
+        TestAutoLockdown().flood(det, clock)
+        clock.tick(60)
+        det.action("lockdown", minutes=0)
+        det.decide()
+        assert det.lockdowns == [[clock.now - 60, clock.now]]
+
+    def test_kept_across_a_restart(self):
+        det, clock = make(overrides=TestAutoLockdown.quiet)
+        TestAutoLockdown().flood(det, clock)
+        state = json.loads(json.dumps(det.dump()))
+        other, _ = make()
+        other.load(state)
+        assert other.lockdowns == det.lockdowns != []
+        other.load({**state, "lockdowns": [[1, 2, 3], "x", [None, 5], [5.0, 6]]})
+        assert other.lockdowns == [[5.0, 6.0]]
+
+
+class TestLockdownPasses:
+    """During a lockdown a known name gets through from its usual first hops."""
+
+    KEY = "ab" * 32
+
+    def locked(self, how="manual", **config):
+        config.setdefault("overrides", TestAutoLockdown.quiet)
+        det, clock = make(**config)
+        for index in range(HOME_MESSAGES):
+            say(det, clock, "Carol", f"chat {index} from home", path=("C9", "B1"))
+            say(det, clock, "Dora", f"heard directly {index}", path=())
+        det.seed_known([("Seeded", 5, clock.now - 7200, clock.now - 600)])
+        settle(det, clock)
+        if how == "manual":
+            det.action("lockdown", minutes=60)
+        else:
+            TestAutoLockdown().flood(det, clock)
+        det.decide()
+        assert LOCKDOWN_KEY in det.blocks
+        return det, clock
+
+    @pytest.mark.parametrize("how", ["manual", "auto"])
+    def test_a_known_name_from_its_usual_first_hop_passes(self, how):
+        det, clock = self.locked(how)
+        assert say(det, clock, "Carol", "still here", path=("C9", "B1")).matched is None
+        assert say(det, clock, "Carol", "another way on", path=("C9", "7F", "B1")).matched is None
+        assert say(det, clock, "Dora", "next door", path=()).matched is None
+
+    @pytest.mark.parametrize("how", ["manual", "auto"])
+    @pytest.mark.parametrize(
+        "sender,path",
+        [("Carol", ("D4", "B1")), ("Carol", ("D4", "C9", "B1")), ("Carol", ()), ("Dora", ("C9",))],
+    )
+    def test_a_known_name_from_a_never_seen_first_hop_is_held(self, how, sender, path):
+        det, clock = self.locked(how)
+        assert say(det, clock, sender, "it is me", path=path).matched == LOCKDOWN_KEY
+        assert det.held[-1]["sender"] == sender
+
+    def test_without_a_lockdown_a_known_name_passes_from_anywhere(self):
+        det, clock = self.locked()
+        det.action("lockdown", minutes=0)
+        det.action("block_hop", hop="D4")
+        det.action("block_text", text="hello to everyone here", channel=PUBLIC)
+        event = say(det, clock, "Carol", "hello to everyone here", path=("D4", "B1"))
+        assert event.matched is None
+        assert say(det, clock, "Newbie", "hi", path=("D4", "B1")).matched == "hop:D4"
+
+    @pytest.mark.parametrize("who", ["trusted", "contact"])
+    def test_the_same_for_trusted_names(self, who):
+        det, clock = self.locked(allow_senders=["Carol"] if who == "trusted" else [])
+        if who == "contact":
+            det.set_contact_senders(["Carol"])
+        assert det.trusts("Carol")
+        assert say(det, clock, "Carol", "at home", path=("C9", "B1")).matched is None
+        assert say(det, clock, "Carol", "elsewhere", path=("D4",)).matched == LOCKDOWN_KEY
+
+    def test_a_name_nothing_was_learnt_about_goes_by_the_name(self):
+        det, clock = self.locked(allow_senders=["Sue"])
+        assert det.usual_hops("Seeded") == set()
+        for name in ("Seeded", "Sue"):
+            assert say(det, clock, name, "good evening", path=("D4",)).matched is None
+
+    @pytest.mark.parametrize("count", range(HOME_MESSAGES + 2))
+    def test_usual_first_hops(self, count):
+        det, _ = make()
+        det.homes["Carol"] = {"C9": HOME_MESSAGES, **({"D4": count} if count else {})}
+        assert det.usual_hops("Carol") == ({"C9", "D4"} if count >= HOME_MESSAGES else {"C9"})
+        det.homes["Carol"] = {"C9": 1, "D4": 2}
+        assert det.usual_hops("Carol") == {"C9", "D4"}
+
+    def test_usual_first_hops_are_not_learnt_during_a_lockdown(self):
+        det, clock = self.locked()
+        for index in range(HOME_MESSAGES + 1):
+            say(det, clock, "Seeded", f"evening number {index}", path=("D4", "B1"))
+        settle(det, clock)
+        assert "Seeded" not in det.homes
+
+    def test_a_verified_sender_passes_from_a_new_first_hop(self):
+        det, clock = self.locked()
+        det.set_contact_senders(["Carol"], {"Carol": [self.KEY.upper()]})
+        det.decide()
+        assert self.signed(det, clock, self.KEY).matched is None
+        # The rules have to follow, and it stays one of the usual places.
+        assert det.decide().changed
+        assert "D4" in det.lockdown_passes()
+        assert say(det, clock, "Carol", "unsigned now", path=("D4", "B1")).matched is None
+
+    @pytest.mark.parametrize("why", ["other key", "no key", "not a contact", "trust off", "denied"])
+    def test_a_signature_only_counts_with_the_key_of_a_trusted_contact(self, why):
+        det, clock = self.locked(trust_contacts=why != "trust off")
+        if why != "not a contact":
+            det.set_contact_senders(["Carol"], {"Carol": [self.KEY]})
+        if why == "denied":
+            det.action("deny_sender", sender="Carol")
+        key = {"other key": "cd" * 32, "no key": None}.get(why, self.KEY)
+        assert self.signed(det, clock, key).matched == LOCKDOWN_KEY
+
+    @staticmethod
+    def signed(det, clock, key):
+        clock.tick(5)
+        return det.ingest(
+            ts=clock.now,
+            path=("D4", "B1"),
+            sender="Carol",
+            text="signed, from the road",
+            channel=PUBLIC,
+            signer=key,
+        )
+
+    def test_monitor_flags_and_holds_nothing_back(self):
+        det, clock = self.locked()
+        assert det.config.mode == "monitor"
+        event = say(det, clock, "Carol", "it is me", path=("D4", "B1"), message_id=7)
+        assert event.matched == LOCKDOWN_KEY
+        assert render(det, "host").rules == [] and render(det, "openhop").rules == []
+        assert not event.enforced and not event.spam
+
+    @pytest.mark.parametrize("version", [None, 2, STATE_VERSION])
+    @pytest.mark.parametrize("trust", [True, False])
+    def test_older_state_says_once_what_contact_trust_means_now(self, version, trust):
+        det, _ = make(trust_contacts=trust)
+        state = det.dump()
+        state["version"] = version
+        det.load(state)
+        told = [a for a in det.activity if a["event"] == "contact_trust_changed"]
+        assert len(told) == (1 if trust and version != STATE_VERSION else 0)
+        assert det.decide().changed is bool(told)
+        det.load(json.loads(json.dumps(det.dump())))
+        assert [a["event"] for a in det.activity] == ["contact_trust_changed"] * len(told)
 
 
 class TestCampaignsCorrectThemselves:
