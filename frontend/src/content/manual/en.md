@@ -466,6 +466,17 @@ The **layers** are off until you turn them on, and are remembered per browser (a
 
 The line under the settings says where the cached nodes came from. Changing the source does not change the cache until the next sync (**Sync now**, or the auto-sync interval). **Reset to default** goes back to the MeshCore map.
 
+### Controls in the MCEU themes
+
+With **MCEU Light** or **MCEU Dark** the same controls sit elsewhere. A row of **chips** runs along the top of the map: first the round **search** button, then **Nodes**, **Links**, **Live packets** and **Relay signal**, a divider, and the other layers. **Positions** stands for shared locations, beacons and trackers together. A click on a chip switches the layer on (coloured, with a tick) or off. The arrow in the chip opens its **card** with the options, a legend and, when filters are on, their number with **Clear**. Close the card with Escape, a second click on the arrow or a click on the map. When the row is wider than the map, drag it sideways or use the arrows at its ends.
+
+- **Nodes** holds everything from **Filters**, plus telemetry labels, guessed locations and analyzer nodes. Switching **Nodes** off hides all node roles, switching it on brings back the roles you had. The number on the chip is the number of active filters.
+- The round **gear** at the end of the row opens the map settings: base map, labels, node size and colors, line widths, 3D buildings, screensaver and the full **Legend**.
+- The buttons at the bottom right are **Share map** (copy the map link, export GPX), the compass (only while the map is turned), **3D view**, **Home view**, **Fullscreen** and zoom. On a phone the zoom buttons are left out.
+- On a phone there is no bar at the bottom: the cards open over the map under the row.
+
+Your choices are the same ones the other themes use, so a layer or filter stays set when you change theme.
+
 ### Visualize packets
 
 Turn on **Visualize packets** to watch packets travel across the map as animated arcs and pulses. A playback bar lets you play, pause, change speed, seek and return to live. Its settings in **Layers** tune pulses, glow, smoothing and the **Geiger sound**; arc width and trail fade-out are in **Map settings**. On a phone the bar takes two rows. **Discover nodes** in **Filters** shows only nodes heard in live packets since you turned it on; it transmits nothing.

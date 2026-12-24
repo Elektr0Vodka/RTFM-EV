@@ -4333,6 +4333,18 @@
   "map_buildings_in_3d_help": "Tekent gebouwen zolang de 3D-weergave aan staat, vanaf zoom 12.",
   "map_discover_needs_packets": "Werkt alleen zolang Pakketten visualiseren aan staat (Lagen).",
   "map_external_nodes_hint": "Nodes uit een externe lijst. Zet de bron aan en synchroniseer hem in Instellingen > Kaart en locatie.",
+  "map_chip_nodes": "Nodes",
+  "map_chip_positions": "Posities",
+  "map_chip_positions_hint": "Posities die mensen en trackers over het mesh hebben gestuurd.",
+  "map_chip_packets": "Live pakketten",
+  "map_chip_options": "Opties voor {layer}",
+  "map_filters_on": {
+    "one": "{count} filter aan",
+    "other": "{count} filters aan"
+  },
+  "map_filters_clear": "Wissen",
+  "map_share": "Kaart delen",
+  "map_discover_needs_live_packets": "Werkt alleen als Live pakketten aan staat.",
   "map_group_active": "{label}, {count} actief: {list}",
   "map_arc_fade_label": "Spoor vervagen na",
   "map_arc_fade_value_s": "{seconds}s",

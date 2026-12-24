@@ -24,6 +24,7 @@ import {
   CONTACT_TYPE_ROOM,
   CONTACT_TYPE_SENSOR,
 } from '../../../types';
+import { PacketLegend } from './PacketLegend';
 
 function Dot({ color, ring }: { color: string; ring?: string }) {
   return (
@@ -83,21 +84,13 @@ export interface MapLegendLayers {
   signalGood?: string;
 }
 
-/** Node-type and recency legend for the map. Optional extra content (e.g. a
- *  packet-type legend) can be appended by the caller. Type-ring colours come
- *  from `roleColors` so the legend stays in sync with the node-colour picker;
- *  defaults to NODE_TYPE_STROKE when unset. */
-export function MapLegend({
-  extra,
-  roleColors = NODE_TYPE_STROKE,
-  recencyColors = NODE_RECENCY_COLORS,
-  layers,
+/** Node types (ring) and recency (fill). */
+function NodeRows({
+  roleColors,
+  recencyColors,
 }: {
-  extra?: ReactNode;
-  layers?: MapLegendLayers;
-  roleColors?: Record<number, string>;
-  /** Fill per recency tier (the colourblind palette when a mode is on). */
-  recencyColors?: Record<RecencyTier, string>;
+  roleColors: Record<number, string>;
+  recencyColors: Record<RecencyTier, string>;
 }) {
   const t = useT();
   const typeRows = [
@@ -113,7 +106,7 @@ export function MapLegend({
     { tier: 'old', label: t('map_recency_older') },
   ];
   return (
-    <div className="space-y-3">
+    <>
       <div role="group" aria-label={t('map_node_type_legend_aria')}>
         <div className="mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
           {t('map_legend_node_types')}
@@ -135,13 +128,82 @@ export function MapLegend({
           <Row key={r.tier} color={recencyColors[r.tier]} label={r.label} />
         ))}
       </div>
+    </>
+  );
+}
+
+/** Node-type and recency legend for the map. Optional extra content (e.g. a
+ *  packet-type legend) can be appended by the caller. Type-ring colours come
+ *  from `roleColors` so the legend stays in sync with the node-colour picker;
+ *  defaults to NODE_TYPE_STROKE when unset. */
+export function MapLegend({
+  extra,
+  roleColors = NODE_TYPE_STROKE,
+  recencyColors = NODE_RECENCY_COLORS,
+  layers,
+}: {
+  extra?: ReactNode;
+  layers?: MapLegendLayers;
+  roleColors?: Record<number, string>;
+  /** Fill per recency tier (the colourblind palette when a mode is on). */
+  recencyColors?: Record<RecencyTier, string>;
+}) {
+  return (
+    <div className="space-y-3">
+      <NodeRows roleColors={roleColors} recencyColors={recencyColors} />
       {extra}
       {layers && <LayerRows layers={layers} />}
     </div>
   );
 }
 
-function LayerRows({ layers }: { layers: MapLegendLayers }) {
+/** Layer id (MapLayerRow) to its flag in the legend. */
+const LAYER_FLAGS: Readonly<Record<string, keyof Omit<MapLegendLayers, 'signalGood'>>> = {
+  links: 'links',
+  telemetry: 'telemetry',
+  'relay-signal': 'relaySignal',
+  'guessed-locations': 'guessedLocations',
+  'shared-locations': 'sharedLocations',
+  beacons: 'beacons',
+  trackers: 'trackers',
+  external: 'external',
+  'antenna-register': 'antennas',
+};
+
+/** The legend of some layers only, for a layer's own card. `nodes` stands for
+ *  the nodes themselves, `packets` for the live packets. */
+export function MapLayerLegend({
+  layers,
+  roleColors,
+  recencyColors,
+  signalColors,
+  antennaBand,
+}: {
+  layers: readonly string[];
+  roleColors: Record<number, string>;
+  recencyColors: Record<RecencyTier, string>;
+  signalColors: { bad: string; mid: string; good: string };
+  antennaBand: '868' | '433';
+}) {
+  const t = useT();
+  const flags: MapLegendLayers = { signalGood: signalColors.good };
+  for (const id of layers) {
+    const flag = LAYER_FLAGS[id];
+    if (flag === 'antennas') flags.antennas = antennaBand;
+    else if (flag) flags[flag] = true;
+  }
+  return (
+    <div className="space-y-3">
+      {layers.includes('nodes') && (
+        <NodeRows roleColors={roleColors} recencyColors={recencyColors} />
+      )}
+      {layers.includes('packets') && <PacketLegend signalColors={signalColors} />}
+      <LayerRows layers={flags} title={t('map_legend')} />
+    </div>
+  );
+}
+
+function LayerRows({ layers, title }: { layers: MapLegendLayers; title?: string }) {
   const t = useT();
   const rows: ReactNode[] = [];
   if (layers.links)
@@ -217,10 +279,11 @@ function LayerRows({ layers }: { layers: MapLegendLayers }) {
     );
   }
   if (rows.length === 0) return null;
+  const heading = title ?? t('map_legend_layers');
   return (
-    <div role="group" aria-label={t('map_legend_layers')}>
+    <div role="group" aria-label={heading}>
       <div className="mb-1 text-tiny font-semibold uppercase tracking-wide text-muted-foreground">
-        {t('map_legend_layers')}
+        {heading}
       </div>
       {rows}
     </div>

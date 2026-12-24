@@ -466,6 +466,17 @@ Die **Ebenen** sind aus, bis du sie einschaltest, und werden pro Browser gespeic
 
 Die Zeile unter den Einstellungen sagt, woher die Knoten im Cache stammen. Eine andere Quelle ändert den Cache erst bei der nächsten Synchronisierung (**Jetzt synchronisieren** oder das automatische Intervall). **Auf Standard zurücksetzen** geht zurück zur MeshCore-Karte.
 
+### Bedienelemente in den MCEU-Themes
+
+Mit **MCEU Light** oder **MCEU Dark** sitzen dieselben Bedienelemente an anderer Stelle. Oben auf der Karte läuft eine Reihe **Chips**: zuerst die runde Schaltfläche **Suche**, dann **Knoten**, **Verbindungen**, **Live-Pakete** und **Relay-Signal**, eine Trennlinie und danach die anderen Ebenen. **Positionen** steht für geteilte Standorte, Baken und Tracker zusammen. Ein Klick auf einen Chip schaltet die Ebene ein (farbig, mit Häkchen) oder aus. Der Pfeil im Chip öffnet das **Optionsfeld** mit einer Legende und, wenn Filter aktiv sind, deren Anzahl mit **Zurücksetzen**. Es schließt mit Escape, einem zweiten Klick auf den Pfeil oder einem Klick auf die Karte. Ist die Reihe breiter als die Karte, ziehe sie zur Seite oder nutze die Pfeile an den Enden.
+
+- **Knoten** enthält alles aus **Filter**, dazu Telemetrie-Beschriftungen, geschätzte Standorte und Analyzer-Knoten. Schaltest du **Knoten** aus, verschwinden alle Knotenrollen; schaltest du es wieder ein, kommen die vorherigen Rollen zurück. Die Zahl auf dem Chip ist die Anzahl aktiver Filter.
+- Das runde **Zahnrad** am Ende der Reihe öffnet die Karteneinstellungen: Grundkarte, Beschriftungen, Größe und Farben der Knoten, Linienbreiten, 3D-Gebäude, Bildschirmschoner und die ganze **Legende**.
+- Die Schaltflächen unten rechts sind **Karte teilen** (Kartenlink kopieren, GPX exportieren), der Kompass (nur wenn die Karte gedreht ist), **3D-Ansicht**, **Startansicht**, **Vollbild** und Zoom. Auf einem Telefon fehlen die Zoom-Schaltflächen.
+- Auf einem Telefon gibt es keine Leiste unten: Die Optionen öffnen sich über der Karte, unter der Reihe.
+
+Deine Auswahl ist dieselbe wie in den anderen Themes, eine Ebene oder ein Filter bleibt also beim Themenwechsel gesetzt.
+
 ### Pakete visualisieren
 
 Schalte **Pakete visualisieren** ein, um Pakete als animierte Bögen und Impulse über die Karte wandern zu sehen. Mit einer Wiedergabeleiste kannst du abspielen, pausieren, die Geschwindigkeit ändern, springen und zu live zurückkehren. Ihre Einstellungen unter **Ebenen** regeln Impulse, Leuchten, Glättung und den **Geiger-Ton**; Bogenbreite und Spur ausblenden stehen unter **Karteneinstellungen**. Auf einem Telefon nutzt die Leiste zwei Zeilen. **Knoten entdecken** unter **Filter** zeigt nur Knoten, die seit dem Einschalten in Live-Paketen gehört wurden; es sendet nichts.
