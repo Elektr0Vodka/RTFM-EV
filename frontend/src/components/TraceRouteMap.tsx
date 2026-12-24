@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Marker as MlMarker, type Map as MlMap } from 'maplibre-gl';
-import type { Contact, RadioConfig, RadioTraceNode } from '../types';
+import type { RadioConfig, RadioTraceNode } from '../types';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
 import { getSavedBasemap } from '../map/engine/basemaps';
@@ -10,6 +10,7 @@ import {
   buildTraceMapSegments,
   formatSNR,
   resolveTraceNodeLocations,
+  type PlacedContact,
   type TraceMapNode,
 } from '../utils/traceMapUtils';
 
@@ -18,8 +19,8 @@ interface TraceRouteMapProps {
    *  backend-reported local terminal. Same list `TracePane` renders as rows. */
   nodes: RadioTraceNode[];
   /** Repeater contacts, used to place hops at their known/manual location. */
-  contacts: Contact[];
-  config: RadioConfig | null;
+  contacts: PlacedContact[];
+  config: Pick<RadioConfig, 'lat' | 'lon'> | null;
   /** Fixed map height in px. Ignored when `fill` is set. */
   height?: number;
   /** When true, the map fills its parent's height instead of using `height`. */

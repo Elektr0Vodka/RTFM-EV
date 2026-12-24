@@ -19,7 +19,7 @@ The server database is the system of record. A radio that stays connected builds
 | **Contacts and radio** | A contact manager with bulk actions, export and local names, contact pages with history, repeater, room server and sensor dashboards with consoles, routing tools, loadouts, temporary radio settings, MeshCore 1.18+ command line, meshcomod and OpenHop support |
 | **Map** | MapLibre map in 2D or 3D with packet replay, links, telemetry, trackers and line of sight; Mesh Visualizer |
 | **Monitor** | My Node charts, your own dashboards, Mesh Health (adverts, relays, loops, spam, trends, route watch), node watch alerts, self-monitoring |
-| **Packet tools** | Live packet feed, stored history with pcapng export, packet analyzer, trace with antenna test, mesh discovery |
+| **Packet tools** | Live packet feed, stored history with pcapng export, packet analyzer, trace with antenna test and records, mesh discovery |
 | **Network and assets** | A fleet register for your devices with config files and an optional key vault, SNMP polling over your LAN, network scan |
 | **Protection** | A host repeater that judges packets like a repeater would, Spam Guard, bot lists and chat filters |
 | **Integrations** | MQTT, Home Assistant, webhooks, Apprise, Amazon SQS, map upload, Prometheus metrics, SNMP agent, ATAK feed, a bridge for MeshCore phone apps |

@@ -85,6 +85,8 @@ from app.services.temp_radio import (
     radio_change_ends_session,
     temp_radio,
 )
+from app.services.trace_records import store_completed_trace
+from app.trace_scores import TraceHop
 from app.websocket import broadcast_error, broadcast_event, broadcast_health
 
 logger = logging.getLogger(__name__)
@@ -1191,6 +1193,7 @@ async def trace_path(request: RadioTraceRequest) -> RadioTraceResponse:
         if len(local_public_key) != 64:
             raise HTTPException(status_code=423, detail="Local radio public key is unavailable")
         local_name = (mc.self_info or {}).get("name")
+        self_info = mc.self_info
 
         response_task = asyncio.create_task(
             mc.wait_for_event(
@@ -1267,6 +1270,22 @@ async def trace_path(request: RadioTraceRequest) -> RadioTraceResponse:
             observed_hash=None,
             snr=float(terminal_snr_value) if isinstance(terminal_snr_value, (int, float)) else None,
         )
+    )
+
+    await store_completed_trace(
+        "path",
+        self_info,
+        request.hop_hash_bytes,
+        [
+            TraceHop(
+                public_key=node.public_key,
+                hash=requested_hash,
+                name=node.name,
+                snr=node.snr,
+            )
+            for node, requested_hash in zip(nodes[:-1], requested_hashes, strict=True)
+        ],
+        terminal_snr_value,
     )
 
     return RadioTraceResponse(

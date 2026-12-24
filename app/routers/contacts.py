@@ -98,6 +98,8 @@ from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.read_state_events import broadcast_conversation_read_state
 from app.services.route_suggestions import HeardPath, suggest_routes
 from app.services.route_timeout import contact_timeout_seconds
+from app.services.trace_records import store_completed_trace
+from app.trace_scores import TraceHop
 
 logger = logging.getLogger(__name__)
 
@@ -1071,6 +1073,7 @@ async def request_trace(public_key: str) -> TraceResponse:
             attribute_filters={"tag": tag},
             timeout=15,
         )
+        self_info = mc.self_info
 
     if event is None:
         raise HTTPException(status_code=422, detail="No trace response heard")
@@ -1091,6 +1094,23 @@ async def request_trace(public_key: str) -> TraceResponse:
         remote_snr,
         local_snr,
     )
+
+    # One entry per hop plus the bounce back to this radio.
+    if len(path) >= 2:
+        await store_completed_trace(
+            "direct",
+            self_info,
+            TRACE_HASH_BYTES,
+            [
+                TraceHop(
+                    public_key=contact.public_key,
+                    hash=contact_hash,
+                    name=contact.name,
+                    snr=remote_snr,
+                )
+            ],
+            local_snr,
+        )
 
     return TraceResponse(remote_snr=remote_snr, local_snr=local_snr, path_len=path_len)
 
