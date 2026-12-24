@@ -6,7 +6,7 @@ Usage (from the repo root):
     python scripts/colour_tokens.py --check     # list hard-coded colours left; exit 1 if any
                                                 # is not an exception
     python scripts/colour_tokens.py --stats     # counts per kind and per file, the
-                                                # utility-class selectors in themes.css, and
+                                                # utility-class selectors in themes*.css, and
                                                 # every mapping whose default-theme colour differs
     python scripts/colour_tokens.py --contrast  # contrast of the new tokens on every theme
 
@@ -51,7 +51,16 @@ FRONTEND = REPO / "frontend"
 SRC = FRONTEND / "src"
 CONFIG = FRONTEND / "colour-tokens.json"
 INDEX_CSS = SRC / "index.css"
-THEMES_CSS = SRC / "themes.css"
+# The theme rules, in the order app-layers.css loads them.
+THEME_FILES = [
+    SRC / name
+    for name in (
+        "themes.css",
+        "themes-mceu.css",
+        "themes-mceu-shell.css",
+        "themes-mceu-map.css",
+    )
+]
 
 HUES = (
     "slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|"
@@ -401,7 +410,8 @@ def split_selectors(group: str) -> list[str]:
 
 
 def themes_css_selectors() -> tuple[int, int, list[str]]:
-    text = re.sub(r"/\*.*?\*/", "", THEMES_CSS.read_bytes().decode("utf-8"), flags=re.S)
+    css = "\n".join(f.read_bytes().decode("utf-8") for f in THEME_FILES)
+    text = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
     total = colour = 0
     colour_sels = []
     for m in re.finditer(r"([^{}]+)\{", text):
@@ -438,7 +448,7 @@ def stats(files: list[Path], cfg: dict) -> None:
         print(f"  {sum(c.values()):4}  {r}  {dict(c)}{mark}")
     total, colour, sels = themes_css_selectors()
     print(
-        f"themes.css selectors that name a utility class: {total}; of those a colour utility: {colour}"
+        f"themes*.css selectors that name a utility class: {total}; of those a colour utility: {colour}"
     )
     for s in sels:
         print(f"  {s}")
@@ -475,7 +485,7 @@ def _matches(sel: str, theme: str, tone: str) -> bool:
 
 def theme_vars(theme: str, tone: str) -> dict[str, str]:
     out: dict[str, str] = {}
-    for f in (INDEX_CSS, THEMES_CSS):
+    for f in (INDEX_CSS, *THEME_FILES):
         for sel, body in _blocks(f.read_bytes().decode("utf-8")):
             if _matches(sel, theme, tone):
                 for k, v in VAR_RE.findall(body):
