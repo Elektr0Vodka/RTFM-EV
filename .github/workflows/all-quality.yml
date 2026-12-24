@@ -73,6 +73,8 @@ jobs:
         working-directory: frontend
 
       - name: Frontend tests
+        # Takes about 3 minutes; a hung run must not sit out the job's 45.
+        timeout-minutes: 12
         run: npm run test:run
         working-directory: frontend
 

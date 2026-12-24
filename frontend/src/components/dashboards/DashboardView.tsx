@@ -22,7 +22,7 @@ import {
   RefreshCw,
   X,
 } from 'lucide-react';
-import { Responsive, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
+import { GridLayout, useContainerWidth, type Layout, type LayoutItem } from 'react-grid-layout';
 import { verticalCompactor } from 'react-grid-layout/core';
 import 'react-grid-layout/css/styles.css';
 import './dashboards.css';
@@ -33,6 +33,7 @@ import { notifyDashboardsChanged } from '../../lib/dashboards/events';
 import {
   applyGridLayout,
   collapseHidden,
+  compactCards,
   fitHeights,
   moveCard,
   moveInStack,
@@ -319,7 +320,8 @@ function DashboardBody({
   }, []);
 
   const { width, containerRef, mounted } = useContainerWidth();
-  const narrow = breakpointFor(width) !== 'lg';
+  const breakpoint = breakpointFor(width);
+  const narrow = breakpoint !== 'lg';
   const editing = draft !== null;
 
   const name = dashboard.name;
@@ -344,13 +346,22 @@ function DashboardBody({
   );
   const ordered = useMemo(() => stackOrder(shownCards), [shownCards]);
 
-  const layouts = useMemo(
+  // The plain grid with the layout of the current breakpoint, not the library's
+  // Responsive wrapper: that one keeps layouts of its own and trades them with
+  // the grid inside it, which never settled when the cards and the width (or the
+  // edit mode) changed in the same step.
+  const layout = useMemo(() => {
+    if (breakpoint === 'lg') return toGridLayout(shownCards, getCardDefinition);
+    return breakpoint === 'md' ? tabletLayout(shownCards) : phoneLayout(shownCards);
+  }, [breakpoint, shownCards]);
+  const gridConfig = useMemo(
     () => ({
-      lg: toGridLayout(shownCards, getCardDefinition),
-      md: tabletLayout(shownCards),
-      sm: phoneLayout(shownCards),
+      cols: COLS[breakpoint],
+      rowHeight: ROW_HEIGHT,
+      margin: MARGIN,
+      containerPadding: [0, 0] as [number, number],
     }),
-    [shownCards]
+    [breakpoint]
   );
 
   const usesRadio = cards.some((c) => cardUsesRadioFilter(getCardDefinition(c.type), c.config));
@@ -369,7 +380,10 @@ function DashboardBody({
     setDraft((prev) => (prev ? { ...prev, cards: fn(prev.cards) } : prev));
   }, []);
 
-  const onLayoutChange = useCallback(
+  // Only a finished drag or resize changes the draft. The grid's onLayoutChange
+  // also fires for layouts it was given and can be one behind; written back to
+  // the draft, the two swap for ever.
+  const onGestureStop = useCallback(
     (layout: Layout) => {
       if (!editing || narrow) return;
       setDraft((prev) =>
@@ -453,6 +467,13 @@ function DashboardBody({
 
   const onResize = (id: string, dw: number, dh: number) =>
     updateCards((prev) => resizeCard(prev, id, narrow ? 0 : dw, dh, getCardDefinition));
+
+  // On the desktop grid the cards below move up, as the grid shows them.
+  const onRemove = (id: string) =>
+    updateCards((prev) => {
+      const rest = prev.filter((c) => c.id !== id);
+      return narrow ? rest : compactCards(rest);
+    });
 
   const rename = () => {
     setMenuOpen(false);
@@ -673,14 +694,10 @@ function DashboardBody({
           })}
           <div ref={containerRef} className="dashboard-grid">
             {mounted && cards.length > 0 && (
-              <Responsive
+              <GridLayout
                 width={width}
-                breakpoints={BREAKPOINTS}
-                cols={COLS}
-                layouts={layouts}
-                rowHeight={ROW_HEIGHT}
-                margin={MARGIN}
-                containerPadding={[0, 0]}
+                gridConfig={gridConfig}
+                layout={layout}
                 compactor={verticalCompactor}
                 dragConfig={{
                   enabled: editing && !narrow,
@@ -688,7 +705,8 @@ function DashboardBody({
                   enableUserSelectHack: false,
                 }}
                 resizeConfig={{ enabled: editing && !narrow }}
-                onLayoutChange={onLayoutChange}
+                onDragStop={onGestureStop}
+                onResizeStop={onGestureStop}
               >
                 {ordered.map((card) => {
                   const def = getCardDefinition(card.type);
@@ -709,7 +727,7 @@ function DashboardBody({
                             : undefined
                         }
                         onSettings={() => setSettingsCardId(card.id)}
-                        onRemove={() => updateCards((prev) => prev.filter((c) => c.id !== card.id))}
+                        onRemove={() => onRemove(card.id)}
                         onMove={(dir) => onMove(card.id, dir)}
                         onResize={(dw, dh) => onResize(card.id, dw, dh)}
                       >
@@ -724,7 +742,7 @@ function DashboardBody({
                     </div>
                   );
                 })}
-              </Responsive>
+              </GridLayout>
             )}
           </div>
         </DashboardContext.Provider>
