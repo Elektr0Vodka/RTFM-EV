@@ -1,5 +1,5 @@
 import { downloadBlob } from '../utils/download';
-import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
+import { lazy, Suspense, useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Popup as MlPopup, Marker as MlMarker, type Map as MlMap } from 'maplibre-gl';
@@ -185,6 +185,10 @@ import { useIsCompactMap } from '../map/controls/breakpoints';
 import { cn } from '../lib/utils';
 export { resolvePacketContacts } from '../map/resolvePacketContacts';
 
+const LinkWalkDialog = lazy(() =>
+  import('./linkWalk/LinkWalkDialog').then((m) => ({ default: m.LinkWalkDialog }))
+);
+
 interface MapViewProps {
   contacts: Contact[];
   focusedKey?: string | null;
@@ -197,6 +201,10 @@ interface MapViewProps {
   onOpenLink?: (a: string, b: string) => void;
   focusedLatLon?: [number, number];
   focusedLabel?: string;
+  /** Node in the centre of Link walk, open over the map; unset is closed. */
+  walkKey?: string;
+  /** Open Link walk on a node, walk to another one, or close it (null). */
+  onWalk?: (publicKey: string | null) => void;
   sidebarOpen?: boolean;
   /** Map startup camera mode (server-side app setting). Defaults to 'auto'. */
   mapHomeMode?: MapHomeMode;
@@ -247,6 +255,8 @@ export function MapView({
   onOpenLink,
   focusedLatLon,
   focusedLabel,
+  walkKey,
+  onWalk,
   sidebarOpen,
   mapHomeMode,
   mapHomeLat,
@@ -551,6 +561,8 @@ export function MapView({
   const linkStateRef = useRef(createPacketNetworkState(config?.name || 'Me'));
   const linkProcessedRef = useRef(new Set<string>());
   const popupRef = useRef<MlPopup | null>(null);
+  const onWalkRef = useRef(onWalk);
+  onWalkRef.current = onWalk;
   // Line of sight tool (los/): two points from map or node clicks, local only.
   const [losOn, setLosOn] = useState(false);
   const [losPoints, setLosPoints] = useState<{ a: LosEndpoint | null; b: LosEndpoint | null }>({
@@ -1414,6 +1426,11 @@ export function MapView({
             onFlyover={() => startFromNode('flyover')}
             onLineOfSight={startLosFromNode}
             onReachForecast={startReachFromNode}
+            onLinkWalk={
+              onWalkRef.current && contact.public_key.length === 64
+                ? () => onWalkRef.current?.(contact.public_key.toLowerCase())
+                : undefined
+            }
             loadAdvertRate={(signal) =>
               api
                 .getContactAnalytics({ publicKey: contact.public_key }, signal)
@@ -2536,6 +2553,17 @@ export function MapView({
           />
         )}
         {reachTool.panel}
+        {walkKey && onWalk && (
+          <Suspense fallback={null}>
+            <LinkWalkDialog
+              node={walkKey}
+              onNode={onWalk}
+              onClose={() => onWalk(null)}
+              config={config ?? null}
+              contacts={contacts}
+            />
+          </Suspense>
+        )}
         {screensaver.active && (
           // Catches the waking click/wheel so it does not also act on the map.
           <div

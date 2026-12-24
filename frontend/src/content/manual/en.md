@@ -514,6 +514,7 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 - **Loops:** packets whose path passes the same relay id more than once, found in the copies your radio stored (the same copies as Relay reception, kept 2 days by default). Each repeated id gets a kind. **Loop**: the id is 2 bytes or longer and exactly one known node has it. **Probable**: several known nodes have the id, and one is left after dropping every node with a location that is farther than the **Longest radio hop** from all of its neighbours in the path (neighbours count when exactly one located node has their id). **Possible**: a 1-byte id, an id no known node has, or more than one candidate left; it may be two different nodes. A packet takes its strongest kind. The packet table marks the repeated ids in the path, pages by 50 and filters by kind; click the packet type to open the stored packet. Below it, **Looped packets per node** counts each packet once per node; ids that no node resolves have their own row. **Smallest hop id** (default 2 bytes; 1-byte ids are mostly noise) and **Longest radio hop** (default 80 km) are kept in this browser. Only what your own radio heard counts, and nothing is sent.
 - **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
+- **Link walk:** the observed links of one node, walked node by node. See **Link walk** below.
 - **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
 
 ### Route watch
@@ -527,6 +528,19 @@ Route watch tells you when traffic stops following a route you care about. A rou
 - **Preview on stored data** shows the result before you save, with the matching packets per day.
 
 Each card shows a traffic light, the counts, the relays (struck through when not seen in the window), a strip of the last 30 days (UTC, the worst state judged each day) and the recent matching packets, which open in the packet view. The server checks every 5 minutes, also when no browser is open. An alert goes out only when a route that was healthy turns unhealthy or loses coverage, and a note follows when it is healthy again; turning bad again within 6 hours of the previous alert is stored without push or buddy line. A bad state is only judged once the radio has listened for the whole window, so a restart or an outage does not raise every route. Alerts go to Web Push (the switch is in the Route watch tab) and to the desktop buddy (**Watched nodes and routes**). Changing a route's relays or numbers starts its judgement and day strip over.
+
+### Link walk
+
+Link walk shows one node in the centre with its observed links around it. It opens in two places: the tab **Mesh Health > Link walk**, which starts at your own radio, and **More > Link walk from here** in a node's popup on the Node Map. Click a neighbour, in the drawing or in the list, to walk to it. The breadcrumb and **Back** retrace your steps; **Find a node...** starts a new walk from another node. The node is in the address, so you can bookmark or share a step.
+
+It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
+
+- **measured here:** your radio received the node directly and measured the signal.
+- **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
+- **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
+- **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
+
+The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
 
 ### Trends
 
