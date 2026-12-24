@@ -73,7 +73,11 @@ export function GroupEditRow({
               aria-describedby={empty ? hintId : undefined}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === 'Enter') submit();
+                if (e.key !== 'Enter') return;
+                // Renaming can open a question with a focused button: this
+                // Enter must not press it.
+                e.preventDefault();
+                submit();
               }}
             />
             <Button

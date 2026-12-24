@@ -185,7 +185,11 @@ export function CustomizeSidebarPanel({
                   onChange={(e) => setGroupNameDraft(e.target.value)}
                   onBlur={() => handleRenameGroup(group.id, groupNameDraft)}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter') handleRenameGroup(group.id, groupNameDraft);
+                    if (e.key === 'Enter') {
+                      // Must not press a button of the merge question.
+                      e.preventDefault();
+                      handleRenameGroup(group.id, groupNameDraft);
+                    }
                     if (e.key === 'Escape') setEditingGroupId(null);
                   }}
                   className="h-7 text-compact flex-1"

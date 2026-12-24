@@ -52,6 +52,16 @@ describe('ContactGroupsSection', () => {
     );
   });
 
+  it('keeps Enter from reaching the question a rename opens', () => {
+    setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Rename group Family' }));
+    const input = screen.getByRole('textbox', { name: 'Rename group Family' });
+    fireEvent.change(input, { target: { value: 'Friends' } });
+    // false means the default action was cancelled: a browser would otherwise
+    // press the focused Cancel button of the merge question with the same key.
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
+  });
+
   it('removes a group only after the confirm', async () => {
     confirmMock.mockResolvedValue(false);
     const onUpdate = setup();

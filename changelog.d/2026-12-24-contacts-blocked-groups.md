@@ -7,6 +7,7 @@ Branch: `feat/contacts-blocked-groups`.
 - Contact Manager: a **Blocked (number)** button shows only blocked contacts, says whether the key, the name or both blocks each one, and has **Unblock** on the row. Blocked names and keys that match no contact are counted there, with a link to **Blocked and cleanup**. (#570)
 - Contact info of a blocked contact now says so at the top and offers **Unblock**.
 - Blocked contacts stay out of the sidebar, chat list and map as before.
+- Fixed: in **Blocked and cleanup**, full public keys pushed the **Unblock** buttons out of the dialog.
 
 ### Contact groups
 

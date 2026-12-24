@@ -842,7 +842,8 @@ export function ContactsView({
             </Select>
             <Select
               fieldSize="sm"
-              className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+              // A long group name must not stretch the toolbar.
+              className="min-w-0 flex-1 sm:w-auto sm:max-w-[16rem] sm:flex-none"
               aria-label={t('contacts_page_filter_group')}
               value={filters.group}
               onChange={(e) => setFilter('group', e.target.value)}

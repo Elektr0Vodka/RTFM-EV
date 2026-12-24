@@ -1660,7 +1660,8 @@ describe('Sidebar contact groups (plan 28 item 1.16)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Rename group Field Team' }));
     const input = screen.getByRole('textbox', { name: 'Rename group Field Team' });
     fireEvent.change(input, { target: { value: 'Renamed Team' } });
-    fireEvent.keyDown(input, { key: 'Enter' });
+    // Cancelled default: the same Enter must not press a merge question's button.
+    expect(fireEvent.keyDown(input, { key: 'Enter' })).toBe(false);
 
     expect(onSaveSidebarOrder).toHaveBeenCalledWith({
       contact_groups: [expect.objectContaining({ id: 'grp-1', name: 'Renamed Team' })],

@@ -28,7 +28,8 @@ export function ContactGroupsDialog({
         {groups.length === 0 ? (
           <p className="text-sm italic text-muted-foreground">{t('contacts_page_groups_empty')}</p>
         ) : (
-          <ul className="space-y-1">
+          // min-w-0: a long name truncates instead of widening the dialog.
+          <ul className="min-w-0 space-y-1">
             {groups.map((group) => (
               <li key={group.id} className="rounded border border-border px-2 py-1">
                 <GroupEditRow
