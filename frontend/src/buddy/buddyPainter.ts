@@ -148,13 +148,15 @@ export class BuddyPainter {
     private readonly sheet: CanvasImageSource,
     private readonly native: Size,
     rest: Layers,
-    private readonly mouths?: MouthSheet
+    private readonly mouths?: MouthSheet,
+    /** Times the usual size. */
+    times = 1
   ) {
     this.frame = surface(native.width, native.height, true);
     this.drawFrame(rest);
     const pose = this.frame.ctx?.getImageData(0, 0, native.width, native.height);
     const measured = pose ? measurePose(pose) : { width: 0, height: 0, darkEdge: 0 };
-    const scale = scaleFor(measured);
+    const scale = scaleFor(measured) * times;
     this.outlined = measured.darkEdge >= DARK_EDGE_SHARE;
     this.size = {
       width: Math.round(native.width * scale),

@@ -12,19 +12,25 @@ async def migrate(conn: aiosqlite.Connection) -> None:
     Orphaned child rows are cleaned up before the rebuild to ensure the
     INSERT...SELECT into the new table (which has enforced FKs) succeeds.
     """
-    import shutil
     from pathlib import Path
 
     # Back up the database before table rebuilds (skip for in-memory DBs).
+    # Through SQLite, never by copying the files: on Linux and macOS a process
+    # loses its locks on a file when it closes any handle to it. A file copy left
+    # the app without locks until the next start, and another program that opened
+    # and closed the database then deleted the write-ahead log in use.
     cursor = await conn.execute("PRAGMA database_list")
     db_row = await cursor.fetchone()
     db_path = db_row[2] if db_row else ""
     if db_path and db_path != ":memory:" and Path(db_path).exists():
         backup_path = db_path + ".pre-fk-migration.bak"
-        for suffix in ("", "-wal", "-shm"):
-            src = Path(db_path + suffix)
-            if src.exists():
-                shutil.copy2(str(src), backup_path + suffix)
+        # A leftover log of an earlier attempt would be replayed onto the new file.
+        for suffix in ("", "-wal", "-shm", "-journal"):
+            Path(backup_path + suffix).unlink(missing_ok=True)
+        # The backup waits forever on a transaction this connection left open.
+        await conn.commit()
+        async with aiosqlite.connect(backup_path) as target:
+            await conn.backup(target)
         logger.info("Database backed up to %s before FK migration", backup_path)
 
     # --- Phase 1: clean orphans (guard each table's existence) ---

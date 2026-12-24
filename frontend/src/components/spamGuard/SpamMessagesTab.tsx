@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
 import type { SpamGuardMessage, SpamGuardState } from '../../types';
@@ -7,6 +5,9 @@ import { Button } from '../ui/button';
 import { ListOrderControl } from '../ListOrderControl';
 import { inListOrder, useListOrder } from '../../utils/listOrderPreference';
 import { activityLabel, blockLabel, formatDuration } from './spamGuardText';
+import { SpamListGroup } from './SpamListGroup';
+import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
+import { useShowMore } from './useShowMore';
 
 const PAGE = 10;
 
@@ -44,34 +45,36 @@ function MessageRow({
   // A channel without a stored name is shown by the start of its key.
   const channelName = channel?.name || message.channel.slice(0, 8);
   return (
-    <li className="space-y-1.5 rounded-md border border-border/60 p-3" data-testid="spam-message">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-sm font-medium text-foreground">{message.sender}</span>
-        {message.random && <Signal label={t('spam_signal_random')} tone="warn" />}
-        {message.disguised && <Signal label={t('spam_signal_disguised')} tone="warn" />}
-        {message.campaign !== null && <Signal label={t('spam_signal_campaign')} tone="warn" />}
-        {message.known && <Signal label={t('spam_signal_known')} tone="ok" />}
-        {message.exempt && <Signal label={t('spam_signal_exempt')} tone="ok" />}
-        {message.malformed && <Signal label={t('spam_signal_malformed')} tone="warn" />}
-        {message.duplicate && <Signal label={t('spam_signal_duplicate')} />}
-        {message.spam && <Signal label={t('chat_spam_badge')} tone="warn" />}
-        <span className="text-xs text-muted-foreground">
-          {t('spam_message_meta', {
-            score: message.name_score,
-            path: message.path.join(' > ') || t('spam_path_direct'),
-            time: formatDuration(now - message.ts, t),
-          })}
-        </span>
-      </div>
-      <div className="wrap-break-word text-compact text-foreground">{message.text}</div>
-      {message.matched && (
-        <div className="text-xs text-muted-foreground">
-          {channelName
-            ? t('spam_message_caught_in', { block: caughtBy, channel: channelName })
-            : t('spam_message_caught', { block: caughtBy })}
+    <li className={`rounded-md border border-border/60 p-3 ${ROW_GRID}`} data-testid="spam-message">
+      <div className="min-w-0 space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm font-medium text-foreground">{message.sender}</span>
+          {message.random && <Signal label={t('spam_signal_random')} tone="warn" />}
+          {message.disguised && <Signal label={t('spam_signal_disguised')} tone="warn" />}
+          {message.campaign !== null && <Signal label={t('spam_signal_campaign')} tone="warn" />}
+          {message.known && <Signal label={t('spam_signal_known')} tone="ok" />}
+          {message.exempt && <Signal label={t('spam_signal_exempt')} tone="ok" />}
+          {message.malformed && <Signal label={t('spam_signal_malformed')} tone="warn" />}
+          {message.duplicate && <Signal label={t('spam_signal_duplicate')} />}
+          {message.spam && <Signal label={t('chat_spam_badge')} tone="warn" />}
+          <span className="text-xs text-muted-foreground">
+            {t('spam_message_meta', {
+              score: message.name_score,
+              path: message.path.join(' > ') || t('spam_path_direct'),
+              time: formatDuration(now - message.ts, t),
+            })}
+          </span>
         </div>
-      )}
-      <div className="flex flex-wrap gap-1">
+        <div className="wrap-break-word text-compact text-foreground">{message.text}</div>
+        {message.matched && (
+          <div className="text-xs text-muted-foreground">
+            {channelName
+              ? t('spam_message_caught_in', { block: caughtBy, channel: channelName })
+              : t('spam_message_caught', { block: caughtBy })}
+          </div>
+        )}
+      </div>
+      <div className={ROW_ACTIONS}>
         <Button
           size="sm"
           variant="outline"
@@ -113,22 +116,27 @@ export function SpamMessagesTab({
   guard: SpamGuardController;
 }) {
   const t = useT();
-  const [shown, setShown] = useState(PAGE);
-  const [activityShown, setActivityShown] = useState(PAGE);
   const [order, setOrder] = useListOrder('spam-messages');
   const [activityOrder, setActivityOrder] = useListOrder('spam-activity');
   const now = Date.now() / 1000;
   // The server sends both lists newest first.
   const messages = inListOrder(state.messages, order);
   const activity = inListOrder(state.activity, activityOrder);
+  const messageList = useShowMore(messages, PAGE);
+  const campaignList = useShowMore(state.campaigns, PAGE);
+  const activityList = useShowMore(activity, PAGE);
 
   return (
     <div className="space-y-5">
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-foreground">{t('spam_messages_title')}</h3>
-          {state.messages.length > 0 && (
-            <div className="flex items-center gap-2">
+      <SpamListGroup
+        id="messages"
+        title={t('spam_messages_title')}
+        count={state.messages.length}
+        remaining={messageList.remaining}
+        onShowMore={messageList.showMore}
+        actions={
+          state.messages.length > 0 && (
+            <>
               <ListOrderControl
                 value={order}
                 onChange={setOrder}
@@ -143,15 +151,16 @@ export function SpamMessagesTab({
               >
                 {t('spam_list_clear')}
               </Button>
-            </div>
-          )}
-        </div>
+            </>
+          )
+        }
+      >
         <p className="text-compact text-muted-foreground">{t('spam_messages_desc')}</p>
         {state.messages.length === 0 ? (
           <p className="text-compact text-muted-foreground">{t('spam_messages_empty')}</p>
         ) : (
-          <ul className="space-y-2">
-            {messages.slice(0, shown).map((message) => (
+          <ul className={`space-y-2 ${ROW_LIST}`}>
+            {messageList.shown.map((message) => (
               <MessageRow
                 key={`${message.ts}-${message.message_id}-${message.sender}`}
                 message={message}
@@ -161,18 +170,18 @@ export function SpamMessagesTab({
             ))}
           </ul>
         )}
-        {state.messages.length > shown && (
-          <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + PAGE)}>
-            {t('spam_show_more')}
-          </Button>
-        )}
-      </section>
+      </SpamListGroup>
 
       {state.campaigns.length > 0 && (
-        <section className="space-y-2">
-          <h3 className="text-sm font-semibold text-foreground">{t('spam_campaigns_title')}</h3>
+        <SpamListGroup
+          id="campaigns"
+          title={t('spam_campaigns_title')}
+          count={state.campaigns.length}
+          remaining={campaignList.remaining}
+          onShowMore={campaignList.showMore}
+        >
           <ul className="space-y-2">
-            {state.campaigns.map((campaign) => (
+            {campaignList.shown.map((campaign) => (
               <li key={campaign.id} className="rounded-md border border-border/60 p-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-compact text-foreground">
@@ -192,26 +201,31 @@ export function SpamMessagesTab({
               </li>
             ))}
           </ul>
-        </section>
+        </SpamListGroup>
       )}
 
-      <section className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold text-foreground">{t('spam_activity_title')}</h3>
-          {state.activity.length > 1 && (
+      <SpamListGroup
+        id="activity"
+        title={t('spam_activity_title')}
+        count={state.activity.length}
+        remaining={activityList.remaining}
+        onShowMore={activityList.showMore}
+        actions={
+          state.activity.length > 1 && (
             <ListOrderControl
               value={activityOrder}
               onChange={setActivityOrder}
               data-testid="spam-activity-order"
             />
-          )}
-        </div>
+          )
+        }
+      >
         {state.activity.length === 0 ? (
           <p className="text-compact text-muted-foreground">{t('spam_activity_empty')}</p>
         ) : (
           <ul className="space-y-1 text-compact text-muted-foreground">
-            {activity.slice(0, activityShown).map((entry, index) => (
-              <li key={`${entry.ts}-${index}`}>
+            {activityList.shown.map((entry, index) => (
+              <li key={`${entry.ts}-${index}`} className="wrap-break-word">
                 {t('spam_activity_line', {
                   time: formatDuration(now - entry.ts, t),
                   what: activityLabel(entry, t),
@@ -220,12 +234,7 @@ export function SpamMessagesTab({
             ))}
           </ul>
         )}
-        {state.activity.length > activityShown && (
-          <Button size="sm" variant="ghost" onClick={() => setActivityShown((n) => n + PAGE)}>
-            {t('spam_show_more')}
-          </Button>
-        )}
-      </section>
+      </SpamListGroup>
     </div>
   );
 }

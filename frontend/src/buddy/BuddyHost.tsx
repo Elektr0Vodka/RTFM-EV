@@ -10,6 +10,7 @@ import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
 import { isMadeBuddy, loadBuddyAgent, type BuddyAgentId } from './agents';
+import type { BuddyLook } from './buddyLook';
 import { MADE_BUDDIES_CHANGE_EVENT } from './own/madeBuddyRows';
 import { findAnchorPoint } from './buddyAnchors';
 import {
@@ -43,6 +44,7 @@ import {
   BUDDY_THEME_ID,
   DEFAULT_BUDDY_AGENT,
   getBuddyAgent,
+  getBuddyLook,
   getBuddyBatteryThreshold,
   getBuddyPosition,
   getWarnedBatteries,
@@ -150,6 +152,7 @@ function remember(line: BuddyLine, shown: boolean): void {
  */
 export function BuddyHost(props: BuddyHostProps) {
   const [agentId, setAgentId] = useState<BuddyAgentId | null>(() => getBuddyAgent());
+  const [look, setLook] = useState(getBuddyLook);
   const [dismissed, setDismissed] = useState(false);
 
   const agentIdRef = useRef(agentId);
@@ -163,6 +166,8 @@ export function BuddyHost(props: BuddyHostProps) {
         setDismissed(false);
         setAgentId(next);
       }
+      const { size, motion } = getBuddyLook();
+      setLook((last) => (last.size === size && last.motion === motion ? last : { size, motion }));
     };
     sync();
     window.addEventListener(BUDDY_PREFS_CHANGE_EVENT, sync);
@@ -249,8 +254,10 @@ export function BuddyHost(props: BuddyHostProps) {
     <>
       {card}
       <ActiveBuddy
-        key={isMadeBuddy(shownId) ? `${shownId}:${madeRevision}` : shownId}
+        // Another size or motion loads it again, like a made buddy that was edited.
+        key={[shownId, look.size, look.motion, isMadeBuddy(shownId) && madeRevision].join()}
         agentId={shownId}
+        look={look}
         tourOnly={agentId === null}
         touring={touring}
         tourContext={tourContext}
@@ -264,6 +271,7 @@ export function BuddyHost(props: BuddyHostProps) {
 /** The library appends its own fixed-position elements to <body>; this renders the click menu and the walkthrough. */
 function ActiveBuddy({
   agentId,
+  look,
   tourOnly,
   touring,
   tourContext,
@@ -271,6 +279,7 @@ function ActiveBuddy({
   ...props
 }: BuddyHostProps & {
   agentId: BuddyAgentId;
+  look: BuddyLook;
   /** Summoned for the guided walkthrough only: no lines, no polling. */
   tourOnly: boolean;
   touring: boolean;
@@ -384,7 +393,7 @@ function ActiveBuddy({
     let cancelled = false;
     let created: BuddyPlayer | null = null;
     let clickTimer = 0;
-    loadBuddyAgent(agentId)
+    loadBuddyAgent(agentId, look)
       .then((a) => {
         if (cancelled) {
           a.dispose();
@@ -471,7 +480,7 @@ function ActiveBuddy({
       waitingRef.current = [];
       setAgent(null);
     };
-  }, [agentId, dismiss, openTarget]);
+  }, [agentId, look, dismiss, openTarget]);
 
   /**
    * Say a line, or keep it back while the buddy is quiet or leads the guided

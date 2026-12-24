@@ -1412,36 +1412,20 @@
 /* Desktop buddy (buddy/BuddyHost.tsx). buddy/buddyPainter.ts reads two colours
    from here when it draws a sprite character: the thin line around one with dark
    edges on a dark theme, and the phosphor it is recoloured to on a CRT theme. A
-   buddy that is not drawn by the painter is tinted with a filter instead. */
+   buddy that draws itself (buddy/own/) keeps its own colours there. */
 :root {
   --buddy-outline: hsl(var(--foreground) / 0.65);
 }
 :root[data-theme^='crt-'] {
   --buddy-phosphor: hsl(var(--crt-phosphor));
-  --buddy-crt-tint: grayscale(1) sepia(1) saturate(5) hue-rotate(85deg) brightness(1.1);
-}
-:root[data-theme='crt-amber'] {
-  --buddy-crt-tint: grayscale(1) sepia(1) saturate(5) brightness(1.05);
-}
-:root[data-theme='crt-white'] {
-  --buddy-crt-tint: grayscale(1) brightness(1.1);
-}
-:root[data-theme='crt-blue'] {
-  --buddy-crt-tint: grayscale(1) sepia(1) saturate(5) hue-rotate(200deg) brightness(1.2);
 }
 
 /* It sits just below the scanline and vignette overlays above (z-index 9996),
    so scanlines, curvature and flicker cover it like the rest of the screen. The
    glow effect adds a phosphor halo on any theme, like the text glow. */
-:root[data-crt-glow='1'] {
-  --buddy-crt-glow: drop-shadow(0 0 3px hsl(var(--crt-phosphor) / 0.7));
-}
-:root[data-theme^='crt-'] [data-buddy]:not([data-buddy-painted]) {
-  filter: var(--buddy-crt-tint) var(--buddy-crt-glow, grayscale(0));
-}
-:root[data-crt-glow='1'] [data-buddy-painted],
+:root[data-crt-glow='1'] [data-buddy],
 :root[data-crt-glow='1'] [data-buddy-balloon] {
-  filter: var(--buddy-crt-glow);
+  filter: drop-shadow(0 0 3px hsl(var(--crt-phosphor) / 0.7));
 }
 
 /* Its speech balloon looks like the menus. The tail is a turned square of which

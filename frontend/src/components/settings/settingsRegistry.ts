@@ -726,6 +726,9 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     searchKeys: [
       'settings_buddy_label',
       'settings_buddy_description',
+      'settings_buddy_size_label',
+      'settings_buddy_motion_label',
+      'settings_buddy_motion_description',
       'settings_buddy_battery_threshold_label',
       'settings_buddy_battery_threshold_description',
       'settings_buddy_groups_label',

@@ -5,6 +5,8 @@ import type { ReactNode } from 'react';
 export interface MapLayerRow {
   id: string;
   label: string;
+  /** Shorter name for the layer's chip (MapChipRow); `label` when left out. */
+  chipLabel?: string;
   on: boolean;
   onToggle: (on: boolean) => void;
   hint?: ReactNode;
@@ -26,6 +28,9 @@ export interface MapFilterSection {
   onReset: () => void;
   body: ReactNode;
   hint?: ReactNode;
+  /** For a filter that is one switch: the same switch as data, so the Nodes
+   *  card can draw it as a single row. The Filters panel draws `body`. */
+  toggle?: { checked: boolean; onChange: (on: boolean) => void; note?: ReactNode };
   /** The control lives in this layer's settings (Links' own time window):
    *  the filter is a chip only, and the chip opens that layer. */
   layer?: string;
@@ -37,6 +42,13 @@ export interface MapSettingsSection {
   id: string;
   title: string;
   body: ReactNode;
+}
+
+/** The node roles switched off in the role filter, and how to change them. The
+ *  Nodes chip is on while at least one role shows. */
+export interface MapNodeRoles {
+  hidden: ReadonlySet<number>;
+  onChange: (hidden: Set<number>) => void;
 }
 
 /** Where a layer, filter or setting goes; used to order rows coming from two

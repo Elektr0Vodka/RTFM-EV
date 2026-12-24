@@ -8,6 +8,8 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { readPaged } from './spamGuardPaging';
 import { formatDuration } from './spamGuardText';
+import { SpamListGroup } from './SpamListGroup';
+import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 
 const PAGE = 50;
 
@@ -65,11 +67,15 @@ export function SpamKnownPeopleCard({
   const disabled = guard.busy || !state.enabled;
 
   return (
-    <section
-      className="space-y-2 rounded-md border border-border/60 p-3"
-      data-testid="spam-known-people"
+    <SpamListGroup
+      id="known"
+      title={t('spam_known_title')}
+      count={list?.total}
+      remaining={list ? list.total - list.people.length : 0}
+      onShowMore={() => setShown((count) => count + PAGE)}
+      className="rounded-md border border-border/60 p-3"
+      testId="spam-known-people"
     >
-      <h3 className="text-sm font-semibold text-foreground">{t('spam_known_title')}</h3>
       <p className="text-compact text-muted-foreground">
         {t('spam_known_desc', { count: needed })}
       </p>
@@ -89,11 +95,11 @@ export function SpamKnownPeopleCard({
         <p className="text-compact text-muted-foreground">{t('spam_known_empty')}</p>
       )}
       {list && list.people.length > 0 && (
-        <ul className="divide-y divide-border/60">
+        <ul className={`divide-y divide-border/60 ${ROW_LIST}`}>
           {list.people.map((person) => (
             <li
               key={person.name}
-              className="flex flex-wrap items-center justify-between gap-2 py-1.5"
+              className={`py-1.5 @lg:items-center ${ROW_GRID}`}
               data-testid="spam-known-person"
             >
               <div className="min-w-0">
@@ -107,7 +113,7 @@ export function SpamKnownPeopleCard({
                     ` | ${t('spam_known_last', { time: formatDuration(now - person.last, t) })}`}
                 </div>
               </div>
-              <div className="flex gap-1">
+              <div className={ROW_ACTIONS}>
                 <Button
                   size="sm"
                   variant="outline"
@@ -137,11 +143,6 @@ export function SpamKnownPeopleCard({
           ))}
         </ul>
       )}
-      {list && list.total > list.people.length && (
-        <Button size="sm" variant="ghost" onClick={() => setShown((count) => count + PAGE)}>
-          {t('spam_known_more', { count: list.total - list.people.length })}
-        </Button>
-      )}
-    </section>
+    </SpamListGroup>
   );
 }

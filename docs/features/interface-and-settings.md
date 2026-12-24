@@ -38,11 +38,13 @@ On phones (up to 768 px) they have one top bar and one drawer:
 - **Drawer:** your chats, then the tools, then the same foot as on desktop. The **Tools** heading stays at the bottom edge of a long chat list and leads to the tools. **Add Channel/Contact** and **Customize sidebar** are at the top. A swipe from the left edge opens it.
 - **Page head:** scrolls away with the page. A chat, the map and pages with a list that scrolls by itself keep theirs.
 
+On the Node Map they replace the buttons on the left and the bar at the bottom (on every screen width) with a row of chips along the top, one card with the options of a layer, and buttons at the bottom right. See [Map](map.md).
+
 ![The same channel in the MCEU Dark theme, with the analyzer-style sidebar and message cards](../images/chat-channel-mceu-dark.png)
 
 ## Desktop buddy
 
-Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
+Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks; **Size** and **Movement** set how large it is and how much it moves. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
 
 Three buddies are RTFM-EV's own: ElektroVodka, Sarkasper and Richard, 3D figures with a terminal for a head, built from code (no image files). They walk to what a line is about and knock on the glass there, look at what you attend to, wander off when nothing happens and come back with an excuse, and each has his own wording and speech balloon. The **character editor** (Make your own buddy) builds a buddy from their parts; made buddies are stored on the server (`/api/buddies/made`, at most 24) and can be passed on as a share code.
 
