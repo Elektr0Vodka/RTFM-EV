@@ -118,6 +118,7 @@ import type {
   FleetVaultSession,
   FleetVaultStatus,
   HealthStatus,
+  IngestLimits,
   MaintenanceResult,
   RetentionPruneResult,
   RetentionStats,
@@ -605,6 +606,10 @@ export const api = {
       `/radio/host-repeater/stats/reset${lifetime ? '?lifetime=true' : ''}`,
       { method: 'POST' }
     ),
+  resetHostRepeaterWhitelistLimit: () =>
+    fetchJson<{ status: string }>('/radio/host-repeater/whitelist-limit/reset', {
+      method: 'POST',
+    }),
   // Performance page (backend self-monitoring).
   getPerfSnapshot: () => fetchJson<PerfSnapshot>('/perf/snapshot'),
   getPerfHistory: (range: PerfRange) =>
@@ -968,6 +973,9 @@ export const api = {
     }),
   forgetContactRoute: (publicKey: string) =>
     fetchJson<Contact>(`/contacts/${publicKey}/forget-route`, { method: 'POST' }),
+  /** Forget the stored advert time of a contact, so its next advert is taken. Sends nothing. */
+  resetContactAdvertClock: (publicKey: string) =>
+    fetchJson<Contact>(`/contacts/${publicKey}/advert-clock/reset`, { method: 'POST' }),
   setContactRadioPolicy: (publicKey: string, policy: RadioPolicy) =>
     fetchJson<{ status: string; public_key: string; radio_policy: string }>(
       `/contacts/${publicKey}/radio-policy`,
@@ -2048,6 +2056,9 @@ export const api = {
   /** Every node's clock offset from the server, from stored adverts. Sends nothing. */
   getClockReport: (startTs: number, signal?: AbortSignal) =>
     fetchJson<ClockReport>(`/packets/mesh-health/clocks?start_ts=${startTs}`, { signal }),
+  /** Counters of the limits on received adverts, since the app started. */
+  getIngestLimits: (signal?: AbortSignal) =>
+    fetchJson<IngestLimits>('/packets/mesh-health/ingest-limits', { signal }),
   toggleClockSyncRepeater: (publicKey: string) =>
     fetchJson<{ clock_sync_repeaters: string[] }>('/settings/clock-sync-repeaters/toggle', {
       method: 'POST',

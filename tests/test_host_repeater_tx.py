@@ -353,6 +353,29 @@ def test_measured_duty_cycle_over_sub_band_limit_disarms(setup):
 
 
 @pytest.mark.asyncio
+async def test_a_busy_hour_on_a_one_percent_band_does_not_disarm(setup, test_db):
+    tx, runtime = setup.tx, setup.runtime
+    band = snap(radio=RadioParams(868.3, 62.5, 8, 8))
+    setup.current["snap"] = band
+    tx.arm(confirm=True)
+    sent, clock = 0.0, 1000.0
+    reasons = set()
+    with patch("app.services.host_repeater.time.monotonic", lambda: clock):
+        for n in range(90):  # one long flood every 40 s, an hour in all
+            raw = bytes([0x15, 0x00]) + n.to_bytes(4, "little") + bytes(150)
+            decision = await runtime.observe(
+                raw, snr=1.0, rssi=-90, arrival=clock, result={}, pre=None, radio=band
+            )
+            assert decision is not None
+            sent += decision.airtime_ms or 0.0 if decision.forward else 0.0
+            reasons.add(decision.reason)
+            tx.on_stats_sample(own_tx_last_hour_ms=sent, freq_mhz=868.3)
+            clock += 40.0
+    assert reasons == {"flood", "duty_cycle"}
+    assert tx.armed and tx.disarm_reason is None and sent < 36_000
+
+
+@pytest.mark.asyncio
 async def test_stuck_full_queue_disarms(setup):
     tx = setup.tx
     setup.runtime.settings = setup.runtime.settings.model_copy(update={"max_pending_forwards": 1})

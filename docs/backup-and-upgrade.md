@@ -63,6 +63,7 @@ How it runs:
 - **Keep everything (analyzer)** sets every day limit to 0; the advert path count and the prune interval stay as they are. **Restore defaults** puts the table above back, which deletes older rows on the next run.
 - After a run that deleted rows, the server gives the freed space back to the operating system.
 - The Mesh Health **Packet types** counts are kept a fixed 31 days, whatever the raw packet setting.
+- **Remove unused contacts that were not heard for 30 days** (Settings > Data and storage > **New contacts**, off by default) is a step of the same run. A contact only goes when it was not heard for 30 days and nothing shows it was used: it is no favourite, has no message in either direction, no nickname, notes, owner, hand-set location or battery, power or vessel details, no routing override or kept route, no scope override, is not on the radio or pinned, has no permissions, has no fetched telemetry, device settings or delivery history, and is not named in a bot list, node watch, fleet register, sensor subscription, SNMP setting, saved radio settings, the outbox, a dashboard, a watched route, an integration scope or another setting. What was observed about the node (adverts, paths, positions, links) goes with it, so a later advert adds it as a new contact. Messages are never removed.
 - The Spam Guard evidence log has its own limit, **Keep evidence for** on the Spam Guard page (1 to 30 days, default 7), and is pruned in the same run.
 
 The manual **Storage cleanup** tools are in the same section. API: `GET /api/retention/stats`, `POST /api/retention/prune`.
@@ -70,6 +71,8 @@ The manual **Storage cleanup** tools are in the same section. API: `GET /api/ret
 ## Upgrades
 
 Database migrations run by themselves when the server starts. There is no step that takes a database back to an older version, so make a backup before you upgrade if you want a way back. A restore refuses a backup from a newer schema than the running build.
+
+**Host repeater settings when you go back.** Settings saved on a newer version can hold options an older one does not know. The older version then ignores all of them and runs with the defaults, so the host repeater is off and has no filter, regions or rules. This applies when you go back to a version from before 24 December 2026 after saving the host repeater settings on a newer one. The saved settings stay in the database and are used again after you upgrade, unless you save the host repeater settings on the older version. The log says `Stored host repeater settings are invalid; using defaults`.
 
 - **Source install:** see [Upgrade](install/source.md#upgrade). Pull, `uv sync`, rebuild the web interface, restart.
 - **Docker:** `sudo docker compose pull` then `sudo docker compose up -d`. See [Docker](install/docker.md#start-update-stop).

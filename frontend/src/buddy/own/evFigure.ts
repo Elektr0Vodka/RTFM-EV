@@ -5,6 +5,7 @@ import type {
   BuddyTrip,
   FigureCallbacks,
 } from '../buddyFigure';
+import { actingFor } from '../buddyActing';
 import { BuddyPlayer, type BuddyBody } from '../buddyPlayer';
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
 import type { EvFrame, EvStep } from './evAnimator';
@@ -433,6 +434,9 @@ export function createOwnPlayer(character: EvCharacterId | EvCharacter): BuddyPl
     el,
     // A made buddy speaks with the voice of the one it started from.
     voice: who.id,
+    // The general rules fit: his moves carry the names the moods and directions ask
+    // for (`MOVES`, and a preset's own `moves`), and he walks instead of sliding.
+    acting: actingFor(who.id, figure),
     onBack(handler) {
       figure.onBack = handler;
       return () => {

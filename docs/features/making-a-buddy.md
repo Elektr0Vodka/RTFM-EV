@@ -118,4 +118,4 @@ This is code, not preset data.
 - A sentence that the design is your own and follows the house rules. For a real person: that they agreed.
 - The checks from step 6, and the normal frontend checks (`docs/agents/ci-checks.md`).
 
-A preset is read from a file in the repository when the app is built. Loading a preset file in a running app is not possible yet.
+A new character is a preset file plus two lines in `evCharacters.ts` (step 3): a file alone is not picked up. A preset is read from a file in the repository when the app is built. Loading a preset file in a running app is not possible yet.

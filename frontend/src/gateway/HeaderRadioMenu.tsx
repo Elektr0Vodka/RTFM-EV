@@ -32,9 +32,10 @@ function badgeClass(alerting: boolean): string {
 /**
  * Radio switcher for the header, shown only in multi-radio mode. Each radio is
  * its own workspace under /r/<key>/, so switching is a plain link. Modeled on
- * HeaderLanguageMenu.
+ * HeaderLanguageMenu. `align` is the side of the button the menu lines up with:
+ * the Atlas top bar has the button on its left.
  */
-export function HeaderRadioMenu() {
+export function HeaderRadioMenu({ align = 'right' }: { align?: 'left' | 'right' }) {
   const t = useT();
   const context = getGatewayContext();
   const current = context?.page === 'workspace' ? context.radio : null;
@@ -93,7 +94,9 @@ export function HeaderRadioMenu() {
         <ChevronDown className="h-3 w-3" aria-hidden="true" />
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent className="right-0 mt-1 min-w-52 bg-card">
+      <DropdownMenuContent
+        className={cn('mt-1 min-w-52 bg-card', align === 'left' ? 'left-0' : 'right-0')}
+      >
         {radios === null && (
           <div className="px-2 py-1.5 text-xs text-muted-foreground">{t('common_loading')}</div>
         )}

@@ -6,8 +6,8 @@ evaluate top-down, first match decides. A rule set has two parts, placed around
 the user's own rules:
 
 - ``before``: manual, repeater, campaign and duplicate blocks.
-- ``after``: one "let known people through" allow rule per protected channel,
-  then the blocks it gates (repeater "except people it knows", links,
+- ``after``: the "let known people through" allow rules of each protected
+  channel, then the blocks they gate (repeater "except people it knows", links,
   lockdown), then the rotation blocks with their allow exceptions. They come
   after the user's rules so our allow rules never override anything the user
   set up. Rotation blocks come last so their allow exceptions cannot let an
@@ -41,6 +41,11 @@ Two dialects:
   live in a policy object, and rule ids are integers. Every drop rule also
   says ``local_transmission`` is not true, so a message the node's own
   companions send is never dropped by Spam Guard.
+
+During a lockdown a known name gets through from the first hops it is usually
+heard from (``SpamDetector.lockdown_passes``): one allow rule per such repeater
+next to the one for names without a usual repeater. OpenHop has no first-hop
+field, so there the rule asks for that repeater in the route.
 """
 
 from __future__ import annotations
@@ -50,7 +55,7 @@ from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from app.spam.detector import Block, SpamDetector
+from app.spam.detector import DIRECT, Block, SpamDetector
 
 Dialect = Literal["host", "openhop"]
 
@@ -73,6 +78,11 @@ MAX_NAME = 128
 # rule name so an id is stable for as long as its block exists.
 OPENHOP_ID_BASE = 700_000_000
 OPENHOP_ID_SPAN = 100_000_000
+# Lockdown: at most this many "known people from this repeater" rules per
+# channel; the repeaters with the fewest names share the last ones. And the
+# least a channel needs: no usual repeater, heard directly, three hash widths.
+MAX_HOME_RULES = 40
+MIN_HOME_RULES = 5
 # Where a block came from, as the ending of its rule names.
 _ORIGINS = {"manual": "yours", "lockdown": "yours", "dedupe": "duplicate", "repeat": "repeat"}
 
@@ -191,6 +201,63 @@ class _Renderer:
             origin=BOT_LIST_ORIGIN,
         )
 
+    def known_people(self, key_hex: str, names: list[str]) -> dict[str, Any]:
+        """Let these names through on one channel."""
+        return self.rule(
+            f"known-people:{key_hex}",
+            [_IS_GROUP_TEXT, self.channel(key_hex), self.known(names)],
+            action="allow",
+        )
+
+    def homes(
+        self, key_hex: str, passes: dict[str | None, list[str]], limit: int
+    ) -> list[dict[str, Any]]:
+        """Who gets through a lockdown on one channel, in at most ``limit`` rules.
+
+        One rule per usual first hop. When there are more of those than fit, the
+        ones with the fewest names are put together, per hash width because an
+        OpenHop node compares hashes of one width at a time.
+        """
+        on_channel = [_IS_GROUP_TEXT, self.channel(key_hex)]
+        rules = [self.known_people(key_hex, passes.get(None, []))]
+
+        def allow(ending: str, names: Collection[str], place: dict[str, Any]) -> None:
+            sender = _cond("channel_sender", "in", sorted(names))
+            rules.append(
+                self.rule(
+                    f"known-people:{key_hex}:{ending}", [*on_channel, sender, place], action="allow"
+                )
+            )
+
+        if DIRECT in passes:
+            allow("direct", passes[DIRECT], _cond("hop_count", "equals", 0))
+        hops = sorted(
+            (hop for hop in passes if hop is not None and hop != DIRECT),
+            key=lambda hop: (-len(passes[hop]), hop),
+        )
+        room = limit - len(rules)
+        if len(hops) > room:
+            alone, together = hops[: max(room - 3, 0)], hops[max(room - 3, 0) :]
+        else:
+            alone, together = hops, []
+        host = self.dialect == "host"
+        for hop in alone:
+            place = (
+                _cond("path_first", "equals", hop.lower())
+                if host
+                else _cond("path_hashes", "contains", hop)
+            )
+            allow(hop, passes[hop], place)
+        for width in sorted({len(hop) for hop in together}):
+            group = sorted(hop for hop in together if len(hop) == width)
+            place = (
+                _cond("path_first", "in", [hop.lower() for hop in group])
+                if host
+                else _cond("path_hashes", "intersects", group)
+            )
+            allow(f"others{width // 2}", {n for hop in group for n in passes[hop]}, place)
+        return rules
+
     # ── before the user's rules ──────────────────────────────────────────
 
     def plain(self, block: Block) -> list[dict[str, Any]]:
@@ -268,22 +335,9 @@ class _Renderer:
         )
         return rules
 
-    def gated(
-        self,
-        blocks: list[Block],
-        channel_keys: list[str],
-        names: list[str],
-        known_channels: list[str],
-    ) -> list[dict[str, Any]]:
-        """The known-people rule of each channel in ``known_channels``, then the blocks."""
-        rules = [
-            self.rule(
-                f"known-people:{key}",
-                [_IS_GROUP_TEXT, self.channel(key), self.known(names)],
-                action="allow",
-            )
-            for key in known_channels
-        ]
+    def gated(self, blocks: list[Block], channel_keys: list[str]) -> list[dict[str, Any]]:
+        """The rules of the blocks that let known people through."""
+        rules = []
         for block in blocks:
             if block.kind == "links":
                 variants = [
@@ -317,30 +371,50 @@ def _fit_gated(
     blocks: list[Block],
     channel_keys: list[str],
     budget: int,
-) -> list[Block]:
-    """The gated blocks whose rules fit in ``budget``, oldest first.
+) -> tuple[list[Block], int]:
+    """The gated blocks whose rules fit in ``budget``, oldest first, and with a
+    lockdown among them how many rules a channel has to let known people through.
 
     A gated block makes a rule per channel (and per marker), plus the
     known-people rule of each channel it is the first to need, so these count
     against ``max_total_rules`` like the rules before the user's. Newest blocks
     go first, the order the detector checks them in; a block that does not fit
     is left out whole.
+
+    A lockdown goes before the others: it holds everyone they do. Its
+    known-people rules are one per usual repeater (``_Renderer.homes``), on
+    every channel, with at most half of what is left for them.
     """
     counter = _Renderer(detector, dialect)  # its own ids: the real ones stay stable
     kept: list[Block] = []
     known: set[str] = set()
+    limit = 0
+    lockdown = next((b for b in blocks if b.kind == "lockdown"), None)
+    if lockdown is not None and channel_keys:
+        limit = min(MAX_HOME_RULES, max(MIN_HOME_RULES, budget // (2 * len(channel_keys))))
+        passes = detector.lockdown_passes()
+        allowed = sum(len(counter.homes(key, passes, limit)) for key in channel_keys)
+        cost = allowed + len(counter.gated([lockdown], channel_keys))
+        if cost > budget:
+            return [], 0
+        budget -= cost
+        known = set(channel_keys)
+        kept.append(lockdown)
     for block in sorted(blocks, key=lambda b: -b.created):
+        if limit and block is lockdown:
+            continue
         if block.kind == "suffix":
             cost = len(counter.suffix(block))
         else:
-            cost = len(counter.gated([block], channel_keys, [], []))
+            cost = len(counter.gated([block], channel_keys))
         needs = {key for key in channel_keys if block.channel in (None, key)} - known
         if cost + len(needs) > budget:
             break
         budget -= cost + len(needs)
         known |= needs
         kept.append(block)
-    return sorted(kept, key=lambda b: b.created)
+    fits = [b for b in blocks if any(b is block for block in kept)]
+    return sorted(fits, key=lambda b: b.created), limit
 
 
 def render(
@@ -402,19 +476,22 @@ def render(
         out.before += rules
 
     wanted = [b for b in active if detector.gated(b)]
-    gated = _fit_gated(detector, dialect, wanted, channel_keys, limit - len(out.before))
+    room = limit - len(out.before)
+    gated, homes = _fit_gated(detector, dialect, wanted, channel_keys, room)
     if len(gated) < len(wanted):
         out.truncated = True
-    # A block for one channel needs the known-people rule of that channel only.
-    known_channels = [key for key in channel_keys if any(b.channel in (None, key) for b in gated)]
-    if known_channels:
-        out.known_senders = detector.known_names()
-        out.after += renderer.gated(
-            [b for b in gated if b.kind != "suffix"],
-            channel_keys,
-            out.known_senders,
-            known_channels,
-        )
+    if homes:
+        passes = detector.lockdown_passes()
+        out.known_senders = passes.get(None, [])
+        for key in channel_keys:
+            out.after += renderer.homes(key, passes, homes)
+    else:
+        # A block for one channel needs the known-people rule of that channel only.
+        known_channels = [k for k in channel_keys if any(b.channel in (None, k) for b in gated)]
+        if known_channels:
+            out.known_senders = detector.known_names()
+            out.after += [renderer.known_people(k, out.known_senders) for k in known_channels]
+    out.after += renderer.gated([b for b in gated if b.kind != "suffix"], channel_keys)
     for block in gated:
         if block.kind == "suffix":
             out.after += renderer.suffix(block)

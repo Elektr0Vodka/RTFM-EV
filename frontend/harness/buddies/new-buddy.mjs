@@ -1,3 +1,4 @@
+/* global console, process */
 // Start a new own buddy from the template preset.
 //
 //   cd frontend

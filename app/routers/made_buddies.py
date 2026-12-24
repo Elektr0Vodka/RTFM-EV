@@ -1,9 +1,9 @@
 """Buddies made in the character editor, stored per install.
 
 A made buddy is a name and the editor's share code (a look and a name; nothing
-that is run). The server keeps the code as it is and checks only its shape and
-length, so a newer editor's fields pass through. Local only: nothing is sent
-over RF.
+that is run). The server keeps the code as it is after checking what is in it:
+typed values only, with size limits (``check_made_buddy_code`` in models).
+Local only: nothing is sent over RF.
 """
 
 from fastapi import APIRouter, HTTPException

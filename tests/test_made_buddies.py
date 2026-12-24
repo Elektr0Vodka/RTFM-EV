@@ -1,10 +1,19 @@
 """Tests for buddies made in the character editor: models, repository and /api/buddies/made."""
 
+import base64
+import json
+
 import pytest
 from pydantic import ValidationError
 
 from app.models import MADE_BUDDY_CODE_MAX, MADE_BUDDY_MAX, MADE_BUDDY_NAME_MAX, MadeBuddyWrite
 from app.repository.made_buddies import MadeBuddyRepository
+
+
+def _code(payload: object) -> str:
+    raw = json.dumps(payload, separators=(",", ":")).encode()
+    return "ev1." + base64.urlsafe_b64encode(raw).decode().rstrip("=")
+
 
 CODE = "ev1.eyJiIjoicmljaGFyZCIsIm4iOiJSaWNoYXJkIiwibyI6e319"
 
@@ -39,6 +48,49 @@ class TestValidation:
     def test_rejects_what_is_not_a_buddy_code(self, code):
         with pytest.raises(ValidationError):
             MadeBuddyWrite(name="X", code=code)
+
+    @pytest.mark.parametrize(
+        "payload",
+        [
+            [1, 2],
+            {"n": "No base"},
+            {"b": "Richard"},
+            {"b": "richard", "x": 1},
+            {"b": "richard", "n": "N" * 25},
+            {"b": "richard", "p": "$$$$"},
+            {"b": "richard", "w": "caf\u00e9"},
+            {"b": "richard", "o": []},
+            {"b": "richard", "o": {"top": {"nested": 1}}},
+            {"b": "richard", "o": {"top": ["hoodie"]}},
+            {"b": "richard", "o": {"top": True}},
+            {"b": "richard", "o": {"top": 1.5}},
+            {"b": "richard", "o": {"topColour": 0x1000000}},
+            {"b": "richard", "o": {"topColour": -1}},
+            {"b": "richard", "o": {"chestText": "x" * 17}},
+            {"b": "richard", "o": {"chestText": "line\nbreak"}},
+            {"b": "richard", "o": {"bad key": "x"}},
+            {"b": "richard", "o": {f"k{'a' * i}": "x" for i in range(41)}},
+        ],
+    )
+    def test_rejects_a_code_that_holds_more_than_typed_values(self, payload):
+        with pytest.raises(ValidationError):
+            MadeBuddyWrite(name="x", code=_code(payload))
+
+    def test_rejects_a_code_that_is_not_json(self):
+        with pytest.raises(ValidationError):
+            MadeBuddyWrite(name="x", code="ev1.bm90IGpzb24")
+
+    def test_accepts_a_full_code(self):
+        code = _code(
+            {
+                "b": "sarkasper",
+                "n": "Kas 2",
+                "o": {"topColour": 0x336699, "chestText": "</>", "headwear": "cap-forward"},
+                "p": ">",
+                "w": "AGAIN?",
+            }
+        )
+        assert MadeBuddyWrite(name="Kas 2", code=code).code == code
 
     def test_accepts_any_script_in_a_name(self):
         assert MadeBuddyWrite(name="Grüße 你好", code=CODE).name == "Grüße 你好"

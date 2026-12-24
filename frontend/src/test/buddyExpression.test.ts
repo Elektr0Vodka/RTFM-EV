@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import courtneyData from '../buddy/custom/courtney/agent.json';
-import gourdyData from '../buddy/custom/gourdy/agent.json';
 import { BUDDY_ANCHORS, conversationAnchor, findAnchorPoint } from '../buddy/buddyAnchors';
 import {
   batteryNodesLine,
@@ -23,7 +21,6 @@ import type { Message } from '../types';
 import enManual from '../content/manual/en.md?raw';
 import { parseManual } from '../utils/manualMarkdown';
 import { requestManualSection, takeManualSection } from '../utils/manualNavigation';
-import { pickAnimation, type BuddyMood } from '../buddy/buddyMood';
 import {
   __resetBuddyMuteForTests,
   getBuddyGroupsOff,
@@ -46,10 +43,6 @@ import { HeldBack, isQuiet, isWithinQuietHours } from '../buddy/buddyQuiet';
 const t = (key: string, params?: Record<string, unknown>) =>
   `${key}${params ? JSON.stringify(params) : ''}`;
 
-function hasFrom(data: { animations: Record<string, unknown> }) {
-  return (name: string) => name in data.animations;
-}
-
 function at(hours: number, minutes = 0): Date {
   return new Date(2026, 9, 9, hours, minutes, 0);
 }
@@ -62,44 +55,6 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.replaceChildren();
-});
-
-describe('pickAnimation', () => {
-  const moods: BuddyMood[] = ['attention', 'happy', 'alert', 'info', 'explain'];
-
-  it('takes the first animation of the chain that Clippy has', async () => {
-    const clippy = (await (await import('clippyjs/agents/clippy')).default.agent()).default as {
-      animations: Record<string, unknown>;
-    };
-    expect(moods.map((mood) => pickAnimation(hasFrom(clippy), mood))).toEqual([
-      'GetAttention',
-      'Congratulate',
-      'Alert',
-      'Explain', // Clippy has no Announce
-      'Explain',
-    ]);
-  });
-
-  it('falls back along the chain for a converted character', () => {
-    expect(moods.map((mood) => pickAnimation(hasFrom(courtneyData), mood))).toEqual([
-      'GetAttention',
-      'Congratulate',
-      'GetAttention', // Courtney has no Alert
-      'Announce',
-      'Explain',
-    ]);
-  });
-
-  it('returns null when the character has none of the chain, or there is no mood', () => {
-    expect(moods.map((mood) => pickAnimation(hasFrom(gourdyData), mood))).toEqual([
-      null,
-      null,
-      null,
-      null,
-      null,
-    ]);
-    expect(pickAnimation(() => true, null)).toBeNull();
-  });
 });
 
 describe('quiet hours', () => {

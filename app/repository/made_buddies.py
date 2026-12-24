@@ -19,7 +19,7 @@ class MadeBuddyRepository:
         """Every made buddy, oldest first (creation time, then id)."""
         async with db.readonly() as conn:
             async with conn.execute(
-                f"SELECT {_COLUMNS} FROM made_buddies ORDER BY created_at, id"
+                f"SELECT {_COLUMNS} FROM made_buddies ORDER BY created_at, rowid"
             ) as cursor:
                 rows = await cursor.fetchall()
         return [_buddy(row) for row in rows]

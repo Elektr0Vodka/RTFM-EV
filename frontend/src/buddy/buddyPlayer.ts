@@ -1,4 +1,12 @@
 import { prefersReducedMotion } from '../utils/a11y';
+import {
+  motionKeyframes,
+  type BodyMotion,
+  type BuddyActing,
+  type BuddyCue,
+  type BuddyScene,
+  type BuddySide,
+} from './buddyActing';
 import type { BuddyFigure, BuddyNotice, BuddyTrip } from './buddyFigure';
 
 /** Time an animation gets for its exit frames before it is cut. */
@@ -12,21 +20,18 @@ const SHOW_MAX_MS = 6000;
 const HIDE_MAX_MS = 4000;
 /** A figure that goes to what a line is about gets this long, then the line moves on. */
 const ATTEND_MAX_MS = 25 * 1000;
+/** A trip takes longer the further it is, between these. */
+const TRAVEL_MIN_MS = 350;
+const TRAVEL_MAX_MS = 1100;
+const TRAVEL_MS_PER_PX = 0.7;
 /** Stand still for this long between two idle animations. */
 export const IDLE_PAUSE_MIN_MS = 5 * 1000;
 export const IDLE_PAUSE_MAX_MS = 20 * 1000;
 /** How often such a pause ends in just a blink, for characters that have one. */
 const BLINK_CHANCE = 0.6;
+const BLINK: BuddyScene = { animation: 'Blink' };
 /** The buddy stays this far from the screen edge. */
 const SCREEN_EDGE_PX = 5;
-
-/**
- * Animations that are fine out of nowhere. Left out are the ones that say
- * something happened (`Alert`, `SendMail`, `EmptyTrash`), that leave the screen
- * (`Hide`, `GoodBye`), and halves of a longer movement (`...Return`).
- */
-const TRICKS =
-  /^(Acknowledge|Wave|Wink|Clap|Dance|danse|gratte|interrogate|DoMagic\d?|Majik|Hover|Color|Get(Artsy|Techy|Wizardy)|Think(ing)?|Read(ing)?|Writ(e|ing)|Process(ing)?|Search(ing)?|Suggest|Pleased|Sports|Cooking|Shopping|Books|Money|Celebrity|Pat|PlayCraps|Reward|4DEV_(MuscleFlex\d|headstand|Pushups|Scout|Somersault|Kick))$/;
 
 /** The buddy on the page: where it stands, its balloon and what it looks like. */
 export interface BuddyBody {
@@ -46,6 +51,8 @@ export interface BuddyBody {
    * host can have it say why it was gone. Returns a function that stops that.
    */
   onBack?(handler: () => void): () => void;
+  /** What the character does for a mood, a direction or a trip. */
+  acting: BuddyActing;
   /** Bring the buddy and its balloon back on screen. */
   reposition(): void;
   dispose(): void;
@@ -61,7 +68,11 @@ export interface PlayOptions {
 }
 
 interface Act {
-  name: string;
+  animation: string | null;
+  motion: BodyMotion | null;
+  mirror: boolean;
+  /** Parts (animation, movement) that are still on. */
+  open: number;
   /** Idle animations and tricks: they make way for anything else. */
   soft: boolean;
   hold: boolean;
@@ -83,11 +94,14 @@ export class BuddyPlayer {
   readonly el: HTMLElement;
   readonly balloonEl: HTMLElement;
   private readonly figure: BuddyFigure;
-  private act: Act | null = null;
+  private readonly acting: BuddyActing;
+  private current: Act | null = null;
   /** Waits for the idle animation that is on to make way. */
   private waiting: Act | null = null;
   private idleTimer = 0;
-  private lastIdle: string | null = null;
+  /** The movement of the whole figure that is on. */
+  private motion: { timer: number; animation?: Animation } | null = null;
+  private lastIdle: BuddyScene | null = null;
   /** On screen, so it idles; false before `show()` and once it leaves. */
   private present = false;
   private gone = false;
@@ -98,6 +112,9 @@ export class BuddyPlayer {
     this.el = body.el;
     this.balloonEl = body.balloon.el;
     this.figure = body.figure;
+    this.acting = body.acting;
+    // Movements of the whole figure turn and stretch from the feet.
+    this.el.style.transformOrigin = '50% 100%';
     document.addEventListener('visibilitychange', this.onVisibility);
   }
 
@@ -155,23 +172,24 @@ export class BuddyPlayer {
   }
 
   /**
-   * Play one animation. An idle animation or trick that is on gets a moment to
+   * Play an animation or a scene. An idle animation or trick that is on gets a moment to
    * wrap up first; anything else is replaced. An animation that holds its last
    * pose leaves it right away, or with `hold` when `maxMs` is up. Returns a
    * function that ends it early without calling `onEnd`.
    */
-  play(name: string | null, { maxMs, hold = false, onEnd }: PlayOptions): () => void {
-    if (!name || this.gone || document.hidden || !this.figure.has(name)) {
+  play(what: string | BuddyScene | null, { maxMs, hold = false, onEnd }: PlayOptions): () => void {
+    const parts = this.partsOf(typeof what === 'string' ? { animation: what } : what);
+    if (!parts || this.gone || document.hidden) {
       onEnd?.();
       return () => {};
     }
-    const act: Act = { name, soft: false, hold, maxMs, timer: 0, onEnd: onEnd ?? null };
+    const act: Act = { ...parts, soft: false, hold, maxMs, timer: 0, onEnd: onEnd ?? null };
     window.clearTimeout(this.idleTimer);
     const skipped = this.waiting;
     this.waiting = null;
-    if (this.act?.soft) {
+    if (this.current?.soft) {
       this.waiting = act;
-      this.wrapUp(this.act, IDLE_HANDOVER_MS);
+      this.wrapUp(this.current, IDLE_HANDOVER_MS);
       skipped?.onEnd?.();
     } else {
       const replaced = this.drop();
@@ -182,8 +200,26 @@ export class BuddyPlayer {
     return () => {
       act.onEnd = null;
       if (this.waiting === act) this.waiting = null;
-      else if (this.act === act) this.wrapUp(act, EXIT_GRACE_MS);
+      else if (this.current === act) this.wrapUp(act, EXIT_GRACE_MS);
     };
+  }
+
+  /** Act out a mood; nothing for null. */
+  act(mood: BuddyCue | null, options: PlayOptions): () => void {
+    return this.play(mood && this.acting.scene(mood), options);
+  }
+
+  /** Point toward a spot on screen (viewport px); nothing for null. */
+  pointAt(spot: { x: number; y: number } | null, options: PlayOptions): () => void {
+    return this.act(spot && `point${this.directionTo(spot.x, spot.y)}`, options);
+  }
+
+  /**
+   * End a movement of the whole figure at once. Dragging starts from where the
+   * element is drawn, so that has to be its real place.
+   */
+  still(): void {
+    this.motion?.animation?.cancel();
   }
 
   /**
@@ -191,17 +227,15 @@ export class BuddyPlayer {
    * one (Checkmate, Gourdy) plays an idle animation instead.
    */
   trick(): void {
-    if (!this.present || document.hidden || (this.act && !this.act.soft) || this.waiting) return;
-    const moving = this.figure.names().filter((n) => this.figure.moves(n));
-    const name =
-      pick(moving.filter((n) => TRICKS.test(n))) ??
-      pick(moving.filter((n) => n.startsWith('Idle')));
-    if (!name) return;
-    const act = this.softAct(name, TRICK_MAX_MS);
+    if (!this.present || document.hidden || (this.current && !this.current.soft) || this.waiting)
+      return;
+    const { tricks, idles } = this.acting;
+    const act = this.softAct(pick(tricks.length > 0 ? tricks : idles), TRICK_MAX_MS);
+    if (!act) return;
     window.clearTimeout(this.idleTimer);
-    if (this.act) {
+    if (this.current) {
       this.waiting = act;
-      this.wrapUp(this.act, IDLE_HANDOVER_MS);
+      this.wrapUp(this.current, IDLE_HANDOVER_MS);
     } else {
       this.start(act);
     }
@@ -236,12 +270,22 @@ export class BuddyPlayer {
    * The side a spot is on, in the character's words: its left is the right of
    * the screen, as in the `Gesture...` and `Move...` animations.
    */
-  directionTo(x: number, y: number): 'Left' | 'Right' | 'Up' | 'Down' {
+  directionTo(x: number, y: number): BuddySide {
     const rect = this.el.getBoundingClientRect();
     const dx = x - (rect.left + this.size.width / 2);
     const dy = y - (rect.top + this.size.height / 2);
     if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 'Left' : 'Right';
     return dy > 0 ? 'Down' : 'Up';
+  }
+
+  /** A fitting time for a trip to (x, y); a jump when the system asks for less motion. */
+  travelMs({ x, y }: { x: number; y: number }): number {
+    if (prefersReducedMotion()) return 0;
+    const from = this.spot();
+    const distance = from ? Math.hypot(x - from.x, y - from.y) : 0;
+    return Math.round(
+      Math.min(TRAVEL_MAX_MS, Math.max(TRAVEL_MIN_MS, distance * TRAVEL_MS_PER_PX))
+    );
   }
 
   /**
@@ -265,11 +309,11 @@ export class BuddyPlayer {
       return () => {};
     }
     if (this.figure.goTo) return this.figure.goTo({ x: left, y: top, ms, target }, done);
-    const move = `Move${this.directionTo(left + width / 2, top + height / 2)}`;
+    const move = `move${this.directionTo(left + width / 2, top + height / 2)}` as const;
     style.transition = `left ${ms}ms ease-in-out, top ${ms}ms ease-in-out`;
     style.left = `${left}px`;
     style.top = `${top}px`;
-    const stopMove = this.play(move, { maxMs: ms, hold: true });
+    const stopMove = this.act(move, { maxMs: ms, hold: true });
     let over = false;
     const timer = window.setTimeout(() => {
       over = true;
@@ -357,18 +401,71 @@ export class BuddyPlayer {
   }
 
   private start(act: Act): void {
-    this.act = act;
+    this.current = act;
     act.timer = window.setTimeout(() => this.wrapUp(act, EXIT_GRACE_MS), act.maxMs);
-    this.figure.play(act.name, {
+    this.el.style.scale = act.mirror ? '-1 1' : '';
+    if (act.animation) this.animate(act, act.animation);
+    else this.figure.stand();
+    if (act.motion) this.move(act, act.motion);
+  }
+
+  private animate(act: Act, name: string): void {
+    this.figure.play(name, {
       onHold: () => {
         if (!act.hold) this.figure.exit();
       },
-      onEnd: () => this.finish(act),
+      onEnd: () => {
+        const back = this.acting.returnOf(name);
+        if (!back) {
+          this.partDone(act);
+          return;
+        }
+        // Out of the pose it ended in; unless something waits, it has time for that.
+        if (!this.waiting) {
+          window.clearTimeout(act.timer);
+          act.timer = window.setTimeout(() => this.finish(act), EXIT_GRACE_MS);
+        }
+        this.animate(act, back);
+      },
     });
   }
 
-  private softAct(name: string, maxMs: number): Act {
-    return { name, soft: true, hold: false, maxMs, timer: 0, onEnd: null };
+  private move(act: Act, motion: BodyMotion): void {
+    const { keyframes, duration, iterations } = motionKeyframes(motion, act.maxMs);
+    this.motion = {
+      // Timed here: a movement that is cancelled still counts as over.
+      timer: window.setTimeout(() => {
+        this.motion = null;
+        this.partDone(act);
+      }, duration * iterations),
+      // Not in every browser this may run in, nor in jsdom.
+      animation: this.el.animate?.(keyframes, { duration, iterations, easing: 'ease-in-out' }),
+    };
+  }
+
+  private partDone(act: Act): void {
+    act.open -= 1;
+    if (act.open <= 0) this.finish(act);
+  }
+
+  /** What there is to do for a scene, or null for nothing. */
+  private partsOf(
+    scene: BuddyScene | null | undefined
+  ): Pick<Act, 'animation' | 'motion' | 'mirror' | 'open'> | null {
+    const animation = scene?.animation && this.figure.has(scene.animation) ? scene.animation : null;
+    const motion = (!prefersReducedMotion() && scene?.motion) || null;
+    if (!animation && !motion) return null;
+    return {
+      animation,
+      motion,
+      mirror: scene?.mirror === true,
+      open: Number(!!animation) + Number(!!motion),
+    };
+  }
+
+  private softAct(scene: BuddyScene | undefined, maxMs: number): Act | null {
+    const parts = this.partsOf(scene);
+    return parts && { ...parts, soft: true, hold: false, maxMs, timer: 0, onEnd: null };
   }
 
   /** Ask for the exit frames; what is still on after `graceMs` is cut. */
@@ -380,16 +477,20 @@ export class BuddyPlayer {
 
   /** Take the running animation off without calling its `onEnd`. */
   private drop(): Act | null {
-    const act = this.act;
+    const act = this.current;
     if (!act) return null;
     window.clearTimeout(act.timer);
-    this.act = null;
+    this.current = null;
     this.figure.stop();
+    window.clearTimeout(this.motion?.timer);
+    this.motion?.animation?.cancel();
+    this.motion = null;
+    this.el.style.scale = '';
     return act;
   }
 
   private finish(act: Act): void {
-    if (this.act !== act) return;
+    if (this.current !== act) return;
     this.drop();
     // Some animations end out of sight.
     if (this.present && !this.figure.visible) this.figure.stand();
@@ -397,13 +498,13 @@ export class BuddyPlayer {
     this.waiting = null;
     if (waiting) this.start(waiting);
     act.onEnd?.();
-    if (!this.act && !this.waiting) this.idleSoon(act.soft ? null : 0);
+    if (!this.current && !this.waiting) this.idleSoon(act.soft ? null : 0);
   }
 
   /** Idle after `ms`, or (null) after a pause. */
   private idleSoon(ms: number | null): void {
     window.clearTimeout(this.idleTimer);
-    if (!this.present || document.hidden || this.act) return;
+    if (!this.present || document.hidden || this.current) return;
     // With reduced motion there is one idle animation after something was done,
     // and then it stands still.
     if (ms === null && prefersReducedMotion()) return;
@@ -412,12 +513,13 @@ export class BuddyPlayer {
   }
 
   private idle(mayBlink: boolean): void {
-    const names = this.figure.names().filter((name) => name.startsWith('Idle'));
-    const others = names.filter((name) => name !== this.lastIdle);
-    let name = pick(others.length > 0 ? others : names);
-    if (mayBlink && this.figure.has('Blink') && Math.random() < BLINK_CHANCE) name = 'Blink';
-    if (!name) return;
-    this.lastIdle = name;
-    this.start(this.softAct(name, IDLE_MAX_MS));
+    const { idles } = this.acting;
+    const others = idles.filter((idle) => idle !== this.lastIdle);
+    let next = pick(others.length > 0 ? others : idles);
+    if (mayBlink && this.figure.moves('Blink') && Math.random() < BLINK_CHANCE) next = BLINK;
+    const act = this.softAct(next, IDLE_MAX_MS);
+    if (!act || !next) return;
+    this.lastIdle = next;
+    this.start(act);
   }
 }

@@ -513,6 +513,12 @@ export interface Contact {
   last_contacted: number | null;
   last_read_at: number | null;
   first_seen: number | null;
+  /** The node's own clock in the newest advert taken from it; null = the next one is taken. */
+  advert_timestamp?: number | null;
+  /** Adverts left out because their clock was older: when the last one came, its clock, how many. */
+  advert_stale_at?: number | null;
+  advert_stale_timestamp?: number | null;
+  advert_stale_count?: number;
   /**
    * Per-contact flood-scope override for direct messages: null/absent inherits
    * the global region, '*' forces unscoped, a region name scopes flood-routed DMs.
@@ -1736,6 +1742,10 @@ export type ExternalMapSource = 'meshcore_map' | 'analyzer';
 export interface AppSettings {
   max_radio_contacts: number;
   auto_decrypt_dm_on_advert: boolean;
+  /** Most new contacts made from adverts per hour; 0 = no limit. */
+  advert_new_contacts_per_hour?: number;
+  /** Remove contacts not heard for 30 days that nobody used. */
+  contact_cleanup_enabled?: boolean;
   advert_retention_days: number;
   /** Days of raw_packets history to keep; 0 = keep forever. */
   raw_packet_retention_days: number;
@@ -2273,6 +2283,8 @@ export interface PartialNodeResolution {
 export interface AppSettingsUpdate {
   max_radio_contacts?: number;
   auto_decrypt_dm_on_advert?: boolean;
+  advert_new_contacts_per_hour?: number;
+  contact_cleanup_enabled?: boolean;
   advert_retention_days?: number;
   raw_packet_retention_days?: number;
   retention_prune_interval_hours?: number;
@@ -4025,6 +4037,22 @@ export interface HostRepeaterSettings {
   filter_advert_hours: number;
   /** Blocked path prefixes, upper-case hex (1-4 bytes). */
   filter_paths: string[];
+  /** Match the path prefixes on the first N hops only (0 = any hop). */
+  filter_path_first: number;
+  /** Drop floods with the same 2- or 3-byte repeater hash twice in the path. */
+  filter_loop_check: boolean;
+  /** Hop limit per packet type for floods without a region; a missing type is off. */
+  filter_unscoped_hops: Record<string, number>;
+  /** Drop adverts older than the node's last relayed one, or stamped too far ahead. */
+  filter_advert_time: boolean;
+  filter_advert_skew_minutes: number;
+  /** Relay group packets on the listed channels only (no effect while the list is empty). */
+  filter_whitelist_enabled: boolean;
+  filter_whitelist: HostRepeaterBlockedChannel[];
+  /** Group packets a day an unlisted channel may still send (0 = none). */
+  filter_whitelist_limit: number;
+  /** UTC hour of the daily check of that limit. */
+  filter_whitelist_limit_hour: number;
   filter_sender_rules: HostRepeaterFilterRule[];
   filter_text_rules: HostRepeaterFilterRule[];
   /** Senders the sender / text rules let through. */
@@ -4205,7 +4233,31 @@ export interface HostRepeaterFilterStats {
   malformed: Record<string, number>;
   channels: { hash: string; name: string; drops: number }[];
   top_sources: { hash: string; drops: number }[];
-  advert: { window_h: number; cache: number; cache_size: number };
+  advert: {
+    window_h: number;
+    cache: number;
+    cache_size: number;
+  };
+  advert_time?: { enabled: boolean; skew_mins: number; replay: number; future: number };
+  loop?: { enabled: boolean; types: Record<string, number> };
+  /** `later`: floods with a blocked prefix past the first hops, so relayed. */
+  path_first?: { hops: number; later: number };
+  unscoped?: { hops_max: Record<string, number>; drops: Record<string, number> };
+  whitelist?: {
+    enabled: boolean;
+    channels: number;
+    limit: {
+      per_day: number;
+      hour: number;
+      passed: number;
+      over: number;
+      checks: number;
+      blocked: number;
+      next_check_secs: number | null;
+      /** Unlisted channels by hash byte, blocked ones first. */
+      unlisted: { hash: string; count: number; state: 'ok' | 'over' | 'held' }[];
+    };
+  };
   age: { max_mins: number; clock_set: boolean };
   paths: { prefix: string; drops: number }[];
   senders: HostRepeaterFilterRuleStats[];
@@ -4267,6 +4319,9 @@ export interface HostRepeaterStats {
     would_forward_percent_last_hour: number;
     saved_total_ms?: number;
     budget_per_minute_ms: number;
+    /** Airtime counted against the band's hourly budget (null = no known band limit). */
+    hour_used_ms?: number;
+    hour_budget_ms?: number | null;
     own_tx_last_hour_ms: number;
     sub_band_limit_percent: number | null;
   };
@@ -4416,7 +4471,7 @@ export interface SpamGuardSettings {
   allow_texts: string[];
   /** Names that never count as known or trusted. */
   deny_senders: string[];
-  /** Names of stored contacts heard by advert count as trusted. */
+  /** Names of favorites, pinned contacts and people with direct messages both ways count as trusted. */
   trust_contacts: boolean;
   /** The names on allow_senders count as trusted. Off keeps the list. */
   trust_allow_senders: boolean;
@@ -4439,7 +4494,7 @@ export interface SpamKnownPerson {
   first: number | null;
   last: number | null;
   known: boolean;
-  /** Trusted as a stored contact heard by advert. */
+  /** Trusted as a contact the user has a relationship with. */
   contact: boolean;
 }
 
@@ -5216,4 +5271,23 @@ export interface RouteWatchEventPayload {
   phase: 'fired' | 'cleared';
   notify: boolean;
   event: RouteWatchEvent;
+}
+
+/** Counters of the limits on received adverts, since the app started (Mesh Health). */
+export interface IngestLimits {
+  new_contacts_last_hour: number;
+  /** 0 = no limit. */
+  new_contacts_per_hour_limit: number;
+  new_contacts_skipped: number;
+  new_contacts_skipped_last_hour: number;
+  older_adverts_ignored: number;
+  repeated_adverts_ignored: number;
+  /** Stored advert times that were ahead of the server clock and were put right. */
+  advert_clocks_corrected?: number;
+  route_updates_ignored: number;
+  auto_scans_run: number;
+  auto_scans_paused: number;
+  auto_scan_waiting: number;
+  auto_scan_paused_now: boolean;
+  counting_since: number;
 }

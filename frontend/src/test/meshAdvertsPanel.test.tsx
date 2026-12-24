@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { apiFetch } = vi.hoisted(() => ({ apiFetch: vi.fn() }));
 vi.mock('../api', () => ({ apiFetch }));
+// The reception limits tiles have their own request and their own test (ingestLimits.test.tsx).
+vi.mock('../components/MeshIngestLimits', () => ({ MeshIngestLimits: () => null }));
 
 import { MeshAdvertsPanel } from '../components/MeshAdvertsPanel';
 import type { RadioConfig } from '../types';

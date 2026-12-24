@@ -21,11 +21,16 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 
 Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme, CRT effects and accessibility are stored per browser.
 
-- **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and a bottom tab bar on phones) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
+- **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop, described below, and a bottom tab bar on phones) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
 - **Accessibility**, on top of every theme: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
 - **Relative font size**, **Date & time format** and the **Status bar** (battery display, status dot).
 - **Languages:** English, Dutch and German, per browser. Distance units and coordinate format (decimal, DMS or MGRS) are under Settings > Map and location.
+
+The MCEU themes place the controls as the analyzer does, from 769 px wide:
+
+- **Top bar:** connection status, radio menu (with several radios), battery and **Reconnect** on the left; **Search anything** in the middle, which opens the command palette; packet rate, the **Repeating** badge, soundscape and the radio name with its key on the right. In a narrow bar the search gets smaller first, then the radio name, the packet rate and the battery figures drop out.
+- **Sidebar:** the app name and the collapse button at the top, level with the top bar; **Settings** at the bottom, with chat window, language (`EN`, `NL` or `DE`) and theme as icon buttons under it. The collapsed rail leaves the language button out.
 
 ![The same channel in the MCEU Dark theme, with the analyzer-style sidebar and message cards](../images/chat-channel-mceu-dark.png)
 
@@ -81,7 +86,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Appearance and accessibility | Language, themes, Branding, Local label, Date & time format, Status bar, Chat list (separate column, column only with chats, or in the sidebar), Collapsed sidebar (groups or every tool), Relative font size, Accessibility, Desktop buddy, Winter |
 | Integrations | MQTT and automation, MeshCore TEAM beacon, TAK Stream, Companion bridge, SNMP agent |
 | Wardrive | Only with the [wardrive plugin](wardrive.md) on |
-| Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
+| Data and storage | Database overview, Storage cleanup, Data retention, DM decryption, New contacts (hourly limit, cleanup of unused contacts), Backup, Channel Registry and Channel Finder wordlist sync, External analyzers (and, in the Home Assistant add-on, Import from RemoteTerm) |
 | About and links | Version, update check, [diagnostics for a bug report](../troubleshooting.md#debug-logs-and-bug-reports) and debug support snapshot, Links and external tools |
 
 Older links to the sections from before this grouping (`#settings/local`, `#settings/radio-app`, `#settings/fanout`, `#settings/database`, `#settings/handy-info`) still open the section that now holds that content.

@@ -128,8 +128,8 @@ async def get_spam_guard_contacts(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> dict[str, Any]:
-    """Names trusted because they are a stored contact heard by advert, without
-    the names on the trusted and never-trusted lists. Empty while
+    """Names trusted as a contact the user has a relationship with, without the
+    names on the trusted and never-trusted lists. Empty while
     ``trust_contacts`` is off."""
     await spam_guard.ensure_loaded()
     return spam_guard.detector.contact_list(q=q, limit=limit, offset=offset)

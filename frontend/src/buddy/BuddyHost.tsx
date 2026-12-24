@@ -11,6 +11,7 @@ import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
 import { isMadeBuddy, loadBuddyAgent, type BuddyAgentId } from './agents';
 import { MADE_BUDDIES_CHANGE_EVENT } from './own/madeBuddies';
+import { findAnchorPoint } from './buddyAnchors';
 import {
   batteryNodesLine,
   batteryOwnLine,
@@ -36,9 +37,6 @@ import {
   pageHelpSection,
 } from './buddyLogic';
 import { BuddyMenu, type BuddyMenuView } from './BuddyMenu';
-import { pickAnimation } from './buddyMood';
-import { findAnchorPoint } from './buddyAnchors';
-import { gestureAnimation } from './buddyMotion';
 import type { BuddyPlayer } from './buddyPlayer';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
@@ -96,6 +94,8 @@ const IDLE_MIN_MS = 3 * 60 * 1000;
 const IDLE_MAX_MS = 6 * 60 * 1000;
 /** An animation before a line is told to wrap up after this long. */
 const MOOD_ANIMATION_MAX_MS = 3000;
+/** The text does not wait longer than this for it. */
+const MOOD_LEAD_MS = 1200;
 const GESTURE_MAX_MS = 2000;
 /** A click opens the menu after this long, unless a second click made it a double-click. */
 const DOUBLE_CLICK_MS = 250;
@@ -514,36 +514,37 @@ function ActiveBuddy({
           return;
         }
         remember(line, true);
-        // Mood first. Then the text, said while the buddy gestures toward what
-        // the line is about (looked up only now, so it follows the layout of
-        // this moment): waiting for the gesture too kept the text back for up
-        // to 7 seconds. The queue moves on once both are done.
-        const mood = pickAnimation((name) => agent.has(name), line.mood);
+        // Mood first, then a gesture toward what the line is about (looked up
+        // only then, so it follows the layout of that moment). The text comes
+        // with the gesture, or earlier when the mood takes long. The queue
+        // moves on once both the acting and the text are done.
+        let open = 2;
+        const part = () => {
+          open -= 1;
+          if (open === 0) complete();
+        };
+        let said = false;
         const speak = () => {
-          if (liveAgentRef.current !== agent) return;
-          let open = 2;
-          const part = () => {
-            open -= 1;
-            if (open === 0) complete();
-          };
-          // A walkthrough that has started since has the buddy travelling.
-          const touring = isBuddyTourRunning();
-          // A figure that can goes over to what the line is about (and shows
-          // the count); the others gesture toward it.
-          const spot =
-            touring || !line.anchor || !agent.canAttend ? null : findAnchorPoint(line.anchor);
-          if (spot) {
-            agent.attend({ count: line.count, point: spot }, part);
-          } else {
-            const gesture = touring ? null : gestureAnimation(agent, line.anchor);
-            agent.play(gesture, { maxMs: GESTURE_MAX_MS, onEnd: part });
-          }
+          if (said || liveAgentRef.current !== agent) return;
+          said = true;
           targetRef.current = line.target;
           // The balloon and the menu sit in the same spot.
           setMenu(null);
           agent.say(line.text, part);
         };
-        agent.play(mood, { maxMs: MOOD_ANIMATION_MAX_MS, onEnd: speak });
+        const lead = window.setTimeout(speak, MOOD_LEAD_MS);
+        const gesture = () => {
+          window.clearTimeout(lead);
+          if (liveAgentRef.current !== agent) return;
+          // A walkthrough that has started since has the buddy travelling.
+          const spot = line.anchor && !isBuddyTourRunning() ? findAnchorPoint(line.anchor) : null;
+          // A figure that can goes over to what the line is about and shows the
+          // count there; the others point at it.
+          if (spot && agent.canAttend) agent.attend({ count: line.count, point: spot }, part);
+          else agent.pointAt(spot, { maxMs: GESTURE_MAX_MS, hold: true, onEnd: part });
+          speak();
+        };
+        agent.act(line.mood, { maxMs: MOOD_ANIMATION_MAX_MS, onEnd: gesture });
       });
       agent.enqueue((complete) => {
         pendingRef.current = Math.max(0, pendingRef.current - 1);
