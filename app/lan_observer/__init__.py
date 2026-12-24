@@ -1,7 +1,8 @@
 """LAN observers: reading what nodes on the user's own network report over MQTT.
 
-Empty so far: this is the place for it, with the rules it must follow. What a
-LAN observer heard is shown in this app and NEVER leaves it again. It is not
+RTFM-EV subscribes to a broker on the user's own network and reads the status and
+settings reports of the nodes on the list (``service.py``, one handler per
+message). Packets are not read yet. What a LAN observer heard is shown in this app and NEVER leaves it again. It is not
 transmitted, not forwarded by the host repeater, and not sent to a broker,
 webhook, push service, phone app or another node. There is no setting for that.
 

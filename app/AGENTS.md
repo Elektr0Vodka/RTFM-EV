@@ -80,7 +80,7 @@ app/
 ├── background_tasks.py  # run_in_background(): fire-and-forget task that keeps a reference and logs its exception
 ├── security.py          # Optional app-wide HTTP Basic auth middleware for HTTP + WS
 ├── outbound_guard.py    # LAN observer data never leaves again: marker, check_outbound(), refusal counter
-├── lan_observer/        # LAN observers: empty so far, its docstring holds the rules for the package
+├── lan_observer/        # LAN observers: models, messages (parser), repository, broker (subscribe only), service
 ├── push/                # Web Push notification subsystem
 │   ├── vapid.py                 # VAPID key generation, storage, caching
 │   ├── send.py                  # pywebpush wrapper (async via thread executor)
@@ -514,7 +514,7 @@ preference, the same way `message` broadcasts do.
 
 ### Outbound guard (`app/outbound_guard.py`)
 
-Data read from a LAN observer (`app/lan_observer/`, planned: a node on the user's own network whose MQTT output we read) never leaves RTFM-EV again: not over the radio, not to an integration, phone app, push service or another node. There is no setting for it. Three layers:
+Data read from a LAN observer (`app/lan_observer/`: nodes on the user's own network whose MQTT output we read) never leaves RTFM-EV again: not over the radio, not to an integration, phone app, push service or another node. There is no setting for it. Three layers:
 
 1. **Import rules** (`tests/test_lan_observer_imports.py`): allowlists for what the package and its router may import, and for who may import the package. LAN tables are named `lan_*`; nothing else reads them.
 2. **Marker and check.** LAN data is handled inside `handling_lan_data()`, a context variable that every task started there inherits. `check_outbound(path, payload)` sits at each way out and raises `LanDataRefused` when the marker is set, or when the payload names a `data_source` other than `own_radio` (unknown values are refused, no value means our own). Each refusal is counted (`refusals()`) and logged without content.
@@ -535,6 +535,19 @@ Data read from a LAN observer (`app/lan_observer/`, planned: a node on the user'
 - Adding a way out: call `check_outbound()` first, before any "not connected" or "nothing configured" return, so a mistake shows on every install. Add a test to `tests/test_outbound_guard.py`. A new integration only needs a config in `tests/test_outbound_guard_fanout_walk.py`.
 - The marker does not follow data through a queue, an event or the database to a task that already runs, nor into `run_in_executor`. Check where something is put in, not where the worker takes it out.
 - `LanDataRefused` is a `BaseException`, so an `except Exception` around sending code does not swallow it. `gather(return_exceptions=True)` still does; the counter and the log line do not depend on it.
+
+### LAN observers (`app/lan_observer/`, migration `_199`)
+
+Reads `status` and `config` of listed nodes from the user's own MQTT broker. Router `routers/lan_observers.py` (under `/lan-observers`). Off by default. Packets are not read yet. User docs: `docs/integrations/lan-observers.md`.
+
+- `broker.py`: `SubscribeOnlyClient` is the only user of `aiomqtt` here. It exposes `subscribe()` and `messages()`; the client is private and opened without a last will. `CountingQueue` drops and counts what does not fit (200). A refused subscription (SUBACK >= 128) is an error, not "connected".
+- `messages.py` (pure): topics `<prefix>/[<region>/]<64 hex>/status|config`, size caps before parsing (4 and 16 KB), strict JSON object, `origin_id` equal to the topic key, field checks through `models.LanStatus` / `LanConfig`. Fields that are not listed are dropped, on purpose for owner text, owner key and position. `Rejected.reason` is a name, never message content.
+- `service.py`: `lan_observer_service`, one task started in the lifespan outside any marker. `handle()` is the only way in: each message runs inside `handling_lan_data()`, `LanDataRefused` ends there, and it never raises. Order: topic, own key, listed, enabled, retained, rate (burst 20, then 0.2/s per observer), payload. Every outcome other than `accepted` is counted per observer or under `ignored`; counters live in memory.
+- Own radio: the connected key and `radio_identities` active key (`_own_radio_keys` in `main.py`, passed in because the package may not import them) are refused in the list and in ingest.
+- Tables: `lan_observer_settings` (one row), `lan_observers` (list plus newest status and config as JSON), `lan_status_history` (at most one row per 4 minutes). The package prunes its own history (`history_days`); `lan_*` tables are deliberately not in `retention.AGE_TABLES`, because nothing outside the package may touch them.
+- The password is never returned (`password_set`), and is kept on save only for the same host and port with no less TLS protection (`_same_broker`). Checks on the settings are field validators: a model validator's error would echo the whole input, password included, in the 422 answer.
+- WS `lan_observer` `{link}` or `{observer}`: this app's own browser pages only. It is in the `chat` exclusion list of `EVENT_PROFILES`.
+- Try it without hardware: `scripts/demo/fake_lan_observer.py` publishes invented observers to a broker you name.
 
 ### Web Push notifications
 
@@ -1385,6 +1398,7 @@ Test suites:
 tests/
 ├── conftest.py                 # Shared fixtures
 ├── source_scan.py              # Reads app/ as syntax trees for the outbound-guard tests
+├── test_lan_observer.py       # LAN observers: parser, ingest, limits, own radio, settings, API, reconnect
 ├── test_lan_observer_imports.py # LAN observers: what the package may import, who may import it
 ├── test_outbound_guard.py      # LAN observer data refused at every way out, own data as before
 ├── test_outbound_guard_fanout_walk.py # Every registered integration, started for real, sends nothing of it

@@ -1,0 +1,139 @@
+{
+  "timestamp": "2026-12-24T10:15:31.000000+00:00",
+  "origin": "Attic Observer",
+  "origin_id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
+  "uptime_secs": 86401,
+  "boot_id": 7,
+  "node_name": "Attic Observer",
+  "owner_info": "INVENTED OWNER TEXT",
+  "owner_key": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+  "advert_interval": 0,
+  "flood_advert_interval": 12,
+  "radio": {
+    "freq": 869.618,
+    "bw": 62.5,
+    "sf": 8,
+    "cr": 8,
+    "tx_power": 22,
+    "cad": 0,
+    "interference_threshold": 0,
+    "rxgain": 1,
+    "fem_rxgain": 0,
+    "fem_txgain": 0,
+    "airtime_factor": 1.0,
+    "rx_delay": 0.0,
+    "tx_delay_factor": 0.5,
+    "direct_tx_delay_factor": 0.2,
+    "agc_reset_interval": 0,
+    "path_hash_mode": 1,
+    "multi_acks": 0,
+    "extra_sf": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "rxps": 0
+  },
+  "repeat": {
+    "disable_fwd": 0,
+    "flood_max": 64,
+    "flood_max_unscoped": 64,
+    "flood_max_advert": 64,
+    "loop_detect": 1
+  },
+  "region_gate": {
+    "enabled": false,
+    "threshold": 0,
+    "hysteresis": 0
+  },
+  "battery_gate": {
+    "enabled": false,
+    "cut_mv": 0,
+    "resume_mv": 0
+  },
+  "region": {
+    "home": "nl",
+    "default": "nl",
+    "wildcard_flood": true,
+    "scopes": [
+      {
+        "name": "nl",
+        "flood": true,
+        "parent": "*"
+      }
+    ]
+  },
+  "bridge": {
+    "enabled": 0,
+    "delay": 500,
+    "source": 0,
+    "baud": 115200,
+    "channel": 1
+  },
+  "gps": {
+    "enabled": 0,
+    "interval": 0,
+    "advert_loc_policy": 2,
+    "lat": 12.345678,
+    "lon": 23.456789
+  },
+  "power": {
+    "powersaving": 0,
+    "adc_multiplier": 0.0,
+    "cpu_freq": 0,
+    "cpu_mhz": 240
+  },
+  "room": {
+    "allow_read_only": 0
+  },
+  "mqtt": {
+    "status": 1,
+    "packets": 1,
+    "raw": 0,
+    "tx": 2,
+    "rx": 1,
+    "status_interval": 300000,
+    "filter_interval": 60000,
+    "neighbors": 0,
+    "neighbors_interval": 86400000,
+    "iata": "XYZ",
+    "watchdog_minutes": 0,
+    "slot_presets": [
+      "dutchmeshcore-1",
+      "custom",
+      "none",
+      "none",
+      "none",
+      "none"
+    ],
+    "slot_topics": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "slot_filters": [
+      65535,
+      65535,
+      65535,
+      65535,
+      65535,
+      65535
+    ]
+  },
+  "timezone": {
+    "offset": 0
+  },
+  "alert": {
+    "enabled": 0,
+    "wifi_minutes": 0,
+    "mqtt_minutes": 0,
+    "interval_min": 0
+  },
+  "snmp": {
+    "enabled": 1
+  }
+}

@@ -1,6 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import {
   Activity,
+  Antenna,
   AtSign,
   AudioLines,
   BookMarked,
@@ -125,6 +126,7 @@ export type SidebarToolKey =
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
+  | 'lan-observers'
   | 'fleet'
   | 'spam-guard'
   | 'wardrive'
@@ -232,6 +234,11 @@ const BookmarksView = lazy(() =>
 const LanScanView = lazy(() =>
   import('../components/LanScanView').then((m) => ({ default: m.LanScanView }))
 );
+const LanObserversView = lazy(() =>
+  import('../components/lanObservers/LanObserversView').then((m) => ({
+    default: m.LanObserversView,
+  }))
+);
 const WardrivePage = lazy(() =>
   import('../components/WardrivePage').then((m) => ({ default: m.WardrivePage }))
 );
@@ -276,6 +283,7 @@ export const PAGE_VIEWS = {
   MentionsView,
   BookmarksView,
   LanScanView,
+  LanObserversView,
   WardrivePage,
   PerformanceView,
   SoundscapeView,
@@ -603,6 +611,18 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_lan_scan',
     helpSection: 'tools',
     component: LanScanView,
+  },
+  {
+    type: 'lan-observers',
+    navKey: 'lan-observers',
+    defaultId: 'lan-observers',
+    hash: 'lan-observers',
+    titleKey: 'nav_lan_observers',
+    icon: Antenna,
+    group: 'network',
+    tipKey: 'buddy_tip_lan_observers',
+    helpSection: 'tools',
+    component: LanObserversView,
   },
   // Protect
   {

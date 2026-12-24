@@ -5,6 +5,7 @@ import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
 import { emitNodeWatchEvent } from './utils/nodeWatchEvents';
 import { emitRouteWatchEvent } from './utils/routeWatchEvents';
+import { emitLanObserverEvent } from './utils/lanObserverEvents';
 import { emitSpamGuardEvent } from './utils/spamGuardEvents';
 import { emitTrackerEvent } from './utils/trackerEvents';
 import { recordDamagedFrame } from './stores/damagedFrameStore';
@@ -255,6 +256,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
                 clearValue: msg.data.event.clear_value,
               });
             }
+            break;
+          case 'lan_observer':
+            emitLanObserverEvent(msg.data);
             break;
           case 'route_watch':
             emitRouteWatchEvent(msg.data);

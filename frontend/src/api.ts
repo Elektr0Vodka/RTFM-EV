@@ -246,6 +246,10 @@ import type {
   WardriveUser,
   WardriveVisibility,
   SnmpDiscoverAddressResponse,
+  LanObserver,
+  LanObserverOverview,
+  LanObserverSettingsUpdate,
+  LanStatusSample,
   LanScanRequest,
   LanScanStatus,
   LanScanSuggestions,
@@ -2261,6 +2265,33 @@ export const api = {
     }),
   cancelLanScan: () =>
     fetchJson<LanScanStatus | null>('/lan-discovery/scan/cancel', { method: 'POST' }),
+  // LAN observers (Tools > LAN Observers): what nodes on the user's own broker report.
+  lanObservers: (signal?: AbortSignal) =>
+    fetchJson<LanObserverOverview>('/lan-observers', { signal }),
+  saveLanObserverSettings: (settings: LanObserverSettingsUpdate) =>
+    fetchJson<LanObserverOverview>('/lan-observers/settings', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
+  addLanObserver: (observer: { public_key: string; name: string; color: string | null }) =>
+    fetchJson<LanObserver>('/lan-observers/observers', {
+      method: 'POST',
+      body: JSON.stringify(observer),
+    }),
+  updateLanObserver: (
+    publicKey: string,
+    changes: { name?: string; color?: string | null; enabled?: boolean }
+  ) =>
+    fetchJson<LanObserver>(`/lan-observers/observers/${publicKey}`, {
+      method: 'PATCH',
+      body: JSON.stringify(changes),
+    }),
+  deleteLanObserver: (publicKey: string) =>
+    fetchJson<{ status: string }>(`/lan-observers/observers/${publicKey}`, { method: 'DELETE' }),
+  lanObserverHistory: (publicKey: string, hours: number, signal?: AbortSignal) =>
+    fetchJson<LanStatusSample[]>(`/lan-observers/observers/${publicKey}/history?hours=${hours}`, {
+      signal,
+    }),
   // Fleet asset register (Tools > Fleet). Stored data only: nothing here uses the radio.
   fleetAssets: (signal?: AbortSignal) => fetchJson<FleetAsset[]>('/fleet/assets', { signal }),
   fleetAssetForKey: (publicKey: string, signal?: AbortSignal) =>

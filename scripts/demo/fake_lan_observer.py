@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Publish invented LAN observers to a broker, to try the LAN Observers page.
+
+    python scripts/demo/fake_lan_observer.py 127.0.0.1 --port 21883
+
+Development only: give it a scratch broker. Two listed-looking nodes report status
+and settings, a third only shows up as "also on your broker", and a few broken
+messages show the counters. Keys and names are invented.
+"""
+
+import argparse
+import json
+import time
+from datetime import UTC, datetime
+
+import paho.mqtt.client as mqtt
+
+ATTIC = "a1" * 32
+SHED = "b2" * 32
+UNLISTED = "c3" * 32
+
+
+def now() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%S.000000")
+
+
+def status(key: str, name: str, step: int, **stats: int) -> dict:
+    return {
+        "status": "online",
+        "timestamp": now(),
+        "origin": name,
+        "origin_id": key.upper(),
+        "model": "Demo Board",
+        "firmware_version": "v1.19.0-demo",
+        "radio": "869.617981,62.5,8,8",
+        "role": "repeater",
+        "stats": {
+            "battery_mv": 4120 - step % 40,
+            "uptime_secs": 86400 + step * 5,
+            "noise_floor": -108 + step % 6,
+            "tx_air_secs": 640 + step,
+            "rx_air_secs": 5200 + step * 2,
+            "packets_sent": 910 + step,
+            "packets_received": 15230 + step * 3,
+            "mqtt_slots_up": 2,
+            "mqtt_slots_total": 3,
+            **stats,
+        },
+    }
+
+
+def config(key: str, name: str) -> dict:
+    return {
+        "timestamp": now(),
+        "origin": name,
+        "origin_id": key.upper(),
+        "node_name": name,
+        "radio": {"freq": 869.618, "bw": 62.5, "sf": 8, "cr": 8, "tx_power": 22},
+        "repeat": {"disable_fwd": 0, "flood_max": 64},
+        "mqtt": {
+            "status": 1,
+            "packets": 1,
+            "raw": 0,
+            "tx": 2,
+            "rx": 1,
+            "iata": "TST",
+            "slot_presets": ["none", "none", "none", "custom", "none", "none"],
+            "slot_filters": [65535, 65535, 65535, 16, 65535, 65535],
+        },
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("host")
+    parser.add_argument("--port", type=int, default=1883)
+    parser.add_argument("--username")
+    parser.add_argument("--password")
+    parser.add_argument("--every", type=float, default=10, help="seconds between rounds")
+    parser.add_argument("--rounds", type=int, default=0, help="0 = until stopped")
+    args = parser.parse_args()
+
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+    if args.username:
+        client.username_pw_set(args.username, args.password)
+    client.connect(args.host, args.port)
+    client.loop_start()
+
+    def send(key: str, kind: str, message: dict | str) -> None:
+        payload = message if isinstance(message, str) else json.dumps(message)
+        client.publish(f"meshcore/TST/{key.upper()}/{kind}", payload, qos=1).wait_for_publish(10)
+
+    step = 0
+    while not args.rounds or step < args.rounds:
+        send(ATTIC, "status", status(ATTIC, "Attic Observer", step))
+        send(ATTIC, "config", config(ATTIC, "Attic Observer"))
+        send(SHED, "status", status(SHED, "Shed <b>Observer</b>", step, battery_mv=0))
+        send(UNLISTED, "status", status(UNLISTED, "Not On The List", step))
+        if step == 0:
+            send(SHED, "status", "{not json")
+            send(SHED, "status", status(ATTIC, "Someone Else", step))
+            send(SHED, "config", "x" * 20000)
+        step += 1
+        print(f"round {step} sent", flush=True)
+        if not args.rounds or step < args.rounds:
+            time.sleep(args.every)
+    client.loop_stop()
+    client.disconnect()
+
+
+if __name__ == "__main__":
+    main()

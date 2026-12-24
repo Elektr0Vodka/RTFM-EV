@@ -59,6 +59,7 @@ from app.frontend_static import (
     register_frontend_missing_fallback,
 )
 from app.ha_addon.access import add_ha_addon_access_middleware
+from app.lan_observer.service import lan_observer_service
 from app.mcp_server import mcp_active
 from app.migration_progress import MigrationGateMiddleware, migration_progress
 from app.perf.loopwatch import loop_watch
@@ -106,6 +107,7 @@ from app.routers import (
     health,
     host_repeater,
     lan_discovery,
+    lan_observers,
     links,
     meshdeck,
     message_translations,
@@ -186,6 +188,20 @@ async def _startup_radio_connect_and_setup() -> None:
             logger.warning("Failed to connect to radio on startup")
     except Exception:
         logger.exception("Failed to connect to radio on startup")
+
+
+async def _own_radio_keys() -> set[str]:
+    """Keys of our own radio: the connected one and the last one that was in use."""
+    from app.repository.radio_identities import RadioIdentityRepository
+
+    keys = set()
+    info = getattr(radio_manager.meshcore, "self_info", None)
+    if isinstance(info, dict) and isinstance(info.get("public_key"), str):
+        keys.add(info["public_key"].lower())
+    active = await RadioIdentityRepository.get_active()
+    if active is not None:
+        keys.add(active.public_key.lower())
+    return keys
 
 
 @asynccontextmanager
@@ -416,6 +432,13 @@ async def _services(app: FastAPI):
         except OSError:
             logger.exception("Could not start the companion bridge")
 
+    # LAN observers: reads nodes on the user's own network over their own broker
+    # (off unless set up; subscribes only, never sends).
+    try:
+        await lan_observer_service.start(_own_radio_keys)
+    except Exception:
+        logger.exception("Could not start the LAN observers")
+
     startup_radio_task = asyncio.create_task(_startup_radio_connect_and_setup())
     app.state.startup_radio_task = startup_radio_task
 
@@ -423,6 +446,7 @@ async def _services(app: FastAPI):
 
     await bridge_server.stop()
     await tak_stream_server.stop()
+    await lan_observer_service.stop()
 
     logger.info("Shutting down")
     if startup_radio_task and not startup_radio_task.done():
@@ -547,6 +571,7 @@ app.include_router(snmp.router, prefix="/api")
 app.include_router(snmp.nodes_router, prefix="/api")
 app.include_router(snmp_agent.router, prefix="/api")
 app.include_router(lan_discovery.router, prefix="/api")
+app.include_router(lan_observers.router, prefix="/api")
 app.include_router(fleet.router, prefix="/api")
 app.include_router(fleet_vault.router, prefix="/api")
 app.include_router(fleet_config.router, prefix="/api")
