@@ -330,7 +330,7 @@ At the bottom of a channel's info panel, **Send channel data (developers)** floo
 
 Click an avatar or name to open a contact's info. On desktop it is a full page in three columns (Identity & actions, Your data & telemetry, Network & activity). On a phone it opens as a side sheet. It shows, among other things:
 
-- Type, public key, last heard, distance, hops and route. **Hop width** gets a warning sign when the contact's adverts use fewer bytes per hop than your radio.
+- Type, public key, last heard, distance, hops and route. **Hop width** shows the width of the route to the contact and of the contact's own adverts; when the two differ it names both (a direct route has no hops, so only the adverts count there). It gets a warning sign when the adverts use fewer bytes per hop than your radio, also when the route is as wide as yours. The route width alone never warns.
 - **Message routes (scored):** the routes your direct messages used, ranked by delivery and speed. Display only.
 - **Positions** over time, **Recent Advert Paths**, and the nearest repeaters by hops and by distance. The lists of positions, TEAM beacons and tracker fixes have a **Newest first / Oldest first** switch.
 - **Loops (48 h):** stored packets whose path passed this node twice in the last 48 hours, by kind, with the most recent ones (see **Loops** under Mesh Health). Repeaters always show it; other contacts only when a loop points at them.
@@ -558,11 +558,12 @@ Link walk shows one node in the centre with its observed links around it. It ope
 It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
 
 - **measured here:** your radio received the node directly and measured the signal.
+- **traced:** a trace you ran earlier went over the link and came home. Its SNR is the average of what each side reported.
 - **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
 - **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
 - **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
 
-The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
+The colour is the average SNR: your own measurement when there is one, then a trace, then the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dash-dot line comes from a trace, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path, and sometimes a trace, names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
 
 ### Trends
 

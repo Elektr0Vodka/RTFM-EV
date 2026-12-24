@@ -234,16 +234,27 @@ export function ContactInfoBody({
       : null;
   const effectiveRoute = getEffectiveContactRoute(contact);
   const directRoute = getDirectContactRoute(contact);
-  const pathHashModeLabel =
-    effectiveRoute && effectiveRoute.pathLen >= 0
-      ? formatPathHashMode(effectiveRoute.pathHashMode, t)
-      : null;
-  // The node's own width shows in its adverts; a stored route's width need not be it.
+  const routeHashMode =
+    effectiveRoute && effectiveRoute.pathLen >= 0 ? effectiveRoute.pathHashMode : null;
+  const routeLabel = routeHashMode !== null ? formatPathHashMode(routeHashMode, t) : null;
+  // The node's own width shows in its adverts; a stored route's width need not be it,
+  // so both are named when they differ. Only the adverts decide the warning.
   const ownBytes = ownHashBytes(config);
   const advertBytes = analytics ? advertPathHashBytes(analytics.advert_paths) : null;
   const narrowBytes = isNarrowerHash(advertBytes, ownBytes) ? advertBytes : null;
+  // A direct route has no hop IDs, so its stored width says nothing next to the adverts'.
   const hopWidthLabel =
-    pathHashModeLabel ?? (narrowBytes !== null ? formatPathHashMode(narrowBytes - 1, t) : null);
+    advertBytes === null
+      ? routeLabel
+      : routeLabel &&
+          effectiveRoute &&
+          effectiveRoute.pathLen > 0 &&
+          routeHashMode !== advertBytes - 1
+        ? t('contact_hop_width_route_adverts', {
+            route: effectiveRoute.pathHashMode + 1,
+            adverts: advertBytes,
+          })
+        : formatPathHashMode(advertBytes - 1, t);
   const learnedRouteLabel = directRoute ? formatRouteLabel(directRoute.path_len, true) : null;
   const isPrefixOnlyResolvedContact = contactIsPrefixOnly;
   // The pubkey to hand an analyzer lookup: the contact's own full key, or, for a

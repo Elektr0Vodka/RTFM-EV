@@ -7,7 +7,7 @@ SNR, a place in ``SNR_ORDER``. Nothing here transmits or writes.
 """
 
 from collections.abc import Awaitable, Callable, Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from app.models import (
     LinkEvidenceKind,
@@ -16,15 +16,18 @@ from app.models import (
     LinkWalkLink,
     LinkWalkNode,
 )
+from app.repository.completed_traces import CompletedTraceRepository
 from app.repository.link_walk import LinkWalkRepository, StoredRoute
 from app.repository.reach_calibration import ReachCalibrationRepository
 from app.services.advert_links import haversine_km
 from app.services.link_edges import current_self_node, known_node_context
-from app.services.traffic_links import KnownNode, resolve_chain, split_hops
+from app.services.traffic_links import KnownNode, pick_hop, resolve_chain, split_hops
+from app.trace_scores import CompletedTrace, TraceHop, trace_legs
 
-# Which evidence gives a link its SNR: our own measurement before a level
-# another repeater reported. The kinds that are not listed carry no SNR.
-SNR_ORDER: tuple[LinkEvidenceKind, ...] = ("signal", "neighbours")
+# Which evidence gives a link its SNR: our own measurement, then the levels a
+# trace over the link brought back, then a level in a repeater's neighbour table.
+# The kinds that are not listed carry no SNR.
+SNR_ORDER: tuple[LinkEvidenceKind, ...] = ("signal", "trace", "neighbours")
 
 
 @dataclass(frozen=True)
@@ -106,8 +109,98 @@ async def _routed(node: str, since: int) -> list[Evidence]:
     return route_evidence(node, routes, me, *await known_node_context())
 
 
+def resolve_trace_hops(
+    trace: CompletedTrace,
+    index: dict[str, list[KnownNode]],
+    confirmed: dict[str, str],
+) -> CompletedTrace:
+    """Fill in the key of hops stored only as a hash, by the rules of ``pick_hop``.
+
+    Each one is judged next to a neighbour that is already known: from our radio
+    backwards first, then forwards. A hop that stays ambiguous keeps no key. Pure.
+    """
+
+    def node_of(hop: TraceHop) -> KnownNode | None:
+        if not hop.public_key:
+            return None
+        near = index.get(hop.public_key[:6], [])
+        known = next((n for n in near if n.pubkey == hop.public_key), None)
+        return known or KnownNode(hop.public_key, hop.lat, hop.lon)
+
+    radio = (
+        KnownNode(trace.radio_public_key, trace.radio_lat, trace.radio_lon)
+        if trace.radio_public_key
+        else None
+    )
+    nodes = [node_of(hop) for hop in trace.hops]
+    for order in (range(len(nodes) - 1, -1, -1), range(len(nodes))):
+        neighbour = radio
+        for i in order:
+            hop_hash = (trace.hops[i].hash or "").lower()
+            if nodes[i] is None and neighbour is not None and hop_hash:
+                # The index holds prefixes up to 3 bytes; a trace hash can be longer.
+                fits = [n for n in index.get(hop_hash[:6], []) if n.pubkey.startswith(hop_hash)]
+                hit = pick_hop(hop_hash, neighbour, {hop_hash: fits}, confirmed)
+                nodes[i] = hit[0] if hit else None
+            neighbour = nodes[i]
+    hops = [
+        replace(hop, public_key=node.pubkey) if node else hop
+        for hop, node in zip(trace.hops, nodes, strict=True)
+    ]
+    return replace(trace, hops=hops)
+
+
+def trace_evidence(
+    node: str,
+    traces: Iterable[CompletedTrace],
+    index: dict[str, list[KnownNode]],
+    confirmed: dict[str, str],
+) -> list[Evidence]:
+    """The links of ``node`` that completed traces went over, both directions. Pure.
+
+    ``count`` is the number of traces, not of legs: a trace out and back over one
+    link uses it twice. The SNR is the mean of every leg that reported one.
+    """
+    counts: dict[str, int] = {}
+    last: dict[str, int] = {}
+    snrs: dict[str, list[float]] = {}
+    for trace in traces:
+        peers = set()
+        for leg in trace_legs(resolve_trace_hops(trace, index, confirmed)):
+            if leg.from_key is None or leg.to_key is None or leg.from_key == leg.to_key:
+                continue
+            if node not in (leg.from_key, leg.to_key):
+                continue
+            peer = leg.to_key if leg.from_key == node else leg.from_key
+            peers.add(peer)
+            if leg.snr is not None:
+                snrs.setdefault(peer, []).append(leg.snr)
+        for peer in peers:
+            counts[peer] = counts.get(peer, 0) + 1
+            last[peer] = max(last.get(peer, 0), trace.completed_at)
+    return [
+        Evidence(
+            peer,
+            "trace",
+            n,
+            last[peer],
+            sum(snrs[peer]) / len(snrs[peer]) if peer in snrs else None,
+        )
+        for peer, n in counts.items()
+    ]
+
+
+async def _traced(node: str, since: int) -> list[Evidence]:
+    """Legs of the traces that came home. Reads stored ones, never sends one."""
+    traces = await CompletedTraceRepository.list_since(since)
+    if not traces:
+        return []
+    return trace_evidence(node, traces, *await known_node_context())
+
+
 SOURCES: tuple[Callable[[str, int], Awaitable[list[Evidence]]], ...] = (
     _measured,
+    _traced,
     _relayed,
     _routed,
 )
