@@ -49,6 +49,8 @@ export const BUDDY_ANCHORS = {
   cfilter: 'cfilter',
   cfilterCounters: 'cfilter-counters',
   cfilterBackup: 'cfilter-backup',
+  /** The diagnostics card in Settings > About and links. */
+  diagnostics: 'settings-diagnostics',
 } as const;
 
 /** Anchor id of a sidebar conversation row. */

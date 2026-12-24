@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { BUDDY_ANCHORS } from '../../buddy/buddyAnchors';
 import { useT } from '../../i18n';
 import { copyText } from '../../utils/clipboard';
 import { setSavedReportButton, useReportButton } from '../../utils/reportButtonPreference';
@@ -38,7 +39,10 @@ export function DiagnosticsCard() {
 
   return (
     <>
-      <div className="space-y-3 rounded-md border border-border p-3">
+      <div
+        className="space-y-3 rounded-md border border-border p-3"
+        data-buddy-anchor={BUDDY_ANCHORS.diagnostics}
+      >
         <div className="space-y-1">
           <h3 className="text-base font-semibold">{t('settings_diag_title')}</h3>
           <p className="text-sm text-muted-foreground">{t('settings_diag_intro')}</p>
