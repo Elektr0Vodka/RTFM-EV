@@ -76,7 +76,7 @@ function BlockedList({
           {t('settings_radioapp_no_blocked_contacts')}
         </p>
       ) : (
-        <div className="max-h-64 space-y-2 overflow-y-auto">
+        <div className="max-h-64 space-y-2 overflow-y-auto pr-1">
           {blockedKeys.length > 0 && (
             <div>
               <span className="text-xs font-medium text-muted-foreground">
@@ -161,7 +161,8 @@ export function ContactsMaintenanceDialog({
             <DialogTitle>{t('contacts_page_maintenance_title')}</DialogTitle>
             <DialogDescription>{t('contacts_page_maintenance_desc')}</DialogDescription>
           </DialogHeader>
-          <div className="space-y-6">
+          {/* min-w-0: full keys truncate instead of pushing Unblock out of view. */}
+          <div className="min-w-0 space-y-6">
             <BlockedList
               blockedKeys={blockedKeys}
               blockedNames={blockedNames}

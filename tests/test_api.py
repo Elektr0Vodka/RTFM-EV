@@ -563,6 +563,22 @@ class TestDebugEndpoint:
         assert response.json()["sidebar_favorite_sort_orders"]["channels"] == "alpha"
 
     @pytest.mark.asyncio
+    async def test_contact_group_names_are_trimmed_and_cut(self, test_db, client):
+        """A very long name is cut at the limit the inputs use (64 characters)."""
+        response = await client.patch(
+            "/api/settings",
+            json={
+                "contact_groups": [
+                    {"id": "grp-long", "name": "  " + "a" * 200},
+                    {"id": "grp-space", "name": "b" * 63 + " c"},
+                ]
+            },
+        )
+        assert response.status_code == 200
+        names = [g["name"] for g in response.json()["contact_groups"]]
+        assert names == ["a" * 64, "b" * 63]
+
+    @pytest.mark.asyncio
     async def test_contact_groups_round_trip(self, test_db, client):
         """Contact groups default to [] and persist (full-list replace) via PATCH."""
         response = await client.get("/api/settings")

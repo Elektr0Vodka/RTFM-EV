@@ -12,6 +12,7 @@ from app.channel_constants import is_public_channel_key
 from app.malformed import MAX_CLOCK_AHEAD_MINUTES
 from app.models import (
     BATTERY_CHEMISTRIES,
+    CONTACT_GROUP_NAME_MAX_LENGTH,
     CONTACT_TYPE_REPEATER,
     MAX_WORDLIST_SYNC_URLS,
     RETENTION_DEFAULTS,
@@ -1247,7 +1248,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         seen_group_ids: set[str] = set()
         for group in update.contact_groups:
             group_id = group.id.strip()
-            name = group.name.strip()
+            name = group.name.strip()[:CONTACT_GROUP_NAME_MAX_LENGTH].strip()
             if not group_id or not name or group_id in seen_group_ids:
                 continue
             seen_group_ids.add(group_id)

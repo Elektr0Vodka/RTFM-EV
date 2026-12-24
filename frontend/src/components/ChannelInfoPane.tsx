@@ -8,7 +8,16 @@ import { useEntranceSettled } from '../hooks/useEntranceSettled';
 import { useT, type TFn } from '../i18n';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from './ui/sheet';
 import { toast } from './ui/sonner';
-import { createContactGroup, toggleGroupMember } from '../utils/sidebarLayout';
+import { useContactGroupActions } from '../hooks/useContactGroupActions';
+import {
+  addGroupMember,
+  createContactGroup,
+  findGroupByName,
+  GROUP_NAME_MAX_LENGTH,
+  normalizeGroupName,
+  toggleGroupMember,
+} from '../utils/sidebarLayout';
+import { GroupEditRow } from './contacts/GroupEditRow';
 import type { AnalyzerSite, Channel, ChannelDetail, ContactGroup } from '../types';
 import { PaneSkeleton } from './ui/skeleton';
 import { PageErrorBoundary } from './PageErrorBoundary';
@@ -425,13 +434,21 @@ function ChannelGroupsSection({
   onUpdateContactGroups: (next: ContactGroup[]) => void | Promise<void>;
 }) {
   const [newGroupName, setNewGroupName] = useState('');
+  const actions = useContactGroupActions(contactGroups, onUpdateContactGroups);
 
   const createAndAdd = () => {
-    const name = newGroupName.trim();
+    const name = normalizeGroupName(newGroupName);
     if (!name) return;
-    const group = createContactGroup(name);
+    // A name already in use (in any case) means that group, not a second one.
+    const existing = findGroupByName(contactGroups, name);
+    const group = existing ?? createContactGroup(name);
     void onUpdateContactGroups(
-      toggleGroupMember([...contactGroups, group], group.id, 'channel', channelKey)
+      addGroupMember(
+        existing ? contactGroups : [...contactGroups, group],
+        group.id,
+        'channel',
+        channelKey
+      )
     );
     setNewGroupName('');
   };
@@ -444,17 +461,24 @@ function ChannelGroupsSection({
       ) : (
         <div className="space-y-1.5 mb-2">
           {contactGroups.map((group) => (
-            <label key={group.id} className="flex items-center gap-2 text-sm cursor-pointer">
-              <Checkbox
-                checked={group.channel_keys.includes(channelKey)}
-                onChange={() =>
-                  void onUpdateContactGroups(
-                    toggleGroupMember(contactGroups, group.id, 'channel', channelKey)
-                  )
-                }
-              />
-              <span className="truncate">{group.name}</span>
-            </label>
+            <GroupEditRow
+              key={group.id}
+              name={group.name}
+              onRename={(name) => void actions.rename(group.id, name)}
+              onDelete={() => void actions.remove(group.id)}
+            >
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <Checkbox
+                  checked={group.channel_keys.includes(channelKey)}
+                  onChange={() =>
+                    void onUpdateContactGroups(
+                      toggleGroupMember(contactGroups, group.id, 'channel', channelKey)
+                    )
+                  }
+                />
+                <span className="truncate">{group.name}</span>
+              </label>
+            </GroupEditRow>
           ))}
         </div>
       )}
@@ -462,6 +486,7 @@ function ChannelGroupsSection({
         <input
           type="text"
           value={newGroupName}
+          maxLength={GROUP_NAME_MAX_LENGTH}
           onChange={(e) => setNewGroupName(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') createAndAdd();

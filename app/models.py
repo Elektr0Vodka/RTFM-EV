@@ -3342,6 +3342,10 @@ class SidebarFavoriteSortOrders(BaseModel):
 BATTERY_CHEMISTRIES: tuple[str, ...] = ("lipo", "lifepo4", "lipo_hv", "nmc")
 
 
+# Longest contact group name, in characters; the frontend inputs use the same.
+CONTACT_GROUP_NAME_MAX_LENGTH = 64
+
+
 class ContactGroup(BaseModel):
     """A user-defined group of contacts and/or channels.
 
