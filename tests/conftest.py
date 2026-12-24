@@ -138,6 +138,7 @@ def _no_send_spacing():
 @pytest.fixture
 async def test_db():
     """Create an in-memory test database with schema + migrations."""
+    from app.lan_observer import repository as lan_observer
     from app.mcp_server import queries as mcp_queries
     from app.perf import sampler as perf_sampler
     from app.perf import snapshot as perf_snapshot
@@ -262,6 +263,7 @@ async def test_db():
         fleet_config,
         fleet_vault,
         host_repeater,
+        lan_observer,
         wordlists,
         request_traffic,
         fuota_traffic,

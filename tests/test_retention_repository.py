@@ -196,6 +196,11 @@ async def test_prune_messages_removes_linked_raw_packets_only(test_db):
     assert await _count(test_db, "messages") == 1
 
 
+def test_lan_observer_tables_are_not_pruned_here():
+    """``app/lan_observer`` prunes its own: nothing else may touch those tables."""
+    assert [table for table, _ in AGE_TABLES.values() if table.startswith("lan_")] == []
+
+
 @pytest.mark.asyncio
 async def test_stats_covers_every_class(test_db):
     await NoiseFloorRepository.insert(1234, -110)

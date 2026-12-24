@@ -1,0 +1,245 @@
+"""Database access for LAN observers: the ``lan_*`` tables and nothing else."""
+
+from dataclasses import dataclass, field
+
+from app.database import db
+from app.lan_observer.models import (
+    LanConfig,
+    LanConfigSnapshot,
+    LanObserver,
+    LanObserverSettings,
+    LanObserverSettingsUpdate,
+    LanStatus,
+    LanStatusSample,
+    LanStatusSnapshot,
+)
+
+# A status arrives every 5 minutes by default, but the interval can be shorter.
+HISTORY_SPACING_SECONDS = 240
+
+
+@dataclass(frozen=True)
+class StoredSettings:
+    """The settings as the subscriber needs them, password included."""
+
+    enabled: bool = False
+    broker_host: str = ""
+    broker_port: int = 1883
+    transport: str = "tcp"
+    websocket_path: str = "/mqtt"
+    username: str = ""
+    password: str = field(default="", repr=False)
+    use_tls: bool = False
+    tls_insecure: bool = False
+    topic_prefix: str = "meshcore"
+    history_days: int = 7
+
+    def public(self) -> LanObserverSettings:
+        fields = {name: getattr(self, name) for name in LanObserverSettingsUpdate.model_fields}
+        password_set = bool(fields.pop("password"))
+        return LanObserverSettings(**fields, password_set=password_set)
+
+
+def _to_observer(row) -> LanObserver:
+    return LanObserver(
+        public_key=row["public_key"],
+        name=row["name"],
+        color=row["color"],
+        enabled=bool(row["enabled"]),
+        created_at=row["created_at"],
+        last_seen=row["last_seen"],
+        reported_name=row["reported_name"],
+        status=LanStatusSnapshot(
+            received_at=row["status_received_at"],
+            reported_at=row["status_reported_at"],
+            data=LanStatus.model_validate_json(row["status"]),
+        )
+        if row["status"]
+        else None,
+        config=LanConfigSnapshot(
+            received_at=row["config_received_at"],
+            reported_at=row["config_reported_at"],
+            data=LanConfig.model_validate_json(row["config"]),
+        )
+        if row["config"]
+        else None,
+    )
+
+
+class LanObserverRepository:
+    @staticmethod
+    async def get_settings() -> StoredSettings:
+        async with db.readonly() as conn:
+            async with conn.execute("SELECT * FROM lan_observer_settings WHERE id = 1") as cursor:
+                row = await cursor.fetchone()
+        if row is None:
+            return StoredSettings()
+        return StoredSettings(
+            enabled=bool(row["enabled"]),
+            broker_host=row["broker_host"],
+            broker_port=row["broker_port"],
+            transport=row["transport"],
+            websocket_path=row["websocket_path"],
+            username=row["username"],
+            password=row["password"],
+            use_tls=bool(row["use_tls"]),
+            tls_insecure=bool(row["tls_insecure"]),
+            topic_prefix=row["topic_prefix"],
+            history_days=row["history_days"],
+        )
+
+    @staticmethod
+    async def save_settings(settings: StoredSettings) -> None:
+        async with db.tx() as conn:
+            await conn.execute(
+                "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
+                "broker_port, transport, websocket_path, username, password, use_tls, "
+                "tls_insecure, topic_prefix, history_days) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    settings.enabled,
+                    settings.broker_host,
+                    settings.broker_port,
+                    settings.transport,
+                    settings.websocket_path,
+                    settings.username,
+                    settings.password,
+                    settings.use_tls,
+                    settings.tls_insecure,
+                    settings.topic_prefix,
+                    settings.history_days,
+                ),
+            )
+
+    @staticmethod
+    async def list_observers() -> list[LanObserver]:
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT * FROM lan_observers ORDER BY created_at, public_key"
+            ) as cursor:
+                return [_to_observer(row) for row in await cursor.fetchall()]
+
+    @staticmethod
+    async def get_observer(public_key: str) -> LanObserver | None:
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT * FROM lan_observers WHERE public_key = ?", (public_key,)
+            ) as cursor:
+                row = await cursor.fetchone()
+        return _to_observer(row) if row else None
+
+    @staticmethod
+    async def add_observer(
+        public_key: str, *, name: str, color: str | None, enabled: bool, now: int
+    ) -> None:
+        async with db.tx() as conn:
+            await conn.execute(
+                "INSERT INTO lan_observers (public_key, name, color, enabled, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (public_key, name, color, enabled, now),
+            )
+
+    @staticmethod
+    async def set_observer(public_key: str, *, name: str, color: str | None, enabled: bool) -> None:
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE lan_observers SET name = ?, color = ?, enabled = ? WHERE public_key = ?",
+                (name, color, enabled, public_key),
+            )
+
+    @staticmethod
+    async def delete_observer(public_key: str) -> None:
+        async with db.tx() as conn:
+            await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
+            await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))
+
+    @staticmethod
+    async def save_status(
+        public_key: str,
+        status: LanStatus,
+        *,
+        name: str | None,
+        reported_at: int | None,
+        now: int,
+        history_days: int,
+    ) -> None:
+        """Replace the newest status; add a history row when the last one is old enough."""
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE lan_observers SET last_seen = ?, reported_name = COALESCE(?, reported_name), "
+                "status = ?, status_received_at = ?, status_reported_at = ? WHERE public_key = ?",
+                (
+                    now,
+                    name,
+                    status.model_dump_json(exclude_none=True),
+                    now,
+                    reported_at,
+                    public_key,
+                ),
+            )
+            async with conn.execute(
+                "SELECT MAX(received_at) FROM lan_status_history WHERE public_key = ?",
+                (public_key,),
+            ) as cursor:
+                row = await cursor.fetchone()
+            newest = row[0] if row else None
+            # A newest row in the future (our clock was set back) does not block new ones.
+            if newest is not None and 0 <= now - newest < HISTORY_SPACING_SECONDS:
+                return
+            await conn.execute(
+                "INSERT OR REPLACE INTO lan_status_history "
+                "(public_key, received_at, battery_mv, noise_floor, tx_air_secs, rx_air_secs) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    public_key,
+                    now,
+                    status.battery_mv,
+                    status.noise_floor,
+                    status.tx_air_secs,
+                    status.rx_air_secs,
+                ),
+            )
+            await conn.execute(
+                "DELETE FROM lan_status_history WHERE public_key = ? AND received_at < ?",
+                (public_key, now - history_days * 86400),
+            )
+
+    @staticmethod
+    async def save_config(
+        public_key: str,
+        config: LanConfig,
+        *,
+        name: str | None,
+        reported_at: int | None,
+        now: int,
+    ) -> None:
+        async with db.tx() as conn:
+            await conn.execute(
+                "UPDATE lan_observers SET last_seen = ?, reported_name = COALESCE(?, reported_name), "
+                "config = ?, config_received_at = ?, config_reported_at = ? WHERE public_key = ?",
+                (
+                    now,
+                    name,
+                    config.model_dump_json(exclude_none=True),
+                    now,
+                    reported_at,
+                    public_key,
+                ),
+            )
+
+    @staticmethod
+    async def prune_history(before: int) -> None:
+        """For observers that stopped reporting: their rows are not pruned by a new one."""
+        async with db.tx() as conn:
+            await conn.execute("DELETE FROM lan_status_history WHERE received_at < ?", (before,))
+
+    @staticmethod
+    async def status_history(public_key: str, since: int) -> list[LanStatusSample]:
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT received_at, battery_mv, noise_floor, tx_air_secs, rx_air_secs "
+                "FROM lan_status_history WHERE public_key = ? AND received_at >= ? "
+                "ORDER BY received_at",
+                (public_key, since),
+            ) as cursor:
+                return [LanStatusSample(**dict(row)) for row in await cursor.fetchall()]

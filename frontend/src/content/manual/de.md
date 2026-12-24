@@ -670,6 +670,16 @@ Sucht MeshCore-Geräte in deinem lokalen Netzwerk (WLAN oder Kabel), geprüft vo
 
 Jedes gefundene Gerät steht mit Adresse, der Antwortstelle und Firmware in der Liste. Ein Gerät, das zu einem deiner Kontakte passt (über den öffentlichen Schlüssel oder einen Namen, den nur ein Kontakt hat), verlinkt auf diesen Kontakt, und **SNMP einrichten** speichert die gefundene Adresse beim Kontakt, mit ausgeschalteter Abfrage nach Zeitplan; die eingegebene Community wird mitgespeichert. Andere SNMP-Geräte wie Drucker oder Router bleiben verborgen, bis du **Andere Geräte zeigen** ankreuzt. Die letzten Ergebnisse bleiben bis zum nächsten Scan oder einem Neustart des Servers.
 
+### LAN-Observer
+
+Zeigt, was die Observer in deinem eigenen Netzwerk melden: Repeater und Room-Server mit MQTT-Observer-Firmware, die an einen eigenen MQTT-Broker senden. Aus, bis du diesen Broker einträgst. RTFM-EV liest nur. Es sendet nichts an den Broker, und was ein Observer meldet, geht nie ins Mesh oder an eine Integration; dafür gibt es keine Einstellung.
+
+**Broker**: Adresse, Port und Anmeldung deines Brokers, TLS, das Topic-Präfix und wie lange der Verlauf bleibt. Das gespeicherte Passwort wird nie angezeigt; änderst du Adresse, Port oder Schutz, gibst du es erneut ein. Der Broker gehört dir: Ist er als Bridge eingerichtet, die Nachrichten an einen anderen Broker weitergibt, kann RTFM-EV das weder sehen noch verhindern.
+
+**Observer hinzufügen** nimmt den öffentlichen Schlüssel, einen Namen und eine Farbe. Nur Nodes auf der Liste werden gelesen. Nodes, die an deinen Broker senden, aber nicht auf der Liste stehen, erscheinen unter **Auch auf deinem Broker**, nur mit ihrem Schlüssel. Das Funkgerät, das RTFM-EV selbst nutzt, wird abgelehnt.
+
+Jeder Observer hat eine Karte mit seinem Zustand (**Still** nach 15 Minuten ohne Nachricht), Batterie, Grundrauschen, Laufzeit, Sendezeit und Paketzahlen, **Einstellungen des Observers** (nur lesen) und **Verlauf**. Hinweise nennen, was auf dem Observer nicht eingerichtet ist, mit dem Befehl, den du dort eingibst. Abgelehnte Nachrichten werden unten auf der Karte gezählt. **Einen Observer einrichten** unten auf der Seite enthält die Befehle für die Seite des Observers.
+
 ### Wardrive
 
 Nur vorhanden, wenn das Wardrive-Plugin an ist (`MESHCORE_WARDRIVE=true`). Eine Seite mit den Tabs **Karte**, **Berichte** und **Fahrer**.

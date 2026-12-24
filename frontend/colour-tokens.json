@@ -202,6 +202,9 @@
       "#3fb950": "Focus marker on the map (MapLibre marker colour).",
       "#ef4444": "Focus marker on the map (MapLibre marker colour)."
     },
+    "src/components/lanObservers/LanObserverEditor.tsx": {
+      "#0ea5e9": "Start value of the colour picker (stored with the observer, a picker takes only hex)."
+    },
     "src/components/settings/SettingsMapSection.tsx": {
       "#3b82f6": "Draggable home marker on the map (MapLibre marker colour)."
     },

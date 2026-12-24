@@ -16,6 +16,7 @@ import type {
   MessageSpamPayload,
   NodeWatchEventPayload,
   RouteWatchEventPayload,
+  LanObserverEventPayload,
   RawPacket,
   SpamGuardSummary,
 } from './types';
@@ -114,6 +115,7 @@ export type KnownWsEvent =
   | { type: 'node_watch'; data: NodeWatchEventPayload }
   | { type: 'dm_outbox'; data: { items: DmOutboxItem[] } }
   | { type: 'route_watch'; data: RouteWatchEventPayload }
+  | { type: 'lan_observer'; data: LanObserverEventPayload }
   | { type: 'name_filter_applied'; data: { changed: number } }
   | { type: 'malformed_applied'; data: { changed: number } }
   | { type: 'bot_lists'; data: BotListsState }
@@ -176,6 +178,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'node_watch':
     case 'dm_outbox':
     case 'route_watch':
+    case 'lan_observer':
     case 'name_filter_applied':
     case 'malformed_applied':
     case 'bot_lists':
