@@ -172,7 +172,7 @@ The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
 - Reorder sections, tools and favorite groups (Section Order, Tool Order, Favorites Order). Under Tool Order, the up and down buttons on a group heading move the whole group (Map, Monitor, Packet tools and so on); tools move within their group.
 - Hide a section or tool (**Hide from sidebar** / **Show in sidebar**).
-- Create **Contact groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels.
+- Create **Contact groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels. You can rename or delete a group here, under **Contact Manager > Edit groups**, or with the buttons next to it on contact and channel info. A group name has at most 64 characters and upper and lower case count as the same name: renaming a group to the name of another one asks whether to merge the two, and creating a group with a used name adds to that group instead.
 - **Reset to defaults**.
 
 ### Command palette
@@ -359,13 +359,15 @@ Click an avatar or name to open a contact's info. On desktop it is a full page i
 - **Telemetry sharing:** what your radio shares when this contact asks for telemetry.
 - **Contact link:** show or copy a `meshcore://` link.
 - **Resolve name from analyzer** for contacts known only by public key. Only that key is sent to the site.
-- Look-up links for configured analyzers, **Triangulate**, and blocking the key or name. The chat header of a contact has the same look-up as an icon, and the packet detail view has **Look up sender on** a site when the packet resolved to a full sender key.
+- Look-up links for configured analyzers, **Triangulate**, and blocking the key or name. The chat header of a contact has the same look-up as an icon, and the packet detail view has **Look up sender on** a site when the packet resolved to a full sender key. A blocked contact says so at the top of Contact info, with **Unblock**.
 
 Favorite contacts stay loaded on the radio so it can acknowledge their direct messages.
 
 ### Contact Manager
 
 **Library > Contact Manager** lists every contact the app knows in one table: name, type, public key (shortened, with a copy button), last heard, first heard, hops (**Flood** when there is no stored route), on radio (with **Pinned** or **App only**), favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and click a column heading to sort; click it again to reverse. On a phone the rows become cards with a **Sort by** menu. A name opens Contact info.
+
+Blocked contacts are left out of the sidebar, chat list and map, but stay in this table. **Blocked (number)** above the table shows only them, with what blocks each one (its key, its name or both) and **Unblock**. Unblocking a name also unblocks everyone else who uses that name. Blocked names and keys that belong to no contact are listed under **Blocked and cleanup**; the blocked view links there. **Edit groups** renames or deletes contact groups.
 
 Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason. To tick a whole run of contacts, tick one and Shift-click another: everything between them follows.
 

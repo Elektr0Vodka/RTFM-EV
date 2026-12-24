@@ -1,15 +1,16 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 
 import type { ContactGroup, FavoriteSortOrder } from '../../types';
 import { useT } from '../../i18n';
+import { useContactGroupActions } from '../../hooks/useContactGroupActions';
 import {
   createContactGroup,
-  deleteContactGroup,
+  findGroupByName,
   loadGroupCollapsed,
-  renameContactGroup,
+  normalizeGroupName,
   saveGroupCollapsed,
 } from '../../utils/sidebarLayout';
-import { useConfirm } from '../ui/confirm-dialog';
+import { toast } from '../ui/sonner';
 import type { SidebarProps } from './sidebarTypes';
 
 /**
@@ -21,7 +22,9 @@ export function useSidebarContactGroups(
   onSaveSidebarOrder: SidebarProps['onSaveSidebarOrder']
 ) {
   const t = useT();
-  const confirm = useConfirm();
+  const actions = useContactGroupActions(contactGroups, (next) =>
+    onSaveSidebarOrder?.({ contact_groups: next })
+  );
   // Per-group collapse state (client-local, like every other section).
   const [groupCollapsed, setGroupCollapsed] = useState<Record<string, boolean>>(loadGroupCollapsed);
   // Inline rename/create UI state for the Customize panel's "Contact groups" list.
@@ -30,16 +33,20 @@ export function useSidebarContactGroups(
   const [newGroupName, setNewGroupName] = useState('');
 
   const handleCreateGroup = () => {
-    const name = newGroupName.trim();
+    const name = normalizeGroupName(newGroupName);
     if (!name) return;
+    const existing = findGroupByName(contactGroups, name);
+    if (existing) {
+      toast.info(t('contact_group_exists', { name: existing.name }));
+      return;
+    }
     const next = [...contactGroups, createContactGroup(name)];
     setNewGroupName('');
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
   const handleRenameGroup = (id: string, name: string) => {
-    const next = renameContactGroup(contactGroups, id, name);
     setEditingGroupId(null);
-    void onSaveSidebarOrder?.({ contact_groups: next });
+    return actions.rename(id, name);
   };
   const handleGroupSortToggle = (id: string) => {
     const next = contactGroups.map((g) =>
@@ -52,19 +59,7 @@ export function useSidebarContactGroups(
     );
     void onSaveSidebarOrder?.({ contact_groups: next });
   };
-  // Read after the answer: the groups can change while the question is open.
-  const contactGroupsRef = useRef(contactGroups);
-  contactGroupsRef.current = contactGroups;
-  const handleDeleteGroup = async (id: string, name: string) => {
-    const ok = await confirm({
-      description: t('nav_group_delete_confirm', { name }),
-      confirmLabel: t('common_delete'),
-      destructive: true,
-    });
-    if (!ok) return;
-    const next = deleteContactGroup(contactGroupsRef.current, id);
-    void onSaveSidebarOrder?.({ contact_groups: next });
-  };
+  const handleDeleteGroup = (id: string) => actions.remove(id);
   const handleToggleGroupCollapse = (id: string) => {
     setGroupCollapsed((prev) => {
       const next = { ...prev, [id]: !prev[id] };
