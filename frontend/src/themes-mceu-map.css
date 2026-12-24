@@ -1,0 +1,4 @@
+/* MCEU themes (mceu-light, mceu-dark): the map. Rules for the map's own controls,
+   cards, sheets and popups under these themes go here, scoped to
+   [data-theme^='mceu-']. None yet. Tokens and controls are in themes-mceu.css,
+   which also explains the set of files. */
