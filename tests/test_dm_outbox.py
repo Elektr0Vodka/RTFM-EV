@@ -538,3 +538,39 @@ async def test_migration_194_is_idempotent(test_db):
     assert {"contact_key", "mode", "send_at", "state", "attempt_count", "next_attempt_at"} <= (
         columns
     )
+
+
+async def test_after_a_failed_try_only_an_advert_newer_than_any_seen_releases_again(outbox):
+    await _contact(ALICE)
+    await _advert(ALICE, heard=NOW - 600, clock=NOW - 600)
+    await _queue()
+    await _advert(ALICE, heard=NOW + 10, clock=NOW + 10)
+    await dm_outbox_service.tick(NOW + 11)
+    item = await _only_item()
+    await MessageRepository.mark_failed(item.message_id, NOW + 40)
+    await dm_outbox_service.tick(NOW + 41)
+    after_backoff = NOW + 41 + BACKOFF_SECONDS[0]
+
+    # Received again later, with the time of the advert that released the first try.
+    await _advert(ALICE, heard=after_backoff + 5, clock=NOW + 10)
+    await dm_outbox_service.tick(after_backoff + 6)
+    assert len(outbox.sent) == 1
+
+    await _advert(ALICE, heard=after_backoff + 20, clock=after_backoff + 20)
+    await dm_outbox_service.tick(after_backoff + 21)
+    assert len(outbox.sent) == 2
+
+
+async def test_send_now_and_a_set_time_need_no_sighting(outbox):
+    await _contact(ALICE)
+    waiting = await _queue()
+    await _queue(text="timed", mode="at_time", send_at=NOW + 60)
+
+    await dm_outbox_service.tick(NOW + 60)
+    assert outbox.sent == [("new", ALICE, "timed")]
+    timed = next(i for i in await DmOutboxRepository.list_all() if i.text == "timed")
+    await MessageRepository.increment_ack_count(timed.message_id)
+
+    await dm_outbox_router.send_outbox_item_now(waiting.id)
+    await dm_outbox_service.tick(NOW + 61)
+    assert outbox.sent[-1] == ("new", ALICE, "hello")
