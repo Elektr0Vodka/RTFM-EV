@@ -38,6 +38,21 @@ describe('csv', () => {
     expect(escapeCsvValue('two\nlines')).toBe('"two\nlines"');
   });
 
+  it('marks a text a spreadsheet could read as a formula', () => {
+    expect(escapeCsvValue('=1+1')).toBe("'=1+1");
+    expect(escapeCsvValue('+31 6')).toBe("'+31 6");
+    expect(escapeCsvValue('-cmd')).toBe("'-cmd");
+    expect(escapeCsvValue('@name')).toBe("'@name");
+    expect(escapeCsvValue('\ttab')).toBe("'\ttab");
+    expect(escapeCsvValue('=a,"b"')).toBe(`"'=a,""b"""`);
+  });
+
+  it('leaves plain numbers as they are', () => {
+    expect(escapeCsvValue('-95')).toBe('-95');
+    expect(escapeCsvValue('-4.25')).toBe('-4.25');
+    expect(escapeCsvValue('-1.2e-7')).toBe('-1.2e-7');
+  });
+
   it('strips float noise but keeps small values', () => {
     expect(csvNumber(3)).toBe('3');
     expect(csvNumber(0.1 + 0.2)).toBe('0.3');
