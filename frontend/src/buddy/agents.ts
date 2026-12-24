@@ -5,10 +5,10 @@ import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
 import {
   EV_CHARACTER_IDS,
-  EV_CHARACTERS,
+  EV_CHARACTER_NAMES,
   isEvCharacterId,
   type EvCharacterId,
-} from './own/evCharacters';
+} from './own/evIds';
 
 /**
  * The desktop buddies shipped by `clippyjs` (MIT library code; the characters
@@ -84,7 +84,7 @@ const CLIPPYJS_AGENT_NAMES: Record<ClippyjsAgentId, string> = {
 };
 
 export const BUDDY_AGENT_NAMES = {
-  ...Object.fromEntries(EV_CHARACTER_IDS.map((id) => [id, EV_CHARACTERS[id].name])),
+  ...EV_CHARACTER_NAMES,
   ...CLIPPYJS_AGENT_NAMES,
   ...Object.fromEntries(Object.entries(CUSTOM_AGENTS).map(([id, custom]) => [id, custom.name])),
 } as Record<BuddyAgentId, string>;

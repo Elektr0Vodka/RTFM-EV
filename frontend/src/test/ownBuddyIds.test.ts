@@ -8,6 +8,9 @@ import {
   madeAgentId,
 } from '../buddy/agents';
 
+import { EV_CHARACTERS } from '../buddy/own/evCharacters';
+import { EV_CHARACTER_IDS, EV_CHARACTER_NAMES } from '../buddy/own/evIds';
+
 describe('own buddies in the buddy list', () => {
   it('is listed with the other buddies, and a made buddy has its own kind of id', () => {
     for (const id of ['elektrovodka', 'sarkasper', 'richard']) {
@@ -22,5 +25,10 @@ describe('own buddies in the buddy list', () => {
     expect(isOwnBuddy(made)).toBe(true);
     expect(isBuddyAgentId('made:../../etc')).toBe(false);
     expect(isOwnBuddy('clippy')).toBe(false);
+  });
+
+  it('names the family as their presets do', () => {
+    for (const id of EV_CHARACTER_IDS) expect(EV_CHARACTER_NAMES[id]).toBe(EV_CHARACTERS[id].name);
+    expect(Object.keys(EV_CHARACTER_NAMES)).toEqual([...EV_CHARACTER_IDS]);
   });
 });

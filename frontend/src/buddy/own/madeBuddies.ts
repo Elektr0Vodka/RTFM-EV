@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import type { MadeBuddy } from '../../types';
 import { decodeEvCustomBuddy, encodeEvCustomBuddy, type EvCustomBuddy } from './evEditor';
+import { MADE_BUDDIES_CHANGE_EVENT } from './madeBuddyRows';
 
 /**
  * Buddies made in the character editor live on the server (`/api/buddies/made`),
@@ -16,10 +16,7 @@ export interface MadeBuddyEntry {
   buddy: EvCustomBuddy;
 }
 
-/** Fired on `window` after a made buddy was saved or deleted in this browser. */
-export const MADE_BUDDIES_CHANGE_EVENT = 'rtfm-made-buddies-change';
-
-const read = (rows: MadeBuddy[]): MadeBuddyEntry[] =>
+export const readMadeBuddies = (rows: MadeBuddy[]): MadeBuddyEntry[] =>
   rows.flatMap((row) => {
     const buddy = decodeEvCustomBuddy(row.code);
     // The name column is what the server lists; the code agrees with it after a save.
@@ -27,7 +24,7 @@ const read = (rows: MadeBuddy[]): MadeBuddyEntry[] =>
   });
 
 export async function listMadeBuddies(): Promise<MadeBuddyEntry[]> {
-  return read(await api.listMadeBuddies());
+  return readMadeBuddies(await api.listMadeBuddies());
 }
 
 export async function findMadeBuddy(id: string): Promise<MadeBuddyEntry | null> {
@@ -47,34 +44,10 @@ export async function saveMadeBuddy(buddy: EvCustomBuddy, id?: string): Promise<
     ? await api.saveMadeBuddy(id, buddy.name, code)
     : await api.createMadeBuddy(buddy.name, code);
   changed();
-  return read([row])[0] ?? { id: row.id, buddy };
+  return readMadeBuddies([row])[0] ?? { id: row.id, buddy };
 }
 
 export async function deleteMadeBuddy(id: string): Promise<void> {
   await api.deleteMadeBuddy(id);
   changed();
-}
-
-/** The made buddies, kept up to date while the component is mounted. */
-export function useMadeBuddies(): MadeBuddyEntry[] {
-  const [entries, setEntries] = useState<MadeBuddyEntry[]>([]);
-  useEffect(() => {
-    let live = true;
-    const load = () => {
-      listMadeBuddies()
-        .then((list) => {
-          if (live) setEntries(list);
-        })
-        .catch(() => {
-          // No list (offline, old backend): the family is still there to pick.
-        });
-    };
-    load();
-    window.addEventListener(MADE_BUDDIES_CHANGE_EVENT, load);
-    return () => {
-      live = false;
-      window.removeEventListener(MADE_BUDDIES_CHANGE_EVENT, load);
-    };
-  }, []);
-  return entries;
 }

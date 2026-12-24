@@ -10,7 +10,7 @@ import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
 import { isMadeBuddy, loadBuddyAgent, type BuddyAgentId } from './agents';
-import { MADE_BUDDIES_CHANGE_EVENT } from './own/madeBuddies';
+import { MADE_BUDDIES_CHANGE_EVENT } from './own/madeBuddyRows';
 import { findAnchorPoint } from './buddyAnchors';
 import {
   batteryNodesLine,

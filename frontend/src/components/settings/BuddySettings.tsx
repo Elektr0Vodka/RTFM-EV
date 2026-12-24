@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { useT } from '../../i18n';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
@@ -12,8 +12,7 @@ import {
   madeAgentId,
   type BuddyAgentId,
 } from '../../buddy/agents';
-import { useMadeBuddies } from '../../buddy/own/madeBuddies';
-import { BuddyEditor } from './BuddyEditor';
+import { useMadeBuddyRows } from '../../buddy/own/madeBuddyRows';
 import { BUDDY_GROUPS, type BuddyGroup } from '../../buddy/buddyLogic';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
@@ -39,6 +38,11 @@ import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select } from '../ui/select';
+
+// The editor brings the character system (and three.js) with it: only when opened.
+const BuddyEditor = lazy(() =>
+  import('./BuddyEditor').then((module) => ({ default: module.BuddyEditorForRow }))
+);
 
 const GROUP_LABEL_KEYS: Record<BuddyGroup, string> = {
   messages: 'settings_buddy_group_messages',
@@ -94,7 +98,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
   const quietToId = useId();
   const [available, setAvailable] = useState(() => isBuddyAvailable());
   const [agent, setAgent] = useState<BuddyAgentId | null>(() => getBuddyAgent());
-  const made = useMadeBuddies();
+  const made = useMadeBuddyRows();
   const [editing, setEditing] = useState(false);
   /** The made buddy that is picked, when it is one and it still exists. */
   const madeEntry =
@@ -176,7 +180,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
           ))}
           {made.map((entry) => (
             <option key={entry.id} value={madeAgentId(entry.id)}>
-              {t('settings_buddy_made_suffix', { name: entry.buddy.name })}
+              {t('settings_buddy_made_suffix', { name: entry.name })}
             </option>
           ))}
           {BUDDY_AGENT_IDS.map((id) => (
@@ -192,20 +196,22 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
           </Button>
         )}
         {!compact && editing && (
-          <BuddyEditor
-            key={madeEntry?.id ?? 'new'}
-            entry={madeEntry}
-            startFrom={agent && isEvOwnId(agent) ? agent : 'elektrovodka'}
-            onSaved={(entry) => {
-              setBuddyAgent(madeAgentId(entry.id));
-              setEditing(false);
-            }}
-            onDeleted={() => {
-              setBuddyAgent('elektrovodka');
-              setEditing(false);
-            }}
-            onClose={() => setEditing(false)}
-          />
+          <Suspense fallback={null}>
+            <BuddyEditor
+              key={madeEntry?.id ?? 'new'}
+              row={madeEntry}
+              startFrom={agent && isEvOwnId(agent) ? agent : 'elektrovodka'}
+              onSaved={(entry) => {
+                setBuddyAgent(madeAgentId(entry.id));
+                setEditing(false);
+              }}
+              onDeleted={() => {
+                setBuddyAgent('elektrovodka');
+                setEditing(false);
+              }}
+              onClose={() => setEditing(false)}
+            />
+          </Suspense>
         )}
       </div>
 

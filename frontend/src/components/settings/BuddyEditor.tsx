@@ -17,7 +17,13 @@ import {
   type EvCustomBuddy,
   type EvEditorField,
 } from '../../buddy/own/evEditor';
-import { deleteMadeBuddy, saveMadeBuddy, type MadeBuddyEntry } from '../../buddy/own/madeBuddies';
+import {
+  deleteMadeBuddy,
+  readMadeBuddies,
+  saveMadeBuddy,
+  type MadeBuddyEntry,
+} from '../../buddy/own/madeBuddies';
+import type { MadeBuddy } from '../../types';
 import { Button } from '../ui/button';
 import { useConfirm } from '../ui/confirm-dialog';
 import { Input } from '../ui/input';
@@ -358,4 +364,12 @@ export function BuddyEditor({
       </div>
     </section>
   );
+}
+
+/** The editor for a made buddy as the server lists it; what the settings page loads on demand. */
+export function BuddyEditorForRow({
+  row,
+  ...rest
+}: Omit<Parameters<typeof BuddyEditor>[0], 'entry'> & { row: MadeBuddy | null }) {
+  return <BuddyEditor entry={row ? (readMadeBuddies([row])[0] ?? null) : null} {...rest} />;
 }
