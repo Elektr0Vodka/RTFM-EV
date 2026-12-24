@@ -246,8 +246,9 @@ frontend/src/
 │   ├── FleetTemplatesView.tsx  # Tools view "Fleet" > Config templates (#fleet/templates): list, JSON document editor, variables
 │   ├── FleetOnboardView.tsx    # Tools view "Fleet" > Onboard a device (#fleet/onboard): the USB onboarding wizard (plan 32 phase 6)
 │   ├── MapView.tsx             # The map page: layers, popups, packet playback. Stored choices in map/mapViewSettings.ts, its layer rows, filters and settings sections in map/controls/mapPanelContent.tsx (buildMapPanelContent, called from one useMemo; see "Map controls"), resolvePacketContacts in map/resolvePacketContacts.ts (re-exported)
-│   ├── TracePane.tsx           # Trace page: Path trace tab (multi-hop route trace builder/results) + Antenna test tab
+│   ├── TracePane.tsx           # Trace page: Path trace tab (multi-hop route trace builder/results) + Antenna test tab + Records tab
 │   ├── antennaTest/            # Antenna test tab: AntennaTestPanel (setup, run, saved runs), AntennaTestReport (report + compare), antennaTestRunner (direct traces round by round; 422 = missed reply, other errors stop), antennaTestCandidates (repeaters/rooms, direct-heard pre-selected via latestAdvertHops)
+│   ├── traceRecords/           # Records tab: TraceRecordsPanel (six record cards from GET /trace-records, map dialog, delete). Passive: no control on it may send a trace
 │   ├── VisualizerView.tsx
 │   ├── PacketVisualizer3D.tsx
 │   ├── PathModal.tsx

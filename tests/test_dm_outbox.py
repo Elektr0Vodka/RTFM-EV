@@ -9,6 +9,7 @@ from fastapi import HTTPException
 from app.migrations._194_create_dm_outbox import migrate
 from app.radio import RadioOperationBusyError
 from app.repository import dm_outbox as dm_outbox_repo
+from app.repository.advert_events import AdvertEventRepository
 from app.repository.contacts import ContactRepository
 from app.repository.dm_outbox import DmOutboxRepository
 from app.repository.messages import MessageRepository
@@ -85,6 +86,32 @@ async def _contact(key: str, *, name: str = "Alice", type_: int = 1, last_seen=N
     )
 
 
+_transmissions = iter(range(1, 10_000))
+
+
+async def _advert(key: str, *, heard: int, clock: int) -> None:
+    """Store an advert of ``key``, received at ``heard``, with the node's own time ``clock``."""
+    await AdvertEventRepository.record(
+        transmission_id=next(_transmissions),
+        public_key=key,
+        timestamp=heard,
+        path_len=0,
+        path_hex="",
+        sender_timestamp=clock,
+    )
+
+
+async def _incoming_dm(key: str, *, received: int, text: str = "hi") -> None:
+    await MessageRepository.create(
+        msg_type="PRIV",
+        text=text,
+        received_at=received,
+        conversation_key=key,
+        sender_timestamp=received,
+        outgoing=False,
+    )
+
+
 async def _queue(key: str = ALICE, text: str = "hello", mode="when_heard", send_at=None):
     return await DmOutboxRepository.create(
         contact_key=key, text=text, smaz=False, mode=mode, send_at=send_at, now=NOW
@@ -103,18 +130,62 @@ async def _only_item():
 async def test_when_heard_waits_until_the_contact_is_heard_after_queueing(outbox):
     # Heard just before the message was queued: that reception does not count.
     await _contact(ALICE, last_seen=NOW - 5)
+    await _advert(ALICE, heard=NOW - 5, clock=NOW - 5)
+    await _incoming_dm(ALICE, received=NOW - 5, text="earlier")
     await _queue()
 
     await dm_outbox_service.tick(NOW + 10)
     assert outbox.sent == []
 
-    await ContactRepository.touch_last_seen(ALICE, NOW + 20)
+    await _advert(ALICE, heard=NOW + 20, clock=NOW + 20)
     await dm_outbox_service.tick(NOW + 21)
     assert outbox.sent == [("new", ALICE, "hello")]
     item = await _only_item()
     assert item.state == "sending"
     assert item.attempt_count == 1
     assert item.message_id is not None
+
+
+async def test_an_incoming_dm_releases_a_when_heard_message(outbox):
+    await _contact(ALICE)
+    await _queue()
+    await _incoming_dm(ALICE, received=NOW + 30)
+
+    await dm_outbox_service.tick(NOW + 31)
+    assert outbox.sent == [("new", ALICE, "hello")]
+
+
+async def test_an_advert_that_is_not_newer_than_the_stored_ones_is_no_sighting(outbox):
+    await _contact(ALICE)
+    # The node's clock runs behind, as clocks without a time source do.
+    await _advert(ALICE, heard=NOW - 3600, clock=NOW - 90_000)
+    await _advert(ALICE, heard=NOW - 600, clock=NOW - 87_000)
+    await _queue()
+
+    # Received after queueing, but its own time is older than, or equal to, the newest stored.
+    await _advert(ALICE, heard=NOW + 10, clock=NOW - 90_000)
+    await _advert(ALICE, heard=NOW + 20, clock=NOW - 87_000)
+    # Updating the contact row alone is not a sighting either.
+    await ContactRepository.touch_last_seen(ALICE, NOW + 20)
+    await dm_outbox_service.tick(NOW + 30)
+    assert outbox.sent == []
+
+    await _advert(ALICE, heard=NOW + 40, clock=NOW - 86_000)
+    await dm_outbox_service.tick(NOW + 41)
+    assert outbox.sent == [("new", ALICE, "hello")]
+
+
+async def test_without_a_stored_advert_the_adverts_own_time_must_follow_the_queueing(outbox):
+    await _contact(ALICE)
+    await _queue()
+
+    await _advert(ALICE, heard=NOW + 10, clock=NOW - 5000)
+    await dm_outbox_service.tick(NOW + 11)
+    assert outbox.sent == []
+
+    await _advert(ALICE, heard=NOW + 20, clock=NOW + 15)
+    await dm_outbox_service.tick(NOW + 21)
+    assert len(outbox.sent) == 1
 
 
 async def test_at_time_waits_for_its_time(outbox):
@@ -230,7 +301,7 @@ async def test_when_heard_retry_needs_a_new_reception_after_the_backoff(outbox):
     await _contact(ALICE)
     await _queue()
     await _queue(text="second")
-    await ContactRepository.touch_last_seen(ALICE, NOW + 5)
+    await _advert(ALICE, heard=NOW + 5, clock=NOW + 5)
 
     await dm_outbox_service.tick(NOW + 6)
     first = next(i for i in await DmOutboxRepository.list_all() if i.text == "hello")
@@ -242,7 +313,7 @@ async def test_when_heard_retry_needs_a_new_reception_after_the_backoff(outbox):
     assert len(outbox.sent) == 1
 
     # Heard again during the backoff: still waits for the backoff to end.
-    await ContactRepository.touch_last_seen(ALICE, NOW + 60)
+    await _advert(ALICE, heard=NOW + 60, clock=NOW + 60)
     await dm_outbox_service.tick(NOW + 61)
     assert len(outbox.sent) == 1
     await dm_outbox_service.tick(NOW + 41 + BACKOFF_SECONDS[0])
@@ -467,3 +538,39 @@ async def test_migration_194_is_idempotent(test_db):
     assert {"contact_key", "mode", "send_at", "state", "attempt_count", "next_attempt_at"} <= (
         columns
     )
+
+
+async def test_after_a_failed_try_only_an_advert_newer_than_any_seen_releases_again(outbox):
+    await _contact(ALICE)
+    await _advert(ALICE, heard=NOW - 600, clock=NOW - 600)
+    await _queue()
+    await _advert(ALICE, heard=NOW + 10, clock=NOW + 10)
+    await dm_outbox_service.tick(NOW + 11)
+    item = await _only_item()
+    await MessageRepository.mark_failed(item.message_id, NOW + 40)
+    await dm_outbox_service.tick(NOW + 41)
+    after_backoff = NOW + 41 + BACKOFF_SECONDS[0]
+
+    # Received again later, with the time of the advert that released the first try.
+    await _advert(ALICE, heard=after_backoff + 5, clock=NOW + 10)
+    await dm_outbox_service.tick(after_backoff + 6)
+    assert len(outbox.sent) == 1
+
+    await _advert(ALICE, heard=after_backoff + 20, clock=after_backoff + 20)
+    await dm_outbox_service.tick(after_backoff + 21)
+    assert len(outbox.sent) == 2
+
+
+async def test_send_now_and_a_set_time_need_no_sighting(outbox):
+    await _contact(ALICE)
+    waiting = await _queue()
+    await _queue(text="timed", mode="at_time", send_at=NOW + 60)
+
+    await dm_outbox_service.tick(NOW + 60)
+    assert outbox.sent == [("new", ALICE, "timed")]
+    timed = next(i for i in await DmOutboxRepository.list_all() if i.text == "timed")
+    await MessageRepository.increment_ack_count(timed.message_id)
+
+    await dm_outbox_router.send_outbox_item_now(waiting.id)
+    await dm_outbox_service.tick(NOW + 61)
+    assert outbox.sent[-1] == ("new", ALICE, "hello")

@@ -9,7 +9,7 @@ from app.packet_processor import process_raw_packet
 from app.repository import (
     ContactRepository,
 )
-from app.services import dm_ack_tracker, queued_channel_ingest, send_pacer
+from app.services import dm_ack_tracker, kept_route, queued_channel_ingest, send_pacer
 from app.services.contact_reconciliation import (
     promote_prefix_contacts_for_contact,
     record_contact_name_and_reconcile,
@@ -196,6 +196,9 @@ async def on_path_update(event: "Event") -> None:
 
     if not contact:
         return
+
+    if contact.has_route_override():
+        kept_route.request_check(contact.public_key, path_updated_at=int(time.time()))
 
     # PATH_UPDATE is a serial control push event from firmware (not an RF packet).
     # Current meshcore payloads only include public_key for this event.

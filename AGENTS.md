@@ -363,6 +363,8 @@ This table is a representative subset, not the full route list (for example the 
 | POST | `/api/contacts/{public_key}/mark-read` | Mark contact conversation as read |
 | POST | `/api/contacts/{public_key}/command` | Send CLI command to repeater |
 | POST | `/api/contacts/{public_key}/routing-override` | Set or clear a forced routing override |
+| POST | `/api/contacts/{public_key}/keep-route` | Keep the routing override: write it back when the radio replaced it (`{keep}`) |
+| POST | `/api/contacts/{public_key}/forget-route` | Clear the route on the radio, the override and the learned route, so the next send floods once |
 | POST | `/api/contacts/{public_key}/flood-scope-override` | Set or clear a per-contact regional flood-scope override for flood-routed DMs |
 | GET | `/api/contacts/{public_key}/route-suggestions` | Ranked DM route suggestions from paths the contact was heard on; `validate=true` also checks them against the analyzer (suggest only) |
 | POST | `/api/contacts/{public_key}/trace` | Trace route to contact |

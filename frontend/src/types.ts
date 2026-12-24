@@ -487,6 +487,14 @@ export interface Contact {
   route_override_path?: string | null;
   route_override_len?: number | null;
   route_override_hash_mode?: number | null;
+  /** Write the routing override back when the radio replaced it. */
+  route_keep?: boolean;
+  route_override_set_at?: number | null;
+  /** When the radio last had another route than the override, and when it was written back. */
+  route_replaced_at?: number | null;
+  route_written_back_at?: number | null;
+  /** Where the learned route came from; null = not known. */
+  direct_path_source?: 'reply' | 'discovery' | null;
   effective_route?: ContactRoute | null;
   effective_route_source?: 'override' | 'direct' | 'flood';
   direct_route?: ContactRoute | null;
@@ -3340,6 +3348,56 @@ export interface RadioTraceNode {
   name: string | null;
   observed_hash: string | null;
   snr: number | null;
+}
+
+export type TraceRecordBoard =
+  | 'longest_distance'
+  | 'farthest_node'
+  | 'longest_leg'
+  | 'most_hops'
+  | 'weakest_link'
+  | 'largest_loop';
+
+/** One hop of a stored trace; `snr` is how well it heard the node before it. */
+export interface CompletedTraceHop {
+  public_key: string | null;
+  hash: string | null;
+  name: string | null;
+  snr: number | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+/** A trace that came home, hops in travel order (out and back). */
+export interface CompletedTrace {
+  id: number;
+  completed_at: number;
+  source: 'path' | 'direct';
+  radio_public_key: string | null;
+  radio_name: string | null;
+  radio_lat: number | null;
+  radio_lon: number | null;
+  hop_hash_bytes: number;
+  hops: CompletedTraceHop[];
+  home_snr: number | null;
+}
+
+export interface TraceRecord {
+  board: TraceRecordBoard;
+  /** km, km², hops or dB, by board. */
+  value: number;
+  trace: CompletedTrace;
+  /** 0-based leg the record is about: leg N ends at hop N, the last one at the radio. */
+  leg: number | null;
+  /** 0-based hop the record is about. */
+  hop: number | null;
+}
+
+export interface TraceRecords {
+  trace_count: number;
+  unplaced_count: number;
+  repeated_link_count: number;
+  records: TraceRecord[];
 }
 
 export interface RadioTraceHopRequest {

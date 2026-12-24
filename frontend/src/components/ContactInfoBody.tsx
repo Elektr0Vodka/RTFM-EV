@@ -32,6 +32,7 @@ import { ContactTelemetryPermissionsControl } from './ContactTelemetryPermission
 import { CompanionCliConsole } from './CompanionCliConsole';
 import { ContactRadioProfileSection } from './ContactRadioProfileSection';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
+import { ContactKeepRoute } from './ContactKeepRoute';
 import { ContactRemoteCliControl } from './ContactRemoteCliControl';
 import { ContactLinkShare } from './ContactLinkShare';
 import { ContactRouteSuggestionsSection } from './ContactRouteSuggestions';
@@ -369,6 +370,13 @@ export function ContactInfoBody({
                     <span>
                       {formatRouteLabel(effectiveRoute.pathLen, true)}{' '}
                       <span className="text-destructive">{t('contact_forced_suffix')}</span>
+                      {effectiveRoute.pathLen > 0 && (
+                        <span className="block break-words font-mono text-xs">
+                          {parsePathHops(effectiveRoute.path, effectiveRoute.pathLen)
+                            .join(' > ')
+                            .toLowerCase()}
+                        </span>
+                      )}
                     </span>
                   ) : (
                     formatRouteLabel(effectiveRoute.pathLen, true)
@@ -417,6 +425,9 @@ export function ContactInfoBody({
               />
             )}
           </div>
+          {!isPrefixOnlyResolvedContact && !isLocalCommandContact && (
+            <ContactKeepRoute contact={contact} />
+          )}
           {contact.type === CONTACT_TYPE_ROOM && (
             <RoomClockNotice contact={contact} className="mt-2" />
           )}
