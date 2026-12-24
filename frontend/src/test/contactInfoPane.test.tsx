@@ -373,6 +373,42 @@ describe('ContactInfoPane', () => {
     expect(narrowMarker()).not.toBeInTheDocument();
   });
 
+  const routed = (mode: number) =>
+    createContact({
+      direct_path: 'aa'.repeat(mode + 1),
+      direct_path_len: 1,
+      direct_path_hash_mode: mode,
+    });
+  const renderRow = async (contact: Contact, paths: ReturnType<typeof advertPath>[]) => {
+    getContactAnalytics.mockResolvedValue(createAnalytics(contact, { advert_paths: paths }));
+    render(<ContactInfoPane {...baseProps} config={radio2Byte} contactKey={contact.public_key} />);
+    await screen.findByLabelText('Notes');
+    return screen.getByText('Hop width').parentElement!;
+  };
+
+  it('names both widths when route and adverts differ, and marks the narrow adverts', async () => {
+    const row = await renderRow(routed(2), [advertPath('ab')]);
+    expect(row).toHaveTextContent('route: 3-byte, adverts: 1-byte');
+    expect(narrowMarker()).toBeInTheDocument();
+  });
+
+  it('names both widths without a marker when only the route is narrower', async () => {
+    const row = await renderRow(routed(0), [advertPath('abcdef')]);
+    expect(row).toHaveTextContent('route: 1-byte, adverts: 3-byte');
+    expect(narrowMarker()).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['route and adverts agree', routed(1), [advertPath('abcd')]],
+    ['only the route is known', routed(1), []],
+    ['only the adverts are known', createContact({ direct_path_len: -1 }), [advertPath('abcd')]],
+    ['the route is direct, so it has no hop IDs', createContact(), [advertPath('abcd')]],
+  ])('shows one width when %s', async (_case, contact, paths) => {
+    const row = await renderRow(contact, paths);
+    expect(row).toHaveTextContent('2-byte IDs');
+    expect(row).not.toHaveTextContent('route:');
+  });
+
   it('asks for route suggestions for companions only', async () => {
     const companion = createContact();
     getContactAnalytics.mockResolvedValue(createAnalytics(companion));

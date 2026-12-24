@@ -211,7 +211,7 @@ Een kanaal uit een link voeg je toe met **Kanaal/contact toevoegen**, tabblad **
 
 ### Community's en importeren/exporteren
 
-Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Exporteren slaat je kanalen op als tekstbestand, één per regel, en importeren leest zo'n bestand in. Op het tabblad **Community's** word je lid van een meshcore-open-community door de code te plakken of de QR-code te scannen (camera of afbeelding). Communitykanalen gebruiken sleutels die van het gedeelde geheim worden afgeleid, dus ze werken samen met meshcore-open. Scannen met de camera vereist HTTPS of `localhost`.
+Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Exporteren slaat je kanalen op als tekstbestand, één per regel, en importeren leest zo'n bestand in. Elke regel is `naam - sleutel`; namen worden precies zo geschreven en gelezen, en de naam van een hashtagkanaal begint met `#`. Een bestand van een eerdere versie had `#` voor elke naam: bij het importeren wordt die weer verwijderd bij kanalen waarvan de sleutel niet bij die hashtagnaam hoort. Een kanaal dat je al hebt wordt overgeslagen, niet hernoemd. Op het tabblad **Community's** word je lid van een meshcore-open-community door de code te plakken of de QR-code te scannen (camera of afbeelding). Communitykanalen gebruiken sleutels die van het gedeelde geheim worden afgeleid, dus ze werken samen met meshcore-open. Scannen met de camera vereist HTTPS of `localhost`.
 
 ### Lezen en versturen
 
@@ -330,7 +330,7 @@ Onderaan het infopaneel van een kanaal verzendt **Kanaaldata verzenden (ontwikke
 
 Klik op een avatar of naam om de info van een contact te openen. Op een computer is dat een volledige pagina in drie kolommen (Identiteit & acties, Jouw gegevens & telemetrie, Netwerk & activiteit). Op een telefoon opent het als zijpaneel. Je ziet onder andere:
 
-- Type, publieke sleutel, laatst gehoord, afstand, hops en route. **Hopbreedte** krijgt een waarschuwingsteken als de advertenties van het contact minder bytes per hop gebruiken dan jouw radio.
+- Type, publieke sleutel, laatst gehoord, afstand, hops en route. **Hopbreedte** toont de breedte van de route naar het contact en van de eigen advertenties van het contact; als die verschillen, staan ze er allebei (een directe route heeft geen hops, dan tellen alleen de advertenties). Er komt een waarschuwingsteken bij als de advertenties minder bytes per hop gebruiken dan jouw radio, ook als de route even breed is als de jouwe. De breedte van de route alleen geeft nooit een waarschuwing.
 - **Berichtroutes (gescoord):** de routes die je directe berichten namen, gerangschikt op aflevering en snelheid. Alleen ter informatie.
 - **Posities** door de tijd, **Recente Advertentiepaden**, en de dichtstbijzijnde repeaters op hops en op afstand. De lijsten met posities, TEAM-bakens en trackerposities hebben een schakelaar **Nieuwste eerst / Oudste eerst**.
 - **Lussen (48 u):** opgeslagen pakketten waarvan het pad in de laatste 48 uur twee keer langs deze node kwam, per soort, met de meest recente (zie **Lussen** onder Meshgezondheid). Repeaters tonen het altijd; andere contacten alleen als een lus naar hen wijst.
@@ -558,11 +558,12 @@ Link walk toont één node in het midden met de waargenomen links eromheen. Je o
 Het is passief: het voegt alleen samen wat al is opgeslagen uit de laatste 30 dagen en verstuurt niets. De labels zeggen waar een link van bekend is:
 
 - **hier gemeten:** je radio ontving de node rechtstreeks en mat het signaal.
+- **getraceerd:** een trace die je eerder deed ging over de link en kwam terug. De SNR is het gemiddelde van wat beide kanten meldden.
 - **burentabel:** een repeater meldde hem in een burenlijst die je eerder hebt opgehaald.
 - **gehoorde relay:** de twee nodes stonden naast elkaar in het pad van een pakket of advert dat je ontving.
 - **opgeslagen route:** de twee nodes staan naast elkaar in de route van een contact. Routes die je zelf hebt ingesteld tellen niet mee.
 
-De kleur is de gemiddelde SNR: je eigen meting als die er is, anders de burentabel. Een gehoorde relay of een opgeslagen route heeft geen SNR, dus veel links tussen andere nodes zijn grijs; die staan op volgorde van het aantal pakketten. Een doorgetrokken lijn is gemeten of komt uit een burentabel, een streepjeslijn is een gehoorde relay, een stippellijn alleen een opgeslagen route. De tekening toont de 12 sterkste links (6 op een telefoon), de lijst alle. Een pad noemt relays bij de eerste bytes van hun sleutel: passen er meer nodes, dan wordt de link alleen vastgelegd als er één duidelijk het dichtstbij is. Een link kan dus ontbreken en soms onjuist zijn.
+De kleur is de gemiddelde SNR: je eigen meting als die er is, dan een trace, dan de burentabel. Een gehoorde relay of een opgeslagen route heeft geen SNR, dus veel links tussen andere nodes zijn grijs; die staan op volgorde van het aantal pakketten. Een doorgetrokken lijn is gemeten of komt uit een burentabel, een streep-puntlijn komt uit een trace, een streepjeslijn is een gehoorde relay, een stippellijn alleen een opgeslagen route. De tekening toont de 12 sterkste links (6 op een telefoon), de lijst alle. Een pad, en soms een trace, noemt relays bij de eerste bytes van hun sleutel: passen er meer nodes, dan wordt de link alleen vastgelegd als er één duidelijk het dichtstbij is. Een link kan dus ontbreken en soms onjuist zijn.
 
 ### Trends
 
@@ -994,4 +995,4 @@ Schermafbeeldingen: kies een bestand, plak het, of gebruik **Scherm vastleggen**
 
 **Anonimiseren** staat standaard aan en maskeert adressen, hostnamen, je accountnaam in bestandspaden en de naam en publieke sleutel van je radio. Het geldt ook voor de debug-ondersteuningssnapshot en de logregels daarin.
 
-Voor logs start je de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik je **Debug-ondersteuningssnapshot openen**. Logregels kunnen nog steeds contactnamen, kanaalnamen, berichttekst of kanaalsleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.
+Voor logs start je de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik je **Debug-ondersteuningssnapshot openen**. Met Anonimiseren aan worden in de logregels ook kanaalsleutels en andere lange hex-reeksen weggehaald en contactnamen, bijnamen en kanaalnamen gemaskeerd, en debugregels van bibliotheken van derden worden weggelaten. De app schrijft geen berichttekst in zijn log. Wat nog zichtbaar kan zijn: namen van mensen die niet in je contacten staan, oude namen, namen korter dan drie tekens of die gewone woorden zijn, de eerste tekens van publieke sleutels van contacten, en tekst die in een foutmelding wordt aangehaald. Controleer dus wat je deelt.

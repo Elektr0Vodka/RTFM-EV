@@ -273,7 +273,7 @@ async def create_channel(request: CreateChannelRequest) -> Channel:
     requested_name = request.name
     key_hex, channel_name, is_hashtag = _derive_channel_identity(requested_name, request.key)
 
-    logger.info("Creating channel %s: %s (hashtag=%s)", key_hex, channel_name, is_hashtag)
+    logger.info("Creating channel %s (hashtag=%s)", channel_name, is_hashtag)
 
     # Store in database only - radio sync happens at send time
     await ChannelRepository.upsert(
@@ -557,12 +557,37 @@ async def set_channel_path_hash_mode_override(
     return refreshed
 
 
+_EXPORT_FORMAT_LINE = "# Format: name - 32-char-hex-key (hashtag channel names start with #)"
+# Header of earlier exports, which put '#' in front of every channel name.
+_PREFIXED_EXPORT_FORMAT_LINE = "# Format: #channel-name - 32-char-hex-key"
+
+
+def _imported_channel_identity(name: str, key_hex: str, prefixed: bool) -> tuple[str, bool]:
+    """Return (name, is_hashtag) for one line of an imported channel file.
+
+    A hashtag channel's key is derived from its '#name', which tells the kinds apart.
+    """
+
+    def derives_key(hashtag: str) -> bool:
+        return sha256(hashtag.encode("utf-8")).digest()[:16].hex().upper() == key_hex
+
+    if is_public_channel_key(key_hex):
+        return PUBLIC_CHANNEL_NAME, False
+    if name.startswith("#"):
+        if prefixed and len(name) > 1 and not derives_key(name):
+            return name[1:], False
+        return name, True
+    if derives_key(f"#{name}"):
+        return f"#{name}", True
+    return name, False
+
+
 @router.get("/export")
 async def export_channels(
     mode: str = "all",
     keys: str | None = None,
 ) -> Response:
-    """Export channels as a plain-text file in the format: #name - key.
+    """Export channels as a plain-text file in the format: name - key.
 
     mode=all       exports every channel.
     mode=selected  requires a comma-separated ``keys`` parameter.
@@ -576,13 +601,12 @@ async def export_channels(
     date_str = datetime.now(UTC).strftime("%Y-%m-%d")
     lines: list[str] = [
         f"# MeshCore Channel Export - {date_str}",
-        "# Format: #channel-name - 32-char-hex-key",
+        _EXPORT_FORMAT_LINE,
         "# Import this file in Remote Terminal for MeshCore via Channels -> Import",
         "",
     ]
     for c in channels:
-        name = c.name if c.name.startswith("#") else f"#{c.name}"
-        lines.append(f"{name} - {c.key.lower()}")
+        lines.append(f"{c.name} - {c.key.lower()}")
 
     content = "\n".join(lines) + "\n"
     filename = f"meshcore_channels_{date_str}.txt"
@@ -600,7 +624,7 @@ async def import_channels(
     file: Annotated[UploadFile, File()],
     try_historical: bool = False,
 ) -> ChannelImportResponse:
-    """Import channels from a plain-text file (one '#name - key' per line).
+    """Import channels from a plain-text file (one 'name - key' per line).
 
     Skips lines that are comments (#-only), blank, or malformed.
     Skips channels whose key already exists in the database.
@@ -617,6 +641,7 @@ async def import_channels(
     duplicate_count = 0
     invalid_lines: list[str] = []
     decrypt_targets: list[tuple[bytes, str, str]] = []
+    prefixed = any(line.strip() == _PREFIXED_EXPORT_FORMAT_LINE for line in content.splitlines())
 
     for line in content.splitlines():
         stripped = line.strip()
@@ -641,18 +666,17 @@ async def import_channels(
 
         name_part = name_part.strip()
         key_hex = key_bytes.hex().upper()
-        channel_name = name_part if name_part.startswith("#") else f"#{name_part}"
+        channel_name, is_hashtag = _imported_channel_identity(name_part, key_hex, prefixed)
 
         existing = await ChannelRepository.get_by_key(key_hex)
         if existing is not None:
             duplicate_count += 1
             continue
 
-        # Imported channels are treated as hashtag channels.
         await ChannelRepository.upsert(
             key=key_hex,
             name=channel_name,
-            is_hashtag=True,
+            is_hashtag=is_hashtag,
             on_radio=False,
         )
         stored = await ChannelRepository.get_by_key(key_hex)
@@ -663,7 +687,7 @@ async def import_channels(
         imported_channels.append(stored)
         decrypt_targets.append((key_bytes, key_hex, channel_name))
         _broadcast_channel_update(stored)
-        logger.info("Imported channel %s (%s)", channel_name, key_hex)
+        logger.info("Imported channel %s", channel_name)
 
     decrypt_started = False
     decrypt_total_packets = 0
@@ -737,7 +761,8 @@ async def delete_channel(key: str) -> dict:
             status_code=400, detail="The canonical Public channel cannot be deleted"
         )
 
-    logger.info("Deleting channel %s from database", key)
+    existing = await ChannelRepository.get_by_key(key)
+    logger.info("Deleting channel %s from database", existing.name if existing else "(unknown)")
     await ChannelRepository.delete(key)
 
     broadcast_event("channel_deleted", {"key": key})

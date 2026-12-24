@@ -69,7 +69,8 @@ async def build_masker() -> Masker:
         settings.ble_pin,
         settings.mcp_token,
     ]
-    for config in await FanoutConfigRepository.get_all():
+    configs = await FanoutConfigRepository.get_all()
+    for config in configs:
         for field, value in _strings(config.get("config")):
             if _SECRET_FIELDS.search(field):
                 secrets.extend(value.split())
@@ -79,8 +80,17 @@ async def build_masker() -> Masker:
                         hosts.append(urlsplit(part).hostname if "://" in part else part)
                     except ValueError:
                         pass
+    private = await StatisticsRepository.get_diagnostics_private_values()
     name, public_key = await _radio_identity()
-    return Masker(hosts=hosts, names=[name], public_keys=[public_key], secrets=secrets)
+    integration_names = [str(c.get("name") or "") for c in configs]
+    return Masker(
+        hosts=hosts,
+        names=[name],
+        public_keys=[public_key],
+        secrets=[*secrets, *private.secrets],
+        contact_names=[*private.names, *integration_names],
+        channel_keys=private.channel_keys,
+    )
 
 
 def _run_mode() -> str:
