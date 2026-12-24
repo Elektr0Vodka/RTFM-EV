@@ -79,6 +79,7 @@ const {
   MentionsView,
   BookmarksView,
   LanScanView,
+  LanObserversView,
   WardrivePage,
   PerformanceView,
   SoundscapeView,
@@ -660,6 +661,14 @@ export function ConversationPane({
             onOpenContactInfo={(publicKey) => onOpenContactInfo(publicKey)}
           />
         )}
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'lan-observers') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_lan_observers')} />}>
+        <LanObserversView />
       </Suspense>
     );
   }

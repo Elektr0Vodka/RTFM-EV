@@ -101,3 +101,7 @@ Find MeshCore devices on your local network, from the server, never over RF.
 - The opt-in **web config check** reads a DMC observer's status page (HTTP 80, no login) while its config page runs, also with SNMP off.
 
 Found devices link to their contact, and SNMP can be set up on that contact in one click. In the Home Assistant add-on the scan sees the add-on's own network, not your LAN.
+
+## LAN Observers
+
+Shows the status and settings of observer repeaters and room servers on your own network, read from your own MQTT broker. Off by default. RTFM-EV only reads: nothing goes to the broker, the mesh or an integration. Setup on both sides: [LAN observers](../integrations/lan-observers.md).

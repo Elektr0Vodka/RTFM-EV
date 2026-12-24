@@ -666,6 +666,16 @@ Looks for MeshCore devices on your local network (WiFi or wired), checked by the
 
 Each device found is listed with its address, what it answered on and its firmware. A device that matches one of your contacts (on its public key, or on a name only one contact has) links to that contact, and **Set up SNMP** stores the address found on the contact, with polling off; the community you entered goes with it. Other SNMP devices, such as printers or routers, are hidden until you tick **Show other devices**. The last results stay until the next scan or a server restart.
 
+### LAN Observers
+
+Shows what the observers on your own network report: repeaters and room servers with MQTT observer firmware that send to an MQTT broker of your own. Off until you fill in that broker. RTFM-EV only reads. It sends nothing to the broker, and what an observer reports never goes onto the mesh or to an integration; there is no setting for that.
+
+**Broker**: the address, port and login of your broker, TLS, the topic prefix and how long the history is kept. The saved password is never shown; when you change the address, the port or the protection you type it again. The broker is yours: if it is set up as a bridge that passes messages on to another broker, RTFM-EV cannot see or stop that.
+
+**Add observer** takes the public key, a name and a colour. Only nodes on the list are read. Nodes that send to your broker but are not on the list appear under **Also on your broker**, with their key only. The radio RTFM-EV itself uses is refused.
+
+Each observer has a card with its state (**Silent** after 15 minutes without a message), battery, noise floor, uptime, airtime and packet counts, **Settings of the observer** (read only) and **History**. Hints name what is not set up on the observer, with the command to type there. Messages that were refused are counted at the bottom of the card. **Set up an observer** at the bottom of the page has the commands for the observer side.
+
 ### Wardrive
 
 Only there when the wardrive plugin is on (`MESHCORE_WARDRIVE=true`). One page with a **Map**, a **Reports** and a **Drivers** tab.

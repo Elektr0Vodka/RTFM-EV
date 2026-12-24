@@ -666,6 +666,16 @@ Zoekt MeshCore-apparaten op je lokale netwerk (wifi of bekabeld), gecontroleerd 
 
 Elk gevonden apparaat staat in de lijst met zijn adres, waarop het antwoordde en zijn firmware. Een apparaat dat bij een van je contacten hoort (op de publieke sleutel, of op een naam die maar één contact heeft) linkt naar dat contact, en **SNMP instellen** slaat het gevonden adres op bij het contact, met uitlezen op schema uit; de community die je invulde gaat mee. Andere SNMP-apparaten, zoals printers of routers, zijn verborgen tot je **Andere apparaten tonen** aanvinkt. De laatste resultaten blijven staan tot de volgende scan of een herstart van de server.
 
+### LAN-observers
+
+Toont wat de observers op je eigen netwerk melden: repeaters en roomservers met MQTT-observerfirmware die naar een eigen MQTT-broker sturen. Uit tot je die broker invult. RTFM-EV leest alleen. Het stuurt niets naar de broker, en wat een observer meldt gaat nooit het mesh op of naar een integratie; daar is geen instelling voor.
+
+**Broker**: adres, poort en login van je broker, TLS, het topic-voorvoegsel en hoe lang de geschiedenis bewaard blijft. Het opgeslagen wachtwoord wordt nooit getoond; wijzig je het adres, de poort of de beveiliging, dan vul je het opnieuw in. De broker is van jou: staat hij ingesteld als bridge die berichten doorgeeft aan een andere broker, dan kan RTFM-EV dat niet zien of tegenhouden.
+
+**Observer toevoegen** vraagt de publieke sleutel, een naam en een kleur. Alleen nodes op de lijst worden gelezen. Nodes die naar je broker sturen maar niet op de lijst staan verschijnen onder **Ook op je broker**, met alleen hun sleutel. De radio die RTFM-EV zelf gebruikt wordt geweigerd.
+
+Elke observer heeft een kaart met zijn toestand (**Stil** na 15 minuten zonder bericht), batterij, ruisvloer, uptime, zendtijd en pakketaantallen, **Instellingen van de observer** (alleen lezen) en **Geschiedenis**. Hints noemen wat op de observer niet is ingesteld, met de opdracht die je daar typt. Geweigerde berichten worden onderaan de kaart geteld. **Een observer instellen** onderaan de pagina heeft de opdrachten voor de kant van de observer.
+
 ### Wardrive
 
 Alleen aanwezig als de wardrive-plugin aan staat (`MESHCORE_WARDRIVE=true`). Eén pagina met de tabbladen **Kaart**, **Rapporten** en **Rijders**.

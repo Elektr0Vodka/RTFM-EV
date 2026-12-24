@@ -38,7 +38,7 @@ Grouped like the Tools section of the app's sidebar.
 | [Map](features/map.md) | Node Map with overlays, line of sight and antenna register, Mesh Visualizer |
 | [Monitor](features/monitor.md) | My Node, Dashboards, Mesh Health (with Trends and Route watch), Watches, Performance, Soundscape |
 | [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test and records, Mesh Discovery |
-| [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan |
+| [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan, LAN Observers |
 | [Protection](features/protection.md) | Host repeater, Spam Guard, bot lists, hiding by name pattern and malformed messages |
 | [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, User Guide |
 | [Interface and settings](features/interface-and-settings.md) | Layout, themes and accessibility, desktop buddy, installed app, branding, the Settings sections |
@@ -47,6 +47,7 @@ Grouped like the Tools section of the app's sidebar.
 ## Integrations
 
 - [MQTT, webhooks and other integrations](integrations/mqtt-and-automation.md): private and community MQTT, webhooks, Apprise, Amazon SQS, Map Upload, observer poll readings
+- [LAN observers](integrations/lan-observers.md): read the status and settings of your own observers from your own MQTT broker
 - [Home Assistant MQTT discovery](integrations/home-assistant.md): entities, topics and example automations
 - [SNMP agent](integrations/snmp-agent.md): let a monitoring system poll RTFM-EV
 - [Display feed](integrations/display-feed.md): one read-only call for a wall display or small screen
