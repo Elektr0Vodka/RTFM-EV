@@ -503,6 +503,17 @@ class TestDebugEndpoint:
         assert response.json()["sidebar_favorites_order"] == ["tool:map"]
 
     @pytest.mark.asyncio
+    async def test_contact_group_changes_leave_the_favorite_tools(self, test_db, client):
+        """Renaming and deleting a contact group saves the groups only."""
+        order = ["channels", "tool:map", "tool:snmp"]
+        await client.patch("/api/settings", json={"sidebar_favorites_order": order})
+        group = {"id": "grp-1", "name": "Hikers", "contact_keys": [], "channel_keys": []}
+        for groups in ([group], [{**group, "name": "Walkers"}], []):
+            response = await client.patch("/api/settings", json={"contact_groups": groups})
+            assert response.status_code == 200
+            assert response.json()["sidebar_favorites_order"] == order
+
+    @pytest.mark.asyncio
     async def test_sidebar_hidden_round_trip(self, test_db, client):
         """Hidden sidebar entries default to empty lists and persist via PATCH."""
         response = await client.get("/api/settings")
