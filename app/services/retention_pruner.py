@@ -18,6 +18,7 @@ from app.repository import AppSettingsRepository
 from app.repository.retention import RetentionRepository
 from app.repository.spam import SpamEvidenceRepository, SpamGuardConfigRepository
 from app.repository.wardrive import WardriveDriveRepository
+from app.services.contact_cleanup import cleanup_unused_contacts
 from app.services.relay_reception import rollup_relay_history
 from app.spam.evidence import retention_days as spam_evidence_days
 
@@ -130,6 +131,10 @@ async def prune_once(now: int | None = None) -> dict[str, int]:
             "advert_paths",
             lambda: RetentionRepository.trim_advert_paths(s.advert_paths_per_contact),
         )
+
+        if s.contact_cleanup_enabled:
+            # Contacts nobody used and not heard for 30 days (off by default).
+            await _run_step(result, "unused_contacts", lambda: cleanup_unused_contacts(now))
 
         async def _prune_spam_evidence() -> int:
             # Its own setting: Spam Guard's ``evidence_days`` (1 to 30, default 7).

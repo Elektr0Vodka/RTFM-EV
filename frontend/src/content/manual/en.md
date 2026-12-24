@@ -410,6 +410,8 @@ When a room server's clock jumps back (often after a reboot without a clock sync
 
 Every advert carries the time of the node that sent it. The contact info shows it as **Clock**: **In sync** (within 2 minutes of this server), or how far the node runs ahead or behind. A node that never had its clock set reads years behind. Nothing is sent to measure this; the value is as old as the last advert heard, and only adverts heard since this version was installed count.
 
+An advert only counts when its time is newer than the newest advert already taken from that node, as the firmware does. An older one changes nothing: not the name, type, position, last heard or paths. A node whose clock was set back (for example after a restart) is therefore left out until its clock passes the stored time. The contact info then shows **Adverts from this node are being left out** with both times. **Accept its adverts again** forgets the stored time, so the next advert is taken. Nothing is sent for it. A stored time more than a day ahead of this server's clock (a node whose clock ran ahead and was corrected) is put right by itself: the next advert of that node with a time within a day of this server's clock is taken, as long as the nodes heard lately carry about the same time as this server.
+
 For a tracked repeater, the telemetry history pane has **Set this repeater's clock when it runs behind**. With it on, each telemetry collection that reaches the repeater checks its newest advert, and sends one time command over the radio when the clock is more than 2 minutes behind. Two safeguards apply. The command is sent at most once per new advert, and only when most nodes heard in the last day (at least 5) agree with this server's clock, so a wrong server clock is not pushed into repeaters. The repeater firmware never sets a clock back: a repeater that runs ahead is left alone and only noted in the server log. Your radio needs admin permission on the repeater (log in once with the admin password).
 
 ### Paths
@@ -518,7 +520,7 @@ The battery, noise floor and airtime charts show the current radio plus the hist
 
 Each tab has its own address (for example `#mesh-health/loops`), so a tab can be bookmarked; plain `#mesh-health` opens the tab you used last.
 
-- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only). The hash mode chart marks **your radio**'s width. Nodes heard using fewer bytes per hop than that are listed under it and get a warning sign next to their name in the table: hops on their packets can be mistaken for another node that starts with the same bytes. A node whose width is unknown (only heard directly) is not marked, and nothing is marked when your radio's firmware does not report its own width.
+- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only). The hash mode chart marks **your radio**'s width. Nodes heard using fewer bytes per hop than that are listed under it and get a warning sign next to their name in the table: hops on their packets can be mistaken for another node that starts with the same bytes. A node whose width is unknown (only heard directly) is not marked, and nothing is marked when your radio's firmware does not report its own width. **Reception limits** counts, since the app started: new contacts made from adverts in the last hour against the hourly limit, new nodes not added because of it, adverts left out (older than the last one, or the same one again later), route updates left out, and how many new contacts wait for the search for old direct messages.
 - **Requests:** request and response traffic this node has heard.
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix. Shared prefixes make hops ambiguous.
 - **Relay reception:** for flooded packets heard more than once, which relay delivered each copy and with what signal. The totals and the per-relay table cover the whole window, with no row limit. The per-relay table also shows how often a relay's copy arrived first and how many packets you heard only through it. Expand a relay (the arrow before its name) for its activity and signal over time, packet types, hop counts and recent copies. The per-packet table pages through stored copies; pick the rows per page below it. Stored copies are kept 2 days by default; before that they are folded into an hourly per-relay history (kept 365 days by default, **Relay history, hourly** under Data retention), so windows longer than the stored copies still show per-relay totals and charts.
@@ -914,6 +916,8 @@ Language, color theme (including four CRT phosphor themes) and CRT screen effect
 
 Database overview, storage cleanup, **Data retention**, backup and restore, and sync addresses for the channel registry, the Channel Finder wordlist and external analyzers, including the analyzer asked for route checks and packet lookups.
 
+**New contacts** limits how many new contacts received adverts may create per hour (default 500, `0` for no limit). A node that is left out is added when a later advert of it arrives, and contacts you already have are always updated. **Remove unused contacts that were not heard for 30 days** is off by default; see **Data retention** below for what it never removes. **Auto-decrypt historical DMs** looks for old direct messages when a new contact appears: new contacts are collected for half a minute and searched in one pass, with at least five minutes between passes, and the search waits while more than 30 new contacts arrived in ten minutes. A search you start yourself for a contact runs at once.
+
 ### About and links
 
 Version, links to the changelog and bug reports, an update check, **Diagnostics for a bug report** and **Open debug support snapshot**.
@@ -961,6 +965,7 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 - Lowering a value deletes older data on the next run. Raising it does not bring deleted data back.
 - Pruning a message also deletes its raw packet.
 - **Keep everything (analyzer)** sets every limit to 0. **Restore defaults** puts the default limits back.
+- **Remove unused contacts that were not heard for 30 days** (Settings > Data and storage > New contacts, off by default) runs with the prune. A contact only goes when nothing shows you used it: it is no favourite, has no message in either direction, no nickname, notes, owner, hand-set location or battery, power or vessel details, no routing override or kept route, is not on the radio or pinned, has no permissions, and is not named in a bot list, node watch, fleet, sensor, SNMP, dashboard or other setting. What was observed about the node goes with it, messages never do, and a later advert adds it again as a new contact.
 
 ### Map tile cache and loadouts
 
@@ -986,6 +991,8 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 **Web Push does not work.** Push needs HTTPS. For iOS and Safari, set `MESHCORE_VAPID_SUBJECT` to a real `mailto:` address.
 
 **A message shows Failed.** No acknowledgement arrived after all retries. Use **Retry** to send a new copy.
+
+**A node is on air but its last heard time does not move.** Its adverts carry an older time than one received before, usually because a restart set its clock back. Open the contact: **Adverts from this node are being left out** shows both times, and **Accept its adverts again** takes its next advert.
 
 **Reporting a bug.** Under Settings > About and links, **Diagnostics for a bug report** gives one short block with the versions, radio, link, integration counts, database size and error counts. Use **Copy** or **Download**. It holds no secret keys, passwords, positions, messages or contact names.
 

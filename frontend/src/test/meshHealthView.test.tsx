@@ -2,6 +2,9 @@ import { render, screen, waitFor, within, fireEvent } from '@testing-library/rea
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MeshHealthView } from '../components/MeshHealthView';
 
+// The reception limits tiles have their own request and their own test (ingestLimits.test.tsx).
+vi.mock('../components/MeshIngestLimits', () => ({ MeshIngestLimits: () => null }));
+
 const RESPONSE = {
   start_ts: 0,
   end_ts: 3600,
