@@ -18,6 +18,7 @@ vi.mock('../api', () => ({
     getContactAnalytics,
     contactTelemetryHistory,
     updateContactAnnotations,
+    roomClock: vi.fn().mockResolvedValue({ behind: false }),
     contactLocationHistory: vi.fn().mockResolvedValue([]),
     getNodeLoops: vi.fn().mockResolvedValue({
       kinds: { loop: 0, probable: 0, possible: 0 },
