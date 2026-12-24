@@ -161,7 +161,7 @@ async def apply_radio_config_update(
         current_info = mc.self_info
         lat = update.lat if update.lat is not None else current_info.get("adv_lat", 0.0)
         lon = update.lon if update.lon is not None else current_info.get("adv_lon", 0.0)
-        logger.info("Setting radio coordinates to %f, %f", lat, lon)
+        logger.info("Setting radio coordinates")
         await mc.commands.set_coords(lat=lat, lon=lon)
 
     if update.tx_power is not None:

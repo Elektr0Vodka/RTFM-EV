@@ -994,4 +994,4 @@ Screenshots: pick a file, paste it, or use **Capture screen** (https or localhos
 
 **Anonymize** is on by default and masks addresses, host names, your account name in file paths and your radio's name and public key. It also applies to the debug support snapshot and its log lines.
 
-For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. Log lines can still contain contact names, channel names, message text or channel keys (never your private key), so check what you share.
+For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. With Anonymize on, its log lines also have channel keys and other long hex strings blanked and contact, nickname and channel names masked, and debug lines from third-party libraries are left out. The app does not write message text to its log. What can still show: names of people who are not in your contacts, old names, names shorter than three characters or that are ordinary words, the first characters of contacts' public keys, and text quoted in an error message. So check what you share.

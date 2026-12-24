@@ -32,20 +32,11 @@ logger = logging.getLogger(__name__)
 
 BroadcastFn = Callable[..., Any]
 MessageSendStatus = Literal["pending", "confirmed", "unknown"]
-LOG_MESSAGE_PREVIEW_LEN = 32
 
 
-def truncate_for_log(text: str, max_chars: int = LOG_MESSAGE_PREVIEW_LEN) -> str:
-    """Return a compact single-line message preview for log output."""
-    normalized = " ".join(text.split())
-    if len(normalized) <= max_chars:
-        return normalized
-    return f"{normalized[:max_chars].rstrip()}..."
-
-
-def _format_channel_log_target(channel_name: str | None, channel_key: str) -> str:
-    """Return a human-friendly channel label for logs."""
-    return channel_name or channel_key
+def _format_channel_log_target(channel_name: str | None) -> str:
+    """Return a human-friendly channel label for logs. Never the key."""
+    return channel_name or "an unnamed channel"
 
 
 def format_contact_log_target(contact_name: str | None, public_key: str) -> str:
@@ -532,11 +523,10 @@ async def create_message_from_decrypted(
         await record_contact_sighting(resolved_sender_key, received)
 
     logger.info(
-        'Stored channel message "%s" for %r (msg ID %d in chan ID %s)',
-        truncate_for_log(text),
-        _format_channel_log_target(channel_name, channel_key_normalized),
+        "Stored channel message (%d characters) for %r (msg ID %d)",
+        len(text),
+        _format_channel_log_target(channel_name),
         msg_id,
-        channel_key_normalized,
     )
     await RawPacketRepository.mark_decrypted(packet_id, msg_id)
 
@@ -855,9 +845,8 @@ async def create_group_data_message(
         return None, text, sender_label
 
     logger.info(
-        'Stored channel data placeholder "%s" for %r (msg ID %d, type 0x%04X, %d bytes)',
-        truncate_for_log(text),
-        _format_channel_log_target(channel_name, channel_key_normalized),
+        "Stored channel data placeholder for %r (msg ID %d, type 0x%04X, %d bytes)",
+        _format_channel_log_target(channel_name),
         msg_id,
         decrypted.data_type,
         len(decrypted.data),

@@ -56,8 +56,9 @@ In the app, go to **Settings → About → "Open debug support snapshot"** (or n
 `/api/debug`). Copy the block and paste it here.
 
 > 🔒 The snapshot includes recent logs and basic environment/radio status. It never
-> exposes your private key. Logs *may* contain contact names, channel names, message
-> text or channel keys. If you'd rather not share those, copy only **up to the `STOP COPYING HERE` marker** - everything
+> exposes your private key. With **Anonymize** on (the default) channel keys are blanked and
+> contact and channel names masked, but a log line *may* still name someone who is not in your
+> contacts or quote text in an error. If you'd rather not share logs, copy only **up to the `STOP COPYING HERE` marker** - everything
 > above it reveals nothing sensitive beyond your integration names.
 
 **Advanced - full debug-level logs:**
