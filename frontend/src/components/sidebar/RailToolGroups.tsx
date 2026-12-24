@@ -115,6 +115,7 @@ function GroupFlyout({ title, children }: { title: string; children: ReactNode }
   return createPortal(
     <DropdownMenuContent
       aria-labelledby={headingId}
+      data-slot="rail-flyout"
       className="fixed left-13 max-h-[calc(100dvh-1rem)] w-56 overflow-y-auto"
       style={{ top }}
       onKeyDown={onKeyDown}

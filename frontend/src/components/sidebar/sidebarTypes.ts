@@ -62,7 +62,7 @@ export interface SidebarProps {
    * Atlas layout only: content above and below the list (brand and search,
    * app controls). Called with whether the sidebar is collapsed to the rail.
    */
-  shellHead?: (rail: boolean) => ReactNode;
+  shellHead?: (rail: boolean, railToggle: ReactNode) => ReactNode;
   shellFoot?: (rail: boolean) => ReactNode;
   /**
    * Atlas phone drawer only: show just the conversation sections ('chats') or

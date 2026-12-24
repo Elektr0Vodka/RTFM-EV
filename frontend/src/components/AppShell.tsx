@@ -397,9 +397,10 @@ function AppShellInner({
   }, []);
   const { brandName, brandHidden, brandIcon } = statusProps;
   const atlasHead = useCallback(
-    (rail: boolean) => (
+    (rail: boolean, railToggle?: ReactNode) => (
       <AtlasSidebarHead
         rail={rail}
+        railToggle={railToggle}
         brandName={brandName}
         brandHidden={brandHidden}
         brandIcon={brandIcon}
@@ -410,7 +411,7 @@ function AppShellInner({
   const atlasFoot = useCallback(
     (rail: boolean) => (
       <AtlasSidebarFoot
-        rail={rail}
+        form={rail ? 'rail' : 'icons'}
         settingsMode={showSettings}
         onSettingsClick={onToggleSettingsView}
         onOpenChatWindow={onOpenChatWindow}

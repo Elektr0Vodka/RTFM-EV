@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Sidebar } from '../components/Sidebar';
@@ -77,6 +78,7 @@ function renderSidebar(
     unreadCounts?: Record<string, number>;
     mentions?: Record<string, boolean>;
     forceExpanded?: boolean;
+    shellHead?: (rail: boolean, railToggle: ReactNode) => ReactNode;
   } = {}
 ) {
   const onSelectConversation = vi.fn();
@@ -105,6 +107,7 @@ function renderSidebar(
       onToggleCracker={vi.fn()}
       onMarkAllRead={vi.fn()}
       forceExpanded={overrides.forceExpanded}
+      shellHead={overrides.shellHead}
     />
   );
   return { ...view, onSelectConversation };
@@ -284,6 +287,49 @@ describe('Sidebar rail default by width', () => {
     renderSidebar({ forceExpanded: true });
     expect(screen.getByLabelText('Search conversations')).toBeInTheDocument();
     expect(screen.queryByTestId('sidebar-rail-toggle')).toBeNull();
+  });
+});
+
+describe('Sidebar with a shell head (Atlas layout)', () => {
+  const shellHead = (rail: boolean, railToggle: ReactNode) => (
+    <div data-testid="shell-head" data-rail={rail}>
+      {railToggle}
+    </div>
+  );
+
+  it('hands the toggle to the head, and keeps Add and Customize in the row below', () => {
+    renderSidebar({ shellHead });
+
+    const head = screen.getByTestId('shell-head');
+    const row = document.querySelector('[data-buddy-anchor="sidebar-head"]') as HTMLElement;
+    expect(within(head).getByRole('button', { name: 'Collapse sidebar' })).toBeInTheDocument();
+    expect(screen.getAllByTestId('sidebar-rail-toggle')).toHaveLength(1);
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((b) => b.getAttribute('aria-label'))
+    ).toEqual(['Add channel or contact', 'Customize sidebar']);
+  });
+
+  it('keeps one toggle in the head of a wider rail, with the buddy tour anchor', () => {
+    localStorage.setItem(RAIL_KEY, 'true');
+    renderSidebar({ shellHead });
+
+    const expand = within(screen.getByTestId('shell-head')).getByRole('button', {
+      name: 'Expand sidebar',
+    });
+    expect(expand).toHaveAttribute('data-buddy-anchor', 'sidebar-expand');
+    expect(screen.getAllByTestId('sidebar-rail-toggle')).toHaveLength(1);
+    expect(screen.getByRole('navigation')).toHaveClass('w-14');
+
+    fireEvent.click(expand);
+    expect(screen.getByLabelText('Search conversations')).toBeInTheDocument();
+  });
+
+  it('leaves the classic rail at its own width', () => {
+    localStorage.setItem(RAIL_KEY, 'true');
+    renderSidebar();
+    expect(screen.getByRole('navigation')).toHaveClass('w-12');
   });
 });
 

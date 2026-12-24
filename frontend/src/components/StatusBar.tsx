@@ -22,12 +22,14 @@ import { useT } from '../i18n';
 import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import { HeaderLanguageMenu } from './HeaderLanguageMenu';
 import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
+import { getGatewayContext } from '../gateway/context';
 import { SoundscapeMenu } from './SoundscapeMenu';
 import { ReportButton } from './report/ReportButton';
 import { LivePacketSparkline } from './LivePacketSparkline';
 import { useUpdateStatus } from '../hooks/useUpdateStatus';
 import { useHostRepeaterArmed } from '../hooks/useHostRepeaterArmed';
 import { AppBrand } from './shell/AppBrand';
+import { TopBarSearch } from './shell/TopBarSearch';
 import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
 import {
@@ -61,11 +63,12 @@ interface StatusBarProps {
   brandHidden?: boolean;
   brandIcon?: string;
   /**
-   * 'topbar' is the Atlas layout's bar inside the content column: radio state
-   * only. The brand and the settings, chat window, language and theme controls
-   * live in the sidebar there (see shell/AtlasSidebar). 'phonebar' is the Atlas
-   * layout on phones: brand and radio state, with the controls behind the tab
-   * bar's More tab instead of in the bar.
+   * 'topbar' is the Atlas layout's bar inside the content column: radio state on
+   * the left, the search in the middle, live traffic, sound and the node name on
+   * the right. The brand and the settings, chat window, language and theme
+   * controls live in the sidebar there (see shell/AtlasSidebar). 'phonebar' is
+   * the Atlas layout on phones: brand and radio state, with the controls behind
+   * the tab bar's More tab instead of in the bar.
    */
   variant?: 'bar' | 'topbar' | 'phonebar';
   /**
@@ -249,15 +252,165 @@ export const StatusBar = memo(function StatusBar({
         ? 'connected'
         : 'disconnected';
 
+  const radioStatus = (
+    <div
+      className={cn(
+        'flex items-center gap-1.5',
+        topbar && 'h-8 rounded-md border border-border bg-card px-2.5'
+      )}
+      role="status"
+      aria-label={statusLabel}
+      data-buddy-anchor={BUDDY_ANCHORS.radio}
+    >
+      <div
+        className={cn(
+          'w-2 h-2 rounded-full transition-colors',
+          radioState === 'initializing' || radioState === 'connecting'
+            ? 'bg-warning'
+            : connected
+              ? pulseKind
+                ? ''
+                : 'bg-status-connected shadow-[0_0_6px_hsl(var(--status-connected)/0.5)]'
+              : 'bg-status-disconnected'
+        )}
+        style={connected && pulseKind ? { backgroundColor: pulseColorFor(pulseKind) } : undefined}
+        aria-hidden="true"
+      />
+      {/* Below lg the label is hidden: a shape per state, so the dot's colour
+            is not the only cue. */}
+      {!topbar && <RadioStateIcon state={radioIconState} />}
+      <span className={cn('text-muted-foreground', !topbar && 'hidden lg:inline')}>
+        {statusLabel}
+      </span>
+    </div>
+  );
+  const repeaterBadge = repeaterArmed && (
+    <span
+      className="rounded border border-destructive/50 bg-destructive/15 px-1.5 py-0.5 text-tiny font-semibold text-destructive"
+      role="status"
+      title={t('status_host_repeater_armed_title')}
+    >
+      {t('status_host_repeater_armed')}
+    </span>
+  );
+  const battery = connected && batteryInfo && (
+    <div
+      className={cn('flex items-center gap-1', batteryInfo.color)}
+      title={t('status_battery_title', {
+        pct: batteryInfo.pct,
+        voltage: (batteryInfo.mv / 1000).toFixed(2),
+      })}
+      role="status"
+      aria-label={t('a11y_battery_percent', { pct: batteryInfo.pct })}
+      data-buddy-anchor={BUDDY_ANCHORS.battery}
+    >
+      <batteryInfo.Icon className="h-4 w-4" aria-hidden="true" />
+      <span className={cn('hidden text-tiny', topbar ? '@min-[36rem]/topbar:inline' : 'sm:inline')}>
+        {batteryInfo.label}
+      </span>
+    </div>
+  );
+  const nodeName = config && (
+    <div
+      className={cn(
+        'hidden items-center gap-2 text-muted-foreground',
+        !topbar
+          ? 'lg:flex'
+          : // With several radios the radio menu already names this one.
+            getGatewayContext()?.radio
+            ? '@min-[60rem]/topbar:flex'
+            : '@min-[46rem]/topbar:flex'
+      )}
+    >
+      <span
+        className={cn('text-foreground font-medium', topbar && 'max-w-40 truncate')}
+        title={topbar ? config.name : undefined}
+      >
+        {config.name || t('common_unnamed')}
+      </span>
+      <span
+        className="font-mono text-tiny text-muted-foreground cursor-pointer hover:text-primary transition-colors"
+        role="button"
+        tabIndex={0}
+        onKeyDown={handleKeyboardActivate}
+        onClick={() => {
+          void copyText(config.public_key).then(
+            () => {
+              toast.success(t('toast_public_key_copied'));
+            },
+            () => {}
+          );
+        }}
+        title={config.public_key.toLowerCase()}
+        aria-label={t('a11y_copy_public_key')}
+      >
+        {config.public_key.toLowerCase().slice(0, (config.path_hash_mode + 1) * 2)}
+      </span>
+    </div>
+  );
+  const reconnectButton = (radioState === 'disconnected' || radioState === 'paused') && (
+    // A phone shows the icon only: with the label the bar is wider than the
+    // screen, which makes the page wider and drops bottom sheets off it.
+    <Button
+      variant="outline"
+      size="2xs"
+      onClick={handleReconnect}
+      disabled={reconnecting}
+      title={radioState === 'paused' ? t('common_connect') : t('common_reconnect')}
+      className={cn(
+        'shrink-0 px-3 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border-warning/20 text-warning rounded-md cursor-pointer hover:bg-warning/15 disabled:cursor-not-allowed',
+        topbar && 'h-8'
+      )}
+    >
+      <RefreshCw
+        className={cn(
+          'h-4 w-4',
+          topbar ? '@min-[36rem]/topbar:hidden' : 'sm:hidden',
+          reconnecting && 'animate-spin'
+        )}
+        aria-hidden="true"
+      />
+      <span className={topbar ? '@max-[36rem]/topbar:sr-only' : 'max-sm:sr-only'}>
+        {reconnecting
+          ? t('status_reconnecting')
+          : radioState === 'paused'
+            ? t('common_connect')
+            : t('common_reconnect')}
+      </span>
+    </Button>
+  );
+
+  if (topbar) {
+    // A container of its own: what fits depends on the sidebar and the chat list
+    // column beside it, not on the window. The search gives way first; a narrow
+    // bar also drops the node name, then the traffic graph and the battery's
+    // figures. The bar is lifted only while one of its menus is open: older
+    // browsers make a container a stacking context, and the page would then cover
+    // the menu.
+    return (
+      <header className="app-statusbar app-topbar @container/topbar relative grid h-11 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(2.25rem,26.25rem)_minmax(max-content,1fr)] items-center gap-3 px-4 text-xs has-aria-expanded:z-40">
+        <div className="flex items-center gap-3">
+          {radioStatus}
+          <HeaderRadioMenu align="left" />
+          {battery}
+          {reconnectButton}
+        </div>
+        <TopBarSearch />
+        <div className="flex items-center justify-end gap-3">
+          <LivePacketSparkline className="hidden items-center gap-1.5 @min-[36rem]/topbar:flex" />
+          {repeaterBadge}
+          <SoundscapeMenu />
+          <ReportButton />
+          {nodeName}
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header
-      className={cn(
-        'app-statusbar flex items-center gap-2 text-xs sm:gap-3',
-        topbar
-          ? 'app-topbar h-14 px-6'
-          : // Touch: the buttons' own 40px hit areas replace the gaps and side padding.
-            'px-4 py-2.5 bg-card border-b border-border pointer-coarse:gap-0 pointer-coarse:px-0.5 pointer-coarse:py-[5px]'
-      )}
+      // Touch: the buttons' own 40px hit areas replace the gaps and side padding.
+      className="app-statusbar flex items-center gap-2 text-xs sm:gap-3 px-4 py-2.5 bg-card border-b border-border pointer-coarse:gap-0 pointer-coarse:px-0.5 pointer-coarse:py-[5px]"
     >
       {/* Mobile menu button - only visible on small screens */}
       {showControls && onMenuClick && (
@@ -273,125 +426,19 @@ export const StatusBar = memo(function StatusBar({
         </Button>
       )}
 
-      {!topbar && (
-        // The brand takes what is left, so on a phone it gives way first; with
-        // too little room for the name, only the logo stays.
-        <h1 className="text-base font-semibold tracking-tight @container min-w-0 flex-1 basis-0 overflow-hidden text-foreground flex items-center gap-1.5 @max-[4rem]:[&>span]:hidden">
-          <AppBrand brandName={brandName} brandHidden={brandHidden} brandIcon={brandIcon} />
-        </h1>
-      )}
+      {/* The brand takes what is left, so on a phone it gives way first; with
+          too little room for the name, only the logo stays. */}
+      <h1 className="text-base font-semibold tracking-tight @container min-w-0 flex-1 basis-0 overflow-hidden text-foreground flex items-center gap-1.5 @max-[4rem]:[&>span]:hidden">
+        <AppBrand brandName={brandName} brandHidden={brandHidden} brandIcon={brandIcon} />
+      </h1>
 
-      <LivePacketSparkline
-        className={cn('hidden lg:flex items-center gap-1.5', topbar && 'mr-auto')}
-      />
-      {/* Below lg the sparkline is hidden, so this keeps the rest to the right. */}
-      {topbar && <span className="mr-auto lg:hidden" aria-hidden="true" />}
+      <LivePacketSparkline className="hidden lg:flex items-center gap-1.5" />
 
-      <div
-        className={cn(
-          'flex items-center gap-1.5',
-          topbar && 'h-8 rounded-full border border-border bg-card px-3'
-        )}
-        role="status"
-        aria-label={statusLabel}
-        data-buddy-anchor={BUDDY_ANCHORS.radio}
-      >
-        <div
-          className={cn(
-            'w-2 h-2 rounded-full transition-colors',
-            radioState === 'initializing' || radioState === 'connecting'
-              ? 'bg-warning'
-              : connected
-                ? pulseKind
-                  ? ''
-                  : 'bg-status-connected shadow-[0_0_6px_hsl(var(--status-connected)/0.5)]'
-                : 'bg-status-disconnected'
-          )}
-          style={connected && pulseKind ? { backgroundColor: pulseColorFor(pulseKind) } : undefined}
-          aria-hidden="true"
-        />
-        {/* Below lg the label is hidden: a shape per state, so the dot's colour
-            is not the only cue. */}
-        {!topbar && <RadioStateIcon state={radioIconState} />}
-        <span className={cn('text-muted-foreground', !topbar && 'hidden lg:inline')}>
-          {statusLabel}
-        </span>
-      </div>
-
-      {repeaterArmed && (
-        <span
-          className="rounded border border-destructive/50 bg-destructive/15 px-1.5 py-0.5 text-tiny font-semibold text-destructive"
-          role="status"
-          title={t('status_host_repeater_armed_title')}
-        >
-          {t('status_host_repeater_armed')}
-        </span>
-      )}
-
-      {connected && batteryInfo && (
-        <div
-          className={cn('flex items-center gap-1', batteryInfo.color)}
-          title={t('status_battery_title', {
-            pct: batteryInfo.pct,
-            voltage: (batteryInfo.mv / 1000).toFixed(2),
-          })}
-          role="status"
-          aria-label={t('a11y_battery_percent', { pct: batteryInfo.pct })}
-          data-buddy-anchor={BUDDY_ANCHORS.battery}
-        >
-          <batteryInfo.Icon className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline text-tiny">{batteryInfo.label}</span>
-        </div>
-      )}
-
-      {config && (
-        <div className="hidden lg:flex items-center gap-2 text-muted-foreground">
-          <span className="text-foreground font-medium">{config.name || t('common_unnamed')}</span>
-          <span
-            className="font-mono text-tiny text-muted-foreground cursor-pointer hover:text-primary transition-colors"
-            role="button"
-            tabIndex={0}
-            onKeyDown={handleKeyboardActivate}
-            onClick={() => {
-              void copyText(config.public_key).then(
-                () => {
-                  toast.success(t('toast_public_key_copied'));
-                },
-                () => {}
-              );
-            }}
-            title={config.public_key.toLowerCase()}
-            aria-label={t('a11y_copy_public_key')}
-          >
-            {config.public_key.toLowerCase().slice(0, (config.path_hash_mode + 1) * 2)}
-          </span>
-        </div>
-      )}
-
-      {(radioState === 'disconnected' || radioState === 'paused') && (
-        // A phone shows the icon only: with the label the bar is wider than the
-        // screen, which makes the page wider and drops bottom sheets off it.
-        <Button
-          variant="outline"
-          size="2xs"
-          onClick={handleReconnect}
-          disabled={reconnecting}
-          title={radioState === 'paused' ? t('common_connect') : t('common_reconnect')}
-          className="shrink-0 px-3 max-sm:px-2 max-sm:inline-flex max-sm:items-center max-sm:justify-center pointer-coarse:min-h-10 pointer-coarse:max-sm:min-w-10 bg-warning/10 border-warning/20 text-warning rounded-md cursor-pointer hover:bg-warning/15 disabled:cursor-not-allowed"
-        >
-          <RefreshCw
-            className={cn('h-4 w-4 sm:hidden', reconnecting && 'animate-spin')}
-            aria-hidden="true"
-          />
-          <span className="max-sm:sr-only">
-            {reconnecting
-              ? t('status_reconnecting')
-              : radioState === 'paused'
-                ? t('common_connect')
-                : t('common_reconnect')}
-          </span>
-        </Button>
-      )}
+      {radioStatus}
+      {repeaterBadge}
+      {battery}
+      {nodeName}
+      {reconnectButton}
       {/* Multi-radio mode only; outside showControls so the Atlas strip has it too. */}
       <HeaderRadioMenu />
       {/* Outside showControls too, so the Atlas strip has the soundscape as well. */}
