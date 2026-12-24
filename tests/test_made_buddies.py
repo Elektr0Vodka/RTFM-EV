@@ -126,6 +126,17 @@ class TestRepository:
 
 class TestRouter:
     @pytest.mark.asyncio
+    async def test_an_option_the_server_does_not_know_is_kept_as_it_is(self, test_db, client):
+        # The server checks types and sizes only; which options exist is the frontend's
+        # knowledge, so a newer editor's option is stored and returned unchanged.
+        code = _code({"b": "richard", "n": "Cape", "o": {"cape": "red", "top": "armour"}})
+        async with client:
+            resp = await client.post("/api/buddies/made", json={"name": "Cape", "code": code})
+            assert resp.status_code == 200
+            resp = await client.get("/api/buddies/made")
+            assert [b["code"] for b in resp.json()] == [code]
+
+    @pytest.mark.asyncio
     async def test_crud_flow(self, test_db, client):
         async with client:
             resp = await client.get("/api/buddies/made")
