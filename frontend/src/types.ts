@@ -1748,15 +1748,7 @@ export interface InterfaceSettings {
   map_tint?: boolean | null;
   winter?: Partial<
     Record<
-      | 'winter'
-      | 'fall'
-      | 'pile'
-      | 'snowman'
-      | 'talk'
-      | 'passers'
-      | 'swearing'
-      | 'gentle'
-      | 'sound',
+      'winter' | 'fall' | 'pile' | 'snowman' | 'talk' | 'passers' | 'swearing' | 'gentle' | 'sound',
       boolean | null
     > &
       Record<'intensity' | 'buildup' | 'frost' | 'pace', string | null>
