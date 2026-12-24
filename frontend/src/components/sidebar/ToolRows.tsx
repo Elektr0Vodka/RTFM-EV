@@ -21,7 +21,10 @@ import { SidebarActionRow } from './SidebarActionRow';
 import { SidebarSectionHeader } from './SidebarSectionHeader';
 import { ToolFavoriteFrame } from './ToolFavoriteFrame';
 
-/** Name of an entry in "Add ... to favorites"; the finder's row says what a click does. */
+/**
+ * Name of an entry in "Add ... to favorites" and for the sidebar's search box;
+ * the finder's row says what a click does.
+ */
 export function favoriteName(key: SidebarToolKey, t: TFn): string {
   return t(
     key === CHANNEL_FINDER_ENTRY.key ? 'cracker_popout_window_title' : navEntryTitleKey(key)
@@ -140,22 +143,27 @@ function ToolRow({
   );
 }
 
-/** Tools under their group heading (page registry); each group folds on its own. */
+/**
+ * Tools under their group heading (page registry); each group folds on its own.
+ * While searching every group is open, like the sections.
+ */
 export function ToolGroupRows({
   groups,
   collapsedGroups,
   onToggleGroup,
+  isSearching,
   shared,
 }: {
   groups: RailToolGroup[];
   collapsedGroups: Record<string, boolean>;
   onToggleGroup: (group: NavGroupId) => void;
+  isSearching: boolean;
   shared: ToolRowShared;
 }) {
   const t = useT();
   return groups.map(({ group, keys }) => {
     const title = t(NAV_GROUP_TITLE_KEYS[group]);
-    const collapsed = collapsedGroups[group] === true;
+    const collapsed = !isSearching && collapsedGroups[group] === true;
     return (
       <div key={`tool-group-${group}`} role="group" aria-label={title}>
         <SidebarSectionHeader
@@ -163,7 +171,7 @@ export function ToolGroupRows({
           title={title}
           collapsed={collapsed}
           onToggle={() => onToggleGroup(group)}
-          isSearching={false}
+          isSearching={isSearching}
         />
         {!collapsed &&
           keys.map((k) => <ToolRow key={k} toolKey={k} iconOnly={false} shared={shared} />)}
