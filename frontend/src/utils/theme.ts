@@ -106,19 +106,19 @@ export const THEMES: Theme[] = [
     metaThemeColor: '#060709',
   },
   // MCEU: the "Atlas" look of the EU MeshCore Analyzer, in its light and dark
-  // variant. Tokens and shape rules are in themes.css; `layout: 'atlas'` also
+  // variant. Tokens and shape rules are in themes-mceu*.css; `layout: 'atlas'` also
   // switches the app shell (see useThemeLayout and AppShell).
   {
     id: 'mceu-light',
     name: 'MCEU Light',
-    swatches: ['#F5F3EE', '#FFFFFF', '#2446D8', '#EFECE5', '#C77700', '#1E8A4C'],
+    swatches: ['#F5F3EE', '#FFFFFF', '#0D76AB', '#EFECE5', '#C77700', '#1E8A4C'],
     metaThemeColor: '#F5F3EE',
     layout: 'atlas',
   },
   {
     id: 'mceu-dark',
     name: 'MCEU Dark',
-    swatches: ['#121317', '#1A1C22', '#7C94FF', '#20232A', '#F0C064', '#6FD39B'],
+    swatches: ['#121317', '#1A1C22', '#11A3EE', '#20232A', '#F0C064', '#6FD39B'],
     metaThemeColor: '#121317',
     layout: 'atlas',
   },

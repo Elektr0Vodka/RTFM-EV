@@ -105,6 +105,8 @@ const ACTIVITY_KEYS: Record<string, string> = {
   trusted_new_place: 'spam_activity_trusted_new_place',
   not_spam: 'spam_activity_not_spam',
   lockdown_ended: 'spam_activity_lockdown_ended',
+  lockdown_limit: 'spam_activity_lockdown_limit',
+  contact_trust_changed: 'spam_activity_contact_trust_changed',
   cleared_auto: 'spam_activity_cleared_auto',
   reset_learned: 'spam_activity_reset_learned',
   known_seeded: 'spam_activity_known_seeded',

@@ -1,0 +1,32 @@
+/* MCEU themes (mceu-light, mceu-dark): the app shell. Sidebar, top bar, phone
+   bar, drawer and logo. Tokens and controls are in themes-mceu.css, which also
+   explains the set of files. */
+
+/* MCEU: the shell sits on the ground; only cards are raised */
+[data-theme^='mceu-'] .sidebar,
+[data-theme^='mceu-'] .app-statusbar {
+  background: hsl(var(--background));
+}
+
+/* MCEU Light: the default logo is drawn white, which the paper ground swallows */
+[data-theme='mceu-light'] .app-brand-logo {
+  color: hsl(var(--foreground));
+}
+
+/* MCEU: sidebar rows are inset pills; the open one is a card with a hairline */
+[data-theme^='mceu-'] .sidebar .border-l-2 {
+  margin-inline: 6px;
+  border-radius: 8px;
+}
+[data-theme^='mceu-'] .sidebar .border-l-2.w-full {
+  width: calc(100% - 12px);
+}
+/* Not scoped to .sidebar, so the sidebar preview in Settings shows it too. */
+[data-theme^='mceu-'] .bg-accent.border-l-primary {
+  border-radius: 8px;
+  background: hsl(var(--card));
+  border-left-color: transparent;
+  box-shadow:
+    0 1px 2px rgb(23 25 30 / 0.06),
+    0 0 0 1px hsl(var(--border));
+}

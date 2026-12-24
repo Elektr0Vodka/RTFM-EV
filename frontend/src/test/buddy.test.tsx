@@ -56,95 +56,13 @@ import {
 } from '../buddy/buddyPrefs';
 import { applyTheme } from '../utils/theme';
 import { takeManualSection } from '../utils/manualNavigation';
+import { makeFakeBuddy } from './helpers/fakeBuddy';
 
 const ALICE_KEY = 'a1'.repeat(32);
 const BOB_KEY = 'b2'.repeat(32);
 
 function contact(publicKey: string, name: string, extra: Partial<Contact> = {}): Contact {
   return { public_key: publicKey, name, last_advert: 1, ...extra } as Contact;
-}
-
-const EXITED = 0;
-const WAITING = 1;
-const DEFAULT_ANIMATIONS = [
-  'GetAttention',
-  'Congratulate',
-  'Alert',
-  'Explain',
-  'GestureLeft',
-  'GestureRight',
-  'GestureUp',
-  'GestureDown',
-];
-
-/** Minimal stand-in for a clippyjs Agent: queue functions run immediately,
- *  unless the queue is held (then they run, in order, on release()).
- *  `actions` lists animations and lines in the order they were started. */
-function makeFakeAgent(animations: string[] = DEFAULT_ANIMATIONS) {
-  const el = document.createElement('div');
-  const balloonEl = document.createElement('div');
-  document.body.append(el, balloonEl);
-  const spoken: string[] = [];
-  const actions: string[] = [];
-  /** Queue steps that reported they were done. */
-  const done = { count: 0 };
-  const complete = () => {
-    done.count += 1;
-  };
-  /** How a requested animation behaves; tests swap `run` to stall one, and
-   *  clear `starts` for one that waits behind an idle animation. */
-  const playback = {
-    starts: true,
-    run: (name: string, callback: (name: string, state: number) => void) => callback(name, EXITED),
-  };
-  const held: Array<(complete: () => void) => void> = [];
-  let holding = false;
-  const agent = {
-    _el: el,
-    _animator: {
-      _data: { framesize: [124, 93] },
-      exitAnimation: vi.fn(),
-      currentAnimationName: undefined as string | undefined,
-    },
-    _balloon: {
-      _balloon: balloonEl,
-      CLOSE_BALLOON_DELAY: 2000,
-      hide: vi.fn(),
-      speak: vi.fn((complete: () => void, text: string) => {
-        spoken.push(text);
-        actions.push(`say:${text}`);
-        complete();
-      }),
-    },
-    hasAnimation: (name: string) => animations.includes(name),
-    _playInternal: vi.fn((name: string, callback: (name: string, state: number) => void) => {
-      actions.push(`play:${name}`);
-      if (playback.starts) agent._animator.currentAnimationName = name;
-      playback.run(name, callback);
-    }) as ReturnType<typeof vi.fn> | undefined,
-    _getDirection: vi.fn(() => 'Left'),
-    _addToQueue: vi.fn((fn: (complete: () => void) => void) => {
-      if (holding) held.push(fn);
-      else fn(complete);
-    }),
-    _onQueueEmpty: vi.fn(),
-    show: vi.fn(),
-    hide: vi.fn((_fast: boolean, cb?: () => void) => cb?.()),
-    reposition: vi.fn(),
-    animate: vi.fn(),
-    dispose: vi.fn(() => {
-      el.remove();
-      balloonEl.remove();
-    }),
-  };
-  const hold = () => {
-    holding = true;
-  };
-  const release = () => {
-    holding = false;
-    for (const fn of held.splice(0)) fn(complete);
-  };
-  return { agent, spoken, actions, done, playback, el, balloonEl, hold, release };
 }
 
 /** Puts an element the buddy can point at on screen. */
@@ -303,7 +221,7 @@ describe('BuddyHost', () => {
 
   it('shows Clippy by default under Windows 95 when nothing was chosen', async () => {
     applyTheme('windows-95');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
@@ -324,7 +242,7 @@ describe('BuddyHost', () => {
   it('says the page tip, announces a DM and jumps to it on balloon click', async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps({ activePage: 'map' });
     render(<BuddyHost {...props} />);
@@ -355,14 +273,14 @@ describe('BuddyHost', () => {
   it('skips a queued tip for a page the user already left, and says it on a later visit', async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
-    const fake = makeFakeAgent();
-    fake.hold();
+    const fake = makeFakeBuddy();
+    fake.queue.held = true;
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps({ activePage: 'map' });
     const { rerender } = render(<BuddyHost {...props} />);
     // Wait until the map tip sits in the held queue (see the test above), so
     // leaving the page really happens while that tip is still waiting.
-    await waitFor(() => expect(fake.agent._addToQueue).toHaveBeenCalled());
+    await waitFor(() => expect(fake.agent.enqueue).toHaveBeenCalled());
 
     rerender(<BuddyHost {...props} activePage="search" />);
     act(() => fake.release());
@@ -387,7 +305,7 @@ describe('BuddyHost', () => {
       [ALICE_KEY]: { timestamp: now, battery_volts: 3.3, source: 'repeater' },
       [BOB_KEY]: { timestamp: now, battery_volts: 3.3, source: 'repeater' },
     });
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
 
@@ -406,7 +324,7 @@ describe('BuddyHost', () => {
     apiMock.getLatestTelemetry.mockResolvedValue({
       [ALICE_KEY]: { timestamp: old, battery_volts: 3.3, source: 'repeater' },
     });
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(apiMock.getLatestTelemetry).toHaveBeenCalled());
@@ -417,7 +335,7 @@ describe('BuddyHost', () => {
   it("warns about the own radio's battery and opens My Node", async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps({
       health: { radio_stats: { battery_mv: 3300 } } as unknown as HealthStatus,
@@ -438,7 +356,7 @@ describe('BuddyHost', () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
     useUpdateStatusMock.mockReturnValue({ status: { update_available: true, commits_behind: 3 } });
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps();
     render(<BuddyHost {...props} />);
@@ -451,7 +369,7 @@ describe('BuddyHost', () => {
 
   const DM_LINE = 'Alice sent you a direct message. Click to read it.';
 
-  async function showBuddy(fake: ReturnType<typeof makeFakeAgent>, props = hostProps()) {
+  async function showBuddy(fake: ReturnType<typeof makeFakeBuddy>, props = hostProps()) {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
@@ -469,26 +387,28 @@ describe('BuddyHost', () => {
   }
 
   it('plays the mood animation before the line', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     emitDm();
     expect(fake.actions).toEqual(['play:GetAttention', `say:${DM_LINE}`]);
   });
 
   it('gestures toward the sidebar row of the sender when it is on screen', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     addAnchor(conversationAnchor('contact', ALICE_KEY));
     emitDm();
-    expect(fake.agent._getDirection).toHaveBeenCalledWith(100, 120);
+    expect(fake.agent.directionTo).toHaveBeenCalledWith(100, 120);
     expect(fake.actions).toEqual(['play:GetAttention', 'play:GestureLeft', `say:${DM_LINE}`]);
   });
 
   it('speaks while it gestures, and only moves on when both are done', async () => {
-    const fake = makeFakeAgent();
-    // The mood animation ends at once; the gesture never reports back.
-    fake.playback.run = (name, callback) => {
-      if (!name.startsWith('Gesture')) callback(name, EXITED);
+    const fake = makeFakeBuddy();
+    // The mood animation ends at once; the gesture takes a while.
+    let endGesture = () => {};
+    fake.playback.run = (name, end) => {
+      if (name.startsWith('Gesture')) endGesture = end;
+      else end();
     };
     await showBuddy(fake);
     addAnchor(conversationAnchor('contact', ALICE_KEY));
@@ -496,112 +416,43 @@ describe('BuddyHost', () => {
     emitDm();
     expect(fake.actions).toEqual(['play:GetAttention', 'play:GestureLeft', `say:${DM_LINE}`]);
     expect(fake.done.count).toBe(0);
-    act(() => {
-      vi.advanceTimersByTime(2000 + 1500); // gesture cap + its exit grace
-    });
+    act(() => endGesture());
     expect(fake.done.count).toBe(1);
   });
 
   it('just speaks when the character has no fitting animation', async () => {
-    const fake = makeFakeAgent([]);
+    const fake = makeFakeBuddy([]);
     await showBuddy(fake);
     addAnchor(conversationAnchor('contact', ALICE_KEY));
     emitDm();
     expect(fake.actions).toEqual([`say:${DM_LINE}`]);
   });
 
-  it('still speaks when the library no longer has the animation internals', async () => {
-    const fake = makeFakeAgent();
-    fake.agent._playInternal = undefined;
-    await showBuddy(fake);
-    emitDm();
-    expect(fake.spoken).toEqual([DM_LINE]);
-  });
-
-  it('ends an animation that holds its pose, then speaks', async () => {
-    const fake = makeFakeAgent();
-    let report: ((name: string, state: number) => void) | null = null;
-    fake.playback.run = (name, callback) => {
-      report = callback;
-      callback(name, WAITING);
-    };
-    await showBuddy(fake);
-    emitDm();
-    expect(fake.agent._animator.exitAnimation).toHaveBeenCalledTimes(1);
-    expect(fake.spoken).toEqual([]);
-    act(() => report?.('GetAttention', EXITED));
-    expect(fake.spoken).toEqual([DM_LINE]);
-  });
-
-  it('cuts off an animation that never reports back', async () => {
-    const fake = makeFakeAgent();
-    fake.playback.run = () => {};
-    await showBuddy(fake);
+  it('does a trick now and then, but not while a line waits', async () => {
     vi.useFakeTimers();
-    emitDm();
-    expect(fake.spoken).toEqual([]);
-    act(() => {
-      vi.advanceTimersByTime(3000);
-    });
-    expect(fake.agent._animator.exitAnimation).toHaveBeenCalled();
-    expect(fake.spoken).toEqual([]);
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-    expect(fake.spoken).toEqual([DM_LINE]);
-  });
+    const fake = makeFakeBuddy();
+    applyTheme('windows-95');
+    setBuddyAgent('clippy');
+    loadBuddyAgentMock.mockResolvedValue(fake.agent);
+    render(<BuddyHost {...hostProps()} />);
+    await act(async () => {});
+    expect(fake.agent.show).toHaveBeenCalled();
 
-  it('lets a running idle animation hand over before it times the mood animation', async () => {
-    const fake = makeFakeAgent();
-    await showBuddy(fake);
-    fake.agent._animator.currentAnimationName = 'Idle1_1';
-    fake.playback.starts = false;
-    let report: ((name: string, state: number) => void) | null = null;
-    fake.playback.run = (_name, callback) => {
-      report = callback;
-    };
-    vi.useFakeTimers();
-    emitDm();
-    // The idle animation is asked to wrap up; the mood animation is not on yet.
-    expect(fake.agent._animator.exitAnimation).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      vi.advanceTimersByTime(2000);
-    });
-    fake.agent._animator.currentAnimationName = 'GetAttention'; // idle ended, ours began
-    act(() => {
-      vi.advanceTimersByTime(100 + 2900);
-    });
-    // It has had 2.9 of its own 3 seconds: not cut off yet.
-    expect(fake.agent._animator.exitAnimation).toHaveBeenCalledTimes(1);
-    act(() => {
-      vi.advanceTimersByTime(200);
-    });
-    expect(fake.agent._animator.exitAnimation).toHaveBeenCalledTimes(2);
-    act(() => report?.('GetAttention', EXITED));
-    expect(fake.spoken).toEqual([DM_LINE]);
-  });
-
-  it('speaks anyway when an idle animation never hands over', async () => {
-    const fake = makeFakeAgent();
-    await showBuddy(fake);
-    fake.agent._animator.currentAnimationName = 'Idle1_1';
-    fake.playback.starts = false;
-    fake.playback.run = () => {};
-    vi.useFakeTimers();
+    fake.queue.held = true;
     emitDm();
     act(() => {
-      vi.advanceTimersByTime(4000 + 3000 + 1400); // handover wait + cap + most of the grace
+      vi.advanceTimersByTime(6 * 60 * 1000);
     });
-    expect(fake.spoken).toEqual([]);
+    expect(fake.agent.trick).not.toHaveBeenCalled();
+    act(() => fake.release());
     act(() => {
-      vi.advanceTimersByTime(200);
+      vi.advanceTimersByTime(6 * 60 * 1000);
     });
-    expect(fake.spoken).toEqual([DM_LINE]);
+    expect(fake.agent.trick).toHaveBeenCalled();
   });
 
   it('says nothing about a group that is switched off', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     act(() => setBuddyGroupOn('messages', false));
     emitDm();
@@ -610,7 +461,7 @@ describe('BuddyHost', () => {
   });
 
   it('keeps lines back while muted and sums them up when the mute ends', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     act(() => muteBuddyUntilReload());
     emitDm();
@@ -633,7 +484,7 @@ describe('BuddyHost', () => {
   });
 
   it('says no summary when nothing was kept back', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     act(() => muteBuddyUntilReload());
     act(() => unmuteBuddy());
@@ -641,7 +492,7 @@ describe('BuddyHost', () => {
   });
 
   it('drops a page tip while muted and gives it on a later visit', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     act(() => muteBuddyUntilReload());
     const props = hostProps({ activePage: 'map' });
     const { rerender } = await showBuddy(fake, props);
@@ -660,26 +511,26 @@ describe('BuddyHost', () => {
     const props = hostProps({
       health: { radio_stats: { battery_mv: 3300 } } as unknown as HealthStatus,
     });
-    const first = makeFakeAgent();
+    const first = makeFakeBuddy();
     const view = await showBuddy(first, props);
     expect(first.spoken.some((line) => line.includes("radio's battery"))).toBe(true);
     expect(getWarnedBatteries()).toEqual(['self']);
     view.unmount();
 
-    const second = makeFakeAgent();
+    const second = makeFakeBuddy();
     await showBuddy(second, props);
     expect(second.spoken.some((line) => line.includes("radio's battery"))).toBe(false);
   });
 
   it('forgets a warned node once its telemetry is gone', async () => {
     localStorage.setItem('rtfm-buddy-battery-warned', JSON.stringify(['self', ALICE_KEY]));
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     await waitFor(() => expect(getWarnedBatteries()).toEqual(['self']));
   });
 
   /** A single click on the buddy; the menu opens once a double-click is ruled out. */
-  function clickBuddy(fake: ReturnType<typeof makeFakeAgent>) {
+  function clickBuddy(fake: ReturnType<typeof makeFakeBuddy>) {
     vi.useFakeTimers();
     fireEvent.mouseDown(fake.el, { clientX: 50, clientY: 50 });
     fireEvent.mouseUp(window);
@@ -691,7 +542,7 @@ describe('BuddyHost', () => {
   }
 
   it('opens a menu on a single click', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     expect(screen.queryByRole('menu')).toBeNull();
     clickBuddy(fake);
@@ -712,7 +563,7 @@ describe('BuddyHost', () => {
   });
 
   it('keeps the menu closed for a double-click or a drag', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     vi.useFakeTimers();
 
@@ -737,7 +588,7 @@ describe('BuddyHost', () => {
   });
 
   it('closes the menu with Escape, a click elsewhere or a click on the buddy', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
 
     clickBuddy(fake);
@@ -755,7 +606,7 @@ describe('BuddyHost', () => {
   });
 
   it('closes the menu when the buddy starts to speak', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     clickBuddy(fake);
     emitDm();
@@ -763,7 +614,7 @@ describe('BuddyHost', () => {
   });
 
   it('lists what it said and kept back, newest first, and opens an entry', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps();
     await showBuddy(fake, props);
     emitDm();
@@ -791,7 +642,7 @@ describe('BuddyHost', () => {
   });
 
   it('says so when there is nothing to recap, and goes back to the menu', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     clickBuddy(fake);
     fireEvent.click(screen.getByRole('menuitem', { name: 'What did I miss?' }));
@@ -801,7 +652,7 @@ describe('BuddyHost', () => {
   });
 
   it('opens the recap from the summary line', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     act(() => muteBuddyUntilReload());
     emitDm();
@@ -811,7 +662,7 @@ describe('BuddyHost', () => {
   });
 
   it('mutes from the menu and offers to end the mute', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     clickBuddy(fake);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Mute for 15 minutes' }));
@@ -825,7 +676,7 @@ describe('BuddyHost', () => {
   });
 
   it('opens the manual at the section for the page on screen', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps({ activePage: 'map' });
     await showBuddy(fake, props);
     clickBuddy(fake);
@@ -840,7 +691,7 @@ describe('BuddyHost', () => {
   });
 
   it('opens the buddy settings and hides the buddy from the menu', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps();
     await showBuddy(fake, props);
 
@@ -865,7 +716,7 @@ describe('BuddyHost', () => {
   }
 
   it('announces an integration that stays disconnected for a minute', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps({ health: healthWithFanout('disconnected') });
     const { rerender } = await showBuddy(fake, props);
     vi.useFakeTimers();
@@ -892,7 +743,7 @@ describe('BuddyHost', () => {
   });
 
   it('stays quiet about an integration that reconnects within the minute', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps({ health: healthWithFanout('error') });
     const { rerender } = await showBuddy(fake, props);
     vi.useFakeTimers();
@@ -909,7 +760,7 @@ describe('BuddyHost', () => {
 
   it('does not repeat an integration warning after a reload', async () => {
     localStorage.setItem('rtfm-buddy-services-warned', JSON.stringify(['fanout:m1']));
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps({ health: healthWithFanout('disconnected') });
     const { rerender } = await showBuddy(fake, props);
     vi.useFakeTimers();
@@ -936,7 +787,7 @@ describe('BuddyHost', () => {
       snmpNode(ALICE_KEY, 'Alice', 'timeout'),
       snmpNode(BOB_KEY, 'Bob', null),
     ]);
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps();
     await showBuddy(fake, props);
     await waitFor(() =>
@@ -955,7 +806,7 @@ describe('BuddyHost', () => {
     apiMock.snmpNodes.mockResolvedValue([
       { ...snmpNode(ALICE_KEY, 'Alice', 'timeout'), poll_enabled: false },
     ]);
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     await showBuddy(fake);
     await waitFor(() => expect(apiMock.snmpNodes).toHaveBeenCalled());
     await act(async () => {});
@@ -964,7 +815,7 @@ describe('BuddyHost', () => {
 
   it('does not ask for SNMP nodes while that topic is switched off', async () => {
     setBuddyGroupOn('services', false);
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps({ health: healthWithFanout('disconnected') });
     const { rerender } = await showBuddy(fake, props);
     await act(async () => {});
@@ -980,7 +831,7 @@ describe('BuddyHost', () => {
   });
 
   it('tells about a direct message that got no acknowledgement', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     const props = hostProps();
     await showBuddy(fake, props);
     act(() => {
@@ -1000,7 +851,7 @@ describe('BuddyHost', () => {
   it('saves the dragged position', async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
@@ -1015,7 +866,7 @@ describe('BuddyHost', () => {
   it('right-click sends the buddy away until a different buddy is picked', async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
@@ -1024,7 +875,7 @@ describe('BuddyHost', () => {
     expect(fake.agent.hide).toHaveBeenCalled();
     await waitFor(() => expect(fake.agent.dispose).toHaveBeenCalled());
 
-    const next = makeFakeAgent();
+    const next = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(next.agent);
     act(() => setBuddyAgent('merlin'));
     await waitFor(() => expect(next.agent.show).toHaveBeenCalled());
@@ -1033,7 +884,7 @@ describe('BuddyHost', () => {
 
   it('disposes the default Clippy when leaving Windows 95 for another theme', async () => {
     applyTheme('windows-95');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
@@ -1044,13 +895,13 @@ describe('BuddyHost', () => {
 
   it('keeps a chosen buddy on other themes once Windows 95 was used', async () => {
     applyTheme('windows-95');
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
     act(() => applyTheme('original'));
 
-    const next = makeFakeAgent();
+    const next = makeFakeBuddy();
     loadBuddyAgentMock.mockResolvedValue(next.agent);
     act(() => setBuddyAgent('rover'));
     await waitFor(() => expect(next.agent.show).toHaveBeenCalled());

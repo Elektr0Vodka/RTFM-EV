@@ -252,8 +252,9 @@ class SpamConfig(BaseModel):
     # Names that never count as known or trusted: never learnt, and not trusted
     # as a contact either. A name on both lists is not trusted.
     deny_senders: list[str] = Field(default_factory=list, max_length=MAX_EXCEPTIONS)
-    # The name of every stored contact heard by advert counts as trusted. Names
-    # can be faked, and anyone can send an advert, so it can be switched off.
+    # The names of the contacts the user has a relationship with (favourite,
+    # pinned, direct messages both ways) count as trusted. Being heard by advert
+    # is not enough. Names can be faked, so it can be switched off.
     trust_contacts: bool = True
     # The names on ``allow_senders`` count as trusted. Off keeps the list but
     # gives those names no exemption, against spam that echoes a trusted name.

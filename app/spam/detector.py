@@ -8,7 +8,8 @@ expiring *blocks*. A block describes spam behaviour, never a person:
 - ``suffix``: an onward route that keeps receiving spam from never-seen first
   repeaters (one spammer changing their repeater's identity)
 - ``links``: links from names the detector does not know, during a campaign
-- ``lockdown``: for a while, only known names get through
+- ``lockdown``: for a while, only known names get through, each from the first
+  hops they are usually heard from
 
 The detector decides nothing about forwarding itself. ``app/spam/rules.py``
 renders the blocks as policy rules for a backend; ``_block_matches`` here
@@ -29,7 +30,7 @@ import hashlib
 import re
 import time
 from collections import OrderedDict, deque
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field, fields
 from typing import Any, Literal, cast, get_args
 
@@ -122,6 +123,19 @@ AUTO_LOCKDOWN_WINDOW = 120.0
 AUTO_LOCKDOWN_NAMES = 12
 AUTO_LOCKDOWN_HOPS = 6
 AUTO_LOCKDOWN_SECONDS = 900
+# Automatic lockdowns together last at most this long in any 24 hours.
+AUTO_LOCKDOWN_DAY_SECONDS = 2 * 3600
+# What is left of that is only used when it is at least this long.
+AUTO_LOCKDOWN_MIN_SECONDS = 60
+# Within this long after an automatic lockdown the next one is a renewal: the
+# flood has to have gone on in most of the last windows, not only the newest.
+AUTO_LOCKDOWN_REST = 3600
+AUTO_LOCKDOWN_RENEW_WINDOWS = 5
+AUTO_LOCKDOWN_RENEW_NEEDED = 3
+# A repeater has a genuine history once it carried this many genuine messages
+# over routes first heard at least this long ago.
+GENUINE_HISTORY_MESSAGES = 2
+GENUINE_HISTORY_SECONDS = 3600
 # A campaign block that caught this many known people, each heard from home,
 # is ordinary chat: it stops.
 CAMPAIGN_REGULARS = 3
@@ -136,7 +150,8 @@ AUTO_MAX_HELD = 3
 MAX_GENUINE_MARKS = 100
 # Shape of ``dump()``. 2: a name is known after ``known_min_msgs`` (3 by default,
 # was 1) genuine messages; older state keeps the people it already knew.
-STATE_VERSION = 2
+# 3: contact trust means the contacts the user has a relationship with.
+STATE_VERSION = 3
 KNOWN_BEFORE_VERSION_2 = 3
 
 # Blocks that hold people back rather than a spam text. A normal-looking name
@@ -340,9 +355,15 @@ class SpamDetector:
         self._important = False
         # The newest event when the user emptied the recent messages list.
         self._hidden_through: Event | None = None
-        # Names of stored contacts heard by advert (the runtime hands them over).
-        # Trusted while ``trust_contacts`` is on; never stored with the state.
+        # Names of the contacts the user has a relationship with (the runtime
+        # hands them over), and their public keys. Trusted while
+        # ``trust_contacts`` is on; never stored with the state.
         self.contact_senders: set[str] = set()
+        self.contact_keys: dict[str, frozenset[str]] = {}
+        # Automatic lockdowns of the last day, oldest first: [start, end].
+        self.lockdowns: list[list[float]] = []
+        # Who gets through the lockdown now in force (see ``lockdown_passes``).
+        self._passes: dict[str | None, list[str]] | None = None
         # Similarity cache: each distinct text is compared with the others once.
         self._sim_threshold = 0.0
         self._sim_shingles: dict[str, frozenset[str]] = {}
@@ -411,17 +432,25 @@ class SpamDetector:
 
     def trusts(self, name: str) -> bool:
         """A trusted name: on the user's list (``trust_allow_senders``), or
-        (``trust_contacts``) a stored contact heard by advert. A never-trusted
-        name is neither."""
+        (``trust_contacts``) a contact the user has a relationship with. A
+        never-trusted name is neither."""
         if name in self.deny_senders:
             return False
         return (self.trust_allow_senders and name in self.allow_senders) or (
             self.trust_contacts and name in self.contact_senders
         )
 
-    def set_contact_senders(self, names: Iterable[str]) -> bool:
-        """Take the names of the stored contacts heard by advert. True on a change."""
+    def set_contact_senders(
+        self, names: Iterable[str], keys: Mapping[str, Collection[str]] | None = None
+    ) -> bool:
+        """Take the names of the contacts the user has a relationship with, and
+        their public keys by name. True when the names changed."""
         wanted = {name for name in names if name and name not in ("?", UNKNOWN_SENDER)}
+        self.contact_keys = {
+            name: frozenset(key.lower() for key in held)
+            for name, held in (keys or {}).items()
+            if name in wanted
+        }
         if wanted == self.contact_senders:
             return False
         self.contact_senders = wanted
@@ -483,10 +512,48 @@ class SpamDetector:
     def _record_home(self, event: Event) -> None:
         if event.matched is not None or event.random or event.sender in ("", "?"):
             return
+        lockdown = self.blocks.get(LOCKDOWN_KEY)
+        if lockdown is not None and event.ts > lockdown.created:
+            return  # where people are usually heard is learnt in normal times
+        self._add_home(event, self.homes.get(event.sender, {}).get(event.first_hop, 0) + 1)
+
+    def _add_home(self, event: Event, count: int) -> None:
         homes = self.homes.setdefault(event.sender, {})
-        homes[event.first_hop] = homes.get(event.first_hop, 0) + 1
+        homes[event.first_hop] = count
         if len(homes) > MAX_HOMES_PER_NAME:
             del homes[min(homes, key=lambda hop: (homes[hop], hop == event.first_hop))]
+
+    def _verified(self, sender: str, signer: str | None) -> bool:
+        """Signed with the key of a contact of that name the user has a relationship with."""
+        return (
+            signer is not None
+            and self.trust_contacts
+            and sender not in self.deny_senders
+            and signer.lower() in self.contact_keys.get(sender, ())
+        )
+
+    def usual_hops(self, name: str) -> set[str]:
+        """The first hops a name is usually heard from: ``HOME_MESSAGES`` uncaught
+        messages each, or while none has that many, every one heard so far."""
+        homes = self.homes.get(name, {})
+        return {hop for hop, count in homes.items() if count >= HOME_MESSAGES} or set(homes)
+
+    def _passes_lockdown(self, event: Event) -> bool:
+        """A known name heard from one of its usual first hops. A name nothing was
+        learnt about yet (from stored chat, or added by hand) goes by the name."""
+        if not self.is_known(event.sender):
+            return False
+        usual = self.usual_hops(event.sender)
+        return not usual or event.first_hop in usual
+
+    def lockdown_passes(self) -> dict[str | None, list[str]]:
+        """Who gets through a lockdown, for the rules: first hop (``DIRECT`` for
+        heard directly) -> names, and None -> names without a usual first hop."""
+        passes: dict[str | None, list[str]] = {}
+        for name in self.known_names():
+            for hop in self.usual_hops(name) or {None}:
+                passes.setdefault(hop, []).append(name)
+        return passes
 
     def known_list(self, q: str = "", limit: int = 50, offset: int = 0) -> dict[str, Any]:
         """Known people and names still being learnt, most recently heard first.
@@ -511,7 +578,7 @@ class SpamDetector:
         return {"total": len(people), "people": people[offset : offset + limit]}
 
     def contact_list(self, q: str = "", limit: int = 50, offset: int = 0) -> dict[str, Any]:
-        """Stored contacts heard by advert whose name counts as trusted, by name.
+        """Contacts the user has a relationship with, whose name counts as trusted.
         Without the names on the user's own two lists (the trusted one only
         while it is in use: off, a contact on it is trusted as a contact)."""
         needle = q.strip().casefold()
@@ -673,10 +740,10 @@ class SpamDetector:
     def _block_matches(self, block: Block, event: Event) -> bool:
         if block.channel is not None and block.channel != event.channel:
             return False
+        if block.kind == "lockdown":
+            return not self._passes_lockdown(event)
         if self.gated(block) and self.is_known(event.sender):
             return False
-        if block.kind == "lockdown":
-            return True
         if block.kind == "links":
             return any(marker in event.text for marker in block.value)
         if block.kind == "hop":
@@ -758,6 +825,7 @@ class SpamDetector:
         name_score: int | None = None,
         name_disguised: bool | None = None,
         malformed: bool = False,
+        signer: str | None = None,
     ) -> Event:
         """Take in one channel message.
 
@@ -765,6 +833,7 @@ class SpamDetector:
         like. They are for replaying a scrambled evidence export, where the name
         is a code and only the recorded signals say what it was. ``malformed``
         is the chat filter's verdict on the message (``app/malformed.py``).
+        ``signer`` is the public key a valid MCMP v3 signature was made with.
         """
         now = self._clock()
         sender = sender or "?"
@@ -825,6 +894,11 @@ class SpamDetector:
         if len(self.senders) > MAX_SENDER_HISTORY:
             oldest = min(self.senders, key=lambda name: self.senders[name].last)
             del self.senders[oldest]
+
+        if self._verified(sender, signer):
+            # The signature says who it is, so where it came from is a usual place.
+            homes = self.homes.get(sender, {})
+            self._add_home(event, max(homes.get(event.first_hop, 0), HOME_MESSAGES))
 
         self._match(event)
         self.events.append(event)
@@ -1412,32 +1486,78 @@ class SpamDetector:
                 )
                 self._mark()
 
-    def _auto_lockdown(self, window: list[Event], now: float) -> None:
-        """A big flood: many made-up names through many first repeaters within
-        two minutes. Only known people get through for 15 minutes, then it ends
-        by itself. Newcomers are held too, so it can be switched off."""
-        if LOCKDOWN_KEY in self.blocks:
-            return
+    def _genuine_hops(self, hops: set[str], now: float) -> set[str]:
+        """Of these first hops, the repeaters with a genuine history: allowed by
+        the user, or on routes that carried genuine messages for a while."""
+        genuine = {hop for hop in hops if self.hop_allowed(hop)}
+        carried = dict.fromkeys(hops - genuine, 0.0)
+        for route, (first, _, messages, _) in self.routes.items():
+            if messages > 0 and first <= now - GENUINE_HISTORY_SECONDS:
+                for hop in carried.keys() & route.split(">"):
+                    carried[hop] += messages
+        return genuine | {h for h, count in carried.items() if count >= GENUINE_HISTORY_MESSAGES}
+
+    def _flood(self, events: Iterable[Event], end: float, now: float) -> dict[str, int] | None:
+        """The numbers of a big flood in the two minutes up to ``end``, if there
+        was one: many made-up names through many repeaters with a genuine history."""
         recent = [
             e
-            for e in window
-            if e.ts >= now - AUTO_LOCKDOWN_WINDOW
+            for e in events
+            if end - AUTO_LOCKDOWN_WINDOW <= e.ts <= end
             and e.random
             and e.first_hop != DIRECT
             and not self._familiar(e.sender)
         ]
         names = {e.sender for e in recent}
         hops = {e.first_hop for e in recent}
-        if len(names) >= AUTO_LOCKDOWN_NAMES and len(hops) >= AUTO_LOCKDOWN_HOPS:
-            self._want(
-                LOCKDOWN_KEY,
-                "lockdown",
-                None,
-                "auto_lockdown",
-                "auto_lockdown",
-                detail={"count": len(names), "origins": len(hops)},
-                ttl=AUTO_LOCKDOWN_SECONDS,
+        if len(names) < AUTO_LOCKDOWN_NAMES or len(hops) < AUTO_LOCKDOWN_HOPS:
+            return None
+        genuine = self._genuine_hops(hops, now)
+        if len(genuine) < AUTO_LOCKDOWN_HOPS:
+            return None
+        return {"count": len(names), "origins": len(genuine)}
+
+    def _auto_lockdown(self, window: list[Event], long_window: list[Event], now: float) -> None:
+        """A big flood: only known people get through for 15 minutes, then it ends
+        by itself. Newcomers are held too, so it can be switched off, it only
+        renews while the flood goes on, and it has a daily limit."""
+        block = self.blocks.get(LOCKDOWN_KEY)
+        automatic = block is not None and block.source == "auto_lockdown"
+        if self.lockdowns and not automatic and self.lockdowns[-1][1] > now:
+            self.lockdowns[-1][1] = now  # ended early by the user
+        if block is not None and (not automatic or block.expires > now):
+            return
+        if self.suppressed.get(LOCKDOWN_KEY, 0) > now:
+            return
+        flood = self._flood(window, now, now)
+        if flood is None:
+            return
+        if self.lockdowns and self.lockdowns[-1][1] > now - AUTO_LOCKDOWN_REST:
+            going_on = sum(
+                self._flood(long_window, now - back * AUTO_LOCKDOWN_WINDOW, now) is not None
+                for back in range(AUTO_LOCKDOWN_RENEW_WINDOWS)
             )
+            if going_on < AUTO_LOCKDOWN_RENEW_NEEDED:
+                return
+        day_ago = now - 86400
+        self.lockdowns = [span for span in self.lockdowns if span[1] > day_ago]
+        spent = sum(end - max(start, day_ago) for start, end in self.lockdowns)
+        ttl = min(float(AUTO_LOCKDOWN_SECONDS), AUTO_LOCKDOWN_DAY_SECONDS - spent)
+        if ttl < AUTO_LOCKDOWN_MIN_SECONDS:
+            if not any(a["event"] == "lockdown_limit" and a["ts"] > day_ago for a in self.activity):
+                self._note("lockdown_limit", hours=AUTO_LOCKDOWN_DAY_SECONDS // 3600)
+                self._mark()
+            return
+        self.lockdowns.append([now, now + ttl])
+        self._want(
+            LOCKDOWN_KEY,
+            "lockdown",
+            None,
+            "auto_lockdown",
+            "auto_lockdown",
+            detail=flood,
+            ttl=ttl,
+        )
 
     def _hold_links(self, now: float) -> None:
         mode = self.tunables.hold_links
@@ -1546,7 +1666,7 @@ class SpamDetector:
             self._block_rotation(window)
         self._hold_links(now)
         if tun.auto_lockdown:
-            self._auto_lockdown(window, now)
+            self._auto_lockdown(window, long_window, now)
 
         for key in [k for k, b in self.blocks.items() if b.expires <= now]:
             block = self.blocks.pop(key)
@@ -1556,6 +1676,10 @@ class SpamDetector:
         for key in [k for k, until in self.suppressed.items() if until <= now]:
             del self.suppressed[key]
         self._forget_old(now)
+        passes = self.lockdown_passes() if LOCKDOWN_KEY in self.blocks else None
+        if passes != self._passes:
+            self._passes = passes
+            self._mark(important=False)
         if rematch is not None and rematch.matched is None:
             self._match(rematch)
 
@@ -1780,6 +1904,7 @@ class SpamDetector:
             "suppressed": dict(self.suppressed),
             "channels_since": self.channels_since,
             "watch_since": self.watch_since,
+            "lockdowns": [list(span) for span in self.lockdowns],
             "genuine_marks": list(self.genuine_marks),
             "known": {name: list(entry) for name, entry in self.known.items()},
             "homes": {name: dict(hops) for name, hops in self.homes.items()},
@@ -1841,6 +1966,14 @@ class SpamDetector:
             for mark in (marks if isinstance(marks, list) else [])
             if isinstance(mark, (int, float))
         ][-MAX_GENUINE_MARKS:]
+        spans = state.get("lockdowns")
+        self.lockdowns = [
+            [float(span[0]), float(span[1])]
+            for span in (spans if isinstance(spans, list) else [])
+            if isinstance(span, list)
+            and len(span) == 2
+            and all(isinstance(value, (int, float)) for value in span)
+        ]
         version = state.get("version")
         if not isinstance(version, int) or version < 2:
             for entry in self.known.values():
@@ -1872,6 +2005,10 @@ class SpamDetector:
             items = state.get(name)
             if isinstance(items, list):
                 target.extend(item for item in items if isinstance(item, dict))
+        if state and self.trust_contacts and (not isinstance(version, int) or version < 3):
+            # Said once, where the user looks for what Spam Guard did.
+            self._note("contact_trust_changed")
+            self._mark()
 
     # ── user actions ─────────────────────────────────────────────────────
 

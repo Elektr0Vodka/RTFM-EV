@@ -5,6 +5,7 @@ import pytest
 from app.services.host_repeater import HostRepeaterRuntime
 from app.services.host_repeater_policy import evaluate_layers
 from app.services.host_repeater_settings import PolicyConfig, PolicyRule
+from app.services.policy_verdict import NodePolicy
 from app.services.spam_backend_host import HostBackend
 from app.spam.detector import SpamDetector, text_key
 from app.spam.rules import (
@@ -502,6 +503,104 @@ class TestRulesAgreeWithTheDetector:
         event = say(det, clock, "Stranger", SPAM, path=("99",), channel=OTHER)
         assert event.matched is None
         assert host_verdict(det, event) == "allow"
+
+
+class TestLockdownPassRules:
+    """During a lockdown the rules let a known name through from its usual repeaters."""
+
+    def locked(self, homes, **config):
+        det, clock = make(**config)
+        for name, hops in homes.items():
+            det.known[name] = [clock.now - 7200, clock.now - 60, 9]
+            if hops:
+                det.homes[name] = dict.fromkeys(hops, 5)
+        det.action("lockdown", minutes=30)
+        det.decide()
+        return det, clock
+
+    @staticmethod
+    def node_verdict(det, event) -> str:
+        from tests.test_policy_verdict import group_text  # it imports this module
+
+        rules = render(det, "openhop")
+        objects = {"rtfmspam": {"known_senders": rules.known_senders}}
+        policy = NodePolicy({"enabled": True, "rules": rules.rules, "objects": objects})
+        packet = group_text(event.sender, event.text, key=PUBLIC.lower(), path=event.path)
+        verdict = policy.evaluate(packet, rssi=-90, snr=5.0)
+        return verdict["action"] if verdict else "allow"
+
+    PROBES = [
+        ("Carol", ("C9", "B1"), False),
+        ("Carol", ("D4", "B1"), True),
+        ("Carol", (), True),
+        ("Dora", (), False),
+        ("Dora", ("C9",), True),
+        ("Seeded", ("D4",), False),
+        ("Wide", ("AB12", "B1C2"), False),
+        ("Wide", ("AB13", "B1C2"), True),
+        ("Stranger", ("C9", "B1"), True),
+        ("Stranger", (), True),
+    ]
+
+    @pytest.mark.parametrize("sender,path,held", PROBES)
+    def test_detector_and_both_engines_agree(self, sender, path, held):
+        det, clock = self.locked(
+            {"Carol": ["C9"], "Dora": ["DIRECT"], "Seeded": [], "Wide": ["AB12"]}
+        )
+        event = say(det, clock, sender, "good evening", path=path)
+        assert (event.matched is not None) is held
+        assert (host_verdict(det, event) == "drop") is held
+        assert (self.node_verdict(det, event) == "drop") is held
+
+    def test_rule_documents(self):
+        det, _ = self.locked({"Carol": ["C9"], "Dora": ["DIRECT"], "Seeded": []})
+        host, node = render(det, "host").after, render(det, "openhop").after
+        assert names(host) == [
+            f"spam:known-people:{PUBLIC}",
+            f"spam:known-people:{PUBLIC}:direct",
+            f"spam:known-people:{PUBLIC}:C9",
+            f"spam:lockdown:{PUBLIC} (yours)",
+        ]
+        assert host[2]["if"]["all"] == [
+            GRP,
+            ON_PUBLIC,
+            {"field": "channel_sender", "op": "in", "value": ["Carol"]},
+            {"field": "path_first", "op": "equals", "value": "c9"},
+        ]
+        assert node[1]["if"]["all"][-1] == {"field": "hop_count", "op": "equals", "value": 0}
+        assert node[2]["if"]["all"][-1] == {
+            "field": "path_hashes",
+            "op": "contains",
+            "value": "C9",
+        }
+        assert render(det, "openhop").known_senders == ["Seeded"]
+
+    def test_other_blocks_let_known_names_through(self):
+        det, clock = self.locked({"Carol": ["C9"]})
+        det.action("lockdown", minutes=0)
+        det.action("block_hop", hop="D4")
+        event = say(det, clock, "Carol", "good evening", path=("D4", "B1"))
+        assert event.matched is None and host_verdict(det, event) == "allow"
+        assert names(render(det, "host").after)[0] == f"spam:known-people:{PUBLIC}"
+        assert render(det, "host").known_senders == ["Carol"]
+
+    @pytest.mark.parametrize("limit", [20, 60, 300])
+    @pytest.mark.parametrize("people", [1, 8, 39, 120])
+    def test_the_rule_cap_never_costs_someone_at_home_their_message(self, limit, people):
+        """However many usual repeaters there are, the rules fit and still let
+        everyone through from home, and hold strangers."""
+        homes = {f"Person {i}": [f"{i:02X}" if i % 2 else f"{i:04X}"] for i in range(people)}
+        det, clock = self.locked(homes, overrides={"max_total_rules": limit})
+        for dialect in ("host", "openhop"):
+            rules = render(det, dialect)
+            assert not rules.truncated and len(rules.rules) <= limit
+            assert len({r["id"] for r in rules.rules}) == len(rules.rules)
+        for name, (hop,) in list(homes.items())[:: max(1, people // 6)]:
+            event = say(det, clock, name, "good evening", path=(hop,))
+            assert event.matched is None
+            assert host_verdict(det, event) == self.node_verdict(det, event) == "allow"
+        event = say(det, clock, "Stranger", "good evening", path=("01",))
+        assert host_verdict(det, event) == self.node_verdict(det, event) == "drop"
 
 
 class TestOneChannelRepeaterBlock:
