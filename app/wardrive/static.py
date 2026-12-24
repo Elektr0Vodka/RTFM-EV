@@ -11,9 +11,10 @@ import logging
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app.security_headers import shell_security_headers
+from app.shared_look import WARDRIVE_FIELDS, insert_shared_look, shared_look_json
 
 logger = logging.getLogger(__name__)
 
@@ -36,14 +37,17 @@ def register_wardrive_page_routes(app: FastAPI, frontend_dirs: list[Path]) -> Pa
     if folder is None:
         logger.warning("Wardrive is on but no wardrive page build was found in %s", frontend_dirs)
 
-    def _page() -> Response:
+    async def _page() -> Response:
         if folder is None:
             return JSONResponse(
                 status_code=503, content={"detail": "The wardrive page is not built"}
             )
         page = folder / PAGE_FILE
-        return FileResponse(
-            page, headers={"Cache-Control": NO_CACHE, **shell_security_headers(page)}
+        text = insert_shared_look(
+            page.read_text(encoding="utf-8"), await shared_look_json(WARDRIVE_FIELDS)
+        )
+        return HTMLResponse(
+            text, headers={"Cache-Control": NO_CACHE, **shell_security_headers(page)}
         )
 
     @app.get("/wardrive", include_in_schema=False)
@@ -54,12 +58,12 @@ def register_wardrive_page_routes(app: FastAPI, frontend_dirs: list[Path]) -> Pa
 
     @app.get("/wardrive/", include_in_schema=False)
     async def wardrive_page() -> Response:
-        return _page()
+        return await _page()
 
     @app.get("/wardrive/{path:path}", include_in_schema=False)
     async def wardrive_file(path: str) -> Response:
         if folder is None:
-            return _page()
+            return await _page()
         file_path = (folder / path).resolve()
         try:
             file_path.relative_to(folder)
@@ -68,6 +72,6 @@ def register_wardrive_page_routes(app: FastAPI, frontend_dirs: list[Path]) -> Pa
         if file_path.is_file() and file_path.name != PAGE_FILE:
             cache = ASSET_CACHE if path.startswith("assets/") else NO_CACHE
             return FileResponse(file_path, headers={"Cache-Control": cache})
-        return _page()
+        return await _page()
 
     return folder

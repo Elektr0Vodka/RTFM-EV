@@ -63,6 +63,7 @@ import type {
 import { copyText } from '../utils/clipboard';
 import { InfoItem, SectionLabel } from './contactInfo/ContactInfoParts';
 import { ContactTelemetrySection } from './contactInfo/ContactTelemetrySection';
+import { ContactBlockedNotice } from './contactInfo/ContactBlockedNotice';
 import { ContactGroupsSection } from './contactInfo/ContactGroupsSection';
 import { ContactAnnotations } from './contactInfo/ContactAnnotations';
 import { NearbyRepeatersSection } from './contactInfo/NearbyRepeatersSection';
@@ -333,6 +334,18 @@ export function ContactInfoBody({
             </div>
           </div>
         </div>
+      )}
+
+      {region === 'all' && (
+        <ContactBlockedNotice
+          key={contact.public_key}
+          contact={contact}
+          blockedKeys={blockedKeys}
+          blockedNames={blockedNames}
+          onToggleBlockedKey={onToggleBlockedKey}
+          onToggleBlockedName={onToggleBlockedName}
+          className="mx-5 mt-4"
+        />
       )}
 
       {show('identity') && isPrefixOnlyResolvedContact && (

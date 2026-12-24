@@ -5,6 +5,8 @@ import { csvNumber, escapeCsvValue } from './csv';
 import { getContactDisplayName } from './pubkey';
 import { toLocalIsoString } from './timeStamp';
 
+export type BlockReason = 'key' | 'name' | 'both';
+
 /** One table row: the contact plus the state that lives in app settings. */
 export interface ContactRow {
   contact: Contact;
@@ -14,6 +16,8 @@ export interface ContactRow {
   /** The name the node advertises (null when none was heard). */
   advertisedName: string | null;
   blocked: boolean;
+  /** Which block list hides it; null when it is not blocked. */
+  blockedBy: BlockReason | null;
   /** Ids of the contact groups the contact is in. */
   groupIds: string[];
   /** Hops of the stored direct route; null when there is none (flood). */
@@ -87,6 +91,8 @@ export function buildContactRows(
   }
   return contacts.map((contact) => {
     const key = contact.public_key.toLowerCase();
+    const byKey = blockedKeySet.has(key);
+    const byName = !!contact.name && blockedNameSet.has(contact.name);
     return {
       contact,
       key,
@@ -99,12 +105,27 @@ export function buildContactRows(
           contact.nickname
         ),
       advertisedName: contact.name || null,
-      blocked: blockedKeySet.has(key) || (!!contact.name && blockedNameSet.has(contact.name)),
+      blocked: byKey || byName,
+      blockedBy: byKey && byName ? 'both' : byKey ? 'key' : byName ? 'name' : null,
       groupIds: groupsByKey.get(key) ?? [],
       hops: contact.direct_path_len >= 0 ? contact.direct_path_len : null,
       lastHeard: contact.last_seen ?? contact.last_advert ?? null,
     };
   });
+}
+
+/** Block list entries that hide no stored contact, so no row can show them. */
+export function unmatchedBlocks(
+  contacts: Contact[],
+  blockedKeys: string[],
+  blockedNames: string[]
+): { keys: string[]; names: string[] } {
+  const keys = new Set(contacts.map((c) => c.public_key.toLowerCase()));
+  const names = new Set(contacts.map((c) => c.name));
+  return {
+    keys: blockedKeys.filter((k) => !keys.has(k.toLowerCase())),
+    names: blockedNames.filter((n) => !names.has(n)),
+  };
 }
 
 function matchesState(row: ContactRow, state: ContactStateFilter): boolean {

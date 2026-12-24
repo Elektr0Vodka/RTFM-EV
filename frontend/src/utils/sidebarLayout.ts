@@ -360,9 +360,29 @@ function genGroupId(): string {
   return `grp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Longest group name, in characters. The server cuts at the same length. */
+export const GROUP_NAME_MAX_LENGTH = 64;
+
+/** Trimmed and cut to the limit; '' means the name cannot be used. */
+export function normalizeGroupName(name: string): string {
+  // Array.from, so the cut never splits an emoji.
+  return Array.from(name.trim()).slice(0, GROUP_NAME_MAX_LENGTH).join('').trim();
+}
+
+/** The group already using this name, ignoring case and surrounding spaces. */
+export function findGroupByName(
+  groups: ContactGroup[],
+  name: string,
+  exceptId?: string
+): ContactGroup | undefined {
+  const wanted = normalizeGroupName(name).toLowerCase();
+  if (!wanted) return undefined;
+  return groups.find((g) => g.id !== exceptId && g.name.trim().toLowerCase() === wanted);
+}
+
 /** Builds a new, empty group with a fresh id and a trimmed name. */
 export function createContactGroup(name: string): ContactGroup {
-  return { id: genGroupId(), name: name.trim(), contact_keys: [], channel_keys: [] };
+  return { id: genGroupId(), name: normalizeGroupName(name), contact_keys: [], channel_keys: [] };
 }
 
 export function renameContactGroup(
@@ -370,9 +390,46 @@ export function renameContactGroup(
   groupId: string,
   name: string
 ): ContactGroup[] {
-  const trimmed = name.trim();
+  const trimmed = normalizeGroupName(name);
   if (!trimmed) return groups;
   return groups.map((g) => (g.id === groupId ? { ...g, name: trimmed } : g));
+}
+
+/** Moves every member of `sourceId` into `targetId` and drops the source group. */
+export function mergeContactGroups(
+  groups: ContactGroup[],
+  sourceId: string,
+  targetId: string
+): ContactGroup[] {
+  const source = groups.find((g) => g.id === sourceId);
+  if (!source || sourceId === targetId || !groups.some((g) => g.id === targetId)) return groups;
+  return groups
+    .filter((g) => g.id !== sourceId)
+    .map((g) =>
+      g.id === targetId
+        ? {
+            ...g,
+            contact_keys: [...new Set([...g.contact_keys, ...source.contact_keys])],
+            channel_keys: [...new Set([...g.channel_keys, ...source.channel_keys])],
+          }
+        : g
+    );
+}
+
+/** Adds a member; a member already there stays. Contact keys are lowercased. */
+export function addGroupMember(
+  groups: ContactGroup[],
+  groupId: string,
+  kind: 'contact' | 'channel',
+  key: string
+): ContactGroup[] {
+  const normalized = kind === 'contact' ? key.toLowerCase() : key;
+  const field = kind === 'contact' ? 'contact_keys' : 'channel_keys';
+  return groups.map((g) =>
+    g.id === groupId && !g[field].includes(normalized)
+      ? { ...g, [field]: [...g[field], normalized] }
+      : g
+  );
 }
 
 export function deleteContactGroup(groups: ContactGroup[], groupId: string): ContactGroup[] {

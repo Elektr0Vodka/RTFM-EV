@@ -59,7 +59,7 @@ Geschiedenis van voordat radio's werden bijgehouden, wordt automatisch aan de ve
 
 ### Meerdere radio's tegelijk
 
-Als de server in multi-radiomodus draait, heeft elke radio een eigen werkruimte met eigen contacten, berichten, pakketten en instellingen. De kanalenlijst is gedeeld: een kanaal dat je in de ene werkruimte toevoegt of verwijdert, wordt in alle werkruimtes toegevoegd of verwijderd. De radionaam in de bovenbalk opent een lijst met de andere radio's; kies er een om te wisselen. **Radio's beheren** opent de pagina waar je radio's toevoegt, bewerkt, start, stopt en verwijdert en hun log leest. Een radio krijgt een werkruimte nadat hij één keer verbonden is geweest. Een getal naast de radionaam laat zien hoeveel ongelezen berichten er op de andere radio's wachten; het is gemarkeerd als er een direct bericht of een vermelding bij zit. Het geluid voor vermeldingen en directe berichten klinkt ook voor een andere radio, als het geluid in de instellingen van die radio aan staat. Thema, taal en kaartweergave worden door alle radio's gedeeld. Deze modus staat uit, tenzij de beheerder van de server hem aanzet.
+Als de server in multi-radiomodus draait, heeft elke radio een eigen werkruimte met eigen contacten, berichten, pakketten en instellingen. De kanalenlijst is gedeeld: een kanaal dat je in de ene werkruimte toevoegt of verwijdert, wordt in alle werkruimtes toegevoegd of verwijderd. De radionaam in de bovenbalk opent een lijst met de andere radio's; kies er een om te wisselen. **Radio's beheren** opent de pagina waar je radio's toevoegt, bewerkt, start, stopt en verwijdert en hun log leest. Een radio krijgt een werkruimte nadat hij één keer verbonden is geweest. Een getal naast de radionaam laat zien hoeveel ongelezen berichten er op de andere radio's wachten; het is gemarkeerd als er een direct bericht of een vermelding bij zit. Het geluid voor vermeldingen en directe berichten klinkt ook voor een andere radio, als het geluid in de instellingen van die radio aan staat. Taal en kaartweergave worden door alle radio's gedeeld. Het thema en de andere instellingen die op al je apparaten hetzelfde zijn, horen bij een radio, net als de rest van de instellingen. Deze modus staat uit, tenzij de beheerder van de server hem aanzet.
 
 ### Taal en thema
 
@@ -71,9 +71,18 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 **Grootte en beweging.** Onder **Instellingen > Weergave en toegankelijkheid** maakt **Grootte** het maatje **Klein**, **Normaal** of **Groot**, en bepaalt **Beweging** hoeveel het beweegt: **Systeem volgen** (rustig als je systeem om minder beweging vraagt), **Altijd bewegen** of **Rustig**. Waar deze handleiding zegt wat een maatje doet bij minder beweging, is dat wat **Rustig** geeft. Beide gelden voor elk maatje, ook voor zelfgemaakte, en worden per browser onthouden.
 
+### Hetzelfde op al je apparaten
+
+Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden en het maatje worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
+
+- Vink **Alleen dit apparaat** aan naast een van deze instellingen om in deze browser een andere keuze te houden. Vink het uit om de gedeelde weer te volgen.
+- **Instellingen > Weergave en toegankelijkheid > Hetzelfde op al je apparaten** laat zien wat deze browser voor zichzelf houdt. **Deze instellingen op al mijn apparaten gebruiken** maakt de keuzes van deze browser de gedeelde. **Hier de gedeelde instellingen volgen** laat de eigen keuzes vallen.
+- Een browser die al in gebruik was voordat dit bestond, blijft eruitzien zoals hij was. Verander je daar een van deze instellingen, dan vraagt hij één keer: **Vanaf nu volgen** of **Deze browser laten zoals hij is**.
+- Lettergrootte, kleurenblindmodus en leeslettertype worden nooit gedeeld, want die hangen af van het scherm dat je gebruikt. Ook de grootte en beweging van het maatje gelden per browser.
+
 ### Winter
 
-Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft onder in het venster liggen (op een telefoon boven op het berichtvak), en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. Alles hier wordt alleen in deze browser bewaard, en er gaat nooit iets over de radio.
+Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft onder in het venster liggen (op een telefoon boven op het berichtvak), en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. De schakelaars en schuifregelaars zijn op al je apparaten hetzelfde; scores en gevonden onderdelen worden in deze browser bewaard. Er gaat nooit iets over de radio.
 
 - **Sneeuwval**, **Liggende sneeuw** en **Sneeuwpop** kun je apart schakelen. Met schuifregelaars stel je de hoeveelheid in, hoe snel de sneeuw zich opbouwt, en hoe vaak de sneeuwpop praat en er iemand langskomt. **Vorst** staat eerst uit; zet je het aan, dan bedekt ijs langzaam het venster zolang er veel sneeuw ligt. Schuif de sneeuw weg en het ontdooit.
 - Klik op de **schep** in de sneeuw om hem te pakken en schuif de sneeuw daarna met de muis of je vinger over de rand.
@@ -163,7 +172,7 @@ Met de knop **Zijbalk aanpassen** (naast Kanaal/Contact toevoegen) kun je:
 
 - Secties, hulpmiddelen en favorietengroepen herschikken (Sectievolgorde, Gereedschapsvolgorde, Favorietenvolgorde). Onder Gereedschapsvolgorde verplaatsen de knoppen omhoog en omlaag bij een groepskop de hele groep (Kaart, Bewaking, Pakkettools enzovoort); hulpmiddelen verplaats je binnen hun groep.
 - Een sectie of hulpmiddel verbergen (**Verbergen uit zijbalk** / **Tonen in zijbalk**).
-- **Contactgroepen** aanmaken. Een groep wordt een eigen sectie in de zijbalk. Je voegt items aan groepen toe vanuit het infopaneel van een contact of kanaal, en een item kan in meerdere groepen zitten. Als je een groep verwijdert, blijven de contacten en kanalen bestaan.
+- **Contactgroepen** aanmaken. Een groep wordt een eigen sectie in de zijbalk. Je voegt items aan groepen toe vanuit het infopaneel van een contact of kanaal, en een item kan in meerdere groepen zitten. Als je een groep verwijdert, blijven de contacten en kanalen bestaan. Hernoemen of verwijderen kan hier, onder **Contactenoverzicht > Groepen bewerken**, of met de knoppen naast de groep in de info van een contact of kanaal. Een groepsnaam is hooguit 64 tekens en hoofdletters en kleine letters tellen als dezelfde naam: een groep hernoemen naar de naam van een andere vraagt of de twee moeten worden samengevoegd, en een groep aanmaken met een gebruikte naam voegt toe aan die groep.
 - **Standaardwaarden herstellen**.
 
 ### Opdrachtenpalet
@@ -350,13 +359,15 @@ Klik op een avatar of naam om de info van een contact te openen. Op een computer
 - **Telemetrie delen:** wat je radio deelt als dit contact om telemetrie vraagt.
 - **Contactlink:** een `meshcore://`-link tonen of kopiëren.
 - **Naam opzoeken via analyzer** voor contacten die alleen bij publieke sleutel bekend zijn. Alleen die sleutel wordt naar de site gestuurd.
-- Opzoeklinks voor ingestelde analyzers, **Trianguleren**, en het blokkeren van de sleutel of naam. De chatkop van een contact heeft dezelfde opzoekactie als pictogram, en de pakketdetails hebben **Afzender opzoeken op** een site wanneer het pakket een volledige afzendersleutel opleverde.
+- Opzoeklinks voor ingestelde analyzers, **Trianguleren**, en het blokkeren van de sleutel of naam. De chatkop van een contact heeft dezelfde opzoekactie als pictogram, en de pakketdetails hebben **Afzender opzoeken op** een site wanneer het pakket een volledige afzendersleutel opleverde. Een geblokkeerd contact meldt dat bovenaan de contactinfo, met **Deblokkeren**.
 
 Favoriete contacten blijven op de radio geladen, zodat de radio hun directe berichten kan bevestigen.
 
 ### Contactenoverzicht
 
 **Bibliotheek > Contactenoverzicht** toont elk contact dat de app kent in een tabel: naam, type, publieke sleutel (ingekort, met een kopieerknop), laatst gehoord, eerst gehoord, hops (**Flood** als er geen route is opgeslagen), op radio (met **Vast** of **Alleen app**), favoriet, geblokkeerd en groepen. Zoek op naam, eigen naam of sleutel, filter op type, status en groep, en klik op een kolomkop om te sorteren; nog een klik draait de volgorde om. Op een telefoon worden de rijen kaarten met een menu **Sorteren op**. Een naam opent de contactinfo.
+
+Geblokkeerde contacten staan niet in de zijbalk, de chatlijst en op de kaart, maar wel in deze tabel. **Geblokkeerd (aantal)** boven de tabel toont alleen die, met waarop elk geblokkeerd is (sleutel, naam of beide) en **Deblokkeren**. Een naam deblokkeren geldt ook voor ieder ander die die naam gebruikt. Geblokkeerde namen en sleutels die bij geen contact horen staan onder **Geblokkeerd en opruimen**; de geblokkeerde weergave linkt daarheen. **Groepen bewerken** hernoemt of verwijdert contactgroepen.
 
 Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden. Wil je een hele reeks contacten aanvinken, vink er dan een aan en Shift-klik op een andere: alles daartussen volgt.
 
@@ -903,7 +914,7 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 **Geluid per gebeurtenis** (hieronder), **Noodmeldingen**, **Node watch** (Web Push aan of uit, en een link naar de pagina Volglijst met de gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
 
-**Geluid per gebeurtenis** heeft een rij voor **Direct bericht**, **Vermelding**, **Kanaalbericht**, **Roombericht**, **Batterij bijna leeg** en **Pakkettik**: een schakelaar, een geluid en **Testen**. Het volume en je eigen geluid zijn gedeeld. De instellingen staan op de server.
+**Geluid per gebeurtenis** heeft een rij voor **Direct bericht**, **Vermelding**, **Kanaalbericht**, **Roombericht**, **Batterij bijna leeg** en **Pakkettik**: een schakelaar, een geluid en **Testen**. Het volume en je eigen geluid gelden voor alle gebeurtenissen. De instellingen tellen voor elke browser die de app opent, tenzij je **Alleen dit apparaat** aanvinkt.
 
 - Een bericht geeft hoogstens één geluid, en geen voor het gesprek dat je bekijkt, voor geblokkeerde afzenders, voor berichten die je filters verbergen of voor een gesprek waarvan je het geluid hebt gedempt (de bel in de chatkop).
 - **Vermelding** (in een kanaal of room): **Altijd, ook op gedempte kanalen**, **Aan**, of **Zoals een kanaalbericht** (dan beslist de rij van het kanaal of de room). Staat de schakelaar uit, dan is een vermelding stil.
@@ -942,7 +953,7 @@ De startweergave van de kaart, **Handmatige locaties** (uit: de handmatige locat
 
 ### Weergave en toegankelijkheid
 
-Taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
+Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
 
 ### Koppelingen
 

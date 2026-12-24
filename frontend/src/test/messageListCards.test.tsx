@@ -78,6 +78,15 @@ describe('MessageList cards layout', () => {
     expect(card.querySelector('.avatar-action-button')).toBeNull();
   });
 
+  it('marks a channel message without echoes with its own class', () => {
+    const msg = createMessage({ outgoing: true, acked: 0, text: 'anyone there' });
+    renderCards([msg], { onResendChannelMessage: () => {} });
+
+    const mark = screen.getByRole('button', { name: 'No echoes yet - view message status' });
+    expect(mark).toHaveClass('msg-ack-none');
+    expect(mark.textContent).toContain('?');
+  });
+
   it('leaves the bubble layout alone without the provider', () => {
     const msg = createMessage();
     const { container } = render(<MessageList messages={[msg]} contacts={[]} loading={false} />);

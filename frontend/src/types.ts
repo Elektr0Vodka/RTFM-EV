@@ -1740,6 +1740,29 @@ export interface ContactGroup {
 /** Node source for the external-map overlay: map.meshcore.io or the analyzer URL. */
 export type ExternalMapSource = 'meshcore_map' | 'analyzer';
 
+/** Look settings shared by all browsers of the install. Null or missing: not chosen. */
+export interface InterfaceSettings {
+  /** May name a theme this version does not know. */
+  theme?: string | null;
+  crt?: Partial<Record<'scanlines' | 'glow' | 'curvature' | 'flicker', boolean | null>>;
+  map_tint?: boolean | null;
+  winter?: Partial<
+    Record<
+      'winter' | 'fall' | 'pile' | 'snowman' | 'talk' | 'passers' | 'swearing' | 'gentle' | 'sound',
+      boolean | null
+    > &
+      Record<'intensity' | 'buildup' | 'frost' | 'pace', string | null>
+  >;
+  /** A buddy id, or 'off'. */
+  buddy?: string | null;
+}
+
+/** The `shared_settings` WebSocket event: what every open browser follows live. */
+export type SharedSettingsPayload = Pick<
+  AppSettings,
+  'interface_settings' | 'sound_events' | 'mention_sound_volume' | 'mention_sound_custom'
+>;
+
 export interface AppSettings {
   max_radio_contacts: number;
   auto_decrypt_dm_on_advert: boolean;
@@ -1862,6 +1885,8 @@ export interface AppSettings {
   sound_events: SoundEvents;
   mention_sound_volume: number;
   mention_sound_custom: MentionSoundMeta | null;
+  /** Look settings every browser follows; missing on an older server. */
+  interface_settings?: InterfaceSettings;
   auto_add_mentioned_channels: boolean;
   chat_parse_pubkeys: boolean;
   chat_parse_coordinates: boolean;
@@ -2355,6 +2380,8 @@ export interface AppSettingsUpdate {
   show_mention_ticker?: boolean;
   sound_events?: SoundEvents;
   mention_sound_volume?: number;
+  /** Only the fields given change, also inside crt and winter; null clears one. */
+  interface_settings?: InterfaceSettings;
   auto_add_mentioned_channels?: boolean;
   chat_parse_pubkeys?: boolean;
   chat_parse_coordinates?: boolean;

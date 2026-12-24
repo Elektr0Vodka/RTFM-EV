@@ -59,7 +59,7 @@ Verlauf aus der Zeit vor der Funkgeräte-Erfassung wird automatisch dem verbunde
 
 ### Mehrere Funkgeräte gleichzeitig
 
-Läuft der Server im Multi-Radio-Modus, hat jedes Funkgerät einen eigenen Arbeitsbereich mit eigenen Kontakten, Nachrichten, Paketen und Einstellungen. Die Kanalliste ist gemeinsam: Ein Kanal, den du in einem Arbeitsbereich hinzufügst oder entfernst, wird in allen hinzugefügt oder entfernt. Der Name des Funkgeräts in der oberen Leiste öffnet eine Liste der anderen Funkgeräte; wähle eines aus, um zu wechseln. **Funkgeräte verwalten** öffnet die Seite, auf der du Funkgeräte hinzufügst, bearbeitest, startest, stoppst und entfernst und ihr Protokoll liest. Ein Funkgerät bekommt seinen Arbeitsbereich, sobald es einmal verbunden war. Eine Zahl neben dem Namen des Funkgeräts zeigt, wie viele ungelesene Nachrichten auf den anderen Funkgeräten warten; sie ist hervorgehoben, wenn eine Direktnachricht oder eine Erwähnung darunter ist. Der Ton für Erwähnungen und Direktnachrichten erklingt auch für ein anderes Funkgerät, wenn er in dessen Einstellungen eingeschaltet ist. Design, Sprache und Kartendarstellung gelten für alle Funkgeräte. Dieser Modus ist aus, solange der Betreiber des Servers ihn nicht einschaltet.
+Läuft der Server im Multi-Radio-Modus, hat jedes Funkgerät einen eigenen Arbeitsbereich mit eigenen Kontakten, Nachrichten, Paketen und Einstellungen. Die Kanalliste ist gemeinsam: Ein Kanal, den du in einem Arbeitsbereich hinzufügst oder entfernst, wird in allen hinzugefügt oder entfernt. Der Name des Funkgeräts in der oberen Leiste öffnet eine Liste der anderen Funkgeräte; wähle eines aus, um zu wechseln. **Funkgeräte verwalten** öffnet die Seite, auf der du Funkgeräte hinzufügst, bearbeitest, startest, stoppst und entfernst und ihr Protokoll liest. Ein Funkgerät bekommt seinen Arbeitsbereich, sobald es einmal verbunden war. Eine Zahl neben dem Namen des Funkgeräts zeigt, wie viele ungelesene Nachrichten auf den anderen Funkgeräten warten; sie ist hervorgehoben, wenn eine Direktnachricht oder eine Erwähnung darunter ist. Der Ton für Erwähnungen und Direktnachrichten erklingt auch für ein anderes Funkgerät, wenn er in dessen Einstellungen eingeschaltet ist. Sprache und Kartendarstellung gelten für alle Funkgeräte. Das Design und die anderen Einstellungen, die auf allen Geräten gleich sind, gehören zu einem Funkgerät, wie seine übrigen Einstellungen. Dieser Modus ist aus, solange der Betreiber des Servers ihn nicht einschaltet.
 
 ### Sprache und Design
 
@@ -71,9 +71,18 @@ Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, s
 
 **Größe und Bewegung.** Unter **Einstellungen > Darstellung und Barrierefreiheit** macht **Größe** den Assistenten **Klein**, **Normal** oder **Groß**, und **Bewegung** legt fest, wie viel er sich bewegt: **System folgen** (ruhig, wenn dein System weniger Bewegung verlangt), **Immer bewegen** oder **Ruhig**. Wo dieses Handbuch sagt, was ein Assistent bei weniger Bewegung tut, ist das, was **Ruhig** bewirkt. Beides gilt für jeden Assistenten, auch für selbst gebaute, und wird pro Browser gespeichert.
 
+### Auf allen Geräten gleich
+
+Das Theme, die CRT-Effekte, die Kartenfarbe, **Winter**, die Töne und der Assistent gelten für jeden Browser, der die App öffnet. Änderst du etwas davon, folgen die anderen: sofort, wenn sie offen sind, sonst beim nächsten Öffnen. Es gibt keine Benutzerkonten, also gilt das für alle, die diese Installation benutzen.
+
+- Setze neben einer dieser Einstellungen den Haken bei **Nur dieses Gerät**, um in diesem Browser eine andere Wahl zu behalten. Entferne ihn, um wieder der gemeinsamen zu folgen.
+- **Einstellungen > Darstellung und Barrierefreiheit > Auf allen Geräten gleich** zeigt, was dieser Browser für sich behält. **Diese Einstellungen auf allen meinen Geräten verwenden** macht die Wahl dieses Browsers zur gemeinsamen. **Hier den gemeinsamen Einstellungen folgen** lässt die eigene Wahl fallen.
+- Ein Browser, der schon vorher in Gebrauch war, sieht weiter so aus wie bisher. Änderst du dort eine dieser Einstellungen, fragt er einmal: **Ab jetzt folgen** oder **Diesen Browser so lassen**.
+- Schriftgröße, Farbenblind-Modus und Leseschrift werden nie geteilt, weil sie vom Bildschirm abhängen. Auch Größe und Bewegung des Assistenten gelten pro Browser.
+
 ### Winter
 
-Vom 1. Dezember bis zum 6. Januar schneit es in der App. Schnee fällt über die Seite, bleibt unten im Fenster liegen (auf dem Handy oben auf dem Nachrichtenfeld), und nach etwa einer Minute kommt ein Schneemann herein. Schalte es mit **Winterspaß** unter **Einstellungen > Darstellung und Barrierefreiheit > Winter** oder im Fenster hinter dem Sonnen- oder Mondsymbol ein oder aus. Den Rest des Jahres, und wenn dein System weniger Bewegung wünscht, ist es aus, bis du es einschaltest. Alles hier wird nur in diesem Browser gespeichert, und es wird nie etwas über Funk gesendet.
+Vom 1. Dezember bis zum 6. Januar schneit es in der App. Schnee fällt über die Seite, bleibt unten im Fenster liegen (auf dem Handy oben auf dem Nachrichtenfeld), und nach etwa einer Minute kommt ein Schneemann herein. Schalte es mit **Winterspaß** unter **Einstellungen > Darstellung und Barrierefreiheit > Winter** oder im Fenster hinter dem Sonnen- oder Mondsymbol ein oder aus. Den Rest des Jahres, und wenn dein System weniger Bewegung wünscht, ist es aus, bis du es einschaltest. Die Schalter und Regler sind auf allen deinen Geräten gleich; Punkte und gefundene Teile werden in diesem Browser gespeichert. Es wird nie etwas über Funk gesendet.
 
 - **Schneefall**, **Liegender Schnee** und **Schneemann** lassen sich einzeln schalten. Regler bestimmen die Menge, wie schnell der Schnee anwächst, und wie oft der Schneemann spricht und jemand vorbeikommt. **Frost** ist zuerst aus; eingeschaltet überzieht Eis langsam das Fenster, solange viel Schnee liegt. Schieb den Schnee weg und es taut.
 - Klicke auf die **Schaufel** im Schnee, um sie zu nehmen, und schieb den Schnee dann mit dem Zeiger oder dem Finger über den Rand.
@@ -163,7 +172,7 @@ Mit der Schaltfläche **Seitenleiste anpassen** (neben Kanal/Kontakt hinzufügen
 
 - Abschnitte, Werkzeuge und Favoritengruppen umsortieren (Abschnittsreihenfolge, Werkzeugreihenfolge, Favoriten-Reihenfolge). Unter Werkzeugreihenfolge verschieben die Schaltflächen nach oben und nach unten an einer Gruppenüberschrift die ganze Gruppe (Karte, Überwachung, Paket-Tools und so weiter); Werkzeuge verschiebst du innerhalb ihrer Gruppe.
 - Einen Abschnitt oder ein Werkzeug ausblenden (**Aus Seitenleiste ausblenden** / **In Seitenleiste anzeigen**).
-- **Kontaktgruppen** anlegen. Eine Gruppe wird ein eigener Abschnitt der Seitenleiste. Einträge fügst du im Infobereich eines Kontakts oder Kanals zu Gruppen hinzu, und ein Eintrag kann in mehreren Gruppen stehen. Beim Löschen einer Gruppe bleiben ihre Kontakte und Kanäle erhalten.
+- **Kontaktgruppen** anlegen. Eine Gruppe wird ein eigener Abschnitt der Seitenleiste. Einträge fügst du im Infobereich eines Kontakts oder Kanals zu Gruppen hinzu, und ein Eintrag kann in mehreren Gruppen stehen. Beim Löschen einer Gruppe bleiben ihre Kontakte und Kanäle erhalten. Umbenennen oder löschen kannst du eine Gruppe hier, unter **Kontaktübersicht > Gruppen bearbeiten** oder mit den Knöpfen neben der Gruppe in der Info eines Kontakts oder Kanals. Ein Gruppenname hat höchstens 64 Zeichen, Groß- und Kleinschreibung zählen als derselbe Name: Wird eine Gruppe auf den Namen einer anderen umbenannt, wird gefragt, ob beide zusammengeführt werden sollen, und eine neue Gruppe mit einem schon benutzten Namen fügt zu dieser Gruppe hinzu.
 - **Auf Standard zurücksetzen**.
 
 ### Befehlspalette
@@ -350,13 +359,15 @@ Klicke auf einen Avatar oder Namen, um die Info eines Kontakts zu öffnen. Am Co
 - **Telemetrie-Freigabe:** was dein Funkgerät teilt, wenn dieser Kontakt Telemetrie anfragt.
 - **Kontaktlink:** einen `meshcore://`-Link anzeigen oder kopieren.
 - **Name über Analyzer auflösen** für Kontakte, die nur über den öffentlichen Schlüssel bekannt sind. Nur dieser Schlüssel wird an die Seite gesendet.
-- Links zu eingerichteten Analyzern, **Triangulieren** und das Blockieren von Schlüssel oder Namen. Die Chat-Kopfzeile eines Kontakts hat dieselbe Suche als Symbol, und die Paketdetails haben **Absender auf** einer Website **nachschlagen**, wenn das Paket einen vollständigen Absenderschlüssel ergab.
+- Links zu eingerichteten Analyzern, **Triangulieren** und das Blockieren von Schlüssel oder Namen. Die Chat-Kopfzeile eines Kontakts hat dieselbe Suche als Symbol, und die Paketdetails haben **Absender auf** einer Website **nachschlagen**, wenn das Paket einen vollständigen Absenderschlüssel ergab. Ein blockierter Kontakt sagt das oben in der Kontaktinfo, mit **Entsperren**.
 
 Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktnachrichten bestätigen kann.
 
 ### Kontaktübersicht
 
 **Bibliothek > Kontaktübersicht** zeigt jeden Kontakt, den die App kennt, in einer Tabelle: Name, Typ, öffentlicher Schlüssel (gekürzt, mit Kopierknopf), zuletzt gehört, zuerst gehört, Hops (**Flood**, wenn keine Route gespeichert ist), auf dem Funkgerät (mit **Fest** oder **Nur App**), Favorit, blockiert und Gruppen. Suche nach Name, eigenem Namen oder Schlüssel, filtere nach Typ, Status und Gruppe, und klicke auf eine Spaltenüberschrift zum Sortieren; ein weiterer Klick dreht die Reihenfolge um. Auf einem Telefon werden die Zeilen zu Karten mit einem Menü **Sortieren nach**. Ein Name öffnet die Kontaktinfo.
+
+Blockierte Kontakte fehlen in Seitenleiste, Chatliste und Karte, bleiben aber in dieser Tabelle. **Blockiert (Anzahl)** über der Tabelle zeigt nur sie, mit dem, was jeden blockiert (Schlüssel, Name oder beides), und **Entsperren**. Einen Namen zu entsperren gilt auch für alle anderen, die ihn verwenden. Blockierte Namen und Schlüssel, die zu keinem Kontakt gehören, stehen unter **Blockiert und Aufräumen**; die Blockiert-Ansicht verlinkt dorthin. **Gruppen bearbeiten** benennt Kontaktgruppen um oder löscht sie.
 
 Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste. Um eine ganze Reihe von Kontakten anzuhaken, hake einen an und klicke mit Umschalt auf einen anderen: alles dazwischen folgt.
 
@@ -903,7 +914,7 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 **Ton pro Ereignis** (unten), **Notrufe**, **Node watch** (Web Push ein oder aus, und ein Link zur Seite Beobachtung mit den beobachteten Knoten und letzten Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
 
-**Ton pro Ereignis** hat je eine Zeile für **Direktnachricht**, **Erwähnung**, **Kanalnachricht**, **Raumbeitrag**, **Batterie schwach** und **Paket-Tick**: einen Schalter, einen Ton und **Testen**. Lautstärke und eigener Ton gelten für alle. Die Einstellungen liegen auf dem Server.
+**Ton pro Ereignis** hat je eine Zeile für **Direktnachricht**, **Erwähnung**, **Kanalnachricht**, **Raumbeitrag**, **Batterie schwach** und **Paket-Tick**: einen Schalter, einen Ton und **Testen**. Lautstärke und eigener Ton gelten für alle Ereignisse. Die Einstellungen gelten für jeden Browser, der die App öffnet, außer du setzt den Haken bei **Nur dieses Gerät**.
 
 - Eine Nachricht erzeugt höchstens einen Ton, und keinen für die Unterhaltung, die du gerade ansiehst, für blockierte Absender, für Nachrichten, die deine Filter ausblenden, oder für eine Unterhaltung mit stummgeschaltetem Ton (die Glocke in der Chat-Kopfzeile).
 - **Erwähnung** (in einem Kanal oder Raum): **Immer, auch in stummen Kanälen**, **Ein** oder **Wie eine Kanalnachricht** (dann entscheidet die Zeile für Kanal bzw. Raum). Ist der Schalter aus, bleibt eine Erwähnung stumm.
@@ -942,7 +953,7 @@ Die Startansicht der Karte, **Manuelle Standorte** (aus: Der manuelle Standort e
 
 ### Darstellung und Barrierefreiheit
 
-Sprache, Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), **Winter**, Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Datums- und Zeitformat**, die Statusleiste (Akkuanzeige, Statuspunkt), relative Schriftgröße und **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme).
+Sprache, **Auf allen Geräten gleich** (welche Einstellungen dieser Browser teilt), Farbthema (einschließlich vier CRT-Phosphor-Themen) und CRT-Bildschirmeffekte, der **Desktop-Assistent** (nachdem du das Design Windows 95 benutzt hast), **Winter**, Branding (App-Name und Symbol, von allen Geräten geteilt), ein lokales Label, **Datums- und Zeitformat**, die Statusleiste (Akkuanzeige, Statuspunkt), relative Schriftgröße und **Barrierefreiheit** (ein Farbenblind-Modus und eine Leseschrift für Legasthenie, über jedem Theme).
 
 ### Integrationen
 

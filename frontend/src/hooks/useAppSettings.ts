@@ -9,7 +9,8 @@ import {
 } from '../utils/messageHopFilterPreference';
 import { reportIfUnhandled } from '../utils/settingsSaveError';
 import { useT } from '../i18n';
-import type { AppSettings, AppSettingsUpdate } from '../types';
+import { receiveSharedSettings } from '../utils/sharedSettings';
+import type { AppSettings, AppSettingsUpdate, SharedSettingsPayload } from '../types';
 
 export function useAppSettings() {
   const t = useT();
@@ -33,6 +34,27 @@ export function useAppSettings() {
       console.error('Failed to fetch app settings:', err);
     }
   }, []);
+
+  // Another browser changed a shared setting (or this one reconnected).
+  const applySharedSettings = useCallback((changed: SharedSettingsPayload) => {
+    setAppSettings(
+      (prev) =>
+        prev && {
+          ...prev,
+          interface_settings: changed.interface_settings,
+          sound_events: changed.sound_events,
+          mention_sound_volume: changed.mention_sound_volume,
+          mention_sound_custom: changed.mention_sound_custom,
+        }
+    );
+  }, []);
+
+  // The theme and the rest of the look are read outside React. An optimistic
+  // change of another setting keeps this object, so it cannot bring back an old look.
+  const sharedLook = appSettings?.interface_settings;
+  useEffect(() => {
+    if (sharedLook) receiveSharedSettings(sharedLook);
+  }, [sharedLook]);
 
   // Rejects when the save fails, so callers can revert or show their own
   // message. Most do neither, so the failure is reported here too.
@@ -376,6 +398,7 @@ export function useAppSettings() {
   return {
     appSettings,
     fetchAppSettings,
+    applySharedSettings,
     handleSaveAppSettings,
     handleSetHiddenHopWidths,
     handleSetHiddenRadioSfs,

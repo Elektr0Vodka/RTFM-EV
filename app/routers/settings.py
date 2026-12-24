@@ -11,6 +11,7 @@ from app.channel_constants import is_public_channel_key
 from app.malformed import MAX_CLOCK_AHEAD_MINUTES
 from app.models import (
     BATTERY_CHEMISTRIES,
+    CONTACT_GROUP_NAME_MAX_LENGTH,
     CONTACT_TYPE_REPEATER,
     MAX_WORDLIST_SYNC_URLS,
     RETENTION_DEFAULTS,
@@ -20,6 +21,7 @@ from app.models import (
     HandyInfoCustomEntry,
     HandyInfoOverride,
     HandyInfoSettings,
+    InterfaceSettings,
     LlmProvider,
     SidebarFavoriteSortOrders,
     SidebarHidden,
@@ -56,6 +58,14 @@ router = APIRouter(prefix="/settings", tags=["settings"])
 
 MAX_TRACKED_TELEMETRY_REPEATERS = 8
 MAX_TRACKED_TELEMETRY_CONTACTS = 8
+
+# Settings every open browser follows live (the `shared_settings` WebSocket event).
+SHARED_BROWSER_SETTINGS = {
+    "interface_settings",
+    "sound_events",
+    "mention_sound_volume",
+    "mention_sound_custom",
+}
 
 MAX_BRAND_NAME_LEN = 64
 MAX_BRAND_ICON_BYTES = 131072  # 128 KB, encoded data-URL length
@@ -720,6 +730,13 @@ class AppSettingsUpdate(BaseModel):
     mention_sound_volume: int | None = Field(
         default=None, ge=0, le=100, description="Volume of all event sounds, 0..100."
     )
+    interface_settings: InterfaceSettings | None = Field(
+        default=None,
+        description=(
+            "Look settings shared by all browsers. Only the fields given change, "
+            "also inside crt and winter; null clears one."
+        ),
+    )
     registry_sync_url: str | None = Field(
         default=None,
         description="URL of a remote {name: key} JSON channel list to sync into the registry",
@@ -975,6 +992,15 @@ def _build_schedule(
     )
 
 
+def _broadcast_shared_settings(settings: AppSettings) -> None:
+    """Tell every open browser the settings they share, so they follow at once."""
+    from app.websocket import broadcast_event
+
+    broadcast_event(
+        "shared_settings", settings.model_dump(mode="json", include=SHARED_BROWSER_SETTINGS)
+    )
+
+
 @router.get("", response_model=AppSettings)
 async def get_settings() -> AppSettings:
     """Get current application settings."""
@@ -1169,6 +1195,9 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     if update.mention_sound_volume is not None:
         kwargs["mention_sound_volume"] = update.mention_sound_volume
 
+    if update.interface_settings is not None:
+        kwargs["interface_settings"] = update.interface_settings
+
     # Sidebar drag orders (server-persisted so they sync across devices). Unknown
     # keys are tolerated - the client reconciles against its canonical key lists.
     if update.sidebar_section_order is not None:
@@ -1191,7 +1220,7 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         seen_group_ids: set[str] = set()
         for group in update.contact_groups:
             group_id = group.id.strip()
-            name = group.name.strip()
+            name = group.name.strip()[:CONTACT_GROUP_NAME_MAX_LENGTH].strip()
             if not group_id or not name or group_id in seen_group_ids:
                 continue
             seen_group_ids.add(group_id)
@@ -1457,6 +1486,9 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
             await rescan_messages()
         if "malformed_clock_ahead_minutes" in kwargs:
             await rescan_clock_ahead()
+
+        if SHARED_BROWSER_SETTINGS & kwargs.keys():
+            _broadcast_shared_settings(result)
 
         return result
 
@@ -1766,7 +1798,7 @@ async def upload_mention_sound(file: Annotated[UploadFile, File()]) -> dict:
     # The events the one sound covered before take the upload at once.
     events = (await AppSettingsRepository.get()).sound_events
     events.dm.choice = events.mention.choice = events.room.choice = "custom"
-    await AppSettingsRepository.update(sound_events=events)
+    _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return meta
 
 
@@ -1799,5 +1831,5 @@ async def delete_mention_sound() -> Response:
             event.choice = getattr(defaults, name).choice
             changed = True
     if changed:
-        await AppSettingsRepository.update(sound_events=events)
+        _broadcast_shared_settings(await AppSettingsRepository.update(sound_events=events))
     return Response(status_code=204)

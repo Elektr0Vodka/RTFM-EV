@@ -70,7 +70,7 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 
 ### Sounds per event
 
-Settings > Notifications and sound > **Sounds per event**. Each event has its own switch, sound and **Test** button; volume and the uploaded sound are shared, and the settings are stored on the server.
+Settings > Notifications and sound > **Sounds per event**. Each event has its own switch, sound and **Test** button; volume and the uploaded sound are shared by all events. The settings are stored on the server and count for every browser; with **This device only** a browser keeps its own switches, sounds and volume (see [The same on all your devices](interface-and-settings.md#the-same-on-all-your-devices)).
 
 | Event | Plays when |
 |---|---|

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 
@@ -175,6 +175,55 @@ describe('ContactInfoView', () => {
     expect(rows[0]).toHaveTextContent('score 81 · 3/4 delivered · 1.2 s');
     expect(rows[1]).toHaveTextContent('Flood');
     expect(rows[1]).toHaveTextContent('score 41 · 1/4 delivered · -');
+  });
+
+  it.each([
+    ['key', true, false, 'Blocked by its key.'],
+    ['name', false, true, 'Blocked because the name “Alice” is blocked.'],
+    ['key and name', true, true, 'Blocked by its key and by the name “Alice”.'],
+  ])('says it is blocked by %s and unblocks from the top', async (_, byKey, byName, text) => {
+    const contact = createContact();
+    getContactAnalytics.mockResolvedValue(createAnalytics(contact));
+    const onToggleBlockedKey = vi.fn();
+    const onToggleBlockedName = vi.fn();
+
+    render(
+      <ContactInfoView
+        publicKey={contact.public_key}
+        contacts={[contact]}
+        config={null}
+        {...baseHandlers}
+        blockedKeys={byKey ? [contact.public_key.toLowerCase()] : []}
+        blockedNames={byName ? ['Alice'] : []}
+        onToggleBlockedKey={onToggleBlockedKey}
+        onToggleBlockedName={onToggleBlockedName}
+      />
+    );
+
+    const notice = await screen.findByTestId('contact-blocked-notice');
+    expect(notice).toHaveTextContent(text);
+    await userEvent.click(within(notice).getByRole('button', { name: 'Unblock' }));
+    await waitFor(() => {
+      expect(onToggleBlockedKey).toHaveBeenCalledTimes(byKey ? 1 : 0);
+      expect(onToggleBlockedName).toHaveBeenCalledTimes(byName ? 1 : 0);
+    });
+  });
+
+  it('shows no blocked notice for a contact that is not blocked', async () => {
+    const contact = createContact();
+    getContactAnalytics.mockResolvedValue(createAnalytics(contact));
+    render(
+      <ContactInfoView
+        publicKey={contact.public_key}
+        contacts={[contact]}
+        config={null}
+        {...baseHandlers}
+        blockedKeys={[]}
+        blockedNames={['Bob']}
+      />
+    );
+    await screen.findByRole('heading', { name: 'Alice' });
+    expect(screen.queryByTestId('contact-blocked-notice')).toBeNull();
   });
 
   it('shows a minimizable login region for a repeater', async () => {

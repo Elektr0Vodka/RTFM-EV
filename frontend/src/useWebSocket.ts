@@ -1,5 +1,13 @@
 import { useEffect, useRef, useCallback } from 'react';
-import type { Channel, HealthStatus, Contact, Message, MessagePath, RawPacket } from './types';
+import type {
+  Channel,
+  HealthStatus,
+  Contact,
+  Message,
+  MessagePath,
+  RawPacket,
+  SharedSettingsPayload,
+} from './types';
 import { parseWsEvent, type NewNodePayload, type ReadStatePayload } from './wsEvents';
 import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
@@ -58,6 +66,8 @@ export interface UseWebSocketOptions {
   onMessageDeleted?: (messageId: number) => void;
   /** Read state changed on the server, possibly from another browser. */
   onReadState?: (payload: ReadStatePayload) => void;
+  /** Another browser changed a setting that all browsers share. */
+  onSharedSettings?: (payload: SharedSettingsPayload) => void;
   /** Spam Guard set or cleared the spam flag on messages already in chat. */
   onMessageSpam?: (messageIds: number[], spam: boolean, duplicate?: boolean) => void;
   /** New name patterns changed the flag on stored messages. */
@@ -286,6 +296,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
             break;
           case 'host_repeater':
             emitHostRepeaterEvent(msg.data);
+            break;
+          case 'shared_settings':
+            handlers.onSharedSettings?.(msg.data);
             break;
           case 'spam_guard':
             emitSpamGuardEvent(msg.data);

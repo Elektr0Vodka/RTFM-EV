@@ -14,6 +14,7 @@ from starlette.types import Scope
 
 from app.repository.settings import AppSettingsRepository
 from app.security_headers import shell_security_headers
+from app.shared_look import insert_shared_look, shared_look_json
 from app.web_manifest import DEFAULT_APP_NAME, web_manifest_response
 
 logger = logging.getLogger(__name__)
@@ -150,7 +151,7 @@ def _apply_brand_to_index(index_html: str, brand_name: str) -> str:
 
 
 async def _index_response(index_file: Path) -> Response:
-    """Serve index.html with its security headers and the custom brand name."""
+    """Serve index.html with its security headers, brand name and shared look settings."""
     response = await _branded_index(index_file)
     response.headers.update(shell_security_headers(index_file))
     return response
@@ -158,16 +159,18 @@ async def _index_response(index_file: Path) -> Response:
 
 async def _branded_index(index_file: Path) -> Response:
     brand_name = await _get_brand_name()
-    if not brand_name:
+    look = await shared_look_json()
+    if not brand_name and not look:
         return _file_response(index_file, cache_control=INDEX_CACHE_CONTROL)
     try:
         index_html = index_file.read_text(encoding="utf-8")
     except OSError:
-        logger.warning("Could not read %s for branding; serving it unchanged", index_file)
+        logger.warning("Could not read %s; serving it unchanged", index_file)
         return _file_response(index_file, cache_control=INDEX_CACHE_CONTROL)
+    if brand_name:
+        index_html = _apply_brand_to_index(index_html, brand_name)
     return HTMLResponse(
-        _apply_brand_to_index(index_html, brand_name),
-        headers={"Cache-Control": INDEX_CACHE_CONTROL},
+        insert_shared_look(index_html, look), headers={"Cache-Control": INDEX_CACHE_CONTROL}
     )
 
 

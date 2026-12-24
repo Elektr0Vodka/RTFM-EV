@@ -37,6 +37,7 @@ import type {
   Message,
   MessagePath,
   RawPacket,
+  SharedSettingsPayload,
 } from '../types';
 import { TXT_TYPE_CLI_COMMAND } from '../types';
 import type { NewNodePayload, ReadStatePayload } from '../wsEvents';
@@ -78,6 +79,7 @@ interface UseRealtimeAppStateArgs {
   removeConversationState: (stateKey: string) => void;
   /** A `read_state` event: read state changed, possibly in another browser. */
   applyRemoteReadState?: (payload: ReadStatePayload) => void;
+  applySharedSettings?: (payload: SharedSettingsPayload) => void;
   checkMention: (text: string) => boolean;
   pendingDeleteFallbackRef: MutableRefObject<boolean>;
   setActiveConversation: (conv: Conversation | null) => void;
@@ -163,6 +165,7 @@ export function useRealtimeAppState({
   renameConversationState,
   removeConversationState,
   applyRemoteReadState,
+  applySharedSettings,
   checkMention,
   pendingDeleteFallbackRef,
   setActiveConversation,
@@ -272,6 +275,8 @@ export function useRealtimeAppState({
           .catch(console.error);
         // `bot_lists` events sent while the socket was down are gone.
         void loadBotLists().catch(console.error);
+        // Settings another browser changed meanwhile.
+        if (applySharedSettings) api.getSettings().then(applySharedSettings).catch(console.error);
         // Same for the temporary radio session, scan and contact sightings.
         void loadTempRadio().catch(console.error);
         // And for views that follow messages outside the open chat.
@@ -495,6 +500,9 @@ export function useRealtimeAppState({
       onReadState: (payload: ReadStatePayload) => {
         applyRemoteReadState?.(payload);
       },
+      onSharedSettings: (payload: SharedSettingsPayload) => {
+        applySharedSettings?.(payload);
+      },
       onMessageDeleted: (messageId: number) => {
         removeMessage?.(messageId);
         emitLiveMessageEvent({ kind: 'deleted', messageId });
@@ -529,6 +537,7 @@ export function useRealtimeAppState({
       fetchConfig,
       removeConversationState,
       applyRemoteReadState,
+      applySharedSettings,
       renameConversationState,
       renameConversationMessages,
       maxRawPackets,

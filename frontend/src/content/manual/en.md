@@ -59,7 +59,7 @@ History recorded before radios were tracked is assigned to the connected radio a
 
 ### Several radios at once
 
-When the server runs in multi-radio mode, every radio has its own workspace with its own contacts, messages, packets and settings. The channel list is shared: a channel you add or remove in one workspace is added or removed in all of them. The radio name in the top bar opens a list of the other radios; pick one to switch. **Manage radios** opens the radios page, where you add, edit, start, stop and remove radios and read their log. A radio gets its workspace after it has connected once. A number next to the radio name shows how many unread messages wait on the other radios; it is highlighted when a direct message or a mention is among them. The mention and DM sound also plays for another radio if the sound is switched on in that radio's settings. Theme, language and map look are shared by all radios. This mode is off unless the server operator turns it on.
+When the server runs in multi-radio mode, every radio has its own workspace with its own contacts, messages, packets and settings. The channel list is shared: a channel you add or remove in one workspace is added or removed in all of them. The radio name in the top bar opens a list of the other radios; pick one to switch. **Manage radios** opens the radios page, where you add, edit, start, stop and remove radios and read their log. A radio gets its workspace after it has connected once. A number next to the radio name shows how many unread messages wait on the other radios; it is highlighted when a direct message or a mention is among them. The mention and DM sound also plays for another radio if the sound is switched on in that radio's settings. Language and map look are shared by all radios. The theme and the other settings that are the same on all your devices belong to a radio, like its other settings. This mode is off unless the server operator turns it on.
 
 ### Language and theme
 
@@ -71,9 +71,18 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 **Size and movement.** Under **Settings > Appearance and accessibility**, **Size** makes the buddy **Small**, **Normal** or **Large**, and **Movement** says how much it moves: **Follow the system** (calm when your system asks for less motion), **Always move** or **Keep calm**. Where this guide says what a buddy does with less motion, that is what **Keep calm** gives. Both count for every buddy, also the ones you made, and are remembered per browser.
 
+### The same on all your devices
+
+The theme, the CRT effects, the map tint, **Winter**, the sounds and the buddy are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
+
+- Tick **This device only** beside one of these settings to keep a different choice in this browser. Untick it to follow the shared one again.
+- **Settings > Appearance and accessibility > The same on all your devices** lists what this browser keeps to itself. **Use these settings on all my devices** makes this browser's choices the shared ones. **Follow the shared settings here** drops its own choices.
+- A browser that was in use before this existed keeps looking the way it did. When you change one of these settings there, it asks once: **Follow from now on** or **Keep this browser as it is**.
+- Font size, colourblind mode and reading font are never shared, because they depend on the screen you use. The size and movement of the buddy are per browser too.
+
 ### Winter
 
-From 1 December to 6 January it snows in the app. Snow falls over the page, settles at the bottom of the window (on a phone on top of the message box), and after about a minute a snowman walks in. Switch it on or off with **Winter fun** under **Settings > Appearance and accessibility > Winter** or in the dialog behind the sun or moon icon. The rest of the year, and when your system asks for less motion, it is off until you switch it on. Everything here is kept in this browser only, and nothing is ever sent over the radio.
+From 1 December to 6 January it snows in the app. Snow falls over the page, settles at the bottom of the window (on a phone on top of the message box), and after about a minute a snowman walks in. Switch it on or off with **Winter fun** under **Settings > Appearance and accessibility > Winter** or in the dialog behind the sun or moon icon. The rest of the year, and when your system asks for less motion, it is off until you switch it on. The switches and sliders are the same on all your devices; scores and found parts are kept in this browser. Nothing is ever sent over the radio.
 
 - **Snowfall**, **Settled snow** and **Snowman** can be switched separately. Sliders set the amount, how fast the snow builds up, and how often the snowman talks and someone comes past. **Frost** is off at first; switched on, ice slowly covers the window while a lot of snow lies. Push the snow away and it thaws.
 - Click the **shovel** in the snow to pick it up, then push the snow off the edge with the pointer or your finger.
@@ -163,7 +172,7 @@ The **Customize sidebar** button (next to Add Channel/Contact) lets you:
 
 - Reorder sections, tools and favorite groups (Section Order, Tool Order, Favorites Order). Under Tool Order, the up and down buttons on a group heading move the whole group (Map, Monitor, Packet tools and so on); tools move within their group.
 - Hide a section or tool (**Hide from sidebar** / **Show in sidebar**).
-- Create **Contact groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels.
+- Create **Contact groups**. A group becomes its own sidebar section. You add items to groups from the contact or channel info pane, and an item can be in several groups. Deleting a group keeps its contacts and channels. You can rename or delete a group here, under **Contact Manager > Edit groups**, or with the buttons next to it on contact and channel info. A group name has at most 64 characters and upper and lower case count as the same name: renaming a group to the name of another one asks whether to merge the two, and creating a group with a used name adds to that group instead.
 - **Reset to defaults**.
 
 ### Command palette
@@ -350,13 +359,15 @@ Click an avatar or name to open a contact's info. On desktop it is a full page i
 - **Telemetry sharing:** what your radio shares when this contact asks for telemetry.
 - **Contact link:** show or copy a `meshcore://` link.
 - **Resolve name from analyzer** for contacts known only by public key. Only that key is sent to the site.
-- Look-up links for configured analyzers, **Triangulate**, and blocking the key or name. The chat header of a contact has the same look-up as an icon, and the packet detail view has **Look up sender on** a site when the packet resolved to a full sender key.
+- Look-up links for configured analyzers, **Triangulate**, and blocking the key or name. The chat header of a contact has the same look-up as an icon, and the packet detail view has **Look up sender on** a site when the packet resolved to a full sender key. A blocked contact says so at the top of Contact info, with **Unblock**.
 
 Favorite contacts stay loaded on the radio so it can acknowledge their direct messages.
 
 ### Contact Manager
 
 **Library > Contact Manager** lists every contact the app knows in one table: name, type, public key (shortened, with a copy button), last heard, first heard, hops (**Flood** when there is no stored route), on radio (with **Pinned** or **App only**), favorite, blocked and groups. Search by name, local name or key, filter by type, state and group, and click a column heading to sort; click it again to reverse. On a phone the rows become cards with a **Sort by** menu. A name opens Contact info.
+
+Blocked contacts are left out of the sidebar, chat list and map, but stay in this table. **Blocked (number)** above the table shows only them, with what blocks each one (its key, its name or both) and **Unblock**. Unblocking a name also unblocks everyone else who uses that name. Blocked names and keys that belong to no contact are listed under **Blocked and cleanup**; the blocked view links there. **Edit groups** renames or deletes contact groups.
 
 Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason. To tick a whole run of contacts, tick one and Shift-click another: everything between them follows.
 
@@ -903,7 +914,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 **Sounds per event** (below), **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push notifications** with the devices that receive them.
 
-**Sounds per event** has one row each for **Direct message**, **Mention**, **Channel message**, **Room post**, **Battery low** and **Packet tick**: a switch, a sound and **Test**. The volume and your uploaded sound are shared. Settings are stored on the server.
+**Sounds per event** has one row each for **Direct message**, **Mention**, **Channel message**, **Room post**, **Battery low** and **Packet tick**: a switch, a sound and **Test**. The volume and your uploaded sound are shared by all events. The settings count for every browser that opens the app, unless you tick **This device only**.
 
 - A message makes at most one sound, and none for the conversation you are looking at, for blocked senders, for messages your filters hide or for a conversation whose sound you muted (the bell in the chat header).
 - **Mention** (on a channel or in a room): **Always, also on muted channels**, **On**, or **Same as a channel message** (the channel or room row then decides). With its switch off, a mention is silent.
@@ -942,7 +953,7 @@ The map start view, **Hand-set locations** (off: a contact's hand-set location i
 
 ### Appearance and accessibility
 
-Language, color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
+Language, **The same on all your devices** (which settings this browser shares), color theme (including four CRT phosphor themes) and CRT screen effects, the **Desktop buddy** (after you have used the Windows 95 theme), **Winter**, branding (app name and icon, shared by all devices), a local label banner, **Date & time format**, the status bar (battery display, status dot), relative font size and **Accessibility** (a colourblind mode and a reading font for dyslexia, on top of any theme).
 
 ### Integrations
 
