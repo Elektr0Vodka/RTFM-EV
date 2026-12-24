@@ -352,7 +352,7 @@ Favorisierte Kontakte bleiben auf dem Funkgerät geladen, damit es ihre Direktna
 
 Hake Kontakte an (das Kästchen in der Kopfzeile wählt alles Angezeigte), um sie gemeinsam zu bearbeiten: **Favorit**, **Kein Favorit**, **Blockieren**, **Entsperren**, **Zu Gruppe hinzufügen...**, **Aus Gruppe entfernen...**, **Auf dem Funkgerät...** (Automatisch, Fest, Nur App) und **Löschen** (mit derselben Wahl wie beim einzelnen Löschen: nur den Kontakt oder alles über den Knoten). Favorit, Funkgerät, Blockieren und Löschen fragen vorher nach. Favoriten werden auch in die Kontaktliste des Funkgeräts geladen, Nur App nimmt Kontakte bei der nächsten Synchronisierung heraus, und Löschen entfernt Kontakte, die auf dem Funkgerät sind, auch dort; das sind Änderungen am eigenen Funkgerät, nichts wird gesendet. Ein langer Lauf zeigt den Fortschritt, und fehlgeschlagene Kontakte stehen mit dem Grund in einer Liste. Um eine ganze Reihe von Kontakten anzuhaken, hake einen an und klicke mit Umschalt auf einen anderen: alles dazwischen folgt.
 
-**CSV** und **JSON** exportieren die angehakten Kontakte, oder alles, was die Filter zeigen, wenn nichts angehakt ist: die Felder der Tabelle plus eigener Name, Notizen, Besitzer, Besitzerschlüssel, Positionen und Stromquelle. Kontakte haben nur öffentliche Schlüssel, die Datei enthält also nichts Geheimes.
+**CSV** und **JSON** exportieren die angehakten Kontakte, oder alles, was die Filter zeigen, wenn nichts angehakt ist: die Felder der Tabelle plus eigener Name, Notizen, Besitzer, Besitzerschlüssel, Positionen und Stromquelle. Kontakte haben nur öffentliche Schlüssel, die Datei enthält also nichts Geheimes. In der CSV beginnt ein Text, den eine Tabellenkalkulation als Formel lesen könnte, mit einem Apostroph.
 
 **Kontakt hinzufügen** und **Link importieren** öffnen den Dialog Neue Nachricht auf den Kontakt-Tabs. **Blockiert und Aufräumen** enthält die blockierten Schlüssel und Namen mit **Entsperren**, das Massenlöschen nach Datum und die Namenssuche für unbenannte Kontakte.
 
@@ -878,7 +878,7 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 Der Schalter für **Spam Guard** und **Spam im Chat ausblenden**, der Link zu den **Botlisten**, **Nach Namensmuster ausblenden** und **Fehlerhaft: Uhr des Absenders geht vor**. Alles wird auf dem Server gespeichert.
 
-**Persona-Namen hinzufügen**, unter Nach Namensmuster ausblenden, setzt die sechs Namensfamilien aus dem Spam von 2026 in die Liste. Speichere die Muster und setze den Haken bei **Nachrichten von passenden Namen ausblenden**, um sie zu nutzen; **Persona-Namen entfernen** nimmt sie wieder heraus. Das blendet Nachrichten nur für dich aus: Weitergeleitet werden sie trotzdem.
+**Persona-Namen hinzufügen**, unter Nach Namensmuster ausblenden, setzt die sechs Namensfamilien aus dem Spam von 2026 in die Liste. Speichere die Muster und setze den Haken bei **Nachrichten von passenden Namen ausblenden**, um sie zu nutzen; **Persona-Namen entfernen** nimmt sie wieder heraus. Das blendet Nachrichten nur für dich aus: Weitergeleitet werden sie trotzdem. Ein Muster, dessen Prüfung sehr lange dauern könnte, etwa `(a+)+` oder `.*.*.*.*`, wird beim Speichern abgelehnt.
 
 ### Botlisten
 

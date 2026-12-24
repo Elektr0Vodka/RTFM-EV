@@ -35,7 +35,9 @@ app/
 ├── perf/                # Performance page self-monitoring: metrics.py (histograms), recorders.py (hot-path recorders), loopwatch.py (lag + stall watchdog), process.py (/proc stats), sampler.py (10 s ring, perf_samples), health.py, snapshot.py, middleware.py
 ├── snmp/                # Small SNMPv2c implementation for observer firmware nodes: ber.py (BER codec), message.py (framing), mib.py (the MeshCore OID table, single source for keys/units), client.py (async UDP GET), agent.py (read-only GET/GETNEXT/GETBULK responder, pure `handle_request` + UDP protocol), address.py (host validation, wifi.status parsing). Read-only, no dependency. LAN only, never the radio.
 ├── models.py            # Pydantic request/response models and typed write contracts (for example ContactUpsert)
-├── version_info.py      # Unified version/build metadata resolution for debug + startup surfaces
+├── version_info.py      # Unified version/build metadata resolution for debug + startup surfaces; user_agent() and contact_user_agent() (with the project link: tiles, analyzer and sync requests)
+├── security_headers.py  # nosniff on every response; content security policy + frame policy for the SPA shell and the wardrive page (inline scripts by hash). A new browser-side source (script, frame) has to be allowed here
+├── pattern_guard.py     # Refuses user regexes that could take very long (save time: hidden names, Spam Guard names, host repeater `matches`)
 ├── repository/          # Data access layer (contacts incl. name/location history, channels, communities, messages, raw_packets, packet_receptions, relay_history, settings, fanout, push_subscriptions, repeater_telemetry, contact_telemetry, device_config_history, declared_regions, analyzer_names, radio_identities)
 ├── services/            # Shared orchestration/domain services
 │   ├── messages.py              # Shared message creation, dedup, ACK application
@@ -115,6 +117,12 @@ app/
     ├── push.py
     └── ws.py
 ```
+
+### Repeater neighbour lists
+
+Read them with `services/neighbour_fetch.fetch_neighbours`, not the library's
+`fetch_all_neighbours`: it has a page cap, a cap on the claimed total, stops on a
+page that adds nothing or a changed total, and has one time limit for the read.
 
 ### Chat link previews (`/api/unfurl`)
 

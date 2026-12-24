@@ -352,7 +352,7 @@ Favoriete contacten blijven op de radio geladen, zodat de radio hun directe beri
 
 Vink contacten aan (het vakje in de kopregel selecteert alles wat getoond wordt) om ze in een keer aan te passen: **Favoriet**, **Geen favoriet**, **Blokkeren**, **Deblokkeren**, **Aan groep toevoegen...**, **Uit groep verwijderen...**, **Op radio...** (Automatisch, Vast, Alleen app) en **Verwijderen** (met dezelfde keuze als bij een enkel contact: alleen het contact, of alles over de node). Favoriet, op radio, blokkeren en verwijderen vragen eerst om bevestiging. Favorieten worden ook in de contactlijst van de radio geladen, Alleen app haalt contacten er bij de volgende sync af, en verwijderen haalt contacten die op de radio staan daar ook weg; dit zijn wijzigingen op je eigen radio, er gaat niets de lucht in. Een lange actie toont de voortgang, en contacten die mislukten staan in een lijst met de reden. Wil je een hele reeks contacten aanvinken, vink er dan een aan en Shift-klik op een andere: alles daartussen volgt.
 
-**CSV** en **JSON** exporteren de aangevinkte contacten, of alles wat de filters tonen als er niets is aangevinkt: de velden van de tabel plus eigen naam, notities, eigenaar, sleutel van de eigenaar, posities en stroombron. Contacten hebben alleen publieke sleutels, dus er staat niets geheims in het bestand.
+**CSV** en **JSON** exporteren de aangevinkte contacten, of alles wat de filters tonen als er niets is aangevinkt: de velden van de tabel plus eigen naam, notities, eigenaar, sleutel van de eigenaar, posities en stroombron. Contacten hebben alleen publieke sleutels, dus er staat niets geheims in het bestand. In de CSV begint een tekst die een spreadsheet als formule kan lezen met een apostrof.
 
 **Contact toevoegen** en **Link importeren** openen het venster Nieuw bericht op de contacttabbladen. **Geblokkeerd en opruimen** bevat de geblokkeerde sleutels en namen met **Deblokkeren**, het verwijderen in bulk op datum en het opzoeken van namen voor naamloze contacten.
 
@@ -878,7 +878,7 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 De schakelaar voor **Spam Guard** en **Spam verbergen in chat**, de link naar **Botlijsten**, **Verbergen op naampatroon** en **Misvormd: klok van afzender loopt voor**. Alles wordt op de server bewaard.
 
-**De persona-namen toevoegen**, onder Verbergen op naampatroon, zet de zes naamfamilies uit de spam van 2026 in de lijst. Sla de patronen op en vink **Berichten van passende namen verbergen** aan om ze te gebruiken; **De persona-namen verwijderen** haalt ze er weer uit. Dit verbergt berichten alleen voor jou: ze worden nog doorgestuurd.
+**De persona-namen toevoegen**, onder Verbergen op naampatroon, zet de zes naamfamilies uit de spam van 2026 in de lijst. Sla de patronen op en vink **Berichten van passende namen verbergen** aan om ze te gebruiken; **De persona-namen verwijderen** haalt ze er weer uit. Dit verbergt berichten alleen voor jou: ze worden nog doorgestuurd. Een patroon waarvan het controleren heel lang kan duren, zoals `(a+)+` of `.*.*.*.*`, wordt bij het opslaan geweigerd.
 
 ### Botlijsten
 

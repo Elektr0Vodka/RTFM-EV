@@ -116,6 +116,7 @@ A bot list does not change what this repeater forwards unless its Block forwards
 
 For senders who change their name with every message (`Adriaan257`, `Adriaan502`), which blocking a name cannot catch. Add regular expressions under **Settings > Protection > Hide by name pattern**, one per line (at most 16), and turn on **Hide by name pattern** there or in the chat filter menu.
 
+- A pattern that could take very long to check is refused when you save it: a repeat inside a repeat (`(a+)+`), a choice inside a repeat whose options overlap (`(a|aa)+`), or more than three open-ended repeats in a row (`.*.*.*.*`). The same applies to Spam Guard's name patterns and the host repeater's `matches` rules.
 - A pattern must match the whole name and ignores case: `Adriaan\d+` catches `Adriaan257`, but not `Adriaan` or `MijnAdriaan1`. Use `.*bot.*` to match part of a name.
 - Matching incoming channel messages are hidden in chat and kept out of unread counts, mentions, notifications and unread summaries. They are not deleted, and your own messages are never hidden.
 - Saving the list checks stored messages again, so a new pattern also hides older messages and a removed pattern brings them back.

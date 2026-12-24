@@ -352,7 +352,7 @@ Favorite contacts stay loaded on the radio so it can acknowledge their direct me
 
 Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason. To tick a whole run of contacts, tick one and Shift-click another: everything between them follows.
 
-**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file.
+**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file. In the CSV, a text that a spreadsheet could read as a formula starts with an apostrophe.
 
 **Add contact** and **Import link** open the New message dialog on its contact tabs. **Blocked and cleanup** has the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**.
 
@@ -878,7 +878,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 The **Spam Guard** switch and **Hide spam in chat**, the **Bot lists** link, **Hide by name pattern** and **Malformed: sender clock ahead**. All are kept on the server.
 
-**Add the persona names**, under Hide by name pattern, puts the six name families of the 2026 spam in the list. Save the patterns and tick **Hide messages from matching names** to use them; **Remove the persona names** takes them out again. It only hides messages for you: they are still forwarded.
+**Add the persona names**, under Hide by name pattern, puts the six name families of the 2026 spam in the list. Save the patterns and tick **Hide messages from matching names** to use them; **Remove the persona names** takes them out again. It only hides messages for you: they are still forwarded. A pattern that could take very long to check, such as `(a+)+` or `.*.*.*.*`, is refused when you save it.
 
 ### Bot lists
 
