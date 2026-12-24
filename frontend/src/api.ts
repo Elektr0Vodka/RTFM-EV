@@ -261,6 +261,7 @@ import type {
   UnreadCounts,
   ConversationPreviews,
   UpdateStatus,
+  DiagnosticsSummary,
   WordlistMeta,
   ChatWordCandidate,
   ChatWordsConfig,
@@ -458,6 +459,10 @@ interface BackupSaveResult {
 export const api = {
   // Health
   getHealth: () => fetchJson<HealthStatus>('/health'),
+
+  // Bug report diagnostics
+  getDiagnosticsSummary: (anonymize: boolean) =>
+    fetchJson<DiagnosticsSummary>(`/debug/summary?anonymize=${anonymize}`),
 
   // Update check
   getUpdateStatus: (force = false) =>

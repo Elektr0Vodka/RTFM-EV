@@ -316,6 +316,17 @@ export interface AppInfo {
   commit_hash: string | null;
 }
 
+export interface DiagnosticsLine {
+  label: string;
+  value: string;
+}
+
+/** The short bug report block from GET /api/debug/summary. */
+export interface DiagnosticsSummary {
+  anonymized: boolean;
+  lines: DiagnosticsLine[];
+}
+
 export interface UpdateStatus {
   check_enabled: boolean;
   update_available: boolean;

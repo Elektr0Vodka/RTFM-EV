@@ -301,6 +301,7 @@ frontend/src/
 │   │   ├── ExternalMapSyncSettings.tsx   # External node overlay block, hosted by SettingsMapSection so it works without a radio; loads its own cache status
 │   │   ├── SettingsDatabaseSection.tsx   # Data and storage: DB size, storage cleanup, retention, DM decryption, backup, registry, wordlist, analyzers
 │   │   ├── SettingsAboutSection.tsx     # Version, author, license, links
+│   │   ├── DiagnosticsCard.tsx          # About: diagnostics block, report button switch, snapshot link; shares components/report/ with the "Report a bug" dialog (never sends anything; diagnostics stay out of the issue URL, utils/bugReport.ts)
 │   │   ├── ThemeSelector.tsx           # Color theme picker
 │   │   └── BulkDeleteContactsModal.tsx # Bulk contact deletion dialog; the confirm step has the same delete scope options as DeleteContactDialog
 │   ├── repeater/

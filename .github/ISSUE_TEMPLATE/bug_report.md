@@ -2,7 +2,7 @@
 name: Bug report
 about: Report a problem with RemoteTerm for MeshCore
 title: ''
-labels: 'bug to fix'
+labels: 'bug'
 assignees: ''
 ---
 
@@ -43,13 +43,21 @@ assignees: ''
 <details>
 <summary><b>How to attach debug information</b> (please read - it speeds up diagnosis a lot)</summary>
 
-**Easiest - debug support snapshot (recommended for everyone):**
+**Report a bug dialog (start here):**
+In the app, go to **Settings → About and links → "Report a bug"**, fill in your text, press
+**Copy report** and paste it over this template.
+
+**Short diagnostics block only:**
+In the app, go to **Settings → About and links → "Diagnostics for a bug report"**, press **Copy** and
+paste it here. Leave **Anonymize** on.
+
+**Debug support snapshot (with log lines):**
 In the app, go to **Settings → About → "Open debug support snapshot"** (or navigate to
 `/api/debug`). Copy the block and paste it here.
 
 > 🔒 The snapshot includes recent logs and basic environment/radio status. It never
-> exposes your private key. Logs *may* contain channel names or keys. If you'd rather
-> not share those, copy only **up to the `STOP COPYING HERE` marker** - everything
+> exposes your private key. Logs *may* contain contact names, channel names, message
+> text or channel keys. If you'd rather not share those, copy only **up to the `STOP COPYING HERE` marker** - everything
 > above it reveals nothing sensitive beyond your integration names.
 
 **Advanced - full debug-level logs:**

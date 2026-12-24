@@ -867,7 +867,7 @@ Database overview, storage cleanup, **Data retention**, backup and restore, and 
 
 ### About and links
 
-Version, links to the changelog and bug reports, an update check, and **Open debug support snapshot**.
+Version, links to the changelog and bug reports, an update check, **Diagnostics for a bug report** and **Open debug support snapshot**.
 
 **Links and external tools** (formerly Handy Info): **Configure** lists external node analyzers and sync sources. Name resolution for an analyzer only sends one public key per lookup, and only when you press a button. **Links** holds useful reference sites; the book icon on a link shows it in Tools > Knowledge Base.
 
@@ -938,4 +938,12 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 
 **A message shows Failed.** No acknowledgement arrived after all retries. Use **Retry** to send a new copy.
 
-**Reporting a bug.** Start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot** under Settings > About and links. Logs can contain channel names or keys (never your private key), so check what you share.
+**Reporting a bug.** Under Settings > About and links, **Diagnostics for a bug report** gives one short block with the versions, radio, link, integration counts, database size and error counts. Use **Copy** or **Download**. It holds no secret keys, passwords, positions, messages or contact names.
+
+**Report a bug** in the same card opens a dialog with a category (Bug, Feature request, Question / other), a title, your description and, if ticked, the diagnostics block and the current page. It shows the exact text that **Copy report** copies. **Open issue page** opens a new GitHub issue with only the template and title in the link; paste your report there. Nothing is sent by the app. **Show a Report button in the top bar** (off by default) puts the same dialog one click away.
+
+Screenshots: pick a file, paste it, or use **Capture screen** (https or localhost only). They stay in the browser until you close the dialog; copy or download them and add them to the issue yourself. A screenshot can show names, messages, keys and positions, and Anonymize does not apply to it.
+
+**Anonymize** is on by default and masks addresses, host names, your account name in file paths and your radio's name and public key. It also applies to the debug support snapshot and its log lines.
+
+For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. Log lines can still contain contact names, channel names, message text or channel keys (never your private key), so check what you share.

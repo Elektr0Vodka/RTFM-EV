@@ -867,7 +867,7 @@ Databaseoverzicht, opslag opruimen, **Databewaring**, back-up en herstel, en syn
 
 ### Over en links
 
-Versie, links naar de changelog en het melden van bugs, een updatecontrole, en **Debug-ondersteuningssnapshot openen**.
+Versie, links naar de changelog en het melden van bugs, een updatecontrole, **Diagnose voor een bugmelding** en **Debug-ondersteuningssnapshot openen**.
 
 **Links en externe tools** (voorheen Handige Info): **Instellen** toont externe node-analyzers en synchronisatiebronnen. Namen opzoeken via een analyzer stuurt per opzoeking maar één publieke sleutel, en alleen als je op een knop drukt. **Links** bevat handige naslagsites; met het boekpictogram bij een link verschijnt hij in Hulpmiddelen > Kennisbank.
 
@@ -938,4 +938,12 @@ Kies een bestand, of druk op **Herstellen** naast een bestand onder **Back-ups o
 
 **Een bericht toont Mislukt.** Er kwam na alle pogingen geen bevestiging. Gebruik **Opnieuw proberen** om een nieuwe kopie te versturen.
 
-**Een bug melden.** Start de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik **Debug-ondersteuningssnapshot openen** onder Instellingen > Over en links. Logs kunnen kanaalnamen of sleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.
+**Een bug melden.** Onder Instellingen > Over en links geeft **Diagnose voor een bugmelding** één kort blok met de versies, radio, verbinding, aantallen integraties, databasegrootte en aantallen fouten. Gebruik **Kopiëren** of **Downloaden**. Er staan geen geheime sleutels, wachtwoorden, posities, berichten of contactnamen in.
+
+**Een bug melden** in dezelfde kaart opent een venster met een categorie (Bug, Functieverzoek, Vraag / anders), een titel, je omschrijving en, indien aangevinkt, het diagnoseblok en de huidige pagina. Je ziet precies de tekst die **Melding kopiëren** kopieert. **Issuepagina openen** opent een nieuwe GitHub-issue met alleen het sjabloon en de titel in de link; plak je melding daar. De app verstuurt niets. **Toon een meldknop in de bovenbalk** (standaard uit) zet hetzelfde venster één klik dichtbij.
+
+Schermafbeeldingen: kies een bestand, plak het, of gebruik **Scherm vastleggen** (alleen via https of localhost). Ze blijven in de browser tot je het venster sluit; kopieer of download ze en voeg ze zelf aan de issue toe. Een schermafbeelding kan namen, berichten, sleutels en posities tonen, en Anonimiseren geldt daar niet voor.
+
+**Anonimiseren** staat standaard aan en maskeert adressen, hostnamen, je accountnaam in bestandspaden en de naam en publieke sleutel van je radio. Het geldt ook voor de debug-ondersteuningssnapshot en de logregels daarin.
+
+Voor logs start je de server met `MESHCORE_LOG_LEVEL=DEBUG` en gebruik je **Debug-ondersteuningssnapshot openen**. Logregels kunnen nog steeds contactnamen, kanaalnamen, berichttekst of kanaalsleutels bevatten (nooit je privésleutel), dus controleer wat je deelt.
