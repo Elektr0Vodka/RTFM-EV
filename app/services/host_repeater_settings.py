@@ -12,8 +12,9 @@ Where the defaults come from:
 - ``flood_max*`` and ``loop_detect`` follow the stock repeater firmware
   (MeshCore ``examples/simple_repeater/MyMesh.cpp``, ``src/helpers/RoutingPolicy.h``).
 - The ``filter_*`` block ports the DMC ``dmc-dev`` repeater RF packet filter at
-  0ecf6d4c (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
-  ``AdvertLimiter.h``, ``PathBlock.h``, ``SenderRules.h``, ``MessageAge.h``,
+  bd30f19b (``examples/simple_repeater/Filter.{h,cpp}``, ``Limiter.h``,
+  ``AdvertLimiter.h``, ``AdvertTime.h``, ``ChannelBudget.h``, ``FilterChecks.h``,
+  ``PathBlock.h``, ``PathLoop.h``, ``SenderRules.h``, ``MessageAge.h``,
   ``MessageContent.h``, ``ChannelKey.h``).
 - ``neighbor_poll_*`` follows the DMC observer's periodic neighbours table
   (``MyMesh::sendNodeDiscoverReq`` / ``startNeighborDiscover``, 12-336 h, default 24 h).
@@ -119,7 +120,11 @@ POLICY_OBJECT_GROUPS: tuple[str, ...] = ("channel_hash_groups", "pubkey_groups")
 MAX_POLICY_RULES = 100
 MAX_CONDITION_DEPTH = 4
 MAX_FILTER_CHANNELS = 16  # DMC FILTER_CHANNEL_COUNT
-MAX_FILTER_PATHS = 8  # DMC FILTER_PATH_COUNT
+MAX_FILTER_WHITELIST = 16  # DMC FILTER_WHITELIST_COUNT
+MAX_WHITELIST_LIMIT = 9999  # DMC BUDGET_LIMIT_MAX
+MAX_FILTER_PATHS = 16  # DMC FILTER_PATH_SLOTS
+MAX_PATH_FIRST = 3  # DMC FILTER_PATH_FIRST_MAX
+MAX_FILTER_HOPS = 64  # DMC FILTER_HOPS_MAX
 MAX_FILTER_RULES = 8  # DMC FILTER_RULE_COUNT (sender rules, and separately text rules)
 MAX_FILTER_WATCH = 4  # DMC FILTER_WATCH_COUNT
 MAX_FILTER_ALLOW = 8  # DMC FILTER_ALLOW_COUNT
@@ -129,6 +134,7 @@ MAX_SENDER_PATTERN = 15  # SenderRule name[16] incl. NUL
 MAX_TEXT_PATTERN = 23  # TextRule text[24] incl. NUL
 MAX_ADVERT_WINDOW_HOURS = 720  # ADVERT_MAX_HOURS
 MAX_AGE_MINUTES = 10080  # FILTER_AGE_MAX_MINS
+MAX_ADVERT_SKEW_MINUTES = 10080  # ADVTIME_SKEW_MAX
 MAX_REGIONS = 32  # RegionMap MAX_REGION_ENTRIES
 MAX_REGION_NAME = 30  # RegionEntry name[31]
 
@@ -222,10 +228,10 @@ def is_hashtag_name(name: str) -> bool:
 
 
 class BlockedChannel(BaseModel):
-    """One DMC channel blocklist entry: a channel name or a channel hash byte.
+    """One entry of the DMC channel block list or whitelist: a name or a hash byte.
 
-    A name (``#name`` or ``Public``) blocks that channel only: the packet must also
-    verify with the channel's key. A hash byte blocks every channel that shares it,
+    A name (``#name`` or ``Public``) covers that channel only: the packet must also
+    verify with the channel's key. A hash byte covers every channel that shares it,
     about 1 in 256.
     """
 
@@ -250,15 +256,15 @@ class BlockedChannel(BaseModel):
         if name in ("", "Public"):
             return name
         if not name.startswith("#") or len(name) < 2 or any(c.isspace() for c in name):
-            raise ValueError(f"blocked channel '{name}' must be Public or a #name channel")
+            raise ValueError(f"channel '{name}' must be Public or a #name channel")
         if len(name.encode("utf-8")) > 31:
-            raise ValueError(f"blocked channel '{name}' is longer than 31 bytes")
+            raise ValueError(f"channel '{name}' is longer than 31 bytes")
         return name
 
     @model_validator(mode="after")
     def _check_one_of(self) -> BlockedChannel:
         if bool(self.hash) == bool(self.name):
-            raise ValueError("a blocked channel needs either a name or a hash byte")
+            raise ValueError("a channel entry needs either a name or a hash byte")
         return self
 
 
@@ -505,6 +511,26 @@ class HostRepeaterSettings(BaseModel):
     filter_advert_hours: int = Field(default=0, ge=0, le=MAX_ADVERT_WINDOW_HOURS)
     # Blocked path prefixes (1-4 bytes as upper-case hex), matched per path entry.
     filter_paths: list[str] = Field(default_factory=list, max_length=MAX_FILTER_PATHS)
+    # Match those prefixes on the first N hops only, where the packet entered the mesh
+    # (0 = on any hop).
+    filter_path_first: int = Field(default=0, ge=0, le=MAX_PATH_FIRST)
+    # Drop floods whose path holds the same 2- or 3-byte repeater hash twice.
+    filter_loop_check: bool = False
+    # Per payload type: hop limit for floods without a region (a missing type = off).
+    filter_unscoped_hops: dict[str, int] = Field(default_factory=dict)
+    # Drop adverts stamped not newer than the node's last relayed one, or further ahead
+    # of our clock than the skew.
+    filter_advert_time: bool = False
+    filter_advert_skew_minutes: int = Field(default=60, ge=1, le=MAX_ADVERT_SKEW_MINUTES)
+    # When on and not empty, only group packets on a listed channel are relayed. With a
+    # limit an unlisted channel may still send that many group packets a day, counted per
+    # hash byte and checked daily at the given UTC hour (0 = off: none).
+    filter_whitelist_enabled: bool = False
+    filter_whitelist: list[BlockedChannel] = Field(
+        default_factory=list, max_length=MAX_FILTER_WHITELIST
+    )
+    filter_whitelist_limit: int = Field(default=0, ge=0, le=MAX_WHITELIST_LIMIT)
+    filter_whitelist_limit_hour: int = Field(default=0, ge=0, le=23)
     # Group-text sender / text rules, evaluated in order on Public + watched channels.
     filter_sender_rules: list[FilterRule] = Field(default_factory=list, max_length=MAX_FILTER_RULES)
     filter_text_rules: list[FilterRule] = Field(default_factory=list, max_length=MAX_FILTER_RULES)
@@ -590,6 +616,17 @@ class HostRepeaterSettings(BaseModel):
         merged = default_filter_types()
         merged.update(value)
         return merged
+
+    @field_validator("filter_unscoped_hops")
+    @classmethod
+    def _check_unscoped_hops(cls, value: dict[str, int]) -> dict[str, int]:
+        unknown = sorted(set(value) - set(PAYLOAD_TYPE_BY_NAME))
+        if unknown:
+            raise ValueError(f"unknown payload type(s): {', '.join(unknown)}")
+        for name, hops in value.items():
+            if not 0 <= hops <= MAX_FILTER_HOPS:
+                raise ValueError(f"unscoped hop limit of {name} must be 0-{MAX_FILTER_HOPS}")
+        return value
 
     @field_validator("filter_paths")
     @classmethod

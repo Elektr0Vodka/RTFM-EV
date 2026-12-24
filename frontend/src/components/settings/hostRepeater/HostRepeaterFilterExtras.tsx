@@ -5,6 +5,7 @@ import { Input } from '../../ui/input';
 import { Label } from '../../ui/label';
 import { Select } from '../../ui/select';
 import { useT } from '../../../i18n';
+import { HostRepeaterFilterMore } from './HostRepeaterFilterMore';
 import type {
   HostRepeaterFilterAllow,
   HostRepeaterFilterRule,
@@ -14,7 +15,8 @@ import type {
 
 /** Firmware limits (Filter.h, PathBlock.h, SenderRules.h, MessageAge.h, AdvertLimiter.h,
  * ChannelKey.h). */
-const MAX_PATHS = 8;
+const MAX_PATHS = 16;
+const PATH_FIRST = [0, 1, 2, 3];
 const MAX_RULES = 8;
 const MAX_WATCH = 4;
 const MAX_ALLOW = 8;
@@ -43,7 +45,7 @@ function byteLength(text: string): number {
 /**
  * The second half of the DMC filter: dry-run, per-origin advert window, message age
  * limit, minimum SNR, blocked path prefixes, sender / text rules, the watch list the
- * rules may read and the senders they let through.
+ * rules may read, the senders they let through, and the group of less common checks.
  */
 export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
   const t = useT();
@@ -191,6 +193,29 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
         </div>
       </div>
 
+      {(draft.filter_paths.length > 0 || draft.filter_path_first > 0) && (
+        <div className="space-y-1">
+          <Label htmlFor="hr-filter-path-first">
+            {t('settings_host_repeater_filter_path_first')}
+          </Label>
+          <Select
+            id="hr-filter-path-first"
+            className="w-auto"
+            value={draft.filter_path_first}
+            onChange={(e) => set({ filter_path_first: Number(e.target.value) })}
+          >
+            {PATH_FIRST.map((n) => (
+              <option key={n} value={n}>
+                {t(`settings_host_repeater_filter_path_first_${n}`)}
+              </option>
+            ))}
+          </Select>
+          <p className="text-xs text-muted-foreground">
+            {t('settings_host_repeater_filter_path_first_desc')}
+          </p>
+        </div>
+      )}
+
       <p id={PATTERN_HINT_ID} className="text-xs text-muted-foreground">
         {t('settings_host_repeater_filter_pattern_hint')}
       </p>
@@ -278,6 +303,8 @@ export function HostRepeaterFilterExtras({ draft, set, stats }: Props) {
         stats={stats?.allow}
         onChange={(rules) => set({ filter_allow: rules })}
       />
+
+      <HostRepeaterFilterMore draft={draft} set={set} />
     </div>
   );
 }

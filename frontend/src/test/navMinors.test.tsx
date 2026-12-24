@@ -28,8 +28,8 @@ describe('command palette button in the classic header', () => {
     window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, opened);
   });
 
-  it('is not in the Atlas strip', () => {
+  it('is in the Atlas top bar once, as its search field', () => {
     render(<StatusBar health={null} config={null} onSettingsClick={() => {}} variant="topbar" />);
-    expect(screen.queryByRole('button', { name: 'Search anything' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Search anything' })).toHaveLength(1);
   });
 });

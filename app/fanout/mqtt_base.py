@@ -19,6 +19,8 @@ from typing import Any
 
 import aiomqtt
 
+from app.outbound_guard import OutboundPath, check_outbound
+
 logger = logging.getLogger(__name__)
 
 _BACKOFF_MIN = 5
@@ -192,6 +194,8 @@ class BaseMqttPublisher(ABC):
 
     async def publish(self, topic: str, payload: dict[str, Any], *, retain: bool = False) -> None:
         """Publish a JSON payload. Drops silently if not connected."""
+        # Also here: timers publish without going through the dispatcher.
+        check_outbound(OutboundPath.MQTT_PUBLISH, payload)
         if self._client is None or not self.connected:
             return
         client = self._client

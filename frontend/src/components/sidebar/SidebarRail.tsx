@@ -9,6 +9,7 @@ import { RailToolGroups, type RailToolGroup } from './RailToolGroups';
 import { ToolIcons, type ToolRowShared } from './ToolRows';
 
 interface SidebarRailProps {
+  /** Null when the shell's head carries it. */
   railToggle: ReactNode;
   /** The "Chats" entry, when the chat list column hides on tool pages. */
   chatsEntry: ReactNode;
@@ -31,7 +32,9 @@ export function SidebarRail({
 }: SidebarRailProps) {
   return (
     <div className="flex-1 min-h-0 flex flex-col">
-      <div className="shrink-0 border-b border-border py-2 flex justify-center">{railToggle}</div>
+      {railToggle && (
+        <div className="shrink-0 border-b border-border py-2 flex justify-center">{railToggle}</div>
+      )}
       {/* Tools and chats share the height: each scrolls on its own and
           neither shrinks below a few rows. The short list of group icons
           stays whole for longer: it leaves 8rem for this button and a few
