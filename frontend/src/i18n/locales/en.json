@@ -947,6 +947,12 @@
   "mesh_health_stat_medium_alerts_label": "MEDIUM alerts",
   "mesh_health_stat_window_hours": "{hours}h",
   "mesh_health_hop_distance_heading": "Hop distance",
+  "mesh_health_your_radio": "your radio",
+  "mesh_health_narrow_hash_heading": {
+    "one": "{count} node routes on fewer bytes than your radio",
+    "other": "{count} nodes route on fewer bytes than your radio"
+  },
+  "mesh_health_narrow_hash_note": "Hops on their packets can be mistaken for another node that starts with the same bytes.",
   "mesh_health_hash_mode_heading": "Hash mode (bytes/hop)",
   "mesh_health_hop_direct": "Direct",
   "mesh_health_hop_three_plus": "3+ hops",
@@ -1507,6 +1513,7 @@
   "contact_routing": "Routing",
   "contact_forced_suffix": "(forced)",
   "contact_learned_route": "Learned route",
+  "hash_width_narrow_marker_title": "This node uses {node}-byte path hashes, your radio uses {own}-byte. Hops on its packets can be mistaken for another node that starts with the same bytes.",
   "contact_hop_width": "Hop width",
   "contact_clock": "Clock",
   "contact_clock_in_sync": "In sync",

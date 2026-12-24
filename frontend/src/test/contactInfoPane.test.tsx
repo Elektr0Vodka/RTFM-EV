@@ -332,6 +332,47 @@ describe('ContactInfoPane', () => {
     expect(screen.queryByTestId('contact-positions')).not.toBeInTheDocument();
   });
 
+  const radio2Byte = {
+    public_key: 'CC'.repeat(32),
+    name: 'Me',
+    lat: 0,
+    lon: 0,
+    path_hash_mode: 1,
+    path_hash_mode_supported: true,
+  } as RadioConfig;
+  const advertPath = (path: string) => ({
+    path,
+    path_len: 1,
+    next_hop: path,
+    first_seen: 1_700_000_000,
+    last_seen: 1_700_000_100,
+    heard_count: 1,
+  });
+  const narrowMarker = () => screen.queryByRole('img', { name: /byte path hashes/ });
+
+  it('marks a node whose adverts use fewer hash bytes than our radio', async () => {
+    const contact = createContact();
+    getContactAnalytics.mockResolvedValue(
+      createAnalytics(contact, { advert_paths: [advertPath('ab')] })
+    );
+    render(<ContactInfoPane {...baseProps} config={radio2Byte} contactKey={contact.public_key} />);
+    await screen.findByLabelText('Notes');
+    expect(screen.getByText('Hop width')).toBeInTheDocument();
+    expect(narrowMarker()).toBeInTheDocument();
+  });
+
+  it.each([
+    ['as wide as ours', [advertPath('abcd')], radio2Byte],
+    ['unknown', [], radio2Byte],
+    ['not comparable, ours unreadable', [advertPath('ab')], null],
+  ])('gives no marker when the width is %s', async (_case, paths, config) => {
+    const contact = createContact();
+    getContactAnalytics.mockResolvedValue(createAnalytics(contact, { advert_paths: paths }));
+    render(<ContactInfoPane {...baseProps} config={config} contactKey={contact.public_key} />);
+    await screen.findByLabelText('Notes');
+    expect(narrowMarker()).not.toBeInTheDocument();
+  });
+
   it('asks for route suggestions for companions only', async () => {
     const companion = createContact();
     getContactAnalytics.mockResolvedValue(createAnalytics(companion));

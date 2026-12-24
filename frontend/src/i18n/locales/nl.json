@@ -949,6 +949,12 @@
   "mesh_health_stat_medium_alerts_label": "GEMIDDELDE meldingen",
   "mesh_health_stat_window_hours": "{hours}u",
   "mesh_health_hop_distance_heading": "Hop-afstand",
+  "mesh_health_your_radio": "jouw radio",
+  "mesh_health_narrow_hash_heading": {
+    "one": "{count} node routeert met minder bytes dan jouw radio",
+    "other": "{count} nodes routeren met minder bytes dan jouw radio"
+  },
+  "mesh_health_narrow_hash_note": "Hops op hun pakketten kunnen worden aangezien voor een andere node die met dezelfde bytes begint.",
   "mesh_health_hash_mode_heading": "Hashmodus (bytes/hop)",
   "mesh_health_hop_direct": "Direct",
   "mesh_health_hop_three_plus": "3+ hops",
@@ -1509,6 +1515,7 @@
   "contact_routing": "Routering",
   "contact_forced_suffix": "(geforceerd)",
   "contact_learned_route": "Geleerde route",
+  "hash_width_narrow_marker_title": "Deze node gebruikt {node}-byte padhashes, jouw radio {own}-byte. Hops op zijn pakketten kunnen worden aangezien voor een andere node die met dezelfde bytes begint.",
   "contact_hop_width": "Hopbreedte",
   "contact_clock": "Klok",
   "contact_clock_in_sync": "Loopt gelijk",

@@ -6,6 +6,7 @@
  * StatTile is re-exported from ui/stat-tile.
  */
 
+import type { ReactNode } from 'react';
 import type { TFn } from '../i18n';
 import { formatDateTime } from '../utils/dateTimeFormat';
 
@@ -60,12 +61,17 @@ export function fmtBucketTime(ms: number, spanSeconds: number): string {
 // The Mesh Health tile is the shared one in ui/stat-tile; panels import it from here.
 export { StatTile } from './ui/stat-tile';
 
-export function DistBars({ items }: { items: { label: string; count: number; color: string }[] }) {
+export function DistBars({
+  items,
+}: {
+  items: { label: string; count: number; color: string; badge?: ReactNode }[];
+}) {
   const max = Math.max(...items.map((i) => i.count), 1);
+  const badge = items.find((i) => i.badge)?.badge;
   return (
     <div className="space-y-1.5">
       {items.map((item) => (
-        <div key={item.label} className="flex items-center gap-2">
+        <div key={item.label} data-dist-row className="flex items-center gap-2">
           <span className="w-14 shrink-0 text-micro text-muted-foreground">{item.label}</span>
           <div className="flex-1 overflow-hidden rounded-full bg-muted h-1.5">
             <div
@@ -76,6 +82,16 @@ export function DistBars({ items }: { items: { label: string; count: number; col
           <span className="w-5 shrink-0 text-right text-micro tabular-nums text-muted-foreground">
             {item.count}
           </span>
+          {/* The other rows hold the badge's space, so all tracks stay equally long. */}
+          {badge && (
+            <span
+              data-testid={item.badge ? 'dist-badge' : undefined}
+              aria-hidden={!item.badge}
+              className={item.badge ? undefined : 'invisible'}
+            >
+              {badge}
+            </span>
+          )}
         </div>
       ))}
     </div>
