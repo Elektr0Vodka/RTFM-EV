@@ -11,6 +11,8 @@ from typing import Any
 
 import httpx
 
+from app.outbound_guard import OutboundPath, check_outbound
+
 
 class OpenHopClient:
     def __init__(
@@ -34,7 +36,9 @@ class OpenHopClient:
         r.raise_for_status()
         return r.json()
 
+    # Writes only: rules and commands set here steer what the node forwards.
     async def _post(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        check_outbound(OutboundPath.OPENHOP, body)
         r = await self._client.post(path, json=body)
         r.raise_for_status()
         return r.json()
@@ -49,6 +53,7 @@ class OpenHopClient:
         return await self._post("/api/cli", {"command": command})
 
     async def _delete(self, path: str, body: dict[str, Any]) -> dict[str, Any]:
+        check_outbound(OutboundPath.OPENHOP, body)
         r = await self._client.request("DELETE", path, json=body)
         r.raise_for_status()
         return r.json()
@@ -303,6 +308,7 @@ class OpenHopClient:
         return await self._get_q("/api/transport_key", {"key_id": key_id})
 
     async def delete_transport_key(self, key_id: str) -> dict[str, Any]:
+        check_outbound(OutboundPath.OPENHOP)
         r = await self._client.request("DELETE", "/api/transport_key", params={"key_id": key_id})
         r.raise_for_status()
         return r.json()

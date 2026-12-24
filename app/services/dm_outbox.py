@@ -27,6 +27,7 @@ import time
 from fastapi import HTTPException
 
 from app.models import Contact, Message
+from app.outbound_guard import OutboundPath, check_outbound
 from app.radio import RadioOperationBusyError
 from app.repository.contacts import ContactRepository
 from app.repository.dm_outbox import ACTIVE_STATES, DmOutboxRepository, OutboxItem, OutboxMode
@@ -127,6 +128,8 @@ class DmOutboxService:
     async def create(
         self, *, contact_key: str, text: str, smaz: bool, mode: OutboxMode, send_at: int | None
     ) -> OutboxItem:
+        # The worker that sends it is another task, so check on the way in.
+        check_outbound(OutboundPath.DM_OUTBOX)
         item = await DmOutboxRepository.create(
             contact_key=contact_key,
             text=text,
@@ -152,6 +155,7 @@ class DmOutboxService:
 
     async def send_now(self, item_id: int) -> bool:
         """Make a waiting or failed message due at once. False when it is on air already."""
+        check_outbound(OutboundPath.DM_OUTBOX)
         forced = await DmOutboxRepository.force(item_id)
         if forced:
             self._kick()

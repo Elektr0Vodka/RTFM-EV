@@ -10,6 +10,7 @@ from typing import Any
 from app.decoder import TXT_TYPE_CLI_COMMAND, TXT_TYPE_GROUP_DATA
 from app.fanout.base import FanoutModule
 from app.meshcomod_contact import is_meshcomod_command_contact
+from app.outbound_guard import OutboundPath, check_outbound
 from app.perf.recorders import outputs as perf_outputs
 
 logger = logging.getLogger(__name__)
@@ -208,7 +209,10 @@ class FanoutManager:
 
         During a temporary radio session only the integrations the user opted
         in keep receiving data (spec 2026-10-22); the rest skip, nothing queues.
+
+        Raises ``LanDataRefused`` for LAN observer data, for every module at once.
         """
+        check_outbound(OutboundPath.FANOUT, data)
         from app.services.temp_radio import temp_radio
 
         tasks = []

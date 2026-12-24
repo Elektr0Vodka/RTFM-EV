@@ -29,6 +29,7 @@ from dataclasses import dataclass, field
 from fastapi import HTTPException
 
 from app.companion_bridge import commands, frames
+from app.outbound_guard import OutboundPath, check_outbound
 
 logger = logging.getLogger(__name__)
 
@@ -175,6 +176,7 @@ class CompanionBridge:
 
     def on_event(self, event_type: str, data: dict) -> None:
         """Hand a realtime broadcast to the connected apps (no-op when not running)."""
+        check_outbound(OutboundPath.COMPANION_BRIDGE, data)
         if self._server is None or not self._sessions:
             return
         if event_type == "message":

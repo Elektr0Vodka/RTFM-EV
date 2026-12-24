@@ -15,6 +15,7 @@ from pywebpush import WebPushException
 from app.chat_markup import plain_chat_text
 from app.decoder import TXT_TYPE_CLI_COMMAND
 from app.meshcomod_contact import is_meshcomod_command_contact
+from app.outbound_guard import OutboundPath, check_outbound
 from app.path_utils import message_hidden_by_hop_width
 from app.push.send import send_push
 from app.push.vapid import get_vapid_claims, get_vapid_private_key
@@ -230,6 +231,8 @@ class PushManager:
 
     async def _send_all(self, payload: str) -> None:
         """Send one payload to every subscription and record the outcomes."""
+        # send_push() checks too, but the gather below keeps its exceptions to itself.
+        check_outbound(OutboundPath.WEB_PUSH)
         try:
             subs = await PushSubscriptionRepository.get_all()
         except Exception:

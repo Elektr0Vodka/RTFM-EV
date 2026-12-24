@@ -18,6 +18,7 @@ from typing import Any
 
 import httpx
 
+from app.outbound_guard import OutboundPath, check_outbound
 from app.services.fleet_webconfig import PORT, WebConfigError, new_request_id
 
 _TIMEOUT = httpx.Timeout(8.0, connect=5.0)
@@ -102,6 +103,8 @@ class WebConfigClient:
 
     async def save(self, key: str, value: str) -> str:
         """Queue ``set <key> <value>`` on the node; its request id."""
+        # Settings steer what the node repeats and publishes.
+        check_outbound(OutboundPath.WEB_CONFIG)
         request_id = new_request_id(secrets.token_hex)
         response = await self._call(
             "POST",
