@@ -2,7 +2,15 @@
  * Packets reported by LAN observers on the Packets page. The rule they live by:
  * shown when asked for, marked, and never taken along by anything that leaves the app.
  */
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { LanPacket, RawPacket } from '../types';
@@ -21,6 +29,8 @@ vi.mock('../api', () => ({ api: mocks, isAbortError: () => false }));
 vi.mock('../utils/download', () => ({ downloadBlob: mocks.downloadBlob }));
 
 import { PacketsPage } from '../components/PacketsPage';
+import { useLanPacketList } from '../components/lanPackets/useLanPacketList';
+import { usePacketFilters } from '../hooks/usePacketFilters';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
 import fixtures from '../../../tests/fixtures/websocket_events.json';
@@ -212,6 +222,18 @@ describe('where LAN packets show', () => {
     // The test key does open it: our own copy is read.
     expect(screen.getByText(/^GT from /)).toBeInTheDocument();
     expect(within(lanRows()[0]).getByText(/^GT ch:/)).toBeInTheDocument();
+  });
+
+  it('keeps the rows as they are when only the page draws again', async () => {
+    const contacts: never[] = [];
+    const { result, rerender } = renderHook(() =>
+      useLanPacketList({ source: 'lan', filters: usePacketFilters(), contacts })
+    );
+    await waitFor(() => expect(result.current.groups).toHaveLength(1));
+    const { groups, rowsOf } = result.current;
+    rerender();
+    expect(result.current.groups).toBe(groups);
+    expect(result.current.rowsOf).toBe(rowsOf);
   });
 
   it('says where to turn it on when there is nothing', async () => {

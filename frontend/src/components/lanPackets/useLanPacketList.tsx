@@ -46,13 +46,61 @@ export function useLanPacketList({
   const nameOf = useLanObserverNames(enabled);
   const [open, setOpen] = useState<LanPacket | null>(null);
 
-  const groups = useMemo(
-    () =>
-      enabled
-        ? groupLanPackets(filterLanPackets(packets.rows, filters, nameOf), filters.groupByHash)
-        : NONE,
-    [enabled, packets.rows, filters, nameOf]
-  );
+  // `filters` is a new object on every render; its fields are not.
+  const {
+    enabledTypes,
+    enabledHopWidths,
+    enabledRoutes,
+    enabledSfs,
+    allTypesEnabled,
+    allHopWidthsEnabled,
+    allRoutesEnabled,
+    allSfsEnabled,
+    hexQuery,
+    hexInvalid,
+    searchTerm,
+    policyOnly,
+    groupByHash,
+  } = filters;
+  const groups = useMemo(() => {
+    if (!enabled) return NONE;
+    const kept = filterLanPackets(
+      packets.rows,
+      {
+        enabledTypes,
+        enabledHopWidths,
+        enabledRoutes,
+        enabledSfs,
+        allTypesEnabled,
+        allHopWidthsEnabled,
+        allRoutesEnabled,
+        allSfsEnabled,
+        hexQuery,
+        hexInvalid,
+        searchTerm,
+        policyOnly,
+      },
+      nameOf
+    );
+    return groupLanPackets(kept, groupByHash);
+  }, [
+    enabled,
+    packets.rows,
+    nameOf,
+    enabledTypes,
+    enabledHopWidths,
+    enabledRoutes,
+    enabledSfs,
+    allTypesEnabled,
+    allHopWidthsEnabled,
+    allRoutesEnabled,
+    allSfsEnabled,
+    hexQuery,
+    hexInvalid,
+    searchTerm,
+    policyOnly,
+    groupByHash,
+  ]);
   const known = useKnownPackets(useMemo(() => groups.map((g) => g.packet.hash), [groups]));
 
   const rowsOf = useCallback(

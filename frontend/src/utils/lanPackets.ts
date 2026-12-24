@@ -51,13 +51,30 @@ function classify(packet: LanPacket): { type: string; hopWidth: string; route: s
   }
 }
 
+/** The part of the page's filters that says something about a LAN packet. */
+export type LanPacketFilters = Pick<
+  PacketFilters,
+  | 'enabledTypes'
+  | 'enabledHopWidths'
+  | 'enabledRoutes'
+  | 'enabledSfs'
+  | 'allTypesEnabled'
+  | 'allHopWidthsEnabled'
+  | 'allRoutesEnabled'
+  | 'allSfsEnabled'
+  | 'hexQuery'
+  | 'hexInvalid'
+  | 'searchTerm'
+  | 'policyOnly'
+>;
+
 /**
  * The page's filters, on LAN packets. What only our own packets have (a policy rule, a
  * decrypted text) never matches; the text search looks at the observer's name.
  */
 export function filterLanPackets(
   packets: LanPacket[],
-  filters: PacketFilters,
+  filters: LanPacketFilters,
   nameOf: (publicKey: string) => { name: string }
 ): LanPacket[] {
   if (filters.hexInvalid || filters.policyOnly) return [];
