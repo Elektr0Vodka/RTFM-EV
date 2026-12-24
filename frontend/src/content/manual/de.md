@@ -558,11 +558,12 @@ Link walk zeigt einen Knoten in der Mitte und seine beobachteten Links darum her
 Es ist passiv: Es führt nur zusammen, was aus den letzten 30 Tagen bereits gespeichert ist, und sendet nichts. Die Labels sagen, woher ein Link bekannt ist:
 
 - **hier gemessen:** Dein Funkgerät hat den Knoten direkt empfangen und das Signal gemessen.
+- **per Trace:** Ein Trace, den du früher ausgeführt hast, ging über den Link und kam zurück. Der SNR ist der Mittelwert dessen, was beide Seiten gemeldet haben.
 - **Nachbartabelle:** Ein Repeater hat ihn in einer Nachbarliste gemeldet, die du früher abgerufen hast.
 - **gehörtes Relay:** Die beiden Knoten standen im Pfad eines empfangenen Pakets oder Adverts nebeneinander.
 - **gespeicherte Route:** Die beiden Knoten stehen in der Route eines Kontakts nebeneinander. Von Hand gesetzte Routen zählen nicht.
 
-Die Farbe ist der mittlere SNR: deine eigene Messung, wenn es eine gibt, sonst die Nachbartabelle. Ein gehörtes Relay oder eine gespeicherte Route hat keinen SNR, deshalb sind viele Links zwischen anderen Knoten grau; sie sind nach der Zahl der Pakete geordnet. Eine durchgezogene Linie ist gemessen oder stammt aus einer Nachbartabelle, eine gestrichelte ist ein gehörtes Relay, eine gepunktete nur eine gespeicherte Route. Die Zeichnung zeigt die 12 stärksten Links (6 auf dem Handy), die Liste alle. Ein Pfad nennt Relays mit den ersten Bytes ihres Schlüssels: Passen mehrere Knoten, wird der Link nur erfasst, wenn einer davon deutlich am nächsten liegt. Ein Link kann also fehlen und gelegentlich falsch sein.
+Die Farbe ist der mittlere SNR: deine eigene Messung, wenn es eine gibt, dann ein Trace, dann die Nachbartabelle. Ein gehörtes Relay oder eine gespeicherte Route hat keinen SNR, deshalb sind viele Links zwischen anderen Knoten grau; sie sind nach der Zahl der Pakete geordnet. Eine durchgezogene Linie ist gemessen oder stammt aus einer Nachbartabelle, eine Strichpunktlinie stammt aus einem Trace, eine gestrichelte ist ein gehörtes Relay, eine gepunktete nur eine gespeicherte Route. Die Zeichnung zeigt die 12 stärksten Links (6 auf dem Handy), die Liste alle. Ein Pfad, und manchmal ein Trace, nennt Relays mit den ersten Bytes ihres Schlüssels: Passen mehrere Knoten, wird der Link nur erfasst, wenn einer davon deutlich am nächsten liegt. Ein Link kann also fehlen und gelegentlich falsch sein.
 
 ### Trends
 

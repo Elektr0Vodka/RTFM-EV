@@ -291,7 +291,7 @@ function LinkRow({
   );
 }
 
-const LEGEND_LINES: LineStyle[] = ['measured', 'relay', 'route'];
+const LEGEND_LINES: LineStyle[] = ['measured', 'trace', 'relay', 'route'];
 
 function Legend() {
   const t = useT();

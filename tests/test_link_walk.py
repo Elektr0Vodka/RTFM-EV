@@ -6,10 +6,18 @@ import pytest
 
 from app.models import ContactUpsert
 from app.repository import ContactRepository
+from app.repository.completed_traces import CompletedTraceRepository
 from app.repository.link_walk import RELAY_SQL, StoredRoute
 from app.services import link_edges, link_walk
-from app.services.link_walk import Evidence, best_snr, merge_evidence, route_evidence
+from app.services.link_walk import (
+    Evidence,
+    best_snr,
+    merge_evidence,
+    route_evidence,
+    trace_evidence,
+)
 from app.services.traffic_links import KnownNode, build_known_index
+from app.trace_scores import CompletedTrace, TraceHop
 
 SELF = "aa" * 32
 RPT = "bb" * 32
@@ -52,6 +60,28 @@ async def _report(dbi, observer, prefix, snr, secs_ago=0, ts=T0):
         )
 
 
+def _hop(key=None, hash=None, snr=None):
+    return TraceHop(public_key=key, hash=hash, name=None, snr=snr)
+
+
+def _trace(hops, home_snr=None, ts=T0, radio=SELF):
+    return CompletedTrace(1, ts, "path", radio, "Me", 52.0, 5.0, 1, hops, home_snr)
+
+
+async def _store(hops, home_snr=None, ts=T0):
+    await CompletedTraceRepository.add(
+        completed_at=ts,
+        source="path",
+        radio_public_key=SELF,
+        radio_name="Me",
+        radio_lat=52.0,
+        radio_lon=5.0,
+        hop_hash_bytes=1,
+        hops=hops,
+        home_snr=home_snr,
+    )
+
+
 def _kinds(link):
     return {e["kind"]: e for e in link["evidence"]}
 
@@ -76,6 +106,57 @@ def test_own_measurement_wins_over_a_reported_level():
     assert best_snr(rows) == 2.0
     assert best_snr(rows[:1]) == 9.0
     assert best_snr(rows[2:]) is None
+    # A trace sits between the two.
+    trace = Evidence(RPT, "trace", 1, 10, -6.0)
+    assert best_snr([rows[0], trace]) == -6.0
+    assert best_snr([*rows, trace]) == 2.0
+
+
+def test_trace_legs_become_links_with_the_mean_of_both_directions():
+    # us -> RPT -> NODE -> RPT -> us
+    trace = _trace([_hop(RPT, snr=8.0), _hop(NODE, snr=-2.0), _hop(RPT, snr=-4.0)], home_snr=6.0)
+    [own] = trace_evidence(SELF, [trace], {}, {})
+    assert (own.peer, own.kind, own.count, own.snr) == (RPT, "trace", 1, 7.0)
+    [far] = trace_evidence(NODE, [trace], {}, {})
+    assert (far.peer, far.count, far.snr, far.last_seen) == (RPT, 1, -3.0, T0)
+    assert {e.peer for e in trace_evidence(RPT, [trace], {}, {})} == {SELF, NODE}
+    assert trace_evidence(OTHER, [trace], {}, {}) == []
+
+
+def test_traces_add_up_and_a_missing_level_is_not_a_zero():
+    traces = [
+        _trace([_hop(RPT, snr=4.0)], home_snr=None),
+        _trace([_hop(RPT, snr=None)], home_snr=None, ts=T0 + 60),
+    ]
+    [link] = trace_evidence(SELF, traces, {}, {})
+    assert (link.count, link.snr, link.last_seen) == (2, 4.0, T0 + 60)
+    [silent] = trace_evidence(SELF, traces[1:], {}, {})
+    assert silent.snr is None
+
+
+def test_hash_only_hop_is_resolved_or_left_out():
+    twin = "dd" + "ee" * 31
+    near = KnownNode(OTHER, 52.0, 5.01)
+    far = KnownNode(twin, 53.5, 6.5)
+    rpt = KnownNode(RPT, 52.0, 5.02)
+    hops = [_hop(RPT, snr=8.0), _hop(hash="DD", snr=1.0)]
+
+    def peers(nodes, confirmed=None, hops=hops, radio=SELF):
+        index = build_known_index(nodes)
+        rows = trace_evidence(RPT, [_trace(hops, 3.0, radio=radio)], index, confirmed or {})
+        return {e.peer for e in rows}
+
+    assert peers([rpt, near]) == {SELF, OTHER}  # one node fits
+    assert peers([rpt, near, far]) == {SELF, OTHER}  # one is clearly nearest
+    assert peers([rpt, near, far], {"dd": twin}) == {SELF, twin}  # the user settled it
+    # Two that fit equally well, or none: no link crosses that hop.
+    unplaced = [KnownNode(OTHER, None, None), KnownNode(twin, None, None)]
+    assert peers([rpt, *unplaced]) == {SELF}
+    assert peers([rpt]) == {SELF}
+    # A 4-byte hash is longer than the index prefixes and tells the two apart.
+    assert peers([rpt, *unplaced], hops=[hops[0], _hop(hash="dddddddd")]) == {SELF, OTHER}
+    # Without a stored radio key the ends of the trace are unknown.
+    assert peers([rpt, near], radio=None) == {OTHER}
 
 
 def test_route_is_read_from_us_outwards():
@@ -124,6 +205,28 @@ async def test_all_kinds_on_one_link(test_db, client):
     # OTHER is only the end of the stored route: no SNR and no position.
     assert set(_kinds(links[OTHER])) == {"route"}
     assert links[OTHER]["snr"] is None and links[OTHER]["distance_km"] is None
+
+
+@pytest.mark.asyncio
+async def test_stored_trace_gives_an_overheard_link_its_snr(test_db, client):
+    await _contact(RPT, "Rpt", lat=52.0, lon=5.1)
+    await _contact(NODE, "Node", lat=52.1, lon=5.1)
+    await _edge(test_db, 1, RPT, NODE)
+    await _store([_hop(RPT, "bb", 8.0), _hop(None, "cc", -2.0)], home_snr=1.0, ts=T0 + 10)
+    await _store([_hop(OTHER, "dd", 8.0)], home_snr=1.0, ts=NOW - 40 * 86400)
+
+    links = {
+        x["peer"]["pubkey"]: x for x in (await client.get(f"/api/links/{NODE}")).json()["links"]
+    }
+    assert set(links) == {RPT, SELF}
+    kinds = _kinds(links[RPT])
+    assert set(kinds) == {"trace", "relay"}
+    assert kinds["trace"] == {"kind": "trace", "count": 1, "snr": -2.0, "last_seen": T0 + 10}
+    assert links[RPT]["snr"] == -2.0
+    # The old trace counts only in a longer window.
+    for days, seen in ((30, False), (60, True)):
+        body = (await client.get(f"/api/links/{SELF}?days={days}")).json()
+        assert (OTHER in {x["peer"]["pubkey"] for x in body["links"]}) is seen
 
 
 @pytest.mark.asyncio

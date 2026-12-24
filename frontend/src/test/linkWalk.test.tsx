@@ -57,6 +57,7 @@ const WALKS: Record<string, LinkWalk> = {
       distance_km: 2.1,
       evidence: [
         { kind: 'signal', count: 40, snr: 8.5, last_seen: 1 },
+        { kind: 'trace', count: 2, snr: 7.5, last_seen: 1 },
         { kind: 'neighbours', count: 1, snr: 7, last_seen: 1 },
       ],
     }),
@@ -132,6 +133,8 @@ describe('link walk helpers', () => {
         })
       );
     expect(of('route', 'relay', 'neighbours')).toBe('measured');
+    expect(of('trace', 'neighbours')).toBe('measured');
+    expect(of('route', 'relay', 'trace')).toBe('trace');
     expect(of('route', 'relay')).toBe('relay');
     expect(of('route')).toBe('route');
   });
@@ -169,6 +172,7 @@ describe('LinkWalkView', () => {
     expect(within(list).getByText('+8.5 dB')).toBeInTheDocument();
     expect(within(list).getByText('2.1km')).toBeInTheDocument();
     expect(within(list).getByText('measured here')).toBeInTheDocument();
+    expect(within(list).getByText('traced')).toBeInTheDocument();
     expect(within(list).getByText('neighbour table')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled();
 
