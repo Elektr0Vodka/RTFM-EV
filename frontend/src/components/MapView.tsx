@@ -74,7 +74,7 @@ import {
   isWithinLinkRange,
 } from '../map/linkDistance';
 import { BUFFER_MAX_MS } from '../map/packets/packetAnimMath';
-import { MapLegend } from '../map/controls/legend/MapLegend';
+import { MapLayerLegend, MapLegend } from '../map/controls/legend/MapLegend';
 import { PacketLegend } from '../map/controls/legend/PacketLegend';
 import { createClickAudio, type ClickAudio } from '../map/packets/clickAudio';
 import { createLinksLayer, type ResolveCoord } from '../map/layers/linksLayer';
@@ -182,6 +182,7 @@ import { resolvePacketContacts } from '../map/resolvePacketContacts';
 import { buildMapPanelContent } from '../map/controls/mapPanelContent';
 import type { MapFilterSection } from '../map/controls/mapPanelTypes';
 import { useIsCompactMap } from '../map/controls/breakpoints';
+import { useMapArrangement } from '../map/controls/useMapArrangement';
 import { cn } from '../lib/utils';
 export { resolvePacketContacts } from '../map/resolvePacketContacts';
 
@@ -2365,6 +2366,7 @@ export function MapView({
 
   const theme: 'light' | 'dark' = dark ? 'dark' : 'light';
   const compactControls = useIsCompactMap();
+  const chipControls = useMapArrangement() === 'chips';
 
   return (
     <div className="h-full w-full">
@@ -2467,6 +2469,16 @@ export function MapView({
         extraLayers={panelContent.layers}
         filterSections={filterSections}
         extraSettings={panelContent.settings}
+        nodeRoles={{ hidden: hiddenRoles, onChange: setHiddenRoles }}
+        layerLegend={(layers) => (
+          <MapLayerLegend
+            layers={layers}
+            roleColors={drawnRoleColors}
+            recencyColors={mapColors.recency}
+            signalColors={mapColors.signal}
+            antennaBand={antennaBand}
+          />
+        )}
         legendContent={
           <MapLegend
             roleColors={drawnRoleColors}
@@ -2492,9 +2504,14 @@ export function MapView({
           // right; on a phone it sits above the controls' bottom bar.
           <div
             className={cn(
-              'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center pr-12',
-              // Desktop: clear of the Legend button bottom left.
-              compactControls ? 'bottom-14 pl-2' : 'bottom-4 pl-14'
+              'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center',
+              chipControls
+                ? // Clear of the square buttons bottom right (48 px on touch and on a phone).
+                  'bottom-4 pl-2.5 pr-[4.25rem] md:pl-[4.25rem]'
+                : // Desktop: clear of the Legend button bottom left.
+                  compactControls
+                  ? 'bottom-14 pl-2 pr-12'
+                  : 'bottom-4 pl-14 pr-12'
             )}
           >
             <StorePlaybackBar

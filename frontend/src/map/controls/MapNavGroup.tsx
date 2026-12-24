@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
 import type { Map as MlMap } from 'maplibre-gl';
 import { Compass, Home, Minus, Plus, Rotate3d } from 'lucide-react';
 import { useT } from '../../i18n';
 import { MapControlButton, MapControlGroup } from '../../components/ui/map-control';
+import { useMapTurn } from './useMapTurn';
 
 export interface MapNavGroupProps {
   map: MlMap | null;
@@ -33,25 +33,7 @@ export function MapNavGroup({
   className,
 }: MapNavGroupProps) {
   const t = useT();
-  const [bearing, setBearing] = useState(0);
-  const [pitch, setPitch] = useState(0);
-
-  useEffect(() => {
-    if (!map) return;
-    const sync = () => {
-      setBearing(map.getBearing?.() ?? 0);
-      setPitch(map.getPitch?.() ?? 0);
-    };
-    sync();
-    map.on('rotate', sync);
-    map.on('pitch', sync);
-    return () => {
-      map.off('rotate', sync);
-      map.off('pitch', sync);
-    };
-  }, [map]);
-
-  const turned = Math.abs(bearing) > 0.5 || pitch > 0.5;
+  const { bearing, turned } = useMapTurn(map);
   return (
     <MapControlGroup label={t('map_nav_group')} variant="attached" className={className}>
       {!hideZoom && (

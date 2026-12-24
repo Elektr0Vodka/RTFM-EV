@@ -39,12 +39,15 @@ import { useDismiss } from '../../hooks/useDismiss';
 import { MapSearchBox } from './MapSearchBox';
 import { MapNavGroup } from './MapNavGroup';
 import { MapToolsMenu, type MapToolItem } from './MapToolsMenu';
+import { MapChipControls } from './MapChipControls';
+import { useMapArrangement } from './useMapArrangement';
 import {
   LAYER_ORDER,
   SETTINGS_ORDER,
   orderBy,
   type MapFilterSection,
   type MapLayerRow,
+  type MapNodeRoles,
   type MapSettingsSection,
 } from './mapPanelTypes';
 
@@ -156,6 +159,10 @@ export interface MapControlsProps {
   /** A node picked from the result list; `hidden` asks to show it anyway. */
   onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
+  /** The legend of these layers only (chip arrangement: in the layer's card). */
+  layerLegend?: (layers: string[]) => ReactNode;
+  /** The role filter, as the Nodes chip's switch (chip arrangement). */
+  nodeRoles?: MapNodeRoles;
   /** Layer rows MapView adds to the Layers panel. */
   extraLayers?: MapLayerRow[];
   /** The filters (Filters panel, chips and the Filters badge). */
@@ -216,6 +223,7 @@ function LegendDock({
 export function MapControls(props: MapControlsProps) {
   const t = useT();
   const compact = useIsCompactMap();
+  const arrangement = useMapArrangement();
   // The sidebar overlays the controls only where it is the slide-in drawer
   // (below 768px); tablets and touch laptops keep the persistent sidebar.
   const isMobile = useIsSidebarDrawer();
@@ -283,6 +291,8 @@ export function MapControls(props: MapControlsProps) {
     onSearch,
     onSearchPick,
     legendContent,
+    layerLegend,
+    nodeRoles,
     extraLayers = [],
     filterSections = [],
     extraSettings = [],
@@ -291,6 +301,7 @@ export function MapControls(props: MapControlsProps) {
     toolToggles = [],
   } = props;
   const full = variant === 'full';
+  const asChips = full && arrangement === 'chips';
 
   const roleLabel: Record<number, string> = {
     [CONTACT_TYPE_CLIENT]: t('map_type_client'),
@@ -378,8 +389,8 @@ export function MapControls(props: MapControlsProps) {
   }
   const orderedLayers = orderBy(layerRows, LAYER_ORDER);
   const hasLayersPanel = fabs.layers || fabs.labelMode || fabs.legend || orderedLayers.length > 0;
-  const layersBody = (
-    <div className="flex flex-col gap-3">
+  const mapFields = (
+    <>
       {fabs.layers && (
         <label className="flex flex-col gap-1 text-xs font-medium text-muted-foreground">
           {t('map_basemap_label')}
@@ -411,6 +422,11 @@ export function MapControls(props: MapControlsProps) {
           />
         </div>
       )}
+    </>
+  );
+  const layersBody = (
+    <div className="flex flex-col gap-3">
+      {mapFields}
       {orderedLayers.length > 0 && (
         <div className="flex flex-col divide-y divide-border">
           {orderedLayers.map((row) => (
@@ -694,7 +710,8 @@ export function MapControls(props: MapControlsProps) {
       onSelect: onExportGpx,
     });
   }
-  if (fabs.fullscreen && onToggleFullscreen) {
+  // The chips have a button of their own for fullscreen.
+  if (fabs.fullscreen && onToggleFullscreen && !asChips) {
     tools.push({
       id: 'fullscreen',
       label: fullscreen ? t('map_fullscreen_exit') : t('map_fullscreen_enter'),
@@ -704,7 +721,7 @@ export function MapControls(props: MapControlsProps) {
     });
   }
 
-  const activePanel = panels.find((p) => p.id === openPanel) ?? null;
+  const activePanel = asChips ? null : (panels.find((p) => p.id === openPanel) ?? null);
   const togglePanel = (id: PanelId) => setOpenPanel((cur) => (cur === id ? null : id));
 
   // Desktop panel: Escape, a click on the map or its own close button shut it.
@@ -742,6 +759,31 @@ export function MapControls(props: MapControlsProps) {
   useEffect(() => {
     if (desktopPanelOpen) panelRef.current?.focus();
   }, [desktopPanelOpen, openPanel]);
+
+  if (asChips) {
+    return (
+      <MapChipControls
+        map={map}
+        layers={orderedLayers}
+        filters={filterSections}
+        settings={orderedSettings}
+        mapFields={mapFields}
+        tools={tools}
+        nodeRoles={nodeRoles}
+        legend={fabs.legend ? legendBody : undefined}
+        layerLegend={layerLegend}
+        onSearch={fabs.search ? onSearch : undefined}
+        onSearchPick={onSearchPick}
+        zoom={fabs.nav}
+        tilt3D={tilt3D}
+        onToggleTilt={fabs.tilt ? onToggleTilt : undefined}
+        buildingsBelowZoom={buildings && buildingsBelowZoom}
+        onHome={fabs.nav ? onHome : undefined}
+        fullscreen={fullscreen}
+        onToggleFullscreen={fabs.fullscreen ? onToggleFullscreen : undefined}
+      />
+    );
+  }
 
   const panelButton = (p: (typeof panels)[number]) => (
     <MapControlButton

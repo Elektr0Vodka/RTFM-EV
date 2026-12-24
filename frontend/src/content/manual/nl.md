@@ -466,6 +466,17 @@ De **lagen** staan uit tot je ze aanzet, en worden per browser onthouden (alle k
 
 De regel onder de instellingen zegt waar de nodes in de cache vandaan komen. Een andere bron kiezen verandert de cache pas bij de volgende sync (**Nu synchroniseren**, of het automatische interval). **Terugzetten naar standaard** gaat terug naar de MeshCore-kaart.
 
+### Knoppen in de MCEU-thema's
+
+Met **MCEU Light** of **MCEU Dark** staan dezelfde knoppen op een andere plek. Bovenaan de kaart loopt een rij **chips**: eerst de ronde knop **zoeken**, dan **Nodes**, **Verbindingen**, **Live pakketten** en **Relay-signaal**, een scheidingslijn en daarna de andere lagen. **Posities** staat voor gedeelde locaties, bakens en trackers samen. Een klik op een chip zet de laag aan (gekleurd, met een vinkje) of uit. Het pijltje in de chip opent een **paneel met de opties**, met een legenda en, als er filters aan staan, hun aantal met **Wissen**. Sluit die met Escape, een tweede klik op het pijltje of een klik op de kaart. Is de rij breder dan de kaart, sleep hem dan opzij of gebruik de pijlen aan de uiteinden.
+
+- **Nodes** bevat alles uit **Filters**, plus telemetrielabels, geraden locaties en analyzer-nodes. Zet je **Nodes** uit, dan verdwijnen alle noderollen; zet je het weer aan, dan komen de rollen terug die je had. Het getal op de chip is het aantal actieve filters.
+- Het ronde **tandwiel** aan het eind van de rij opent de kaartinstellingen: achtergrondkaart, labels, grootte en kleuren van nodes, lijndiktes, 3D-gebouwen, screensaver en de hele **Legenda**.
+- De knoppen rechtsonder zijn **Kaart delen** (kaartlink kopiëren, GPX exporteren), het kompas (alleen als de kaart gedraaid is), **3D-weergave**, **Startweergave**, **Volledig scherm** en zoomen. Op een telefoon ontbreken de zoomknoppen.
+- Op een telefoon is er geen balk onderaan: de opties openen over de kaart, onder de rij.
+
+Je keuzes zijn dezelfde als in de andere thema's, dus een laag of filter blijft staan als je van thema wisselt.
+
 ### Pakketten visualiseren
 
 Zet **Pakketten visualiseren** aan om pakketten als geanimeerde bogen en pulsen over de kaart te zien gaan. Met een afspeelbalk kun je afspelen, pauzeren, de snelheid wijzigen, zoeken en terugkeren naar live. De instellingen in **Lagen** regelen pulsen, gloed, afvlakking en **Geigergeluid**; boogbreedte en spoor vervagen staan in **Kaartinstellingen**. Op een telefoon gebruikt de balk twee rijen. **Nodes ontdekken** in **Filters** toont alleen nodes die sinds het aanzetten in live pakketten gehoord zijn; het verstuurt niets.

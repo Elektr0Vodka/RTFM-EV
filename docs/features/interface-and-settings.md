@@ -32,6 +32,8 @@ The MCEU themes place the controls as the analyzer does, from 769 px wide:
 - **Top bar:** connection status, radio menu (with several radios), battery and **Reconnect** on the left; **Search anything** in the middle, which opens the command palette; packet rate, the **Repeating** badge, soundscape and the radio name with its key on the right. In a narrow bar the search gets smaller first, then the radio name, the packet rate and the battery figures drop out.
 - **Sidebar:** the app name and the collapse button at the top, level with the top bar; **Settings** at the bottom, with chat window, language (`EN`, `NL` or `DE`) and theme as icon buttons under it. The collapsed rail leaves the language button out.
 
+On the Node Map they replace the buttons on the left and the bar at the bottom (on every screen width) with a row of chips along the top, one card with the options of a layer, and buttons at the bottom right. See [Map](map.md).
+
 ![The same channel in the MCEU Dark theme, with the analyzer-style sidebar and message cards](../images/chat-channel-mceu-dark.png)
 
 ## Desktop buddy

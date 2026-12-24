@@ -4333,6 +4333,18 @@
   "map_buildings_in_3d_help": "Zeichnet Gebäude, solange die 3D-Ansicht an ist, ab Zoom 12.",
   "map_discover_needs_packets": "Wirkt nur, solange Pakete visualisieren an ist (Ebenen).",
   "map_external_nodes_hint": "Knoten aus einem externen Verzeichnis. Schalte die Quelle unter Einstellungen > Karte und Standort ein und synchronisiere sie.",
+  "map_chip_nodes": "Knoten",
+  "map_chip_positions": "Positionen",
+  "map_chip_positions_hint": "Positionen, die Personen und Tracker über das Mesh gesendet haben.",
+  "map_chip_packets": "Live-Pakete",
+  "map_chip_options": "Optionen für {layer}",
+  "map_filters_on": {
+    "one": "{count} Filter aktiv",
+    "other": "{count} Filter aktiv"
+  },
+  "map_filters_clear": "Zurücksetzen",
+  "map_share": "Karte teilen",
+  "map_discover_needs_live_packets": "Funktioniert nur, wenn Live-Pakete eingeschaltet ist.",
   "map_group_active": "{label}, {count} aktiv: {list}",
   "map_arc_fade_label": "Spur ausblenden nach",
   "map_arc_fade_value_s": "{seconds} s",

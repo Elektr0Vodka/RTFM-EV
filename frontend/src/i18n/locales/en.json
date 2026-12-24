@@ -4331,6 +4331,18 @@
   "map_buildings_in_3d_help": "Draws buildings while the 3D view is on, from zoom 12.",
   "map_discover_needs_packets": "Works only while Visualize packets is on (Layers).",
   "map_external_nodes_hint": "Nodes from an external directory. Turn on and sync the source in Settings > Map and location.",
+  "map_chip_nodes": "Nodes",
+  "map_chip_positions": "Positions",
+  "map_chip_positions_hint": "Positions that people and trackers sent over the mesh.",
+  "map_chip_packets": "Live packets",
+  "map_chip_options": "Options for {layer}",
+  "map_filters_on": {
+    "one": "{count} filter on",
+    "other": "{count} filters on"
+  },
+  "map_filters_clear": "Clear",
+  "map_share": "Share map",
+  "map_discover_needs_live_packets": "Works only while Live packets is on.",
   "map_group_active": "{label}, {count} active: {list}",
   "map_arc_fade_label": "Trail fade-out",
   "map_arc_fade_value_s": "{seconds}s",

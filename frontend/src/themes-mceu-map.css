@@ -1,4 +1,199 @@
-/* MCEU themes (mceu-light, mceu-dark): the map. Rules for the map's own controls,
-   cards, sheets and popups under these themes go here, scoped to
-   [data-theme^='mceu-']. None yet. Tokens and controls are in themes-mceu.css,
-   which also explains the set of files. */
+/* MCEU themes (mceu-light, mceu-dark): the map. The chip row, the card under it
+   and the square buttons (map/controls/MapChipControls), which only these themes
+   draw, and what floats on the map beside them. Tokens and controls are in
+   themes-mceu.css, which also explains the set of files. */
+
+/* The row: search, chips, gear. 36px high; the taps reach 44px. */
+[data-theme^='mceu-'] [data-slot='map-chip'],
+[data-theme^='mceu-'] [data-slot='map-chip-row'] > [data-slot='map-control'],
+[data-theme^='mceu-'] [data-slot='map-buttons'] [data-slot='map-control'] {
+  box-shadow: 0 1px 2px rgb(23 25 30 / 0.1);
+}
+[data-theme^='mceu-'] [data-slot='map-chip-row'] > [data-slot='map-control'] {
+  width: 36px;
+  height: 36px;
+}
+[data-theme^='mceu-'] [data-slot='map-chip'] > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  white-space: nowrap;
+}
+[data-theme^='mceu-'] [data-slot='map-chip'] > button::before,
+[data-theme^='mceu-'] [data-slot='map-chip-row'] > [data-slot='map-control']::before {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+[data-theme^='mceu-'] [data-slot='map-chip'] > button:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+[data-theme^='mceu-'] [data-slot='map-chip'][data-state='on'] {
+  border-color: transparent;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+[data-theme^='mceu-'] [data-slot='map-chip'][data-state='on'] > button:focus-visible {
+  outline-color: hsl(var(--foreground));
+}
+[data-theme^='mceu-'] [data-slot='map-chip'][data-open],
+[data-theme^='mceu-'] [data-slot='map-chip-row'] > [data-slot='map-control'][data-state='on'] {
+  outline: 3px solid hsl(var(--primary) / 0.35);
+}
+@media (hover: hover) {
+  [data-theme^='mceu-'] [data-slot='map-chip'][data-state='off']:hover {
+    background: hsl(var(--accent));
+  }
+  [data-theme^='mceu-'] [data-slot='map-chip'][data-state='on']:hover {
+    background: hsl(var(--mceu-accent-hover));
+  }
+}
+[data-theme^='mceu-'] [data-slot='map-chip-count'] {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 4px;
+  border-radius: 9999px;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1;
+}
+[data-theme^='mceu-'] [data-slot='map-chip'][data-state='on'] [data-slot='map-chip-count'] {
+  background: hsl(var(--primary-foreground));
+  color: hsl(var(--primary));
+}
+[data-theme^='mceu-'] [data-slot='map-chip-divider'] {
+  flex: none;
+  width: 2px;
+  height: 28px;
+  margin-inline: 4px;
+  border-radius: 3px;
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+/* The row fades at an end where more chips follow. With a mouse an arrow stands
+   on the faded end. */
+[data-theme^='mceu-'] [data-slot='map-chips']:is([data-more-left], [data-more-right]) {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    black var(--fade-l),
+    black calc(100% - var(--fade-r)),
+    transparent 100%
+  );
+}
+[data-theme^='mceu-'] [data-slot='map-chips'][data-more-left] {
+  --fade-l: 64px;
+}
+[data-theme^='mceu-'] [data-slot='map-chips'][data-more-right] {
+  --fade-r: 64px;
+}
+[data-theme^='mceu-'] [data-slot='map-chip-arrow'] {
+  display: none;
+  position: absolute;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  margin-top: -16px;
+  place-items: center;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 1px 2px rgb(23 25 30 / 0.1);
+}
+[data-theme^='mceu-'] [data-slot='map-chip-arrow'][data-dir='left'] {
+  left: 0;
+}
+[data-theme^='mceu-'] [data-slot='map-chip-arrow'][data-dir='right'] {
+  right: 0;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-theme^='mceu-'] [data-slot='map-chip-arrow'] {
+    display: grid;
+  }
+}
+
+/* The card. Options that exclude each other and filter tiles are 32px pills. */
+[data-theme^='mceu-'] [data-slot='map-card'] {
+  box-shadow: var(--mceu-float);
+}
+[data-theme^='mceu-'] [data-slot='map-card'] [data-slot='segmented'] {
+  gap: 6px;
+  padding: 0;
+  background: none;
+}
+[data-theme^='mceu-'] [data-slot='map-card'] [data-slot='segmented'] > button,
+[data-theme^='mceu-'] [data-slot='map-card'] [data-slot='toggle-chip'] {
+  height: auto;
+  min-height: 32px;
+  padding-inline: 10px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 9999px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+[data-theme^='mceu-'] [data-slot='map-card'] [data-slot='segmented'] > button[aria-pressed='true'],
+[data-theme^='mceu-'] [data-slot='map-card'] [data-slot='toggle-chip'][aria-pressed='true'] {
+  border-color: transparent;
+}
+
+/* The square buttons: they fill columns from the bottom right corner. */
+[data-theme^='mceu-'] [data-slot='map-buttons'] {
+  direction: rtl;
+  grid-template-rows: repeat(auto-fit, 40px);
+}
+[data-theme^='mceu-'] [data-slot='map-buttons'] > * {
+  direction: ltr;
+}
+@media (max-width: 767.98px), (pointer: coarse) {
+  [data-theme^='mceu-'] [data-slot='map-buttons'] {
+    grid-template-rows: repeat(auto-fit, 48px);
+  }
+}
+
+/* What else floats at the top of this map starts under the chip row: the loading
+   note and the panel of a tool (line of sight, reach forecast), which stands at
+   the left so the square buttons stay free. */
+[data-theme^='mceu-'] [data-map-chips] > [data-testid='map-loading'] {
+  top: 4rem;
+}
+[data-theme^='mceu-'] [data-map-chips] > .z-map-panel {
+  top: 3.75rem;
+  left: 0.75rem;
+  right: auto;
+  max-height: calc(100% - 8.5rem);
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  [data-theme^='mceu-'] [data-slot='map-chip-row'] > [data-slot='map-control'] {
+    width: 40px;
+    height: 40px;
+  }
+  [data-theme^='mceu-'] [data-slot='map-card'] [data-slot='segmented'] > button,
+  [data-theme^='mceu-'] [data-slot='map-card'] [data-slot='toggle-chip'] {
+    min-height: 36px;
+  }
+  /* The open search field takes the whole row. */
+  [data-theme^='mceu-'] [data-slot='map-chip-row']:has([role='search']) > :not(:first-child) {
+    display: none;
+  }
+  [data-theme^='mceu-'] [data-slot='map-chip-row'] > :has([role='search']) {
+    width: 100%;
+  }
+  [data-theme^='mceu-'] [data-map-chips] > .z-map-panel {
+    left: 0.625rem;
+    right: 0.625rem;
+    width: auto;
+    max-height: 45%;
+  }
+}
