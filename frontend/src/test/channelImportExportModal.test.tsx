@@ -48,13 +48,13 @@ beforeEach(() => {
 });
 
 describe('ChannelImportExportModal', () => {
-  it('exports all channels as "#name - key" lines', async () => {
+  it('exports each channel under its exact name', async () => {
     renderModal();
     expect(screen.getByText('Channel Import / Export')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Export' }));
     expect(mocks.downloadBlob).toHaveBeenCalledTimes(1);
     expect(mocks.downloadBlob.mock.calls[0][1]).toMatch(/^meshcore_channels_.*_all\.txt$/);
-    expect(await blobText()).toContain(`#ops - ${KEY_A.toLowerCase()}`);
+    expect(await blobText()).toContain(`\nops - ${KEY_A.toLowerCase()}\n`);
   });
 
   it('warns instead of exporting when no channel is selected', () => {
@@ -91,5 +91,41 @@ describe('ChannelImportExportModal', () => {
     await user.click(importButton);
     await waitFor(() => expect(mocks.importChannels).toHaveBeenCalledWith(file, true));
     await waitFor(() => expect(onImported).toHaveBeenCalled());
+  });
+
+  async function preview(text: string) {
+    const user = userEvent.setup();
+    renderModal();
+    await user.click(screen.getByRole('tab', { name: 'Import' }));
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([text], 'c.txt')] } });
+  }
+
+  // SHA-256('#mesh'), first 16 bytes.
+  const MESH_KEY = '5b664cde0b08b220612113db980650f3';
+
+  it('previews names as written, adding "#" only to a hashtag channel', async () => {
+    await preview(`Ops - Night - ${KEY_B}\nmesh - ${MESH_KEY}\n`);
+
+    expect(await screen.findByText('Ops - Night')).toBeInTheDocument();
+    expect(await screen.findByText('#mesh')).toBeInTheDocument();
+  });
+
+  it('does not count the header comments of an export as invalid lines', async () => {
+    await preview(
+      `# MeshCore Channel Export - 2026-01-01\n# Format: name - 32-char-hex-key\nops2 - ${KEY_B}\n`
+    );
+
+    await screen.findByText('ops2');
+    expect(screen.getByText('Invalid').previousElementSibling).toHaveTextContent('0');
+  });
+
+  it('previews an older export without the "#" it put on private names', async () => {
+    await preview(
+      `# Format: #channel-name - 32-char-hex-key\n#Night Ops - ${KEY_B}\n#mesh - ${MESH_KEY}\n`
+    );
+
+    expect(await screen.findByText('Night Ops')).toBeInTheDocument();
+    expect(await screen.findByText('#mesh')).toBeInTheDocument();
   });
 });

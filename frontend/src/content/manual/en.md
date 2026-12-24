@@ -211,7 +211,7 @@ To add a channel from a link, click **Add channel/contact**, open **Private chan
 
 ### Communities and import/export
 
-The icon next to the Channels heading opens **Channel Import / Export**. Export saves your channels as a text file, one per line, and Import reads such a file. The **Communities** tab lets you join a meshcore-open community by pasting its code or scanning its QR code (camera or image). Community channels use keys derived from the shared secret, so they work with meshcore-open. Camera scanning needs HTTPS or `localhost`.
+The icon next to the Channels heading opens **Channel Import / Export**. Export saves your channels as a text file, one per line, and Import reads such a file. Each line is `name - key`; names are written and read exactly as they are, and a hashtag channel's name starts with `#`. A file exported by an earlier version had `#` in front of every name: on import it is removed again from channels whose key does not belong to that hashtag name. A channel you already have is skipped, not renamed. The **Communities** tab lets you join a meshcore-open community by pasting its code or scanning its QR code (camera or image). Community channels use keys derived from the shared secret, so they work with meshcore-open. Camera scanning needs HTTPS or `localhost`.
 
 ### Reading and sending
 
@@ -995,4 +995,4 @@ Screenshots: pick a file, paste it, or use **Capture screen** (https or localhos
 
 **Anonymize** is on by default and masks addresses, host names, your account name in file paths and your radio's name and public key. It also applies to the debug support snapshot and its log lines.
 
-For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. Log lines can still contain contact names, channel names, message text or channel keys (never your private key), so check what you share.
+For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. With Anonymize on, its log lines also have channel keys and other long hex strings blanked and contact, nickname and channel names masked, and debug lines from third-party libraries are left out. The app does not write message text to its log. What can still show: names of people who are not in your contacts, old names, names shorter than three characters or that are ordinary words, the first characters of contacts' public keys, and text quoted in an error message. So check what you share.

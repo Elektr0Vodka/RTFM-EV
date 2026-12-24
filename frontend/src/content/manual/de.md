@@ -211,7 +211,7 @@ Einen Kanal aus einem Link fügst du über **Kanal/Kontakt hinzufügen**, Reiter
 
 ### Communities sowie Import und Export
 
-Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
+Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Jede Zeile ist `Name - Schlüssel`; Namen werden genau so geschrieben und gelesen, und der Name eines Hashtag-Kanals beginnt mit `#`. Eine Datei aus einer früheren Version hatte `#` vor jedem Namen: beim Import wird es bei Kanälen wieder entfernt, deren Schlüssel nicht zu diesem Hashtag-Namen gehört. Ein Kanal, den du schon hast, wird übersprungen und nicht umbenannt. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
 
 ### Lesen und Senden
 
@@ -995,4 +995,4 @@ Screenshots: Datei auswählen, einfügen oder **Bildschirm aufnehmen** nutzen (n
 
 **Anonymisieren** ist standardmäßig aktiv und maskiert Adressen, Hostnamen, deinen Kontonamen in Dateipfaden sowie Name und öffentlichen Schlüssel deines Funkgeräts. Es gilt auch für den Debug-Support-Snapshot und dessen Logzeilen.
 
-Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Logzeilen können weiterhin Kontaktnamen, Kanalnamen, Nachrichtentext oder Kanalschlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
+Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Bei aktiviertem Anonymisieren werden in den Logzeilen außerdem Kanalschlüssel und andere lange Hex-Folgen entfernt und Kontakt-, Spitz- und Kanalnamen maskiert, und Debug-Zeilen von Fremdbibliotheken werden weggelassen. Die App schreibt keinen Nachrichtentext in ihr Log. Was noch sichtbar sein kann: Namen von Personen, die nicht in deinen Kontakten sind, alte Namen, Namen mit weniger als drei Zeichen oder gewöhnliche Wörter, die ersten Zeichen öffentlicher Schlüssel von Kontakten und in einer Fehlermeldung zitierter Text. Prüfe also, was du teilst.

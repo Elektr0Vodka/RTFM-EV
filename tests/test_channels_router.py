@@ -426,6 +426,10 @@ class TestMarkUnread:
         assert response.status_code == 404
 
 
+def _hashtag_key(name: str) -> str:
+    return sha256(name.encode("utf-8")).digest()[:16].hex().upper()
+
+
 class TestChannelExportImport:
     @pytest.mark.asyncio
     async def test_export_all_lists_name_and_key(self, test_db, client):
@@ -462,7 +466,7 @@ class TestChannelExportImport:
                 "# MeshCore Channel Export - 2026-01-01",  # comment, skipped
                 "",  # blank, skipped
                 f"#newchan - {'aa' * 16}",  # valid, new
-                f"plainname - {'bb' * 16}",  # valid, new, name gets '#'
+                f"plainname - {'bb' * 16}",  # valid, new, keeps its name
                 f"#existing - {'cc' * 16}",  # duplicate
                 "malformed line without separator",  # invalid (no '#', no key)
                 f"#badkey - {'zz' * 16}",  # starts with '#', no valid key -> comment, skipped
@@ -486,10 +490,70 @@ class TestChannelExportImport:
         assert ("AA" * 16) in imported_keys
         assert ("BB" * 16) in imported_keys
 
-        # The name-without-hash entry was normalized with a leading '#'.
+        # A name without '#' whose key is not derived from it is a private channel.
         stored = await ChannelRepository.get_by_key("BB" * 16)
         assert stored is not None
-        assert stored.name == "#plainname"
+        assert stored.name == "plainname"
+        assert stored.is_hashtag is False
+
+    @staticmethod
+    async def _import(client, content):
+        with patch("app.routers.channels.broadcast_event"):
+            response = await client.post(
+                "/api/channels/import",
+                files={"file": ("channels.txt", content, "text/plain")},
+            )
+        assert response.status_code == 200
+        return {
+            c["key"]: (c["name"], c["is_hashtag"]) for c in response.json()["imported_channels"]
+        }
+
+    @pytest.mark.asyncio
+    async def test_export_import_round_trip_keeps_names_and_kinds(self, test_db, client):
+        expected = {
+            _hashtag_key("#mesh"): ("#mesh", True),
+            # A hashtag channel whose key is not derived from its name.
+            "DD" * 16: ("#custom", True),
+            "AA" * 16: ("Ops Team", False),
+            "BB" * 16: ("Ops - Night", False),
+            PUBLIC_CHANNEL_KEY: ("Public", False),
+        }
+        for key, (name, is_hashtag) in expected.items():
+            await ChannelRepository.upsert(key=key, name=name, is_hashtag=is_hashtag)
+
+        exported = (await client.get("/api/channels/export?mode=all")).text
+        assert f"\nOps Team - {'aa' * 16}\n" in exported
+        for key in expected:
+            await ChannelRepository.delete(key)
+
+        assert await self._import(client, exported) == expected
+
+    @pytest.mark.asyncio
+    async def test_import_reads_an_export_made_before_names_were_kept(self, test_db, client):
+        # That format put '#' in front of every name.
+        content = "\n".join(
+            [
+                "# MeshCore Channel Export - 2026-01-01",
+                "# Format: #channel-name - 32-char-hex-key",
+                "",
+                f"#mesh - {_hashtag_key('#mesh').lower()}",
+                f"#Ops Team - {'aa' * 16}",
+                f"#Public - {PUBLIC_CHANNEL_KEY.lower()}",
+            ]
+        )
+        await ChannelRepository.delete(PUBLIC_CHANNEL_KEY)
+
+        assert await self._import(client, content) == {
+            _hashtag_key("#mesh"): ("#mesh", True),
+            "AA" * 16: ("Ops Team", False),
+            PUBLIC_CHANNEL_KEY: ("Public", False),
+        }
+
+    @pytest.mark.asyncio
+    async def test_import_of_a_hashtag_name_written_without_hash(self, test_db, client):
+        content = f"mesh - {_hashtag_key('#mesh').lower()}\n"
+
+        assert await self._import(client, content) == {_hashtag_key("#mesh"): ("#mesh", True)}
 
 
 class TestBulkDeleteChannels:

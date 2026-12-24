@@ -12,7 +12,7 @@ from meshcore import EventType
 from pydantic import BaseModel, Field
 
 from app.config import get_recent_log_lines, settings
-from app.diagnostics_mask import Masker, mask_name, mask_public_key
+from app.diagnostics_mask import Masker, anonymize_log_lines, mask_name, mask_public_key
 from app.models import AppSettings
 from app.radio_sync import get_contacts_selected_for_radio_sync, get_radio_channel_limit
 from app.repository import AppSettingsRepository, MessageRepository, StatisticsRepository
@@ -321,7 +321,7 @@ def _anonymize_snapshot(snapshot: DebugSnapshotResponse, masker: Masker) -> None
             probe.self_info["name"] = mask_name(str(probe.self_info["name"]))
         if probe.self_info.get("public_key"):
             probe.self_info["public_key"] = mask_public_key(str(probe.self_info["public_key"]))
-    snapshot.logs = [masker.text(line) for line in snapshot.logs]
+    snapshot.logs = anonymize_log_lines(snapshot.logs, masker)
 
 
 async def _build_contact_audit(

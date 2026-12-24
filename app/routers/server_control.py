@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 from fastapi import HTTPException
 from meshcore import EventType
 
-from app.log_redaction import redact_cli_command, redact_cli_reply
+from app.log_redaction import cli_command_label
 from app.models import (
     CONTACT_TYPE_CLIENT,
     CONTACT_TYPE_REPEATER,
@@ -554,7 +554,7 @@ async def batch_cli_fetch(
             )
             if send_result.type == EventType.ERROR:
                 logger.debug(
-                    "Command '%s' send error: %s", redact_cli_command(cmd), send_result.payload
+                    "Command '%s' send error: %s", cli_command_label(cmd), send_result.payload
                 )
                 continue
 
@@ -567,7 +567,7 @@ async def batch_cli_fetch(
             if response_event is not None:
                 results[field] = extract_response_text(response_event)
             else:
-                logger.warning("No response for command '%s' (%s)", redact_cli_command(cmd), field)
+                logger.warning("No response for command '%s' (%s)", cli_command_label(cmd), field)
 
     return results
 
@@ -695,7 +695,7 @@ async def send_cli_on_held_radio(
     if send_result is None or send_result.type == EventType.ERROR:
         logger.debug(
             "Command '%s' to %s was not sent: %s",
-            redact_cli_command(command),
+            cli_command_label(command),
             contact.public_key[:12],
             getattr(send_result, "payload", None),
         )
@@ -732,7 +732,7 @@ async def send_contact_cli_command(
             "Sending command to %s %s: %s",
             label,
             contact.public_key[:12],
-            redact_cli_command(command),
+            cli_command_label(command),
         )
         tag = _cli_echo_tag_for(command)
         send_result = await mc.commands.send_cmd(
@@ -762,7 +762,7 @@ async def send_contact_cli_command(
                 "No response from %s %s for command: %s",
                 label,
                 contact.public_key[:12],
-                redact_cli_command(command),
+                cli_command_label(command),
             )
             return CommandResponse(
                 command=command,
@@ -775,10 +775,10 @@ async def send_contact_cli_command(
             response_event.payload.get("timestamp"),
         )
         logger.info(
-            "Received response from %s %s: %s",
+            "Received response from %s %s: %d characters",
             label,
             contact.public_key[:12],
-            redact_cli_reply(command, response_text),
+            len(response_text),
         )
 
         return CommandResponse(
