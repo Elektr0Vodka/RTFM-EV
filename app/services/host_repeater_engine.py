@@ -1359,9 +1359,9 @@ class ForwardingEngine:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
         Order follows dmc-dev: minimum SNR, hash size, path prefixes, hops, per-origin
-        advert window, group-text checks, rate limiter. A packet a group-text check drops
-        (channel, malformed, age, sender, text) does not consume the GRP_TXT rate budget:
-        those checks run before the limiter, as in DMC 8dbcbc4f.
+        advert window, group checks, rate limiter. Group data only meets the channel
+        lists, group text also the content checks. A packet one of those drops does not
+        consume the rate budget its type shares: the limiter runs last.
         Values are range-checked by the settings model.
         """
         s = self.settings
@@ -1406,14 +1406,27 @@ class ForwardingEngine:
             return sourced("filter_advert")
         if ptype == PT_GRP_TXT:
             reason = self._dmc_group_text(payload, now, wall_now)
-            if reason is not None:
-                return reason
+        elif ptype == PT_GRP_DATA and len(payload) > 1 + CIPHER_MAC_SIZE:
+            reason = self._dmc_channel_lists(payload)
+        else:
+            reason = None
+        if reason is not None:
+            return reason
         limiter = self._limiters.get(ptype)
         if limiter is not None and not limiter.allow(now, self._rng.randrange(256)):
             _bump(c.rate, name)
             return sourced("filter_rate")
         # Only an advert that is really relayed starts its origin's window (``decide``).
         self._pending_advert = origin
+        return None
+
+    def _dmc_channel_lists(self, payload: bytes) -> str | None:
+        """``Filter::channelListsDrop``: the channel block list, for a GRP_TXT or GRP_DATA
+        long enough to hold a hash byte and a MAC."""
+        for channel_hash, key, counter in self._blocked_channels:
+            if payload[0] == channel_hash and (key is None or _dmc_decrypt(key, payload)):
+                _bump(self.filter_counters.channel, counter)
+                return "filter_channel"
         return None
 
     def _dmc_group_text(self, payload: bytes, now: float, wall_now: float | None) -> str | None:
@@ -1424,10 +1437,9 @@ class ForwardingEngine:
         if len(payload) <= 1 + CIPHER_MAC_SIZE:
             c.malformed["short"] += 1
             return "filter_malformed"
-        for channel_hash, key, counter in self._blocked_channels:
-            if payload[0] == channel_hash and (key is None or _dmc_decrypt(key, payload)):
-                _bump(c.channel, counter)
-                return "filter_channel"
+        reason = self._dmc_channel_lists(payload)
+        if reason is not None:
+            return reason
 
         want_malformed = s.filter_malformed and payload[0] == DMC_PUBLIC_CHANNEL_HASH
         want_rules = bool(s.filter_sender_rules or s.filter_text_rules)
