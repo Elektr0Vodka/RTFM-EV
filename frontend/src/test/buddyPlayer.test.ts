@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { actingFor, type BuddyActing } from '../buddy/buddyActing';
-import type { BuddyFigure, FigureCallbacks, SpriteData, SpriteFrame } from '../buddy/buddyFigure';
+import type {
+  BuddyFigure,
+  FigureCallbacks,
+  SpriteData,
+  SpriteFrame,
+  SpriteMouth,
+  SpriteMouths,
+} from '../buddy/buddyFigure';
 import { SpriteFigure } from '../buddy/buddyFigure';
 import {
   BuddyPlayer,
@@ -148,6 +155,76 @@ describe('SpriteFigure', () => {
       width: 10,
       height: 10,
       layers: [[20, 0]],
+    });
+  });
+
+  describe('with mouths', () => {
+    const MOUTHS: SpriteMouths = {
+      size: [4, 3],
+      poses: [
+        // Shape 0 looks like the picture itself.
+        { at: [90, 0], box: [2, 5, 4, 3], shapes: [null, 0, 1, 2, 3, 4, 5] },
+        { at: [20, 0], box: [1, 5, 4, 3], shapes: [6, 7, 7, 7, 7, 7, 7] },
+      ],
+    };
+
+    function talker() {
+      const paint = vi.fn();
+      const figure = new SpriteFigure(
+        {
+          framesize: [10, 10],
+          animations: { Show: { frames: [pic(1)] }, GestureLeft: { frames: [pic(2, 5000)] } },
+        },
+        'sheet.png',
+        paint,
+        undefined,
+        MOUTHS
+      );
+      /** What was painted last: the picture and the mouth over it. */
+      const now = () => {
+        const [[[x]], , mouth] = paint.mock.lastCall as [number[][], boolean, SpriteMouth | null];
+        return [x / 10, mouth?.patch ?? null];
+      };
+      return { figure, paint, now };
+    }
+
+    it('moves its mouth in the pose for that, until it is told to stop', () => {
+      const { figure, now } = talker();
+      figure.stand();
+      expect(now()).toEqual([1, null]);
+      figure.talk?.(true);
+      figure.stand();
+      const seen = new Set<number | null>();
+      for (let i = 0; i < 60; i += 1) {
+        vi.advanceTimersByTime(100);
+        const [pose, patch] = now();
+        expect(pose).toBe(9);
+        seen.add(patch);
+      }
+      expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5, null]);
+      figure.talk?.(false);
+      expect(now()).toEqual([9, null]);
+      figure.stand();
+      expect(now()).toEqual([1, null]);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it('goes on in a gesture that has mouths, and skips a picture without', () => {
+      const { figure, now, paint } = talker();
+      figure.talk?.(true);
+      figure.play('Show', { onHold: () => {}, onEnd: () => {} });
+      vi.advanceTimersByTime(90);
+      expect(now()).toEqual([1, null]);
+      figure.play('GestureLeft', { onHold: () => {}, onEnd: () => {} });
+      expect(now()).toEqual([2, 6]);
+      vi.advanceTimersByTime(100);
+      expect(now()).toEqual([2, 7]);
+      expect(paint.mock.lastCall?.[2].box).toEqual([1, 5, 4, 3]);
+      figure.talk?.(false);
+    });
+
+    it('cannot talk without them', () => {
+      expect(sprite({ Show: { frames: [pic(1)] } }).figure.talk).toBeUndefined();
     });
   });
 });
@@ -466,6 +543,82 @@ describe('BuddyPlayer', () => {
     expect(onEnd).not.toHaveBeenCalled();
     end();
     expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  describe('says a line with a figure that has mouths', () => {
+    const talking = () => {
+      const log: string[] = [];
+      const fake = fakeFigure(['Idle1', 'GestureLeft', 'Wave'], {
+        talk: (on) => log.push(on ? 'talk' : 'quiet'),
+        stand: () => log.push('stand'),
+      });
+      const made = makePlayer(fake.figure);
+      const spoken = vi.fn();
+      made.player.show();
+      log.length = 0;
+      const lastWord = () => made.body.balloon.speak.mock.lastCall?.[1]();
+      return { ...fake, ...made, log, played: fake.log, spoken, lastWord };
+    };
+
+    it('stands still while it talks, then idles again', () => {
+      const { player, log, played, spoken, lastWord } = talking();
+      player.say('Hello there', spoken);
+      expect(log).toEqual(['talk', 'stand']);
+      vi.advanceTimersByTime(60_000);
+      player.trick();
+      expect(played).toEqual([]);
+      lastWord();
+      expect(log).toEqual(['talk', 'stand', 'quiet', 'stand']);
+      expect(spoken).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(0);
+      expect(played).toEqual(['Idle1']);
+    });
+
+    it('has an idle animation make way, and finishes a gesture first', () => {
+      const { player, log, played, end, spoken } = talking();
+      vi.advanceTimersByTime(0);
+      expect(played).toEqual(['Idle1']);
+      player.say('Hello there', spoken);
+      expect(played).toEqual(['Idle1', 'exit']);
+      expect(log).toEqual(['talk']);
+      end();
+      expect(log).toEqual(['talk', 'stand']);
+      player.pointAt({ x: 900, y: 340 }, { maxMs: 2000 });
+      expect(played).toEqual(['Idle1', 'exit', 'GestureLeft']);
+      end();
+      expect(log).toEqual(['talk', 'stand', 'stand']);
+      vi.advanceTimersByTime(60_000);
+      expect(played).toHaveLength(3);
+    });
+
+    it('stops when the balloon is closed, when it leaves and in a hidden tab', () => {
+      const { player, log, spoken, lastWord } = talking();
+      player.say('One', spoken);
+      player.hideBalloon();
+      expect(log.filter((entry) => entry === 'quiet')).toHaveLength(1);
+      // The library still says when the text would have been over.
+      lastWord();
+      expect(spoken).toHaveBeenCalledTimes(1);
+      expect(log.filter((entry) => entry === 'quiet')).toHaveLength(1);
+      player.say('Two', spoken);
+      setHidden(true);
+      expect(log.filter((entry) => entry === 'quiet')).toHaveLength(2);
+      player.say('Three', spoken);
+      setHidden(false);
+      expect(log.filter((entry) => entry === 'talk')).toHaveLength(2);
+      player.say('Four', spoken);
+      player.hide(() => {});
+      expect(log.filter((entry) => entry === 'quiet')).toHaveLength(3);
+      player.dispose();
+    });
+
+    it('keeps its mouth shut with reduced motion, and says the line', () => {
+      const { player, body, log, spoken } = talking();
+      vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList);
+      player.say('Hello there', spoken);
+      expect(log).toEqual([]);
+      expect(body.balloon.speak).toHaveBeenCalled();
+    });
   });
 
   it('leaves a trip to a figure that travels in its own way', () => {

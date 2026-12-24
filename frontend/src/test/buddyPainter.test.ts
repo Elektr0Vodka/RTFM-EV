@@ -85,6 +85,8 @@ describe('toPhosphor', () => {
 describe('BuddyPainter', () => {
   const REST: Layers = [[0, 0]];
   const OTHER: Layers = [[10, 0]];
+  /** Pictures that were drawn, and from where: the number of arguments tells. */
+  let draws: unknown[][];
   /** Outline colours that were painted with. */
   let fills: unknown[];
   let pose: ImageData;
@@ -99,6 +101,7 @@ describe('BuddyPainter', () => {
       toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'performance', 'setTimeout'],
     });
     fills = [];
+    draws = [];
     pose = pixels(...Array.from({ length: 11 }, () => 'oooooooooo'));
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(function (
       this: HTMLCanvasElement
@@ -106,7 +109,7 @@ describe('BuddyPainter', () => {
       const ctx = {
         canvas: this,
         clearRect() {},
-        drawImage() {},
+        drawImage: (...args: unknown[]) => draws.push(args),
         putImageData() {},
         getImageData: () => pose,
         fillStyle: '',
@@ -183,6 +186,45 @@ describe('BuddyPainter', () => {
     style.setProperty('--background', '0 0% 98%');
     window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
     expect(fills).toEqual(['white']);
+  });
+
+  describe('with a mouth sheet', () => {
+    const mouths = document.createElement('canvas');
+    const drawn = () => draws.filter(([image]) => image === mouths).map((args) => args.slice(1));
+
+    beforeEach(() => {
+      painter.dispose();
+      painter = new BuddyPainter(
+        el,
+        document.createElement('canvas'),
+        { width: 10, height: 11 },
+        REST,
+        { image: mouths, height: 3 }
+      );
+      painter.paint(REST, true);
+      draws = [];
+    });
+
+    it('draws a patch in its place, and nothing when it stays the same', () => {
+      painter.paint(REST, false, { patch: 2, box: [1, 5, 4, 3] });
+      expect(drawn()).toEqual([[0, 6, 4, 3, 1, 5, 4, 3]]);
+      draws = [];
+      painter.paint(REST, false, { patch: 2, box: [1, 5, 4, 3] });
+      expect(draws).toEqual([]);
+      painter.paint(REST, false, null);
+      expect(draws.length).toBeGreaterThan(0);
+      expect(drawn()).toEqual([]);
+    });
+
+    it('moves the mouth during a blend without cutting it short', () => {
+      painter.paint(OTHER, true);
+      vi.advanceTimersByTime(40);
+      painter.paint(OTHER, false, { patch: 0, box: [1, 5, 4, 3] });
+      expect(drawn()).toHaveLength(1);
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(BLEND_MS);
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 
   it('leaves nothing behind', () => {

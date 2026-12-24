@@ -107,6 +107,8 @@ export class BuddyPlayer {
   private gone = false;
   private steps: ((done: () => void) => void)[] = [];
   private stepping = false;
+  /** It moves its mouth for the line that is being said, and does not idle. */
+  private talking = false;
 
   constructor(private readonly body: BuddyBody) {
     this.el = body.el;
@@ -158,7 +160,7 @@ export class BuddyPlayer {
     if (!this.present) return;
     this.present = false;
     this.clearSteps();
-    this.body.balloon.hide();
+    this.hideBalloon();
     window.clearTimeout(this.idleTimer);
     this.waiting = null;
     this.drop();
@@ -227,6 +229,8 @@ export class BuddyPlayer {
    * one (Checkmate, Gourdy) plays an idle animation instead.
    */
   trick(): void {
+    // Not in the middle of a sentence.
+    if (this.talking) return;
     if (!this.present || document.hidden || (this.current && !this.current.soft) || this.waiting)
       return;
     const { tricks, idles } = this.acting;
@@ -258,11 +262,21 @@ export class BuddyPlayer {
     this.steps = [];
   }
 
+  /**
+   * Say a line; `done` once the last word is out. A figure with mouths moves
+   * them meanwhile, and stands still for that: an idle animation that is on
+   * makes way, and none starts before the line is over.
+   */
   say(text: string, done: () => void): void {
-    this.body.balloon.speak(text, done);
+    this.startTalking();
+    this.body.balloon.speak(text, () => {
+      this.stopTalking();
+      done();
+    });
   }
 
   hideBalloon(): void {
+    this.stopTalking();
     this.body.balloon.hide();
   }
 
@@ -367,6 +381,7 @@ export class BuddyPlayer {
     window.clearTimeout(this.idleTimer);
     this.clearSteps();
     this.waiting = null;
+    this.stopTalking();
     this.drop();
     this.figure.stop();
     this.body.dispose();
@@ -380,11 +395,30 @@ export class BuddyPlayer {
     window.clearTimeout(this.idleTimer);
     const { waiting } = this;
     this.waiting = null;
+    this.stopTalking();
     const dropped = this.drop();
     if (this.present) this.figure.stand();
     dropped?.onEnd?.();
     waiting?.onEnd?.();
   };
+
+  private startTalking(): void {
+    if (!this.figure.talk || !this.present || document.hidden || prefersReducedMotion()) return;
+    this.talking = true;
+    window.clearTimeout(this.idleTimer);
+    this.figure.talk(true);
+    if (!this.current) this.figure.stand();
+    else if (this.current.soft && !this.waiting) this.wrapUp(this.current, IDLE_HANDOVER_MS);
+  }
+
+  private stopTalking(): void {
+    if (!this.talking) return;
+    this.talking = false;
+    this.figure.talk?.(false);
+    if (!this.present || this.current) return;
+    this.figure.stand();
+    this.idleSoon(0);
+  }
 
   private nextStep(): void {
     if (this.stepping || this.gone) return;
@@ -505,6 +539,10 @@ export class BuddyPlayer {
   private idleSoon(ms: number | null): void {
     window.clearTimeout(this.idleTimer);
     if (!this.present || document.hidden || this.current) return;
+    if (this.talking) {
+      this.figure.stand();
+      return;
+    }
     // With reduced motion there is one idle animation after something was done,
     // and then it stands still.
     if (ms === null && prefersReducedMotion()) return;

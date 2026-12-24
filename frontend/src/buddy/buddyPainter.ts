@@ -1,5 +1,5 @@
 import { isDarkTheme, THEME_CHANGE_EVENT } from '../utils/theme';
-import type { BuddyPicture } from './buddyFigure';
+import type { BuddyPicture, SpriteMouth } from './buddyFigure';
 
 /**
  * Draws a sprite sheet character on a canvas inside the buddy element: all
@@ -94,6 +94,13 @@ function surface(width: number, height: number, read = false) {
   return { canvas, ctx: canvas.getContext('2d', { willReadFrequently: read }) };
 }
 
+/** The patches of `mouth.png`, one above the other. */
+export interface MouthSheet {
+  image: CanvasImageSource;
+  /** Height of one patch. */
+  height: number;
+}
+
 type Surface = ReturnType<typeof surface>;
 
 function clear({ canvas, ctx }: Surface): CanvasRenderingContext2D | null {
@@ -130,6 +137,7 @@ export class BuddyPainter {
   private theme: { outline: string | null; phosphor: Rgb | null } | null = null;
   private pixelRatio = 0;
   private layers: Layers = [];
+  private mouth: SpriteMouth | null = null;
   /** How the buddy element was mirrored when it was last painted. */
   private mirrored = '';
   private blendFrom = 0;
@@ -139,7 +147,8 @@ export class BuddyPainter {
     private readonly el: HTMLElement,
     private readonly sheet: CanvasImageSource,
     private readonly native: Size,
-    rest: Layers
+    rest: Layers,
+    private readonly mouths?: MouthSheet
   ) {
     this.frame = surface(native.width, native.height, true);
     this.drawFrame(rest);
@@ -167,8 +176,16 @@ export class BuddyPainter {
   }
 
   /** Show these parts of the sheet; none hides the buddy but keeps its box. */
-  paint(layers: Layers, cut: boolean): void {
-    if (String(layers) === String(this.layers)) return;
+  paint(layers: Layers, cut: boolean, mouth: SpriteMouth | null = null): void {
+    const sameMouth = mouth?.patch === this.mouth?.patch;
+    this.mouth = mouth;
+    if (String(layers) === String(this.layers)) {
+      if (sameMouth || layers.length === 0) return;
+      this.compose();
+      // A blend that is on takes the new mouth along.
+      if (!this.request) this.show(1);
+      return;
+    }
     const { visibility, scale } = this.el.style;
     // Not when it turned around: the old picture would flash the wrong way.
     const blend =
@@ -234,6 +251,12 @@ export class BuddyPainter {
     for (const [x, y] of layers) {
       ctx?.drawImage(this.sheet, x, y, width, height, 0, 0, width, height);
     }
+    if (!ctx || !this.mouth || !this.mouths) return;
+    // The patch is that part of the picture as a whole, not something on top.
+    const [x, y, w, h] = this.mouth.box;
+    const { image, height: patchHeight } = this.mouths;
+    ctx.clearRect(x, y, w, h);
+    ctx.drawImage(image, 0, this.mouth.patch * patchHeight, w, h, x, y, w, h);
   }
 
   /** Give the canvases as many pixels as the screen has for them. */

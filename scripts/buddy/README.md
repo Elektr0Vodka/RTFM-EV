@@ -25,7 +25,7 @@ python scripts/buddy/acs_to_clippy.py Robby.acs --out out/robby --preview
 | Flag | Result |
 | --- | --- |
 | `--info` | Print name, frame size, palette, states and every animation with its transition type. |
-| `--out DIR` | Write `agent.json` and `map.png` to `DIR`. |
+| `--out DIR` | Write `agent.json` and `map.png` to `DIR`, and `mouth.png` when the character has mouths for the poses it talks in. |
 | `--preview` | Also write `preview.html`: a self-contained page with a button per animation. It steps frames by the same rules as the `clippyjs` animator. Open it by double-click. |
 | `--sounds` | Also write `sounds/N.wav` (the app never loads buddy sounds). |
 | `--columns N` | Sprite sheet columns. Default: close to square. |
@@ -39,7 +39,8 @@ repository and run the converter with `python -I`.
 
 1. Convert with `--out frontend/src/buddy/custom/<id>`.
 2. Add one entry to `CUSTOM_BUDDY_AGENTS` in `frontend/src/buddy/customAgents.ts`
-   (the file holds a commented example).
+   (the file holds a commented example), with a `mouth` line when there is a
+   `mouth.png`.
 3. Build. The buddy shows up in the picker after the `clippyjs` ones, as its own
    lazy chunk. Vite emits `map.png` as an asset file (inlined only under 4 KiB).
 
@@ -96,6 +97,7 @@ were only observed in a desktop Chromium browser.
 | Transition type 1 (exit branches) | `useExitBranching: true` |
 | Sound index | `sound` (1-based name), `sounds` list |
 | Palette and transparent colour index | Indexed PNG with one transparent palette entry |
+| Mouth overlays | `mouths` and `mouth.png` (see below); `clippyjs` itself ignores them |
 
 Identical frames share one sprite sheet cell.
 
@@ -122,6 +124,29 @@ resolves them. Every such change is printed as a note.
   them.
 - **One-byte image entries** (an image deleted in the character editor) are
   drawn as nothing.
+
+### Mouths
+
+Agent draws a mouth over a frame while the character speaks. A frame can have
+one per shape: 0 closed, 1 to 4 wide open, 5 half open, 6 narrow. A flag says
+that the mouth takes the place of the frame's top-most image. The app shows
+them (`SpriteFigure` in `frontend/src/buddy/buddyFigure.ts`); `clippyjs` has no
+lip sync.
+
+- Only the poses the buddy talks in are written: the one it stands in (the last
+  picture of `Show`, or a `RESTPOSE` or speaking animation when that has no
+  mouths) and its `GestureUp`, `Down`, `Left` and `Right`. If the first has
+  none, the character gets no mouths.
+- `mouths.poses[]` has the place of the picture in the sheet (`at`), the box
+  that changes (`box`: x, y, width, height) and a patch number per shape
+  (`shapes`, null when it looks like the picture itself).
+- `mouth.png` is one column of patches of `mouths.size`. A patch is that part of
+  the whole picture, body included, so drawing it is: clear the box, copy the
+  patch.
+
+20 of the 26 characters below have them, together 179 KiB. Courtney, Mother
+Nature, Earl, Checkmate, Oscar and Sharky do not, nor do the ten of `clippyjs`,
+whose data was made without them.
 
 ### Agent 1.5 files
 
@@ -159,7 +184,6 @@ Result for the nine files (2026-10-09):
 
 ### Not carried over
 
-- Mouth overlays (lip sync while speaking). `clippyjs` has no lip sync.
 - Voice, balloon style, tray icon and region data. They are parsed past, not used.
 
 ### What is verified
