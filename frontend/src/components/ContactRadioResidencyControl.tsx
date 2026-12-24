@@ -23,6 +23,7 @@ const REASON_KEY: Record<RadioResidencyReason, string> = {
   pinned: 'contact_radio_reason_pinned',
   loadout: 'contact_radio_reason_loadout',
   favorite: 'contact_radio_reason_favorite',
+  outbox: 'contact_radio_reason_outbox',
   'recent-dm': 'contact_radio_reason_recent_dm',
   'recent-advert': 'contact_radio_reason_recent_advert',
 };

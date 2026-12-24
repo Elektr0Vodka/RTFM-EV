@@ -92,6 +92,7 @@ from app.routers import (
     debug,
     display,
     distress,
+    dm_outbox,
     external_map,
     fanout,
     filter_profiles,
@@ -151,6 +152,7 @@ from app.services.backup_scheduler import start_backup_schedule, stop_backup_sch
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
 from app.services.chat_words import chat_word_learner
 from app.services.db_restore import apply_pending_restore
+from app.services.dm_outbox import dm_outbox_service
 from app.services.external_map import start_external_map_sync, stop_external_map_sync
 from app.services.link_edge_backfill import start_link_edge_backfill, stop_link_edge_backfill
 from app.services.node_watch import node_watch_service
@@ -368,6 +370,8 @@ async def _services(app: FastAPI):
     node_watch_service.start()
     # Route watch: judges watched routes from stored receptions (never sends).
     route_watch_service.start()
+    # DM outbox: sends queued direct messages when their contact is heard or their time comes.
+    dm_outbox_service.start()
     # Learn from chat: #channel mentions and new words for the channel finder (read only).
     chat_word_learner.start()
 
@@ -438,6 +442,7 @@ async def _services(app: FastAPI):
     await stop_sensor_push_loop()
     await node_watch_service.stop()
     await route_watch_service.stop()
+    await dm_outbox_service.stop()
     await chat_word_learner.stop()
     await stop_snmp_agent()
     await stop_retention_prune()
@@ -573,6 +578,7 @@ app.include_router(distress.router, prefix="/api")
 app.include_router(display.router, prefix="/api")
 app.include_router(node_watch.router, prefix="/api")
 app.include_router(route_watch.router, prefix="/api")
+app.include_router(dm_outbox.router, prefix="/api")
 app.include_router(filter_stats.router, prefix="/api")
 app.include_router(filter_profiles.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")

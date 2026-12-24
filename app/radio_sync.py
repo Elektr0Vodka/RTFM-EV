@@ -1676,10 +1676,11 @@ async def stop_background_contact_reconciliation() -> None:
 
 
 # Radio residency reasons, in fill-priority order.
-ResidencyReason = Literal["pinned", "loadout", "favorite", "recent-dm", "recent-advert"]
+ResidencyReason = Literal["pinned", "loadout", "favorite", "outbox", "recent-dm", "recent-advert"]
 RESIDENCY_PINNED: ResidencyReason = "pinned"
 RESIDENCY_LOADOUT: ResidencyReason = "loadout"
 RESIDENCY_FAVORITE: ResidencyReason = "favorite"
+RESIDENCY_OUTBOX: ResidencyReason = "outbox"
 RESIDENCY_RECENT_DM: ResidencyReason = "recent-dm"
 RESIDENCY_RECENT_ADVERT: ResidencyReason = "recent-advert"
 
@@ -1703,13 +1704,24 @@ def get_loadout_protected_keys() -> list[str]:
     return list(_loadout_protected_keys)
 
 
+async def _outbox_contact_keys() -> list[str]:
+    """Contacts with a DM outbox message still waiting or on air (empty when unreadable)."""
+    from app.repository.dm_outbox import DmOutboxRepository
+
+    try:
+        return await DmOutboxRepository.active_contact_keys()
+    except Exception:
+        logger.debug("DM outbox unavailable for radio residency", exc_info=True)
+        return []
+
+
 async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     """Return (contact, reason) pairs that would be loaded onto the radio now.
 
     Fill order:
     1. Pinned, then contacts loaded by a loadout since the last connect, then
-       favorites (``radio_policy == 'pinned'`` first), always loaded up to
-       full capacity.
+       favorites (``radio_policy == 'pinned'`` first), then contacts with a
+       message waiting in the DM outbox, always loaded up to full capacity.
     2. Most recently DM-active non-repeaters (sent or received, up to 80% refill target)
     3. Most recently advertised non-repeaters (up to 80% refill target)
 
@@ -1750,6 +1762,16 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
             continue
         first_tier_keys.add(key)
         first_tier.append((contact, RESIDENCY_FAVORITE))
+    # A contact with a message waiting in the DM outbox stays on the radio, so
+    # the message can go out (and its ACK be matched) the moment it is released.
+    for key in await _outbox_contact_keys():
+        if key in first_tier_keys:
+            continue
+        contact = await ContactRepository.get_by_key(key)
+        if contact is None or contact.radio_policy == "excluded":
+            continue
+        first_tier_keys.add(key)
+        first_tier.append((contact, RESIDENCY_OUTBOX))
 
     for contact, reason in first_tier:
         key = contact.public_key.lower()
