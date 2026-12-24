@@ -31,6 +31,7 @@ from typing import Any
 import httpx
 
 from app.services.analyzer_path_check import AnalyzerCheckError
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 
@@ -131,7 +132,9 @@ async def fetch_packet_observations(base_url: str, packet_hash: str) -> PacketOb
     url = f"{base_url}/api/packets/{packet_hash.lower()}"
     try:
         async with httpx.AsyncClient(
-            timeout=FETCH_TIMEOUT_SECONDS, follow_redirects=True
+            timeout=FETCH_TIMEOUT_SECONDS,
+            follow_redirects=True,
+            headers={"User-Agent": contact_user_agent()},
         ) as client:
             response = await client.get(url)
     except httpx.HTTPError as exc:

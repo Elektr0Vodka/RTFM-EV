@@ -150,9 +150,27 @@ class TestExport:
         md = bookmarks_to_markdown([_entry("line1\nline2", "remember")], now=0)
         assert "# RTFM-EV bookmarks" in md
         assert "1 bookmark(s)" in md
-        assert "## Channel: #test" in md
+        assert "## Channel: \\#test" in md
         assert "> line1\n> line2" in md
         assert "Note: remember" in md
+
+    def test_csv_marks_text_a_spreadsheet_could_read_as_a_formula(self):
+        entry = _entry("=1+1", "@note")
+        entry.message.sender_name = "+sum"
+        entry.conversation_name = "-room"
+
+        rows = list(csv.reader(io.StringIO(bookmarks_to_csv([entry]))))
+
+        assert rows[1][3:7] == ["'-room", "'+sum", "'=1+1", "'@note"]
+
+    def test_markdown_shows_received_text_as_written(self):
+        entry = _entry("![x](http://a.example/p_1) <b>*bold*</b>", None)
+        entry.message.sender_name = "[Bob](x)"
+
+        md = bookmarks_to_markdown([entry], now=0)
+
+        assert "> !\\[x\\](http://a.example/p_1) \\<b\\>\\*bold\\*\\</b\\>" in md
+        assert "\\[Bob\\](x)" in md
 
 
 class TestRouter:

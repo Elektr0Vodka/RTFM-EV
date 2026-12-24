@@ -74,11 +74,10 @@ _MAGIC = b"RTC1"
 
 
 def _user_agent() -> str:
-    from app.version_info import user_agent
+    from app.version_info import contact_user_agent
 
-    # OSM tile policy: proxies must send "a clear, contactable User-Agent", so
-    # tiles alone keep the project URL after the shared RTFM-EV/<version>.
-    return f"{user_agent()} (+https://github.com/Elektr0Vodka/RTFM-EV)"
+    # OSM tile policy: proxies must send "a clear, contactable User-Agent".
+    return contact_user_agent()
 
 
 # --- Source allow-list -----------------------------------------------------

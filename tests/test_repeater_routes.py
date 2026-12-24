@@ -102,7 +102,7 @@ def _mock_mc():
     mc.commands = MagicMock()
     mc.commands.send_login = AsyncMock(return_value=_radio_result(EventType.MSG_SENT))
     mc.commands.req_status_sync = AsyncMock()
-    mc.commands.fetch_all_neighbours = AsyncMock()
+    mc.commands.req_neighbours_sync = AsyncMock()
     mc.commands.req_acl_sync = AsyncMock()
     mc.commands.req_telemetry_sync = AsyncMock()
     mc.commands.req_regions_sync = AsyncMock(return_value=None)
@@ -1325,7 +1325,7 @@ class TestRepeaterNeighbors:
         neighbor_key = "bb" * 32
         await _insert_contact(neighbor_key, name="NeighborNode", contact_type=1)
 
-        mc.commands.fetch_all_neighbours = AsyncMock(
+        mc.commands.req_neighbours_sync = AsyncMock(
             return_value={
                 "neighbours": [
                     {"pubkey": neighbor_key[:12], "snr": 9.0, "secs_ago": 5},
@@ -1355,7 +1355,7 @@ class TestRepeaterNeighbors:
         await _insert_contact(KEY_A, name="Repeater", contact_type=2)
         # Repeater claims 30 neighbours but only 2 came back this fetch (dropped
         # multi-chunk follow-up); reported_count must reflect the true total.
-        mc.commands.fetch_all_neighbours = AsyncMock(
+        mc.commands.req_neighbours_sync = AsyncMock(
             return_value={
                 "neighbours_count": 30,
                 "results_count": 2,
@@ -1379,7 +1379,7 @@ class TestRepeaterNeighbors:
     async def test_empty_neighbors(self, test_db):
         mc = _mock_mc()
         await _insert_contact(KEY_A, name="Repeater", contact_type=2)
-        mc.commands.fetch_all_neighbours = AsyncMock(return_value={"neighbours": []})
+        mc.commands.req_neighbours_sync = AsyncMock(return_value={"neighbours": []})
 
         with (
             patch("app.routers.repeaters.radio_manager.require_connected", return_value=mc),
@@ -1393,7 +1393,7 @@ class TestRepeaterNeighbors:
     async def test_timeout_returns_empty(self, test_db):
         mc = _mock_mc()
         await _insert_contact(KEY_A, name="Repeater", contact_type=2)
-        mc.commands.fetch_all_neighbours = AsyncMock(return_value=None)
+        mc.commands.req_neighbours_sync = AsyncMock(return_value=None)
 
         with (
             patch("app.routers.repeaters.radio_manager.require_connected", return_value=mc),
@@ -1413,7 +1413,7 @@ class TestRepeaterNeighbors:
 
         mc = _mock_mc()
         await _insert_contact(KEY_A, name="Repeater", contact_type=2)
-        mc.commands.fetch_all_neighbours = AsyncMock(
+        mc.commands.req_neighbours_sync = AsyncMock(
             return_value={
                 "neighbours_count": 1,
                 "neighbours": [{"pubkey": "bbbbbbbbbbbb", "snr": 9.0, "secs_ago": 5}],

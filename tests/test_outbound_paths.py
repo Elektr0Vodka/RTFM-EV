@@ -68,9 +68,7 @@ LOCAL_COMMANDS = {
 TRANSMIT_ON_A_HELD_RADIO = {
     "app/companion_bridge/server.py::CompanionBridge.exchange": {"send"},
     "app/radio_sync.py::_collect_contact_telemetry": {"req_telemetry_sync"},
-    "app/radio_sync.py::_collect_repeater_neighbor_signal": {"fetch_all_neighbours"},
     "app/radio_sync.py::_collect_repeater_telemetry": {
-        "fetch_all_neighbours",
         "req_regions_sync",
         "req_status_sync",
         "req_telemetry_sync",
@@ -84,6 +82,7 @@ TRANSMIT_ON_A_HELD_RADIO = {
     "app/services/full_capture.py::enable_full_capture": {"send"},
     "app/services/meshcomod.py::apply_meshcomod_update": {"send"},
     "app/services/message_send.py::send_channel_message_with_effective_scope": {"send_chan_msg"},
+    "app/services/neighbour_fetch.py::fetch_neighbours": {"req_neighbours_sync"},
     "app/services/sensor_push.py::_send_and_wait": {"send"},
 }
 

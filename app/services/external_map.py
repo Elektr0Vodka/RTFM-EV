@@ -27,7 +27,7 @@ from app.models import ExternalMapNode
 from app.perf.recorders import loops as perf_loops
 from app.repository.external_map import ExternalMapRepository
 from app.repository.settings import AppSettingsRepository
-from app.version_info import user_agent
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 
@@ -168,12 +168,10 @@ async def sync_external_map(
         if not target:
             raise ExternalMapSyncError("No analyzer node list URL set")
         parse = _parse_nodes
-        # Analyzer requests keep the httpx default User-Agent (unchanged).
-        headers: dict[str, str] = {}
     else:
         target = MESHCORE_MAP_NODES_URL
         parse = _parse_meshcore_map_nodes
-        headers = {"User-Agent": user_agent()}
+    headers = {"User-Agent": contact_user_agent()}
     async with _sync_lock:
         try:
             async with httpx.AsyncClient(

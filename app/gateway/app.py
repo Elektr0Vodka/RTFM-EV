@@ -28,6 +28,7 @@ from app.gateway.registry import RadioEntry, RadioRegistry, RegistryError, Trans
 from app.gateway.supervisor import PROJECT_ROOT, WorkerSupervisor
 from app.gateway.unreads import UnreadsHub, changes_unreads
 from app.security import add_optional_basic_auth_middleware
+from app.security_headers import NoSniffMiddleware, shell_security_headers
 from app.web_manifest import DEFAULT_APP_NAME, web_manifest_response
 
 LAST_RADIO_COOKIE = "rtfm_last_radio"
@@ -126,6 +127,7 @@ def create_gateway_app(
 
     app = FastAPI(title="RTFM-EV gateway", docs_url=None, redoc_url=None, lifespan=lifespan)
     add_optional_basic_auth_middleware(app, settings)
+    app.add_middleware(NoSniffMiddleware)
 
     def radio_view(entry: RadioEntry) -> dict:
         url_key = assign_url_keys(registry.radios).get(entry.id)
@@ -294,7 +296,10 @@ def create_gateway_app(
             raise HTTPException(status_code=404, detail="Not found")
         if path and candidate.is_file() and candidate != index_file:
             return FileResponse(candidate)
-        return FileResponse(index_file, headers={"Cache-Control": "no-store"})
+        return FileResponse(
+            index_file,
+            headers={"Cache-Control": "no-store", **shell_security_headers(index_file)},
+        )
 
     def _query(request) -> str:
         return f"?{request.url.query}" if request.url.query else ""

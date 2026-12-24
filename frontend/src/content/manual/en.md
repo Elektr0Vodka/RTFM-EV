@@ -318,7 +318,7 @@ Switch the formats, the keyword and Web Push for alarms under **Settings > Notif
 
 - The location button (pin icon) in the chat header inserts your radio location, the location of this node, or a spot you pick on a map.
 - A contact tag in a message shows as a chip with **Add contact**. **Copy share tag** in a contact's info copies a tag you can paste.
-- Under **Chat parsing** in Settings > Messages and chat you can turn on clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection.
+- Under **Chat parsing** in Settings > Messages and chat you can turn on clickable links, link previews, public key detection and coordinate detection. With link previews on, a link shows **Show preview** and nothing is fetched until you press it; the server then fetches the linked page and its picture, so your browser does not contact the site. **Always for** a site lets its previews load by themselves in this browser; the list is under the setting, where you can take a site off again.
 
 ### Per-conversation options
 
@@ -356,7 +356,7 @@ Favorite contacts stay loaded on the radio so it can acknowledge their direct me
 
 Tick contacts (the box in the heading row selects everything shown) to act on all of them at once: **Favorite**, **Unfavorite**, **Block**, **Unblock**, **Add to group...**, **Remove from group...**, **Radio residency...** (Auto, Pinned, App only) and **Delete** (with the same choice as the single delete: the contact only, or everything about the node). Favorite, radio residency, block and delete ask first. Favorites are also loaded onto the radio's contact list, App only takes contacts off it at the next sync, and delete removes contacts that are on the radio from it too; these are changes on your own radio, nothing is sent over the air. A long run shows its progress, and contacts that failed are listed with the reason. To tick a whole run of contacts, tick one and Shift-click another: everything between them follows.
 
-**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file.
+**CSV** and **JSON** export the ticked contacts, or everything the filters show when none are ticked: the table's fields plus local name, notes, owner, owner key, positions and power source. Contacts only hold public keys, so nothing secret is in the file. In the CSV, a text that a spreadsheet could read as a formula starts with an apostrophe.
 
 **Add contact** and **Import link** open the New message dialog on its contact tabs. **Blocked and cleanup** has the blocked keys and names with **Unblock**, the bulk delete by date and **Resolve unnamed contacts**.
 
@@ -867,7 +867,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Messages and chat
 
-**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you type** (this browser), and the model provider used for **Translate** and unread summaries (server).
+**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (loaded on request), public key detection and coordinate detection. **Replace as you type** (this browser), and the model provider used for **Translate** and unread summaries (server).
 
 **Unread channel summaries** (server, off by default) lets a language model write a short summary when you open a channel with unread messages. **Model provider** is Ollama on your own server, any OpenAI-compatible API (OpenAI, OpenRouter, or your own LM Studio, vLLM or llama.cpp), or the Anthropic API.
 
@@ -895,7 +895,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 The **Spam Guard** switch and **Hide spam in chat**, the **Bot lists** link, **Hide by name pattern** and **Malformed: sender clock ahead**. All are kept on the server.
 
-**Add the persona names**, under Hide by name pattern, puts the six name families of the 2026 spam in the list. Save the patterns and tick **Hide messages from matching names** to use them; **Remove the persona names** takes them out again. It only hides messages for you: they are still forwarded.
+**Add the persona names**, under Hide by name pattern, puts the six name families of the 2026 spam in the list. Save the patterns and tick **Hide messages from matching names** to use them; **Remove the persona names** takes them out again. It only hides messages for you: they are still forwarded. A pattern that could take very long to check, such as `(a+)+` or `.*.*.*.*`, is refused when you save it.
 
 ### Bot lists
 

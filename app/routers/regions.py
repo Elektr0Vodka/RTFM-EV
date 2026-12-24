@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from app.repository import AppSettingsRepository
 from app.routers.radio import _dedupe_region_names
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/regions", tags=["regions"])
@@ -64,7 +65,9 @@ async def sync_regions() -> RegionSyncResponse:
         )
 
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=10.0, follow_redirects=True, headers={"User-Agent": contact_user_agent()}
+        ) as client:
             response = await client.get(url)
     except httpx.HTTPError as exc:
         logger.warning("Region sync fetch failed for %s: %s", url, exc)

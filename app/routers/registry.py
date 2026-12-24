@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.repository import AppSettingsRepository
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/registry", tags=["registry"])
@@ -57,7 +58,9 @@ async def sync_registry() -> SyncResponse:
         )
 
     try:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+        async with httpx.AsyncClient(
+            timeout=10.0, follow_redirects=True, headers={"User-Agent": contact_user_agent()}
+        ) as client:
             response = await client.get(url)
     except httpx.HTTPError as exc:
         logger.warning("Registry sync fetch failed for %s: %s", url, exc)
@@ -176,7 +179,9 @@ async def sync_wordlist() -> WordlistSyncResponse:
             detail="No wordlist sync URL configured. Set one in Settings > Database.",
         )
 
-    async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
+    async with httpx.AsyncClient(
+        timeout=10.0, follow_redirects=True, headers={"User-Agent": contact_user_agent()}
+    ) as client:
         results = await asyncio.gather(
             *(_fetch_wordlist_source(client, url) for url in urls),
             return_exceptions=True,

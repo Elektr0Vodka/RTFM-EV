@@ -15,6 +15,8 @@ export const DASHBOARD_MAX_CARDS = 60;
 export const DASHBOARD_CONFIG_MAX_BYTES = 8192;
 export const DASHBOARD_NAME_MAX = 60;
 export const TEXT_CODE_PREFIX = 'RTFMDASH1:';
+/** Unpacked size a text code may have: the fullest valid dashboard is about half. */
+export const TEXT_CODE_MAX_BYTES = 1024 * 1024;
 
 const CARD_ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const CARD_TYPE_RE = /^[a-z][a-z0-9_]*\.[a-z0-9_.]{1,60}$/;
@@ -144,15 +146,36 @@ function base64UrlToBytes(text: string): Uint8Array {
   return bytes;
 }
 
+/** Run `bytes` through `stream`; throws as soon as the output passes `maxBytes`. */
 async function pipeBytes(
   bytes: Uint8Array,
-  stream: CompressionStream | DecompressionStream
+  stream: CompressionStream | DecompressionStream,
+  maxBytes = Infinity
 ): Promise<Uint8Array> {
   const writer = stream.writable.getWriter();
   // A corrupt input rejects these too; the read below reports it once.
   writer.write(bytes as Uint8Array<ArrayBuffer>).catch(() => undefined);
   writer.close().catch(() => undefined);
-  return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+  const reader = (stream.readable as ReadableStream<Uint8Array>).getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > maxBytes) {
+      reader.cancel().catch(() => undefined);
+      throw new Error('Too large for a dashboard code');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
 }
 
 /** `RTFMDASH1:` + base64url(deflate-raw(UTF-8 JSON)). */
@@ -167,7 +190,7 @@ export async function decodeTextCode(code: string): Promise<unknown> {
   const trimmed = code.trim();
   if (!trimmed.startsWith(TEXT_CODE_PREFIX)) throw new Error('Not a dashboard code');
   const packed = base64UrlToBytes(trimmed.slice(TEXT_CODE_PREFIX.length));
-  const json = await pipeBytes(packed, new DecompressionStream('deflate-raw'));
+  const json = await pipeBytes(packed, new DecompressionStream('deflate-raw'), TEXT_CODE_MAX_BYTES);
   return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(json)) as unknown;
 }
 

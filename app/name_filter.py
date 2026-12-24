@@ -14,6 +14,7 @@ import re
 from collections.abc import Iterable, Sequence
 from functools import lru_cache
 
+from app.pattern_guard import slow_pattern_reason
 from app.reaction_payloads import channel_sender
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,8 @@ def clean_patterns(patterns: Iterable[str]) -> list[str]:
             re.compile(pattern)
         except re.error as exc:
             raise ValueError(f"Invalid name pattern '{pattern}': {exc}") from exc
+        if reason := slow_pattern_reason(pattern):
+            raise ValueError(f"Name pattern '{pattern}' could take very long to check: {reason}")
         cleaned.append(pattern)
     if len(cleaned) > MAX_PATTERNS:
         raise ValueError(f"At most {MAX_PATTERNS} name patterns")

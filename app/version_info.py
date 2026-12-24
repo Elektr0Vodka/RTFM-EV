@@ -168,6 +168,14 @@ def user_agent() -> str:
     return f"RTFM-EV/{version}"
 
 
+PROJECT_URL = "https://github.com/Elektr0Vodka/RTFM-EV"
+
+
+def contact_user_agent() -> str:
+    """``user_agent()`` with the project link, for services that ask who is calling."""
+    return f"{user_agent()} (+{PROJECT_URL})"
+
+
 def git_output(*args: str) -> str | None:
     """Shared git helper for debug surfaces that still need live repo state."""
     return _git_output(repo_root(), *args)

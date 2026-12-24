@@ -35,7 +35,9 @@ app/
 ├── perf/                # Performance page self-monitoring: metrics.py (histograms), recorders.py (hot-path recorders), loopwatch.py (lag + stall watchdog), process.py (/proc stats), sampler.py (10 s ring, perf_samples), health.py, snapshot.py, middleware.py
 ├── snmp/                # Small SNMPv2c implementation for observer firmware nodes: ber.py (BER codec), message.py (framing), mib.py (the MeshCore OID table, single source for keys/units), client.py (async UDP GET), agent.py (read-only GET/GETNEXT/GETBULK responder, pure `handle_request` + UDP protocol), address.py (host validation, wifi.status parsing). Read-only, no dependency. LAN only, never the radio.
 ├── models.py            # Pydantic request/response models and typed write contracts (for example ContactUpsert)
-├── version_info.py      # Unified version/build metadata resolution for debug + startup surfaces
+├── version_info.py      # Unified version/build metadata resolution for debug + startup surfaces; user_agent() and contact_user_agent() (with the project link: tiles, analyzer and sync requests)
+├── security_headers.py  # nosniff on every response; content security policy + frame policy for the SPA shell and the wardrive page (inline scripts by hash). A new browser-side source (script, frame) has to be allowed here
+├── pattern_guard.py     # Refuses user regexes that could take very long (save time: hidden names, Spam Guard names, host repeater `matches`)
 ├── repository/          # Data access layer (contacts incl. name/location history, channels, communities, messages, raw_packets, packet_receptions, relay_history, settings, fanout, push_subscriptions, repeater_telemetry, contact_telemetry, device_config_history, declared_regions, analyzer_names, radio_identities)
 ├── services/            # Shared orchestration/domain services
 │   ├── messages.py              # Shared message creation, dedup, ACK application
@@ -118,12 +120,30 @@ app/
     └── ws.py
 ```
 
+### What the log never holds
+
+Message text, channel keys and full contact keys. Log the message id, the length and
+at most the first 8 hex of a key. `app/config.py` also shortens keys and drops `url`
+and `q` values in uvicorn access lines, and `services/unfurl.py` writes no httpx
+request line for a preview.
+
+### Repeater neighbour lists
+
+Read them with `services/neighbour_fetch.fetch_neighbours`, not the library's
+`fetch_all_neighbours`: it has a page cap, a cap on the claimed total, stops on a
+page that adds nothing or a changed total, and has one time limit for the read.
+
 ### Chat link previews (`/api/unfurl`)
 
 `GET /api/unfurl?url=<encoded>` fetches a URL server-side and returns OpenGraph
 metadata (`{url, title, description, image, site_name}`) for the chat link-preview
-card. It is gated by the `chat_url_previews` app setting (off by default) and only
-called lazily when a preview card mounts. `services/url_safety.py` requires an
+card. It is gated by the `chat_url_previews` app setting (off by default; the route
+answers 403 while it is off). The card calls it only when the user asks, or for a
+site on the browser-local list (`frontend/src/utils/linkPreviewSites.ts`). The
+page's picture is fetched by the server the same way (PNG, JPEG, GIF or WebP by
+its first bytes, at most 512 KiB) and returned as a `data:` URI. Title,
+description and site name are cut, and the cache is bounded (200 entries, 8 MiB,
+expired entries dropped). `services/url_safety.py` requires an
 http(s) scheme and rejects any host resolving to an address that is not on the public internet: private, loopback, link-local, reserved, benchmarking and documentation ranges, shared address space (`100.64.0.0/10`) and site-local IPv6 (`fec0::/10`), also when written as an IPv4-mapped IPv6 address
 (re-checked on each redirect). A name without an address raises `UnresolvedHostError`, a subclass of `UnsafeUrlError`. `services/unfurl.py` asks for the page uncompressed and gives no preview for a compressed answer, stops reading at 256 KiB, bounds the whole fetch with `_FETCH_DEADLINE` (12 s; the 6 s timeout is per network operation), resolves the name off the event loop, decodes with the page's charset only when it is a plain one (`_CHARSETS`, else UTF-8: some codecs take seconds on a hostile body and the decode runs on the event loop),
 sends no cookies, parses metadata with the stdlib
