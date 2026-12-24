@@ -2397,6 +2397,13 @@ export interface RepeaterLoginResponse {
   message: string | null;
 }
 
+export interface RoomClockStatus {
+  behind: boolean;
+  newest_post_timestamp: number | null;
+  advert_timestamp: number | null;
+  advert_heard_at: number | null;
+}
+
 export interface RepeaterStatusResponse {
   battery_volts: number;
   tx_queue_len: number;
