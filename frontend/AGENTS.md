@@ -549,6 +549,8 @@ How it works (`buddyTour.ts`, section "What's new"):
 
 The Contact tab's **Paste analyzer link or public key** field (`parseContactPaste` in `utils/analyzerLink.ts`) fills the key from a bare 64-hex key, an `#add-contact` link (key and name), or a node link of a configured analyzer site: `matchNodeLookupUrl` reverse-matches the site's `node_url_template` (template text literal, scheme http or https, case-insensitive, optional trailing `/`, `?`, `#` or `&` part). A link that matches no site gives an inline message; no key is guessed out of it. The field only fills the form; `analyzerSites` comes from `AppSettings.analyzer_sites` via `newMessageModalProps`.
 
+Channel share links (`utils/channelShare.ts`, the MeshCore `meshcore://channel/add` form) are built and parsed in the browser only; `addSharedChannel` is the one import path, used by the private channel tab's **Channel link** field (`onImportChannelLink`) and by `ChannelLinkToken` in chat. It never touches a channel that already has the key, and refuses a `#` name with a foreign key, because `POST /channels` derives a `#` channel's key from its name. Never log a link: it holds the key.
+
 The "Contact link" tab only renders when `onImportContactUri` is passed (App wires `handleImportContactUri` from `useContactsAndChannels`). It checks the `meshcore://` prefix locally, then `api.importContactUri` (`POST /contacts/import-uri`) does the real validation (hex, ADVERT, signature) and the radio import; the backend error is shown inline and the dialog stays open. On success the contact list is refetched and the imported contact's conversation opens. The historical-decrypt checkbox is hidden on this tab.
 
 ### Message behavior

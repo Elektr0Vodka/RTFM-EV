@@ -197,11 +197,17 @@ Click **Add channel/contact**. The dialog has these tabs:
   **Location (optional):** type a latitude and longitude, paste a `lat, lon` pair into either field, or use **Pick on map...**. Give both or neither; `0, 0` counts as none. It is saved as the contact's manual location (the same one you can edit in the contact's info), so it is used only while the node advertises no position of its own (or always, see **Settings > Map and location > Hand-set locations**). Adding a contact that already exists with both fields empty keeps its location. Nothing is transmitted.
 - **Add-contact link:** opening `#add-contact?pubkey=<64 hex>&name=<name>` on your RTFM-EV address opens this tab with the key and name filled in. The link never adds the contact by itself, and it is removed from the address bar, so a reload does not open the form again. The name is plain text, up to 32 characters. The type list has Client, Repeater and Room Server; a Sensor cannot be added this way.
 - **Contact link:** paste a `meshcore://` link from another MeshCore client. The advert signature is checked before the contact is imported. Nothing is transmitted.
-- **Private Channel:** enter a name and a 32-character hex key, or generate a random key.
+- **Private Channel:** enter a name and a 32-character hex key, or generate a random key. To add a channel somebody shared, paste it into **Channel link** (see **Sharing a channel** below).
 - **Hashtag Channel:** join a public hashtag channel. Its key is derived from the channel name, so everyone who types the same name gets the same channel.
 - **Bulk Add Channel:** paste several hashtag channel names (one per line, or separated by spaces or commas). This tab only appears when you hold Alt (Option on macOS) while clicking Add Channel/Contact.
 
 Channel names are limited to 32 bytes including the `#`. By default names are normalized to lowercase letters, numbers and dashes. Turn on **Permit capitals, whitespace, and extended characters** to hash the name exactly as typed, which matches other MeshCore clients. When stored packets could not be decrypted yet, the dialog offers to try the new key on them.
+
+### Sharing a channel
+
+Open a channel's info by clicking its name in the chat header. **Share channel** shows a QR code and a `meshcore://channel/add` link that MeshCore apps use to add a channel. **Copy link** copies it and **Save QR image** downloads the code as a PNG. For a private channel the code and link stay hidden until you click **Show QR code**; the two buttons work without showing them. A region set for the channel travels with the link. The link holds the channel key, so anyone who has it can read the channel. The code is made in your browser and nothing is transmitted.
+
+To add a channel from a link, click **Add channel/contact**, open **Private channel** and paste it into **Channel link**. The name and key are filled in, and nothing is added until you click **Create**. A channel link in a chat message shows as the channel name with **Add channel**, which asks first. A channel you already have is left as it is. A link whose name starts with `#` but whose key does not belong to that name is refused.
 
 ### Communities and import/export
 

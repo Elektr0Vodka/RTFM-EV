@@ -217,6 +217,7 @@ export function App() {
     fetchUndecryptedCount,
     handleCreateContact,
     handleImportContactUri,
+    handleImportChannelLink,
     handleCreateChannel,
     handleCreateHashtagChannel,
     handleBulkCreateHashtagChannels,
@@ -580,6 +581,7 @@ export function App() {
     onCreateHashtagChannel: handleCreateHashtagChannel,
     onBulkAddHashtagChannels: newMessage.handleBulkAddChannels,
     onImportContactUri: handleImportContactUri,
+    onImportChannelLink: handleImportChannelLink,
   };
   // What both shells (the app and the chat popup) take.
   const sharedShellProps = {
