@@ -742,6 +742,7 @@ Behaviour modelled on flackrat/openhop-spamguard v5.11.3, code written from scra
 - `POST /contacts/{public_key}/room/status` - room firmware's 52-byte status ends with `n_posted`/`n_post_push` (uint16 each) where repeaters have RX airtime; these map to `room_posted`/`room_post_pushes` and `rx_airtime_seconds` is null (`services/room_status.py`). A 56-byte frame (e.g. OpenHop) keeps the repeater layout
 - `POST /contacts/{public_key}/room/lpp-telemetry`
 - `POST /contacts/{public_key}/room/acl` - also stores an `acl` snapshot in `device_config_history` (plan 14): `{pubkey_prefix, permission}` pairs sorted by prefix, resolved names left out; an empty list (timeout) is not stored
+- `GET /contacts/{public_key}/room/clock` - `RoomClockStatus`, read from stored data, no radio (`services/room_clock.py`): `behind` when an advert heard after the last stored room post (incoming, `txt_type` 2) carries a time more than 300 s before that post. A confirmed `resync_history` login ignores earlier posts; that mark is in memory only
 - `GET /contacts/{public_key}/room/config-history?kind=` - stored room pane snapshots (today only `acl`), newest first; same shape as the repeater endpoint, 400 for a non-room contact
 
 ### SNMP polling (observer firmware, LAN)
