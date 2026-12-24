@@ -330,7 +330,7 @@ Unten im Infobereich eines Kanals sendet **Kanaldaten senden (Entwickler)** ein 
 
 Klicke auf einen Avatar oder Namen, um die Info eines Kontakts zu öffnen. Am Computer ist das eine ganze Seite mit drei Spalten (Identität & Aktionen, Deine Daten & Telemetrie, Netzwerk & Aktivität). Auf dem Telefon öffnet sie sich als Seitenbereich. Du siehst unter anderem:
 
-- Typ, öffentlichen Schlüssel, zuletzt gehört, Entfernung, Hops und Route. **Hop-Breite** bekommt ein Warnzeichen, wenn die Ankündigungen des Kontakts weniger Bytes pro Hop nutzen als dein Funkgerät.
+- Typ, öffentlichen Schlüssel, zuletzt gehört, Entfernung, Hops und Route. **Hop-Breite** zeigt die Breite der Route zum Kontakt und der eigenen Ankündigungen des Kontakts; weichen sie ab, werden beide genannt (eine direkte Route hat keine Hops, dann zählen nur die Ankündigungen). Ein Warnzeichen erscheint, wenn die Ankündigungen weniger Bytes pro Hop nutzen als dein Funkgerät, auch wenn die Route so breit ist wie deine. Die Breite der Route allein warnt nie.
 - **Nachrichtenrouten (bewertet):** die Routen, die deine Direktnachrichten genommen haben, sortiert nach Zustellung und Geschwindigkeit. Nur zur Information.
 - **Positionen** im Zeitverlauf, **Letzte Ankündigungspfade** und die nächsten Repeater nach Hops und nach Entfernung. Die Listen der Positionen, TEAM-Baken und Tracker-Positionen haben einen Schalter **Neueste zuerst / Älteste zuerst**.
 - **Schleifen (48 h):** gespeicherte Pakete, deren Pfad in den letzten 48 Stunden zweimal an diesem Knoten vorbeikam, nach Art, mit den neuesten (siehe **Schleifen** unter Mesh-Zustand). Repeater zeigen es immer, andere Kontakte nur, wenn eine Schleife auf sie zeigt.
