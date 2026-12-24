@@ -254,6 +254,68 @@ class _AccessLogFilter(logging.Filter):
         return not (method in ("GET", "HEAD") and status < 400)
 
 
+# C0 (without tab), DEL, C1, direction marks, line and paragraph separators, and
+# lone surrogates.
+_CONTROL_CHARS = re.compile(
+    "[\x00-\x08\x0a-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]"
+)
+# These write multi-line messages of their own (tracebacks on failure).
+_MULTILINE_LOGGERS = frozenset({"asyncio", "uvicorn", "uvicorn.error"})
+
+
+def _escape_char(match: re.Match[str]) -> str:
+    char = match.group()
+    if char == "\n":
+        return "\\n"
+    if char == "\r":
+        return "\\r"
+    code = ord(char)
+    return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+
+
+def _escape_controls(text: str, *, keep_newlines: bool) -> str:
+    if not keep_newlines:
+        return _CONTROL_CHARS.sub(_escape_char, text)
+    return "\n".join(_CONTROL_CHARS.sub(_escape_char, line) for line in text.split("\n"))
+
+
+class _ControlCharFilter(logging.Filter):
+    """Write control characters in a log line as visible escapes.
+
+    Log lines hold names and text from the mesh. Sits on the handlers, so it
+    covers every logger; the record is changed only when there is something to
+    escape.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        keep = record.name in _MULTILINE_LOGGERS
+        try:
+            message = record.getMessage()
+        except Exception:
+            return True  # the handler reports the broken record itself
+        cleaned = _escape_controls(message, keep_newlines=keep)
+        if cleaned != message:
+            if record.name == "uvicorn.access" and isinstance(record.args, tuple):
+                # Its formatter reads the arguments, so they have to stay.
+                record.args = tuple(
+                    _escape_controls(a, keep_newlines=False) if isinstance(a, str) else a
+                    for a in record.args
+                )
+            else:
+                record.msg = cleaned
+                record.args = None
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = _escape_controls(record.exc_text, keep_newlines=True)
+        if record.stack_info:
+            record.stack_info = _escape_controls(record.stack_info, keep_newlines=True)
+        return True
+
+
+_control_char_filter = _ControlCharFilter()
+
+
 def setup_logging() -> None:
     """Configure logging for the application."""
     logging.config.dictConfig(
@@ -306,6 +368,10 @@ def setup_logging() -> None:
         }
     )
 
+    for logger_name in ("", "uvicorn.access"):
+        for handler in logging.getLogger(logger_name).handlers:
+            handler.addFilter(_control_char_filter)
+    _recent_log_handler.addFilter(_control_char_filter)
     _recent_log_handler.setLevel(logging.DEBUG)
     _recent_log_handler.setFormatter(
         logging.Formatter(
