@@ -5,7 +5,12 @@ import logging
 
 import pytest
 
-from app.config import clear_recent_log_lines, get_recent_log_lines, setup_logging
+from app.config import (
+    _escape_controls,
+    clear_recent_log_lines,
+    get_recent_log_lines,
+    setup_logging,
+)
 
 NASTY = "a\x1b[2Jb\x1b]0;title\x07c\r\nd\u202ee\x00f\x9b"
 
@@ -70,3 +75,27 @@ def test_access_line_keeps_its_shape(stream):
     line = get_recent_log_lines()[-1]
     _assert_clean(line)
     assert r"/api/\x1b[2J" in line
+
+
+# The first and last code point of every escaped range, and its neighbours.
+ESCAPED = [0x00, 0x08, 0x0B, 0x1F, 0x7F, 0x9F, 0x061C, 0x200E, 0x200F]
+ESCAPED += [0x2028, 0x202E, 0x2066, 0x2069, 0xD800, 0xDFFF]
+KEPT = [0x09, 0x20, 0x7E, 0xA0, 0x061B, 0x061D, 0x200D, 0x2010, 0x2027, 0x202F]
+KEPT += [0x2065, 0x206A, 0xD7FF, 0xE000, 0x1F600]
+
+
+@pytest.mark.parametrize("code", ESCAPED)
+def test_every_range_is_escaped_at_its_ends(code):
+    escape = f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+
+    assert _escape_controls(f"a{chr(code)}b", keep_newlines=False) == f"a{escape}b"
+
+
+@pytest.mark.parametrize("code", KEPT)
+def test_the_neighbours_of_the_ranges_are_kept(code):
+    assert _escape_controls(f"a{chr(code)}b", keep_newlines=False) == f"a{chr(code)}b"
+
+
+def test_line_ends_are_named():
+    assert _escape_controls("a\r\nb", keep_newlines=False) == "a\\r\\nb"
+    assert _escape_controls("a\r\nb", keep_newlines=True) == "a\\r\nb"

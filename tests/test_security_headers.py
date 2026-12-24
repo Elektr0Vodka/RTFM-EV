@@ -30,6 +30,31 @@ def test_only_inline_scripts_are_hashed():
     assert inline_script_hashes(INDEX) == [_hash(INLINE)]
 
 
+@pytest.mark.parametrize("end", ["</script >", "</SCRIPT>", "</script\n>"])
+def test_any_spelling_of_the_end_tag_closes_the_script(end):
+    page = f"<script>{INLINE}{end}<p>text</p><script>var b = 2;</script>"
+
+    assert inline_script_hashes(page) == [_hash(INLINE), _hash("var b = 2;")]
+
+
+def test_a_script_in_a_comment_is_not_hashed():
+    assert inline_script_hashes(f"<!--\n<script>no();</script >\n--><SCRIPT>{INLINE}</script>") == [
+        _hash(INLINE)
+    ]
+
+
+def test_an_inline_module_is_hashed():
+    page = f'<script type="module">{INLINE}</script><script type="module" SRC="a.js"></script>'
+
+    assert inline_script_hashes(page) == [_hash(INLINE)]
+
+
+def test_markup_characters_in_a_script_are_hashed_unchanged():
+    body = "var s = '<div>&amp;</div>'; if (1 < 2) { /* <!-- */ }"
+
+    assert inline_script_hashes(f"<script>{body}</script>") == [_hash(body)]
+
+
 def test_line_ends_are_hashed_as_the_browser_reads_them():
     assert inline_script_hashes(INDEX.replace("\n", "\r\n")) == [_hash(INLINE)]
 

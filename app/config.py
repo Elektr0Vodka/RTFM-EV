@@ -254,29 +254,37 @@ class _AccessLogFilter(logging.Filter):
         return not (method in ("GET", "HEAD") and status < 400)
 
 
-# C0 (without tab), DEL, C1, direction marks, line and paragraph separators, and
-# lone surrogates.
-_CONTROL_CHARS = re.compile(
-    "[\x00-\x08\x0a-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ud800-\udfff]"
+# The code points that are written as escapes in a log line. A table for
+# str.translate, one range per line.
+_CONTROL_CODES = (
+    *range(0x00, 0x09),  # C0 up to tab, which is kept
+    *range(0x0A, 0x20),  # C0 after tab
+    *range(0x7F, 0xA0),  # DEL and C1
+    0x061C,  # Arabic letter mark
+    *range(0x200E, 0x2010),  # left-to-right and right-to-left mark
+    *range(0x2028, 0x202F),  # line and paragraph separator, direction embeddings
+    *range(0x2066, 0x206A),  # direction isolates
+    *range(0xD800, 0xE000),  # lone surrogates
 )
 # These write multi-line messages of their own (tracebacks on failure).
 _MULTILINE_LOGGERS = frozenset({"asyncio", "uvicorn", "uvicorn.error"})
 
 
-def _escape_char(match: re.Match[str]) -> str:
-    char = match.group()
-    if char == "\n":
+def _escape_of(code: int) -> str:
+    if code == 0x0A:
         return "\\n"
-    if char == "\r":
+    if code == 0x0D:
         return "\\r"
-    code = ord(char)
     return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+
+
+_CONTROL_ESCAPES = {code: _escape_of(code) for code in _CONTROL_CODES}
 
 
 def _escape_controls(text: str, *, keep_newlines: bool) -> str:
     if not keep_newlines:
-        return _CONTROL_CHARS.sub(_escape_char, text)
-    return "\n".join(_CONTROL_CHARS.sub(_escape_char, line) for line in text.split("\n"))
+        return text.translate(_CONTROL_ESCAPES)
+    return "\n".join(line.translate(_CONTROL_ESCAPES) for line in text.split("\n"))
 
 
 class _ControlCharFilter(logging.Filter):

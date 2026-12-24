@@ -14,17 +14,35 @@ allowed by its hash, and WebAssembly (the packet decoder) may be compiled.
 import base64
 import hashlib
 import logging
-import re
+from html.parser import HTMLParser
 from pathlib import Path
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
-# Comments are matched too, so that a tag written inside one is not counted.
-_COMMENT_OR_SCRIPT = re.compile(
-    r"<!--.*?-->|<script(?P<attrs>[^>]*)>(?P<body>.*?)</script>", re.DOTALL | re.IGNORECASE
-)
+
+class _InlineScripts(HTMLParser):
+    """Collect the text of the ``<script>`` elements that have no ``src``."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.bodies: list[str] = []
+        self._parts: list[str] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag == "script" and not any(name == "src" for name, _ in attrs):
+            self._parts = []
+
+    def handle_data(self, data: str) -> None:
+        if self._parts is not None:
+            self._parts.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "script" and self._parts is not None:
+            self.bodies.append("".join(self._parts))
+            self._parts = None
+
 
 # file -> (mtime_ns, hashes)
 _hash_cache: dict[Path, tuple[int, list[str]]] = {}
@@ -35,10 +53,12 @@ def inline_script_hashes(page: str) -> list[str]:
 
     The browser hashes a script after normalising line ends to LF.
     """
+    parser = _InlineScripts()
+    parser.feed(page.replace("\r\n", "\n"))
+    parser.close()
     hashes: list[str] = []
-    for match in _COMMENT_OR_SCRIPT.finditer(page.replace("\r\n", "\n")):
-        body = match.group("body")
-        if body is None or "src=" in match.group("attrs") or not body:
+    for body in parser.bodies:
+        if not body:
             continue
         digest = base64.b64encode(hashlib.sha256(body.encode("utf-8")).digest()).decode("ascii")
         hashes.append(f"'sha256-{digest}'")
