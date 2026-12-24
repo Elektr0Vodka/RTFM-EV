@@ -124,4 +124,27 @@ describe('own buddies as a buddy figure', () => {
     expect(player.balloonEl.textContent).toBe('Hoi.');
     expect(player.balloonEl.className).toContain('bg-warning/15');
   });
+
+  it('wanders off under the real player and comes back with word of it when the user returns', () => {
+    make('sarkasper');
+    player.show();
+    const back = vi.fn();
+    player.onBack(back);
+    const left = () => parseFloat(player.el.style.left);
+    // The player keeps playing idle animations and making him stand: he leaves all the same.
+    let gone = -1;
+    for (let t = 0; t < 420 && gone < 0; t += 1) {
+      vi.advanceTimersByTime(1000);
+      if (left() > window.innerWidth) gone = t;
+    }
+    expect(gone).toBeGreaterThan(75);
+    expect(back).not.toHaveBeenCalled();
+    // Left alone he stays away.
+    vi.advanceTimersByTime(30000);
+    expect(left()).toBeGreaterThan(window.innerWidth);
+    window.dispatchEvent(new Event('keydown'));
+    vi.advanceTimersByTime(20000);
+    expect(back).toHaveBeenCalledTimes(1);
+    expect(left()).toBeCloseTo(600, 0);
+  }, 120000);
 });

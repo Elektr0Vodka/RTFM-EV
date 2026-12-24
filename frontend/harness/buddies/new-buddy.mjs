@@ -31,7 +31,7 @@ fs.writeFileSync(target, JSON.stringify({ ...preset, id, name }, null, 2) + '\n'
 console.log(`Wrote ${path.relative(process.cwd(), target)}. Next:`);
 console.log(`  1. Edit the preset: options, voice, habits (docs/features/making-a-buddy.md).`);
 console.log(
-  `  2. Add '${id}' to EV_CHARACTER_IDS and EV_CHARACTERS in src/buddy/own/evCharacters.ts.`
+  `  2. Add '${id}' with its name to src/buddy/own/evIds.ts and an entry to EV_CHARACTERS in evCharacters.ts.`
 );
 console.log(`  3. Look at it: npm run buddies`);
 console.log(

@@ -1,6 +1,7 @@
 import type { EvActionName } from './evClips';
 import { type EvFaceStyle } from './evFace';
 import type { EvOptions } from './evOptions';
+import { EV_CHARACTER_IDS, isEvCharacterId, type EvCharacterId } from './evIds';
 import { loadEvPreset } from './evPreset';
 import elektrovodka from './presets/elektrovodka.json';
 import richard from './presets/richard.json';
@@ -14,12 +15,11 @@ import sarkasper from './presets/sarkasper.json';
  * when nothing happens. What he says is not there: the lines are translated
  * text and belong to the app's catalogs.
  *
- * A new character: a preset file, its id in `EV_CHARACTER_IDS`, an entry in
+ * A new character: a preset file, its id and name in `evIds.ts`, an entry in
  * `EV_CHARACTERS`, and its lines. `docs/features/making-a-buddy.md` has the steps.
  */
 
-export const EV_CHARACTER_IDS = ['elektrovodka', 'sarkasper', 'richard'] as const;
-export type EvCharacterId = (typeof EV_CHARACTER_IDS)[number];
+export { EV_CHARACTER_IDS, isEvCharacterId, type EvCharacterId };
 
 export interface EvHabit {
   action: EvActionName;
@@ -46,10 +46,6 @@ export const EV_CHARACTERS: Record<EvCharacterId, EvCharacter> = {
   sarkasper: loadEvPreset(sarkasper, 'sarkasper.json'),
   richard: loadEvPreset(richard, 'richard.json'),
 };
-
-export function isEvCharacterId(value: unknown): value is EvCharacterId {
-  return typeof value === 'string' && (EV_CHARACTER_IDS as readonly string[]).includes(value);
-}
 
 /** The face style of a character wearing these options. */
 export function evFaceStyleOf(character: EvCharacter, options: EvOptions): EvFaceStyle {
