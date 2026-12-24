@@ -37,7 +37,7 @@ import {
 } from 'lucide-react';
 
 import type { Conversation } from '../types';
-import { isMeshHealthTab } from './pageTabs';
+import { meshHealthRoute } from './pageTabs';
 
 // The page registry: every full-page view of the app, declared once.
 //
@@ -103,6 +103,7 @@ export interface ParsedPageRoute {
   name: string;
   mapFocusKey?: string;
   mapFocusLatLon?: [number, number];
+  mapWalkKey?: string;
 }
 
 interface PageSubRoute {
@@ -366,9 +367,21 @@ export const PAGE_LIST: readonly PageDef[] = [
         prefix: 'map/focus/',
         parse: (rest) => (rest ? { name: 'map', mapFocusKey: decode(rest) } : { name: 'map' }),
       },
+      {
+        // Link walk over the map: #map/walk/<public key>
+        prefix: 'map/walk/',
+        parse: (rest) =>
+          /^[0-9a-f]{64}$/i.test(rest)
+            ? { name: 'map', mapWalkKey: rest.toLowerCase() }
+            : { name: 'map' },
+      },
     ],
-    toHash: (conv) =>
-      conv.mapFocusLatLon ? `#map/at/${conv.mapFocusLatLon[0]},${conv.mapFocusLatLon[1]}` : '#map',
+    toHash: (conv) => {
+      if (conv.mapWalkKey) return `#map/walk/${conv.mapWalkKey}`;
+      return conv.mapFocusLatLon
+        ? `#map/at/${conv.mapFocusLatLon[0]},${conv.mapFocusLatLon[1]}`
+        : '#map';
+    },
     titleKey: 'nav_node_map',
     icon: Map,
     group: 'map',
@@ -444,13 +457,14 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'mesh-health',
     navKey: 'mesh-health',
-    // The tab is the id: #mesh-health/<tab>. Bare #mesh-health opens the tab
+    // The tab is the id: #mesh-health/<tab>, for Link walk with an optional
+    // node (#mesh-health/link-walk/<public key>). Bare #mesh-health opens the tab
     // used last. Mesh Trends became the Trends tab; #mesh-trends opens it.
     defaultId: 'mesh-health',
     hash: 'mesh-health',
     aliases: { 'mesh-trends': 'trends' },
-    subRoutes: [idRoute('mesh-health/', 'mesh-health', isMeshHealthTab)],
-    toHash: (conv) => (isMeshHealthTab(conv.id) ? `#mesh-health/${conv.id}` : '#mesh-health'),
+    subRoutes: [idRoute('mesh-health/', 'mesh-health', (id) => meshHealthRoute(id) !== null)],
+    toHash: (conv) => (meshHealthRoute(conv.id) ? `#mesh-health/${conv.id}` : '#mesh-health'),
     titleKey: 'nav_mesh_health',
     icon: Activity,
     group: 'monitor',

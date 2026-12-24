@@ -13,6 +13,7 @@
  *    and path hash size.
  *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
  *  - MeshScopeAuditPanel: Scope audit, declared regions per repeater versus regions heard.
+ *  - LinkWalkView: Link walk, the observed links of one node, stepped through.
  *  - MeshClocksPanel: Clocks, how far each node's clock is from the server.
  *  - MeshTrendsPanel: Trends (the former Mesh Trends page), loaded on first open.
  *
@@ -45,7 +46,8 @@ import { MeshScopeAuditPanel } from './MeshScopeAuditPanel';
 import { RouteWatchPanel } from './routeWatch/RouteWatchPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
-import { isMeshHealthTab, type MeshHealthTab } from '../navigation/pageTabs';
+import { LinkWalkView } from './linkWalk/LinkWalkView';
+import { isMeshHealthTab, meshHealthRoute, type MeshHealthTab } from '../navigation/pageTabs';
 import { Button } from './ui/button';
 
 // The Trends tab carries its own charts; keep them out of the Mesh Health chunk.
@@ -103,10 +105,13 @@ interface Props {
   /** Server-persisted page size for the Adverts contacts table; 0 = show all. */
   pageSize?: number;
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
-  /** The conversation id: a tab id, or the page id for the tab used last. */
+  /**
+   * The conversation id: a tab id (Link walk also with a node, see
+   * meshHealthRoute), or the page id for the tab used last.
+   */
   tab?: string;
-  /** Opens another tab (changes the conversation id, and so the address). */
-  onTab?: (tab: MeshHealthTab) => void;
+  /** Opens another conversation id of this page, and so changes the address. */
+  onTab?: (tab: string) => void;
 }
 
 export function MeshHealthView({
@@ -129,12 +134,11 @@ export function MeshHealthView({
   // A tab in the address wins. Otherwise a focus target belongs to the
   // Adverts panel; otherwise restore the last-used tab. Without `onTab` (a
   // test, an embed) the tab is local state.
-  const [localTab, setLocalTab] = useState<MeshHealthTab>(() =>
-    focusKey ? 'adverts' : loadStoredTab()
-  );
-  const activeTab: MeshHealthTab = tab && isMeshHealthTab(tab) ? tab : localTab;
+  const [localTab, setLocalTab] = useState<string>(() => (focusKey ? 'adverts' : loadStoredTab()));
+  const { tab: activeTab, walkNode } = meshHealthRoute(tab ?? '') ??
+    meshHealthRoute(localTab) ?? { tab: 'adverts' as const, walkNode: null };
   const setActiveTab = useCallback(
-    (next: MeshHealthTab) => {
+    (next: string) => {
       setLocalTab(next);
       onTab?.(next);
     },
@@ -186,6 +190,7 @@ export function MeshHealthView({
     { value: 'loops', label: t('mesh_health_tab_loops') },
     { value: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
     { value: 'route-watch', label: t('mesh_health_tab_route_watch') },
+    { value: 'link-walk', label: t('mesh_health_tab_link_walk') },
     { value: 'clocks', label: t('mesh_health_tab_clocks') },
   ];
 
@@ -202,6 +207,7 @@ export function MeshHealthView({
     activeTab !== 'power-outage' &&
     activeTab !== 'spam-bots' &&
     activeTab !== 'route-watch' &&
+    activeTab !== 'link-walk' &&
     activeTab !== 'clocks';
 
   // These tabs have their own time controls (or none), so the shared time-range
@@ -211,6 +217,7 @@ export function MeshHealthView({
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
     activeTab !== 'route-watch' &&
+    activeTab !== 'link-walk' &&
     activeTab !== 'clocks';
 
   return (
@@ -277,7 +284,7 @@ export function MeshHealthView({
               <p className="p-4 text-sm text-muted-foreground">{t('common_loading_mesh_trends')}</p>
             }
           >
-            <MeshTrendsPanel contacts={contacts} />
+            <MeshTrendsPanel contacts={contacts} onOpenNode={onOpenNode} />
           </Suspense>
         </PageBody>
       ) : (
@@ -391,6 +398,16 @@ export function MeshHealthView({
                 refreshKey={refreshKey}
                 onLoadingChange={handleLoadingChange}
                 onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'link-walk' && (
+              <LinkWalkView
+                node={walkNode}
+                onNode={(key) => setActiveTab(`link-walk/${key}`)}
+                config={config}
+                contacts={contacts}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
               />
             )}
             {activeTab === 'clocks' && (

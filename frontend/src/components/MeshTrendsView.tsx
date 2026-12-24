@@ -30,7 +30,13 @@ function saveStoredTab(tab: MeshTrendsTab): void {
  * Mesh Health > Trends (once the Mesh Trends page): this session's live
  * traffic, or the stored history. Fills the page body and scrolls itself.
  */
-export function MeshTrendsPanel({ contacts }: { contacts: Contact[] }) {
+export function MeshTrendsPanel({
+  contacts,
+  onOpenNode,
+}: {
+  contacts: Contact[];
+  onOpenNode?: (publicKey: string, name: string | null) => void;
+}) {
   const t = useT();
   const [tab, setTab] = useState<MeshTrendsTab>(loadStoredTab);
 
@@ -56,7 +62,10 @@ export function MeshTrendsPanel({ contacts }: { contacts: Contact[] }) {
         {tab === 'live' ? (
           <PacketFeedStatsPanel contacts={contacts} />
         ) : (
-          <MeshTrendsHistoricalPanel className="h-full overflow-y-auto p-4" />
+          <MeshTrendsHistoricalPanel
+            className="h-full overflow-y-auto p-4"
+            onOpenNode={onOpenNode}
+          />
         )}
       </div>
     </div>

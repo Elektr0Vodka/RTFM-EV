@@ -1379,6 +1379,8 @@ export interface Conversation {
   name: string;
   /** For map view: public key prefix to focus on */
   mapFocusKey?: string;
+  /** For map view: public key whose Link walk is open over the map */
+  mapWalkKey?: string;
   /** For map view: an arbitrary point to focus on */
   mapFocusLatLon?: [number, number];
   /** For map view: label to show on the focused point's popup */
@@ -2384,6 +2386,13 @@ export interface RepeaterLoginResponse {
   message: string | null;
 }
 
+export interface RoomClockStatus {
+  behind: boolean;
+  newest_post_timestamp: number | null;
+  advert_timestamp: number | null;
+  advert_heard_at: number | null;
+}
+
 export interface RepeaterStatusResponse {
   battery_volts: number;
   tx_queue_len: number;
@@ -3370,6 +3379,41 @@ export interface ReachMeasuredLinks {
   links: ReachMeasuredLink[];
 }
 
+/** What a link of Link walk is known from (app/services/link_walk.py). */
+export type LinkEvidenceKind = 'signal' | 'neighbours' | 'relay' | 'route';
+
+export interface LinkWalkNode {
+  /** Full key, or only a key prefix when `is_prefix`. */
+  pubkey: string;
+  is_prefix: boolean;
+  name: string | null;
+  kind: 'self' | 'contact' | 'external' | 'unknown';
+  type: number | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface LinkWalkLink {
+  peer: LinkWalkNode;
+  snr: number | null;
+  distance_km: number | null;
+  last_seen: number | null;
+  evidence: {
+    kind: LinkEvidenceKind;
+    count: number;
+    snr: number | null;
+    last_seen: number | null;
+  }[];
+}
+
+/** Observed links of one node, strongest first (GET /api/links/{node}). */
+export interface LinkWalk {
+  node: LinkWalkNode;
+  days: number;
+  since: number;
+  links: LinkWalkLink[];
+}
+
 export interface NoiseFloorSample {
   timestamp: number;
   noise_floor_dbm: number;
@@ -3486,6 +3530,30 @@ export interface MqttBrokerStats {
   queued?: number;
   /** Waiting packets dropped because the queue was full. */
   queue_dropped?: number;
+}
+
+export type NewNodesWindow = '24h' | '7d' | '30d' | 'all';
+
+export interface NewNodeBucket {
+  start: number;
+  end: number;
+  count: number;
+}
+
+export interface NewNodesResponse {
+  window: NewNodesWindow;
+  bucket: 'hour' | 'day' | 'week' | 'month';
+  timezone: string;
+  total: number;
+  buckets: NewNodeBucket[];
+  peak: { start: number; count: number; names: string[] } | null;
+}
+
+export interface NewNode {
+  public_key: string;
+  name: string | null;
+  type: number;
+  first_seen: number;
 }
 
 export interface StatisticsResponse {
