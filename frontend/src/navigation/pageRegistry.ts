@@ -44,7 +44,7 @@ import { meshHealthRoute } from './pageTabs';
 //
 // Sidebar (tool rows, groups, rail icons, Customize), command palette, URL
 // hash parsing and building (utils/urlHash), the router (useConversationRouter),
-// the Atlas tab bar and the buddy's page tips all read from here. Adding a page
+// and the buddy's page tips all read from here. Adding a page
 // is one entry below plus its render branch in ConversationPane (the props each
 // view needs differ too much to share one call).
 //
@@ -161,7 +161,7 @@ export interface PageDef {
   subRoutes?: PageSubRoute[];
   /** Hash for a conversation of this page; default `#<hash>`. */
   toHash?: (conv: Conversation) => string;
-  /** The one name of the page: sidebar, palette, page header, tab bar. */
+  /** The one name of the page: sidebar, palette, page header. */
   titleKey: string;
   icon: LucideIcon;
   group: NavGroupId | null;

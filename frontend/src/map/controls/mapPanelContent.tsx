@@ -426,6 +426,11 @@ export function buildMapPanelContent({
         </div>
       ),
       hint: t('map_discover_nodes_help'),
+      toggle: {
+        checked: discoveryMode,
+        onChange: setDiscoveryMode,
+        note: showPackets ? undefined : t('map_discover_needs_live_packets'),
+      },
     },
     {
       id: 'wrong-location',
@@ -441,6 +446,7 @@ export function buildMapPanelContent({
         />
       ),
       hint: t('map_hide_wrong_location_help'),
+      toggle: { checked: hideWrongLocation, onChange: setHideWrongLocation },
     },
   ];
 
@@ -453,6 +459,7 @@ export function buildMapPanelContent({
     {
       id: 'packets',
       label: t('map_visualize_packets_label'),
+      chipLabel: t('map_chip_packets'),
       on: showPackets,
       onToggle: setShowPackets,
       settings: (

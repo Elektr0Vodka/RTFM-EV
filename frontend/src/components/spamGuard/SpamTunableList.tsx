@@ -43,7 +43,7 @@ function TunableControl({
       <Select
         fieldSize="sm"
         id={id}
-        className="w-auto"
+        className="w-auto max-w-full"
         value={String(value)}
         disabled={disabled}
         onChange={(e) => form.setTunable(spec.key, e.target.value as TunableValue)}
@@ -129,7 +129,7 @@ export function SpamTunableList({
               <label htmlFor={`spam-set-${spec.key}`} className="text-sm font-medium">
                 {t(`spam_set_${spec.key}_label`)}
               </label>
-              <span className="flex items-center gap-2">
+              <span className="flex min-w-0 max-w-full items-center gap-2">
                 <TunableControl spec={spec} form={form} backend={backend} />
                 {overridden && (
                   <Button

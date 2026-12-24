@@ -15,12 +15,19 @@ import {
 import { useMadeBuddyRows } from '../../buddy/own/madeBuddyRows';
 import { BUDDY_GROUPS, type BuddyGroup } from '../../buddy/buddyLogic';
 import {
+  BUDDY_MOTIONS,
+  BUDDY_SIZES,
+  type BuddyMotion,
+  type BuddySize,
+} from '../../buddy/buddyLook';
+import {
   BUDDY_PREFS_CHANGE_EVENT,
   MAX_BATTERY_THRESHOLD,
   MIN_BATTERY_THRESHOLD,
   getBuddyAgent,
   getBuddyBatteryThreshold,
   getBuddyGroupsOff,
+  getBuddyLook,
   getBuddyMute,
   getBuddyQuietHours,
   isBuddyAvailable,
@@ -29,7 +36,9 @@ import {
   setBuddyAgent,
   setBuddyBatteryThreshold,
   setBuddyGroupOn,
+  setBuddyMotion,
   setBuddyQuietHours,
+  setBuddySize,
   unmuteBuddy,
 } from '../../buddy/buddyPrefs';
 import { setWhatsNewOfferOn, useWhatsNewOfferOn } from '../../buddy/buddyTour';
@@ -54,6 +63,18 @@ const GROUP_LABEL_KEYS: Record<BuddyGroup, string> = {
   services: 'settings_buddy_group_services',
   updates: 'settings_buddy_group_updates',
   tips: 'settings_buddy_group_tips',
+};
+
+const SIZE_LABEL_KEYS: Record<BuddySize, string> = {
+  small: 'settings_buddy_size_small',
+  normal: 'settings_buddy_size_normal',
+  large: 'settings_buddy_size_large',
+};
+
+const MOTION_LABEL_KEYS: Record<BuddyMotion, string> = {
+  system: 'settings_buddy_motion_system',
+  full: 'settings_buddy_motion_full',
+  calm: 'settings_buddy_motion_calm',
 };
 
 const MUTE_15_MINUTES_MS = 15 * 60 * 1000;
@@ -87,12 +108,14 @@ export function WhatsNewSetting() {
 }
 
 /** Desktop buddy picker + battery warning threshold, and (unless `compact`)
- *  what it talks about, the mute and the quiet hours. Always shown under the
+ *  its size and motion, what it talks about, the mute and the quiet hours. Always shown under the
  *  Windows 95 theme; under other themes only once Windows 95 has been used. */
 export function BuddySettings({ compact = false }: { compact?: boolean }) {
   const t = useT();
   // Rendered in both Settings and the theme dialog; keep label ids unique.
   const selectId = useId();
+  const sizeId = useId();
+  const motionId = useId();
   const thresholdId = useId();
   const groupsId = useId();
   const quietFromId = useId();
@@ -108,6 +131,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
       : null;
   const [threshold, setThreshold] = useState(getBuddyBatteryThreshold);
   const [thresholdDraft, setThresholdDraft] = useState(() => String(getBuddyBatteryThreshold()));
+  const [look, setLook] = useState(getBuddyLook);
   const [groupsOff, setGroupsOff] = useState(getBuddyGroupsOff);
   const [mute, setMute] = useState(() => getBuddyMute());
   // Drafts: quiet hours are only stored once both times are filled in.
@@ -119,6 +143,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
       setAvailable(isBuddyAvailable());
       setAgent(getBuddyAgent());
       setThreshold(getBuddyBatteryThreshold());
+      setLook(getBuddyLook());
       setGroupsOff(getBuddyGroupsOff());
       setMute(getBuddyMute());
     };
@@ -218,6 +243,45 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
           </Suspense>
         )}
       </div>
+
+      {agent && !compact && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-3">
+            <div className="space-y-2">
+              <Label htmlFor={sizeId}>{t('settings_buddy_size_label')}</Label>
+              <Select
+                id={sizeId}
+                value={look.size}
+                onChange={(event) => setBuddySize(event.target.value as BuddySize)}
+              >
+                {BUDDY_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {t(SIZE_LABEL_KEYS[size])}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={motionId}>{t('settings_buddy_motion_label')}</Label>
+              <Select
+                id={motionId}
+                value={look.motion}
+                aria-describedby={`${motionId}-help`}
+                onChange={(event) => setBuddyMotion(event.target.value as BuddyMotion)}
+              >
+                {BUDDY_MOTIONS.map((motion) => (
+                  <option key={motion} value={motion}>
+                    {t(MOTION_LABEL_KEYS[motion])}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          </div>
+          <p id={`${motionId}-help`} className="text-compact text-muted-foreground">
+            {t('settings_buddy_motion_description')}
+          </p>
+        </div>
+      )}
 
       {agent && (
         <div className="space-y-2">

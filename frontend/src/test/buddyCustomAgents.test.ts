@@ -99,6 +99,12 @@ describe('custom buddy agents', () => {
     await expect(loaders.sound()).resolves.toEqual({ default: {} });
   });
 
+  it('comes in the chosen size', async () => {
+    const { size } = await loadBuddyAgent(TESTER, { size: 'large', motion: 'system' });
+    expect(size.width).toBeCloseTo(6 * 1.4, 0);
+    expect(size.height).toBeCloseTo(4 * 1.4, 0);
+  });
+
   it('still loads a clippyjs buddy from the library', async () => {
     await loadBuddyAgent('clippy');
     const loaders = initAgentMock.mock.calls[0][0];

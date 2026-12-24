@@ -12,7 +12,7 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 - **Command palette:** Ctrl+K (Cmd+K on macOS) jumps to any tool (under the same groups), settings section or conversation.
 - **Keyboard shortcuts:** press `?` for the list.
 - **Bookmarkable views:** the address follows the view (for example `#map`, `#mesh-health/loops` or `#settings/radio`).
-- **Phones:** **Switch chat** in the conversation header jumps between recent chats. In portrait the message actions sit under the message, so the text keeps its width. Tap a badge, icon or shortened value to read the explanation a mouse gets on hover.
+- **Phones:** **Switch chat** in the conversation header (**Chats** in the top bar with an MCEU theme) jumps between recent chats. In portrait the message actions sit under the message, so the text keeps its width. Tap a badge, icon or shortened value to read the explanation a mouse gets on hover.
 - **Chat window:** a separate, lighter messaging-only window. See [Chat](chat.md#chat-window).
 
 <img src="../images/phone-sidebar.png" width="300" alt="The sidebar opened on a phone: favorites, channels and contacts">
@@ -21,7 +21,7 @@ Per-screen detail: User Guide sections The layout and Settings ([English source]
 
 Under **Settings > Appearance and accessibility**, or the sun or moon icon in the top bar. Theme and CRT effects are [the same on all your devices](#the-same-on-all-your-devices); font size and accessibility are per browser.
 
-- **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop, described below, and a bottom tab bar on phones) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
+- **Themes**, including DarkDutch, **MCEU Light** and **MCEU Dark** (the look of the EU MeshCore Analyzer, with its own shell on desktop and on phones, described below) and four CRT phosphor themes: CRT Green, CRT Amber, CRT White and CRT Blue.
 - **CRT screen effects:** scanlines, phosphor glow, screen curvature and flicker. They work on top of any theme, default on with a CRT theme, and flicker switches off when the system asks for reduced motion. An option tints the Nova Dark map to the CRT colour.
 - **Accessibility**, on top of every theme and per browser, because it depends on the screen: a **colourblind mode** per type (protan, deutan, tritan) for status, map and chart colours, and a **reading font** (OpenDyslexic, Atkinson Hyperlegible or Lexend). Code and packet data keep their fixed-width font.
 - **Relative font size** (per browser), **Date & time format** and the **Status bar** (battery display, status dot).
@@ -32,11 +32,19 @@ The MCEU themes place the controls as the analyzer does, from 769 px wide:
 - **Top bar:** connection status, radio menu (with several radios), battery and **Reconnect** on the left; **Search anything** in the middle, which opens the command palette; packet rate, the **Repeating** badge, soundscape and the radio name with its key on the right. In a narrow bar the search gets smaller first, then the radio name, the packet rate and the battery figures drop out.
 - **Sidebar:** the app name and the collapse button at the top, level with the top bar; **Settings** at the bottom, with chat window, language (`EN`, `NL` or `DE`) and theme as icon buttons under it. The collapsed rail leaves the language button out.
 
+On phones (up to 768 px) they have one top bar and one drawer:
+
+- **Top bar:** the menu button with a dot for unread chats, the connection status (tap it for the battery, the radio name and key, the packet rate, **Reconnect** and the soundscape), the radio menu (with several radios), a dot that is orange while packets come in, **Chats** with the unread count, and the search, which opens the command palette.
+- **Drawer:** your chats, then the tools, then the same foot as on desktop. The **Tools** heading stays at the bottom edge of a long chat list and leads to the tools. **Add Channel/Contact** and **Customize sidebar** are at the top. A swipe from the left edge opens it.
+- **Page head:** scrolls away with the page. A chat, the map and pages with a list that scrolls by itself keep theirs.
+
+On the Node Map they replace the buttons on the left and the bar at the bottom (on every screen width) with a row of chips along the top, one card with the options of a layer, and buttons at the bottom right. See [Map](map.md).
+
 ![The same channel in the MCEU Dark theme, with the analyzer-style sidebar and message cards](../images/chat-channel-mceu-dark.png)
 
 ## Desktop buddy
 
-Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
+Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks; **Size** and **Movement** set how large it is and how much it moves. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
 
 Three buddies are RTFM-EV's own: ElektroVodka, Sarkasper and Richard, 3D figures with a terminal for a head, built from code (no image files). They walk to what a line is about and knock on the glass there, look at what you attend to, wander off when nothing happens and come back with an excuse, and each has his own wording and speech balloon. The **character editor** (Make your own buddy) builds a buddy from their parts; made buddies are stored on the server (`/api/buddies/made`, at most 24) and can be passed on as a share code.
 
@@ -50,14 +58,14 @@ Six settings are shared by every browser that opens the app: the **theme**, the 
 - Sounds were on the server already, so every browser keeps following those.
 - The chat window and the wardrive page use the same choices as the browser they are opened in. The wardrive page takes over a change from another device the next time it loads.
 - **Shared by whom:** the app has no user accounts, so there is one set of shared settings per install, for everybody who opens it. With several radios each radio has its own set, like its other settings, and which settings a browser keeps to itself is chosen per radio.
-- Font size, colourblind mode and reading font are not shared: they depend on the screen and stay in the browser.
+- Font size, colourblind mode and reading font are not shared: they depend on the screen and stay in the browser. The size and movement of the buddy are per browser too.
 
 ## Winter
 
 **Settings > Appearance and accessibility > Winter**, or the sun or moon icon in the top bar. Falling snow, snow that settles, a snowman and a small game with him. It is on by itself from 1 December to 6 January (by the clock of the device) and off the rest of the year; with reduced motion set in the system it stays off until you switch it on. **Winter fun** switches all of it.
 
 - **Snowfall**, **Settled snow** and **Snowman** each have their own switch, with sliders for amount, build-up, frost and how often something happens. Frost is off until you choose it, because the ice ends up over the whole window (you can still see through it).
-- The snow lies on the bottom of the window. On a phone it lies on top of the message box and the tab bar. On desktop it stays low while a chat is open, so it does not cover what you type.
+- The snow lies on the bottom of the window. On a phone it lies on top of the message box. On desktop it stays low while a chat is open, so it does not cover what you type.
 - A press on a button, link, chat row, form or map is always the app's. A press the winter layer does use (the snowman, a present, the shovel) does not reach what lies under it. Nothing in it sends anything over the radio.
 - The switches and sliders are [the same on all your devices](#the-same-on-all-your-devices); scores, unlocked parts and the snowman you built are per browser. A device that asks for reduced motion stays still when Winter is switched on elsewhere, until you switch it on there. It does not show in the chat window or on the radios page, and nothing is downloaded while it is off.
 

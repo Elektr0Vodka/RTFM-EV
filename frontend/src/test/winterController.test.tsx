@@ -199,7 +199,7 @@ describe('winter layer', () => {
       return el;
     };
     expect(measureWinterFloor()).toEqual({ floor: 0 });
-    // Phone: message box on top of the tab bar.
+    // Phone: message box on top of the walkthrough offer.
     const box = add(0, h - 140, h - 60, h - 90);
     expect(measureWinterFloor()).toEqual({ floor: 0 }); // nothing holds it at the bottom
     const bar = add(0, h - 60, h);

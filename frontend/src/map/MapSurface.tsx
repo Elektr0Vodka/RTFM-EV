@@ -37,6 +37,8 @@ import { transformTileRequest } from './engine/tileProxy';
 import { BUILDINGS_MIN_ZOOM, setBuildings3D } from './engine/buildings3D';
 import { isWebglAvailable } from './engine/webgl';
 import { useIsCompactMap } from './controls/breakpoints';
+import { useMapArrangement } from './controls/useMapArrangement';
+import type { MapNodeRoles } from './controls/mapPanelTypes';
 import {
   MapControls,
   type FabConfig,
@@ -115,6 +117,8 @@ export interface MapSurfaceProps {
   onSearch?: (query: string) => MapSearchResult | undefined;
   onSearchPick?: (key: string, hidden: boolean) => void;
   legendContent?: ReactNode;
+  layerLegend?: (layers: string[]) => ReactNode;
+  nodeRoles?: MapNodeRoles;
   extraLayers?: MapLayerRow[];
   filterSections?: MapFilterSection[];
   extraSettings?: MapSettingsSection[];
@@ -243,6 +247,7 @@ export function MapSurface(props: MapSurfaceProps) {
   // The map for the controls (zoom, compass, a click that closes a panel).
   const [mapInstance, setMapInstance] = useState<MlMap | null>(null);
   const compactControls = useIsCompactMap();
+  const chips = useMapArrangement() === 'chips' && controlsVariant === 'full';
   // Below this zoom the 3D buildings toggle draws nothing; the rail says so.
   const [belowBuildingsZoom, setBelowBuildingsZoom] = useState(false);
   useEffect(() => {
@@ -371,7 +376,8 @@ export function MapSurface(props: MapSurfaceProps) {
       ref={rootRef}
       className={cn('relative isolate h-full w-full', className)}
       // The phone bottom bar covers the bottom edge: the attribution moves above it.
-      data-map-bottom-bar={controlsVariant === 'full' && compactControls ? '' : undefined}
+      data-map-bottom-bar={controlsVariant === 'full' && compactControls && !chips ? '' : undefined}
+      data-map-chips={chips ? '' : undefined}
     >
       {/* Fill the parent for real: maplibre-gl.css forces `.maplibregl-map`
           to position:relative, which cancels an `absolute inset-0` container
@@ -438,6 +444,8 @@ export function MapSurface(props: MapSurfaceProps) {
         onSearch={props.onSearch}
         onSearchPick={props.onSearchPick}
         legendContent={props.legendContent}
+        layerLegend={props.layerLegend}
+        nodeRoles={props.nodeRoles}
         extraLayers={props.extraLayers}
         filterSections={props.filterSections}
         extraSettings={props.extraSettings}

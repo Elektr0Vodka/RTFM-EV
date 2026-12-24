@@ -2,6 +2,14 @@ import { isOwnSetting, readSetting, writeSetting } from '../utils/sharedSettings
 import { getEffectiveTheme } from '../utils/theme';
 import { isBuddyAgentId, type BuddyAgentId } from './agents';
 import { BUDDY_GROUPS, type BuddyGroup } from './buddyLogic';
+import {
+  BUDDY_MOTIONS,
+  BUDDY_SIZES,
+  DEFAULT_BUDDY_LOOK,
+  type BuddyLook,
+  type BuddyMotion,
+  type BuddySize,
+} from './buddyLook';
 import { isQuiet, isValidQuietHours, type BuddyMute, type QuietHours } from './buddyQuiet';
 
 /**
@@ -15,6 +23,8 @@ import { isQuiet, isValidQuietHours, type BuddyMute, type QuietHours } from './b
  * theme.
  */
 const BATTERY_THRESHOLD_KEY = 'rtfm-buddy-battery-threshold';
+const SIZE_KEY = 'rtfm-buddy-size';
+const MOTION_KEY = 'rtfm-buddy-motion';
 const POSITION_KEY = 'rtfm-buddy-position';
 const DISCOVERED_KEY = 'rtfm-buddy-discovered';
 const GROUPS_OFF_KEY = 'rtfm-buddy-groups-off';
@@ -114,6 +124,26 @@ export function getBuddyBatteryThreshold(): number {
 
 export function setBuddyBatteryThreshold(value: number): void {
   write(BATTERY_THRESHOLD_KEY, String(clampBatteryThreshold(value)));
+  notify();
+}
+
+/** How large the buddy is and how much it moves, for whichever buddy is picked. */
+export function getBuddyLook(): BuddyLook {
+  const size = read(SIZE_KEY);
+  const motion = read(MOTION_KEY);
+  return {
+    size: BUDDY_SIZES.find((known) => known === size) ?? DEFAULT_BUDDY_LOOK.size,
+    motion: BUDDY_MOTIONS.find((known) => known === motion) ?? DEFAULT_BUDDY_LOOK.motion,
+  };
+}
+
+export function setBuddySize(size: BuddySize): void {
+  write(SIZE_KEY, size === DEFAULT_BUDDY_LOOK.size ? null : size);
+  notify();
+}
+
+export function setBuddyMotion(motion: BuddyMotion): void {
+  write(MOTION_KEY, motion === DEFAULT_BUDDY_LOOK.motion ? null : motion);
   notify();
 }
 

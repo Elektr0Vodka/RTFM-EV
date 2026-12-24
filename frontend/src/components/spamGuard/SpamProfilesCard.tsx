@@ -10,6 +10,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { toast } from '../ui/sonner';
 import { type PendingProfileApply, SpamProfileApplyDialog } from './SpamProfileApplyDialog';
+import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 
 const MAX_NAME_LENGTH = 64;
 
@@ -175,11 +176,11 @@ export function SpamProfilesCard({
       {list.length === 0 ? (
         <p className="text-compact italic text-muted-foreground">{t('spam_profiles_empty')}</p>
       ) : (
-        <ul className="space-y-1">
+        <ul className={`space-y-1 ${ROW_LIST}`}>
           {list.map((profile) => (
             <li
               key={profile.id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded bg-muted px-2 py-1"
+              className={`rounded bg-muted px-2 py-1 @lg:items-center ${ROW_GRID}`}
               data-testid={`spam-profile-${profile.id}`}
             >
               {renaming?.id === profile.id ? (
@@ -213,7 +214,7 @@ export function SpamProfilesCard({
                 </span>
               ) : (
                 <span className="min-w-0">
-                  <span className="block truncate text-sm">{profile.name}</span>
+                  <span className="block wrap-break-word text-sm">{profile.name}</span>
                   <span className="block text-xs text-muted-foreground">{summary(profile)}</span>
                   {profile.description && (
                     <span className="block text-xs text-muted-foreground">
@@ -222,7 +223,7 @@ export function SpamProfilesCard({
                   )}
                 </span>
               )}
-              <span className="flex shrink-0 flex-wrap gap-1">
+              <span className={ROW_ACTIONS}>
                 <Button
                   type="button"
                   variant="outline"

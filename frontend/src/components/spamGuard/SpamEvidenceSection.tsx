@@ -5,8 +5,12 @@ import { useT } from '../../i18n';
 import type { SpamGuardReplayResult, SpamGuardSettings, SpamReplaySample } from '../../types';
 import { Button } from '../ui/button';
 import { Select } from '../ui/select';
+import { SpamListGroup } from './SpamListGroup';
+import { useShowMore } from './useShowMore';
 
 const PERIODS = [1, 3, 7, 14, 30];
+/** Replayed messages shown per list before Show more. */
+const SAMPLES_PAGE = 10;
 const LINK_CLASS =
   'inline-flex h-8 items-center rounded-md border border-input bg-background px-3 text-xs font-medium hover:bg-accent hover:text-accent-foreground';
 
@@ -19,19 +23,34 @@ function readText(file: File): Promise<string> {
   });
 }
 
-function Samples({ title, samples }: { title: string; samples: SpamReplaySample[] }) {
+function Samples({
+  id,
+  title,
+  samples,
+}: {
+  id: string;
+  title: string;
+  samples: SpamReplaySample[];
+}) {
+  const { shown, remaining, showMore } = useShowMore(samples, SAMPLES_PAGE);
   if (samples.length === 0) return null;
   return (
-    <div className="space-y-1">
-      <h5 className="text-compact font-medium text-foreground">{title}</h5>
+    <SpamListGroup
+      id={id}
+      title={title}
+      count={samples.length}
+      level="h5"
+      remaining={remaining}
+      onShowMore={showMore}
+    >
       <ul className="space-y-0.5 text-compact text-muted-foreground">
-        {samples.map((sample, index) => (
+        {shown.map((sample, index) => (
           <li key={`${sample.ts}-${index}`} className="wrap-break-word">
             <span className="font-medium text-foreground">{sample.sender}</span>: {sample.text}
           </li>
         ))}
       </ul>
-    </div>
+    </SpamListGroup>
   );
 }
 
@@ -200,8 +219,16 @@ export function SpamEvidenceSection({ draft }: { draft: SpamGuardSettings }) {
             {result.skipped > 0 && <li>{t('spam_replay_skipped', { count: result.skipped })}</li>}
             {result.scrambled && <li>{t('spam_replay_scrambled')}</li>}
           </ul>
-          <Samples title={t('spam_replay_missed_title')} samples={result.missed_samples} />
-          <Samples title={t('spam_replay_held_title')} samples={result.wrongly_held_samples} />
+          <Samples
+            id="replay-missed"
+            title={t('spam_replay_missed_title')}
+            samples={result.missed_samples}
+          />
+          <Samples
+            id="replay-held"
+            title={t('spam_replay_held_title')}
+            samples={result.wrongly_held_samples}
+          />
         </div>
       )}
     </section>

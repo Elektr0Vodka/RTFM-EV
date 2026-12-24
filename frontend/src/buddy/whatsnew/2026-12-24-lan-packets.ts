@@ -1,9 +1,9 @@
-import { railGroupAnchor, tabAnchor, toolAnchor } from '../buddyAnchors';
+import { BUDDY_ANCHORS, railGroupAnchor, toolAnchor } from '../buddyAnchors';
 import type { WhatsNewEntry } from './index';
 
 export default {
   page: null,
-  anchors: [toolAnchor('tool-lan-observers'), railGroupAnchor('network'), tabAnchor('more')],
+  anchors: [toolAnchor('tool-lan-observers'), railGroupAnchor('network'), BUDDY_ANCHORS.menu],
   title: {
     en: 'Packets of your LAN observers',
     nl: 'Pakketten van je LAN-observers',

@@ -1,6 +1,7 @@
 import type { initAgent } from 'clippyjs';
 import { actingFor } from './buddyActing';
 import { restLayers, SpriteFigure, type SpriteData } from './buddyFigure';
+import { BUDDY_SCALE, DEFAULT_BUDDY_LOOK, type BuddyLook } from './buddyLook';
 import { BuddyPainter, loadSheet } from './buddyPainter';
 import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
@@ -133,7 +134,8 @@ function playerFor(
   id: string,
   agent: LibraryAgent,
   sheet: HTMLImageElement,
-  mouthSheet: HTMLImageElement | null
+  mouthSheet: HTMLImageElement | null,
+  look: BuddyLook
 ): BuddyPlayer {
   const el = agent._el;
   const data = agent._animator._data as SpriteData;
@@ -147,9 +149,9 @@ function playerFor(
     sheet,
     { width, height },
     restLayers(data),
-    mouthSheet && mouths ? { image: mouthSheet, height: mouths.size[1] } : undefined
+    mouthSheet && mouths ? { image: mouthSheet, height: mouths.size[1] } : undefined,
+    BUDDY_SCALE[look.size]
   );
-  el.dataset.buddyPainted = '1';
   const figure = new SpriteFigure(
     data,
     sheet,
@@ -197,6 +199,7 @@ function playerFor(
       hide: () => balloon.hide(true),
     },
     figure,
+    motion: look.motion,
     acting: actingFor(id, figure),
     reposition: () => agent.reposition(),
     dispose: () => {
@@ -227,11 +230,17 @@ async function loadMouths({ mouth }: AgentModuleLoaders): Promise<HTMLImageEleme
   }
 }
 
-/** Load the character's data + sprite sheet and create it (hidden, appended to body). */
-export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
+/**
+ * Load the character's data + sprite sheet and create it (hidden, appended to
+ * body). `look` is for good: another size or motion means loading it again.
+ */
+export async function loadBuddyAgent(
+  id: BuddyAgentId,
+  look: BuddyLook = DEFAULT_BUDDY_LOOK
+): Promise<BuddyPlayer> {
   if (isEvCharacterId(id)) {
     const { createOwnPlayer } = await import('./own/evFigure');
-    return createOwnPlayer(id);
+    return createOwnPlayer(id, look);
   }
   if (isMadeBuddy(id)) {
     const [{ createOwnPlayer }, { evCharacterOf }, { findMadeBuddy }] = await Promise.all([
@@ -241,7 +250,7 @@ export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
     ]);
     // A made buddy that is gone (deleted on another device) leaves the first of the family.
     const made = await findMadeBuddy(id.slice('made:'.length));
-    return createOwnPlayer(made ? evCharacterOf(made.buddy) : 'elektrovodka');
+    return createOwnPlayer(made ? evCharacterOf(made.buddy) : 'elektrovodka', look);
   }
   const custom: AgentModuleLoaders | undefined = CUSTOM_AGENTS[id];
   const [{ initAgent: init }, loaders] = await Promise.all([
@@ -259,7 +268,7 @@ export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
       loadSheet(agent._animator._mapUrl),
       loadMouths(loaders),
     ]);
-    return playerFor(id, agent, sheet, mouthSheet);
+    return playerFor(id, agent, sheet, mouthSheet, look);
   } catch (error) {
     agent.dispose();
     throw error;

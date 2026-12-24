@@ -31,20 +31,30 @@
     0 0 0 1px hsl(var(--border));
 }
 
-/* MCEU desktop shell. From 769px, where AppShell stops drawing the phone shell:
-   the phone drawer holds the same sidebar and keeps its own look. */
-@media (min-width: 769px) {
-  /* Headings of the tool groups, the chat sections and the settings menu */
-  [data-theme^='mceu-'] .sidebar :is(.sidebar-tool-group, .dd-section-label, h2.uppercase) {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-  [data-theme^='mceu-'] .sidebar .sidebar-tool-group {
-    padding-top: 0.75rem;
-  }
+/* MCEU: headings of the tool groups, the chat sections and the settings menu */
+[data-theme^='mceu-'] .sidebar :is(.sidebar-tool-group, .dd-section-label, h2.uppercase) {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+[data-theme^='mceu-'] .sidebar .sidebar-tool-group {
+  padding-top: 0.75rem;
+}
 
+/* MCEU: sidebar icons in the Atlas line weight */
+[data-theme^='mceu-'] .sidebar svg.lucide {
+  stroke-width: 1.8;
+}
+
+/* MCEU: the open row and the open rail icon have an accent icon */
+[data-theme^='mceu-'] .sidebar .bg-accent.border-l-primary > span > svg {
+  color: hsl(var(--primary));
+}
+
+/* MCEU desktop shell. From 769px, where AppShell stops drawing the phone shell
+   (the phone drawer holds the same sidebar). */
+@media (min-width: 769px) {
   /* A tool row is 32px, as Atlas draws it; its icon keeps the 24px box */
   [data-theme^='mceu-'] .sidebar .sidebar-action-row:has(.sidebar-tool-icon) {
     padding-block: 0.25rem;
@@ -56,15 +66,49 @@
     padding-block: 0;
     align-items: center;
   }
+}
 
-  /* Icons in the Atlas line weight */
-  [data-theme^='mceu-'] .sidebar svg.lucide {
-    stroke-width: 1.8;
+/* MCEU phone shell, up to 768px (AppShell `atlasPhone`). The bar and the drawer
+   are surfaces, not ground. */
+[data-theme^='mceu-'] .app-phonebar,
+[data-theme^='mceu-'] .atlas-drawer,
+[data-theme^='mceu-'] .atlas-drawer .sidebar {
+  background: hsl(var(--card));
+}
+/* The drawer's head is level with the bar it covers */
+[data-theme^='mceu-'] .atlas-drawer .phone-drawer-head {
+  height: 3.5rem;
+}
+/* Rows a thumb can hit, as Atlas has them on a phone */
+[data-theme^='mceu-'] .atlas-drawer .sidebar .border-l-2 {
+  min-height: 2.75rem;
+}
+
+/* MCEU: orange means "live right now" and nothing else. Off is an open ring. */
+[data-theme^='mceu-'] .atlas-live-dot {
+  border: 1.5px solid hsl(var(--muted-foreground));
+}
+[data-theme^='mceu-'] .atlas-live-dot[data-live='true'] {
+  border-color: transparent;
+  background: #e07a1f;
+}
+
+/* MCEU phones: the page head scrolls away with the page, as in Atlas. Only pages
+   whose body is the scroller; a map, a list that scrolls itself and a chat keep
+   their head. */
+@media (max-width: 768px) {
+  /* No button stands before the title here: it lines up with the messages. A
+     contact's avatar button brings its own room. */
+  [data-theme^='mceu-'] .conversation-header:not(:has(.avatar-action-button)) {
+    padding-left: 1rem;
   }
-
-  /* The open row and the open rail icon have an accent icon */
-  [data-theme^='mceu-'] .sidebar .bg-accent.border-l-primary > span > svg {
-    color: hsl(var(--primary));
+  [data-theme^='mceu-'] main [data-slot='page']:has(> [data-slot='page-body'].overflow-y-auto) {
+    overflow-y: auto;
+  }
+  [data-theme^='mceu-'] main [data-slot='page'] > [data-slot='page-body'].overflow-y-auto {
+    flex: 1 0 auto;
+    min-height: auto;
+    overflow: visible;
   }
 }
 

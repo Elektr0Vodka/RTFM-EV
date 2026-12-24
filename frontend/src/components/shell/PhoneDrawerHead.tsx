@@ -18,7 +18,7 @@ interface Props extends AppBrandProps {
 export function PhoneDrawerHead({ onClose, ...brand }: Props) {
   const t = useT();
   return (
-    <div className="flex items-center gap-2 px-3 py-2 border-b border-border bg-card">
+    <div className="phone-drawer-head flex items-center gap-2 px-3 py-2 border-b border-border bg-card">
       <div className="flex min-w-0 flex-1 items-center gap-1.5 text-base font-semibold tracking-tight text-foreground">
         <AppBrand {...brand} />
       </div>
