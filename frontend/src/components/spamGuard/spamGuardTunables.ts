@@ -51,6 +51,7 @@ export const TAB_TUNABLES: Record<SettingsTabName, TunableSpec[]> = {
       type: 'choice',
       choices: ['contains_known', 'exact_paths', 'contains', 'starts_at'],
     },
+    { key: 'mark_hop_catches', type: 'bool' },
     int('hop_random_senders', 1, 100),
     int('hop_new_senders', 2, 200),
     int('hop_campaign_senders', 2, 100),

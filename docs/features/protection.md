@@ -73,6 +73,7 @@ In chat:
 
 - Flagged messages carry a Spam marker, and each channel message has **This is spam** / **Not spam**.
 - **Hide spam** hides flagged messages and keeps them out of unread counts, mentions, push notifications and the unread summary. **Hide duplicates** hides the repeats that carry the Duplicate marker.
+- A **repeater block** stops your repeater from passing messages on. It does not remove them from your own chat. Turn on **Mark what a repeater block catches as spam in chat** (Blocking by source repeater tab, off by default) and new messages it catches get the Spam marker too, so **Hide spam** hides them. Trusted names and allowed texts are not marked. A repeater carries messages from many people, so genuine ones can be hidden as well; they stay listed under **Possibly genuine, held**.
 
 The page:
 

@@ -626,6 +626,38 @@ class TestRepeaterBlocks:
         say(det, clock, "Newcomer", "hello from a new person", message_id=8)
         assert det.decide().flag == {7}
 
+    @pytest.mark.parametrize("mark", [False, True])
+    def test_marking_what_a_repeater_block_catches(self, mark):
+        det, clock = make(overrides={"hop_match_mode": "contains", "mark_hop_catches": mark})
+        det.action("block_hop", hop="C337")
+        route = ("F6C1", "94F0", "238F", "9633", "C337", "8BF0")
+        caught = say(det, clock, "Newcomer", "hello from a person", path=route, message_id=7)
+        say(det, clock, "Other", "hello over another route", path=route[:4], message_id=8)
+        assert caught.matched == "hop:C337"
+        assert det.decide().flag == ({7} if mark else set())
+        # The marker is for chat only: it still counts as held, not as spam stopped.
+        settle(det, clock)
+        assert det.metrics()["d1"]["held_genuine"] == 1
+        assert det.metrics()["d1"]["stopped"] == 0
+
+    def test_marking_leaves_trusted_names_and_allowed_texts_alone(self):
+        det, clock = make(
+            allow_senders=["Dave"],
+            allow_texts=["net check-in"],
+            overrides={"hop_match_mode": "contains", "mark_hop_catches": True},
+        )
+        det.action("block_hop", hop="27")
+        trusted = say(det, clock, "Dave", "evening all", message_id=1)
+        allowed = say(det, clock, "Newcomer", "weekly net check-in", message_id=2)
+        assert trusted.matched == allowed.matched == "hop:27"
+        assert det.decide().flag == set()
+
+    def test_marking_is_for_repeater_blocks_only(self):
+        det, clock = make(overrides={"mark_hop_catches": True})
+        det.action("lockdown", minutes=60)
+        assert say(det, clock, "Newcomer", "hello everyone", message_id=1).matched == "lockdown"
+        assert det.decide().flag == set()
+
     def test_passing_through_a_blocked_repeater_still_counts_towards_known(self):
         det, clock = make(overrides={"known_min_msgs": 1})
         self.flood(det, clock)

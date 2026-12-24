@@ -260,6 +260,25 @@ class TestIngest:
         assert feed.of("message")[-1]["malformed"] is True
         assert feed.of("message")[-1]["spam"] is False
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("mark", [False, True])
+    async def test_a_repeater_block_can_mark_what_it_catches(self, feed, mark):
+        """Issue 591: the route of the report, 2 byte hashes, C337 in the middle."""
+        await protect(feed, hop_match_mode="contains", mark_hop_catches=mark)
+        await feed.runtime.action("block_hop", {"hop": "C337"})
+        route = "f6c194f0238f9633c3378bf05dda57ba"
+        caught = await feed.say("Newcomer", "is anyone at the controls", path=route, hops=8)
+        other = await feed.say("Someone", "hello from elsewhere", path=route[:16], hops=4)
+        # In the broadcast (chat, Web Push) and on the stored row (Hide spam, unread).
+        assert [m["spam"] for m in feed.of("message")] == [mark, False]
+        assert await feed.spam_flags() == {caught: mark, other: False}
+        hidden = await MessageRepository.get_unread_counts("Me", hide_spam=True)
+        assert hidden["counts"][f"channel-{PUBLIC}"] == (1 if mark else 2)
+        # 'Not spam' takes the marker off again and the repeater block stays.
+        await feed.runtime.action("not_spam", {"sender": "Newcomer"}, message_id=caught)
+        assert (await feed.spam_flags())[caught] is False
+        assert "hop:C337" in feed.runtime.detector.blocks
+
 
 class TestRules:
     @pytest.mark.asyncio

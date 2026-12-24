@@ -793,7 +793,12 @@ class SpamDetector:
             if block.kind in ("text", "words"):
                 event.spam = block.source in ("campaign", "manual")
             elif block.kind in ("hop", "suffix"):
-                event.spam = event.random
+                event.spam = event.random or (
+                    block.kind == "hop"
+                    and self.tunables.mark_hop_catches
+                    and not event.exempt
+                    and not self.trusts(event.sender)
+                )
             if block.kind in _PEOPLE_KINDS and not event.random:
                 # A normal-looking name held back: the likely mistakes, for review.
                 self.held.append(
