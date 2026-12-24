@@ -46,6 +46,7 @@ import time
 from collections.abc import Awaitable, Callable
 from typing import Any, Protocol
 
+from app.outbound_guard import OutboundPath, check_outbound
 from app.spam.rules import (
     OPENHOP_BOT_SENDERS,
     OPENHOP_KNOWN_SENDERS,
@@ -183,6 +184,8 @@ class OpenHopBackend:
         self._set(RuleSet(), active=False)
 
     def _set(self, rules: RuleSet, *, active: bool) -> None:
+        # The worker that writes them is another task, so check on the way in.
+        check_outbound(OutboundPath.OPENHOP)
         fingerprint = _fingerprint(rules)
         if fingerprint == self._desired_fp and active == self._active:
             return

@@ -32,6 +32,8 @@ Singleton that owns all active modules and dispatches events:
 - `stop_all()` - shutdown
 - `get_statuses()` - health endpoint data
 
+Dispatching raises `LanDataRefused` for data from a LAN observer, for all modules at once (`app/outbound_guard.py`, see "Outbound guard" in `app/AGENTS.md`). `tests/test_outbound_guard_fanout_walk.py` starts every registered type to prove it, so a new type needs a config in its `CONFIGS`.
+
 All modules are constructed uniformly: `cls(config_id, config_blob, name=cfg.get("name", ""))`.
 
 ### Scope Matching

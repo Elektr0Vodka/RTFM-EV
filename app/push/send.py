@@ -18,6 +18,8 @@ from requests.exceptions import ConnectionError as RequestsConnectionError
 from requests.exceptions import ConnectTimeout as RequestsConnectTimeout
 from urllib3.exceptions import ConnectTimeoutError, NameResolutionError, NewConnectionError
 
+from app.outbound_guard import OutboundPath, check_outbound
+
 logger = logging.getLogger(__name__)
 
 DEFAULT_TIMEOUT = object()
@@ -227,6 +229,8 @@ async def send_push(
     Raises:
         WebPushException: on push service error (caller handles 404/410 cleanup).
     """
+    # Before the executor: its threads do not inherit the marker.
+    check_outbound(OutboundPath.WEB_PUSH)
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(
         None,

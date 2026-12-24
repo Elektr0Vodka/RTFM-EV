@@ -32,6 +32,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from meshcore.events import EventType
 
+from app.outbound_guard import OutboundPath, check_outbound
 from app.radio import RadioDisconnectedError, RadioOperationBusyError
 from app.services.host_repeater_engine import Decision, RadioParams
 from app.services.host_repeater_link import RadioSnapshot, radio_snapshot
@@ -289,6 +290,8 @@ class HostRepeaterTx:
 
     def enqueue(self, decision: Decision, arrival: float, *, now: float | None = None) -> None:
         """Queue a forward decision made while armed. ``arrival`` and ``now`` are monotonic."""
+        # The scheduler that sends it is another task, so check on the way in.
+        check_outbound(OutboundPath.HOST_REPEATER, decision)
         if not self.armed or not decision.forward or decision.forwarded is None:
             return
         now = time.monotonic() if now is None else now

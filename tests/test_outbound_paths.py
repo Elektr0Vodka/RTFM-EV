@@ -1,0 +1,489 @@
+"""Every way out of ``app/``, compared with a reviewed list.
+
+These tests read the source, so a new route to the radio or the network fails
+here until someone decides how the outbound guard (``app/outbound_guard.py``)
+covers it. When one fails:
+
+- a radio command: run it inside ``radio_operation`` and nothing has to change;
+- a network client or server: if it can carry something that was heard on the
+  mesh, put ``check_outbound()`` in front of it (with a test in
+  ``test_outbound_guard.py``); then add it to the list with the reason.
+"""
+
+import ast
+import sys
+
+from tests.source_scan import (
+    LOCK_BLOCKS,
+    Module,
+    app_modules,
+    last_name,
+    places_that_need_the_lock,
+    radio_commands_without_lock,
+)
+
+# ── radio ───────────────────────────────────────────────────────────────
+
+# Commands that only talk to the connected radio. Every other command counts as
+# one that transmits, also one the library adds later.
+LOCAL_COMMANDS = {
+    "add_contact",
+    "change_contact_flags",
+    "export_contact",
+    "export_private_key",
+    "get_allowed_repeat_freq",
+    "get_autoadd_config",
+    "get_channel",
+    "get_contacts",
+    "get_custom_vars",
+    "get_msg",
+    "get_time",
+    "get_tuning",
+    "import_contact",
+    "import_private_key",
+    "reboot",
+    "remove_contact",
+    "reset_path",
+    "send_appstart",
+    "send_device_query",
+    "set_advert_loc_policy",
+    "set_autoadd_config",
+    "set_channel",
+    "set_coords",
+    "set_custom_var",
+    "set_flood_scope",
+    "set_multi_acks",
+    "set_name",
+    "set_path_hash_mode",
+    "set_radio",
+    "set_telemetry_mode_base",
+    "set_telemetry_mode_env",
+    "set_telemetry_mode_loc",
+    "set_time",
+    "set_tx_power",
+}
+
+# Helpers that transmit on a radio their caller holds. `send` takes a raw
+# command frame, so it counts as transmitting whatever the frame is.
+TRANSMIT_ON_A_HELD_RADIO = {
+    "app/companion_bridge/server.py::CompanionBridge.exchange": {"send"},
+    "app/radio_sync.py::_collect_contact_telemetry": {"req_telemetry_sync"},
+    "app/radio_sync.py::_collect_repeater_neighbor_signal": {"fetch_all_neighbours"},
+    "app/radio_sync.py::_collect_repeater_telemetry": {
+        "fetch_all_neighbours",
+        "req_regions_sync",
+        "req_status_sync",
+        "req_telemetry_sync",
+    },
+    "app/radio_sync.py::send_advertisement": {"send_advert"},
+    "app/routers/repeaters.py::request_anon_region_names": {"req_regions_sync"},
+    "app/routers/server_control.py::_attempt_server_login": {"send_login"},
+    "app/routers/server_control.py::send_cli_on_held_radio": {"send_cmd"},
+    "app/services/companion_cli.py::run_local_cli": {"run_cli_command"},
+    "app/services/flood_scope.py::force_radio_unscoped": {"send"},
+    "app/services/full_capture.py::enable_full_capture": {"send"},
+    "app/services/meshcomod.py::apply_meshcomod_update": {"send"},
+    "app/services/message_send.py::send_channel_message_with_effective_scope": {"send_chan_msg"},
+    "app/services/sensor_push.py::_send_and_wait": {"send"},
+}
+
+LOCK_ENTRY = "_acquire_operation_lock"
+SETUP = "app/services/radio_lifecycle.py::run_post_connect_setup"
+
+# Functions that hand a radio to a helper outside a visible lock block, and why
+# that is safe. The search for callers stops here.
+TAKES_THE_LOCK_ITSELF = {
+    SETUP: "calls the lock entry directly for the whole setup",
+    "app/radio_sync.py::ensure_contact_on_radio": "own lock block, or `mc` from a caller",
+    "app/radio_sync.py::sync_recent_contacts_to_radio": "own lock block, or `mc` from a caller",
+    # These pass a function to `_run`, which calls it inside its own lock block.
+    "app/routers/companion_filter.py::add_companion_filter_path": "through _run",
+    "app/routers/companion_filter.py::add_companion_filter_rule": "through _run",
+    "app/routers/companion_filter.py::remove_companion_filter_path": "through _run",
+    "app/routers/companion_filter.py::remove_companion_filter_rule": "through _run",
+    "app/routers/companion_filter.py::restore_companion_filter": "through _run",
+    "app/routers/companion_filter.py::update_companion_filter": "through _run",
+}
+
+
+def test_transmitting_commands_outside_a_lock_block_are_the_known_helpers():
+    found = {
+        place: commands - LOCAL_COMMANDS
+        for place, commands in radio_commands_without_lock(app_modules()).items()
+        if commands - LOCAL_COMMANDS
+    }
+    assert found == TRANSMIT_ON_A_HELD_RADIO
+
+
+def test_every_radio_helper_is_only_called_with_the_lock_held():
+    """Follows the callers of every helper up to a lock block.
+
+    A function that uses the radio without the lock ends in an entry point (a
+    route, a loop, module level) that nothing with the lock ever calls.
+    """
+    modules = app_modules()
+    needing = places_that_need_the_lock(
+        modules, radio_commands_without_lock(modules), stop=TAKES_THE_LOCK_ITSELF
+    )
+    assert len(needing) > 40  # the search did follow something
+    assert [place for place, covered in needing.items() if not covered] == []
+
+
+def test_the_commands_object_is_never_passed_around():
+    """`x = mc.commands` or `getattr(mc.commands, name)` would hide a command from the lists."""
+    bare = [
+        f"{module.path}:{node.lineno}"
+        for module in app_modules()
+        for node in module.nodes
+        if isinstance(node, ast.Attribute)
+        and node.attr == "commands"
+        and not isinstance(module.parents.get(node), ast.Attribute)
+    ]
+    assert bare == []
+
+
+def test_lock_entry_users_are_known():
+    users = {
+        module.place(node)
+        for module in app_modules()
+        for node in module.nodes
+        if last_name(node) == LOCK_ENTRY
+    }
+    assert users == {
+        "app/radio.py::RadioManager.radio_operation",
+        "app/radio.py::RadioManager.disconnect",
+        SETUP,
+    }
+
+
+def test_the_lock_is_only_taken_in_the_lock_entry():
+    takers = {
+        module.place(call)
+        for module in app_modules()
+        for call in module.calls
+        if last_name(call.func) == "acquire"
+        and isinstance(call.func, ast.Attribute)
+        and last_name(call.func.value) == "_operation_lock"
+    }
+    assert takers == {f"app/radio.py::RadioManager.{LOCK_ENTRY}"}
+
+
+def test_lock_blocks_do_take_the_lock():
+    """`radio_session` counts as a lock block above: it must be one."""
+    for name in LOCK_BLOCKS - {"radio_operation"}:
+        yields = [
+            module.holds_radio(node)
+            for module in app_modules()
+            for node in module.nodes
+            if isinstance(node, ast.Yield) and module.place(node).endswith(f".{name}")
+        ]
+        assert yields and all(yields), name
+
+
+def test_radio_connections_are_opened_in_one_place():
+    """Opening one sends the app-start command without the lock (it does not transmit)."""
+    openers = {
+        module.place(call)
+        for module in app_modules()
+        for call in module.calls
+        if isinstance(call.func, ast.Attribute)
+        and last_name(call.func.value) == "MeshCore"
+        and call.func.attr.startswith("create_")
+    }
+    assert openers == {
+        "app/radio.py::RadioManager._connect_ble",
+        "app/radio.py::RadioManager._connect_serial",
+        "app/radio.py::RadioManager._connect_tcp",
+        "app/radio.py::test_serial_device",
+    }
+
+
+# ── network ─────────────────────────────────────────────────────────────
+
+NETWORK_PACKAGES = {
+    "aiomqtt",
+    "apprise",
+    "boto3",
+    "botocore",
+    "httpx",
+    "mcp",
+    "pywebpush",
+    "requests",
+    "serial",
+    "urllib3",
+    "websockets",
+}
+OTHER_PACKAGES = {
+    "Crypto",
+    "aiosqlite",
+    "cryptography",
+    "fastapi",
+    "meshcore",
+    "nacl",
+    "py_vapid",
+    "pydantic",
+    "pydantic_core",
+    "pydantic_settings",
+    "starlette",
+    "typing_extensions",
+}
+NETWORK_STDLIB = {
+    "ftplib",
+    "http.client",
+    "http.server",
+    "imaplib",
+    "poplib",
+    "smtplib",
+    "socket",
+    "socketserver",
+    "subprocess",
+    "telnetlib",
+    "urllib.request",
+    "xmlrpc",
+}
+# asyncio functions that open or use a connection, or start a program.
+NETWORK_CALLS = {
+    "create_connection",
+    "create_datagram_endpoint",
+    "create_server",
+    "create_subprocess_exec",
+    "create_subprocess_shell",
+    "create_unix_connection",
+    "create_unix_server",
+    "open_connection",
+    "open_unix_connection",
+    "sendto",
+    "start_server",
+    "start_unix_server",
+}
+
+CHECKED = "check_outbound: "
+RULE = "import rule only: "  # nothing in the LAN package can call it
+DOWNLOAD = "download, sends no mesh data"
+PROCESS = "our own processes or host"
+
+NETWORK_USERS = {
+    # integrations, all behind the check in FanoutManager._dispatch_matching
+    "app/fanout/apprise_mod.py": CHECKED + "dispatcher",
+    "app/fanout/community_mqtt.py": CHECKED + "BaseMqttPublisher.publish (timers)",
+    "app/fanout/map_upload.py": CHECKED + "dispatcher",
+    "app/fanout/mqtt_base.py": CHECKED + "BaseMqttPublisher.publish",
+    "app/fanout/observer_poll.py": "only receives",
+    "app/fanout/sqs.py": CHECKED + "dispatcher",
+    "app/fanout/webhook.py": CHECKED + "dispatcher",
+    # other ways out with a check
+    "app/companion_bridge/server.py": CHECKED + "on_event; its commands use the radio lock",
+    "app/push/manager.py": CHECKED + "_send_all",
+    "app/push/send.py": CHECKED + "send_push",
+    "app/routers/push.py": CHECKED + "send_push (the test notification)",
+    "app/services/fleet_webconfig_client.py": CHECKED + "save",
+    "app/services/openhop_api.py": CHECKED + "every write",
+    "app/tak_stream/server.py": CHECKED + "publish_tracker; snapshots read contacts and trackers",
+    # carry something that was heard, started by a person or another reader
+    "app/mcp_server/server.py": RULE + "answers questions of an AI client from the database",
+    "app/mcp_server/tools.py": RULE + "answers questions of an AI client from the database",
+    "app/services/analyzer_packet_lookup.py": RULE + "asks an analyzer about a packet hash",
+    "app/services/analyzer_path_check.py": RULE + "asks an analyzer about a path",
+    "app/services/analyzer_resolution.py": RULE + "asks an analyzer for a node name",
+    "app/services/llm_client.py": RULE + "summary and translation of stored messages",
+    "app/services/snmp_agent.py": RULE + "answers SNMP requests with our own counters",
+    "app/services/unfurl.py": RULE + "fetches the page of a link in a message",
+    "app/snmp/agent.py": RULE + "answers SNMP requests with our own counters",
+    "app/routers/openhop.py": RULE + "relays progress streams of the OpenHop node (GET)",
+    # nodes on the user's own network, asked for their own state
+    "app/services/companion_probe.py": "address scan, sends a fixed companion frame",
+    "app/services/fleet_webconfig.py": "name lookup",
+    "app/services/lan_discovery.py": "name lookup and address scan",
+    "app/services/url_safety.py": "name lookup",
+    "app/services/webconfig_probe.py": "address scan, GET of a fixed path",
+    "app/snmp/client.py": "SNMP reads",
+    # downloads
+    "app/routers/catalog.py": DOWNLOAD,
+    "app/routers/radio.py": DOWNLOAD,
+    "app/routers/regions.py": DOWNLOAD,
+    "app/routers/registry.py": DOWNLOAD,
+    "app/routers/statistics.py": "error types only",
+    "app/services/antenna_register.py": DOWNLOAD,
+    "app/services/bot_list_fetch.py": DOWNLOAD,
+    "app/services/external_map.py": DOWNLOAD,
+    "app/services/radio_presets.py": DOWNLOAD,
+    "app/services/tile_cache.py": DOWNLOAD,
+    "app/services/update_check.py": DOWNLOAD,
+    # our own processes
+    "app/gateway/app.py": PROCESS,
+    "app/gateway/channel_sync.py": PROCESS + ": copies channels between the user's radios",
+    "app/gateway/proxy.py": PROCESS,
+    "app/gateway/supervisor.py": PROCESS,
+    "app/gateway/unreads.py": PROCESS,
+    "app/ha_addon/supervisor.py": PROCESS,
+    "app/radio.py": "the radio itself (serial port list)",
+    "app/version_info.py": PROCESS + ": git",
+}
+
+
+def _uses_network(module: Module) -> bool:
+    for _node, target, name in module.import_statements():
+        full = f"{target}.{name.split(' as ')[0]}" if name else target
+        if target.split(".")[0] in NETWORK_PACKAGES:
+            return True
+        if any(
+            n == known or n.startswith(known + ".")
+            for known in NETWORK_STDLIB
+            for n in (target, full)
+        ):
+            return True
+    return any(last_name(call.func) in NETWORK_CALLS for call in module.calls)
+
+
+def test_network_users_are_known():
+    found = {module.path for module in app_modules() if _uses_network(module)}
+    assert found == set(NETWORK_USERS)
+
+
+def test_every_third_party_package_is_classified():
+    """A new dependency may open connections: decide in which list it belongs."""
+    packages = {
+        target.split(".")[0]
+        for module in app_modules()
+        for _node, target, _name in module.import_statements()
+    }
+    unknown = packages - sys.stdlib_module_names - NETWORK_PACKAGES - OTHER_PACKAGES - {"app"}
+    assert unknown == set()
+
+
+def test_checked_network_users_do_call_the_check():
+    """Those that rely on the dispatcher have no check of their own; the rest must."""
+    checked = {
+        module.path
+        for module in app_modules()
+        for call in module.calls
+        if last_name(call.func) == "check_outbound"
+    }
+    elsewhere = {
+        "app/fanout/apprise_mod.py",
+        "app/fanout/community_mqtt.py",
+        "app/fanout/map_upload.py",
+        "app/fanout/sqs.py",
+        "app/fanout/webhook.py",
+        "app/routers/push.py",
+    }
+    claimed = {path for path, how in NETWORK_USERS.items() if how.startswith(CHECKED)}
+    assert claimed - elsewhere <= checked
+    assert "app/fanout/manager.py" in checked
+
+
+def test_mqtt_publish_calls_are_known():
+    """Direct client calls sit next to a check; the others use the checked publish function."""
+    direct, through_publisher = set(), set()
+    for module in app_modules():
+        for call in module.calls:
+            if isinstance(call.func, ast.Attribute) and call.func.attr == "publish":
+                on_client = last_name(call.func.value) in {"client", "_client"}
+                (direct if on_client else through_publisher).add(module.place(call))
+    assert direct == {
+        "app/fanout/mqtt_base.py::BaseMqttPublisher.publish",
+        "app/fanout/mqtt_ha.py::MqttHaModule._clear_retained_topics",
+    }
+    assert through_publisher == {
+        "app/fanout/community_mqtt.py::CommunityMqttPublisher._publish_config",
+        "app/fanout/community_mqtt.py::CommunityMqttPublisher._publish_filter",
+        "app/fanout/community_mqtt.py::CommunityMqttPublisher._publish_own_neighbors",
+        "app/fanout/community_mqtt.py::CommunityMqttPublisher._publish_status",
+        "app/fanout/mqtt_community.py::MqttCommunityModule._flush_offline_queue",
+        "app/fanout/mqtt_community.py::MqttCommunityModule.on_raw",
+        "app/fanout/mqtt_community.py::_publish_community_packet",
+        "app/fanout/mqtt_community.py::_publish_node_report",
+        "app/fanout/mqtt_ha.py::MqttHaModule._publish_discovery",
+        "app/fanout/mqtt_ha.py::MqttHaModule.on_contact",
+        "app/fanout/mqtt_ha.py::MqttHaModule.on_health",
+        "app/fanout/mqtt_ha.py::MqttHaModule.on_message",
+        "app/fanout/mqtt_ha.py::MqttHaModule.on_snmp",
+        "app/fanout/mqtt_ha.py::MqttHaModule.on_telemetry",
+        "app/fanout/mqtt_private.py::MqttPrivateModule.on_message",
+        "app/fanout/mqtt_private.py::MqttPrivateModule.on_raw",
+    }
+
+
+def test_nobody_overrides_the_checked_publish_function():
+    definitions = {
+        f"{module.path}::{parent.name}"
+        for module in app_modules()
+        for node in module.nodes
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef) and node.name == "publish"
+        for parent in [module.parents[node]]
+        if isinstance(parent, ast.ClassDef)
+    }
+    assert definitions == {"app/fanout/mqtt_base.py::BaseMqttPublisher"}
+
+
+# ── the marker cannot be lost on purpose ────────────────────────────────
+
+
+def test_nothing_starts_work_in_another_context():
+    """``create_task(..., context=...)`` and friends would leave the marker behind."""
+    offenders = [
+        f"{module.path}:{call.lineno}"
+        for module in app_modules()
+        for call in module.calls
+        if last_name(call.func) in {"copy_context", "Context"}
+        or (
+            any(keyword.arg == "context" for keyword in call.keywords)
+            and last_name(call.func)
+            in {"create_task", "Task", "call_soon", "call_later", "call_at", "add_done_callback"}
+        )
+    ]
+    assert offenders == []
+
+
+def test_only_the_guard_touches_the_marker():
+    users = {
+        module.path
+        for module in app_modules()
+        for node in module.nodes
+        if last_name(node) == "_handling_lan_data"
+    }
+    assert users == {"app/outbound_guard.py"}
+
+
+# ── the scanner sees what it should ─────────────────────────────────────
+
+SAMPLE = """
+async def helper(mc):
+    await mc.commands.send_advert()
+
+async def locked(radio_manager):
+    async with radio_manager.radio_operation("x") as mc:
+        await helper(mc)
+        await mc.commands.send_advert()
+
+async def unlocked(radio_manager):
+    await helper(radio_manager.meshcore)
+
+async def loop(radio_manager):
+    await helper(radio_manager.meshcore)
+    create_task(loop(radio_manager))
+"""
+
+
+def test_a_radio_command_without_the_lock_is_found():
+    module = Module.from_source("app/sample.py", SAMPLE)
+    outside = radio_commands_without_lock((module,))
+    assert outside == {"app/sample.py::helper": {"send_advert"}}
+    needing = places_that_need_the_lock((module,), outside)
+    assert needing == {
+        "app/sample.py::helper": True,
+        "app/sample.py::unlocked": False,
+        "app/sample.py::loop": False,
+    }
+
+
+def test_a_network_import_is_found():
+    for source in (
+        "import httpx",
+        "from urllib import request",
+        "import urllib.request",
+        "def f():\n    import aiomqtt",
+        "async def f(loop):\n    await loop.create_datagram_endpoint(1)",
+    ):
+        assert _uses_network(Module.from_source("app/sample.py", source)), source
+    assert not _uses_network(Module.from_source("app/sample.py", "from urllib.parse import quote"))

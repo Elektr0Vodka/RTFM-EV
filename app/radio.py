@@ -15,6 +15,7 @@ from serial.serialutil import SerialException
 
 from app.config import settings
 from app.keystore import clear_keys
+from app.outbound_guard import OutboundPath, check_outbound
 from app.perf.recorders import radio_ops
 
 logger = logging.getLogger(__name__)
@@ -268,6 +269,8 @@ class RadioManager:
         blocking: bool,
     ) -> None:
         """Acquire the shared radio operation lock."""
+        # Every radio command passes here first, setup after connecting included.
+        check_outbound(OutboundPath.RADIO)
 
         if self._operation_lock is None:
             self._operation_lock = asyncio.Lock()

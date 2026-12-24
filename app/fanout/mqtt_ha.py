@@ -22,6 +22,7 @@ from typing import Any
 
 from app.fanout.base import FanoutModule, get_fanout_message_text
 from app.fanout.mqtt_base import BaseMqttPublisher
+from app.outbound_guard import OutboundPath, check_outbound
 from app.snmp import mib
 
 logger = logging.getLogger(__name__)
@@ -979,6 +980,7 @@ class MqttHaModule(FanoutModule):
 
     async def _clear_retained_topics(self, topics: list[str]) -> None:
         """Publish empty retained payloads to remove entries from broker."""
+        check_outbound(OutboundPath.MQTT_PUBLISH)  # does not use the publisher's publish()
         for topic in topics:
             try:
                 if self._publisher._client:
