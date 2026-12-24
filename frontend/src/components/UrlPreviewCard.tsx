@@ -7,13 +7,13 @@ import {
   linkPreviewSite,
   useLinkPreviewSites,
 } from '../utils/linkPreviewSites';
+import { Button } from './ui/button';
 
 // Links asked for with the button, kept while the app is open: the message list
 // unmounts rows that scroll away.
 const askedFor = new Set<string>();
 
-const BUTTON_CLASS =
-  'rounded border border-border bg-background/50 px-2 py-0.5 text-xs text-muted-foreground hover:bg-accent hover:text-foreground';
+const BUTTON_CLASS = 'max-w-full text-muted-foreground';
 
 // An OpenGraph preview for a URL. Nothing is fetched until the user asks, or the
 // link's site is on this browser's list. The plain link stays in the text.
@@ -62,8 +62,10 @@ export function UrlPreviewCard({ url }: { url: string }) {
   if (!load) {
     return (
       <span className="mt-1 flex flex-wrap gap-1">
-        <button
+        <Button
           type="button"
+          variant="outline"
+          size="2xs"
           className={BUTTON_CLASS}
           onClick={press(() => {
             askedFor.add(url);
@@ -71,15 +73,17 @@ export function UrlPreviewCard({ url }: { url: string }) {
           })}
         >
           {t('link_preview_show')}
-        </button>
+        </Button>
         {site && (
-          <button
+          <Button
             type="button"
-            className={`${BUTTON_CLASS} max-w-full truncate`}
+            variant="outline"
+            size="2xs"
+            className={BUTTON_CLASS}
             onClick={press(() => allowLinkPreviewSite(site))}
           >
-            {t('link_preview_always', { site })}
-          </button>
+            <span className="truncate">{t('link_preview_always', { site })}</span>
+          </Button>
         )}
       </span>
     );
@@ -131,13 +135,15 @@ export function UrlPreviewCard({ url }: { url: string }) {
         </span>
       </a>
       {site && !listed && (
-        <button
+        <Button
           type="button"
-          className={`${BUTTON_CLASS} max-w-full truncate`}
+          variant="outline"
+          size="2xs"
+          className={BUTTON_CLASS}
           onClick={press(() => allowLinkPreviewSite(site))}
         >
-          {t('link_preview_always', { site })}
-        </button>
+          <span className="truncate">{t('link_preview_always', { site })}</span>
+        </Button>
       )}
     </span>
   );

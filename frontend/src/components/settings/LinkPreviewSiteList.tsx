@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { useT } from '../../i18n';
 import { removeLinkPreviewSite, useLinkPreviewSites } from '../../utils/linkPreviewSites';
+import { Button } from '../ui/button';
 
 /** The sites whose link previews load by themselves, with a way to take one off. */
 export function LinkPreviewSiteList() {
@@ -17,14 +18,16 @@ export function LinkPreviewSiteList() {
             className="flex max-w-full items-center gap-1 rounded border border-border bg-muted/30 py-0.5 pl-2 pr-1 text-xs"
           >
             <span className="truncate">{site}</span>
-            <button
+            <Button
               type="button"
-              className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              variant="ghost"
+              size="icon-xs"
+              className="shrink-0 text-muted-foreground"
               aria-label={t('settings_chat_url_previews_remove', { site })}
               onClick={() => removeLinkPreviewSite(site)}
             >
               <X className="h-3 w-3" aria-hidden />
-            </button>
+            </Button>
           </li>
         ))}
       </ul>
