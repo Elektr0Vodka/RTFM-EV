@@ -1595,6 +1595,15 @@ has; `src/test/setup.ts` fills in `crypto.subtle`, `ReadableStream`,
 they are missing. A test that needs another such API and fails with
 `ReferenceError: X is not defined` belongs on that list.
 
+A test that spins in synchronous code (an endless re-render inside `act()`)
+never reaches its 20 s timeout, because that timer lives in the same thread.
+`vitest.stuckFile.ts` watches from Vitest's main process instead: a file in
+which nothing starts or finishes for 3 minutes ends the run with exit code 1 and
+its name. It is off in watch mode and with `--inspect`. CI also stops the
+Frontend tests step after 12 minutes. To find such a loop, attach the Node
+inspector to the worker; the line numbers it shows are those of the transformed
+file, not of the source.
+
 When touching cross-layer contracts, also run backend tests from repo root:
 
 ```bash

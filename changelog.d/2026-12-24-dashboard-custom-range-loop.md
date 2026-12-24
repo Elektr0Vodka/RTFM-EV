@@ -20,3 +20,7 @@ Branch `fix/dashboard-custom-range-loop`.
 
 - This loop also hung the frontend test run (`dashboardView.test.tsx`). New tests
   recreate the exact moment and count renders, so a loop fails instead of hanging.
+- A test file in which nothing happens for 3 minutes now ends the frontend test
+  run and is named (`frontend/vitest.stuckFile.ts`), and CI stops the Frontend
+  tests step after 12 minutes. Before, a test stuck in a loop ran until the job's
+  45 minute limit, or for ever on a developer's computer.
