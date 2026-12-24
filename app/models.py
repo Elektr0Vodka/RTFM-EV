@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any, Literal
 
 from pydantic import (
@@ -4370,3 +4371,49 @@ class RadioIdentity(BaseModel):
         default=False, description="Nodes owned by this radio count as owned by its replacement"
     )
     is_active: bool = Field(default=False, description="Most recently connected radio")
+
+
+# ---- Buddies made in the character editor ---------------------------------
+
+MADE_BUDDY_MAX = 24
+MADE_BUDDY_NAME_MAX = 24
+MADE_BUDDY_CODE_MAX = 2400
+_MADE_BUDDY_CODE = re.compile(r"^ev1\.[A-Za-z0-9_-]+$")
+
+
+class MadeBuddy(BaseModel):
+    """A buddy made in the character editor: a name and the editor's share code."""
+
+    id: str
+    name: str
+    code: str
+    updated_at: int
+
+
+class MadeBuddyWrite(BaseModel):
+    """Create or replace a made buddy.
+
+    ``code`` is opaque to the server: only its prefix, alphabet and length are
+    checked, so fields a newer editor adds pass through.
+    """
+
+    name: str
+    code: str
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        name = "".join(ch for ch in value if ch.isprintable()).strip()
+        if not name:
+            raise ValueError("name must not be empty")
+        if len(name) > MADE_BUDDY_NAME_MAX:
+            raise ValueError(f"name must be at most {MADE_BUDDY_NAME_MAX} characters")
+        return name
+
+    @field_validator("code")
+    @classmethod
+    def _check_code(cls, value: str) -> str:
+        code = value.strip()
+        if len(code) > MADE_BUDDY_CODE_MAX or not _MADE_BUDDY_CODE.match(code):
+            raise ValueError("code is not a buddy code")
+        return code

@@ -5,9 +5,15 @@ import { THEME_CHANGE_EVENT } from '../../utils/theme';
 import {
   BUDDY_AGENT_IDS,
   BUDDY_AGENT_NAMES,
+  OWN_BUDDY_IDS,
   isBuddyAgentId,
+  isEvOwnId,
+  isMadeBuddy,
+  madeAgentId,
   type BuddyAgentId,
 } from '../../buddy/agents';
+import { useMadeBuddies } from '../../buddy/own/madeBuddies';
+import { BuddyEditor } from './BuddyEditor';
 import { BUDDY_GROUPS, type BuddyGroup } from '../../buddy/buddyLogic';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
@@ -88,6 +94,13 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
   const quietToId = useId();
   const [available, setAvailable] = useState(() => isBuddyAvailable());
   const [agent, setAgent] = useState<BuddyAgentId | null>(() => getBuddyAgent());
+  const made = useMadeBuddies();
+  const [editing, setEditing] = useState(false);
+  /** The made buddy that is picked, when it is one and it still exists. */
+  const madeEntry =
+    agent && isMadeBuddy(agent)
+      ? (made.find((entry) => madeAgentId(entry.id) === agent) ?? null)
+      : null;
   const [threshold, setThreshold] = useState(getBuddyBatteryThreshold);
   const [thresholdDraft, setThresholdDraft] = useState(() => String(getBuddyBatteryThreshold()));
   const [groupsOff, setGroupsOff] = useState(getBuddyGroupsOff);
@@ -155,13 +168,45 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
           }}
         >
           <option value="off">{t('settings_buddy_off')}</option>
-          {BUDDY_AGENT_IDS.map((id) => (
+          {/* Our own first, then what was made here, then the classics. */}
+          {OWN_BUDDY_IDS.map((id) => (
+            <option key={id} value={id}>
+              {BUDDY_AGENT_NAMES[id]}
+            </option>
+          ))}
+          {made.map((entry) => (
+            <option key={entry.id} value={madeAgentId(entry.id)}>
+              {t('settings_buddy_made_suffix', { name: entry.buddy.name })}
+            </option>
+          ))}
+          {BUDDY_AGENT_IDS.filter((id) => !isEvOwnId(id) && !isMadeBuddy(id)).map((id) => (
             <option key={id} value={id}>
               {BUDDY_AGENT_NAMES[id]}
             </option>
           ))}
         </Select>
         <p className="text-compact text-muted-foreground">{t('settings_buddy_description')}</p>
+        {!compact && !editing && (
+          <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+            {t(madeEntry ? 'buddy_editor_edit' : 'buddy_editor_open')}
+          </Button>
+        )}
+        {!compact && editing && (
+          <BuddyEditor
+            key={madeEntry?.id ?? 'new'}
+            entry={madeEntry}
+            startFrom={agent && isEvOwnId(agent) ? agent : 'elektrovodka'}
+            onSaved={(entry) => {
+              setBuddyAgent(madeAgentId(entry.id));
+              setEditing(false);
+            }}
+            onDeleted={() => {
+              setBuddyAgent('elektrovodka');
+              setEditing(false);
+            }}
+            onClose={() => setEditing(false)}
+          />
+        )}
       </div>
 
       {agent && (

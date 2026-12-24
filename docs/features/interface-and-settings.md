@@ -33,6 +33,8 @@ Under **Settings > Appearance and accessibility**, or the sun or moon icon in th
 
 Clippy and 35 friends (the clippyjs agents plus 26 converted Microsoft Agent characters). On by default with the Windows 95 theme, and offered on every other theme after that. The buddy announces new nodes, low batteries, DMs and mentions, radio disconnects, updates, unacknowledged DMs, integrations that stay disconnected and SNMP nodes that stop answering, and stays on screen while you navigate. Per-topic switches, a mute and daily quiet hours decide when it speaks. Click it for a menu with a recap of what it said, help for the page on screen, mute and hide.
 
+Three buddies are RTFM-EV's own: ElektroVodka, Sarkasper and Richard, 3D figures with a terminal for a head, built from code (no image files). They walk to what a line is about and knock on the glass there, look at what you attend to, wander off when nothing happens and come back with an excuse, and each has his own wording and speech balloon. The **character editor** (Make your own buddy) builds a buddy from their parts; made buddies are stored on the server (`/api/buddies/made`, at most 24) and can be passed on as a share code.
+
 ## Winter
 
 **Settings > Appearance and accessibility > Winter**, or the sun or moon icon in the top bar. Falling snow, snow that settles, a snowman and a small game with him. It is on by itself from 1 December to 6 January (by the clock of the device) and off the rest of the year; with reduced motion set in the system it stays off until you switch it on. **Winter fun** switches all of it.

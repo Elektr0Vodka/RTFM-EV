@@ -397,6 +397,11 @@ export function tipLine(t: TFn, page: BuddyPage | null): BuddyLine | null {
   return key ? line('tip', t(key), null) : null;
 }
 
+/** Back from wandering off: a remark like a tip (dropped when quiet, switched off with the tips). */
+export function excuseLine(text: string | null): BuddyLine | null {
+  return text ? line('tip', text, null) : null;
+}
+
 /** Page tips are never kept back, so they have no part in the summary. */
 const QUIET_PART_KEYS: Partial<Record<BuddyGroup, string>> = {
   messages: 'buddy_quiet_part_messages',

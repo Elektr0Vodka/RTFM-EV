@@ -135,6 +135,7 @@ import type {
   Dashboard,
   DashboardDoc,
   DashboardSummary,
+  MadeBuddy,
   BookmarkEntry,
   DmOutboxItem,
   MessageTranslation,
@@ -1174,6 +1175,22 @@ export const api = {
   /** Replace the stored MeshDeck column set, in display order (local only). */
   saveMeshDeck: (state: MeshDeckState) =>
     fetchJson<MeshDeckState>('/meshdeck', { method: 'PUT', body: JSON.stringify(state) }),
+  /** Buddies made in the character editor, oldest first (local only). */
+  listMadeBuddies: () => fetchJson<MadeBuddy[]>('/buddies/made'),
+  createMadeBuddy: (name: string, code: string) =>
+    fetchJson<MadeBuddy>('/buddies/made', {
+      method: 'POST',
+      body: JSON.stringify({ name, code }),
+    }),
+  saveMadeBuddy: (id: string, name: string, code: string) =>
+    fetchJson<MadeBuddy>(`/buddies/made/${encodeURIComponent(id)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ name, code }),
+    }),
+  deleteMadeBuddy: (id: string) =>
+    fetchJson<{ deleted: boolean }>(`/buddies/made/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }),
   /** All dashboards, in sidebar order (local only). */
   listDashboards: () => fetchJson<DashboardSummary[]>('/dashboards'),
   getDashboard: (id: string) => fetchJson<Dashboard>(`/dashboards/${encodeURIComponent(id)}`),

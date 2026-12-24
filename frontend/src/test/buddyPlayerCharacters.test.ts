@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDDY_AGENT_IDS, loadBuddyAgent } from '../buddy/agents';
+import { BUDDY_AGENT_IDS, isOwnBuddy, loadBuddyAgent } from '../buddy/agents';
 import { SpriteFigure, type SpriteData } from '../buddy/buddyFigure';
 
 /** The data of every character, without the sprite sheets. */
@@ -21,7 +21,9 @@ afterEach(() => {
 });
 
 describe('the animations of every character', () => {
-  it.each(BUDDY_AGENT_IDS)(
+  // The sprite sheet characters; RTFM-EV's own 3D buddies have no sprite data
+  // (their movements are covered by the ev*.test.ts files).
+  it.each(BUDDY_AGENT_IDS.filter((id) => !isOwnBuddy(id)))(
     '%s: all of them end soon once asked to, without a throw',
     async (id) => {
       const data = await dataOf(id);
