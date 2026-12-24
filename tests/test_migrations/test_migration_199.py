@@ -1,9 +1,9 @@
-"""Tests for migration 200: the LAN observer tables."""
+"""Tests for migration 199: the LAN observer tables."""
 
 import aiosqlite
 
 from app.migrations import run_migrations, set_version
-from app.migrations._200_create_lan_observers import migrate
+from app.migrations._199_create_lan_observers import migrate
 
 TABLES = {"lan_observer_settings", "lan_observers", "lan_status_history"}
 
@@ -17,7 +17,7 @@ async def _lan_tables(conn) -> set[str]:
 
 async def test_creates_the_tables_with_everything_off():
     async with aiosqlite.connect(":memory:") as conn:
-        await set_version(conn, 199)
+        await set_version(conn, 198)
         await run_migrations(conn)
         assert await _lan_tables(conn) == TABLES
         cursor = await conn.execute(

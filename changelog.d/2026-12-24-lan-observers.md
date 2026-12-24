@@ -1,6 +1,6 @@
 ## Update 2026-12-24 (LAN observers)
 
-Branch: `feat/lan-observers`. Migration `_200` (three new tables, nothing existing changes).
+Branch: `feat/lan-observers`. Migration `_199` (three new tables, nothing existing changes).
 
 ### LAN observers
 
