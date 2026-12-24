@@ -1,64 +1,53 @@
 import type { ReactNode } from 'react';
-import { ArrowLeft, MessagesSquare, Moon, Search, Settings, Sun } from 'lucide-react';
+import { ArrowLeft, MessagesSquare, Moon, Settings, Sun } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import { useIsDarkTheme } from '../../hooks/useIsDarkTheme';
 import { useUpdateStatus } from '../../hooks/useUpdateStatus';
 import { BUDDY_ANCHORS } from '../../buddy/buddyAnchors';
-import { openCommandPalette } from '../../utils/commandPalette';
 import { HeaderLanguageMenu } from '../HeaderLanguageMenu';
 import { AppBrand, type AppBrandProps } from './AppBrand';
+import { FOOT_ICON_CLASS } from './footIcon';
 import { cn } from '@/lib/utils';
 
 // The Atlas layout (themes with `layout: 'atlas'`) moves the brand and the
 // app-level controls out of the top bar and into the sidebar: the head carries
-// the brand and the search button, the foot carries settings, chat window,
+// the brand and the collapse button, the foot carries settings, chat window,
 // language and theme. `rail` is the sidebar collapsed to icons.
-
-const IS_APPLE =
-  typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform ?? '');
 
 interface AtlasSidebarHeadProps extends AppBrandProps {
   rail?: boolean;
+  /** The sidebar's own collapse / expand button. The settings menu has none. */
+  railToggle?: ReactNode;
 }
 
-export function AtlasSidebarHead({ rail = false, ...brand }: AtlasSidebarHeadProps) {
-  const t = useT();
-  return (
-    <div
+/**
+ * The brand row, as high as the top bar beside it (h-11, StatusBar). On the rail
+ * the button takes that row and the logo sits under it.
+ */
+export function AtlasSidebarHead({ rail = false, railToggle, ...brand }: AtlasSidebarHeadProps) {
+  const heading = (
+    <h1
       className={cn(
-        'atlas-side-head flex flex-col border-b border-border',
-        rail ? 'items-center gap-2 px-1 py-3' : 'gap-3 px-3 pb-3 pt-4'
+        'flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground',
+        !rail && 'flex-1'
       )}
     >
-      <h1
-        className={cn(
-          'flex min-w-0 items-center gap-2 text-base font-semibold tracking-tight text-foreground',
-          !rail && 'px-1'
-        )}
-      >
-        <AppBrand {...brand} iconOnly={rail} iconClassName="h-6 w-6" />
-      </h1>
-      <button
-        type="button"
-        onClick={openCommandPalette}
-        aria-label={t('nav_search_anything')}
-        title={rail ? t('nav_search_anything') : undefined}
-        className={cn(
-          'flex items-center rounded-md border border-border bg-card text-muted-foreground transition-colors hover:text-foreground',
-          rail ? 'h-9 w-9 justify-center' : 'h-9 w-full gap-2 px-3 text-compact'
-        )}
-      >
-        <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
-        {!rail && (
-          <>
-            <span className="flex-1 truncate text-left">{t('nav_search_anything')}</span>
-            <kbd className="rounded bg-muted px-1.5 py-0.5 font-mono text-micro">
-              {IS_APPLE ? '⌘K' : 'Ctrl K'}
-            </kbd>
-          </>
-        )}
-      </button>
+      <AppBrand {...brand} iconOnly={rail} iconClassName="h-6 w-6" />
+    </h1>
+  );
+  if (rail) {
+    return (
+      <div className="atlas-side-head flex shrink-0 flex-col items-center border-b border-border pb-2">
+        <div className="flex h-11 items-center">{railToggle}</div>
+        {heading}
+      </div>
+    );
+  }
+  return (
+    <div className="atlas-side-head flex h-11 shrink-0 items-center gap-1 pl-4 pr-2">
+      {heading}
+      {railToggle}
     </div>
   );
 }
@@ -96,7 +85,12 @@ function FootRow({ icon, label, title, rail, onClick, buddyAnchor, children }: F
 }
 
 interface AtlasSidebarFootProps {
-  rail?: boolean;
+  /**
+   * `icons` (the desktop sidebar): a Settings row, then the rest as one row of
+   * icon buttons. `rail`: an icon each, stacked. `rows` (the phone drawer): a
+   * named row each.
+   */
+  form?: 'icons' | 'rail' | 'rows';
   settingsMode: boolean;
   onSettingsClick: () => void;
   /** Open the chat-only popup window. The row is hidden when omitted. */
@@ -105,7 +99,7 @@ interface AtlasSidebarFootProps {
 }
 
 export function AtlasSidebarFoot({
-  rail = false,
+  form = 'rows',
   settingsMode,
   onSettingsClick,
   onOpenChatWindow,
@@ -114,6 +108,8 @@ export function AtlasSidebarFoot({
   const t = useT();
   const dark = useIsDarkTheme();
   const { status: updateStatus } = useUpdateStatus();
+  const rail = form === 'rail';
+  const ThemeIcon = dark ? Sun : Moon;
 
   return (
     <div className="atlas-side-foot relative border-t border-border py-1">
@@ -137,32 +133,56 @@ export function AtlasSidebarFoot({
           />
         ) : null}
       </FootRow>
-      {onOpenChatWindow && (
-        <FootRow
-          rail={rail}
-          icon={<MessagesSquare className="h-4 w-4" aria-hidden="true" />}
-          label={t('popout_open_chat_window')}
-          title={t('popout_open_chat_window_title')}
-          onClick={onOpenChatWindow}
-        />
-      )}
-      {/* The language menu opens upwards and needs the sidebar's width, so the
+      {form === 'icons' ? (
+        // `relative`: the language menu hangs from this row, not from its button.
+        <div className="relative flex gap-1 px-1.5 pt-0.5">
+          {onOpenChatWindow && (
+            <button
+              type="button"
+              onClick={onOpenChatWindow}
+              aria-label={t('popout_open_chat_window')}
+              title={t('popout_open_chat_window_title')}
+              className={FOOT_ICON_CLASS}
+            >
+              <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+            </button>
+          )}
+          <HeaderLanguageMenu variant="icon" />
+          <button
+            type="button"
+            onClick={onOpenThemeSettings}
+            aria-label={t('settings_color_scheme')}
+            title={t('a11y_open_theme_settings')}
+            data-buddy-anchor={BUDDY_ANCHORS.theme}
+            className={FOOT_ICON_CLASS}
+          >
+            <ThemeIcon className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <>
+          {onOpenChatWindow && (
+            <FootRow
+              rail={rail}
+              icon={<MessagesSquare className="h-4 w-4" aria-hidden="true" />}
+              label={t('popout_open_chat_window')}
+              title={t('popout_open_chat_window_title')}
+              onClick={onOpenChatWindow}
+            />
+          )}
+          {/* The language menu opens upwards and needs the sidebar's width, so the
           rail leaves it out; it is in Settings and one click away when expanded. */}
-      {!rail && <HeaderLanguageMenu variant="row" />}
-      <FootRow
-        rail={rail}
-        icon={
-          dark ? (
-            <Sun className="h-4 w-4" aria-hidden="true" />
-          ) : (
-            <Moon className="h-4 w-4" aria-hidden="true" />
-          )
-        }
-        label={t('settings_color_scheme')}
-        title={t('a11y_open_theme_settings')}
-        onClick={onOpenThemeSettings}
-        buddyAnchor={BUDDY_ANCHORS.theme}
-      />
+          {!rail && <HeaderLanguageMenu variant="row" />}
+          <FootRow
+            rail={rail}
+            icon={<ThemeIcon className="h-4 w-4" aria-hidden="true" />}
+            label={t('settings_color_scheme')}
+            title={t('a11y_open_theme_settings')}
+            onClick={onOpenThemeSettings}
+            buddyAnchor={BUDDY_ANCHORS.theme}
+          />
+        </>
+      )}
     </div>
   );
 }
