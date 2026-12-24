@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "id": "elektrovodka",
+  "name": "ElektroVodka",
+  "description": "The old-school terminal nerd. Dry, direct, wants you to read the manual.",
+  "options": {
+    "screen": "green",
+    "eyes": "block",
+    "caseColour": "cream",
+    "antenna": "stub",
+    "badge": "EV-1",
+    "moustache": "walrus",
+    "moustacheColour": "brown",
+    "hair": "tuft",
+    "hairColour": "brown",
+    "headwear": "none",
+    "headwearColour": "black",
+    "glasses": "none",
+    "top": "vest",
+    "topColour": "petrol",
+    "chestText": "",
+    "neckwear": "bowtie",
+    "neckwearColour": "red",
+    "trousers": "brown",
+    "shoes": "plain",
+    "mug": "plain",
+    "mugText": "",
+    "handItem": "none",
+    "balloon": "bubble",
+    "outline": "dark"
+  },
+  "voice": {
+    "prompt": ">",
+    "bigWord": "RTFM.",
+    "lines": {}
+  },
+  "habits": [
+    {
+      "action": "sip",
+      "weight": 4
+    },
+    {
+      "action": "bowtie",
+      "weight": 2
+    },
+    {
+      "action": "wipe",
+      "weight": 1
+    },
+    {
+      "action": "crossArms",
+      "weight": 1
+    },
+    {
+      "action": "chin",
+      "weight": 1
+    }
+  ]
+}

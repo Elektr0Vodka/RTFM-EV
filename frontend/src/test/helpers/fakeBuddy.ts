@@ -74,6 +74,12 @@ export function makeFakeBuddy(animations: string[] = DEFAULT_ANIMATIONS) {
       end();
     }),
     hideBalloon: vi.fn(),
+    // A sprite character: no voice of its own, it never wanders off, and it
+    // gestures toward a thing instead of going to it.
+    voice: null,
+    onBack: vi.fn(() => () => {}),
+    canAttend: false,
+    attend: vi.fn((_notice: unknown, done: () => void) => done()),
     show: vi.fn(),
     hide: vi.fn((onGone: () => void) => onGone()),
     trick: vi.fn(),
