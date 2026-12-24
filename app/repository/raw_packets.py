@@ -230,6 +230,19 @@ class RawPacketRepository:
         return [pid for pid in packet_ids if pid in found]
 
     @staticmethod
+    async def ids_by_hash(payload_hashes: list[bytes]) -> dict[bytes, int]:
+        """The packet id per ``payload_hash``, for those that are stored."""
+        if not payload_hashes:
+            return {}
+        placeholders = ",".join("?" for _ in payload_hashes)
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"SELECT payload_hash, id FROM raw_packets WHERE payload_hash IN ({placeholders})",
+                payload_hashes,
+            ) as cursor:
+                return {bytes(row["payload_hash"]): row["id"] for row in await cursor.fetchall()}
+
+    @staticmethod
     async def stream_all_undecrypted(
         batch_size: int = UNDECRYPTED_PACKET_BATCH_SIZE,
     ) -> AsyncIterator[tuple[int, bytes, int]]:

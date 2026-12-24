@@ -33,6 +33,9 @@ APP_NAMES = {
         "is_handling_lan_data",
         "refusals",
     },
+    # The hash that own packets have, computed on the frame. Pure functions; not
+    # `payload_hash_for`, whose module writes packets.
+    "app.path_utils": {"packet_identity_digest", "parse_packet_envelope"},
     # Not `broadcast_event`: that one hands on to integrations, push and phone apps.
     "app.websocket": {"ws_manager"},
 }
@@ -151,6 +154,25 @@ def test_the_package_imports_nothing_that_can_send():
     assert {path: found for path, found in problems.items() if found} == {}
 
 
+def test_the_hash_functions_stay_in_a_pure_module():
+    """`app.path_utils` is allowed above because it can reach nothing.
+
+    Everything it imports, at the top or inside a function, and what that imports.
+    """
+    modules = {m.path: m for m in app_modules()}
+    to_read, seen, libraries = ["app.path_utils"], set(), set()
+    while to_read:
+        name = to_read.pop()
+        seen.add(name)
+        for _, target, _ in modules[f"{name.replace('.', '/')}.py"].import_statements():
+            if target.split(".")[0] != "app":
+                libraries.add(target.split(".")[0])
+            elif target not in seen:
+                to_read.append(target)
+    assert seen <= {"app.path_utils", "app.meshcoreng"}
+    assert libraries <= {"__future__", "collections", "dataclasses", "hashlib", "typing"}
+
+
 def test_nobody_else_reads_lan_observer_data():
     problems = {m.path: outsider_problems(m) for m in app_modules() if m.path != ROUTER}
     problems = {p: f for p, f in problems.items() if f and not p.startswith("app/lan_observer/")}
@@ -202,6 +224,8 @@ def test_allowed_code_passes():
         "import app",
         "from app.packet_processor import process_raw_packet",
         "from app.repository import ContactRepository",
+        "from app.repository.raw_packets import payload_hash_for",
+        "from app.path_utils import calculate_packet_hash",
         "from app.repository.messages import MessageRepository",
         "from app.services.radio_runtime import radio_runtime",
         "from app.fanout.manager import fanout_manager",

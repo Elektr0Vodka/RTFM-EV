@@ -322,6 +322,31 @@ async def check_still_undecrypted(request: StillUndecryptedRequest) -> dict[str,
     return {"undecrypted": await RawPacketRepository.still_undecrypted(request.ids)}
 
 
+# A page of packet rows asks in pieces of this size.
+KNOWN_HASHES_MAX = 200
+
+PacketHash = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class KnownPacketsRequest(BaseModel):
+    hashes: list[PacketHash] = Field(max_length=KNOWN_HASHES_MAX)
+
+
+class KnownPacketsResponse(BaseModel):
+    known: dict[str, int] = Field(description="Packet id per hash; unknown hashes are left out")
+
+
+@router.post("/known", response_model=KnownPacketsResponse)
+async def known_packets(request: KnownPacketsRequest) -> KnownPacketsResponse:
+    """Which of these packet hashes our own radio received (read only).
+
+    Only for our own pages: it lets the Packets page mark a packet that came from
+    somewhere else, without this router knowing where from.
+    """
+    found = await RawPacketRepository.ids_by_hash([bytes.fromhex(h) for h in request.hashes])
+    return KnownPacketsResponse(known={h.hex(): packet_id for h, packet_id in found.items()})
+
+
 @router.post("/region-backfill")
 async def backfill_regions() -> dict:
     """Re-resolve region scope for stored channel messages that still have a raw packet.

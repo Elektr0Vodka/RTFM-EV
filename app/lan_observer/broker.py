@@ -15,7 +15,7 @@ import aiomqtt
 from app.lan_observer.repository import StoredSettings
 
 # Messages that wait while one is handled; more than this are dropped and counted.
-MAX_QUEUED_MESSAGES = 200
+MAX_QUEUED_MESSAGES = 1000
 
 
 class CountingQueue(asyncio.Queue):

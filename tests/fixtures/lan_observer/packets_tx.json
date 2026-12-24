@@ -6,10 +6,10 @@
   "direction": "tx",
   "time": "10:15:32",
   "date": "24/12/2026",
-  "len": "6",
-  "packet_type": "4",
+  "len": "13",
+  "packet_type": "5",
   "route": "F",
-  "payload_len": "4",
-  "raw": "110011223344",
-  "hash": "0011223344556677"
+  "payload_len": "8",
+  "raw": "1503B1B2A1C311223344556677",
+  "hash": "077CFCF123187304"
 }
