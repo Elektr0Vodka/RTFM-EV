@@ -809,6 +809,10 @@ export function MeshAdvertsPanel({
                     {narrowNodes.map((n) => {
                       const chip = (
                         <>
+                          <AlertTriangle
+                            aria-hidden="true"
+                            className="h-3 w-3 shrink-0 text-warning-text"
+                          />
                           <span className="truncate">{n.name ?? n.public_key.slice(0, 12)}</span>
                           <span className="shrink-0 text-muted-foreground">
                             {t(
