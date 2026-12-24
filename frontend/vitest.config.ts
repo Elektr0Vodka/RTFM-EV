@@ -3,6 +3,7 @@ import { searchForWorkspaceRoot } from 'vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
+import { stuckFileGuard } from './vitest.stuckFile.ts';
 
 // Same as vite.config.ts: allow a linked (shared) node_modules, whose real path
 // lies outside this project, so `?worker&url` imports are not denied.
@@ -12,7 +13,8 @@ const FS_ALLOW = [
 ];
 
 export default defineConfig({
-  plugins: [react()],
+  // testTimeout cannot stop a test that spins in synchronous code; this can.
+  plugins: [react(), stuckFileGuard(3 * 60_000)],
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
