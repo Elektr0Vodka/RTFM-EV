@@ -247,4 +247,18 @@ describe('character editor: a buddy somebody made', () => {
     expect(withRadio.play('radioCall')).toBe(true);
     expect(withRadio.play('showManual')).toBe(false);
   });
+
+  it('reads an option or a value it does not know as the base character has it', () => {
+    // The server stores such a code as it is (typed values only); this side decides what it means.
+    const compact = { b: 'richard', n: 'Cape', o: { cape: 'red', top: 'armour', hair: 'mohawk' } };
+    const code = 'ev1.' + btoa(JSON.stringify(compact)).replace(/=+$/, '');
+    const buddy = decodeEvCustomBuddy(code);
+    expect(buddy?.name).toBe('Cape');
+    expect(buddy?.options.top).toBe(EV_CHARACTERS.richard.options.top);
+    expect(buddy?.options.hair).toBe('mohawk');
+    expect(buddy?.options).not.toHaveProperty('cape');
+    expect(Object.keys(buddy?.options ?? {}).sort()).toEqual(
+      Object.keys(EV_CHARACTERS.richard.options).sort()
+    );
+  });
 });

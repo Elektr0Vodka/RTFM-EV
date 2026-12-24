@@ -75,6 +75,19 @@ The details of a packet of your own radio list the observers under **Also report
 - The text of a channel message only an observer heard is not decrypted.
 - The time shown is when the report came in. The observer's own clock is in the details.
 
+### Load
+
+Storing packets shares the database with your own radio. Measured on a desktop PC with an SSD, with 100,000 reports stored and your own radio receiving 10 packets per second. The numbers are the time from a received frame to it being stored:
+
+| | Median | 99% within | Slowest |
+|---|---|---|---|
+| 5 observers at the rate limit (67 reports stored per second) | 2.6 ms | 123 ms | 316 ms |
+| The same without observers | 2.6 ms | 21 ms | 40 ms |
+| 2 observers, 1 packet per second each | 2.5 ms | 30 ms | 39 ms |
+| The same without observers | 2.5 ms | 19 ms | 23 ms |
+
+So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
+
 ## What is stored
 
 - The broker settings. The password is stored unencrypted in the database, like the other integration credentials, so a [backup](../backup-and-upgrade.md#backup) contains it. The page and the API only say whether one is set. It is only used for the address and port it was entered for; change those, or lower the protection, and you type it again.

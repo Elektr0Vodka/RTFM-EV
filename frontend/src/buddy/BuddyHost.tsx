@@ -9,7 +9,8 @@ import { requestManualSection } from '../utils/manualNavigation';
 import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
-import { loadBuddyAgent, type BuddyAgentId } from './agents';
+import { isMadeBuddy, loadBuddyAgent, type BuddyAgentId } from './agents';
+import { MADE_BUDDIES_CHANGE_EVENT } from './own/madeBuddyRows';
 import { findAnchorPoint } from './buddyAnchors';
 import {
   batteryNodesLine,
@@ -18,6 +19,7 @@ import {
   quietSummaryLine,
   servicesDownLine,
   snmpFailingLine,
+  excuseLine,
   tipLine,
   updateAppLine,
   updateOpenHopLine,
@@ -26,6 +28,7 @@ import {
   type BuddyTarget,
 } from './buddyCatalog';
 import { subscribeBuddyEvents } from './buddyEvents';
+import { excuseText, voicedT } from './buddyVoice';
 import { recordBuddyLine } from './buddyHistory';
 import {
   BATTERY_TELEMETRY_MAX_AGE_SECONDS,
@@ -172,6 +175,14 @@ export function BuddyHost(props: BuddyHostProps) {
 
   const onDismiss = useCallback(() => setDismissed(true), []);
 
+  // A made buddy that was edited is loaded again with its new look.
+  const [madeRevision, setMadeRevision] = useState(0);
+  useEffect(() => {
+    const bump = () => setMadeRevision((n) => n + 1);
+    window.addEventListener(MADE_BUDDIES_CHANGE_EVENT, bump);
+    return () => window.removeEventListener(MADE_BUDDIES_CHANGE_EVENT, bump);
+  }, []);
+
   // The guided walkthrough (buddyTour.ts) needs a buddy to lead it. Without an
   // active one, the default buddy is summoned for the tour only: it says and
   // polls nothing else, and it is gone again when the tour pauses or ends. The
@@ -238,7 +249,7 @@ export function BuddyHost(props: BuddyHostProps) {
     <>
       {card}
       <ActiveBuddy
-        key={shownId}
+        key={isMadeBuddy(shownId) ? `${shownId}:${madeRevision}` : shownId}
         agentId={shownId}
         tourOnly={agentId === null}
         touring={touring}
@@ -278,7 +289,8 @@ function ActiveBuddy({
   const tRef = useRef(t);
   useEffect(() => {
     propsRef.current = props;
-    tRef.current = t;
+    // A buddy with a voice of its own says its own version of a line.
+    tRef.current = voicedT(t, agent?.voice ?? null);
     menuOpenRef.current = menu !== null;
     tourOnlyRef.current = tourOnly;
   });
@@ -526,7 +538,10 @@ function ActiveBuddy({
           if (liveAgentRef.current !== agent) return;
           // A walkthrough that has started since has the buddy travelling.
           const spot = line.anchor && !isBuddyTourRunning() ? findAnchorPoint(line.anchor) : null;
-          agent.pointAt(spot, { maxMs: GESTURE_MAX_MS, hold: true, onEnd: part });
+          // A figure that can goes over to what the line is about and shows the
+          // count there; the others point at it.
+          if (spot && agent.canAttend) agent.attend({ count: line.count, point: spot }, part);
+          else agent.pointAt(spot, { maxMs: GESTURE_MAX_MS, hold: true, onEnd: part });
           speak();
         };
         agent.act(line.mood, { maxMs: MOOD_ANIMATION_MAX_MS, onEnd: gesture });
@@ -543,6 +558,12 @@ function ActiveBuddy({
     },
     [talker]
   );
+
+  // A buddy that wandered off says why when it is back.
+  useEffect(() => {
+    if (!talker) return;
+    return talker.onBack(() => say(excuseLine(excuseText(tRef.current, talker.voice))));
+  }, [talker, say]);
 
   // App events (new nodes, radio state, DMs, mentions).
   useEffect(() => {

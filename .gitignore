@@ -4,6 +4,8 @@ __pycache__/
 build/
 !scripts/build/
 !scripts/build/**
+# The line above would bring compiled Python back in.
+scripts/build/**/__pycache__/
 wheels/
 *.egg-info
 
