@@ -3337,6 +3337,56 @@ export interface RadioTraceNode {
   snr: number | null;
 }
 
+export type TraceRecordBoard =
+  | 'longest_distance'
+  | 'farthest_node'
+  | 'longest_leg'
+  | 'most_hops'
+  | 'weakest_link'
+  | 'largest_loop';
+
+/** One hop of a stored trace; `snr` is how well it heard the node before it. */
+export interface CompletedTraceHop {
+  public_key: string | null;
+  hash: string | null;
+  name: string | null;
+  snr: number | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+/** A trace that came home, hops in travel order (out and back). */
+export interface CompletedTrace {
+  id: number;
+  completed_at: number;
+  source: 'path' | 'direct';
+  radio_public_key: string | null;
+  radio_name: string | null;
+  radio_lat: number | null;
+  radio_lon: number | null;
+  hop_hash_bytes: number;
+  hops: CompletedTraceHop[];
+  home_snr: number | null;
+}
+
+export interface TraceRecord {
+  board: TraceRecordBoard;
+  /** km, km², hops or dB, by board. */
+  value: number;
+  trace: CompletedTrace;
+  /** 0-based leg the record is about: leg N ends at hop N, the last one at the radio. */
+  leg: number | null;
+  /** 0-based hop the record is about. */
+  hop: number | null;
+}
+
+export interface TraceRecords {
+  trace_count: number;
+  unplaced_count: number;
+  repeated_link_count: number;
+  records: TraceRecord[];
+}
+
 export interface RadioTraceHopRequest {
   public_key?: string | null;
   hop_hex?: string | null;

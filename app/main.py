@@ -135,6 +135,7 @@ from app.routers import (
     statistics,
     tak_stream,
     tiles,
+    trace_records,
     trackers,
     unfurl,
     update_status,
@@ -584,6 +585,7 @@ app.include_router(filter_profiles.router, prefix="/api")
 app.include_router(statistics.router, prefix="/api")
 app.include_router(unfurl.router, prefix="/api")
 app.include_router(tiles.router, prefix="/api")
+app.include_router(trace_records.router, prefix="/api")
 app.include_router(trackers.router, prefix="/api")
 app.include_router(tak_stream.router, prefix="/api")
 app.include_router(push.router, prefix="/api")

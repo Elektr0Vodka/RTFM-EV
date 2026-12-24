@@ -31,6 +31,16 @@ Decoding of packets from other firmware and apps:
 
 Build a loop of repeaters and trace it back to your radio; results show the SNR per hop and a small map. The **Antenna test** tab traces nearby repeaters directly and saves a TX/RX SNR report per antenna, so you can compare antennas. Both transmit over RF.
 
+The **Records** tab scores every trace that came home, on six boards: longest distance, farthest node, longest single leg, most hops, weakest link that still worked, and largest loop. It only reads stored traces and never sends one.
+
+- Counted: path traces, antenna test traces and direct traces from a chat, from any radio this server has used. Traces run before this feature were not stored.
+- A hop is a repeater the trace passed, so an out-and-back over three repeaters is 5 hops and 6 legs.
+- Distances use the position each node has now (including [hand-set locations](contacts-and-radio.md)); a deleted contact keeps the position it had when the trace ran. Your radio counts at the position it had then.
+- With an unknown position for the radio or any hop (always the case for a custom prefix), a trace is left out of longest distance, farthest node, longest leg and largest loop. The tab says how many.
+- A trace that uses a link twice in the same direction does not count for longest distance, most hops and largest loop.
+- Largest loop is the biggest single loop inside the trace; walking out and back over the same links encloses nothing.
+- On a tie the oldest trace keeps the record. Deleting a trace hands its records to the next best.
+
 ## Mesh Discovery
 
 **Discover repeaters**, **Discover sensors** or **Discover both** sends a short discovery request over RF and lists the nodes that answer. **Discover regions** asks nearby repeaters which regions they flood, so you can add them to Known regions. **Direct (0 hop)** and **Flood** advert buttons send your own advert.

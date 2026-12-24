@@ -1,6 +1,12 @@
 import type { Contact, RadioConfig, RadioTraceNode } from '../types';
 import { getEffectiveLocation, isValidLocation } from './pathUtils';
 
+/** What placing a hop needs of its contact. */
+export type PlacedContact = Pick<
+  Contact,
+  'public_key' | 'lat' | 'lon' | 'manual_lat' | 'manual_lon'
+>;
+
 /** One trace node projected onto a map location, or null lat/lon when it
  *  cannot be placed (custom hop, unknown repeater, or missing GPS). */
 export interface TraceMapNode {
@@ -38,7 +44,7 @@ export interface TraceMapSegment {
 export function resolveTraceNodeLocations(
   nodes: RadioTraceNode[],
   config: Pick<RadioConfig, 'lat' | 'lon'> | null,
-  contactsByKey: ReadonlyMap<string, Contact>
+  contactsByKey: ReadonlyMap<string, PlacedContact>
 ): TraceMapNode[] {
   return nodes.map((node, index) => {
     let lat: number | null = null;
@@ -114,7 +120,7 @@ export interface TraceMapData {
 export function buildTraceMapData(
   nodes: RadioTraceNode[],
   config: Pick<RadioConfig, 'lat' | 'lon'> | null,
-  contactsByKey: ReadonlyMap<string, Contact>
+  contactsByKey: ReadonlyMap<string, PlacedContact>
 ): TraceMapData {
   const mapNodes = resolveTraceNodeLocations(nodes, config, contactsByKey);
   return { nodes: mapNodes, segments: buildTraceMapSegments(mapNodes) };

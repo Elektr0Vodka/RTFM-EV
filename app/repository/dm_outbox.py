@@ -37,11 +37,36 @@ class OutboxItem(BaseModel):
     created_at: int
     # Internal to the worker: receptions after this moment release a when_heard item.
     heard_after: int = Field(default=0, exclude=True)
-    contact_last_seen: int | None = Field(default=None, exclude=True)
+    # When the contact was last freshly sighted after heard_after (None: not yet).
+    heard_at: int | None = Field(default=None, exclude=True)
 
+
+# A fresh sighting of the contact after ``heard_after``, for waiting when_heard
+# rows only. It is either a new incoming direct message from the contact, or an
+# advert whose own (signed) timestamp is newer than every advert of that contact
+# stored up to ``heard_after``. Without such an earlier advert the advert's own
+# timestamp has to be later than ``heard_after`` itself. An advert that is not
+# newer than what was already received is not a sighting.
+_HEARD_AT = """
+    CASE WHEN o.mode = 'when_heard' AND o.state = 'waiting' THEN MAX(
+        COALESCE((
+            SELECT MAX(m.received_at) FROM messages m
+            WHERE m.type = 'PRIV' AND m.conversation_key = o.contact_key
+              AND m.outgoing = 0 AND m.received_at > o.heard_after
+        ), 0),
+        COALESCE((
+            SELECT MAX(a.first_seen) FROM advert_events a
+            WHERE a.public_key = o.contact_key AND a.first_seen > o.heard_after
+              AND a.sender_timestamp > COALESCE((
+                  SELECT MAX(b.sender_timestamp) FROM advert_events b
+                  WHERE b.public_key = o.contact_key AND b.first_seen <= o.heard_after
+              ), o.heard_after)
+        ), 0)
+    ) END AS heard_at
+"""
 
 _SELECT = (
-    "SELECT o.id, o.contact_key, c.name AS contact_name, c.last_seen AS contact_last_seen, "
+    f"SELECT o.id, o.contact_key, c.name AS contact_name, {_HEARD_AT}, "
     "o.text, o.smaz, o.mode, o.send_at, o.state, o.attempt_count, o.next_attempt_at, "
     "o.heard_after, o.forced, o.last_attempt_at, o.last_error, o.message_id, o.created_at "
     "FROM dm_outbox o LEFT JOIN contacts c ON c.public_key = o.contact_key"
@@ -53,7 +78,7 @@ def _row_to_item(row: Any) -> OutboxItem:
         id=row["id"],
         contact_key=row["contact_key"],
         contact_name=row["contact_name"],
-        contact_last_seen=row["contact_last_seen"],
+        heard_at=row["heard_at"] or None,
         text=row["text"],
         smaz=bool(row["smaz"]),
         mode=row["mode"],

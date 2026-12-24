@@ -8606,6 +8606,56 @@
   "settings_host_repeater_blocker_temp_radio_session": "temporäre Funkeinstellungen sind aktiv",
   "temp_radio_button_openhop": "Temporäre Funkeinstellungen sind aus: OpenHop verwaltet seine eigenen Funkeinstellungen",
   "contact_radio_openhop_note": "OpenHop verwaltet seine eigenen Funkeinstellungen, daher ist das Wechseln aus. Gespeicherte Einstellungen bleiben für einen verbundenen Companion erhalten.",
+  "trace_records_tab": "Rekorde",
+  "trace_records_heading": "Trace-Rekorde",
+  "trace_records_description": "Deine besten Traces, die zurückkamen. Berechnet aus Traces, die du schon ausgeführt hast: Von diesem Reiter wird nichts gesendet.",
+  "trace_records_scored": {
+    "one": "{count} Trace gewertet",
+    "other": "{count} Traces gewertet"
+  },
+  "trace_records_board_longest_distance": "Längste Strecke",
+  "trace_records_board_farthest_node": "Entferntester Node",
+  "trace_records_board_longest_leg": "Längster einzelner Abschnitt",
+  "trace_records_board_most_hops": "Meiste Hops",
+  "trace_records_board_weakest_link": "Schwächste Verbindung, die noch ging",
+  "trace_records_board_largest_loop": "Größte Schleife",
+  "trace_records_board_empty": "Noch kein Trace, der zählt.",
+  "trace_records_unit_round_trip": "{unit} hin und zurück",
+  "trace_records_unit_from_you": "{unit} von dir",
+  "trace_records_unit_hops": {
+    "one": "Hop",
+    "other": "Hops"
+  },
+  "trace_records_unit_enclosed": "{unit} umschlossen",
+  "trace_records_note_hops": {
+    "one": "{count} Hop hin und zurück",
+    "other": "{count} Hops hin und zurück"
+  },
+  "trace_records_note_leg_snr": "SNR {snr} auf diesem Abschnitt",
+  "trace_records_note_no_repeat": "Keine Verbindung zweimal in derselben Richtung",
+  "trace_records_note_leg": "Abschnitt {leg} von {total}",
+  "trace_records_show_hidden_hops": {
+    "one": "{count} weiteren Hop anzeigen",
+    "other": "{count} weitere Hops anzeigen"
+  },
+  "trace_records_show_map": "Auf Karte zeigen",
+  "trace_records_show_map_aria": "Auf Karte zeigen: {board}",
+  "trace_records_delete": "Diesen Trace löschen",
+  "trace_records_delete_aria": "Trace löschen hinter: {board}",
+  "trace_records_delete_confirm": "Diesen Trace löschen? Er verliert jeden Rekord, den er hält, und der nächstbeste Trace rückt nach.",
+  "trace_records_delete_failed": "Trace konnte nicht gelöscht werden: {error}",
+  "trace_records_load_failed": "Trace-Rekorde konnten nicht geladen werden: {error}",
+  "trace_records_empty": "Noch keine abgeschlossenen Traces gespeichert.",
+  "trace_records_empty_hint": "Ab jetzt wird jeder Trace gespeichert, der zurückkommt. Ältere Traces wurden nicht gespeichert.",
+  "trace_records_rule_positions": {
+    "one": "Längste Strecke, entferntester Node, längster Abschnitt und größte Schleife brauchen eine bekannte Position deines Funkgeräts und jedes Hops. {count} Trace zählt dort nicht mit.",
+    "other": "Längste Strecke, entferntester Node, längster Abschnitt und größte Schleife brauchen eine bekannte Position deines Funkgeräts und jedes Hops. {count} Traces zählen dort nicht mit."
+  },
+  "trace_records_rule_repeat": {
+    "one": "Ein Trace, der eine Verbindung zweimal in derselben Richtung nutzt, zählt nicht für längste Strecke, meiste Hops und größte Schleife. {count} Trace zählt dort nicht mit.",
+    "other": "Ein Trace, der eine Verbindung zweimal in derselben Richtung nutzt, zählt nicht für längste Strecke, meiste Hops und größte Schleife. {count} Traces zählen dort nicht mit."
+  },
+  "trace_records_rule_sources": "Traces des Antennentests und direkte Traces aus einem Chat zählen auch. Bei Gleichstand behält der älteste Trace den Rekord.",
   "antenna_test_tab_path": "Pfad-Trace",
   "antenna_test_tab_antenna": "Antennentest",
   "antenna_test_intro": "Vergleiche Antennen an diesem Funkgerät. Ein Lauf sendet direkte Traces an Repeater und Room-Server in der Nähe und hält fest, wie gut sie dich gehört haben (TX) und wie gut du sie gehört hast (RX). Tausche die Antenne, starte erneut mit denselben Nodes und vergleiche die Läufe.",

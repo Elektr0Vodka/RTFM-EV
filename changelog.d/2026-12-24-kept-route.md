@@ -9,7 +9,3 @@ Branch: `feat/kept-route`. Migration `_196` (five columns on `contacts`).
 - **Forget route** clears the route on the radio, the override and the learned route, so the next message goes by flood once and the reply teaches a new route. It needs a connected radio.
 - New endpoints: `POST /api/contacts/{public_key}/keep-route` and `POST /api/contacts/{public_key}/forget-route`.
 - Not tried on a real radio.
-
-### Tests
-
-- The migration tests count the migrations in the checkout, so branches with reserved numbers can be tested before the numbers in between are merged.

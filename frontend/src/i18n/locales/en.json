@@ -8604,6 +8604,56 @@
   "settings_host_repeater_blocker_temp_radio_session": "temporary radio settings are on",
   "temp_radio_button_openhop": "Temporary radio settings are off: OpenHop keeps its own radio settings",
   "contact_radio_openhop_note": "OpenHop keeps its own radio settings, so switching is off. Saved settings stay for when a companion is connected.",
+  "trace_records_tab": "Records",
+  "trace_records_heading": "Trace records",
+  "trace_records_description": "Your best traces that came home. Scored from traces you already ran: nothing is sent from this tab.",
+  "trace_records_scored": {
+    "one": "{count} trace scored",
+    "other": "{count} traces scored"
+  },
+  "trace_records_board_longest_distance": "Longest distance",
+  "trace_records_board_farthest_node": "Farthest node",
+  "trace_records_board_longest_leg": "Longest single leg",
+  "trace_records_board_most_hops": "Most hops",
+  "trace_records_board_weakest_link": "Weakest link that still worked",
+  "trace_records_board_largest_loop": "Largest loop",
+  "trace_records_board_empty": "No trace qualifies yet.",
+  "trace_records_unit_round_trip": "{unit} round trip",
+  "trace_records_unit_from_you": "{unit} from you",
+  "trace_records_unit_hops": {
+    "one": "hop",
+    "other": "hops"
+  },
+  "trace_records_unit_enclosed": "{unit} enclosed",
+  "trace_records_note_hops": {
+    "one": "{count} hop out and back",
+    "other": "{count} hops out and back"
+  },
+  "trace_records_note_leg_snr": "SNR {snr} on that leg",
+  "trace_records_note_no_repeat": "No link used twice in the same direction",
+  "trace_records_note_leg": "Leg {leg} of {total}",
+  "trace_records_show_hidden_hops": {
+    "one": "Show {count} more hop",
+    "other": "Show {count} more hops"
+  },
+  "trace_records_show_map": "Show on map",
+  "trace_records_show_map_aria": "Show on map: {board}",
+  "trace_records_delete": "Delete this trace",
+  "trace_records_delete_aria": "Delete the trace behind: {board}",
+  "trace_records_delete_confirm": "Delete this trace? It leaves every record it holds, and the next best trace takes over.",
+  "trace_records_delete_failed": "Could not delete the trace: {error}",
+  "trace_records_load_failed": "Could not load the trace records: {error}",
+  "trace_records_empty": "No completed traces stored yet.",
+  "trace_records_empty_hint": "Traces are kept from now on, each time one comes home. Older traces were not stored.",
+  "trace_records_rule_positions": {
+    "one": "Longest distance, farthest node, longest leg and largest loop need a known position for your radio and every hop. {count} trace is left out there.",
+    "other": "Longest distance, farthest node, longest leg and largest loop need a known position for your radio and every hop. {count} traces are left out there."
+  },
+  "trace_records_rule_repeat": {
+    "one": "A trace that uses a link twice in the same direction does not count for longest distance, most hops and largest loop. {count} trace is left out there.",
+    "other": "A trace that uses a link twice in the same direction does not count for longest distance, most hops and largest loop. {count} traces are left out there."
+  },
+  "trace_records_rule_sources": "Antenna test traces and direct traces from a chat count too. On a tie the oldest trace keeps the record.",
   "antenna_test_tab_path": "Path trace",
   "antenna_test_tab_antenna": "Antenna test",
   "antenna_test_intro": "Compare antennas on this radio. A run sends direct traces to nearby repeaters and room servers and records how well they heard you (TX) and how well you heard them (RX). Swap the antenna, run again with the same nodes, then compare the runs.",

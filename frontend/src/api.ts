@@ -264,6 +264,7 @@ import type {
   NewNodesResponse,
   NewNodesWindow,
   StatisticsResponse,
+  TraceRecords,
   TraceResponse,
   UnreadCounts,
   ConversationPreviews,
@@ -946,6 +947,10 @@ export const api = {
     }),
   deleteAntennaTest: (runId: number) =>
     fetchJson<{ deleted: boolean }>(`/antenna-tests/${runId}`, { method: 'DELETE' }),
+  // Trace records (Trace page). Reads and deletes stored traces, never sends one.
+  getTraceRecords: () => fetchJson<TraceRecords>('/trace-records'),
+  deleteCompletedTrace: (traceId: number) =>
+    fetchJson<{ deleted: boolean }>(`/trace-records/${traceId}`, { method: 'DELETE' }),
   requestPathDiscovery: (publicKey: string) =>
     fetchJson<PathDiscoveryResponse>(`/contacts/${publicKey}/path-discovery`, {
       method: 'POST',
