@@ -33,10 +33,7 @@ def _path_entries(path: bytes, hash_size: int) -> list[bytes]:
 
 
 def dmc_path_repeats(path: bytes, hash_size: int) -> bool:
-    """``FilterLoop::hasRepeat``: the same 2- or 3-byte repeater hash twice in the path.
-
-    1-byte hashes are not judged: two repeaters share one in 256 cases.
-    """
+    """``FilterLoop::hasRepeat``: the same 2- or 3-byte repeater hash twice in the path."""
     if hash_size not in (2, 3):
         return False
     entries = _path_entries(path, hash_size)
@@ -169,7 +166,7 @@ class AdvertTimes:
 
     The firmware keeps a 256-slot table of salted key hashes. The host keeps the full
     public keys, so no other node can stand in for one; past the cap the node relayed
-    longest ago is forgotten, and is then simply not checked until it is relayed again.
+    longest ago is forgotten.
     """
 
     def __init__(self) -> None:
@@ -195,7 +192,7 @@ class AdvertTimes:
         if self._ahead(stamp, now, skew_minutes):
             return "future"
         if not dmc_clock_set(stamp):
-            return None  # the node's clock looks unset: it restarts from the same date
+            return None  # as the firmware
         last = self._last.get(key)
         # A stamp recorded while our own clock was unset may lie far ahead: ignore it then.
         if last is None or self._ahead(last, now, skew_minutes) or stamp > last:
