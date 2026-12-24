@@ -12,6 +12,7 @@ import {
 import type { Channel, ChannelImportResult } from '../types';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { isPublicChannelKey, PUBLIC_CHANNEL_NAME } from '../utils/publicChannel';
 import { toast } from './ui/sonner';
 import { CommunitiesPanel } from './CommunitiesPanel';
 import { Button } from './ui/button';
@@ -46,17 +47,21 @@ type TabId = 'export' | 'import' | 'communities';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// Both lines match app/routers/channels.py.
+const EXPORT_FORMAT_LINE = '# Format: name - 32-char-hex-key (hashtag channel names start with #)';
+// Header of earlier exports, which put '#' in front of every channel name.
+const PREFIXED_EXPORT_FORMAT_LINE = '# Format: #channel-name - 32-char-hex-key';
+
 function formatExportContent(channels: Channel[], _label: string): string {
   const date = new Date().toISOString().slice(0, 10);
   const lines = [
     `# MeshCore Channel Export - ${date}`,
-    '# Format: #channel-name - 32-char-hex-key',
+    EXPORT_FORMAT_LINE,
     '# Import this file in Remote Terminal for MeshCore via Channels → Import',
     '',
   ];
   for (const c of channels) {
-    const name = c.name.startsWith('#') ? c.name : `#${c.name}`;
-    lines.push(`${name} - ${c.key.toLowerCase()}`);
+    lines.push(`${c.name} - ${c.key.toLowerCase()}`);
   }
   return lines.join('\n') + '\n';
 }
@@ -71,35 +76,52 @@ interface ParsedImportLine {
   isNew: boolean;
 }
 
+/** The name the server will give an imported line; see app/routers/channels.py. */
+function importedName(
+  name: string,
+  key: string,
+  prefixed: boolean,
+  deriveKey: (hashtag: string) => string
+): string {
+  if (isPublicChannelKey(key)) return PUBLIC_CHANNEL_NAME;
+  const derivesKey = (hashtag: string) => deriveKey(hashtag).toLowerCase() === key;
+  if (name.startsWith('#')) {
+    return prefixed && name.length > 1 && !derivesKey(name) ? name.slice(1) : name;
+  }
+  return derivesKey(`#${name}`) ? `#${name}` : name;
+}
+
 function parseImportFile(
   text: string,
-  existingKeys: Set<string>
+  existingKeys: Set<string>,
+  deriveKey: (hashtag: string) => string
 ): {
   valid: ParsedImportLine[];
   invalid: string[];
 } {
+  const prefixed = text.split('\n').some((line) => line.trim() === PREFIXED_EXPORT_FORMAT_LINE);
   const valid: ParsedImportLine[] = [];
   const invalid: string[] = [];
 
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
-    if (line.startsWith('#') && !line.includes(' - ')) continue; // comment
 
-    if (!line.includes(' - ')) {
-      invalid.push(line);
+    // The last ' - ', because a channel name may contain one.
+    const separator = line.lastIndexOf(' - ');
+    const namePart = line.slice(0, separator);
+    const key = line
+      .slice(separator + 3)
+      .trim()
+      .toLowerCase();
+
+    if (separator < 0 || !/^[0-9a-f]{32}$/.test(key)) {
+      // A '#' line without a key is a comment, such as the export's header.
+      if (!line.startsWith('#')) invalid.push(line);
       continue;
     }
-    const [namePart, keyPart] = line.split(' - ', 2);
-    const key = keyPart?.trim().toLowerCase() ?? '';
-
-    if (key.length !== 32 || !/^[0-9a-f]+$/i.test(key)) {
-      invalid.push(line);
-      continue;
-    }
-    const name = namePart.trim();
     valid.push({
-      name: name.startsWith('#') ? name : `#${name}`,
+      name: importedName(namePart.trim(), key, prefixed, deriveKey),
       key,
       isNew: !existingKeys.has(key.toUpperCase()),
     });
@@ -206,9 +228,11 @@ export function ChannelImportExportModal({
       setImportResult(null);
 
       const reader = new FileReader();
-      reader.onload = (ev) => {
+      reader.onload = async (ev) => {
         const text = ev.target?.result as string;
-        const { valid, invalid } = parseImportFile(text, existingKeys);
+        // Loaded on demand; SHA-256 in plain JS also works on http installs.
+        const { deriveKeyFromRoomName } = await import('meshcore-hashtag-cracker');
+        const { valid, invalid } = parseImportFile(text, existingKeys, deriveKeyFromRoomName);
         setParsedLines(valid);
         setInvalidLines(invalid);
       };
@@ -372,9 +396,7 @@ export function ChannelImportExportModal({
               <p className="text-xs text-muted-foreground">
                 {t('channel_io_format_prefix')}{' '}
                 {/* eslint-disable-next-line i18next/no-literal-string */}
-                <code className="font-mono bg-muted px-1 rounded">
-                  #channel-name - hex-key
-                </code>{' '}
+                <code className="font-mono bg-muted px-1 rounded">name - hex-key</code>{' '}
                 {t('channel_io_format_suffix')}
               </p>
             </>
@@ -447,7 +469,7 @@ export function ChannelImportExportModal({
                     {!importFile && (
                       <p className="text-xs text-muted-foreground/70 text-center">
                         {t('channel_io_format_prefix')}{' '}
-                        <code className="font-mono">{'#name - hex-key'}</code>{' '}
+                        <code className="font-mono">{'name - hex-key'}</code>{' '}
                         {t('channel_io_format_per_line')}
                       </p>
                     )}

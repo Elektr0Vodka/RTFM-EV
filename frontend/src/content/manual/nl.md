@@ -211,7 +211,7 @@ Een kanaal uit een link voeg je toe met **Kanaal/contact toevoegen**, tabblad **
 
 ### Community's en importeren/exporteren
 
-Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Exporteren slaat je kanalen op als tekstbestand, één per regel, en importeren leest zo'n bestand in. Op het tabblad **Community's** word je lid van een meshcore-open-community door de code te plakken of de QR-code te scannen (camera of afbeelding). Communitykanalen gebruiken sleutels die van het gedeelde geheim worden afgeleid, dus ze werken samen met meshcore-open. Scannen met de camera vereist HTTPS of `localhost`.
+Het pictogram naast de kop Kanalen opent **Kanalen importeren / exporteren**. Exporteren slaat je kanalen op als tekstbestand, één per regel, en importeren leest zo'n bestand in. Elke regel is `naam - sleutel`; namen worden precies zo geschreven en gelezen, en de naam van een hashtagkanaal begint met `#`. Een bestand van een eerdere versie had `#` voor elke naam: bij het importeren wordt die weer verwijderd bij kanalen waarvan de sleutel niet bij die hashtagnaam hoort. Een kanaal dat je al hebt wordt overgeslagen, niet hernoemd. Op het tabblad **Community's** word je lid van een meshcore-open-community door de code te plakken of de QR-code te scannen (camera of afbeelding). Communitykanalen gebruiken sleutels die van het gedeelde geheim worden afgeleid, dus ze werken samen met meshcore-open. Scannen met de camera vereist HTTPS of `localhost`.
 
 ### Lezen en versturen
 
