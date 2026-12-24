@@ -9,7 +9,8 @@ shows.
 from __future__ import annotations
 
 import time
-from collections import deque
+from collections import OrderedDict, deque
+from statistics import median
 
 from pydantic import BaseModel
 
@@ -21,6 +22,13 @@ AUTO_SCAN_RATE_WINDOW_SECONDS = 600
 AUTO_SCAN_MAX_NEW_CONTACTS = 30
 
 
+# Whether this server's clock agrees with the mesh is read from the adverts
+# that were taken: the difference between the time a node put in its advert and
+# the time it arrived here, for the last nodes heard (one value per node).
+CLOCK_SAMPLE_NODES = 64
+CLOCK_MIN_SAMPLES = 5
+
+
 class IngestGuardSnapshot(BaseModel):
     """Counters of the limits on received adverts (Mesh Health, Adverts tab)."""
 
@@ -30,6 +38,7 @@ class IngestGuardSnapshot(BaseModel):
     new_contacts_skipped_last_hour: int
     older_adverts_ignored: int
     repeated_adverts_ignored: int
+    advert_clocks_corrected: int = 0
     route_updates_ignored: int
     auto_scans_run: int
     auto_scans_paused: int
@@ -49,6 +58,8 @@ class IngestGuard:
         self.new_contacts_skipped = 0
         self.older_adverts_ignored = 0
         self.repeated_adverts_ignored = 0
+        self.advert_clocks_corrected = 0
+        self._clock_offsets: OrderedDict[str, int] = OrderedDict()
         self.route_updates_ignored = 0
         self.auto_scans_run = 0
         self.auto_scans_paused = 0
@@ -83,6 +94,25 @@ class IngestGuard:
     def note_new_contact(self, now: int) -> None:
         self._created.append(now)
 
+    def note_advert_clock(self, public_key: str, advert_timestamp: int, received_at: int) -> None:
+        """Remember how far a node's advert time was from this server's clock."""
+        self._clock_offsets[public_key] = advert_timestamp - received_at
+        self._clock_offsets.move_to_end(public_key)
+        while len(self._clock_offsets) > CLOCK_SAMPLE_NODES:
+            self._clock_offsets.popitem(last=False)
+
+    def clock_agrees_with_mesh(self, margin_seconds: int) -> bool:
+        """True when the nodes heard lately carry about the time this server has.
+
+        The middle value of the last nodes' differences has to be within the
+        margin. False while fewer than ``CLOCK_MIN_SAMPLES`` nodes were heard
+        (right after a start), and False when this server's own clock is off:
+        then most nodes look wrong by the same amount.
+        """
+        if len(self._clock_offsets) < CLOCK_MIN_SAMPLES:
+            return False
+        return abs(median(self._clock_offsets.values())) <= margin_seconds
+
     def new_contacts_since(self, since: int) -> int:
         return sum(1 for stamp in self._created if stamp > since)
 
@@ -104,6 +134,7 @@ class IngestGuard:
             new_contacts_skipped_last_hour=len(self._skipped),
             older_adverts_ignored=self.older_adverts_ignored,
             repeated_adverts_ignored=self.repeated_adverts_ignored,
+            advert_clocks_corrected=self.advert_clocks_corrected,
             route_updates_ignored=self.route_updates_ignored,
             auto_scans_run=self.auto_scans_run,
             auto_scans_paused=self.auto_scans_paused,

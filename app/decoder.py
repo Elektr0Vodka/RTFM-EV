@@ -495,10 +495,11 @@ def parse_advertisement(
         lat = lat_raw / 1_000_000
         lon = lon_raw / 1_000_000
         if not _is_valid_advert_location(lat, lon):
-            packet_hex = (raw_packet if raw_packet is not None else payload).hex().upper()
             _location_warning.log(
-                "Dropping location data for nonsensical packet -- packet %s implies lat/lon %s/%s. Outta this world!",
-                packet_hex,
+                "Dropping location data for nonsensical packet -- advert from %s (%d bytes) "
+                "implies lat/lon %s/%s. Outta this world!",
+                public_key[:12],
+                len(raw_packet if raw_packet is not None else payload),
                 lat,
                 lon,
             )

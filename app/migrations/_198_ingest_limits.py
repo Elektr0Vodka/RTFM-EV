@@ -1,3 +1,5 @@
+import time
+
 import aiosqlite
 
 CONTACT_COLUMNS = (
@@ -18,6 +20,11 @@ SETTINGS_COLUMNS = (
     ("contact_cleanup_enabled", "INTEGER NOT NULL DEFAULT 0"),
 )
 
+# A stored advert time more than this ahead of the clock at migration time is
+# not carried over (the same margin as ``ADVERT_CLOCK_MARGIN_SECONDS`` in
+# ``app/packet_processor.py``): the node's next advert then sets it.
+ADVERT_CLOCK_MARGIN_SECONDS = 86400
+
 # The same expression as ``TRIMMED_NAME_SQL`` in ``app/repository/contacts.py``:
 # an index on an expression is only used by a query that spells it the same way.
 TRIMMED_NAME_SQL = "TRIM(name, ' ' || char(9, 10, 13))"
@@ -33,7 +40,8 @@ async def migrate(conn: aiosqlite.Connection) -> None:
 
     ``contacts``: the clock of the newest advert taken from a node
     (``advert_timestamp``), filled from the newest stored advert where there is
-    one, and the note of adverts left out for an older clock
+    one (left empty when that time is more than a day ahead of now, so the
+    node's next advert sets it), and the note of adverts left out for an older clock
     (``advert_stale_at``, ``advert_stale_timestamp``, ``advert_stale_count``).
 
     ``app_settings``: ``advert_new_contacts_per_hour`` (500, 0 = no limit) and
@@ -69,6 +77,10 @@ async def migrate(conn: aiosqlite.Connection) -> None:
                     ORDER BY a.first_seen DESC, a.transmission_id DESC LIMIT 1
                 )
                 """
+            )
+            await conn.execute(
+                "UPDATE contacts SET advert_timestamp = NULL WHERE advert_timestamp > ?",
+                (int(time.time()) + ADVERT_CLOCK_MARGIN_SECONDS,),
             )
         existing = await _columns(conn, "contacts")
         rank_columns = {"favorite", "last_contacted", "last_seen"}

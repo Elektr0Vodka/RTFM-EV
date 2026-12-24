@@ -5229,6 +5229,8 @@ export interface IngestLimits {
   new_contacts_skipped_last_hour: number;
   older_adverts_ignored: number;
   repeated_adverts_ignored: number;
+  /** Stored advert times that were ahead of the server clock and were put right. */
+  advert_clocks_corrected?: number;
   route_updates_ignored: number;
   auto_scans_run: number;
   auto_scans_paused: number;

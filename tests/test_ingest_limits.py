@@ -334,6 +334,132 @@ class TestAdvertFreshness:
         assert contact.advert_timestamp == 4001
         assert contact.last_seen == T0 + 7200
 
+    async def _mesh_with_clock(self, now: int, *, offset: int = 0, nodes: int = 6) -> None:
+        """Adverts of a few other nodes whose time is ``offset`` from this server's."""
+        for index in range(nodes):
+            packet = _advert_packet(
+                _advert_payload(_signer(700 + index), timestamp=now + offset, name=f"Peer{index}")
+            )
+            await process_raw_packet(packet, timestamp=now)
+
+    async def _contact_with_stored_time(self, seed: int, stored: int, now: int) -> tuple:
+        signer = _signer(seed)
+        key = bytes(signer.verify_key).hex()
+        packet = _advert_packet(_advert_payload(signer, timestamp=stored, name="Ahead"))
+        await process_raw_packet(packet, timestamp=now - 3600)
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None and contact.advert_timestamp == stored
+        return signer, key
+
+    @pytest.mark.asyncio
+    async def test_a_stored_time_far_ahead_is_put_right_by_a_fresh_advert(self, test_db):
+        now = T0
+        signer, key = await self._contact_with_stored_time(31, now + 40 * DAY, now)
+        await self._mesh_with_clock(now)
+
+        fresh = _advert_packet(_advert_payload(signer, timestamp=now - 30, name="Ahead-fixed"))
+        await process_raw_packet(fresh, timestamp=now)
+
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None
+        assert contact.name == "Ahead-fixed"
+        assert contact.advert_timestamp == now - 30
+        assert contact.last_seen == now
+        assert contact.advert_stale_count == 0
+        assert ingest_guard.advert_clocks_corrected == 1
+        # From here on the plain rule holds again for this node.
+        older = _advert_packet(_advert_payload(signer, timestamp=now - 600, name="Ahead-old"))
+        await process_raw_packet(older, timestamp=now + 60)
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None and contact.name == "Ahead-fixed"
+        assert contact.advert_stale_count == 1
+
+    @pytest.mark.asyncio
+    async def test_a_stored_time_far_ahead_does_not_let_an_old_advert_in(self, test_db):
+        now = T0
+        signer, key = await self._contact_with_stored_time(32, now + 40 * DAY, now)
+        await self._mesh_with_clock(now)
+
+        # Its time is more than the margin away from this server's clock.
+        old = _advert_packet(
+            _advert_payload(signer, timestamp=now - pp.ADVERT_CLOCK_MARGIN_SECONDS - 60, name="Old")
+        )
+        await process_raw_packet(old, timestamp=now)
+
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None
+        assert contact.name == "Ahead"
+        assert contact.advert_timestamp == now + 40 * DAY
+        assert contact.last_seen == now - 3600
+        assert contact.advert_stale_count == 1
+        assert ingest_guard.advert_clocks_corrected == 0
+
+    @pytest.mark.asyncio
+    async def test_a_stored_time_near_this_clock_still_leaves_older_adverts_out(self, test_db):
+        now = T0
+        # Ahead of this server's clock, but by less than the margin: nothing to put right.
+        signer, key = await self._contact_with_stored_time(33, now + 3600, now)
+        await self._mesh_with_clock(now)
+
+        older = _advert_packet(_advert_payload(signer, timestamp=now - 30, name="Older"))
+        await process_raw_packet(older, timestamp=now)
+
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None
+        assert contact.name == "Ahead"
+        assert contact.advert_timestamp == now + 3600
+        assert contact.advert_stale_count == 1
+        assert ingest_guard.advert_clocks_corrected == 0
+
+    @pytest.mark.asyncio
+    async def test_nothing_is_put_right_while_this_clock_disagrees_with_the_mesh(self, test_db):
+        now = T0
+        signer, key = await self._contact_with_stored_time(34, now + 40 * DAY, now)
+        # Every other node carries a time ten days later than this server's clock:
+        # it is this server that is off, so the plain rule stays.
+        await self._mesh_with_clock(now, offset=10 * DAY)
+
+        near_our_clock = _advert_packet(_advert_payload(signer, timestamp=now - 30, name="Near"))
+        await process_raw_packet(near_our_clock, timestamp=now)
+
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None
+        assert contact.name == "Ahead"
+        assert contact.advert_timestamp == now + 40 * DAY
+        assert contact.advert_stale_count == 1
+        assert ingest_guard.advert_clocks_corrected == 0
+
+    @pytest.mark.asyncio
+    async def test_nothing_is_put_right_before_enough_nodes_were_heard(self, test_db):
+        now = T0
+        signer, key = await self._contact_with_stored_time(35, now + 40 * DAY, now)
+        await self._mesh_with_clock(now, nodes=2)
+
+        fresh = _advert_packet(_advert_payload(signer, timestamp=now - 30, name="Fresh"))
+        await process_raw_packet(fresh, timestamp=now)
+
+        contact = await ContactRepository.get_by_key(key)
+        assert contact is not None
+        assert contact.name == "Ahead"
+        assert contact.advert_stale_count == 1
+
+    def test_clock_agreement_uses_the_middle_of_the_last_nodes(self):
+        margin = pp.ADVERT_CLOCK_MARGIN_SECONDS
+        assert not ingest_guard.clock_agrees_with_mesh(margin)
+        for index in range(5):
+            ingest_guard.note_advert_clock(f"{index:064x}", T0 + 20, T0)
+        assert ingest_guard.clock_agrees_with_mesh(margin)
+        # Two nodes with a clock far off do not change the answer, and a second
+        # advert of one node replaces its value instead of adding one.
+        ingest_guard.note_advert_clock("aa" * 32, T0 + 400 * DAY, T0)
+        ingest_guard.note_advert_clock("bb" * 32, T0 - 400 * DAY, T0)
+        ingest_guard.note_advert_clock("aa" * 32, T0 + 401 * DAY, T0)
+        assert len(ingest_guard._clock_offsets) == 7
+        assert ingest_guard.clock_agrees_with_mesh(margin)
+        for index in range(10, 20):
+            ingest_guard.note_advert_clock(f"{index:064x}", T0 + 9 * DAY, T0)
+        assert not ingest_guard.clock_agrees_with_mesh(margin)
+
     @pytest.mark.asyncio
     async def test_waiting_outbox_message_is_not_released_by_an_old_advert(
         self, test_db, monkeypatch

@@ -1,5 +1,7 @@
 """Tests for migration 198: advert clock columns, two settings and three indexes."""
 
+import time
+
 import aiosqlite
 import pytest
 
@@ -44,10 +46,17 @@ class TestMigration198:
             await conn.executescript(SCHEMA)
             await conn.execute("INSERT INTO contacts (public_key, name) VALUES ('aa', 'Alpha')")
             await conn.execute("INSERT INTO contacts (public_key, name) VALUES ('bb', 'Bravo')")
+            await conn.execute("INSERT INTO contacts (public_key, name) VALUES ('cc', 'Charlie')")
             # Two adverts of 'aa': the one heard last carries the clock that is kept.
             await conn.execute(
                 "INSERT INTO advert_events (transmission_id, public_key, first_seen, "
                 "sender_timestamp) VALUES (1, 'aa', 1000, 900), (2, 'aa', 2000, 700)"
+            )
+            # 'cc' last advertised with a time ten days ahead of now: not carried over.
+            await conn.execute(
+                "INSERT INTO advert_events (transmission_id, public_key, first_seen, "
+                "sender_timestamp) VALUES (3, 'cc', 3000, ?)",
+                (int(time.time()) + 10 * 86400,),
             )
             await conn.execute("INSERT INTO app_settings (id) VALUES (1)")
             await conn.commit()
@@ -58,10 +67,11 @@ class TestMigration198:
             assert applied == LATEST_SCHEMA_VERSION - 197
             assert await get_version(conn) == LATEST_SCHEMA_VERSION
             async with conn.execute("SELECT * FROM contacts ORDER BY public_key") as cur:
-                heard, never = await cur.fetchall()
+                heard, never, ahead = await cur.fetchall()
             assert heard["advert_timestamp"] == 700
             assert never["advert_timestamp"] is None
-            for row in (heard, never):
+            assert ahead["advert_timestamp"] is None
+            for row in (heard, never, ahead):
                 assert row["advert_stale_at"] is None
                 assert row["advert_stale_timestamp"] is None
                 assert row["advert_stale_count"] == 0

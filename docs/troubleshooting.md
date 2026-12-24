@@ -83,6 +83,8 @@ An advert only counts when its own time is newer than the newest advert already 
 
 Open the contact. **Adverts from this node are being left out** shows both times and how many adverts were left out. **Accept its adverts again** forgets the stored time, so the next advert is taken whatever its time. Mesh Health > Adverts > **Reception limits** counts these adverts for all nodes.
 
+The other direction needs no click: when the stored time is more than a day ahead of this server's clock, because the node's clock ran ahead for a while, its next advert with a time within a day of this server's clock is taken. This needs a server clock that agrees with the mesh (at least five nodes heard since the start, most of them within a day of this server's time); with a server clock that is off, use the button.
+
 ## New nodes appear slowly on a fresh install
 
 Received adverts create at most 500 new contacts per hour by default. On a large mesh a new database needs a few hours to learn every node; a node that was left out is added when its next advert arrives. Raise the limit, or set it to `0`, under Settings > Data and storage > **New contacts**. While more than 30 new contacts arrive in ten minutes the automatic search for their old direct messages waits; a search you start yourself runs at once.

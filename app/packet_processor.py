@@ -115,6 +115,11 @@ _bad_signature_warning = ThrottledLog(logger)
 # this long after the first one is the same transmission and still counts.
 ADVERT_COPY_WINDOW_SECONDS = 120
 
+# A stored advert time this far ahead of our own clock is not kept for ever: an
+# advert whose time is within the same margin of our clock is then taken, and
+# the stored time moves to it (see _check_advertisement).
+ADVERT_CLOCK_MARGIN_SECONDS = 86400
+
 # A path a contact returns without answering a message of ours does not replace
 # a route that delivered a message this recently.
 ROUTE_PROTECT_SECONDS = 600
@@ -577,9 +582,10 @@ async def _check_advertisement(
     # debug feed - only contact creation/update is gated here, matching firmware.
     if not verify_advert_signature(packet_info.payload):
         _bad_signature_warning.log(
-            "Dropping advertisement with invalid signature from %s (packet %s)",
+            "Dropping advertisement with invalid signature from %s (packet %s, %d bytes)",
             advert.public_key[:12],
-            raw_bytes.hex().upper(),
+            packet_id if packet_id is not None else "?",
+            len(raw_bytes),
         )
         return _AdvertCheck(advert, "invalid", None)
 
@@ -596,6 +602,20 @@ async def _check_advertisement(
         ingest_guard.repeated_adverts_ignored += 1
         logger.debug("Ignoring repeated advert from %s", advert.public_key[:12])
         return _AdvertCheck(advert, "repeat", existing)
+
+    if _stored_time_is_ahead(newest, advert.timestamp, timestamp):
+        # The node's clock ran ahead for a while and was put right since. The
+        # stored time would otherwise leave out every advert until our clock
+        # passes it. An advert is only taken this way when its own time is
+        # close to our clock, so an advert from an earlier day still is not,
+        # and only while the mesh and our clock agree (a server whose own clock
+        # is off decides nothing here and keeps the plain rule below).
+        ingest_guard.advert_clocks_corrected += 1
+        logger.info(
+            "Stored advert time of %s was ahead of this server's clock; taking its advert",
+            advert.public_key[:12],
+        )
+        return _AdvertCheck(advert, "take", existing)
 
     # Older than the newest advert already taken from this node: firmware
     # refuses these too. Noted on the contact, so the user can see it and
@@ -616,6 +636,16 @@ async def _check_advertisement(
             if noted is not None:
                 broadcast_event("contact", noted.model_dump())
     return _AdvertCheck(advert, "older", existing)
+
+
+def _stored_time_is_ahead(stored: int, advert_time: int, now: int) -> bool:
+    """True when the stored advert time is far ahead of our clock and this advert
+    carries a time close to our clock, while our clock agrees with the mesh."""
+    return (
+        stored - now > ADVERT_CLOCK_MARGIN_SECONDS
+        and abs(advert_time - now) <= ADVERT_CLOCK_MARGIN_SECONDS
+        and ingest_guard.clock_agrees_with_mesh(ADVERT_CLOCK_MARGIN_SECONDS)
+    )
 
 
 async def _is_recent_copy(packet_id: int, timestamp: int, is_new_packet: bool) -> bool:
@@ -1242,6 +1272,7 @@ async def _process_advertisement(
     await ContactRepository.upsert(contact_upsert)
     # The clock of this advert: one that is not newer changes nothing from here on.
     await ContactRepository.record_advert_taken(advert.public_key, advert.timestamp)
+    ingest_guard.note_advert_clock(advert.public_key.lower(), advert.timestamp, timestamp)
     await record_contact_sighting(advert.public_key.lower(), timestamp)
 
     if existing is None:
