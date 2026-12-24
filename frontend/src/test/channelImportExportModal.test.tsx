@@ -111,6 +111,15 @@ describe('ChannelImportExportModal', () => {
     expect(await screen.findByText('#mesh')).toBeInTheDocument();
   });
 
+  it('does not count the header comments of an export as invalid lines', async () => {
+    await preview(
+      `# MeshCore Channel Export - 2026-01-01\n# Format: name - 32-char-hex-key\nops2 - ${KEY_B}\n`
+    );
+
+    await screen.findByText('ops2');
+    expect(screen.getByText('Invalid').previousElementSibling).toHaveTextContent('0');
+  });
+
   it('previews an older export without the "#" it put on private names', async () => {
     await preview(
       `# Format: #channel-name - 32-char-hex-key\n#Night Ops - ${KEY_B}\n#mesh - ${MESH_KEY}\n`

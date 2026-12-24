@@ -106,12 +106,7 @@ function parseImportFile(
   for (const raw of text.split('\n')) {
     const line = raw.trim();
     if (!line) continue;
-    if (line.startsWith('#') && !line.includes(' - ')) continue; // comment
 
-    if (!line.includes(' - ')) {
-      invalid.push(line);
-      continue;
-    }
     // The last ' - ', because a channel name may contain one.
     const separator = line.lastIndexOf(' - ');
     const namePart = line.slice(0, separator);
@@ -120,8 +115,9 @@ function parseImportFile(
       .trim()
       .toLowerCase();
 
-    if (key.length !== 32 || !/^[0-9a-f]+$/i.test(key)) {
-      invalid.push(line);
+    if (separator < 0 || !/^[0-9a-f]{32}$/.test(key)) {
+      // A '#' line without a key is a comment, such as the export's header.
+      if (!line.startsWith('#')) invalid.push(line);
       continue;
     }
     valid.push({
