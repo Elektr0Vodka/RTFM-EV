@@ -8,12 +8,18 @@ import { Input } from '../ui/input';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamKnownPeopleCard } from './SpamKnownPeopleCard';
 import { SpamTrustedContactsCard } from './SpamTrustedContactsCard';
+import { SpamListGroup, SpamShowMore } from './SpamListGroup';
 import { SpamTunableList } from './SpamTunableList';
+import { useShowMore } from './useShowMore';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
 import { Checkbox } from '../ui/checkbox';
 
+/** Entries of one exception list shown before Show more. */
+const PAGE = 50;
+
 /** One exception list (trusted or never-trusted names, never-block repeaters, allowed texts). */
 function ExceptionList({
+  id,
   title,
   help,
   items,
@@ -25,6 +31,8 @@ function ExceptionList({
   onRemove,
   children,
 }: {
+  /** Names the list's group in the browser's storage. */
+  id: string;
   title: string;
   help: string;
   items: string[];
@@ -39,21 +47,21 @@ function ExceptionList({
 }) {
   const t = useT();
   const [value, setValue] = useState('');
+  const { shown, remaining, showMore } = useShowMore(items, PAGE);
   return (
-    <div className="space-y-1.5">
-      <div className="text-sm font-medium text-foreground">{title}</div>
+    <SpamListGroup id={id} title={title} count={items.length} level="h4">
       <p className="text-compact text-muted-foreground">{help}</p>
       {children}
       {items.length === 0 ? (
         <p className="text-compact text-muted-foreground">{t('spam_exceptions_none')}</p>
       ) : (
         <ul className="flex flex-wrap gap-1.5">
-          {items.map((item) => (
+          {shown.map((item) => (
             <li
               key={item}
-              className="flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-compact text-foreground"
+              className="flex min-w-0 max-w-full items-center gap-1 rounded bg-muted px-2 py-0.5 text-compact text-foreground"
             >
-              {item}
+              <span className="min-w-0 wrap-anywhere">{item}</span>
               <button
                 type="button"
                 className="text-muted-foreground hover:text-destructive"
@@ -68,6 +76,7 @@ function ExceptionList({
           ))}
         </ul>
       )}
+      <SpamShowMore remaining={remaining} onClick={showMore} />
       <form
         className="flex flex-wrap gap-2"
         onSubmit={(e) => {
@@ -86,7 +95,7 @@ function ExceptionList({
           {addLabel}
         </Button>
       </form>
-    </div>
+    </SpamListGroup>
   );
 }
 
@@ -112,6 +121,7 @@ export function SpamExceptionsTab({
       <section className="space-y-4 rounded-md border border-border/60 p-3">
         <h3 className="text-sm font-semibold text-foreground">{t('spam_exceptions_title')}</h3>
         <ExceptionList
+          id="allow-senders"
           title={t('spam_exceptions_senders')}
           help={t('spam_exceptions_senders_help')}
           items={state.settings.allow_senders}
@@ -140,6 +150,7 @@ export function SpamExceptionsTab({
         </ExceptionList>
         <SpamTrustedContactsCard state={state} guard={guard} />
         <ExceptionList
+          id="deny-senders"
           title={t('spam_exceptions_denied')}
           help={t('spam_exceptions_denied_help')}
           items={state.settings.deny_senders}
@@ -150,6 +161,7 @@ export function SpamExceptionsTab({
           onRemove={(sender) => void guard.action('undeny_sender', { sender })}
         />
         <ExceptionList
+          id="allow-hops"
           title={t('spam_exceptions_hops')}
           help={t('spam_exceptions_hops_help')}
           items={state.settings.allow_hops}
@@ -161,6 +173,7 @@ export function SpamExceptionsTab({
           onRemove={(hop) => void guard.action('unallow_hop', { hop })}
         />
         <ExceptionList
+          id="allow-texts"
           title={t('spam_exceptions_texts')}
           help={t('spam_exceptions_texts_help')}
           items={state.settings.allow_texts}

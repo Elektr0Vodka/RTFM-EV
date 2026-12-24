@@ -2,8 +2,11 @@ import { useState } from 'react';
 
 import type { SpamGuardController } from '../../hooks/useSpamGuard';
 import { useT } from '../../i18n';
-import type { SpamBlock, SpamGuardHopMatch, SpamGuardState } from '../../types';
+import type { SpamBlock, SpamBlockKind, SpamGuardHopMatch, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
+import { SpamListGroup, SpamShowMore } from './SpamListGroup';
+import { ROW_ACTIONS, ROW_COMPACT, ROW_GRID, ROW_LIST } from './spamRowLayout';
+import { useShowMore } from './useShowMore';
 import { blockLabel, formatExpiry, reasonLabel } from './spamGuardText';
 import { TAB_TUNABLES } from './spamGuardTunables';
 import { SpamTunableList } from './SpamTunableList';
@@ -12,10 +15,50 @@ import { Select } from '../ui/select';
 import { Checkbox } from '../ui/checkbox';
 
 const PAGE = 10;
+/** Learnt routes shown inside one block before Show more. */
+const PATHS_PAGE = 5;
+
+/** The groups of the list, in this order, with their headings. */
+const KIND_TITLES: Record<SpamBlockKind, string> = {
+  hop: 'spam_group_hop',
+  suffix: 'spam_group_suffix',
+  text: 'spam_group_text',
+  words: 'spam_group_words',
+  links: 'spam_group_links',
+  lockdown: 'spam_lockdown_title',
+};
+const KINDS = Object.keys(KIND_TITLES) as SpamBlockKind[];
 
 function channelName(state: SpamGuardState, key: string | null): string {
   if (!key) return '';
   return state.settings.channels.find((c) => c.key === key)?.name ?? key.slice(0, 8);
+}
+
+function BlockPaths({ block, guard }: { block: SpamBlock; guard: SpamGuardController }) {
+  const t = useT();
+  const { shown, remaining, showMore } = useShowMore(block.paths, PATHS_PAGE);
+  return (
+    <>
+      <ul className="space-y-0.5 text-xs text-muted-foreground">
+        {shown.map((path) => (
+          <li key={path} className={ROW_COMPACT}>
+            <code className="min-w-0 wrap-break-word">{path.split('>').join(' > ')}</code>
+            <Button
+              variant="link"
+              size="inline"
+              type="button"
+              className="underline hover:text-foreground text-current"
+              disabled={guard.busy}
+              onClick={() => void guard.action('forget_path', { key: block.key, path })}
+            >
+              {t('spam_block_forget_path')}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <SpamShowMore remaining={remaining} onClick={showMore} />
+    </>
+  );
 }
 
 function BlockRow({
@@ -35,7 +78,7 @@ function BlockRow({
       : ['contains_known', 'exact_paths', 'contains'];
   return (
     <li className="space-y-1.5 rounded-md border border-border/60 p-3" data-testid="spam-block">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+      <div className={ROW_GRID}>
         <div className="min-w-0">
           <div className="wrap-break-word text-sm font-medium text-foreground">
             {blockLabel(block, t)}
@@ -50,7 +93,7 @@ function BlockRow({
             {block.observe ? ` | ${t('spam_block_observing')}` : ''}
           </div>
         </div>
-        <div className="flex flex-wrap gap-1">
+        <div className={ROW_ACTIONS}>
           <Button
             size="sm"
             variant="outline"
@@ -100,7 +143,7 @@ function BlockRow({
           {t('spam_set_hop_match_mode_label')}
           <Select
             fieldSize="xs"
-            className="text-foreground text-compact w-auto"
+            className="text-foreground text-compact w-auto max-w-full"
             value={block.match ?? ''}
             disabled={guard.busy}
             onChange={(e) =>
@@ -116,25 +159,7 @@ function BlockRow({
           </Select>
         </label>
       )}
-      {block.kind === 'hop' && block.paths.length > 0 && (
-        <ul className="space-y-0.5 text-xs text-muted-foreground">
-          {block.paths.map((path) => (
-            <li key={path} className="flex items-center gap-2">
-              <code>{path.split('>').join(' > ')}</code>
-              <Button
-                variant="link"
-                size="inline"
-                type="button"
-                className="underline hover:text-foreground text-current"
-                disabled={guard.busy}
-                onClick={() => void guard.action('forget_path', { key: block.key, path })}
-              >
-                {t('spam_block_forget_path')}
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {block.kind === 'hop' && block.paths.length > 0 && <BlockPaths block={block} guard={guard} />}
       {block.kind === 'suffix' && (
         <div className="text-xs text-muted-foreground">
           {t('spam_block_allowed_origins', {
@@ -143,6 +168,38 @@ function BlockRow({
         </div>
       )}
     </li>
+  );
+}
+
+/** The blocks of one kind, in the order the server sent them. */
+function BlockGroup({
+  kind,
+  blocks,
+  state,
+  guard,
+}: {
+  kind: SpamBlockKind;
+  blocks: SpamBlock[];
+  state: SpamGuardState;
+  guard: SpamGuardController;
+}) {
+  const t = useT();
+  const { shown, remaining, showMore } = useShowMore(blocks, PAGE);
+  return (
+    <SpamListGroup
+      id={`blocks-${kind}`}
+      title={t(KIND_TITLES[kind])}
+      count={blocks.length}
+      level="h4"
+      remaining={remaining}
+      onShowMore={showMore}
+    >
+      <ul className={`space-y-2 ${ROW_LIST}`}>
+        {shown.map((block) => (
+          <BlockRow key={block.key} block={block} state={state} guard={guard} />
+        ))}
+      </ul>
+    </SpamListGroup>
   );
 }
 
@@ -157,7 +214,6 @@ export function SpamBlocksTab({
   form: SpamSettingsForm;
 }) {
   const t = useT();
-  const [shown, setShown] = useState(PAGE);
   // Duplicate suppression makes a short-lived block for nearly every long
   // message; they are routine, so they stay out of the list unless asked for.
   const [showDuplicates, setShowDuplicates] = useState(false);
@@ -195,16 +251,14 @@ export function SpamBlocksTab({
         {listed.length === 0 ? (
           <p className="text-compact text-muted-foreground">{t('spam_blocks_empty')}</p>
         ) : (
-          <ul className="space-y-2">
-            {listed.slice(0, shown).map((block) => (
-              <BlockRow key={block.key} block={block} state={state} guard={guard} />
-            ))}
-          </ul>
-        )}
-        {listed.length > shown && (
-          <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + PAGE)}>
-            {t('spam_show_more')}
-          </Button>
+          <div className="space-y-4">
+            {KINDS.map((kind) => {
+              const blocks = listed.filter((b) => b.kind === kind);
+              return blocks.length === 0 ? null : (
+                <BlockGroup key={kind} kind={kind} blocks={blocks} state={state} guard={guard} />
+              );
+            })}
+          </div>
         )}
       </section>
 
