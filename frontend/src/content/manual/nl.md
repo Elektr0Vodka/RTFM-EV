@@ -197,11 +197,17 @@ Klik op **Kanaal/contact toevoegen**. Het venster heeft deze tabbladen:
   **Locatie (optioneel):** typ een breedte- en lengtegraad, plak een `lat, lon`-paar in een van de velden of gebruik **Kies op kaart...**. Vul beide in of geen van beide; `0, 0` telt als geen. Het wordt opgeslagen als de handmatige locatie van het contact (dezelfde die je in de contactinfo kunt aanpassen) en wordt dus alleen gebruikt zolang de node zelf geen positie adverteert (of altijd, zie **Instellingen > Kaart en locatie > Handmatige locaties**). Voeg je een bestaand contact opnieuw toe met beide velden leeg, dan blijft de locatie behouden. Er wordt niets verzonden.
 - **Add-contact-link:** als je `#add-contact?pubkey=<64 hex>&name=<naam>` op je RTFM-EV-adres opent, opent dit tabblad met de sleutel en naam ingevuld. De link voegt het contact nooit zelf toe en verdwijnt uit de adresbalk, zodat herladen het formulier niet opnieuw opent. De naam is platte tekst, maximaal 32 tekens. De typelijst heeft Client, Repeater en Room Server; een sensor kun je zo niet toevoegen.
 - **Contactlink:** plak een `meshcore://`-link uit een andere MeshCore-client. De handtekening van de advert wordt gecontroleerd voordat het contact wordt geïmporteerd. Er wordt niets verzonden.
-- **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel.
+- **Privékanaal:** vul een naam en een sleutel van 32 hexadecimale tekens in, of genereer een willekeurige sleutel. Plak een kanaal dat iemand met je deelt in **Kanaallink** (zie **Een kanaal delen** hieronder).
 - **Hashtagkanaal:** word lid van een openbaar hashtagkanaal. De sleutel wordt afgeleid van de kanaalnaam, dus iedereen die dezelfde naam typt komt in hetzelfde kanaal.
 - **Kanalen in bulk toevoegen:** plak meerdere namen van hashtagkanalen (één per regel, of gescheiden door spaties of komma's). Dit tabblad verschijnt alleen als je Alt (Option op macOS) ingedrukt houdt terwijl je op Kanaal/Contact toevoegen klikt.
 
 Kanaalnamen mogen maximaal 32 bytes zijn, inclusief de `#`. Standaard worden namen omgezet naar kleine letters, cijfers en streepjes. Zet **Hoofdletters, spaties en uitgebreide tekens toestaan** aan om de naam precies zoals getypt te hashen, zoals andere MeshCore-clients dat doen. Als er opgeslagen pakketten zijn die nog niet ontsleuteld konden worden, biedt het venster aan de nieuwe sleutel daarop te proberen.
+
+### Een kanaal delen
+
+Open de info van een kanaal door op de naam in de chatkop te klikken. **Kanaal delen** toont een QR-code en een `meshcore://channel/add`-link waarmee MeshCore-apps een kanaal toevoegen. **Link kopiëren** kopieert de link en **QR-afbeelding opslaan** downloadt de code als PNG. Bij een privékanaal blijven de code en de link verborgen tot je op **QR-code tonen** klikt; de twee knoppen werken ook zonder ze te tonen. Een regio die voor het kanaal is ingesteld, gaat mee in de link. De link bevat de kanaalsleutel, dus wie de link heeft, kan het kanaal lezen. De code wordt in je browser gemaakt en er wordt niets verzonden.
+
+Een kanaal uit een link voeg je toe met **Kanaal/contact toevoegen**, tabblad **Privékanaal**, door de link in **Kanaallink** te plakken. De naam en sleutel worden ingevuld en er wordt niets toegevoegd totdat je op **Aanmaken** klikt. Een kanaallink in een chatbericht verschijnt als de kanaalnaam met **Kanaal toevoegen**, dat eerst om bevestiging vraagt. Een kanaal dat je al hebt, blijft zoals het is. Een link waarvan de naam met `#` begint maar de sleutel niet bij die naam hoort, wordt geweigerd.
 
 ### Community's en importeren/exporteren
 
