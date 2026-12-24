@@ -558,11 +558,12 @@ Link walk shows one node in the centre with its observed links around it. It ope
 It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
 
 - **measured here:** your radio received the node directly and measured the signal.
+- **traced:** a trace you ran earlier went over the link and came home. Its SNR is the average of what each side reported.
 - **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
 - **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
 - **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
 
-The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
+The colour is the average SNR: your own measurement when there is one, then a trace, then the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dash-dot line comes from a trace, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path, and sometimes a trace, names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
 
 ### Trends
 

@@ -558,11 +558,12 @@ Link walk toont één node in het midden met de waargenomen links eromheen. Je o
 Het is passief: het voegt alleen samen wat al is opgeslagen uit de laatste 30 dagen en verstuurt niets. De labels zeggen waar een link van bekend is:
 
 - **hier gemeten:** je radio ontving de node rechtstreeks en mat het signaal.
+- **getraceerd:** een trace die je eerder deed ging over de link en kwam terug. De SNR is het gemiddelde van wat beide kanten meldden.
 - **burentabel:** een repeater meldde hem in een burenlijst die je eerder hebt opgehaald.
 - **gehoorde relay:** de twee nodes stonden naast elkaar in het pad van een pakket of advert dat je ontving.
 - **opgeslagen route:** de twee nodes staan naast elkaar in de route van een contact. Routes die je zelf hebt ingesteld tellen niet mee.
 
-De kleur is de gemiddelde SNR: je eigen meting als die er is, anders de burentabel. Een gehoorde relay of een opgeslagen route heeft geen SNR, dus veel links tussen andere nodes zijn grijs; die staan op volgorde van het aantal pakketten. Een doorgetrokken lijn is gemeten of komt uit een burentabel, een streepjeslijn is een gehoorde relay, een stippellijn alleen een opgeslagen route. De tekening toont de 12 sterkste links (6 op een telefoon), de lijst alle. Een pad noemt relays bij de eerste bytes van hun sleutel: passen er meer nodes, dan wordt de link alleen vastgelegd als er één duidelijk het dichtstbij is. Een link kan dus ontbreken en soms onjuist zijn.
+De kleur is de gemiddelde SNR: je eigen meting als die er is, dan een trace, dan de burentabel. Een gehoorde relay of een opgeslagen route heeft geen SNR, dus veel links tussen andere nodes zijn grijs; die staan op volgorde van het aantal pakketten. Een doorgetrokken lijn is gemeten of komt uit een burentabel, een streep-puntlijn komt uit een trace, een streepjeslijn is een gehoorde relay, een stippellijn alleen een opgeslagen route. De tekening toont de 12 sterkste links (6 op een telefoon), de lijst alle. Een pad, en soms een trace, noemt relays bij de eerste bytes van hun sleutel: passen er meer nodes, dan wordt de link alleen vastgelegd als er één duidelijk het dichtstbij is. Een link kan dus ontbreken en soms onjuist zijn.
 
 ### Trends
 

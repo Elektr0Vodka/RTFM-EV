@@ -3485,7 +3485,7 @@ export interface ReachMeasuredLinks {
 }
 
 /** What a link of Link walk is known from (app/services/link_walk.py). */
-export type LinkEvidenceKind = 'signal' | 'neighbours' | 'relay' | 'route';
+export type LinkEvidenceKind = 'signal' | 'trace' | 'neighbours' | 'relay' | 'route';
 
 export interface LinkWalkNode {
   /** Full key, or only a key prefix when `is_prefix`. */
