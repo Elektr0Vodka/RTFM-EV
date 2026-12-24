@@ -173,6 +173,11 @@ export function useHostRepeater(enabled: boolean) {
     setStats(await api.getHostRepeaterStats());
   }, []);
 
+  const resetWhitelistLimit = useCallback(async () => {
+    await api.resetHostRepeaterWhitelistLimit();
+    setStats(await api.getHostRepeaterStats());
+  }, []);
+
   return {
     state,
     draft,
@@ -185,6 +190,7 @@ export function useHostRepeater(enabled: boolean) {
     discard,
     reload,
     resetStats,
+    resetWhitelistLimit,
     setMode,
     disarm,
   };

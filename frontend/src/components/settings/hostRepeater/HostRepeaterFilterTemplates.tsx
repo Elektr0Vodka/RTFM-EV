@@ -85,6 +85,24 @@ function describeChanges(t: TFn, from: FilterBlock, to: FilterBlock): Change[] {
     row('filter_paths_heading', (b) => list(b.filter_paths)),
     row('filter_watch_heading', (b) => list(b.filter_watch)),
     row('filter_allow_heading', (b) => list(b.filter_allow.map((a) => a.pattern))),
+    row('filter_path_first', (b) =>
+      t(`settings_host_repeater_filter_path_first_${b.filter_path_first}`)
+    ),
+    row('filter_loop_check', (b) => onOff(b.filter_loop_check)),
+    row('filter_unscoped_heading', (b) =>
+      list(
+        Object.entries(b.filter_unscoped_hops).map(
+          ([name, hops]) =>
+            `${name} (${t('settings_host_repeater_filter_unscoped_from', { hops })})`
+        )
+      )
+    ),
+    row('filter_advert_time', (b) => onOff(b.filter_advert_time)),
+    row('filter_advert_skew_minutes', (b) => String(b.filter_advert_skew_minutes)),
+    row('filter_whitelist_enabled', (b) => onOff(b.filter_whitelist_enabled)),
+    row('filter_whitelist_heading', (b) => list(b.filter_whitelist.map((c) => c.name || c.hash))),
+    row('filter_whitelist_limit', (b) => zeroOff(b.filter_whitelist_limit)),
+    row('filter_whitelist_limit_hour', (b) => String(b.filter_whitelist_limit_hour)),
     ...Object.keys(to.filter_types).map((name) => ({
       label: name,
       from: limits(from.filter_types[name]),
@@ -225,16 +243,13 @@ export function HostRepeaterFilterTemplates({ draft, saved, dirty, set }: Props)
           {choice !== FILE && template.id in ORDINARY_STOPPED && (
             <p className="text-xs text-warning-text">
               {t('settings_host_repeater_template_ordinary', { share: share(template.id) })}
+              {template.settings.loopCheck && ` ${t('settings_host_repeater_template_loop')}`}
             </p>
           )}
           {template.unsupported.length > 0 && (
             <p className="text-xs text-warning-text">
               {t('settings_host_repeater_template_unsupported', {
-                list: template.unsupported
-                  .map((key) =>
-                    key === 'loopCheck' ? t('settings_host_repeater_template_loop') : key
-                  )
-                  .join(', '),
+                list: template.unsupported.join(', '),
               })}
             </p>
           )}

@@ -609,6 +609,10 @@ export const api = {
       `/radio/host-repeater/stats/reset${lifetime ? '?lifetime=true' : ''}`,
       { method: 'POST' }
     ),
+  resetHostRepeaterWhitelistLimit: () =>
+    fetchJson<{ status: string }>('/radio/host-repeater/whitelist-limit/reset', {
+      method: 'POST',
+    }),
   // Performance page (backend self-monitoring).
   getPerfSnapshot: () => fetchJson<PerfSnapshot>('/perf/snapshot'),
   getPerfHistory: (range: PerfRange) =>

@@ -44,12 +44,13 @@ RADIO = RadioParams(freq_mhz=869.618, bw_khz=62.5, sf=8, cr=8)
 NOW = 1000.0
 
 FLOOD, TFLOOD, DIRECT, TDIRECT = 1, 0, 2, 3
-REQ, TXT, ACK, ADVERT, GRP_TXT, TRACE, MULTIPART, CONTROL, RAW_CUSTOM = (
+REQ, TXT, ACK, ADVERT, GRP_TXT, GRP_DATA, TRACE, MULTIPART, CONTROL, RAW_CUSTOM = (
     0x00,
     0x02,
     0x03,
     0x04,
     0x05,
+    0x06,
     0x09,
     0x0A,
     0x0B,
@@ -804,7 +805,11 @@ def test_dmc_advert_origin_window():
     assert decide(eng, _signed_advert(key, 2), now=NOW + 60).reason == "filter_advert"
     assert decide(eng, _signed_advert(key, 3), now=NOW + 3601).forward
     snap = eng.filter_snapshot(time.time())
-    assert snap["advert"] == {"window_h": 1, "cache": 1, "cache_size": 65536}
+    assert {k: snap["advert"][k] for k in ("window_h", "cache", "cache_size")} == {
+        "window_h": 1,
+        "cache": 1,
+        "cache_size": 65536,
+    }
     assert snap["totals"]["advert"] == 1
 
 

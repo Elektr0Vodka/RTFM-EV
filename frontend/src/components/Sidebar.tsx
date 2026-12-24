@@ -269,11 +269,15 @@ export const Sidebar = memo(function Sidebar({
     ]
   );
 
-  // Collapse/expand control, at the top of the sidebar in both states.
+  // Collapse/expand control, at the top of the sidebar in both states: in the
+  // shell's own head when it has one, where it is a bare icon.
   const railToggle = !forceExpanded ? (
     <button
       type="button"
-      className="h-8 w-8 shrink-0 flex items-center justify-center rounded border border-border text-muted-foreground hover:text-foreground hover:bg-accent"
+      className={cn(
+        'h-8 w-8 shrink-0 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-accent',
+        shellHead ? 'rounded-md' : 'rounded border border-border'
+      )}
       onClick={toggleRail}
       aria-label={isRail ? t('nav_expand_sidebar') : t('nav_collapse_sidebar')}
       aria-keyshortcuts={SIDEBAR_TOGGLE_KEY}
@@ -420,14 +424,14 @@ export const Sidebar = memo(function Sidebar({
     <nav
       className={cn(
         'sidebar h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col transition-[width] duration-200',
-        isRail ? 'w-12' : 'w-60'
+        isRail ? (shellHead ? 'w-14' : 'w-12') : 'w-60'
       )}
       aria-label={t('a11y_conversations_nav')}
     >
-      {shellHead?.(isRail)}
+      {shellHead?.(isRail, railToggle)}
       {isRail ? (
         <SidebarRail
-          railToggle={railToggle}
+          railToggle={shellHead ? null : railToggle}
           chatsEntry={chatsEntry}
           toolsMode={railToolsMode}
           toolGroups={visibleToolGroups}
@@ -441,7 +445,7 @@ export const Sidebar = memo(function Sidebar({
             className="px-3 py-2 border-b border-border flex items-center gap-2"
             data-buddy-anchor={BUDDY_ANCHORS.sidebarHead}
           >
-            {railToggle}
+            {!shellHead && railToggle}
             <Button
               variant="outline"
               size="sm"
