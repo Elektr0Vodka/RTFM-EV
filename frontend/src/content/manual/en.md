@@ -197,11 +197,17 @@ Click **Add channel/contact**. The dialog has these tabs:
   **Location (optional):** type a latitude and longitude, paste a `lat, lon` pair into either field, or use **Pick on map...**. Give both or neither; `0, 0` counts as none. It is saved as the contact's manual location (the same one you can edit in the contact's info), so it is used only while the node advertises no position of its own (or always, see **Settings > Map and location > Hand-set locations**). Adding a contact that already exists with both fields empty keeps its location. Nothing is transmitted.
 - **Add-contact link:** opening `#add-contact?pubkey=<64 hex>&name=<name>` on your RTFM-EV address opens this tab with the key and name filled in. The link never adds the contact by itself, and it is removed from the address bar, so a reload does not open the form again. The name is plain text, up to 32 characters. The type list has Client, Repeater and Room Server; a Sensor cannot be added this way.
 - **Contact link:** paste a `meshcore://` link from another MeshCore client. The advert signature is checked before the contact is imported. Nothing is transmitted.
-- **Private Channel:** enter a name and a 32-character hex key, or generate a random key.
+- **Private Channel:** enter a name and a 32-character hex key, or generate a random key. To add a channel somebody shared, paste it into **Channel link** (see **Sharing a channel** below).
 - **Hashtag Channel:** join a public hashtag channel. Its key is derived from the channel name, so everyone who types the same name gets the same channel.
 - **Bulk Add Channel:** paste several hashtag channel names (one per line, or separated by spaces or commas). This tab only appears when you hold Alt (Option on macOS) while clicking Add Channel/Contact.
 
 Channel names are limited to 32 bytes including the `#`. By default names are normalized to lowercase letters, numbers and dashes. Turn on **Permit capitals, whitespace, and extended characters** to hash the name exactly as typed, which matches other MeshCore clients. When stored packets could not be decrypted yet, the dialog offers to try the new key on them.
+
+### Sharing a channel
+
+Open a channel's info by clicking its name in the chat header. **Share channel** shows a QR code and a `meshcore://channel/add` link that MeshCore apps use to add a channel. **Copy link** copies it and **Save QR image** downloads the code as a PNG. For a private channel the code and link stay hidden until you click **Show QR code**; the two buttons work without showing them. A region set for the channel travels with the link. The link holds the channel key, so anyone who has it can read the channel. The code is made in your browser and nothing is transmitted.
+
+To add a channel from a link, click **Add channel/contact**, open **Private channel** and paste it into **Channel link**. The name and key are filled in, and nothing is added until you click **Create**. A channel link in a chat message shows as the channel name with **Add channel**, which asks first. A channel you already have is left as it is. A link whose name starts with `#` but whose key does not belong to that name is refused.
 
 ### Communities and import/export
 
@@ -210,6 +216,7 @@ The icon next to the Channels heading opens **Channel Import / Export**. Export 
 ### Reading and sending
 
 - Type in the message box and send. For 30 seconds after sending a channel message you can resend it. Direct messages that get no acknowledgement after all retries show **Failed**.
+- **Send later** (the clock button next to **Send**, in direct messages to people) puts the typed message in the **Outbox** instead of sending it now. Choose **When ... is heard again** to send it the next time an advert or a direct message from that contact is received, or **At a set time...** to pick a day and time. Waiting messages are listed in a strip above the message box, each with what it waits for, **Send now** and **Cancel**; **Whole outbox** in the same menu lists the waiting messages of all contacts. When the moment comes the message is sent like any direct message and appears in the chat. Without an acknowledgement it is tried again after 2, 5, 15 and 30 minutes (a message that waits for the contact also waits until the contact is heard again), 5 tries in all, and then it shows **failed** in the strip with **Try again** and **Remove**. Only one waiting message per contact is on air at a time, and later ones keep their order. Nothing is sent while the radio is disconnected: a time that passed in the meantime is sent late, once the radio is back. The outbox is stored on the server, so it survives a restart and is the same in every browser. A contact with a waiting message is kept on the radio's contact list. Send later is not offered for channels, repeaters, room servers and the meshcomod command contact.
 - The **Emoji picker** has search, recent emoji and skin tones. It shows each emoji's byte cost, since messages are size limited.
 - Messages the radio would likely truncate, or that may not survive several repeaters, are flagged under the input.
 - Messages show their hop count, and with **Show path hop width** on, the width of each hop identifier. Click a message's path to see its route and any echoes that were heard.
@@ -323,7 +330,7 @@ At the bottom of a channel's info panel, **Send channel data (developers)** floo
 
 Click an avatar or name to open a contact's info. On desktop it is a full page in three columns (Identity & actions, Your data & telemetry, Network & activity). On a phone it opens as a side sheet. It shows, among other things:
 
-- Type, public key, last heard, distance, hops and route.
+- Type, public key, last heard, distance, hops and route. **Hop width** gets a warning sign when the contact's adverts use fewer bytes per hop than your radio.
 - **Message routes (scored):** the routes your direct messages used, ranked by delivery and speed. Display only.
 - **Positions** over time, **Recent Advert Paths**, and the nearest repeaters by hops and by distance. The lists of positions, TEAM beacons and tracker fixes have a **Newest first / Oldest first** switch.
 - **Loops (48 h):** stored packets whose path passed this node twice in the last 48 hours, by kind, with the most recent ones (see **Loops** under Mesh Health). Repeaters always show it; other contacts only when a loop points at them.
@@ -505,7 +512,7 @@ The battery, noise floor and airtime charts show the current radio plus the hist
 
 Each tab has its own address (for example `#mesh-health/loops`), so a tab can be bookmarked; plain `#mesh-health` opens the tab you used last.
 
-- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only).
+- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only). The hash mode chart marks **your radio**'s width. Nodes heard using fewer bytes per hop than that are listed under it and get a warning sign next to their name in the table: hops on their packets can be mistaken for another node that starts with the same bytes. A node whose width is unknown (only heard directly) is not marked, and nothing is marked when your radio's firmware does not report its own width.
 - **Requests:** request and response traffic this node has heard.
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix. Shared prefixes make hops ambiguous.
 - **Relay reception:** for flooded packets heard more than once, which relay delivered each copy and with what signal. The totals and the per-relay table cover the whole window, with no row limit. The per-relay table also shows how often a relay's copy arrived first and how many packets you heard only through it. Expand a relay (the arrow before its name) for its activity and signal over time, packet types, hop counts and recent copies. The per-packet table pages through stored copies; pick the rows per page below it. Stored copies are kept 2 days by default; before that they are folded into an hourly per-relay history (kept 365 days by default, **Relay history, hourly** under Data retention), so windows longer than the stored copies still show per-relay totals and charts.
@@ -516,7 +523,15 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 - **Loops:** packets whose path passes the same relay id more than once, found in the copies your radio stored (the same copies as Relay reception, kept 2 days by default). Each repeated id gets a kind. **Loop**: the id is 2 bytes or longer and exactly one known node has it. **Probable**: several known nodes have the id, and one is left after dropping every node with a location that is farther than the **Longest radio hop** from all of its neighbours in the path (neighbours count when exactly one located node has their id). **Possible**: a 1-byte id, an id no known node has, or more than one candidate left; it may be two different nodes. A packet takes its strongest kind. The packet table marks the repeated ids in the path, pages by 50 and filters by kind; click the packet type to open the stored packet. Below it, **Looped packets per node** counts each packet once per node; ids that no node resolves have their own row. **Smallest hop id** (default 2 bytes; 1-byte ids are mostly noise) and **Longest radio hop** (default 80 km) are kept in this browser. Only what your own radio heard counts, and nothing is sent.
 - **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
+- **Link walk:** the observed links of one node, walked node by node. See **Link walk** below.
+- **Clocks:** how far each node's clock is from this server, from the newest advert of each node in the last 7 days. See **Clocks** below.
 - **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
+
+### Clocks
+
+The offset is the time a node put in its advert compared with when this server heard it. Within 2 minutes counts as **In sync**. The tab shows the counts, a histogram from far behind to far ahead, your tracked repeaters (always listed), and the other nodes that are out of sync, largest offset first. Click a column to sort, **Repeaters only** to filter, or a row to open the contact page. Reading the tab sends nothing.
+
+**Sync clocks...** is for tracked repeaters that are behind or have no reading. It asks for confirmation first, then logs in to each repeater over the mesh in turn, 5 seconds apart, sends the current time and shows the result per repeater. It uses the password this browser remembered for that repeater, otherwise a blank one; setting a clock needs admin permission. A repeater's clock can only be moved forward, so check that the time on your device is right. The offset in the list changes when the repeater advertises again.
 
 ### Route watch
 
@@ -530,9 +545,24 @@ Route watch tells you when traffic stops following a route you care about. A rou
 
 Each card shows a traffic light, the counts, the relays (struck through when not seen in the window), a strip of the last 30 days (UTC, the worst state judged each day) and the recent matching packets, which open in the packet view. The server checks every 5 minutes, also when no browser is open. An alert goes out only when a route that was healthy turns unhealthy or loses coverage, and a note follows when it is healthy again; turning bad again within 6 hours of the previous alert is stored without push or buddy line. A bad state is only judged once the radio has listened for the whole window, so a restart or an outage does not raise every route. Alerts go to Web Push (the switch is in the Route watch tab) and to the desktop buddy (**Watched nodes and routes**). Changing a route's relays or numbers starts its judgement and day strip over.
 
+### Link walk
+
+Link walk shows one node in the centre with its observed links around it. It opens in two places: the tab **Mesh Health > Link walk**, which starts at your own radio, and **More > Link walk from here** in a node's popup on the Node Map. Click a neighbour, in the drawing or in the list, to walk to it. The breadcrumb and **Back** retrace your steps; **Find a node...** starts a new walk from another node. The node is in the address, so you can bookmark or share a step.
+
+It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
+
+- **measured here:** your radio received the node directly and measured the signal.
+- **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
+- **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
+- **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
+
+The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
+
 ### Trends
 
 The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Network, Messages, Activity, busiest channels, packets per hour, path hash width, region scope, noise floor and MQTT broker stats. **Live · this session** shows packet statistics. Its short windows (1, 5 and 10 minutes, and this session) come from your browser; longer windows are computed from the database.
+
+**New nodes per day** (Historical, under Activity) shows how many nodes were heard for the first time, one bar per hour (**24h**), per day (**7d**, **30d**) or, with **All**, per day, week or month depending on how far back your contacts go. Days follow your browser's time zone. You can limit it to one node type. The line below gives the total and names the busiest bar. Click a bar to list its nodes; a name opens that node. **+** opens the chart large. It counts your stored contacts, so a deleted contact no longer counts.
 
 ### Watches
 
@@ -871,7 +901,7 @@ Database overview, storage cleanup, **Data retention**, backup and restore, and 
 
 ### About and links
 
-Version, links to the changelog and bug reports, an update check, and **Open debug support snapshot**.
+Version, links to the changelog and bug reports, an update check, **Diagnostics for a bug report** and **Open debug support snapshot**.
 
 **Links and external tools** (formerly Handy Info): **Configure** lists external node analyzers and sync sources. Name resolution for an analyzer only sends one public key per lookup, and only when you press a button. **Links** holds useful reference sites; the book icon on a link shows it in Tools > Knowledge Base.
 
@@ -942,4 +972,12 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 
 **A message shows Failed.** No acknowledgement arrived after all retries. Use **Retry** to send a new copy.
 
-**Reporting a bug.** Start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot** under Settings > About and links. Logs can contain channel names or keys (never your private key), so check what you share.
+**Reporting a bug.** Under Settings > About and links, **Diagnostics for a bug report** gives one short block with the versions, radio, link, integration counts, database size and error counts. Use **Copy** or **Download**. It holds no secret keys, passwords, positions, messages or contact names.
+
+**Report a bug** in the same card opens a dialog with a category (Bug, Feature request, Question / other), a title, your description and, if ticked, the diagnostics block and the current page. It shows the exact text that **Copy report** copies. **Open issue page** opens a new GitHub issue with only the template and title in the link; paste your report there. Nothing is sent by the app. **Show a Report button in the top bar** (off by default) puts the same dialog one click away.
+
+Screenshots: pick a file, paste it, or use **Capture screen** (https or localhost only). They stay in the browser until you close the dialog; copy or download them and add them to the issue yourself. A screenshot can show names, messages, keys and positions, and Anonymize does not apply to it.
+
+**Anonymize** is on by default and masks addresses, host names, your account name in file paths and your radio's name and public key. It also applies to the debug support snapshot and its log lines.
+
+For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. Log lines can still contain contact names, channel names, message text or channel keys (never your private key), so check what you share.

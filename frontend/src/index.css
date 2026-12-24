@@ -1317,3 +1317,8 @@
     inset: -0.9375rem;
   }
 }
+
+/* The report dialog hides itself and its backdrop while capturing a screenshot. */
+:root[data-capturing] [data-capture-hide] {
+  visibility: hidden !important;
+}

@@ -50,7 +50,7 @@ describe('SettingsAboutSection', () => {
     mockStatus(null);
     render(<SettingsAboutSection health={health} />);
     const link = screen.getByRole('link', { name: /Open debug support snapshot/i });
-    expect(link).toHaveAttribute('href', './api/debug');
+    expect(link).toHaveAttribute('href', './api/debug?anonymize=true');
   });
 
   it('links the commit hash to its GitHub commit', () => {

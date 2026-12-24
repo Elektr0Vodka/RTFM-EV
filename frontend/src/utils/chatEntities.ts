@@ -3,6 +3,7 @@
 
 import { findLinkedChannelReferences } from './messageParser';
 import { findMgrsReferences } from './mgrsText';
+import { parseChannelShareLink, type ChannelShare } from './channelShare';
 
 export interface PubkeyMatch {
   value: string;
@@ -107,6 +108,7 @@ export type ChatToken =
   | { kind: 'contact_share'; publicKey: string; type: number; name: string; raw: string }
   | { kind: 'mention'; name: string }
   | { kind: 'url'; value: string }
+  | { kind: 'channel_link'; share: ChannelShare; raw: string }
   | { kind: 'hashtag'; label: string }
   | { kind: 'pubkey'; value: string }
   | { kind: 'coordinate'; lat: number; lon: number; raw: string; mgrs?: boolean };
@@ -121,6 +123,7 @@ export interface TokenizeOptions {
 const URL_PATTERN =
   /https?:\/\/(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)/g;
 const MENTION_PATTERN = /@\[([^\]]+)\]/g;
+const CHANNEL_LINK_PATTERN = /meshcore:\/\/channel\/add\?[^\s]+/gi;
 
 interface RawMatch {
   start: number;
@@ -163,6 +166,20 @@ export function tokenizeMessageTextWithRanges(
         name: share.name,
         raw: share.raw,
       }),
+    });
+  }
+
+  // A channel share link is an explicit form too. One that does not parse stays
+  // plain text.
+  for (const link of text.matchAll(CHANNEL_LINK_PATTERN)) {
+    const value = link[0];
+    const share = parseChannelShareLink(value);
+    if (!share) continue;
+    raw.push({
+      start: link.index,
+      end: link.index + value.length,
+      priority: -1,
+      make: () => ({ kind: 'channel_link', share, raw: value }),
     });
   }
 

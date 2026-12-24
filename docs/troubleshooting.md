@@ -101,9 +101,13 @@ Start the server with debug logging. It shows much more about radio communicatio
 MESHCORE_LOG_LEVEL=DEBUG uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Then open **Settings > About and links** and use **Open debug support snapshot** at the bottom (or go to `/api/debug`). The snapshot holds information about the environment, the expected keys and channels, the radio status and the most recent log lines.
+Then open **Settings > About and links**. **Diagnostics for a bug report** gives a short block to copy or download (also `GET /api/debug/summary`); it holds no secret keys, passwords, positions, messages or contact names. For log lines, use **Open debug support snapshot** below it (or go to `/api/debug`). The snapshot holds information about the environment, the expected keys and channels, the radio status and the most recent log lines.
 
-The non-log part reveals no keys or channel names, only the names of your integrations. **The log lines can contain channel names or keys (never your private key).** If you do not want to share those, copy only up to the `STOP COPYING HERE` marker.
+**Report a bug** in the same card (or the top bar button, off by default, switched on there) opens a dialog: pick Bug, Feature request or Question / other, describe it, and **Copy report**. It shows the exact text first. **Open issue page** opens a new issue with only the template and title in the link; paste the report there. The app sends nothing itself. Screenshots can be picked, pasted or (on https or localhost) captured; they stay in the browser, so copy or download them and add them to the issue. Anonymize does not apply to screenshots.
+
+**Anonymize** is on by default (`?anonymize=false` turns it off). It masks IP addresses, host names, Bluetooth and MAC addresses, the account name in file paths and your radio's name and public key, and in log lines also known passwords, tokens and positions. Masking works on patterns and the values this install knows, so read what you share.
+
+The non-log part reveals no secret keys or channel names, only the names of your integrations. The radio's Bluetooth PIN is never included. **The log lines can contain contact names, channel names, message text or channel keys (never your private key).** If you do not want to share those, copy only up to the `STOP COPYING HERE` marker.
 
 Report bugs on [GitHub issues](https://github.com/Elektr0Vodka/RTFM-EV/issues).
 

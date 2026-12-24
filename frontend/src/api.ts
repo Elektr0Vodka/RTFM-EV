@@ -4,6 +4,7 @@ import type {
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
+import type { ClockReport } from './components/MeshClocksPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -17,6 +18,7 @@ import type {
   LinkPacketRow,
   LinkSummary,
   LinkTimeseries,
+  LinkWalk,
   ObserverPollObserver,
   TrafficLinkEdge,
   AppSettings,
@@ -134,6 +136,7 @@ import type {
   DashboardDoc,
   DashboardSummary,
   BookmarkEntry,
+  DmOutboxItem,
   MessageTranslation,
   DistressEvent,
   DistressSettings,
@@ -257,12 +260,16 @@ import type {
   NoiseFloorSample,
   ReachMeasuredLinks,
   RawFeedHistoricalStats,
+  NewNode,
+  NewNodesResponse,
+  NewNodesWindow,
   StatisticsResponse,
   TraceRecords,
   TraceResponse,
   UnreadCounts,
   ConversationPreviews,
   UpdateStatus,
+  DiagnosticsSummary,
   WordlistMeta,
   ChatWordCandidate,
   ChatWordsConfig,
@@ -460,6 +467,10 @@ interface BackupSaveResult {
 export const api = {
   // Health
   getHealth: () => fetchJson<HealthStatus>('/health'),
+
+  // Bug report diagnostics
+  getDiagnosticsSummary: (anonymize: boolean) =>
+    fetchJson<DiagnosticsSummary>(`/debug/summary?anonymize=${anonymize}`),
 
   // Update check
   getUpdateStatus: (force = false) =>
@@ -807,6 +818,9 @@ export const api = {
     setWindow(qs, opts);
     return fetchJson<TrafficLinkEdge[]>(withQuery('/packets/traffic-links', qs), { signal });
   },
+  /** Observed links of one node from stored evidence (Link walk). Never transmits. */
+  getNodeLinks: (node: string, signal?: AbortSignal) =>
+    fetchJson<LinkWalk>(`/links/${node}`, { signal }),
   getLinkSummary: (a: string, b: string, w: LinkWindow = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     setWindow(qs, w);
@@ -1234,6 +1248,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ emoji }),
     }),
+  // DM outbox ("Send later"). Queueing, listing and cancelling never transmit.
+  getDmOutbox: () => fetchJson<DmOutboxItem[]>('/dm-outbox'),
+  queueDm: (body: {
+    contact_key: string;
+    text: string;
+    mode: DmOutboxItem['mode'];
+    send_at?: number | null;
+    smaz?: boolean;
+  }) => fetchJson<DmOutboxItem>('/dm-outbox', { method: 'POST', body: JSON.stringify(body) }),
+  cancelDmOutbox: (id: number) =>
+    fetchJson<{ status: string }>(`/dm-outbox/${id}`, { method: 'DELETE' }),
+  /** Transmits: the message goes out as soon as the send slot is free. */
+  sendDmOutboxNow: (id: number) =>
+    fetchJson<DmOutboxItem>(`/dm-outbox/${id}/send-now`, { method: 'POST' }),
   /** Bookmarks, newest bookmark first; `conversation_key` limits to one chat. */
   getBookmarks: (
     params?: {
@@ -1993,6 +2021,9 @@ export const api = {
   getTelemetrySchedule: () => fetchJson<TelemetrySchedule>('/settings/tracked-telemetry/schedule'),
 
   // Clock sync for a tracked repeater (rides on the telemetry cycle)
+  /** Every node's clock offset from the server, from stored adverts. Sends nothing. */
+  getClockReport: (startTs: number, signal?: AbortSignal) =>
+    fetchJson<ClockReport>(`/packets/mesh-health/clocks?start_ts=${startTs}`, { signal }),
   toggleClockSyncRepeater: (publicKey: string) =>
     fetchJson<{ clock_sync_repeaters: string[] }>('/settings/clock-sync-repeaters/toggle', {
       method: 'POST',
@@ -2054,6 +2085,16 @@ export const api = {
 
   // Statistics
   getStatistics: () => fetchJson<StatisticsResponse>('/statistics'),
+  getNewNodes: (window: NewNodesWindow, tz: string, type: number | null) => {
+    const qs = new URLSearchParams({ window, tz });
+    if (type != null) qs.set('type', String(type));
+    return fetchJson<NewNodesResponse>(`/statistics/new-nodes?${qs}`);
+  },
+  getNewNodeList: (start: number, end: number, type: number | null) => {
+    const qs = new URLSearchParams({ start: String(start), end: String(end) });
+    if (type != null) qs.set('type', String(type));
+    return fetchJson<NewNode[]>(`/statistics/new-nodes/list?${qs}`);
+  },
   /** Measured direct links of one node, for the Reach forecast's calibration panel. */
   getReachMeasuredLinks: (node: string, days: number) =>
     fetchJson<ReachMeasuredLinks>(

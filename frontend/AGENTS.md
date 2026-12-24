@@ -302,6 +302,7 @@ frontend/src/
 │   │   ├── ExternalMapSyncSettings.tsx   # External node overlay block, hosted by SettingsMapSection so it works without a radio; loads its own cache status
 │   │   ├── SettingsDatabaseSection.tsx   # Data and storage: DB size, storage cleanup, retention, DM decryption, backup, registry, wordlist, analyzers
 │   │   ├── SettingsAboutSection.tsx     # Version, author, license, links
+│   │   ├── DiagnosticsCard.tsx          # About: diagnostics block, report button switch, snapshot link; shares components/report/ with the "Report a bug" dialog (never sends anything; diagnostics stay out of the issue URL, utils/bugReport.ts)
 │   │   ├── ThemeSelector.tsx           # Color theme picker
 │   │   └── BulkDeleteContactsModal.tsx # Bulk contact deletion dialog; the confirm step has the same delete scope options as DeleteContactDialog
 │   ├── repeater/
@@ -433,6 +434,7 @@ Rules for adding state or props:
 - A prop passed to a boundary keeps its reference while unchanged: `useCallback` for handlers, a module-level constant for an empty fallback (`appSettings?.x ?? NO_STRINGS`, never `?? []`), `useMemo` for derived arrays and objects, and a ref when a handler only needs the latest value at call time (`contactsRef`, `activeConversationRef`, the battery ref in `useConversationActions`). One inline arrow or fresh array silently redraws the whole subtree on every App render.
 - A context provider value is memoised (`useMemo`), or every consumer redraws on each App render.
 - State that changes several times a second does not go in `App`: keep it in a store with a subscribing leaf, as `stores/rawPacketStore.ts` does.
+- DM outbox ("Send later"): `stores/dmOutboxStore.ts` holds the whole list (`api.getDmOutbox()`, replaced by every WS `dm_outbox` event). `components/DmOutbox.tsx` has `SendLaterControl` (the clock button next to Send, rendered by `MessageInput` only when `onSendLater` is passed), `DmOutboxStrip` (the contact's waiting messages above the composer, nothing when empty) and `DmOutboxDialog` (all contacts). `ConversationPane` passes `onSendLater` only for a full-key contact that is not a repeater, room server or the meshcomod command contact. State wording is `utils/dmOutboxText.ts` (`outboxStateText`). Tests: `test/dmOutbox.test.tsx`.
 - A new value a row reads in `MessageList` goes in `rowShared` (list-wide) or `rowInputs` (per row); a value missing there leaves rows showing stale content.
 
 `ConversationPane.tsx` owns the main active-conversation surface branching:
@@ -549,6 +551,8 @@ How it works (`buddyTour.ts`, section "What's new"):
 `NewMessageModal` resets form state on close. The component instance persists across open/close cycles for smooth animations. "Try decrypting stored packets" is on by default on the channel tabs (private, hashtag, bulk; it is local work, nothing goes on air) and off on the contact tab; switching tab resets it to that tab's default.
 
 The Contact tab's **Paste analyzer link or public key** field (`parseContactPaste` in `utils/analyzerLink.ts`) fills the key from a bare 64-hex key, an `#add-contact` link (key and name), or a node link of a configured analyzer site: `matchNodeLookupUrl` reverse-matches the site's `node_url_template` (template text literal, scheme http or https, case-insensitive, optional trailing `/`, `?`, `#` or `&` part). A link that matches no site gives an inline message; no key is guessed out of it. The field only fills the form; `analyzerSites` comes from `AppSettings.analyzer_sites` via `newMessageModalProps`.
+
+Channel share links (`utils/channelShare.ts`, the MeshCore `meshcore://channel/add` form) are built and parsed in the browser only; `addSharedChannel` is the one import path, used by the private channel tab's **Channel link** field (`onImportChannelLink`) and by `ChannelLinkToken` in chat. It never touches a channel that already has the key, and refuses a `#` name with a foreign key, because `POST /channels` derives a `#` channel's key from its name. Never log a link: it holds the key.
 
 The "Contact link" tab only renders when `onImportContactUri` is passed (App wires `handleImportContactUri` from `useContactsAndChannels`). It checks the `meshcore://` prefix locally, then `api.importContactUri` (`POST /contacts/import-uri`) does the real validation (hex, ADVERT, signature) and the radio import; the backend error is shown inline and the dialog stays open. On success the contact list is refetched and the imported contact's conversation opens. The historical-decrypt checkbox is hidden on this tab.
 
@@ -1095,6 +1099,10 @@ Detection runs on the server (see `app/AGENTS.md`); the browser only shows and s
 ## Node watch
 
 Checks run on the server (see `app/AGENTS.md`). `components/nodeWatch/ContactNodeWatchSection.tsx` (contact page, identity column, after Fleet) watches a node (`PUT /node-watch/{key}` without body = type defaults), edits its rules (`draftToRules`: empty battery field = not used) and stops watching; `components/nodeWatch/NodeWatchSettings.tsx` is the body of the **Watches** page (`WatchesView`, Monitor group, `#watches`): the push switch, the watched nodes with state (name opens the contact page through `onOpenContactInfo`; **Edit rules** expands `ContactNodeWatchSection` in the row), **Watch another node** (a `<datalist>` of contacts by name, or a full key; a unique name or key shows `ContactNodeWatchSection` with its Watch button) and the last 10 alerts. In Settings > Notifications and sound (after Distress alerts) it gets `onOpenWatches` and shows only the intro, the push switch and an **Open Watches** button (AppShell `openWatches` > SettingsModal > SettingsLocalSection) and loads no list. Shared labels in `nodeWatchShared.tsx`. WS `node_watch` goes through `useWebSocket` to `utils/nodeWatchEvents.ts` (both views reload; a view's own change emits `null`) and, when `notify`, to the Buddy event `node-watch`: line kinds `watch-silent`, `watch-back`, `watch-battery`, `watch-snr` in the Buddy group `watch` ("Watched nodes and routes"). Push text: `I18nProvider` stores the `push_*` strings of the current locale for the service worker (`lib/pushI18n.ts`), which fills `i18n` keys from alert pushes.
+
+## Link walk (`components/linkWalk/`)
+
+One view, two entry points: the `link-walk` tab of `MeshHealthView` and `LinkWalkDialog` over the Node Map (**More > Link walk from here** in `NodeMapPopup`). `LinkWalkView` is controlled: the caller holds the centre node and puts it in the address, `#mesh-health/link-walk/<key>` (`meshHealthRoute` in `navigation/pageTabs.ts`) or `#map/walk/<key>` (`Conversation.mapWalkKey`). It keeps only the trail (`nextTrail`: a node already on it cuts it back, so the browser's back button shortens it too). Data: `GET /links/{node}`; it must stay passive, no button may fetch neighbours or trace. A new evidence kind needs `LinkEvidenceKind`, `KIND_STYLE` in `linkWalk.ts` and a `link_walk_kind_*` string. The drawing holds 12 links (6 under 480 px), the list all.
 
 ## Route watch
 

@@ -36,6 +36,7 @@ function pageConversationFromHash(hashConv: ParsedHash, t: TFn): Conversation {
     ...pageConversation(hashConv.type as PageType, t, hashConv.name),
     ...(hashConv.mapFocusKey && { mapFocusKey: hashConv.mapFocusKey }),
     ...(hashConv.mapFocusLatLon && { mapFocusLatLon: hashConv.mapFocusLatLon }),
+    ...(hashConv.mapWalkKey && { mapWalkKey: hashConv.mapWalkKey }),
   };
 }
 

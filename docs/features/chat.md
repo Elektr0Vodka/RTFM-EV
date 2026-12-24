@@ -13,6 +13,7 @@ Step-by-step use of every screen is in the in-app User Guide, section Messaging 
 - **Reactions and replies** use the plain-text format other MeshCore clients use. Your own replies quote the start of the message you answer (`@[Name] >first 10 characters...`), with a setting under Settings > Messages and chat to send only the mention.
 - **Emoji picker** with search, recent emoji, skin tones and the byte cost of each emoji.
 - **Failed and Retry:** a direct message with no acknowledgement after all retries shows **Failed**, with **Retry**.
+- **Send later (outbox):** in a direct message to a person, the clock button next to **Send** queues the typed message until the contact is heard again (an advert or a direct message from them) or until a set time. Waiting messages show in a strip above the message box with **Send now** and **Cancel**, and **Whole outbox** lists them for all contacts. A released message is a normal direct message; without an acknowledgement it is tried again after 2, 5, 15 and 30 minutes, 5 tries in all, then marked failed. Nothing is sent while the radio is disconnected, one waiting message per contact is on air at a time, the queue is stored on the server and survives a restart, and a contact with a waiting message stays on the radio's contact list.
 - **Mark unread from here** (stored on the server) and **Delete** from your local history (nothing is sent). Read state is shared live: read a conversation on one device and its unread badge clears in every other open browser.
 - **Message details** (click the hop count or tick on a message): the sender's own send time next to the time it was received, with a note when the sender's clock is a minute or more off, hop count, path hash size and region, above the routes it came in on.
 - **Translate** a message with a language model (the provider set for unread summaries under Settings > Messages and chat). One message per click; the text of that message is sent to that provider, nothing goes over the radio.
@@ -48,6 +49,11 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 - **Verified senders:** a signed MCO Advanced (MCMP v3) channel message gets a shield when the signature matches the key of a known contact with that name. A signature proves a key, not a name. Receive only.
 - **Tracking messages** from MeshCore TEAM and signalk-meshcore (`#TEL:`, `#T:`, `#WAY:`, `#CAP:`) show as cards with a map preview. TEAM waypoints can be shared from the location picker, a single `#TEL:` beacon can be put in the composer from a private channel's Share location menu, and an optional periodic `#TEL:` beacon (off by default) is under Settings > Integrations > MeshCore TEAM beacon.
 - **ATAK, SAR and MeshCoreNG trackers:** see [TAK](../integrations/tak.md).
+
+## Sharing a channel
+
+- A channel's info has **Share channel**: a QR code, **Copy link** and **Save QR image**, using the MeshCore channel link `meshcore://channel/add?name=...&secret=...` (plus `region_scope` when the channel has a region). The link holds the channel key, so anyone who has it can read the channel. It is built in the browser and nothing is transmitted. A private channel's code stays hidden until you ask for it.
+- Add a channel from such a link under **Add channel/contact > Private channel > Channel link**, or with **Add channel** on a link in a chat message. Both confirm before anything is created, and a channel you already have is left as it is.
 
 ## Contacts in chat
 

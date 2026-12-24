@@ -316,6 +316,17 @@ export interface AppInfo {
   commit_hash: string | null;
 }
 
+export interface DiagnosticsLine {
+  label: string;
+  value: string;
+}
+
+/** The short bug report block from GET /api/debug/summary. */
+export interface DiagnosticsSummary {
+  anonymized: boolean;
+  lines: DiagnosticsLine[];
+}
+
 export interface UpdateStatus {
   check_enabled: boolean;
   update_available: boolean;
@@ -565,8 +576,31 @@ export interface ContactAnnotationsUpdate {
   vessel_type?: VesselType | null;
 }
 
+/** A direct message waiting in the DM outbox ("Send later"). */
+export interface DmOutboxItem {
+  id: number;
+  contact_key: string;
+  contact_name: string | null;
+  text: string;
+  smaz: boolean;
+  mode: 'when_heard' | 'at_time';
+  /** Unix seconds to send at (`at_time`). */
+  send_at: number | null;
+  state: 'waiting' | 'sending' | 'failed';
+  attempt_count: number;
+  max_attempts: number;
+  /** Earliest Unix time of the next try after a failed one. */
+  next_attempt_at: number | null;
+  /** "Send now" was asked. */
+  forced: boolean;
+  last_attempt_at: number | null;
+  last_error: string | null;
+  message_id: number | null;
+  created_at: number;
+}
+
 export type RadioResidencyReason =
-  'pinned' | 'loadout' | 'favorite' | 'recent-dm' | 'recent-advert';
+  'pinned' | 'loadout' | 'favorite' | 'outbox' | 'recent-dm' | 'recent-advert';
 
 export interface ContactRadioResidency {
   public_key: string;
@@ -1379,6 +1413,8 @@ export interface Conversation {
   name: string;
   /** For map view: public key prefix to focus on */
   mapFocusKey?: string;
+  /** For map view: public key whose Link walk is open over the map */
+  mapWalkKey?: string;
   /** For map view: an arbitrary point to focus on */
   mapFocusLatLon?: [number, number];
   /** For map view: label to show on the focused point's popup */
@@ -3427,6 +3463,41 @@ export interface ReachMeasuredLinks {
   links: ReachMeasuredLink[];
 }
 
+/** What a link of Link walk is known from (app/services/link_walk.py). */
+export type LinkEvidenceKind = 'signal' | 'neighbours' | 'relay' | 'route';
+
+export interface LinkWalkNode {
+  /** Full key, or only a key prefix when `is_prefix`. */
+  pubkey: string;
+  is_prefix: boolean;
+  name: string | null;
+  kind: 'self' | 'contact' | 'external' | 'unknown';
+  type: number | null;
+  lat: number | null;
+  lon: number | null;
+}
+
+export interface LinkWalkLink {
+  peer: LinkWalkNode;
+  snr: number | null;
+  distance_km: number | null;
+  last_seen: number | null;
+  evidence: {
+    kind: LinkEvidenceKind;
+    count: number;
+    snr: number | null;
+    last_seen: number | null;
+  }[];
+}
+
+/** Observed links of one node, strongest first (GET /api/links/{node}). */
+export interface LinkWalk {
+  node: LinkWalkNode;
+  days: number;
+  since: number;
+  links: LinkWalkLink[];
+}
+
 export interface NoiseFloorSample {
   timestamp: number;
   noise_floor_dbm: number;
@@ -3543,6 +3614,30 @@ export interface MqttBrokerStats {
   queued?: number;
   /** Waiting packets dropped because the queue was full. */
   queue_dropped?: number;
+}
+
+export type NewNodesWindow = '24h' | '7d' | '30d' | 'all';
+
+export interface NewNodeBucket {
+  start: number;
+  end: number;
+  count: number;
+}
+
+export interface NewNodesResponse {
+  window: NewNodesWindow;
+  bucket: 'hour' | 'day' | 'week' | 'month';
+  timezone: string;
+  total: number;
+  buckets: NewNodeBucket[];
+  peak: { start: number; count: number; names: string[] } | null;
+}
+
+export interface NewNode {
+  public_key: string;
+  name: string | null;
+  type: number;
+  first_seen: number;
 }
 
 export interface StatisticsResponse {
