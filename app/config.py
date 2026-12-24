@@ -316,6 +316,29 @@ class _ControlCharFilter(logging.Filter):
 _control_char_filter = _ControlCharFilter()
 
 
+# Keys and message links travel in request addresses. A key keeps its first
+# eight characters, a link or search text is left out.
+_ADDRESS_KEY = re.compile(r"(?<![0-9A-Za-z])([0-9A-Fa-f]{8})[0-9A-Fa-f]{24,}(?![0-9A-Za-z])")
+_ADDRESS_TEXT = re.compile(r"([?&](?:url|q)=)[^&]*")
+
+
+class _AccessAddressFilter(logging.Filter):
+    """Shorten keys and drop message text in uvicorn access lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        # uvicorn: (client_addr, method, path, http_version, status_code)
+        if record.name == "uvicorn.access" and isinstance(args, tuple) and len(args) == 5:
+            path = str(args[2])
+            short = _ADDRESS_TEXT.sub(r"\1***", _ADDRESS_KEY.sub(r"\1...", path))
+            if short != path:
+                record.args = (*args[:2], short, *args[3:])
+        return True
+
+
+_access_address_filter = _AccessAddressFilter()
+
+
 def setup_logging() -> None:
     """Configure logging for the application."""
     logging.config.dictConfig(
@@ -371,7 +394,9 @@ def setup_logging() -> None:
     for logger_name in ("", "uvicorn.access"):
         for handler in logging.getLogger(logger_name).handlers:
             handler.addFilter(_control_char_filter)
+            handler.addFilter(_access_address_filter)
     _recent_log_handler.addFilter(_control_char_filter)
+    _recent_log_handler.addFilter(_access_address_filter)
     _recent_log_handler.setLevel(logging.DEBUG)
     _recent_log_handler.setFormatter(
         logging.Formatter(

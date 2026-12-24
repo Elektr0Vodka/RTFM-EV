@@ -425,9 +425,9 @@ async def ingest_decrypted_direct_message(
     logger.info(
         "Stored direct message (%d characters) for %r (msg ID %d in contact ID %s, outgoing=%s)",
         len(message.text),
-        format_contact_log_target(contact.name if contact else None, conversation_key),
+        format_contact_log_target(contact.name if contact else None, conversation_key[:8]),
         message.id,
-        conversation_key,
+        conversation_key[:8],
         outgoing,
     )
     return message

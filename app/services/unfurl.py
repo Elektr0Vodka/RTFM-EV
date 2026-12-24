@@ -11,6 +11,7 @@ size. HTML parsing uses the stdlib ``html.parser`` (no new dep).
 import asyncio
 import base64
 import codecs
+import contextvars
 import logging
 import time
 from collections import OrderedDict
@@ -24,6 +25,21 @@ from app.services.url_safety import UnsafeUrlError, resolve_public_ip
 from app.version_info import user_agent
 
 logger = logging.getLogger(__name__)
+
+_fetching: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "link_preview_fetching", default=False
+)
+
+
+class _NoRequestLine(logging.Filter):
+    """Drop httpx's request line for these fetches: the address is a link from
+    a message, and message text is not written to the log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return not _fetching.get()
+
+
+logging.getLogger("httpx").addFilter(_NoRequestLine())
 
 # Per network operation (connect, one read). A server that drips bytes stays
 # under it, so _FETCH_DEADLINE bounds the fetch as a whole.
@@ -266,7 +282,7 @@ async def _fetch_image(url: str, transport: httpx.AsyncBaseTransport | None) -> 
                         return None
                     return f"data:{kind};base64,{base64.b64encode(body).decode('ascii')}"
     except Exception as exc:  # noqa: BLE001 - the picture is optional
-        logger.debug("Preview picture not loaded: %s", exc)
+        logger.debug("Preview picture not loaded: %s", type(exc).__name__)
     return None
 
 
@@ -305,10 +321,14 @@ async def fetch_link_preview(
             _cache.move_to_end(url)
             return hit[2]
 
-    async with asyncio.timeout(_FETCH_DEADLINE):
-        preview = await _fetch_preview(url, transport)
-    if preview.image:
-        preview = replace(preview, image=await _fetch_image(preview.image, transport))
+    quiet = _fetching.set(True)
+    try:
+        async with asyncio.timeout(_FETCH_DEADLINE):
+            preview = await _fetch_preview(url, transport)
+        if preview.image:
+            preview = replace(preview, image=await _fetch_image(preview.image, transport))
+    finally:
+        _fetching.reset(quiet)
 
     async with _cache_lock:
         _store(url, preview)

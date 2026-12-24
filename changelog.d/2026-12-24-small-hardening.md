@@ -14,6 +14,7 @@ Branch: `fix/small-hardening`. No migration.
 
 - All CSV exports now mark cells that a spreadsheet could read as a formula. The bookmarks Markdown export shows received text as written.
 - Log lines no longer carry control characters from received text.
+- Log lines also leave out full contact keys, clock reply text and the links and search words of requests; a key in a request line keeps its first eight characters.
 - A pasted dashboard code has a size limit.
 
 ### Web app

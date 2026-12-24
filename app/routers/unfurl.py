@@ -31,7 +31,7 @@ async def get_unfurl(url: str = Query(..., max_length=2048)) -> UnfurlResponse:
     except UnsafeUrlError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:  # noqa: BLE001 - previews are best-effort
-        logger.info("unfurl failed for %s: %s", url, exc)
+        logger.info("Link preview failed: %s", type(exc).__name__)
         raise HTTPException(status_code=502, detail="preview unavailable") from exc
     return UnfurlResponse(
         url=preview.url,
