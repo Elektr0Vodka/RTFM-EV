@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import base64
 import json
+import re
 from typing import Any, Literal
 
 from pydantic import (
@@ -4394,3 +4396,103 @@ class RadioIdentity(BaseModel):
         default=False, description="Nodes owned by this radio count as owned by its replacement"
     )
     is_active: bool = Field(default=False, description="Most recently connected radio")
+
+
+# ---- Buddies made in the character editor ---------------------------------
+
+MADE_BUDDY_MAX = 24
+MADE_BUDDY_NAME_MAX = 24
+MADE_BUDDY_CODE_MAX = 2400
+_MADE_BUDDY_CODE = re.compile(r"^ev1\.[A-Za-z0-9_-]+$")
+_MADE_BUDDY_BASE = re.compile(r"^[a-z][a-z0-9-]{0,23}$")
+_MADE_BUDDY_OPTION = re.compile(r"^[A-Za-z]{1,24}$")
+_MADE_BUDDY_TEXT = re.compile(r"^[\x20-\x7e]*$")
+MADE_BUDDY_OPTIONS_MAX = 40
+MADE_BUDDY_VALUE_MAX = 16
+
+
+def check_made_buddy_code(code: str) -> None:
+    """Raise ValueError unless ``code`` is a buddy share code that holds typed values only.
+
+    The code is ``ev1.`` plus base64url of a small JSON object: ``b`` (the
+    character it starts from), ``n`` (name), ``o`` (option name to value) and
+    optionally ``p`` (screen prompt) and ``w`` (large word). Every value must be
+    a short plain text or a colour number. Anything else is refused: nested
+    data, long text, text outside printable ASCII, unknown fields. So a stored
+    buddy cannot carry script, markup of any size or an address worth fetching.
+    Which option names and values exist is the frontend's knowledge: it replaces
+    one it does not know by the base character's when it reads a code.
+    """
+    if len(code) > MADE_BUDDY_CODE_MAX or not _MADE_BUDDY_CODE.match(code):
+        raise ValueError("code is not a buddy code")
+    payload = code[4:]
+    try:
+        raw = base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        data = json.loads(raw.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ValueError("code is not a buddy code") from exc
+    if not isinstance(data, dict) or not set(data) <= {"b", "n", "o", "p", "w"}:
+        raise ValueError("code has fields a buddy does not have")
+    base = data.get("b")
+    if not isinstance(base, str) or not _MADE_BUDDY_BASE.match(base):
+        raise ValueError("code names no character to start from")
+    name = data.get("n", "")
+    if not isinstance(name, str) or len(name) > MADE_BUDDY_NAME_MAX or not name.isprintable():
+        raise ValueError("code holds a name that is too long or not printable")
+    for key, limit in (("p", 3), ("w", 7)):
+        text = data.get(key, "")
+        if not isinstance(text, str) or len(text) > limit or not _MADE_BUDDY_TEXT.match(text):
+            raise ValueError(f"code field {key} must be plain text of at most {limit} characters")
+    options = data.get("o", {})
+    if not isinstance(options, dict) or len(options) > MADE_BUDDY_OPTIONS_MAX:
+        raise ValueError("code options must be a small object")
+    for key, value in options.items():
+        if not _MADE_BUDDY_OPTION.match(key):
+            raise ValueError("code has an option name that is not letters only")
+        if isinstance(value, bool):
+            raise ValueError(f"code option {key} must be text or a colour number")
+        if isinstance(value, int):
+            if not 0 <= value <= 0xFFFFFF:
+                raise ValueError(f"code option {key} is not a colour number")
+        elif isinstance(value, str):
+            if len(value) > MADE_BUDDY_VALUE_MAX or not _MADE_BUDDY_TEXT.match(value):
+                raise ValueError(f"code option {key} must be short plain text")
+        else:
+            raise ValueError(f"code option {key} must be text or a colour number")
+
+
+class MadeBuddy(BaseModel):
+    """A buddy made in the character editor: a name and the editor's share code."""
+
+    id: str
+    name: str
+    code: str
+    updated_at: int
+
+
+class MadeBuddyWrite(BaseModel):
+    """Create or replace a made buddy.
+
+    ``code`` is checked by ``check_made_buddy_code``: typed values only, with
+    size limits.
+    """
+
+    name: str
+    code: str
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        name = "".join(ch for ch in value if ch.isprintable()).strip()
+        if not name:
+            raise ValueError("name must not be empty")
+        if len(name) > MADE_BUDDY_NAME_MAX:
+            raise ValueError(f"name must be at most {MADE_BUDDY_NAME_MAX} characters")
+        return name
+
+    @field_validator("code")
+    @classmethod
+    def _check_code(cls, value: str) -> str:
+        code = value.strip()
+        check_made_buddy_code(code)
+        return code

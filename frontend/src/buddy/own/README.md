@@ -2,7 +2,7 @@
 
 A family of small 3D characters whose heads are beige 1980s terminals: ElektroVodka, Sarkasper and Richard, plus any buddy somebody makes in the character editor. Everything is made in code with three.js. There are no model, texture, font or image files. The `ev` prefix stands for RTFM-EV.
 
-State: the system, its presets and the adapter for the buddy player (`evFigure.ts`) are here; nothing in the app loads them yet. How to add a character: `docs/features/making-a-buddy.md`.
+State: in the app. `evFigure.ts` makes one of them a `BuddyPlayer` (own element, balloon, dragging), `agents.ts` lists them and loads this folder on demand, `BuddyHost` sends them to what a line is about, and `components/settings/BuddyEditor.tsx` is the character editor. Buddies made there are stored on the server (`madeBuddies.ts`, `/api/buddies/made`).
 
 ## One system, presets on top
 

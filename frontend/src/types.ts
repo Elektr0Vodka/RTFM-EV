@@ -5016,6 +5016,16 @@ export interface DashboardDoc {
 }
 
 /** One dashboard in `GET /api/dashboards` (local only). */
+/** A desktop buddy made in the character editor: a name and the editor's share code. */
+export interface MadeBuddy {
+  id: string;
+  name: string;
+  /** The buddy itself (`ev1.` and base64url); read with `decodeEvCustomBuddy`. */
+  code: string;
+  /** Unix seconds. */
+  updated_at: number;
+}
+
 export interface DashboardSummary {
   id: string;
   name: string;
