@@ -22,6 +22,7 @@ import { useT } from '../i18n';
 import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import { HeaderLanguageMenu } from './HeaderLanguageMenu';
 import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
+import { getGatewayContext } from '../gateway/context';
 import { SoundscapeMenu } from './SoundscapeMenu';
 import { ReportButton } from './report/ReportButton';
 import { LivePacketSparkline } from './LivePacketSparkline';
@@ -313,7 +314,12 @@ export const StatusBar = memo(function StatusBar({
     <div
       className={cn(
         'hidden items-center gap-2 text-muted-foreground',
-        topbar ? '@min-[46rem]/topbar:flex' : 'lg:flex'
+        !topbar
+          ? 'lg:flex'
+          : // With several radios the radio menu already names this one.
+            getGatewayContext()?.radio
+            ? '@min-[60rem]/topbar:flex'
+            : '@min-[46rem]/topbar:flex'
       )}
     >
       <span
@@ -357,10 +363,14 @@ export const StatusBar = memo(function StatusBar({
       )}
     >
       <RefreshCw
-        className={cn('h-4 w-4 sm:hidden', reconnecting && 'animate-spin')}
+        className={cn(
+          'h-4 w-4',
+          topbar ? '@min-[36rem]/topbar:hidden' : 'sm:hidden',
+          reconnecting && 'animate-spin'
+        )}
         aria-hidden="true"
       />
-      <span className="max-sm:sr-only">
+      <span className={topbar ? '@max-[36rem]/topbar:sr-only' : 'max-sm:sr-only'}>
         {reconnecting
           ? t('status_reconnecting')
           : radioState === 'paused'
