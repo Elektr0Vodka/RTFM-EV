@@ -318,7 +318,7 @@ Switch the formats, the keyword and Web Push for alarms under **Settings > Notif
 
 ### Per-conversation options
 
-The bell in the chat header opens notification settings: alerts while the tab is open, Web Push alerts when the browser is closed (needs HTTPS), muting the mention sound, and **Mute channel**. **Filter messages** hides messages by hop size. Other header controls include the favorite toggle, a region override, Path Discovery and Direct Trace.
+The bell in the chat header opens notification settings: alerts while the tab is open, Web Push alerts when the browser is closed (needs HTTPS), muting the sounds of this chat, and **Mute channel**. **Filter messages** hides messages by hop size. Other header controls include the favorite toggle, a region override, Path Discovery and Direct Trace.
 
 At the bottom of a channel's info panel, **Send channel data (developers)** floods a binary datagram to the channel: a data type in hex (0001-FFFF; FF00-FFFF are free for testing) and up to 165 bytes of hex payload. It goes on air at once and is not stored.
 
@@ -860,7 +860,15 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Notifications and sound
 
-The mention and DM sound, **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push notifications** with the devices that receive them.
+**Sounds per event** (below), **Distress alerts**, **Node watch** (Web Push switch, and a link to the Watches page with the watched nodes and recent alerts), new node notifications (this browser) and **Web Push notifications** with the devices that receive them.
+
+**Sounds per event** has one row each for **Direct message**, **Mention**, **Channel message**, **Room post**, **Battery low** and **Packet tick**: a switch, a sound and **Test**. The volume and your uploaded sound are shared. Settings are stored on the server.
+
+- A message makes at most one sound, and none for the conversation you are looking at, for blocked senders, for messages your filters hide or for a conversation whose sound you muted (the bell in the chat header).
+- **Mention** (on a channel or in a room): **Always, also on muted channels**, **On**, or **Same as a channel message** (the channel or room row then decides). With its switch off, a mention is silent.
+- **Battery low** plays once when your own radio drops under the battery warning level (20% unless changed under **Desktop buddy**) and again only after it recovered, or when **Node watch** raises a battery alert for a watched node.
+- **Packet tick** plays at most four times a second and stays quiet while the live feed sound or the soundscape plays.
+- A browser only plays sound after you have clicked or typed on the page once.
 
 ### Contacts and channels
 

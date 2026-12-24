@@ -49,13 +49,13 @@ Each workspace lives at `/r/<key>/`, where `<key>` is the first 12 characters of
 |---|---|
 | Channel list: name and key | Messages, also in shared channels |
 | Unread badges in the radio switcher | Contacts, packets, map, Mesh Health, My Node |
-| Mention and DM sound for another radio (see below) | App settings, integrations (MQTT, Home Assistant, webhooks, Apprise), Spam Guard |
+| Sounds for another radio (see below) | App settings, integrations (MQTT, Home Assistant, webhooks, Apprise), Spam Guard |
 | Browser preferences: theme, language, map look, sidebar order | Favorite, mute and read state of a channel |
 | | Last opened conversation, local label, per-conversation notification and sound choices |
 | | Push notifications (switched on per radio), backups, database |
 
 - **Channels:** a channel added or removed in one workspace is added or removed in all of them within a few seconds. A stopped radio catches up when it starts. Decrypting older packets for a new channel only runs in the workspace where you ask for it.
-- **Sound:** the mention and DM sound also plays for another radio when the sound is on in that radio's own settings, the conversation is not muted there, and that radio has no tab of its own open. A channel sounds once, on its first unread mention.
+- **Sound:** the direct message or mention sound also plays for another radio when that event (direct message or room post, or mention) is switched on in that radio's own settings, the conversation is not muted there, and that radio has no tab of its own open. A channel sounds once, on its first unread mention.
 - **Push:** each workspace has its own subscription, so a push from any radio arrives whichever radio is on screen. With more than one radio the notification title starts with the radio's name.
 
 ## Set up per radio

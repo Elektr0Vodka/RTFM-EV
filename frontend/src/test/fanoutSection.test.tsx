@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND_EVENTS } from '../lib/soundEvents';
 import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { SettingsFanoutSection } from '../components/settings/SettingsFanoutSection';
@@ -167,8 +168,7 @@ beforeEach(() => {
     telemetry_schedule_minute: -1,
     send_gap_seconds: 5,
     show_mention_ticker: true,
-    mention_sound_enabled: false,
-    mention_sound_choice: 'beep',
+    sound_events: DEFAULT_SOUND_EVENTS,
     mention_sound_volume: 80,
     mention_sound_custom: null,
     auto_add_mentioned_channels: false,
@@ -1299,8 +1299,7 @@ describe('SettingsFanoutSection', () => {
       telemetry_schedule_minute: -1,
       send_gap_seconds: 5,
       show_mention_ticker: true,
-      mention_sound_enabled: false,
-      mention_sound_choice: 'beep',
+      sound_events: DEFAULT_SOUND_EVENTS,
       mention_sound_volume: 80,
       mention_sound_custom: null,
       auto_add_mentioned_channels: false,

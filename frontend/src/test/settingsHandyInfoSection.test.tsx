@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND_EVENTS } from '../lib/soundEvents';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -80,8 +81,7 @@ function makeSettings(overrides: Partial<AppSettings> = {}): AppSettings {
     telemetry_schedule_minute: -1,
     send_gap_seconds: 5,
     show_mention_ticker: true,
-    mention_sound_enabled: false,
-    mention_sound_choice: 'beep',
+    sound_events: DEFAULT_SOUND_EVENTS,
     mention_sound_volume: 80,
     mention_sound_custom: null,
     auto_add_mentioned_channels: false,

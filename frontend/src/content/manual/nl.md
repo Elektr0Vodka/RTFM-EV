@@ -318,7 +318,7 @@ Zet de vormen, het trefwoord en Web Push voor alarmen aan of uit onder **Instell
 
 ### Opties per gesprek
 
-De bel in de chatkop opent de meldingsinstellingen: meldingen terwijl het tabblad open is, Web Push-meldingen als de browser gesloten is (vereist HTTPS), het vermeldingsgeluid dempen, en **Kanaal dempen**. **Berichten filteren** verbergt berichten op hopgrootte. Andere knoppen in de kop zijn onder meer favoriet maken, een regio-override, Padontdekking en Directe Trace.
+De bel in de chatkop opent de meldingsinstellingen: meldingen terwijl het tabblad open is, Web Push-meldingen als de browser gesloten is (vereist HTTPS), de geluiden van deze chat dempen, en **Kanaal dempen**. **Berichten filteren** verbergt berichten op hopgrootte. Andere knoppen in de kop zijn onder meer favoriet maken, een regio-override, Padontdekking en Directe Trace.
 
 Onderaan het infopaneel van een kanaal verzendt **Kanaaldata verzenden (ontwikkelaars)** een binair datagram via flood naar het kanaal: een datatype in hex (0001-FFFF; FF00-FFFF zijn vrij om te testen) en tot 165 bytes inhoud in hex. Het gaat meteen de lucht in en wordt niet opgeslagen.
 
@@ -860,7 +860,15 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 ### Meldingen en geluid
 
-Het geluid bij vermeldingen en DM's, **Noodmeldingen**, **Node watch** (Web Push aan of uit, en een link naar de pagina Volglijst met de gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
+**Geluid per gebeurtenis** (hieronder), **Noodmeldingen**, **Node watch** (Web Push aan of uit, en een link naar de pagina Volglijst met de gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
+
+**Geluid per gebeurtenis** heeft een rij voor **Direct bericht**, **Vermelding**, **Kanaalbericht**, **Roombericht**, **Batterij bijna leeg** en **Pakkettik**: een schakelaar, een geluid en **Testen**. Het volume en je eigen geluid zijn gedeeld. De instellingen staan op de server.
+
+- Een bericht geeft hoogstens één geluid, en geen voor het gesprek dat je bekijkt, voor geblokkeerde afzenders, voor berichten die je filters verbergen of voor een gesprek waarvan je het geluid hebt gedempt (de bel in de chatkop).
+- **Vermelding** (in een kanaal of room): **Altijd, ook op gedempte kanalen**, **Aan**, of **Zoals een kanaalbericht** (dan beslist de rij van het kanaal of de room). Staat de schakelaar uit, dan is een vermelding stil.
+- **Batterij bijna leeg** klinkt één keer als je eigen radio onder het waarschuwingsniveau zakt (20%, tenzij gewijzigd onder **Bureaubladmaatje**) en pas weer nadat hij hersteld is, of als **Node watch** een batterijmelding geeft voor een gevolgde node.
+- **Pakkettik** klinkt hoogstens vier keer per seconde en blijft stil zolang het geluid van de live feed of de soundscape speelt.
+- Een browser speelt pas geluid nadat je een keer op de pagina hebt geklikt of getypt.
 
 ### Contacten en kanalen
 

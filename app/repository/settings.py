@@ -21,6 +21,7 @@ from app.models import (
     MentionSoundMeta,
     SidebarFavoriteSortOrders,
     SidebarHidden,
+    SoundEvents,
     TeamBeaconSettings,
 )
 from app.path_utils import (
@@ -132,7 +133,7 @@ class AppSettingsRepository:
                    backup_schedule_keep,
                    brand_name, brand_hidden, brand_icon,
                    openhop_api_url, openhop_api_token,
-                   mention_sound_enabled, mention_sound_choice, mention_sound_volume,
+                   sound_events, mention_sound_volume,
                    sidebar_section_order, sidebar_tool_order, sidebar_favorites_order,
                    sidebar_hidden, sidebar_favorite_sort_orders, contact_groups,
                    packet_feed_sort, packet_history_sort,
@@ -704,13 +705,9 @@ class AppSettingsRepository:
 
         # Mention/DM notification sound (migration _090 adds the columns).
         try:
-            mention_sound_enabled = bool(row["mention_sound_enabled"])
-        except (KeyError, TypeError):
-            mention_sound_enabled = False
-        try:
-            mention_sound_choice = row["mention_sound_choice"] or "beep"
-        except (KeyError, TypeError):
-            mention_sound_choice = "beep"
+            sound_events = SoundEvents.model_validate_json(row["sound_events"] or "{}")
+        except (KeyError, TypeError, ValueError):
+            sound_events = SoundEvents()
         try:
             raw_vol = row["mention_sound_volume"]
             mention_sound_volume = int(raw_vol) if raw_vol is not None else 80
@@ -805,8 +802,7 @@ class AppSettingsRepository:
             brand_icon=brand_icon,
             openhop_api_url=openhop_api_url,
             openhop_api_token=openhop_api_token,
-            mention_sound_enabled=mention_sound_enabled,
-            mention_sound_choice=mention_sound_choice,
+            sound_events=sound_events,
             mention_sound_volume=mention_sound_volume,
             mention_sound_custom=mention_sound_custom,
             sidebar_section_order=sidebar_section_order,
@@ -916,8 +912,7 @@ class AppSettingsRepository:
         brand_icon: str | None = None,
         openhop_api_url: str | None = None,
         openhop_api_token: str | None = None,
-        mention_sound_enabled: bool | None = None,
-        mention_sound_choice: str | None = None,
+        sound_events: SoundEvents | None = None,
         mention_sound_volume: int | None = None,
         sidebar_section_order: list[str] | None = None,
         sidebar_tool_order: list[str] | None = None,
@@ -1311,13 +1306,9 @@ class AppSettingsRepository:
             updates.append("openhop_api_token = ?")
             params.append(openhop_api_token)
 
-        if mention_sound_enabled is not None:
-            updates.append("mention_sound_enabled = ?")
-            params.append(1 if mention_sound_enabled else 0)
-
-        if mention_sound_choice is not None:
-            updates.append("mention_sound_choice = ?")
-            params.append(mention_sound_choice)
+        if sound_events is not None:
+            updates.append("sound_events = ?")
+            params.append(sound_events.model_dump_json())
 
         if mention_sound_volume is not None:
             updates.append("mention_sound_volume = ?")
@@ -1429,8 +1420,7 @@ class AppSettingsRepository:
         brand_icon: str | None = None,
         openhop_api_url: str | None = None,
         openhop_api_token: str | None = None,
-        mention_sound_enabled: bool | None = None,
-        mention_sound_choice: str | None = None,
+        sound_events: SoundEvents | None = None,
         mention_sound_volume: int | None = None,
         sidebar_section_order: list[str] | None = None,
         sidebar_tool_order: list[str] | None = None,
@@ -1538,8 +1528,7 @@ class AppSettingsRepository:
                 brand_icon=brand_icon,
                 openhop_api_url=openhop_api_url,
                 openhop_api_token=openhop_api_token,
-                mention_sound_enabled=mention_sound_enabled,
-                mention_sound_choice=mention_sound_choice,
+                sound_events=sound_events,
                 mention_sound_volume=mention_sound_volume,
                 sidebar_section_order=sidebar_section_order,
                 sidebar_tool_order=sidebar_tool_order,

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo } from 'react';
-import type { Message } from '../types';
-import { createMentionSoundPlayer, type MentionSoundPlayer } from '../lib/mentionSound';
-import { mentionSoundUrl } from '../lib/mentionSoundPresets';
+import { useCallback } from 'react';
+import type { Message, SoundEvents } from '../types';
+import type { MentionSoundPlayer } from '../lib/mentionSound';
 import { isConversationSoundMuted } from '../lib/mentionSoundMute';
+import { messageSoundChoice } from '../lib/soundEvents';
+import { useSoundPlayer } from './useSoundPlayer';
 
 interface UseMentionSoundArgs {
-  enabled: boolean;
-  choice: string;
+  events: SoundEvents;
   volume: number;
   customVersion: number | null;
+  /** Whether a contact key belongs to a room server: its posts arrive as DMs. */
+  isRoomContact: (publicKey: string) => boolean;
   /** Test seams. */
   makePlayer?: () => MentionSoundPlayer;
   isDocumentFocused?: () => boolean;
@@ -17,6 +19,7 @@ interface UseMentionSoundArgs {
 interface MentionSoundContext {
   isForActiveConversation: boolean;
   hasMention: boolean;
+  isMutedChannel?: boolean;
 }
 
 function defaultFocused(): boolean {
@@ -24,47 +27,36 @@ function defaultFocused(): boolean {
   return document.visibilityState === 'visible' && document.hasFocus();
 }
 
+/** The sounds for incoming messages: direct message, mention, channel message, room post. */
 export function useMentionSound({
-  enabled,
-  choice,
+  events,
   volume,
   customVersion,
+  isRoomContact,
   makePlayer,
   isDocumentFocused = defaultFocused,
 }: UseMentionSoundArgs) {
-  const player = useMemo(
-    () => (makePlayer ? makePlayer() : createMentionSoundPlayer()),
-    [makePlayer]
-  );
-
-  useEffect(() => {
-    player.setSource(mentionSoundUrl(choice, customVersion));
-  }, [player, choice, customVersion]);
-
-  useEffect(() => {
-    player.setVolume(volume);
-  }, [player, volume]);
-
-  // Unlock on the first user gesture so later programmatic plays are allowed.
-  useEffect(() => {
-    const unlock = () => player.unlock();
-    window.addEventListener('pointerdown', unlock, { once: true });
-    window.addEventListener('keydown', unlock, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', unlock);
-      window.removeEventListener('keydown', unlock);
-    };
-  }, [player]);
-
-  useEffect(() => () => player.dispose(), [player]);
+  const play = useSoundPlayer({
+    volume,
+    customVersion,
+    initialChoice: events.dm.choice,
+    makePlayer,
+  });
 
   const notifyMentionSound = useCallback(
     (msg: Message, ctx: MentionSoundContext) => {
-      if (!enabled) return;
       if (msg.outgoing) return;
 
-      const qualifies = msg.type === 'PRIV' || (msg.type === 'CHAN' && ctx.hasMention);
-      if (!qualifies) return;
+      const choice = messageSoundChoice(
+        msg,
+        {
+          hasMention: ctx.hasMention,
+          isRoom: msg.type === 'PRIV' && isRoomContact(msg.conversation_key),
+          isMutedChannel: ctx.isMutedChannel ?? false,
+        },
+        events
+      );
+      if (choice === null) return;
 
       // Focus rule: suppress only when both focused AND already viewing it.
       if (ctx.isForActiveConversation && isDocumentFocused()) return;
@@ -73,15 +65,21 @@ export function useMentionSound({
       const convType = msg.type === 'PRIV' ? 'contact' : 'channel';
       if (isConversationSoundMuted(convType, msg.conversation_key)) return;
 
-      player.play();
+      play(choice);
     },
-    [enabled, player, isDocumentFocused]
+    [events, play, isRoomContact, isDocumentFocused]
   );
 
   // Multi-radio mode: a new DM or mention on another radio. Whether it may
   // sound is that radio's decision (see gateway/useOtherRadioAlerts), so this
-  // workspace's own `enabled` does not apply.
-  const playAlertSound = useCallback(() => player.play(), [player]);
+  // workspace's own switches do not apply, only its choice of sound.
+  const dmChoice = events.dm.choice;
+  const mentionChoice = events.mention.choice;
+  const playAlertSound = useCallback(
+    (keys: string[]) =>
+      play(keys.some((key) => key.startsWith('contact-')) ? dmChoice : mentionChoice),
+    [play, dmChoice, mentionChoice]
+  );
 
   return { notifyMentionSound, playAlertSound };
 }

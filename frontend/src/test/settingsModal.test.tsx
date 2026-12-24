@@ -1,3 +1,4 @@
+import { DEFAULT_SOUND_EVENTS } from '../lib/soundEvents';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -126,8 +127,7 @@ const baseSettings: AppSettings = {
   telemetry_schedule_minute: -1,
   send_gap_seconds: 5,
   show_mention_ticker: true,
-  mention_sound_enabled: false,
-  mention_sound_choice: 'beep',
+  sound_events: DEFAULT_SOUND_EVENTS,
   mention_sound_volume: 80,
   mention_sound_custom: null,
   auto_add_mentioned_channels: false,
@@ -716,15 +716,33 @@ describe('SettingsModal', () => {
     expect(screen.getByText('iPhone')).toBeInTheDocument();
   });
 
-  it('toggles the mention-sound enable setting', () => {
+  it('switches one event sound on and leaves the others alone', () => {
     const { onSaveAppSettings } = renderModal();
     openLocalSection();
 
-    const checkbox = screen.getByRole('checkbox', {
-      name: /Play a sound on mentions and DMs/i,
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Channel message' }));
+    expect(onSaveAppSettings).toHaveBeenCalledWith({
+      sound_events: {
+        ...DEFAULT_SOUND_EVENTS,
+        channel: { enabled: true, choice: 'beep' },
+      },
     });
-    fireEvent.click(checkbox);
-    expect(onSaveAppSettings).toHaveBeenCalledWith({ mention_sound_enabled: true });
+  });
+
+  it('saves the mention mode and hides the unused mention sound', () => {
+    const { onSaveAppSettings } = renderModal();
+    openLocalSection();
+
+    expect(screen.getByRole('button', { name: 'Test: Mention' })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'When a mention sounds' }), {
+      target: { value: 'always' },
+    });
+    expect(onSaveAppSettings).toHaveBeenCalledWith({
+      sound_events: {
+        ...DEFAULT_SOUND_EVENTS,
+        mention: { enabled: false, choice: 'beep', mode: 'always' },
+      },
+    });
   });
 
   it('shows the custom-sound upload control and preset options', () => {
@@ -733,7 +751,7 @@ describe('SettingsModal', () => {
 
     expect(screen.getByText('No custom sound uploaded')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Upload sound' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Test' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Test: Direct message' })).toBeInTheDocument();
   });
 
   it('shows Handy Info (links and external tools) inside About and links', () => {
@@ -1374,7 +1392,7 @@ describe('SettingsModal', () => {
       fireEvent.change(screen.getByRole('searchbox', { name: /Search settings/i }), {
         target: { value: 'mention' },
       });
-      fireEvent.click(screen.getByRole('button', { name: /Mention & DM sound/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Sounds per event/i }));
       expect(onSectionChange).toHaveBeenCalledWith('notifications');
     });
 

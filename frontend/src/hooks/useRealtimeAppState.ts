@@ -107,12 +107,12 @@ interface UseRealtimeAppStateArgs {
   /** Fired for a new incoming channel message that @mentions the user while
    *  they are not viewing that channel - drives the mention ticker. */
   onChannelMention?: (msg: Message) => void;
-  /** Fired for every new, incoming, non-muted message so the caller can decide
-   *  whether to play the mention/DM sound. ctx carries the active-conversation
-   *  and mention flags computed here. */
+  /** Fired for every new, incoming, non-silenced message (and for a mention on a
+   *  muted channel) so the caller can decide which event sound to play. ctx
+   *  carries the active-conversation, mention and muted flags computed here. */
   notifyMentionSound?: (
     msg: Message,
-    ctx: { isForActiveConversation: boolean; hasMention: boolean }
+    ctx: { isForActiveConversation: boolean; hasMention: boolean; isMutedChannel?: boolean }
   ) => void;
   /** Buffer cap override. Defaults to the store's own cap; tests use it to force eviction. */
   maxRawPackets?: number;
@@ -349,7 +349,21 @@ export function useRealtimeAppState({
           notifyIncomingMessage?.(msg);
           notifyMentionSound?.(msg, {
             isForActiveConversation,
-            hasMention: msg.type === 'CHAN' ? checkMention(msg.text) : false,
+            // Rooms post as PRIV: whether it is one is up to the sound hook.
+            hasMention: checkMention(msg.text),
+          });
+        }
+        // A mention on a muted channel may still sound (mention mode "always").
+        // Anything else that silences a message silences this too.
+        const isMutedOnly =
+          isMutedChannel &&
+          !(isHopHidden || isSfHidden || isMalformedHidden || isNameHidden) &&
+          !(isSpamHidden || isBotHidden || isRemoteCliCommand);
+        if (!msg.outgoing && isNewMessage && isMutedOnly && checkMention(msg.text)) {
+          notifyMentionSound?.(msg, {
+            isForActiveConversation,
+            hasMention: true,
+            isMutedChannel: true,
           });
         }
 
