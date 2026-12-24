@@ -17,6 +17,8 @@ interface ParsedHashConversation {
   mapFocusKey?: string;
   /** For map view: an arbitrary point to focus on */
   mapFocusLatLon?: [number, number];
+  /** For map view: public key whose Link walk is open */
+  mapWalkKey?: string;
 }
 
 // Parse URL hash to get conversation

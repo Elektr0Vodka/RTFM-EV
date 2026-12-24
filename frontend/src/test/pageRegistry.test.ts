@@ -92,6 +92,13 @@ describe('page registry: hashes', () => {
     ['#mesh-health/requests', { type: 'mesh-health', name: 'requests' }],
     ['#mesh-health/trends', { type: 'mesh-health', name: 'trends' }],
     ['#mesh-health/route-watch', { type: 'mesh-health', name: 'route-watch' }],
+    [
+      `#mesh-health/link-walk/${'AB'.repeat(32)}`,
+      { type: 'mesh-health', name: `link-walk/${'AB'.repeat(32)}` },
+    ],
+    ['#mesh-health/link-walk/abcd', { type: 'mesh-health', name: 'mesh-health' }],
+    [`#map/walk/${'AB'.repeat(32)}`, { type: 'map', name: 'map', mapWalkKey: 'ab'.repeat(32) }],
+    ['#map/walk/abcd', { type: 'map', name: 'map' }],
     ['#mesh-health/bogus', { type: 'mesh-health', name: 'mesh-health' }],
     ['#watches', { type: 'watches', name: 'watches' }],
   ];
@@ -110,6 +117,14 @@ describe('page registry: hashes', () => {
       [{ type: 'mesh-health', id: 'mesh-health', name: 'x' }, '#mesh-health'],
       [{ type: 'mesh-health', id: 'loops', name: 'x' }, '#mesh-health/loops'],
       [{ type: 'mesh-health', id: 'trends', name: 'x' }, '#mesh-health/trends'],
+      [
+        { type: 'mesh-health', id: `link-walk/${'ab'.repeat(32)}`, name: 'x' },
+        `#mesh-health/link-walk/${'ab'.repeat(32)}`,
+      ],
+      [
+        { type: 'map', id: 'map', name: 'x', mapWalkKey: 'ab'.repeat(32) },
+        `#map/walk/${'ab'.repeat(32)}`,
+      ],
     ];
     for (const [conv, hash] of cases) {
       expect(getConversationHash(conv)).toBe(hash);

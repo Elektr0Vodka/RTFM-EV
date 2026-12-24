@@ -17,6 +17,7 @@ import type {
   LinkPacketRow,
   LinkSummary,
   LinkTimeseries,
+  LinkWalk,
   ObserverPollObserver,
   TrafficLinkEdge,
   AppSettings,
@@ -806,6 +807,9 @@ export const api = {
     setWindow(qs, opts);
     return fetchJson<TrafficLinkEdge[]>(withQuery('/packets/traffic-links', qs), { signal });
   },
+  /** Observed links of one node from stored evidence (Link walk). Never transmits. */
+  getNodeLinks: (node: string, signal?: AbortSignal) =>
+    fetchJson<LinkWalk>(`/links/${node}`, { signal }),
   getLinkSummary: (a: string, b: string, w: LinkWindow = {}, signal?: AbortSignal) => {
     const qs = new URLSearchParams();
     setWindow(qs, w);
