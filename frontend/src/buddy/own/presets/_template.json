@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "my-buddy",
+  "name": "My Buddy",
+  "description": "Who this is, in one line. Not shown in the app.",
+  "options": {
+    "screen": "green",
+    "eyes": "block",
+    "caseColour": "cream",
+    "antenna": "stub",
+    "badge": "EV-1",
+    "moustache": "walrus",
+    "moustacheColour": "brown",
+    "hair": "tuft",
+    "hairColour": "brown",
+    "headwear": "none",
+    "headwearColour": "black",
+    "glasses": "none",
+    "top": "vest",
+    "topColour": "petrol",
+    "chestText": "",
+    "neckwear": "bowtie",
+    "neckwearColour": "red",
+    "trousers": "brown",
+    "shoes": "plain",
+    "mug": "plain",
+    "mugText": "",
+    "handItem": "none",
+    "balloon": "bubble",
+    "outline": "dark"
+  },
+  "voice": {
+    "prompt": ">",
+    "bigWord": "HELLO.",
+    "lines": {
+      "pleased": "> good."
+    }
+  },
+  "habits": [
+    {
+      "action": "sip",
+      "weight": 3
+    },
+    {
+      "action": "chin",
+      "weight": 1
+    }
+  ],
+  "moves": {
+    "Congratulate": "fistPump"
+  }
+}

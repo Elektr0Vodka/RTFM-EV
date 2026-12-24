@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "id": "richard",
+  "name": "Richard",
+  "description": "The shell veteran who hunts spam nodes.",
+  "options": {
+    "screen": "green",
+    "eyes": "round",
+    "caseColour": "cream",
+    "antenna": "stub",
+    "badge": "EV-1",
+    "moustache": "none",
+    "moustacheColour": "brown",
+    "hair": "sprig",
+    "hairColour": "brown",
+    "headwear": "none",
+    "headwearColour": "black",
+    "glasses": "round",
+    "top": "tshirt",
+    "topColour": "black",
+    "chestText": "slackware",
+    "neckwear": "none",
+    "neckwearColour": "red",
+    "trousers": "dark",
+    "shoes": "sneakers-dark",
+    "mug": "lettered",
+    "mugText": "#!/bin/sh",
+    "handItem": "laptop",
+    "balloon": "terminal",
+    "outline": "dark"
+  },
+  "voice": {
+    "prompt": "$",
+    "bigWord": "man man",
+    "lines": {
+      "pleased": "$ exit 0",
+      "wink": "$ ;)"
+    }
+  },
+  "habits": [
+    {
+      "action": "type",
+      "weight": 4
+    },
+    {
+      "action": "sip",
+      "weight": 3
+    },
+    {
+      "action": "wink",
+      "weight": 1
+    }
+  ]
+}

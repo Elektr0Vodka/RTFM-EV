@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "sarkasper",
+  "name": "Sarkasper",
+  "description": "The one with an eye for design and wording, and a remark ready.",
+  "options": {
+    "screen": "cyan",
+    "eyes": "slant",
+    "caseColour": "cream",
+    "antenna": "stub",
+    "badge": "EV-1",
+    "moustache": "none",
+    "moustacheColour": "brown",
+    "hair": "none",
+    "hairColour": "brown",
+    "headwear": "cap",
+    "headwearColour": "black",
+    "glasses": "none",
+    "top": "hoodie",
+    "topColour": "black",
+    "chestText": "</>",
+    "neckwear": "none",
+    "neckwearColour": "red",
+    "trousers": "dark",
+    "shoes": "sneakers",
+    "mug": "none",
+    "mugText": "",
+    "handItem": "none",
+    "balloon": "comic",
+    "outline": "dark"
+  },
+  "voice": {
+    "prompt": ">",
+    "bigWord": "AGAIN?",
+    "lines": {
+      "unimpressed": "> srsly?",
+      "pleased": "> nice.",
+      "startled": "> wut",
+      "listen": "> oh?"
+    }
+  },
+  "habits": [
+    {
+      "action": "judge",
+      "weight": 4
+    },
+    {
+      "action": "leanBack",
+      "weight": 2
+    },
+    {
+      "action": "crossArms",
+      "weight": 2
+    },
+    {
+      "action": "shrug",
+      "weight": 1
+    }
+  ]
+}
