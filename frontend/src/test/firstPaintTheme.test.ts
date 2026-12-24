@@ -7,9 +7,9 @@ import { applyTheme, getSavedTheme } from '../utils/theme';
 
 /** The inline script that sets the theme before the first paint. */
 function headScript(page: string): string {
-  const html = readFileSync(page, 'utf-8').replace(/\r\n/g, '\n');
-  const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]
-    .map((match) => match[1])
+  const html = new DOMParser().parseFromString(readFileSync(page, 'utf-8'), 'text/html');
+  const script = [...html.querySelectorAll('script')]
+    .map((element) => element.textContent)
     .find((text) => text.includes('first paint'));
   if (!script) throw new Error(`${page} has no first-paint script`);
   return script;
