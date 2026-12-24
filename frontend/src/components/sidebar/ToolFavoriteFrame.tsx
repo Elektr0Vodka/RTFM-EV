@@ -72,8 +72,8 @@ export function ToolFavoriteFrame({
       >
         <FavoriteStar filled={favorite} className="h-3.5 w-3.5" />
       </Button>
-      <DropdownMenuContent className="inset-y-0 right-1 flex items-center" aria-label={name}>
-        <DropdownMenuItem className="h-full text-compact" onClick={onToggle}>
+      <DropdownMenuContent className="inset-y-0 right-1 flex p-0" aria-label={name}>
+        <DropdownMenuItem className="h-full px-3 text-compact" onClick={onToggle}>
           <FavoriteStar filled={favorite} className="h-4 w-4" />
           {t(favorite ? 'common_remove_from_favorites' : 'common_add_to_favorites')}
         </DropdownMenuItem>
