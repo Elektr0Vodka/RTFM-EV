@@ -1,5 +1,6 @@
+import { Profiler } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Dashboard, DashboardCard } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -162,6 +163,38 @@ describe('DashboardView', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
     await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
     expect(savedCards().map((c) => c.id)).toEqual(['b']);
+  });
+
+  it('takes over the layout after a drag by the title bar and after a resize', async () => {
+    // jsdom has no offsetParent, without which the grid ignores a drag.
+    const offsetParent = vi
+      .spyOn(HTMLElement.prototype, 'offsetParent', 'get')
+      .mockReturnValue(document.body);
+    await renderView([note('a', 0, 0)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const drag = (target: Element, dx: number, dy: number) => {
+      fireEvent.mouseDown(target, { button: 0, clientX: 10, clientY: 10 });
+      fireEvent.mouseMove(document, { clientX: 10 + dx / 2, clientY: 10 + dy / 2 });
+      fireEvent.mouseMove(document, { clientX: 10 + dx, clientY: 10 + dy });
+      fireEvent.mouseUp(document, { clientX: 10 + dx, clientY: 10 + dy });
+    };
+    const item = document.querySelector('.react-grid-item')!;
+    // One column of the 1280 px grid is 96 px plus the 12 px gap; a row 56 plus 12.
+    drag(item.querySelector('.dashboard-card-drag')!, 216, 0);
+    drag(item.querySelector('.react-resizable-handle')!, 108, 68);
+    offsetParent.mockRestore();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards()).toMatchObject([{ id: 'a', x: 2, y: 0, w: 5, h: 4 }]);
+  });
+
+  it('moves the cards below up when a card is removed', async () => {
+    await renderView([note('a', 0, 0), note('b', 0, 3)]);
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove Note' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(mocks.api.saveDashboard).toHaveBeenCalledTimes(1));
+    expect(savedCards()).toMatchObject([{ id: 'b', x: 0, y: 0 }]);
   });
 
   it('names the edit buttons of each card after its own label', async () => {
@@ -388,5 +421,115 @@ describe('DashboardView', () => {
   it('offers the 1y window', async () => {
     await renderView([note('a', 0, 0)]);
     expect(screen.getByRole('button', { name: '1y' })).toBeInTheDocument();
+  });
+});
+
+// The grid stores its own copy of the layout and updates it in an effect, a step
+// after the render. These tests press a button inside that step, which a slow
+// device does by itself: there the grid once answered with its old layout, the
+// draft took it, and the two swapped layouts for ever (a hung test run).
+describe('DashboardView while the grid is still catching up', () => {
+  const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  let commits = 0;
+
+  // act() runs all pending work at once, which hides the step (and never
+  // returns from an endless loop), so React runs on its own scheduler here.
+  beforeEach(() => {
+    commits = 0;
+    actEnv.IS_REACT_ACT_ENVIRONMENT = false;
+  });
+  afterEach(() => {
+    actEnv.IS_REACT_ACT_ENVIRONMENT = true;
+  });
+
+  function mount(cards: DashboardCard[]) {
+    const d = dashboard(cards);
+    mocks.api.getDashboard.mockResolvedValue(d);
+    mocks.api.saveDashboard.mockImplementation(async (_id, name, doc) => ({ ...d, name, doc }));
+    render(
+      <Profiler id="view" onRender={() => commits++}>
+        <DashboardView dashboardId="d1" onDeleted={vi.fn()} />
+      </Profiler>
+    );
+    actEnv.IS_REACT_ACT_ENVIRONMENT = false; // render() turns it back on
+  }
+
+  /** Resolves right after the commit that makes `ready` true, before its effects run. */
+  function commitWhere(ready: () => boolean): Promise<void> {
+    return new Promise((resolve) => {
+      const observer = new MutationObserver(() => {
+        if (!ready()) return;
+        observer.disconnect();
+        resolve();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+  }
+
+  /** Lets React finish; stops counting at 50 commits, so a loop fails instead of hanging. */
+  async function settle() {
+    for (let turn = 0; turn < 500 && commits < 50; turn++) {
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  }
+
+  const button = (name: string) => screen.getByRole('button', { name });
+
+  it('settles when Edit is pressed just as a hidden card leaves the grid', async () => {
+    const left = commitWhere(
+      () => !!screen.queryByText('visible note') && !screen.queryByText('hideable body')
+    );
+    mount([
+      { id: 'h', type: 'test.hideable', x: 0, y: 0, w: 4, h: 2, config: { hidden: true } },
+      note('a', 4, 0, 'visible note'),
+    ]);
+    await left;
+    const edit = button('Edit');
+    commits = 0;
+    edit.click();
+    await settle();
+    expect(commits).toBeLessThan(20);
+    expect(screen.getByText('hideable body')).toBeInTheDocument();
+    button('Done').click();
+    await settle();
+    expect(savedCards().map((c) => [c.id, c.x, c.y])).toEqual([
+      ['h', 0, 0],
+      ['a', 4, 0],
+    ]);
+  });
+
+  // The grid starts at 1280 px and learns its real width in the same step in
+  // which the hidden card leaves; on phones and tablets that alone looped.
+  it.each([390, 800, 1280])('settles after loading with a hidden card at %i px', async (width) => {
+    gridWidth = width;
+    mount([
+      { id: 'h', type: 'test.hideable', x: 0, y: 0, w: 4, h: 2, config: { hidden: true } },
+      note('a', 4, 0, 'first note'),
+      note('b', 8, 0, 'second note'),
+      note('c', 4, 3, 'third note'),
+    ]);
+    await screen.findByText('third note');
+    commits = 0;
+    await settle();
+    expect(commits).toBeLessThan(20);
+    expect(document.querySelectorAll('.react-grid-item')).toHaveLength(3);
+  });
+
+  it('keeps the second of two quick moves', async () => {
+    mount([note('a', 0, 0)]);
+    await settle();
+    button('Edit').click();
+    await settle();
+    const right = button('Move Note right');
+    const left = button('Move Note left');
+    commits = 0;
+    right.click();
+    await Promise.resolve(); // React commits the click here; the grid's update waits
+    left.click();
+    await settle();
+    expect(commits).toBeLessThan(20);
+    button('Done').click();
+    await settle();
+    expect(savedCards()[0]).toMatchObject({ id: 'a', x: 0, y: 0 });
   });
 });
