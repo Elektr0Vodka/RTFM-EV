@@ -309,6 +309,23 @@ class ContactRepository:
         return ContactRepository._row_to_contact(row) if row else None
 
     @staticmethod
+    async def get_names_and_types(public_keys: list[str]) -> dict[str, tuple[str | None, int]]:
+        """``public_key -> (name, type)`` for the keys that have a contact row."""
+        found: dict[str, tuple[str | None, int]] = {}
+        # Chunked: SQLite caps the number of bound parameters.
+        for start in range(0, len(public_keys), 500):
+            chunk = public_keys[start : start + 500]
+            placeholders = ",".join("?" * len(chunk))
+            async with db.readonly() as conn:
+                async with conn.execute(
+                    f"SELECT public_key, name, type FROM contacts WHERE public_key IN ({placeholders})",
+                    chunk,
+                ) as cursor:
+                    for row in await cursor.fetchall():
+                        found[row["public_key"]] = (row["name"], row["type"])
+        return found
+
+    @staticmethod
     async def get_by_key_prefix(prefix: str) -> Contact | None:
         """Get a contact by key prefix only if it resolves uniquely.
 

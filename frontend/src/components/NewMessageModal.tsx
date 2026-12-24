@@ -20,6 +20,7 @@ import { parseContactPaste, type ContactPasteResult } from '../utils/analyzerLin
 import type { AnalyzerSite, Contact } from '../types';
 import { parseLatLon } from '../utils/latLon';
 import { isValidLocation } from '../utils/pathUtils';
+import { parseChannelShareLink, type ChannelShare } from '../utils/channelShare';
 import { cn } from '@/lib/utils';
 import { Select } from './ui/select';
 import { Textarea } from './ui/textarea';
@@ -89,6 +90,8 @@ interface NewMessageModalProps {
   onBulkAddHashtagChannels: (channelNames: string[], tryHistorical: boolean) => Promise<void>;
   /** Import a contact from a meshcore:// link. The tab is hidden when omitted. */
   onImportContactUri?: (uri: string) => Promise<void>;
+  /** Add a channel from a share link. The link field is hidden when omitted. */
+  onImportChannelLink?: (share: ChannelShare, tryHistorical: boolean) => Promise<void>;
 }
 
 function validateHashtagName(channelName: string, permitExtended: boolean, t: TFn): string | null {
@@ -153,6 +156,7 @@ export function NewMessageModal({
   onCreateHashtagChannel,
   onBulkAddHashtagChannels,
   onImportContactUri,
+  onImportChannelLink,
   analyzerSites = [],
   contacts = [],
   radioPosition = null,
@@ -171,6 +175,9 @@ export function NewMessageModal({
   const [contactPasteResult, setContactPasteResult] = useState<ContactPasteResult | null>(null);
   const [prefilledFromLink, setPrefilledFromLink] = useState(false);
   const [channelKey, setChannelKey] = useState('');
+  const [channelLink, setChannelLink] = useState('');
+  // Set while the name and key fields still hold what a pasted link filled in.
+  const [linkedShare, setLinkedShare] = useState<ChannelShare | null>(null);
   const [bulkChannelText, setBulkChannelText] = useState('');
   const [tryHistorical, setTryHistorical] = useState(false);
   const [permitExtended, setPermitExtended] = useState(false);
@@ -190,6 +197,8 @@ export function NewMessageModal({
     setContactPasteResult(null);
     setPrefilledFromLink(false);
     setChannelKey('');
+    setChannelLink('');
+    setLinkedShare(null);
     setBulkChannelText('');
     setTryHistorical(tryHistoricalByDefault(nextTab));
     setPermitExtended(false);
@@ -279,6 +288,17 @@ export function NewMessageModal({
       : t('chat_contact_paste_invalid');
   })();
 
+  // Only fills the form: the channel is added when the user clicks Create.
+  const handleChannelLink = (value: string) => {
+    setChannelLink(value);
+    setError('');
+    const share = parseChannelShareLink(value);
+    setLinkedShare(share);
+    if (!share) return;
+    setName(share.name);
+    setChannelKey(share.key);
+  };
+
   const fillLocation = (lat: number, lon: number) => {
     setContactLat(String(Number(lat.toFixed(6))));
     setContactLon(String(Number(lon.toFixed(6))));
@@ -347,7 +367,11 @@ export function NewMessageModal({
           setError(t('chat_channel_name_and_key_required'));
           return;
         }
-        await onCreateChannel(name.trim(), channelKey.trim(), tryHistorical);
+        if (linkedShare && onImportChannelLink) {
+          await onImportChannelLink(linkedShare, tryHistorical);
+        } else {
+          await onCreateChannel(name.trim(), channelKey.trim(), tryHistorical);
+        }
       } else if (tab === 'hashtag') {
         const channelName = name.trim();
         const validationError = validateHashtagName(channelName, permitExtended, t);
@@ -570,12 +594,49 @@ export function NewMessageModal({
           )}
 
           <TabsContent value="new-channel" className="mt-4 space-y-4">
+            {onImportChannelLink && (
+              <div className="space-y-2">
+                <Label htmlFor="channel-link">{t('channel_link_label')}</Label>
+                <Input
+                  id="channel-link"
+                  value={channelLink}
+                  onChange={(e) => handleChannelLink(e.target.value)}
+                  placeholder="meshcore://channel/add?..."
+                  spellCheck={false}
+                  autoComplete="off"
+                  aria-describedby="channel-link-status"
+                />
+                <p
+                  id="channel-link-status"
+                  className={cn(
+                    'text-xs',
+                    channelLink.trim() && !parseChannelShareLink(channelLink)
+                      ? 'text-destructive'
+                      : 'text-muted-foreground'
+                  )}
+                  role="status"
+                >
+                  {!channelLink.trim()
+                    ? t('channel_link_help')
+                    : !parseChannelShareLink(channelLink)
+                      ? t('channel_link_invalid')
+                      : linkedShare?.regionScope
+                        ? t('channel_link_filled_region', { region: linkedShare.regionScope })
+                        : linkedShare
+                          ? t('channel_link_filled')
+                          : t('channel_link_edited')}
+                </p>
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="channel-name">{t('chat_channel_name_label')}</Label>
               <Input
                 id="channel-name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  setLinkedShare(null);
+                }}
                 placeholder={t('chat_placeholder_channel_name')}
               />
             </div>
@@ -585,7 +646,10 @@ export function NewMessageModal({
                 <Input
                   id="channel-key"
                   value={channelKey}
-                  onChange={(e) => setChannelKey(e.target.value)}
+                  onChange={(e) => {
+                    setChannelKey(e.target.value);
+                    setLinkedShare(null);
+                  }}
                   placeholder={t('chat_placeholder_preshared_key')}
                   className="flex-1"
                 />
@@ -600,6 +664,7 @@ export function NewMessageModal({
                       .map((byte) => byte.toString(16).padStart(2, '0'))
                       .join('');
                     setChannelKey(hex);
+                    setLinkedShare(null);
                   }}
                   title={t('chat_generate_random_key')}
                   aria-label={t('chat_generate_random_key')}

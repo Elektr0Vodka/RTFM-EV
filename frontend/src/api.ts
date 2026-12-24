@@ -4,6 +4,7 @@ import type {
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
+import type { ClockReport } from './components/MeshClocksPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
   AdvertLinkEdge,
@@ -135,6 +136,7 @@ import type {
   DashboardDoc,
   DashboardSummary,
   BookmarkEntry,
+  DmOutboxItem,
   MessageTranslation,
   DistressEvent,
   DistressSettings,
@@ -266,6 +268,7 @@ import type {
   UnreadCounts,
   ConversationPreviews,
   UpdateStatus,
+  DiagnosticsSummary,
   WordlistMeta,
   ChatWordCandidate,
   ChatWordsConfig,
@@ -463,6 +466,10 @@ interface BackupSaveResult {
 export const api = {
   // Health
   getHealth: () => fetchJson<HealthStatus>('/health'),
+
+  // Bug report diagnostics
+  getDiagnosticsSummary: (anonymize: boolean) =>
+    fetchJson<DiagnosticsSummary>(`/debug/summary?anonymize=${anonymize}`),
 
   // Update check
   getUpdateStatus: (force = false) =>
@@ -1243,6 +1250,20 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ emoji }),
     }),
+  // DM outbox ("Send later"). Queueing, listing and cancelling never transmit.
+  getDmOutbox: () => fetchJson<DmOutboxItem[]>('/dm-outbox'),
+  queueDm: (body: {
+    contact_key: string;
+    text: string;
+    mode: DmOutboxItem['mode'];
+    send_at?: number | null;
+    smaz?: boolean;
+  }) => fetchJson<DmOutboxItem>('/dm-outbox', { method: 'POST', body: JSON.stringify(body) }),
+  cancelDmOutbox: (id: number) =>
+    fetchJson<{ status: string }>(`/dm-outbox/${id}`, { method: 'DELETE' }),
+  /** Transmits: the message goes out as soon as the send slot is free. */
+  sendDmOutboxNow: (id: number) =>
+    fetchJson<DmOutboxItem>(`/dm-outbox/${id}/send-now`, { method: 'POST' }),
   /** Bookmarks, newest bookmark first; `conversation_key` limits to one chat. */
   getBookmarks: (
     params?: {
@@ -2002,6 +2023,9 @@ export const api = {
   getTelemetrySchedule: () => fetchJson<TelemetrySchedule>('/settings/tracked-telemetry/schedule'),
 
   // Clock sync for a tracked repeater (rides on the telemetry cycle)
+  /** Every node's clock offset from the server, from stored adverts. Sends nothing. */
+  getClockReport: (startTs: number, signal?: AbortSignal) =>
+    fetchJson<ClockReport>(`/packets/mesh-health/clocks?start_ts=${startTs}`, { signal }),
   toggleClockSyncRepeater: (publicKey: string) =>
     fetchJson<{ clock_sync_repeaters: string[] }>('/settings/clock-sync-repeaters/toggle', {
       method: 'POST',

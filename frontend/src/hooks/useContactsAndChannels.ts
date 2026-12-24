@@ -14,6 +14,7 @@ import type {
 } from '../types';
 import { useT } from '../i18n';
 import { useConfirm } from '../components/ui/confirm-dialog';
+import { addSharedChannel, HASHTAG_KEY_MISMATCH, type ChannelShare } from '../utils/channelShare';
 
 interface UseContactsAndChannelsArgs {
   setActiveConversation: (conv: Conversation | null) => void;
@@ -140,6 +141,28 @@ export function useContactsAndChannels({
           key_type: 'channel',
           channel_key: created.key,
         });
+        fetchUndecryptedCountInternal();
+      }
+    },
+    [fetchUndecryptedCountInternal, setActiveConversation]
+  );
+
+  const handleImportChannelLink = useCallback(
+    async (share: ChannelShare, tryHistorical: boolean) => {
+      const { channel, added } = await addSharedChannel(share).catch((err: unknown) => {
+        if (err instanceof Error && err.message === HASHTAG_KEY_MISMATCH) {
+          throw new Error(tRef.current('channel_link_key_mismatch'));
+        }
+        throw err;
+      });
+      const data = await api.getChannels();
+      setChannels(data);
+      setActiveConversation({ type: 'channel', id: channel.key, name: channel.name });
+
+      if (!added) {
+        toast.success(tRef.current('channel_link_exists', { name: channel.name }));
+      } else if (tryHistorical) {
+        await api.decryptHistoricalPackets({ key_type: 'channel', channel_key: channel.key });
         fetchUndecryptedCountInternal();
       }
     },
@@ -278,6 +301,7 @@ export function useContactsAndChannels({
     fetchUndecryptedCount: fetchUndecryptedCountInternal,
     handleCreateContact,
     handleImportContactUri,
+    handleImportChannelLink,
     handleCreateChannel,
     handleCreateHashtagChannel,
     handleBulkCreateHashtagChannels,

@@ -301,6 +301,7 @@ frontend/src/
 │   │   ├── ExternalMapSyncSettings.tsx   # External node overlay block, hosted by SettingsMapSection so it works without a radio; loads its own cache status
 │   │   ├── SettingsDatabaseSection.tsx   # Data and storage: DB size, storage cleanup, retention, DM decryption, backup, registry, wordlist, analyzers
 │   │   ├── SettingsAboutSection.tsx     # Version, author, license, links
+│   │   ├── DiagnosticsCard.tsx          # About: diagnostics block, report button switch, snapshot link; shares components/report/ with the "Report a bug" dialog (never sends anything; diagnostics stay out of the issue URL, utils/bugReport.ts)
 │   │   ├── ThemeSelector.tsx           # Color theme picker
 │   │   └── BulkDeleteContactsModal.tsx # Bulk contact deletion dialog; the confirm step has the same delete scope options as DeleteContactDialog
 │   ├── repeater/
@@ -432,6 +433,7 @@ Rules for adding state or props:
 - A prop passed to a boundary keeps its reference while unchanged: `useCallback` for handlers, a module-level constant for an empty fallback (`appSettings?.x ?? NO_STRINGS`, never `?? []`), `useMemo` for derived arrays and objects, and a ref when a handler only needs the latest value at call time (`contactsRef`, `activeConversationRef`, the battery ref in `useConversationActions`). One inline arrow or fresh array silently redraws the whole subtree on every App render.
 - A context provider value is memoised (`useMemo`), or every consumer redraws on each App render.
 - State that changes several times a second does not go in `App`: keep it in a store with a subscribing leaf, as `stores/rawPacketStore.ts` does.
+- DM outbox ("Send later"): `stores/dmOutboxStore.ts` holds the whole list (`api.getDmOutbox()`, replaced by every WS `dm_outbox` event). `components/DmOutbox.tsx` has `SendLaterControl` (the clock button next to Send, rendered by `MessageInput` only when `onSendLater` is passed), `DmOutboxStrip` (the contact's waiting messages above the composer, nothing when empty) and `DmOutboxDialog` (all contacts). `ConversationPane` passes `onSendLater` only for a full-key contact that is not a repeater, room server or the meshcomod command contact. State wording is `utils/dmOutboxText.ts` (`outboxStateText`). Tests: `test/dmOutbox.test.tsx`.
 - A new value a row reads in `MessageList` goes in `rowShared` (list-wide) or `rowInputs` (per row); a value missing there leaves rows showing stale content.
 
 `ConversationPane.tsx` owns the main active-conversation surface branching:
@@ -548,6 +550,8 @@ How it works (`buddyTour.ts`, section "What's new"):
 `NewMessageModal` resets form state on close. The component instance persists across open/close cycles for smooth animations. "Try decrypting stored packets" is on by default on the channel tabs (private, hashtag, bulk; it is local work, nothing goes on air) and off on the contact tab; switching tab resets it to that tab's default.
 
 The Contact tab's **Paste analyzer link or public key** field (`parseContactPaste` in `utils/analyzerLink.ts`) fills the key from a bare 64-hex key, an `#add-contact` link (key and name), or a node link of a configured analyzer site: `matchNodeLookupUrl` reverse-matches the site's `node_url_template` (template text literal, scheme http or https, case-insensitive, optional trailing `/`, `?`, `#` or `&` part). A link that matches no site gives an inline message; no key is guessed out of it. The field only fills the form; `analyzerSites` comes from `AppSettings.analyzer_sites` via `newMessageModalProps`.
+
+Channel share links (`utils/channelShare.ts`, the MeshCore `meshcore://channel/add` form) are built and parsed in the browser only; `addSharedChannel` is the one import path, used by the private channel tab's **Channel link** field (`onImportChannelLink`) and by `ChannelLinkToken` in chat. It never touches a channel that already has the key, and refuses a `#` name with a foreign key, because `POST /channels` derives a `#` channel's key from its name. Never log a link: it holds the key.
 
 The "Contact link" tab only renders when `onImportContactUri` is passed (App wires `handleImportContactUri` from `useContactsAndChannels`). It checks the `meshcore://` prefix locally, then `api.importContactUri` (`POST /contacts/import-uri`) does the real validation (hex, ADVERT, signature) and the radio import; the backend error is shown inline and the dialog stays open. On success the contact list is refetched and the imported contact's conversation opens. The historical-decrypt checkbox is hidden on this tab.
 

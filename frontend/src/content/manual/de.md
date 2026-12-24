@@ -197,11 +197,17 @@ Klicke auf **Kanal/Kontakt hinzufügen**. Das Fenster hat diese Reiter:
   **Standort (optional):** Breiten- und Längengrad eintippen, ein `lat, lon`-Paar in eines der Felder einfügen oder **Auf Karte auswählen...** nutzen. Beide oder keines angeben; `0, 0` zählt als keines. Er wird als manueller Standort des Kontakts gespeichert (derselbe, den du in der Kontaktinfo ändern kannst) und daher nur verwendet, solange der Node keine eigene Position sendet (oder immer, siehe **Einstellungen > Karte und Standort > Manuelle Standorte**). Wird ein vorhandener Kontakt mit leeren Feldern erneut hinzugefügt, bleibt sein Standort erhalten. Es wird nichts gesendet.
 - **Add-Contact-Link:** Wenn du `#add-contact?pubkey=<64 hex>&name=<Name>` auf deiner RTFM-EV-Adresse öffnest, öffnet sich dieser Reiter mit Schlüssel und Namen ausgefüllt. Der Link fügt den Kontakt nie selbst hinzu und wird aus der Adresszeile entfernt, damit ein Neuladen das Formular nicht erneut öffnet. Der Name ist reiner Text, höchstens 32 Zeichen. Die Typliste hat Client, Repeater und Room Server; einen Sensor kannst du so nicht hinzufügen.
 - **Kontaktlink:** füge einen `meshcore://`-Link aus einem anderen MeshCore-Client ein. Die Signatur des Adverts wird geprüft, bevor der Kontakt übernommen wird. Es wird nichts gesendet.
-- **Privater Kanal:** gib einen Namen und einen Schlüssel aus 32 Hexadezimalzeichen ein, oder erzeuge einen zufälligen Schlüssel.
+- **Privater Kanal:** gib einen Namen und einen Schlüssel aus 32 Hexadezimalzeichen ein, oder erzeuge einen zufälligen Schlüssel. Einen Kanal, den jemand mit dir geteilt hat, fügst du unter **Kanallink** ein (siehe **Einen Kanal teilen** weiter unten).
 - **Hashtag-Kanal:** tritt einem öffentlichen Hashtag-Kanal bei. Der Schlüssel wird aus dem Kanalnamen abgeleitet, daher landet jeder, der denselben Namen eingibt, im selben Kanal.
 - **Kanäle in Masse hinzufügen:** füge mehrere Hashtag-Kanalnamen ein (einen pro Zeile, oder durch Leerzeichen oder Kommas getrennt). Dieser Reiter erscheint nur, wenn du beim Klick auf Kanal/Kontakt hinzufügen die Alt-Taste (Option unter macOS) gedrückt hältst.
 
 Kanalnamen dürfen einschließlich `#` höchstens 32 Bytes lang sein. Standardmäßig werden Namen auf Kleinbuchstaben, Ziffern und Bindestriche vereinheitlicht. Schalte **Großbuchstaben, Leerzeichen und erweiterte Zeichen zulassen** ein, um den Namen genau wie eingegeben zu hashen, so wie andere MeshCore-Clients. Gibt es gespeicherte Pakete, die noch nicht entschlüsselt werden konnten, bietet das Fenster an, den neuen Schlüssel darauf anzuwenden.
+
+### Einen Kanal teilen
+
+Öffne die Kanalinfo mit einem Klick auf den Namen in der Chat-Kopfzeile. **Kanal teilen** zeigt einen QR-Code und einen `meshcore://channel/add`-Link, mit dem MeshCore-Apps einen Kanal hinzufügen. **Link kopieren** kopiert den Link, **QR-Bild speichern** lädt den Code als PNG herunter. Bei einem privaten Kanal bleiben Code und Link verborgen, bis du **QR-Code anzeigen** wählst; die beiden Schaltflächen funktionieren auch ohne Anzeige. Eine für den Kanal eingestellte Region geht mit dem Link mit. Der Link enthält den Kanalschlüssel, wer ihn hat, kann den Kanal also lesen. Der Code entsteht in deinem Browser, und es wird nichts gesendet.
+
+Einen Kanal aus einem Link fügst du über **Kanal/Kontakt hinzufügen**, Reiter **Privater Kanal**, hinzu, indem du den Link unter **Kanallink** einfügst. Name und Schlüssel werden ausgefüllt, und erst mit **Erstellen** wird etwas hinzugefügt. Ein Kanallink in einer Chatnachricht erscheint als Kanalname mit **Kanal hinzufügen**, das vorher nachfragt. Ein Kanal, den du schon hast, bleibt unverändert. Ein Link, dessen Name mit `#` beginnt, dessen Schlüssel aber nicht zu diesem Namen gehört, wird abgelehnt.
 
 ### Communities sowie Import und Export
 
@@ -210,6 +216,7 @@ Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / export
 ### Lesen und Senden
 
 - Tippe in das Nachrichtenfeld und sende. Bis 30 Sekunden nach dem Senden einer Kanalnachricht kannst du sie erneut senden. Direktnachrichten, die nach allen Versuchen keine Bestätigung erhalten, zeigen **Fehlgeschlagen**.
+- **Später senden** (die Uhr-Schaltfläche neben **Senden**, in Direktnachrichten an Personen) legt die getippte Nachricht in den **Postausgang**, statt sie sofort zu senden. Wähle **Sobald ... wieder gehört wird**, um sie zu senden, sobald wieder ein Advert oder eine Direktnachricht dieses Kontakts empfangen wird, oder **Zu einer festen Zeit...**, um Tag und Uhrzeit zu wählen. Wartende Nachrichten stehen in einem Streifen über dem Nachrichtenfeld, jeweils mit dem, worauf sie warten, **Jetzt senden** und **Abbrechen**; **Ganzer Postausgang** im selben Menü zeigt die wartenden Nachrichten aller Kontakte. Ist der Moment gekommen, wird die Nachricht wie jede Direktnachricht gesendet und erscheint im Chat. Ohne Bestätigung folgt ein neuer Versuch nach 2, 5, 15 und 30 Minuten (eine Nachricht, die auf den Kontakt wartet, wartet auch, bis der Kontakt wieder gehört wurde), insgesamt 5 Versuche; danach steht sie als **fehlgeschlagen** im Streifen, mit **Erneut versuchen** und **Entfernen**. Pro Kontakt ist immer nur eine wartende Nachricht unterwegs, und spätere behalten ihre Reihenfolge. Solange das Funkgerät nicht verbunden ist, wird nichts gesendet: eine inzwischen verstrichene Zeit wird nachgeholt, sobald das Funkgerät wieder da ist. Der Postausgang liegt auf dem Server, übersteht also einen Neustart und ist in jedem Browser gleich. Ein Kontakt mit einer wartenden Nachricht bleibt in der Kontaktliste des Funkgeräts. Später senden gibt es nicht für Kanäle, Repeater, Raumserver und den meshcomod-Befehlskontakt.
 - Die **Emoji-Auswahl** bietet Suche, zuletzt genutzte Emoji und Hauttöne. Sie zeigt, wie viele Bytes jedes Emoji kostet, denn Nachrichten sind in der Größe begrenzt.
 - Nachrichten, die das Funkgerät wahrscheinlich abschneiden würde oder die mehrere Repeater eventuell nicht überstehen, werden unter dem Eingabefeld markiert.
 - Nachrichten zeigen die Anzahl der Hops und mit **Pfad-Hop-Breite anzeigen** die Breite jeder Hop-ID. Klicke auf den Pfad einer Nachricht, um ihre Route und empfangene Echos zu sehen.
@@ -523,7 +530,14 @@ Jeder Tab hat eine eigene Adresse (zum Beispiel `#mesh-health/loops`), sodass du
 - **Scope-Prüfung:** pro Repeater die Regionen, die er laut eigener Angabe flutet, neben den Regionen der gescopten (Transport-Flood-)Pakete, die dein Funkgerät ihn weiterleiten hörte. Eine Kopie zählt für das Relay, von dem sie gehört wurde (der letzte Hop), wenn diese ID 2 Byte oder länger ist und genau ein bekannter Knoten sie hat; die Region wird über die **bekannten Regionen** benannt. Die Liste eines Repeaters ist die letzte Regionsantwort, die du selbst abgerufen hast: der Bereich **Regionen** auf seinem Dashboard, der Befehl `region` in seiner Konsole oder **Regionen ermitteln**. Die App speichert diese Antwort, sie bleibt also nach einem Neustart erhalten; sie fragt einen Repeater nie von sich aus nach seinen Regionen. Markierungen: eine angegebene Region, die nie gehört wurde (orange), eine gehörte Region, die er nicht angibt (rot, auch wenn er sie als gesperrt angibt), und **Unbekannter Scope**, der Anteil seiner Kopien, deren Region nicht in den bekannten Regionen steht. Ein angegebener Name, der nicht in den bekannten Regionen steht, kann im Verkehr nicht erkannt werden und wird gestrichelt statt markiert gezeigt. **Nicht gehört** heißt, dass er eine Liste hat, aber keine Kopie im Zeitraum von ihm kam; Relays, die ohne gespeicherte Liste gehört wurden, stehen hinter **Auch ... zeigen**. Nur was dein eigenes Funkgerät hörte, zählt, und es wird nichts gesendet.
 - **Route watch:** Routen, die du selbst festlegst (zwei oder mehr Repeater oder Room Server in Reihenfolge), jeweils anhand der gespeicherten Paketpfade beurteilt. Siehe **Route watch** unten.
 - **Link walk:** die beobachteten Links eines Knotens, Knoten für Knoten begehbar. Siehe **Link walk** unten.
+- **Uhren:** wie weit die Uhr jedes Knotens von diesem Server abweicht, aus dem neuesten Advert jedes Knotens der letzten 7 Tage. Siehe **Uhren** unten.
 - **Trends:** Verkehr über die Zeit, die frühere Seite Mesh-Trends (`#mesh-trends` öffnet sie weiterhin). Siehe **Trends** unten.
+
+### Uhren
+
+Die Abweichung ist die Zeit, die ein Knoten in sein Advert geschrieben hat, verglichen mit dem Moment, in dem dieser Server ihn gehört hat. Bis 2 Minuten gilt als **Synchron**. Der Tab zeigt die Anzahlen, ein Histogramm von weit nachgehend bis weit vorgehend, deine verfolgten Repeater (immer aufgeführt) und die anderen Knoten mit Abweichung, die größte zuerst. Klicke auf eine Spalte zum Sortieren, auf **Nur Repeater** zum Filtern oder auf eine Zeile, um die Kontaktseite zu öffnen. Das Ansehen des Tabs sendet nichts.
+
+**Uhren synchronisieren...** gilt für verfolgte Repeater, die nachgehen oder keinen Messwert haben. Zuerst wird nachgefragt, dann wird nacheinander über das Mesh an jedem Repeater angemeldet, mit 5 Sekunden Abstand, die aktuelle Zeit gesendet und das Ergebnis je Repeater angezeigt. Verwendet wird das Passwort, das dieser Browser für den Repeater gespeichert hat, sonst ein leeres; zum Stellen der Uhr sind Admin-Rechte nötig. Die Uhr eines Repeaters lässt sich nur vorstellen, prüfe also die Zeit auf deinem Gerät. Die Abweichung in der Liste ändert sich erst, wenn der Repeater wieder ein Advert sendet.
 
 ### Route watch
 
@@ -891,7 +905,7 @@ Datenbankübersicht, Speicherbereinigung, **Datenaufbewahrung**, Sicherung und W
 
 ### Info und Links
 
-Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung und **Debug-Support-Snapshot öffnen**.
+Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung, **Diagnose für einen Fehlerbericht** und **Debug-Support-Snapshot öffnen**.
 
 **Links und externe Werkzeuge** (früher Praktische Infos): **Einrichten** listet externe Knoten-Analyzer und Synchronisationsquellen auf. Die Namensauflösung über einen Analyzer sendet pro Abfrage nur einen öffentlichen Schlüssel, und nur, wenn du auf eine Schaltfläche drückst. **Links** enthält nützliche Nachschlageseiten; mit dem Buch-Symbol bei einem Link erscheint er unter Werkzeuge > Wissensdatenbank.
 
@@ -962,4 +976,12 @@ Wähle eine Datei oder drücke **Wiederherstellen** neben einer Datei unter **Si
 
 **Eine Nachricht zeigt Fehlgeschlagen.** Nach allen Versuchen kam keine Bestätigung. Nutze **Erneut versuchen**, um eine neue Kopie zu senden.
 
-**Einen Fehler melden.** Starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen** unter Einstellungen > Info und Links. Logs können Kanalnamen oder Schlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
+**Einen Fehler melden.** Unter Einstellungen > Info und Links liefert **Diagnose für einen Fehlerbericht** einen kurzen Block mit Versionen, Funkgerät, Verbindung, Anzahl der Integrationen, Datenbankgröße und Anzahl der Fehler. Nutze **Kopieren** oder **Herunterladen**. Er enthält keine geheimen Schlüssel, Passwörter, Positionen, Nachrichten oder Kontaktnamen.
+
+**Fehler melden** in derselben Karte öffnet einen Dialog mit Kategorie (Fehler, Funktionswunsch, Frage / Sonstiges), Titel, deiner Beschreibung und, falls angehakt, dem Diagnoseblock und der aktuellen Seite. Er zeigt genau den Text, den **Meldung kopieren** kopiert. **Issue-Seite öffnen** öffnet ein neues GitHub-Issue mit nur Vorlage und Titel im Link; füge deine Meldung dort ein. Die App sendet nichts. **Melde-Schaltfläche in der oberen Leiste anzeigen** (standardmäßig aus) legt denselben Dialog einen Klick entfernt.
+
+Screenshots: Datei auswählen, einfügen oder **Bildschirm aufnehmen** nutzen (nur über https oder localhost). Sie bleiben im Browser, bis du den Dialog schließt; kopiere oder lade sie herunter und füge sie selbst ins Issue ein. Ein Screenshot kann Namen, Nachrichten, Schlüssel und Positionen zeigen, und Anonymisieren gilt dafür nicht.
+
+**Anonymisieren** ist standardmäßig aktiv und maskiert Adressen, Hostnamen, deinen Kontonamen in Dateipfaden sowie Name und öffentlichen Schlüssel deines Funkgeräts. Es gilt auch für den Debug-Support-Snapshot und dessen Logzeilen.
+
+Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Logzeilen können weiterhin Kontaktnamen, Kanalnamen, Nachrichtentext oder Kanalschlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.

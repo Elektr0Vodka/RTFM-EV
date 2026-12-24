@@ -316,6 +316,17 @@ export interface AppInfo {
   commit_hash: string | null;
 }
 
+export interface DiagnosticsLine {
+  label: string;
+  value: string;
+}
+
+/** The short bug report block from GET /api/debug/summary. */
+export interface DiagnosticsSummary {
+  anonymized: boolean;
+  lines: DiagnosticsLine[];
+}
+
 export interface UpdateStatus {
   check_enabled: boolean;
   update_available: boolean;
@@ -573,8 +584,31 @@ export interface ContactAnnotationsUpdate {
   vessel_type?: VesselType | null;
 }
 
+/** A direct message waiting in the DM outbox ("Send later"). */
+export interface DmOutboxItem {
+  id: number;
+  contact_key: string;
+  contact_name: string | null;
+  text: string;
+  smaz: boolean;
+  mode: 'when_heard' | 'at_time';
+  /** Unix seconds to send at (`at_time`). */
+  send_at: number | null;
+  state: 'waiting' | 'sending' | 'failed';
+  attempt_count: number;
+  max_attempts: number;
+  /** Earliest Unix time of the next try after a failed one. */
+  next_attempt_at: number | null;
+  /** "Send now" was asked. */
+  forced: boolean;
+  last_attempt_at: number | null;
+  last_error: string | null;
+  message_id: number | null;
+  created_at: number;
+}
+
 export type RadioResidencyReason =
-  'pinned' | 'loadout' | 'favorite' | 'recent-dm' | 'recent-advert';
+  'pinned' | 'loadout' | 'favorite' | 'outbox' | 'recent-dm' | 'recent-advert';
 
 export interface ContactRadioResidency {
   public_key: string;

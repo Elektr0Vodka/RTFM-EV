@@ -23,6 +23,7 @@ import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import { HeaderLanguageMenu } from './HeaderLanguageMenu';
 import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
 import { SoundscapeMenu } from './SoundscapeMenu';
+import { ReportButton } from './report/ReportButton';
 import { LivePacketSparkline } from './LivePacketSparkline';
 import { useUpdateStatus } from '../hooks/useUpdateStatus';
 import { useHostRepeaterArmed } from '../hooks/useHostRepeaterArmed';
@@ -395,6 +396,8 @@ export const StatusBar = memo(function StatusBar({
       <HeaderRadioMenu />
       {/* Outside showControls too, so the Atlas strip has the soundscape as well. */}
       <SoundscapeMenu />
+      {/* Renders nothing unless switched on in Settings > About. */}
+      <ReportButton />
       {showControls && (
         <>
           {/* The palette also opens on Ctrl+K; phones have no room for this. */}

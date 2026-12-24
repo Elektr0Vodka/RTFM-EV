@@ -12,10 +12,12 @@ from meshcore import EventType
 from pydantic import BaseModel, Field
 
 from app.config import get_recent_log_lines, settings
+from app.diagnostics_mask import Masker, mask_name, mask_public_key
 from app.models import AppSettings
 from app.radio_sync import get_contacts_selected_for_radio_sync, get_radio_channel_limit
 from app.repository import AppSettingsRepository, MessageRepository, StatisticsRepository
 from app.routers.health import FanoutStatusResponse, build_health_data
+from app.services.diagnostics import build_masker, build_summary
 from app.services.radio_runtime import radio_runtime
 from app.version_info import get_app_build_info, git_output
 
@@ -293,6 +295,35 @@ def _sanitize_radio_probe_self_info(self_info: dict[str, Any] | None) -> dict[st
     return sanitized
 
 
+def _sanitize_device_info(device_info: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The radio's device reply carries its Bluetooth PIN. Never include it."""
+    if device_info is None:
+        return None
+    return {key: value for key, value in device_info.items() if key != "ble_pin"}
+
+
+def _anonymize_snapshot(snapshot: DebugSnapshotResponse, masker: Masker) -> None:
+    """Mask addresses, host names, account names and the radio identity in place."""
+    env = snapshot.environment
+    env.tcp_host = masker.text(env.tcp_host)
+    env.ble_address = masker.text(env.ble_address)
+    env.serial_port = masker.text(env.serial_port)
+    env.database_path = masker.text(env.database_path)
+    if snapshot.runtime.connection_info:
+        snapshot.runtime.connection_info = masker.text(snapshot.runtime.connection_info)
+    for fanout in snapshot.health.fanouts_with_errors.values():
+        fanout.name = mask_name(fanout.name)
+        fanout.last_error = masker.text(fanout.last_error or "")
+    probe = snapshot.radio_probe
+    probe.errors = [masker.text(error) for error in probe.errors]
+    if probe.self_info:
+        if probe.self_info.get("name"):
+            probe.self_info["name"] = mask_name(str(probe.self_info["name"]))
+        if probe.self_info.get("public_key"):
+            probe.self_info["public_key"] = mask_public_key(str(probe.self_info["public_key"]))
+    snapshot.logs = [masker.text(line) for line in snapshot.logs]
+
+
 async def _build_contact_audit(
     observed_contacts_payload: dict[str, dict[str, Any]],
 ) -> DebugContactAudit:
@@ -378,7 +409,7 @@ async def _probe_radio() -> DebugRadioProbe:
                 performed=True,
                 errors=errors,
                 self_info=_sanitize_radio_probe_self_info(mc.self_info),
-                device_info=device_info,
+                device_info=_sanitize_device_info(device_info),
                 stats_core=stats_core,
                 stats_radio=stats_radio,
                 contacts=await _build_contact_audit(observed_contacts_payload),
@@ -393,8 +424,25 @@ async def _probe_radio() -> DebugRadioProbe:
         return DebugRadioProbe(performed=False, errors=errors)
 
 
+class DiagnosticsLine(BaseModel):
+    label: str
+    value: str
+
+
+class DiagnosticsSummaryResponse(BaseModel):
+    anonymized: bool
+    lines: list[DiagnosticsLine]
+
+
+@router.get("/debug/summary", response_model=DiagnosticsSummaryResponse)
+async def debug_summary(anonymize: bool = True) -> DiagnosticsSummaryResponse:
+    """Return the short, privacy-safe diagnostics block for a bug report."""
+    lines = [DiagnosticsLine(**line) for line in await build_summary(anonymize)]
+    return DiagnosticsSummaryResponse(anonymized=anonymize, lines=lines)
+
+
 @router.get("/debug", response_model=DebugSnapshotResponse)
-async def debug_support_snapshot() -> DebugSnapshotResponse:
+async def debug_support_snapshot(anonymize: bool = True) -> DebugSnapshotResponse:
     """Return a support/debug snapshot with recent logs and live radio state."""
     connection_info = radio_runtime.connection_info
     connection_desired = radio_runtime.connection_desired
@@ -417,7 +465,7 @@ async def debug_support_snapshot() -> DebugSnapshotResponse:
         setup_complete=setup_complete,
         is_reconnecting=is_reconnecting,
     )
-    return DebugSnapshotResponse(
+    snapshot = DebugSnapshotResponse(
         captured_at=datetime.now(UTC).isoformat(),
         system=_build_system_info(),
         application=_build_application_info(),
@@ -442,3 +490,6 @@ async def debug_support_snapshot() -> DebugSnapshotResponse:
         radio_probe=radio_probe,
         logs=[*LOG_COPY_BOUNDARY_PREFIX, *get_recent_log_lines(limit=1000)],
     )
+    if anonymize:
+        _anonymize_snapshot(snapshot, await build_masker())
+    return snapshot
