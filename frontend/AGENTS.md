@@ -1332,6 +1332,7 @@ The rules for `mceu-light` and `mceu-dark` live in three files, loaded by `app-l
 
 - The look follows `web/css/atlas.css` of the EU MeshCore Analyzer, but the accent is the one its live site shows: `#11a3ee` in dark, `#0d76ab` in light (one step darker than live, so it reaches 4.5:1 as text on the ground).
 - Text on an accent tint is `--mceu-accent-ink`; the plain accent falls to about 4:1 there in the light theme. One rule does this for `text-primary` with a `bg-primary/..` class on the same element, and for `text-info` with `bg-info/..`. When the tint sits on a parent, use the token yourself.
+- Delivery marks on a sent message are status colours, weight 600, no glow: `.msg-ack` success, `.msg-ack-none` (channel `?`, no echo yet) and `.msg-ack-pending` (direct message `?`) warning, `.msg-ack-failed` destructive. A clickable mark turns accent under the pointer. Themes that do not style `msg-ack-none` keep it in the muted text colour.
 - Corners: `--radius` is 0.625rem, so `rounded-lg` / `-md` / `-sm` are 10 / 8 / 6 px. Cards, dialogs, popovers with `rounded-lg` and message cards are 12 px, sidebar rows 8 px. Plain `rounded` is a fixed 4 px and does not follow the token.
 - Up to 768 px wide `--text-micro` and `--text-tiny` are 0.75rem, so no text token is under 12 px on a phone at the default font size.
 - The analyzer's desktop site is drawn at 80 % page zoom. We do not copy the zoom, so multiply its desktop pixel values by 0.8.

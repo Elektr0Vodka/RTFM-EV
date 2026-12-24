@@ -244,3 +244,30 @@
 [data-theme^='mceu-'] .bg-msg-incoming {
   box-shadow: inset 0 0 0 1px hsl(var(--border));
 }
+
+/* MCEU: delivery marks of a sent message, in status colours instead of the
+   muted text, with the count in the same colour. No glow. `msg-ack-none` is the
+   channel "?" (no echo yet), `msg-ack-pending` the direct message one.
+   Colourblind mode swaps the tokens; the glyphs tell the states apart without
+   colour. A mark that opens the path view turns accent under the pointer. */
+[data-theme^='mceu-'] .msg-ack,
+[data-theme^='mceu-'] .msg-ack-none,
+[data-theme^='mceu-'] .msg-ack-pending,
+[data-theme^='mceu-'] .msg-ack-failed {
+  font-weight: 600;
+}
+[data-theme^='mceu-'] .msg-ack {
+  color: hsl(var(--success));
+}
+[data-theme^='mceu-'] .msg-ack-none {
+  color: hsl(var(--warning));
+}
+[data-theme^='mceu-'] .msg-ack-pending {
+  color: hsl(var(--warning));
+}
+[data-theme^='mceu-'] .msg-ack-failed {
+  color: hsl(var(--destructive));
+}
+[data-theme^='mceu-'] :is(.msg-ack, .msg-ack-none)[role='button']:hover {
+  color: hsl(var(--primary));
+}
