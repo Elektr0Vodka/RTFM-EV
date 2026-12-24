@@ -475,6 +475,7 @@ This table is a representative subset, not the full route list (for example the 
 | GET | `/api/analysis/scope-audit` | Scope audit (Mesh Health "Scope audit" tab): each repeater's stored declared regions versus regions of transport-flood copies heard from it (last hop, 2+ byte id, one known node), with flags; relays heard without a list as `unknown` |
 | GET | `/api/analysis/scope-audit/node/{public_key}` | Scope audit of one repeater (contact page); `unknown` when no region answer is stored |
 | GET | `/api/packets/{packet_id}` | Fetch one stored raw packet by row ID for on-demand inspection |
+| POST | `/api/packets/known` | Which of at most 200 packet hashes our own radio received (`{hashes}` to `{known: {hash: id}}`) |
 | POST | `/api/packets/who-heard` | Hash a raw packet (`{data, lookup}`); with `lookup` true also ask the external analyzer which observers heard it |
 | POST | `/api/packets/region-backfill` | Re-resolve region scope for stored channel messages with retained raw packets |
 | POST | `/api/packets/decrypt/historical` | Decrypt stored packets |

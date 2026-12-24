@@ -2731,6 +2731,8 @@ export interface LanObserver {
   config: LanSnapshot<LanConfig> | null;
   /** Messages since the server started, the refused ones per reason. */
   accepted: number;
+  /** The part of `accepted` that were packets. */
+  packets: number;
   rejected: Record<string, number>;
 }
 
@@ -2746,6 +2748,10 @@ export interface LanObserverSettings {
   tls_insecure: boolean;
   topic_prefix: string;
   history_days: number;
+  /** Off by default: the packets the observers hear and send. */
+  read_packets: boolean;
+  packet_days: number;
+  packet_max_rows: number;
   password_set: boolean;
 }
 
@@ -2783,6 +2789,38 @@ export interface LanStatusSample {
 export interface LanObserverEventPayload {
   link?: LanObserverLink;
   observer?: LanObserver;
+}
+
+/**
+ * A packet as one LAN observer reported it. Not a `RawPacket`, on purpose: only the views
+ * in `components/lanPackets` take it, so it cannot be exported, shared or looked up.
+ */
+export interface LanPacket {
+  id: number;
+  public_key: string;
+  /** Hash of the packet's identity, the same as for our own packets. */
+  hash: string;
+  /** Heard by the observer, or sent by it. */
+  direction: 'rx' | 'tx';
+  data: string;
+  snr: number | null;
+  rssi: number | null;
+  score: number | null;
+  /** When the report reached the server. */
+  received_at: number;
+  /** The observer's clock when it made the report; null when it had none. */
+  reported_at: number | null;
+}
+
+export interface LanPacketPage {
+  packets: LanPacket[];
+  next_cursor: number | null;
+}
+
+/** WS `lan_packets`: a stored batch, oldest first; `more` were left out. */
+export interface LanPacketsEventPayload {
+  receptions: LanPacket[];
+  more: number;
 }
 
 /** Stored SNMP polling settings of a contact. The community is never returned. */

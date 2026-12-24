@@ -393,7 +393,7 @@ class TestWebSocketEventProfiles:
 
     def test_chat_profile_excludes_only_non_chat_events(self):
         assert EVENT_PROFILES["chat"] == frozenset(
-            {"raw_packet", "rx_bad_frame", "host_repeater", "lan_observer"}
+            {"raw_packet", "rx_bad_frame", "host_repeater", "lan_observer", "lan_packets"}
         )
 
     def test_unknown_profile_means_full_stream(self):

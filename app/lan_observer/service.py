@@ -3,6 +3,9 @@
 ``handle()`` is the only way in for LAN data. It runs inside
 ``handling_lan_data()`` and is where a ``LanDataRefused`` ends. The task that
 keeps the connection is started outside that block and is never marked itself.
+
+Packets are checked one by one but stored in batches by a second task, also not
+marked: it enters the block for each batch.
 """
 
 import asyncio
@@ -22,16 +25,20 @@ from app.lan_observer.models import (
     LanObserverLink,
     LanObserverOverview,
     LanObserverSettingsUpdate,
+    LanPacket,
+    LanPacketPage,
     LanStatusSample,
     LanUnlistedNode,
 )
-from app.lan_observer.repository import LanObserverRepository, StoredSettings
+from app.lan_observer.repository import LanObserverRepository, PendingPacket, StoredSettings
 from app.outbound_guard import LanDataRefused, handling_lan_data, refusals
+from app.path_utils import packet_identity_digest
 from app.websocket import ws_manager
 
 logger = logging.getLogger(__name__)
 
 EVENT = "lan_observer"
+PACKETS_EVENT = "lan_packets"
 
 MAX_OBSERVERS = 50
 MAX_UNLISTED = 20
@@ -40,6 +47,28 @@ MAX_UNLISTED = 20
 # are about two a minute at the shortest useful intervals.
 RATE_BURST = 20
 RATE_PER_SECOND = 0.2
+# Packets apart from that: what a busy narrow channel carries, and a burst for an
+# observer that catches up after its broker was away.
+PACKET_RATE_BURST = 200
+PACKET_RATE_PER_SECOND = 10
+
+# Packets are written together: this long after the first, or at this many. One
+# transaction never takes more, so our own packets never wait long for the lock.
+WRITE_SECONDS = 2.0
+WRITE_ROWS = 200
+# Packets that may wait for the writer; more are dropped and counted.
+MAX_PENDING = 2000
+# Rows in one event to the browser; it loads the list again when there were more.
+MAX_EVENT_ROWS = 100
+# Most reports of one packet that are returned.
+MAX_REPORTS = 200
+
+# Old rows go this often while packets come in, and when nothing does.
+PRUNE_SECONDS = 60.0
+IDLE_PRUNE_SECONDS = 3600.0
+
+# How long the key of our own radio is remembered; a packet needs it every time.
+OWN_KEYS_SECONDS = 10
 
 BACKOFF_MIN = 5
 BACKOFF_MAX = 300
@@ -57,24 +86,36 @@ class ObserverRefused(ValueError):
         self.code = code
 
 
-@dataclass
-class _Tally:
-    """What happened to one observer's messages since the start, and its rate limit."""
-
-    accepted: int = 0
-    rejected: Counter[str] = field(default_factory=Counter)
-    tokens: float = RATE_BURST
-    filled_at: float | None = None
+class _RateLimit:
+    def __init__(self, burst: float, per_second: float) -> None:
+        self._burst, self._per_second = burst, per_second
+        self._tokens = burst
+        self._filled_at: float | None = None
 
     def take(self, now: float) -> bool:
-        if self.filled_at is not None:
-            waited = max(0.0, now - self.filled_at)
-            self.tokens = min(float(RATE_BURST), self.tokens + waited * RATE_PER_SECOND)
-        self.filled_at = now
-        if self.tokens < 1:
+        if self._filled_at is not None:
+            waited = max(0.0, now - self._filled_at)
+            self._tokens = min(self._burst, self._tokens + waited * self._per_second)
+        self._filled_at = now
+        if self._tokens < 1:
             return False
-        self.tokens -= 1
+        self._tokens -= 1
         return True
+
+
+@dataclass
+class _Tally:
+    """What happened to one observer's messages since the start, and its rate limits."""
+
+    accepted: int = 0
+    packets: int = 0
+    rejected: Counter[str] = field(default_factory=Counter)
+    reports_rate: _RateLimit = field(
+        default_factory=lambda: _RateLimit(RATE_BURST, RATE_PER_SECOND)
+    )
+    packets_rate: _RateLimit = field(
+        default_factory=lambda: _RateLimit(PACKET_RATE_BURST, PACKET_RATE_PER_SECOND)
+    )
 
 
 def _loop_has_no_mqtt() -> bool:
@@ -90,6 +131,7 @@ class LanObserverService:
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self._clock = clock
         self._own_keys: OwnKeys = _no_own_keys
+        self._known_own: tuple[float, set[str]] | None = None
         self._settings = StoredSettings()
         self._listed: dict[str, bool] = {}  # public key -> enabled
         self._tallies: dict[str, _Tally] = {}
@@ -98,6 +140,11 @@ class LanObserverService:
         self._link = LanObserverLink()
         self._task: asyncio.Task[None] | None = None
         self._queue: CountingQueue | None = None
+        self._pending: list[PendingPacket] = []
+        self._writer: asyncio.Task[None] | None = None
+        self._arrived = asyncio.Event()  # a packet waits
+        self._enough = asyncio.Event()  # WRITE_ROWS of them do
+        self._storing = asyncio.Lock()  # one batch, or one removal, at a time
         self._changing = asyncio.Lock()
         self.last_message_at: int | None = None
 
@@ -112,14 +159,18 @@ class LanObserverService:
         async with self._changing:
             self._settings = await LanObserverRepository.get_settings()
             await self._load_list()
-            await LanObserverRepository.prune_history(
-                self._now() - self._settings.history_days * 86400
-            )
+            await self.prune()
+            self._writer = asyncio.create_task(self._write())
             await self._restart_reader()
 
     async def stop(self) -> None:
         async with self._changing:
             await self._stop_reader()
+            writer, self._writer = self._writer, None
+            if writer is not None:
+                writer.cancel()
+                await asyncio.gather(writer, return_exceptions=True)
+            await self.flush()
 
     async def _load_list(self) -> None:
         observers = await LanObserverRepository.list_observers()
@@ -150,7 +201,9 @@ class LanObserverService:
         while True:
             try:
                 async with SubscribeOnlyClient(settings, self._new_queue) as client:
-                    await client.subscribe(messages.subscriptions(settings.topic_prefix))
+                    await client.subscribe(
+                        messages.subscriptions(settings.topic_prefix, packets=settings.read_packets)
+                    )
                     self._set_link("connected")
                     logger.info("LAN observers: connected to the broker")
                     backoff = BACKOFF_MIN
@@ -193,9 +246,9 @@ class LanObserverService:
             return
         self._show({"link": self.link().model_dump(mode="json")})
 
-    def _show(self, data: dict[str, Any]) -> None:
+    def _show(self, data: dict[str, Any], event: str = EVENT) -> None:
         """To this app's own browser pages, and only those."""
-        run_in_background(ws_manager.broadcast(EVENT, data))
+        run_in_background(ws_manager.broadcast(event, data))
 
     # ── one message ─────────────────────────────────────────────────────
 
@@ -209,6 +262,8 @@ class LanObserverService:
                 if parsed is None:
                     raise Rejected("other_topic")
                 key, kind = parsed
+                if kind == messages.PACKETS and not self._settings.read_packets:
+                    raise Rejected("other_topic")
                 await self._ingest(key, kind, payload, retained)
                 outcome = ACCEPTED
         except Rejected as rejected:
@@ -224,7 +279,7 @@ class LanObserverService:
 
     async def _ingest(self, key: str, kind: str, payload: Any, retained: bool) -> None:
         now = self._now()
-        if key in await self._own_keys():
+        if key in await self._remembered_own_keys():
             raise Rejected("own_radio")
         if key not in self._listed:
             self._note_unlisted(key, now)
@@ -233,11 +288,18 @@ class LanObserverService:
             raise Rejected("disabled")
         if retained:
             raise Rejected("retained")
-        if not self._tally(key).take(self._clock()):
+        tally = self._tally(key)
+        limit = tally.packets_rate if kind == messages.PACKETS else tally.reports_rate
+        if not limit.take(self._clock()):
             raise Rejected("rate_limited")
         if not isinstance(payload, bytes | bytearray):
             raise Rejected("not_json")
 
+        if kind == messages.PACKETS:
+            self._keep(PendingPacket(key, now, messages.read_packet(bytes(payload), key)))
+            tally.accepted += 1
+            tally.packets += 1
+            return
         if kind == messages.STATUS:
             status = messages.read_status(bytes(payload), key)
             await LanObserverRepository.save_status(
@@ -254,10 +316,73 @@ class LanObserverService:
                 key, config.data, name=config.name, reported_at=config.reported_at, now=now
             )
 
-        self._tally(key).accepted += 1
+        tally.accepted += 1
         observer = await self._observer(key)
         if observer is not None:
             self._show({"observer": observer.model_dump(mode="json")})
+
+    async def _remembered_own_keys(self) -> set[str]:
+        now = self._clock()
+        if self._known_own is None or not 0 <= now - self._known_own[0] < OWN_KEYS_SECONDS:
+            self._known_own = (now, await self._own_keys())
+        return self._known_own[1]
+
+    # ── packets, in batches ─────────────────────────────────────────────
+
+    def _keep(self, packet: PendingPacket) -> None:
+        if len(self._pending) >= MAX_PENDING:
+            raise Rejected("buffer_full")
+        self._pending.append(packet)
+        self._arrived.set()
+        if len(self._pending) >= WRITE_ROWS:
+            self._enough.set()
+
+    async def _write(self) -> None:
+        """Store waiting packets now and then, and remove old rows."""
+        pruned_at = time.monotonic()
+        while True:
+            if await _set_within(self._arrived, IDLE_PRUNE_SECONDS):
+                await _set_within(self._enough, WRITE_SECONDS)
+                await self.flush()
+                if time.monotonic() - pruned_at < PRUNE_SECONDS:
+                    continue
+            try:
+                await self.prune()
+            except Exception as e:
+                logger.error("LAN observers: could not remove old rows (%s)", type(e).__name__)
+            pruned_at = time.monotonic()
+
+    async def flush(self) -> None:
+        """Store what waits as one batch and show it. Never raises."""
+        async with self._storing:
+            batch, self._pending = self._pending, []
+            self._arrived.clear()
+            self._enough.clear()
+            new: list[LanPacket] = []
+            with handling_lan_data():
+                for start in range(0, len(batch), WRITE_ROWS):
+                    part = batch[start : start + WRITE_ROWS]
+                    try:
+                        new += await LanObserverRepository.save_packets(part)
+                    except Exception as e:
+                        # Only the type: the text could hold a piece of a packet.
+                        logger.error(
+                            "LAN observers: could not store packets (%s)", type(e).__name__
+                        )
+                        for packet in part:
+                            self._count(packet.public_key, "error")
+                if new:
+                    shown = [p.model_dump(mode="json") for p in new[-MAX_EVENT_ROWS:]]
+                    more = len(new) - len(shown)
+                    self._show({"receptions": shown, "more": more}, PACKETS_EVENT)
+
+    async def prune(self) -> None:
+        """Remove what is older, or more, than the settings allow; a piece at a time."""
+        now, settings = self._now(), self._settings
+        await LanObserverRepository.prune_history(now - settings.history_days * 86400)
+        before = now - settings.packet_days * 86400
+        while await LanObserverRepository.prune_packets(before, settings.packet_max_rows):
+            pass
 
     def _tally(self, key: str) -> _Tally:
         return self._tallies.setdefault(key, _Tally())
@@ -310,6 +435,7 @@ class LanObserverService:
             update={
                 "own_radio": observer.public_key in own,
                 "accepted": tally.accepted,
+                "packets": tally.packets,
                 "rejected": dict(tally.rejected),
             }
         )
@@ -317,6 +443,26 @@ class LanObserverService:
     async def history(self, public_key: str, hours: int) -> list[LanStatusSample]:
         self._require(public_key)
         return await LanObserverRepository.status_history(public_key, self._now() - hours * 3600)
+
+    async def packets(
+        self,
+        *,
+        limit: int = 200,
+        before_id: int | None = None,
+        after_ts: int | None = None,
+        before_ts: int | None = None,
+    ) -> LanPacketPage:
+        rows = await LanObserverRepository.list_packets(
+            limit=limit, before_id=before_id, after_ts=after_ts, before_ts=before_ts
+        )
+        return LanPacketPage(packets=rows, next_cursor=rows[-1].id if len(rows) == limit else None)
+
+    async def reports_of(self, frame: bytes) -> list[LanPacket]:
+        """Which observers reported the packet in this frame, whatever path it took."""
+        packet_hash = packet_identity_digest(frame)
+        if packet_hash is None:
+            return []
+        return await LanObserverRepository.packet_reports(packet_hash, MAX_REPORTS)
 
     # ── changes ─────────────────────────────────────────────────────────
 
@@ -329,8 +475,15 @@ class LanObserverService:
                 after = replace(after, password=before.password)
             await LanObserverRepository.save_settings(after)
             self._settings = after
-            if replace(before, history_days=after.history_days) != after:
+            same_reader = replace(
+                before,
+                history_days=after.history_days,
+                packet_days=after.packet_days,
+                packet_max_rows=after.packet_max_rows,
+            )
+            if same_reader != after:
                 await self._restart_reader()
+            await self.prune()
         return await self.overview()
 
     async def add_observer(
@@ -367,7 +520,9 @@ class LanObserverService:
             self._require(public_key)
             del self._listed[public_key]
             self._tallies.pop(public_key, None)
-            await LanObserverRepository.delete_observer(public_key)
+            async with self._storing:
+                self._pending = [p for p in self._pending if p.public_key != public_key]
+                await LanObserverRepository.delete_observer(public_key)
 
     def _require(self, public_key: str) -> None:
         if public_key not in self._listed:
@@ -379,6 +534,14 @@ class LanObserverService:
         if observer is None:
             raise KeyError(public_key)
         return observer
+
+
+async def _set_within(event: asyncio.Event, seconds: float) -> bool:
+    try:
+        await asyncio.wait_for(event.wait(), seconds)
+    except TimeoutError:
+        return False
+    return True
 
 
 def _same_broker(before: StoredSettings, after: StoredSettings) -> bool:

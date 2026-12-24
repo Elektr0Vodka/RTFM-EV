@@ -18,9 +18,11 @@ import { lanObserverErrorText } from './lanObserverShared';
 // Protocol names, the same in every language.
 const TRANSPORT_LABELS = { tcp: 'MQTT (TCP)', websockets: 'WebSocket' };
 
-type Draft = Omit<LanObserverSettings, 'password_set' | 'broker_port' | 'history_days'> & {
-  broker_port: string;
-  history_days: string;
+type NumberField = 'broker_port' | 'history_days' | 'packet_days' | 'packet_max_rows';
+
+type Draft = Omit<LanObserverSettings, 'password_set' | NumberField> & {
+  [Key in NumberField]: string;
+} & {
   /** null = not touched, keep what is stored. */
   password: string | null;
 };
@@ -31,6 +33,8 @@ function toDraft(settings: LanObserverSettings): Draft {
     ...rest,
     broker_port: String(settings.broker_port),
     history_days: String(settings.history_days),
+    packet_days: String(settings.packet_days),
+    packet_max_rows: String(settings.packet_max_rows),
     password: null,
   };
 }
@@ -75,6 +79,8 @@ export function LanBrokerForm({
           ...rest,
           broker_port: Number(draft.broker_port),
           history_days: Number(draft.history_days),
+          packet_days: Number(draft.packet_days),
+          packet_max_rows: Number(draft.packet_max_rows),
           ...(password === null ? {} : { password }),
         })
       );
@@ -249,6 +255,42 @@ export function LanBrokerForm({
       <p className="text-xs text-muted-foreground">
         {t('lan_obs_prefix_help', { prefix: draft.topic_prefix || 'meshcore' })}
       </p>
+
+      <div className="space-y-3 border-t border-border pt-4">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <Label htmlFor="lan-obs-read-packets">{t('lan_obs_read_packets')}</Label>
+            <p className="text-xs text-muted-foreground">{t('lan_obs_read_packets_help')}</p>
+          </div>
+          <Switch
+            id="lan-obs-read-packets"
+            checked={draft.read_packets}
+            onCheckedChange={(value) => set('read_packets', value)}
+          />
+        </div>
+        {draft.read_packets && (
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="lan-obs-packet-days">{t('lan_obs_packet_days')}</Label>
+              <Input
+                id="lan-obs-packet-days"
+                inputMode="numeric"
+                value={draft.packet_days}
+                onChange={(e) => set('packet_days', e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="lan-obs-packet-rows">{t('lan_obs_packet_max_rows')}</Label>
+              <Input
+                id="lan-obs-packet-rows"
+                inputMode="numeric"
+                value={draft.packet_max_rows}
+                onChange={(e) => set('packet_max_rows', e.target.value.replace(/\D/g, ''))}
+              />
+            </div>
+          </div>
+        )}
+      </div>
 
       <p className="flex gap-1.5 text-xs text-warning-text" data-testid="lan-obs-bridge-warning">
         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />

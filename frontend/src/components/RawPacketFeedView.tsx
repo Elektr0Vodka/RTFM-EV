@@ -4,6 +4,9 @@ import { Logs, Volume2, VolumeX, X } from 'lucide-react';
 import { MeshCoreDecoder, Utils } from '@michaelhart/meshcore-decoder';
 
 import { RawPacketList } from './RawPacketList';
+import { PacketSourceSelect } from './lanPackets/PacketSourceSelect';
+import { useLanPacketList } from './lanPackets/useLanPacketList';
+import type { LanPacketGroup, PacketSource } from '../utils/lanPackets';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { usePacketFilters } from '../hooks/usePacketFilters';
 import { PacketFilterModal } from './PacketFilterModal';
@@ -36,6 +39,8 @@ import { useT } from '../i18n';
 import { Select } from './ui/select';
 import { Checkbox } from './ui/checkbox';
 
+const NO_PACKETS: RawPacket[] = [];
+const NO_CONTACTS: Contact[] = [];
 const KNOWN_PAYLOAD_TYPE_SET = new Set<string>(KNOWN_PAYLOAD_TYPES);
 
 /**
@@ -82,6 +87,9 @@ interface RawPacketFeedViewProps {
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
   /** The Packets page's tab strip; with it the header is the Packets page's. */
   tabs?: ReactNode;
+  /** Whose packets show; without it only those of our own radio, and no choice. */
+  source?: PacketSource;
+  onSource?: (source: PacketSource) => void;
 }
 
 export function RawPacketFeedView({
@@ -92,6 +100,8 @@ export function RawPacketFeedView({
   packetGroupByContent = false,
   onSaveAppSettings,
   tabs,
+  source = 'radio',
+  onSource,
 }: RawPacketFeedViewProps) {
   const t = useT();
   const livePackets = useRawPackets();
@@ -105,15 +115,22 @@ export function RawPacketFeedView({
   });
   // Full capture damaged frames join the feed only behind their switch.
   const packets = useMemo(
-    () => withDamagedFrames(livePackets, damagedFrames, filters.showDamaged),
-    [livePackets, damagedFrames, filters.showDamaged]
+    () =>
+      source === 'lan'
+        ? NO_PACKETS
+        : withDamagedFrames(livePackets, damagedFrames, filters.showDamaged),
+    [source, livePackets, damagedFrames, filters.showDamaged]
   );
+  const lan = useLanPacketList({ source, filters, contacts: contacts ?? NO_CONTACTS });
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   // Autoscroll defaults on; intentionally not persisted across refreshes.
   const [autoScroll, setAutoScroll] = useState(true);
   // Pause snapshot: while set, the view is frozen to this list and incoming
   // packets are only counted (not shown) until the user resumes. Session-only.
-  const [pausedSnapshot, setPausedSnapshot] = useState<RawPacket[] | null>(null);
+  const [pausedSnapshot, setPausedSnapshot] = useState<{
+    own: RawPacket[];
+    lan: LanPacketGroup[];
+  } | null>(null);
   // Per-packet signal audio (Geiger / sonar). Persisted per-browser; off by default.
   const [soundOn, setSoundOn] = useState(getSavedSignalAudioOn);
   const [soundVolume, setSoundVolume] = useState(getSavedSignalAudioVolume);
@@ -216,18 +233,25 @@ export function RawPacketFeedView({
   ]);
 
   const paused = pausedSnapshot !== null;
-  const displayedPackets = paused ? pausedSnapshot : filteredPackets;
+  const displayedPackets = paused ? pausedSnapshot.own : filteredPackets;
+  const { rowsOf } = lan;
+  const lanGroups = paused ? pausedSnapshot.lan : lan.groups;
+  const lanRows = useMemo(() => rowsOf(lanGroups), [rowsOf, lanGroups]);
   // How many matching packets have arrived since the feed was paused.
   const pausedNewCount = useMemo(() => {
     if (!pausedSnapshot) return 0;
-    const seen = new Set(pausedSnapshot.map(getRawPacketObservationKey));
+    const seen = new Set(pausedSnapshot.own.map(getRawPacketObservationKey));
     let count = 0;
     for (const packet of filteredPackets) {
       if (!seen.has(getRawPacketObservationKey(packet))) count += 1;
     }
-    return count;
-  }, [pausedSnapshot, filteredPackets]);
-  const togglePause = () => setPausedSnapshot((prev) => (prev ? null : filteredPackets));
+    const newestLan = Math.max(0, ...pausedSnapshot.lan.map((group) => group.packet.id));
+    return count + lan.groups.filter((group) => group.packet.id > newestLan).length;
+  }, [pausedSnapshot, filteredPackets, lan.groups]);
+  const togglePause = () =>
+    setPausedSnapshot((prev) => (prev ? null : { own: filteredPackets, lan: lan.groups }));
+  const matchCount = filteredPackets.length + lan.groups.length;
+  const totalCount = packets.length + lan.rows.length;
 
   return (
     <PageShell>
@@ -291,6 +315,15 @@ export function RawPacketFeedView({
         }
       >
         <div className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-1">
+          {onSource && (
+            <PacketSourceSelect
+              value={source}
+              onChange={(next) => {
+                setPausedSnapshot(null);
+                onSource(next);
+              }}
+            />
+          )}
           <div className="relative">
             <input
               type="text"
@@ -316,7 +349,7 @@ export function RawPacketFeedView({
               <span className="text-tiny text-warning">{t('packet_hex_filter_invalid')}</span>
             ) : (
               <span className="text-tiny text-muted-foreground tabular-nums">
-                {filteredPackets.length.toLocaleString()} / {packets.length.toLocaleString()}
+                {matchCount.toLocaleString()} / {totalCount.toLocaleString()}
               </span>
             ))}
           <Button
@@ -375,9 +408,16 @@ export function RawPacketFeedView({
       </PageHeader>
 
       <PageBody padded={false} scroll={false} className="flex flex-col">
+        {lan.error && (
+          <p className="px-4 pt-2 text-sm text-destructive" role="alert">
+            {t('lan_pkt_load_failed', { error: lan.error })}
+          </p>
+        )}
         <div className="min-h-0 min-w-0 flex-1">
           <RawPacketList
             packets={displayedPackets}
+            extraRows={lanRows}
+            emptyText={source === 'lan' && !lan.error ? t('lan_pkt_empty') : undefined}
             channels={channels}
             contacts={contacts}
             onPacketClick={setSelectedPacket}
@@ -403,6 +443,8 @@ export function RawPacketFeedView({
         title={t('packet_details_title')}
         description={t('packet_details_description')}
       />
+
+      {lan.dialog}
 
       <PacketFilterModal
         open={filterModalOpen}
@@ -436,8 +478,8 @@ export function RawPacketFeedView({
         policyOnly={filters.policyOnly}
         onPolicyOnlyChange={filters.setPolicyOnly}
         onReset={filters.reset}
-        matchCount={filteredPackets.length}
-        totalCount={packets.length}
+        matchCount={matchCount}
+        totalCount={totalCount}
       />
     </PageShell>
   );

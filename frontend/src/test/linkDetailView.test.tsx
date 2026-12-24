@@ -7,9 +7,10 @@ const mocks = vi.hoisted(() => ({
     getLinkTimeseries: vi.fn(),
     getLinkPackets: vi.fn(),
     getPacket: vi.fn(),
-    // The packet modal's "Who heard this" section; not under test here, and a
-    // rejection keeps it hidden.
+    // The packet modal's "Who heard this" and "Also reported by" sections; not
+    // under test here, and a rejection keeps them hidden.
     packetWhoHeard: vi.fn(() => Promise.reject(new Error('not under test'))),
+    lookupLanPacket: vi.fn(() => Promise.reject(new Error('not under test'))),
   },
 }));
 

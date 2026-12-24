@@ -84,7 +84,10 @@ const REASON_KEYS: Readonly<Record<string, string>> = {
   not_json: 'lan_obs_reason_not_json',
   wrong_origin: 'lan_obs_reason_wrong_origin',
   wrong_field: 'lan_obs_reason_wrong_field',
+  bad_packet: 'lan_obs_reason_bad_packet',
+  wrong_hash: 'lan_obs_reason_wrong_hash',
   queue_full: 'lan_obs_reason_queue_full',
+  buffer_full: 'lan_obs_reason_buffer_full',
   refused: 'lan_obs_reason_refused',
   error: 'lan_obs_reason_error',
 };

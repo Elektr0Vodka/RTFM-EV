@@ -83,6 +83,7 @@ function observer(overrides: Partial<LanObserver> = {}): LanObserver {
     status: { received_at: now() - 60, reported_at: null, data: STATUS },
     config: { received_at: now() - 60, reported_at: null, data: CONFIG },
     accepted: 2,
+    packets: 0,
     rejected: {},
     ...overrides,
   };
@@ -111,6 +112,9 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
       tls_insecure: false,
       topic_prefix: 'meshcore',
       history_days: 7,
+      read_packets: false,
+      packet_days: 3,
+      packet_max_rows: 100_000,
       password_set: true,
     },
     link: {
@@ -178,7 +182,14 @@ describe('setupHints', () => {
 
 describe('needsPasswordAgain', () => {
   const { settings } = overview();
-  const draft = { ...settings, broker_port: '1883', history_days: '7', password: null };
+  const draft = {
+    ...settings,
+    broker_port: '1883',
+    history_days: '7',
+    packet_days: '3',
+    packet_max_rows: '100000',
+    password: null,
+  };
 
   it('is only for another broker or less protection', () => {
     expect(needsPasswordAgain(settings, draft)).toBe(false);
@@ -220,6 +231,25 @@ describe('LanObserversView', () => {
     expect(card).toHaveTextContent('869.618 MHz, 62.5 kHz, SF8, CR8');
     expect(card).toHaveTextContent('only its own adverts');
     expect(card).toHaveTextContent('2: custom');
+  });
+
+  it('asks how long to keep packets once they are read', async () => {
+    show();
+    mocks.saveLanObserverSettings.mockResolvedValue(overview());
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    expect(screen.queryByLabelText('Keep packets (days)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Read packets' }));
+    fireEvent.change(screen.getByLabelText('Keep packets (days)'), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText('Keep at most (reports)'), {
+      target: { value: '20000' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mocks.saveLanObserverSettings).toHaveBeenCalledTimes(1));
+    expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({
+      read_packets: true,
+      packet_days: 5,
+      packet_max_rows: 20000,
+    });
   });
 
   it('leaves the password out unless it was typed, and never shows a stored one', async () => {

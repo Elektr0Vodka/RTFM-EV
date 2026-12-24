@@ -13,12 +13,19 @@ from typing import Any, Generic, NoReturn, TypeVar
 from pydantic import BaseModel, ValidationError
 
 from app.lan_observer.models import LanConfig, LanStatus
+from app.path_utils import packet_identity_digest, parse_packet_envelope
 
 STATUS = "status"
 CONFIG = "config"
+PACKETS = "packets"
 
-# Largest message read, per topic. The firmware's config buffer goes up to 12 KB.
-MAX_BYTES = {STATUS: 4096, CONFIG: 16384}
+# Largest message read, per topic. The firmware's config buffer goes up to 12 KB. A
+# packet is at most 510 hex characters, with its path once more as a list.
+MAX_BYTES = {STATUS: 4096, CONFIG: 16384, PACKETS: 4096}
+
+MAX_FRAME_BYTES = 255  # MAX_TRANS_UNIT
+_FRAME = re.compile(rf"(?:[0-9a-fA-F]{{2}}){{1,{MAX_FRAME_BYTES}}}")
+_NUMBER = re.compile(r"-?\d{1,6}(?:\.\d{1,6})?")
 
 _KEY = re.compile(r"[0-9a-f]{64}")
 _MAX_NAME = 100
@@ -43,9 +50,25 @@ class Report(Generic[ReportT]):
     data: ReportT
 
 
-def subscriptions(prefix: str) -> list[str]:
+@dataclass(frozen=True)
+class PacketReport:
+    """A frame the observer heard (``rx``) or sent (``tx``); ``head + payload`` is all of it."""
+
+    packet_hash: bytes
+    direction: str
+    head: bytes
+    payload: bytes
+    payload_type: int
+    snr: float | None
+    rssi: int | None
+    score: int | None
+    reported_at: int | None
+
+
+def subscriptions(prefix: str, *, packets: bool) -> list[str]:
     """``<prefix>/<key>/<type>`` and ``<prefix>/<region>/<key>/<type>``."""
-    return [f"{prefix}/{middle}/{kind}" for kind in (STATUS, CONFIG) for middle in ("+", "+/+")]
+    kinds = (STATUS, CONFIG, PACKETS) if packets else (STATUS, CONFIG)
+    return [f"{prefix}/{middle}/{kind}" for kind in kinds for middle in ("+", "+/+")]
 
 
 def parse_topic(topic: str, prefix: str) -> tuple[str, str] | None:
@@ -72,6 +95,54 @@ def read_status(payload: bytes, key: str) -> Report[LanStatus]:
 def read_config(payload: bytes, key: str) -> Report[LanConfig]:
     message = _read_object(payload, key, CONFIG)
     return _report(message, _checked(LanConfig, message))
+
+
+def read_packet(payload: bytes, key: str) -> PacketReport:
+    message = _read_object(payload, key, PACKETS)
+    direction = message.get("direction")
+    if message.get("type") != "PACKET" or direction not in ("rx", "tx"):
+        raise Rejected("wrong_field")
+    raw = message.get("raw")
+    if not isinstance(raw, str) or not _FRAME.fullmatch(raw):
+        raise Rejected("bad_packet")
+    frame = bytes.fromhex(raw)
+    envelope, packet_hash = parse_packet_envelope(frame), packet_identity_digest(frame)
+    if envelope is None or packet_hash is None:
+        raise Rejected("bad_packet")
+    # The observer sends the first 8 bytes of the same hash. Ours is the one that is used.
+    claimed = message.get("hash")
+    if not isinstance(claimed, str) or claimed.lower() != packet_hash[:8].hex():
+        raise Rejected("wrong_hash")
+
+    def signal(name: str, low: float, high: float) -> float | None:
+        return _number(message.get(name), low, high) if direction == "rx" else None
+
+    rssi, score = signal("RSSI", -200, 50), signal("score", -100_000, 100_000)
+    if any(value is not None and value != int(value) for value in (rssi, score)):
+        raise Rejected("wrong_field")
+    return PacketReport(
+        packet_hash=packet_hash,
+        direction=direction,
+        head=frame[: envelope.payload_offset],
+        payload=envelope.payload,
+        payload_type=envelope.payload_type,
+        snr=signal("SNR", -100, 100),
+        rssi=None if rssi is None else int(rssi),
+        score=None if score is None else int(score),
+        reported_at=reported_time(message.get("timestamp")),
+    )
+
+
+def _number(value: Any, low: float, high: float) -> float | None:
+    """A number the firmware sends as text; None when it had no measurement."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not _NUMBER.fullmatch(value):
+        raise Rejected("wrong_field")
+    number = float(value)
+    if not low <= number <= high:
+        raise Rejected("wrong_field")
+    return number
 
 
 def reported_time(value: Any) -> int | None:

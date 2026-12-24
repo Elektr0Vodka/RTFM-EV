@@ -674,7 +674,7 @@ Elk gevonden apparaat staat in de lijst met zijn adres, waarop het antwoordde en
 
 Toont wat de observers op je eigen netwerk melden: repeaters en roomservers met MQTT-observerfirmware die naar een eigen MQTT-broker sturen. Uit tot je die broker invult. RTFM-EV leest alleen. Het stuurt niets naar de broker, en wat een observer meldt gaat nooit het mesh op of naar een integratie; daar is geen instelling voor.
 
-**Broker**: adres, poort en login van je broker, TLS, het topic-voorvoegsel en hoe lang de geschiedenis bewaard blijft. Het opgeslagen wachtwoord wordt nooit getoond; wijzig je het adres, de poort of de beveiliging, dan vul je het opnieuw in. De broker is van jou: staat hij ingesteld als bridge die berichten doorgeeft aan een andere broker, dan kan RTFM-EV dat niet zien of tegenhouden.
+**Broker**: adres, poort en login van je broker, TLS, het topic-voorvoegsel en hoe lang de geschiedenis bewaard blijft. **Pakketten lezen** bewaart ook de pakketten die de observers horen en verzenden, voor de pagina Pakketten, met een grens in dagen en in aantal. Het opgeslagen wachtwoord wordt nooit getoond; wijzig je het adres, de poort of de beveiliging, dan vul je het opnieuw in. De broker is van jou: staat hij ingesteld als bridge die berichten doorgeeft aan een andere broker, dan kan RTFM-EV dat niet zien of tegenhouden.
 
 **Observer toevoegen** vraagt de publieke sleutel, een naam en een kleur. Alleen nodes op de lijst worden gelezen. Nodes die naar je broker sturen maar niet op de lijst staan verschijnen onder **Ook op je broker**, met alleen hun sleutel. De radio die RTFM-EV zelf gebruikt wordt geweigerd.
 
@@ -743,6 +743,14 @@ Hetzelfde soort lijst over alles wat in de database is opgeslagen. Kies 1, 3, 6,
 **pcapng exporteren** slaat de geselecteerde rijen op als capturebestand voor [Wireshark](https://www.wireshark.org/), te lezen met de MeshCore-dissector uit de community ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); installeer die zoals dat project beschrijft). Elk opgeslagen pakket is één frame, dus een pakket dat meerdere keren is gehoord staat er één keer in. Elk frame begint met een radioheader van 6 bytes met de SNR; een pakket zonder opgeslagen SNR krijgt 0. De pakketten staan in de volgorde waarin ze zijn opgeslagen, oudste eerst, hoe de lijst ook is gesorteerd. RTFM-EV slaat tijden op in hele seconden, dus pakketten uit dezelfde seconde tonen in Wireshark dezelfde tijd en houden die volgorde. Het bestand gebruikt linktype 147 (DLT_USER0), dat de dissector voorlopig gebruikt: zodra MeshCore een officieel linktype heeft, moeten bestanden van nu misschien opnieuw worden geëxporteerd. Net als de CSV bevat het bestand de ruwe pakketten, ook adverts en versleutelde berichten. Er wordt niets via de radio verzonden.
 
 Met een OpenHop-radio tonen pakketten die zijn ontvangen sinds de update waarmee dit kwam ook de beleidsregel die erover besliste, net als in de live feed. Zoeken vindt een pakket op de naam van die regel, onder **Filters** staat **Alleen pakketten waarover een beleidsregel besliste**, en de CSV heeft een kolom voor de actie en een voor de regel. Een pakket dat meerdere keren is gehoord wordt één keer opgeslagen, met de regel van de eerste ontvangst. Hoe ver je terug kunt, hangt af van je instellingen voor databewaring.
+
+### Pakketten van LAN-observers
+
+**Bron** op de Live feed en Geschiedenis kiest wiens pakketten je ziet: **Mijn radio** (telkens als je de pagina opent), **LAN-observers** of **Beide**. Daarvoor moet **Pakketten lezen** aan staan op de pagina LAN-observers. Rijen van een observer hebben een gestreepte rand en de naam van de observer. **verzonden** betekent dat de observer het pakket zelf uitzond, **Ook mijn radio** dat je eigen radio het ook ontving. De filters werken er ook op; zoeken kijkt alleen naar de naam van de observer.
+
+Deze pakketten blijven in RTFM-EV. Je kunt ze niet selecteren of exporteren, en hun details hebben geen analyzerlinks en niets dat deelt of verzendt. Ze tellen niet mee in statistieken, Mesh Health, Spam Guard of op de kaart. Een kanaalbericht dat alleen een observer hoorde blijft versleuteld.
+
+De details van een pakket van je eigen radio krijgen een onderdeel **Ook gemeld door** als LAN-observers hetzelfde pakket meldden, met hops, RSSI en SNR per observer.
 
 ### Analyseren
 

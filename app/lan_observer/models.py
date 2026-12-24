@@ -98,6 +98,9 @@ class _BrokerFields(BaseModel):
     tls_insecure: bool = False
     topic_prefix: Annotated[str, Field(max_length=100)] = "meshcore"
     history_days: Annotated[int, Field(ge=1, le=90)] = 7
+    read_packets: bool = False
+    packet_days: Annotated[int, Field(ge=1, le=30)] = 3
+    packet_max_rows: Annotated[int, Field(ge=1000, le=1_000_000)] = 100_000
 
 
 class LanObserverSettings(_BrokerFields):
@@ -205,6 +208,8 @@ class LanObserver(BaseModel):
     config: LanConfigSnapshot | None = None
     # Since RTFM-EV started.
     accepted: int = 0
+    # The part of ``accepted`` that were packets, repeats included.
+    packets: int = 0
     rejected: dict[str, int] = {}
 
 
@@ -241,3 +246,29 @@ class LanStatusSample(BaseModel):
     noise_floor: int | None = None
     tx_air_secs: int | None = None
     rx_air_secs: int | None = None
+
+
+class LanPacket(BaseModel):
+    """One packet as one observer reported it: heard (``rx``) or sent (``tx``)."""
+
+    id: int
+    public_key: str
+    hash: str = Field(description="SHA-256 of the packet's identity, as for our own packets")
+    direction: Literal["rx", "tx"]
+    data: str = Field(description="The frame as this observer reported it, hex")
+    snr: float | None = None
+    rssi: int | None = None
+    score: int | None = None
+    received_at: int = Field(description="When the report reached us")
+    reported_at: int | None = Field(
+        default=None, description="The observer's clock when it made the report"
+    )
+
+
+class LanPacketPage(BaseModel):
+    packets: list[LanPacket] = Field(description="Newest first")
+    next_cursor: int | None = Field(description="``before_id`` for the next page; null at the end")
+
+
+class LanPacketLookup(BaseModel):
+    data: str = Field(pattern=r"^([0-9a-fA-F]{2}){1,255}$", description="A frame, hex")

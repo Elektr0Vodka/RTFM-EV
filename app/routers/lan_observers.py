@@ -14,6 +14,9 @@ from app.lan_observer.models import (
     LanObserverOverview,
     LanObserverSettingsUpdate,
     LanObserverUpdate,
+    LanPacket,
+    LanPacketLookup,
+    LanPacketPage,
     LanStatusSample,
 )
 from app.lan_observer.service import ObserverRefused, lan_observer_service
@@ -79,3 +82,22 @@ async def get_lan_observer_history(
         return await lan_observer_service.history(public_key, hours)
     except KeyError:
         raise HTTPException(status_code=404, detail=NOT_LISTED) from None
+
+
+@router.get("/packets", response_model=LanPacketPage)
+async def get_lan_packets(
+    limit: int = Query(default=200, ge=1, le=500),
+    before_id: int | None = Query(default=None, description="Cursor: rows older than this one"),
+    after_ts: int | None = None,
+    before_ts: int | None = None,
+) -> LanPacketPage:
+    """Packets reported by the observers, newest first, by the time the report came in."""
+    return await lan_observer_service.packets(
+        limit=limit, before_id=before_id, after_ts=after_ts, before_ts=before_ts
+    )
+
+
+@router.post("/lookup", response_model=list[LanPacket])
+async def lookup_lan_packet(request: LanPacketLookup) -> list[LanPacket]:
+    """Which observers reported the packet in this frame, whatever path it took."""
+    return await lan_observer_service.reports_of(bytes.fromhex(request.data))

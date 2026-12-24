@@ -1,19 +1,30 @@
 #!/usr/bin/env python3
-"""Publish invented LAN observers to a broker, to try the LAN Observers page.
+"""Publish invented LAN observers to a broker, to try the LAN Observers and Packets pages.
 
     python scripts/demo/fake_lan_observer.py 127.0.0.1 --port 21883
 
 Development only: give it a scratch broker. Two listed-looking nodes report status
 and settings, a third only shows up as "also on your broker", and a few broken
-messages show the counters. Keys and names are invented.
+messages show the counters. Each round has packets too: one that both observers heard,
+one that the shed sent itself, and in the first round one with a wrong hash. The hash
+comes from RTFM-EV's own code. Keys, names and packets are invented.
+
+`--also-own HEX` adds a packet you put into the scratch database yourself, to see
+"Also my radio".
 """
 
 import argparse
 import json
+import sys
 import time
 from datetime import UTC, datetime
+from pathlib import Path
 
 import paho.mqtt.client as mqtt
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from app.path_utils import calculate_packet_hash  # noqa: E402
 
 ATTIC = "a1" * 32
 SHED = "b2" * 32
@@ -70,6 +81,28 @@ def config(key: str, name: str) -> dict:
     }
 
 
+def packet(key: str, name: str, frame: bytes, direction: str = "rx", **changes: str) -> dict:
+    signal = {"SNR": "6.25", "RSSI": "-97", "score": "840"} if direction == "rx" else {}
+    return {
+        "origin": name,
+        "origin_id": key.upper(),
+        "timestamp": now(),
+        "type": "PACKET",
+        "direction": direction,
+        "len": str(len(frame)),
+        "raw": frame.hex().upper(),
+        "hash": calculate_packet_hash(frame),
+        **signal,
+        **changes,
+    }
+
+
+def flood_ack(path: str, step: int) -> bytes:
+    """A flood acknowledgement: header, path length, path, four bytes of its own."""
+    hops = bytes.fromhex(path)
+    return bytes([0x0D, len(hops)]) + hops + (0xC0DE0000 + step).to_bytes(4, "big")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("host")
@@ -78,6 +111,7 @@ def main() -> None:
     parser.add_argument("--password")
     parser.add_argument("--every", type=float, default=10, help="seconds between rounds")
     parser.add_argument("--rounds", type=int, default=0, help="0 = until stopped")
+    parser.add_argument("--also-own", type=bytes.fromhex, metavar="HEX", help="one more packet")
     args = parser.parse_args()
 
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
@@ -96,7 +130,15 @@ def main() -> None:
         send(ATTIC, "config", config(ATTIC, "Attic Observer"))
         send(SHED, "status", status(SHED, "Shed <b>Observer</b>", step, battery_mv=0))
         send(UNLISTED, "status", status(UNLISTED, "Not On The List", step))
+        shared = flood_ack("11", step * 2)
+        send(ATTIC, "packets", packet(ATTIC, "Attic Observer", shared))
+        send(SHED, "packets", packet(SHED, "Shed <b>Observer</b>", flood_ack("1122", step * 2)))
+        sent = packet(SHED, "Shed <b>Observer</b>", flood_ack("33b2", step * 2 + 1), "tx")
+        send(SHED, "packets", sent)
         if step == 0:
+            if args.also_own:
+                send(ATTIC, "packets", packet(ATTIC, "Attic Observer", args.also_own))
+            send(ATTIC, "packets", packet(ATTIC, "Attic Observer", shared, hash="0" * 16))
             send(SHED, "status", "{not json")
             send(SHED, "status", status(ATTIC, "Someone Else", step))
             send(SHED, "config", "x" * 20000)

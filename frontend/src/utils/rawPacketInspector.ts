@@ -167,7 +167,7 @@ function safeValidate(hexData: string): string[] {
 }
 
 export function decodePacketSummary(
-  packet: RawPacket,
+  packet: Pick<RawPacket, 'data' | 'damaged_status'> & Partial<Pick<RawPacket, 'decrypted_info'>>,
   decoderOptions?: DecryptionOptions
 ): RawPacketSummary {
   if (isDamaged(packet)) {
@@ -295,7 +295,8 @@ export function inspectRawPacket(packet: RawPacket): RawPacketInspection {
 }
 
 export function inspectRawPacketWithOptions(
-  packet: RawPacket,
+  packet: Pick<RawPacket, 'data' | 'damaged_status' | 'payload_type'> &
+    Partial<Pick<RawPacket, 'decrypted_info'>>,
   decoderOptions?: DecryptionOptions
 ): RawPacketInspection {
   const summary = decodePacketSummary(packet, decoderOptions);

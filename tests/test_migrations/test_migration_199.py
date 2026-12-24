@@ -19,7 +19,7 @@ async def test_creates_the_tables_with_everything_off():
     async with aiosqlite.connect(":memory:") as conn:
         await set_version(conn, 198)
         await run_migrations(conn)
-        assert await _lan_tables(conn) == TABLES
+        assert await _lan_tables(conn) >= TABLES
         cursor = await conn.execute(
             "SELECT enabled, broker_host, password FROM lan_observer_settings"
         )

@@ -250,6 +250,8 @@ import type {
   LanObserver,
   LanObserverOverview,
   LanObserverSettingsUpdate,
+  LanPacket,
+  LanPacketPage,
   LanStatusSample,
   LanScanRequest,
   LanScanStatus,
@@ -1604,6 +1606,12 @@ export const api = {
     }),
   // lookup=false only hashes the packet locally; lookup=true also sends that
   // hash to the external analyzer to ask which of its observers heard it.
+  /** Which of at most 200 packet hashes our own radio received, with the packet id. */
+  knownPackets: (hashes: string[]) =>
+    fetchJson<{ known: Record<string, number> }>('/packets/known', {
+      method: 'POST',
+      body: JSON.stringify({ hashes }),
+    }),
   packetWhoHeard: (data: string, lookup = false) =>
     fetchJson<PacketWhoHeard>('/packets/who-heard', {
       method: 'POST',
@@ -2308,6 +2316,23 @@ export const api = {
   lanObserverHistory: (publicKey: string, hours: number, signal?: AbortSignal) =>
     fetchJson<LanStatusSample[]>(`/lan-observers/observers/${publicKey}/history?hours=${hours}`, {
       signal,
+    }),
+  lanPackets: (page: {
+    limit: number;
+    beforeId?: number | null;
+    startTs?: number;
+    endTs?: number;
+  }) => {
+    const params = new URLSearchParams({ limit: String(page.limit) });
+    if (page.beforeId != null) params.set('before_id', String(page.beforeId));
+    if (page.startTs !== undefined) params.set('after_ts', String(Math.floor(page.startTs)));
+    if (page.endTs !== undefined) params.set('before_ts', String(Math.floor(page.endTs)));
+    return fetchJson<LanPacketPage>(`/lan-observers/packets?${params}`);
+  },
+  lookupLanPacket: (data: string) =>
+    fetchJson<LanPacket[]>('/lan-observers/lookup', {
+      method: 'POST',
+      body: JSON.stringify({ data }),
     }),
   // Fleet asset register (Tools > Fleet). Stored data only: nothing here uses the radio.
   fleetAssets: (signal?: AbortSignal) => fetchJson<FleetAsset[]>('/fleet/assets', { signal }),

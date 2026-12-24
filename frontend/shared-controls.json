@@ -22,6 +22,7 @@
     "src/components/EmojiPicker.tsx": "3 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px",
     "src/components/FleetTemplatesView.tsx": "1 list rows or full-width option tiles; 1 own-size controls (20px or 32px boxes, glyph buttons, avatars, inherited font size) that would move more than 2px",
     "src/components/FleetView.tsx": "2 list rows or full-width option tiles; 1 own-size controls (20px or 32px boxes, glyph buttons, avatars, inherited font size) that would move more than 2px",
+    "src/components/lanPackets/LanPacketRow.tsx": "1 list rows or full-width option tiles",
     "src/components/LanScanView.tsx": "1 text buttons with an inherited or 10-11px font or a 20px/32px height: no shared size within 2px; 1 list rows or full-width option tiles",
     "src/components/LinkDetailView.tsx": "1 list rows or full-width option tiles",
     "src/components/ManualView.tsx": "1 list rows or full-width option tiles",

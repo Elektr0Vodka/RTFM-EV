@@ -28,7 +28,9 @@ CLOSE_TIMEOUT_SECONDS = 60.0
 # to the event types that connection does NOT receive. The chat popup uses
 # "chat": it never renders packets, and `raw_packet` is by far the busiest event.
 EVENT_PROFILES: dict[str, frozenset[str]] = {
-    "chat": frozenset({"raw_packet", "rx_bad_frame", "host_repeater", "lan_observer"}),
+    "chat": frozenset(
+        {"raw_packet", "rx_bad_frame", "host_repeater", "lan_observer", "lan_packets"}
+    ),
 }
 
 

@@ -88,7 +88,8 @@ async def only_observer(service):
         (CONFIG_TOPIC, "meshcore", (KEY, "config")),
         (f"home/mesh/{KEY}/status", "home/mesh", (KEY, "status")),
         (f"home/mesh/XYZ/{KEY}/status", "home/mesh", (KEY, "status")),
-        (f"meshcore/XYZ/{KEY}/packets", "meshcore", None),
+        (f"meshcore/XYZ/{KEY}/packets", "meshcore", (KEY, "packets")),
+        (f"meshcore/XYZ/{KEY}/raw", "meshcore", None),
         (f"other/XYZ/{KEY}/status", "meshcore", None),
         (f"meshcore/a/b/{KEY}/status", "meshcore", None),
         ("meshcore/XYZ/nothex/status", "meshcore", None),
@@ -101,8 +102,8 @@ def test_topic(topic, prefix, expected):
     assert messages.parse_topic(topic, prefix) == expected
 
 
-def test_subscriptions_name_the_two_topics_only():
-    assert messages.subscriptions("meshcore") == [
+def test_subscriptions_without_packets():
+    assert messages.subscriptions("meshcore", packets=False) == [
         "meshcore/+/status",
         "meshcore/+/+/status",
         "meshcore/+/config",
@@ -496,7 +497,7 @@ async def test_the_reader_connects_reads_and_stops(service, fake_broker):
     ]
     await service.save_settings(LanObserverSettingsUpdate(enabled=True, broker_host="broker.lan"))
     await wait_for(lambda: service.link().state == "connected" and service.last_message_at)
-    assert fake_broker.opened[0].topics == messages.subscriptions("meshcore")
+    assert fake_broker.opened[0].topics == messages.subscriptions("meshcore", packets=False)
     observer = await only_observer(service)
     assert (observer.accepted, observer.rejected) == (1, {"not_json": 1})
     # The task that lives on is not marked: only each message is.

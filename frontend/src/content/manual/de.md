@@ -674,7 +674,7 @@ Jedes gefundene Gerät steht mit Adresse, der Antwortstelle und Firmware in der 
 
 Zeigt, was die Observer in deinem eigenen Netzwerk melden: Repeater und Room-Server mit MQTT-Observer-Firmware, die an einen eigenen MQTT-Broker senden. Aus, bis du diesen Broker einträgst. RTFM-EV liest nur. Es sendet nichts an den Broker, und was ein Observer meldet, geht nie ins Mesh oder an eine Integration; dafür gibt es keine Einstellung.
 
-**Broker**: Adresse, Port und Anmeldung deines Brokers, TLS, das Topic-Präfix und wie lange der Verlauf bleibt. Das gespeicherte Passwort wird nie angezeigt; änderst du Adresse, Port oder Schutz, gibst du es erneut ein. Der Broker gehört dir: Ist er als Bridge eingerichtet, die Nachrichten an einen anderen Broker weitergibt, kann RTFM-EV das weder sehen noch verhindern.
+**Broker**: Adresse, Port und Anmeldung deines Brokers, TLS, das Topic-Präfix und wie lange der Verlauf bleibt. **Pakete lesen** speichert auch die Pakete, die die Observer hören und senden, für die Seite Pakete, mit einer Grenze in Tagen und in der Anzahl. Das gespeicherte Passwort wird nie angezeigt; änderst du Adresse, Port oder Schutz, gibst du es erneut ein. Der Broker gehört dir: Ist er als Bridge eingerichtet, die Nachrichten an einen anderen Broker weitergibt, kann RTFM-EV das weder sehen noch verhindern.
 
 **Observer hinzufügen** nimmt den öffentlichen Schlüssel, einen Namen und eine Farbe. Nur Nodes auf der Liste werden gelesen. Nodes, die an deinen Broker senden, aber nicht auf der Liste stehen, erscheinen unter **Auch auf deinem Broker**, nur mit ihrem Schlüssel. Das Funkgerät, das RTFM-EV selbst nutzt, wird abgelehnt.
 
@@ -743,6 +743,14 @@ Dieselbe Art Liste über alles, was in der Datenbank gespeichert ist. Wähle 1, 
 **pcapng exportieren** speichert die ausgewählten Zeilen als Capture-Datei für [Wireshark](https://www.wireshark.org/), lesbar mit dem MeshCore-Dissector aus der Community ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); installiere ihn so, wie das Projekt es beschreibt). Jedes gespeicherte Paket ist ein Frame, ein mehrfach gehörtes Paket steht also einmal in der Datei. Jedes Frame beginnt mit einem 6 Byte langen Funk-Header mit dem SNR; ein Paket ohne gespeicherten SNR bekommt 0. Die Pakete stehen in der Reihenfolge, in der sie gespeichert wurden, das älteste zuerst, egal wie die Liste sortiert ist. RTFM-EV speichert Zeiten in ganzen Sekunden, daher zeigen Pakete aus derselben Sekunde in Wireshark dieselbe Zeit und behalten diese Reihenfolge. Die Datei nutzt den Linktyp 147 (DLT_USER0), den der Dissector vorerst verwendet: Sobald MeshCore einen offiziellen Linktyp hat, müssen jetzt erstellte Dateien eventuell neu exportiert werden. Wie die CSV enthält die Datei die rohen Pakete, auch Adverts und verschlüsselte Nachrichten. Es wird nichts über das Funkgerät gesendet.
 
 Mit einem OpenHop-Funkgerät zeigen Pakete, die seit dem Update empfangen wurden, mit dem dies kam, auch die Richtlinienregel, die darüber entschied, wie im Live-Feed. Die Suche findet ein Paket über den Namen dieser Regel, unter **Filter** gibt es **Nur Pakete, über die eine Richtlinienregel entschied**, und die CSV hat eine Spalte für die Aktion und eine für die Regel. Ein mehrfach gehörtes Paket wird einmal gespeichert, mit der Regel des ersten Empfangs. Wie weit der Verlauf zurückreicht, hängt von deinen Einstellungen zur Datenaufbewahrung ab.
+
+### Pakete von LAN-Observern
+
+**Quelle** auf Live-Feed und Verlauf wählt, wessen Pakete du siehst: **Mein Funkgerät** (jedes Mal, wenn du die Seite öffnest), **LAN-Observer** oder **Beide**. Dafür muss **Pakete lesen** auf der Seite LAN-Observer an sein. Zeilen eines Observers haben einen gestrichelten Rand und den Namen des Observers. **gesendet** heißt, dass der Observer das Paket selbst ausgesendet hat, **Auch mein Funkgerät**, dass dein eigenes Funkgerät es auch empfangen hat. Die Filter wirken auch darauf; die Suche schaut nur auf den Namen des Observers.
+
+Diese Pakete bleiben in RTFM-EV. Du kannst sie nicht auswählen oder exportieren, und ihre Details haben keine Analyzer-Links und nichts, das teilt oder sendet. Sie zählen nicht in Statistiken, Mesh Health, Spam Guard oder auf der Karte. Eine Kanalnachricht, die nur ein Observer gehört hat, bleibt verschlüsselt.
+
+Die Details eines Pakets deines eigenen Funkgeräts bekommen einen Abschnitt **Auch gemeldet von**, wenn LAN-Observer dasselbe Paket gemeldet haben, mit Hops, RSSI und SNR je Observer.
 
 ### Analysieren
 

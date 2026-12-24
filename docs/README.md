@@ -48,7 +48,7 @@ Grouped like the Tools section of the app's sidebar.
 ## Integrations
 
 - [MQTT, webhooks and other integrations](integrations/mqtt-and-automation.md): private and community MQTT, webhooks, Apprise, Amazon SQS, Map Upload, observer poll readings
-- [LAN observers](integrations/lan-observers.md): read the status and settings of your own observers from your own MQTT broker
+- [LAN observers](integrations/lan-observers.md): read the status, settings and packets of your own observers from your own MQTT broker
 - [Home Assistant MQTT discovery](integrations/home-assistant.md): entities, topics and example automations
 - [SNMP agent](integrations/snmp-agent.md): let a monitoring system poll RTFM-EV
 - [Display feed](integrations/display-feed.md): one read-only call for a wall display or small screen

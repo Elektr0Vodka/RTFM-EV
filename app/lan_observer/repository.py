@@ -3,12 +3,14 @@
 from dataclasses import dataclass, field
 
 from app.database import db
+from app.lan_observer.messages import PacketReport
 from app.lan_observer.models import (
     LanConfig,
     LanConfigSnapshot,
     LanObserver,
     LanObserverSettings,
     LanObserverSettingsUpdate,
+    LanPacket,
     LanStatus,
     LanStatusSample,
     LanStatusSnapshot,
@@ -16,6 +18,18 @@ from app.lan_observer.models import (
 
 # A status arrives every 5 minutes by default, but the interval can be shorter.
 HISTORY_SPACING_SECONDS = 240
+
+# Packets removed per transaction. The commit costs far more than the rows, so not less.
+PRUNE_CHUNK = 500
+
+
+@dataclass(frozen=True)
+class PendingPacket:
+    """A checked report that waits for the next batch."""
+
+    public_key: str
+    received_at: int
+    report: PacketReport
 
 
 @dataclass(frozen=True)
@@ -33,6 +47,9 @@ class StoredSettings:
     tls_insecure: bool = False
     topic_prefix: str = "meshcore"
     history_days: int = 7
+    read_packets: bool = False
+    packet_days: int = 3
+    packet_max_rows: int = 100_000
 
     def public(self) -> LanObserverSettings:
         fields = {name: getattr(self, name) for name in LanObserverSettingsUpdate.model_fields}
@@ -66,6 +83,38 @@ def _to_observer(row) -> LanObserver:
     )
 
 
+_PACKET_COLUMNS = (
+    "SELECT r.id, r.public_key, r.hash, r.direction, r.head, p.payload, r.snr, r.rssi, r.score, "
+    "r.received_at, r.reported_at "
+    "FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
+)
+
+
+def _to_packet(row) -> LanPacket:
+    return LanPacket(
+        id=row["id"],
+        public_key=row["public_key"],
+        hash=row["hash"].hex(),
+        direction=row["direction"],
+        data=(row["head"] + row["payload"]).hex(),
+        snr=row["snr"],
+        rssi=row["rssi"],
+        score=row["score"],
+        received_at=row["received_at"],
+        reported_at=row["reported_at"],
+    )
+
+
+async def _delete_receptions(conn, rows: list) -> None:
+    """Delete these receptions (``id``, ``hash``), and packets nobody reports any more."""
+    await conn.executemany("DELETE FROM lan_receptions WHERE id = ?", [(r["id"],) for r in rows])
+    await conn.executemany(
+        "DELETE FROM lan_packets WHERE hash = ? "
+        "AND NOT EXISTS (SELECT 1 FROM lan_receptions r WHERE r.hash = lan_packets.hash)",
+        [(packet_hash,) for packet_hash in {r["hash"] for r in rows}],
+    )
+
+
 class LanObserverRepository:
     @staticmethod
     async def get_settings() -> StoredSettings:
@@ -86,6 +135,9 @@ class LanObserverRepository:
             tls_insecure=bool(row["tls_insecure"]),
             topic_prefix=row["topic_prefix"],
             history_days=row["history_days"],
+            read_packets=bool(row["read_packets"]),
+            packet_days=row["packet_days"],
+            packet_max_rows=row["packet_max_rows"],
         )
 
     @staticmethod
@@ -94,8 +146,9 @@ class LanObserverRepository:
             await conn.execute(
                 "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
                 "broker_port, transport, websocket_path, username, password, use_tls, "
-                "tls_insecure, topic_prefix, history_days) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "tls_insecure, topic_prefix, history_days, read_packets, packet_days, "
+                "packet_max_rows) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     settings.enabled,
                     settings.broker_host,
@@ -108,6 +161,9 @@ class LanObserverRepository:
                     settings.tls_insecure,
                     settings.topic_prefix,
                     settings.history_days,
+                    settings.read_packets,
+                    settings.packet_days,
+                    settings.packet_max_rows,
                 ),
             )
 
@@ -149,6 +205,17 @@ class LanObserverRepository:
 
     @staticmethod
     async def delete_observer(public_key: str) -> None:
+        # Bounded by the row limit; the packets go in pieces, the observer last.
+        while True:
+            async with db.tx() as conn:
+                async with conn.execute(
+                    "SELECT id, hash FROM lan_receptions WHERE public_key = ? LIMIT ?",
+                    (public_key, PRUNE_CHUNK),
+                ) as cursor:
+                    rows = list(await cursor.fetchall())
+                await _delete_receptions(conn, rows)
+            if len(rows) < PRUNE_CHUNK:
+                break
         async with db.tx() as conn:
             await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
             await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))
@@ -243,3 +310,107 @@ class LanObserverRepository:
                 (public_key, since),
             ) as cursor:
                 return [LanStatusSample(**dict(row)) for row in await cursor.fetchall()]
+
+    # ── packets ─────────────────────────────────────────────────────────
+
+    @staticmethod
+    async def save_packets(batch: list[PendingPacket]) -> list[LanPacket]:
+        """Store a batch; returns what is new, oldest first. A repeated report is not."""
+        last_seen: dict[str, int] = {}
+        for item in batch:
+            last_seen[item.public_key] = item.received_at
+        async with db.tx() as conn:
+            async with conn.execute("SELECT MAX(id) FROM lan_receptions") as cursor:
+                row = await cursor.fetchone()
+            newest = (row[0] if row else None) or 0
+            await conn.executemany(
+                "INSERT OR IGNORE INTO lan_packets (hash, payload, payload_type, first_seen) "
+                "VALUES (?, ?, ?, ?)",
+                [
+                    (i.report.packet_hash, i.report.payload, i.report.payload_type, i.received_at)
+                    for i in batch
+                ],
+            )
+            await conn.executemany(
+                "INSERT OR IGNORE INTO lan_receptions (hash, public_key, direction, head, snr, "
+                "rssi, score, received_at, reported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                [
+                    (
+                        i.report.packet_hash,
+                        i.public_key,
+                        i.report.direction,
+                        i.report.head,
+                        i.report.snr,
+                        i.report.rssi,
+                        i.report.score,
+                        i.received_at,
+                        i.report.reported_at,
+                    )
+                    for i in batch
+                ],
+            )
+            await conn.executemany(
+                "UPDATE lan_observers SET last_seen = ? WHERE public_key = ?",
+                [(seen, key) for key, seen in last_seen.items()],
+            )
+            async with conn.execute(
+                f"{_PACKET_COLUMNS} WHERE r.id > ? ORDER BY r.id", (newest,)
+            ) as cursor:
+                return [_to_packet(row) for row in await cursor.fetchall()]
+
+    @staticmethod
+    async def prune_packets(before: int, max_rows: int) -> int:
+        """Remove one piece of what is too old or too much; returns how many rows went.
+
+        Called again until it returns less than ``PRUNE_CHUNK``.
+        """
+        async with db.tx() as conn:
+            async with conn.execute(
+                "SELECT id, hash FROM lan_receptions WHERE received_at < ? LIMIT ?",
+                (before, PRUNE_CHUNK),
+            ) as cursor:
+                rows = list(await cursor.fetchall())
+            if len(rows) < PRUNE_CHUNK:
+                async with conn.execute("SELECT COUNT(*) FROM lan_receptions") as cursor:
+                    row = await cursor.fetchone()
+                excess = (row[0] if row else 0) - max_rows - len(rows)
+                if excess > 0:
+                    async with conn.execute(
+                        "SELECT id, hash FROM lan_receptions WHERE received_at >= ? "
+                        "ORDER BY id LIMIT ?",
+                        (before, min(excess, PRUNE_CHUNK - len(rows))),
+                    ) as cursor:
+                        rows += await cursor.fetchall()
+            await _delete_receptions(conn, rows)
+        return len(rows)
+
+    @staticmethod
+    async def list_packets(
+        *, limit: int, before_id: int | None, after_ts: int | None, before_ts: int | None
+    ) -> list[LanPacket]:
+        """Newest first."""
+        conditions = [
+            (sql, value)
+            for sql, value in (
+                ("r.id < ?", before_id),
+                ("r.received_at >= ?", after_ts),
+                ("r.received_at <= ?", before_ts),
+            )
+            if value is not None
+        ]
+        where = f"WHERE {' AND '.join(sql for sql, _ in conditions)} " if conditions else ""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"{_PACKET_COLUMNS} {where}ORDER BY r.id DESC LIMIT ?",
+                [value for _, value in conditions] + [limit],
+            ) as cursor:
+                return [_to_packet(row) for row in await cursor.fetchall()]
+
+    @staticmethod
+    async def packet_reports(packet_hash: bytes, limit: int) -> list[LanPacket]:
+        """Every report of one packet, oldest first."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"{_PACKET_COLUMNS} WHERE r.hash = ? ORDER BY r.id LIMIT ?", (packet_hash, limit)
+            ) as cursor:
+                return [_to_packet(row) for row in await cursor.fetchall()]

@@ -2,12 +2,13 @@
 
 An observer is a repeater or room server with MQTT observer firmware. If you have some on your own network and an MQTT broker of your own, RTFM-EV can read what they report from that broker and show it on **Tools > LAN Observers**: battery, noise floor, airtime, uptime, firmware and the settings each observer runs with.
 
-It is off by default. This version reads the `status` and `config` messages only, not packets.
+It is off by default. Reading the packets they hear and send is a second switch, also off by default; those show on the [Packets page](../features/packet-tools.md#packets).
 
 ## What it never does
 
 - **It only reads.** RTFM-EV subscribes to your broker and never publishes to it, not even a "client went away" message.
 - **Nothing goes out again.** What an observer reports is shown in this app only. It is never sent over the radio, and never to another broker, a webhook, push notifications, a phone app or another node. There is no setting to change that.
+- **Packets are not exported either.** You cannot select, export, share or look up a packet of a LAN observer, and it does not count in Mesh Health, Spam Guard, the map, the node lists or your statistics.
 - **Your own radio is refused.** The key of the radio RTFM-EV itself uses cannot be added, and its messages are ignored, so nothing counts twice.
 
 > **The broker is yours.** If it is set up as a bridge that passes messages on to another broker, that happens outside RTFM-EV, which can neither see it nor stop it. The same goes for every other program that reads your broker.
@@ -34,6 +35,8 @@ These steps are for the DMC observer firmware. They were taken from its source a
 
 Status is sent every 5 minutes (`set mqtt.interval`). Repeaters also send their settings, about once a minute, when `mqtt.config` is on and the slot's `extras` include it; a `custom` slot has that by default (`set mqtt4.extras all`). Room servers send no settings.
 
+For packets, `mqtt.packets` and `mqtt.rx` must be on. What the observer sends itself is only reported in full with `set mqtt.tx on`.
+
 ## Set up RTFM-EV
 
 Open **Tools > LAN Observers** and fill in your broker.
@@ -45,8 +48,11 @@ Open **Tools > LAN Observers** and fill in your broker.
 | Connection | MQTT over TCP, or WebSocket with its path (`/mqtt`) |
 | Username, password | Leave empty for a broker without login |
 | Encrypted (TLS) | With **Accept any certificate** for a self-signed one |
-| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, with or without a region code before the key |
+| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, and `packets` when that is on, with or without a region code before the key |
 | Keep history (days) | 1 to 90, default 7. Battery, noise floor and airtime are kept every few minutes |
+| Read packets | Also store the packets the observers hear and send. Off by default |
+| Keep packets (days) | 1 to 30, default 3 |
+| Keep at most (reports) | 1,000 to 1,000,000, default 100,000. One packet heard by three observers is three reports. Whichever limit comes first removes the oldest |
 
 Then **Add observer** with its public key, or pick a node under **Also on your broker**. Only nodes on the list are read; of the others only the key is noted, until the next restart.
 
@@ -59,17 +65,40 @@ topic read meshcore/#
 
 On Windows, start the server with `--loop none`, or no MQTT connection works ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
+## Packets
+
+Pick **LAN observers** or **Both** under **Source** on the Live feed or History tab of Packets. The page always opens with **My radio**. Rows of an observer have a dashed border and the observer's name; **sent** marks what the observer transmitted itself, and **Also my radio** a packet your own radio received too, over whatever path. New ones show within a few seconds, because they are stored in batches.
+
+The details of a packet of your own radio list the observers under **Also reported by**, with hops, RSSI and SNR.
+
+- RTFM-EV works out the hash that ties copies together itself. A message whose own hash differs is refused.
+- The text of a channel message only an observer heard is not decrypted.
+- The time shown is when the report came in. The observer's own clock is in the details.
+
+### Load
+
+Storing packets shares the database with your own radio. Measured on a desktop PC with an SSD, with 100,000 reports stored and your own radio receiving 10 packets per second. The numbers are the time from a received frame to it being stored:
+
+| | Median | 99% within | Slowest |
+|---|---|---|---|
+| 5 observers at the rate limit (67 reports stored per second) | 2.6 ms | 123 ms | 316 ms |
+| The same without observers | 2.6 ms | 21 ms | 40 ms |
+| 2 observers, 1 packet per second each | 2.5 ms | 30 ms | 39 ms |
+| The same without observers | 2.5 ms | 19 ms | 23 ms |
+
+So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
+
 ## What is stored
 
 - The broker settings. The password is stored unencrypted in the database, like the other integration credentials, so a [backup](../backup-and-upgrade.md#backup) contains it. The page and the API only say whether one is set. It is only used for the address and port it was entered for; change those, or lower the protection, and you type it again.
-- Per observer the newest status and settings, and the history above. Removing an observer deletes all of it.
+- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported. Removing an observer deletes all of it.
 - Not stored: the owner text, the owner key and the position that an observer puts in its settings message.
 
 ## When something is missing
 
-The card gives hints from the observer's own settings, with the command to change them. `mqtt.tx is not on` means it does not report what it transmits itself; this page does not need that yet, a later packet view will.
+The card gives hints from the observer's own settings, with the command to change them. `mqtt.tx is not on` means it does not report every packet it transmits itself.
 
-A message is refused, and counted under the card, when it is larger than 4 KB (status) or 16 KB (settings), is not valid JSON, names another sender than its topic, holds an impossible value, comes too fast (a burst of 20, then one per 5 seconds), or was kept by the broker from earlier.
+A message is refused, and counted under the card, when it is larger than 4 KB (status, packets) or 16 KB (settings), is not valid JSON, names another sender than its topic, holds an impossible value, holds no readable packet or a hash that does not fit it, comes too fast (a burst of 20, then one per 5 seconds; for packets a burst of 200, then 10 per second), or was kept by the broker from earlier.
 
 | What you see | Check |
 |---|---|
@@ -77,3 +106,4 @@ A message is refused, and counted under the card, when it is larger than 4 KB (s
 | "the broker does not allow this login to read ..." | The broker's access rules for this user |
 | Connected, but nothing arrives | The region code on the observer, the topic prefix, `get mqtt4.diag` on the observer, and whether RTFM-EV's login may read the topics: Mosquitto accepts the connection either way |
 | Silent | No message for more than 15 minutes |
+| No packets | **Read packets** in RTFM-EV, and `mqtt.packets` and `mqtt.rx` on the observer |

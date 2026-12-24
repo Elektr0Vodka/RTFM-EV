@@ -6,13 +6,13 @@
   "direction": "rx",
   "time": "10:15:32",
   "date": "24/12/2026",
-  "len": "6",
-  "packet_type": "4",
+  "len": "12",
+  "packet_type": "5",
   "route": "F",
-  "payload_len": "4",
-  "raw": "110011223344",
+  "payload_len": "8",
+  "raw": "1502B1B2C311223344556677",
   "SNR": "7.5",
   "RSSI": "-88",
   "score": "900",
-  "hash": "0011223344556677"
+  "hash": "077CFCF123187304"
 }
