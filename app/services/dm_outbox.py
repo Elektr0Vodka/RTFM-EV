@@ -1,8 +1,9 @@
 """DM outbox ("Send later"): direct messages that wait for a moment to be sent.
 
-A waiting message is released when its contact is heard again (``when_heard``:
-an advert or an incoming DM bumps ``contacts.last_seen``) or when its time
-arrives (``at_time``). A release is one normal DM send through
+A waiting message is released on a fresh sighting of its contact
+(``when_heard``: a new incoming DM, or an advert newer than the ones already
+received, see ``repository/dm_outbox.py``) or when its time arrives
+(``at_time``). A release is one normal DM send through
 ``message_send.py``, so send spacing, ACK tracking and the normal retries of a
 DM all apply. When that send ends without an ACK the message goes back to
 waiting with a growing delay, up to ``MAX_ATTEMPTS`` tries, and is then failed.
@@ -13,7 +14,7 @@ Rules that keep this from flooding the air:
 - one release per worker pass, and one message per contact on air at a time;
   a message between two tries holds back the contact's later messages;
 - after a failed try the contact's ``when_heard`` messages wait for a new
-  reception, so a contact that did not answer is not tried again blind.
+  sighting, so a contact that did not answer is not tried again blind.
 
 Everything is stored in ``dm_outbox`` (migration _194), so a restart loses
 nothing: a try that was on air during the restart counts as failed.
@@ -65,7 +66,7 @@ def is_due(item: OutboxItem, now: int) -> bool:
         return False
     if item.mode == "at_time":
         return item.send_at is not None and now >= item.send_at
-    return item.contact_last_seen is not None and item.contact_last_seen > item.heard_after
+    return item.heard_at is not None
 
 
 async def _send_new(item: OutboxItem, contact: Contact) -> Message:
