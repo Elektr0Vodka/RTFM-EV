@@ -121,7 +121,9 @@ class EvFigure implements BuddyFigure {
 
   stand(): void {
     this.shown = true;
-    this.buddy.stopActing();
+    // The player asks this after every animation, also the ones he skipped
+    // because he is away: it must not take his walk from him.
+    if (!this.trip && !this.away) this.buddy.stopActing();
   }
 
   picture(): BuddyPicture | null {

@@ -407,6 +407,19 @@ describe('ElektroVodka wandering off', () => {
     expect(seconds).toBeLessThan(300);
   });
 
+  it('turns back when he is stopped on his way out, and can leave again later', () => {
+    const animator = make();
+    runUntil(animator, () => animator.isAway, 40);
+    // Leaving, not gone yet.
+    expect(animator.tick(DT).events).not.toContain('wandered');
+    animator.stop();
+    const back = runUntil(animator, (frame) => frame.events.includes('returned'), 40);
+    expect(back.length).toBeGreaterThan(0);
+    expect(animator.isAway).toBe(false);
+    runUntil(animator, (frame) => frame.events.includes('wandered'), 40);
+    expect(animator.isAway).toBe(true);
+  });
+
   it('does not wander while busy, asleep or switched off', () => {
     const busy = make();
     for (let t = 0; t < 30; t += 1) {

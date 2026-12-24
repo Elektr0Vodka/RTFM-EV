@@ -423,6 +423,12 @@ export class EvAnimator {
       this.events.push('returned');
       return;
     }
+    // Stopped on his way out (his script was taken away): he turns back
+    // instead of standing there for ever, neither here nor gone.
+    if (this.presence === 'leaving' && this.script.length === 0 && !this.walk) {
+      this.presence = 'returning';
+      return;
+    }
     if (this.presence !== 'here' || this.asleep) return;
     // Not while busy, and not while he is looking at something with the user.
     if (this.isBusy || this.expression || this.attention) {
