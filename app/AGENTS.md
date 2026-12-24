@@ -1061,6 +1061,7 @@ Named groups of channels and contacts loaded onto the radio in one action (plan 
 - `GET /packets/historical-stats?start_ts&end_ts` - DB-computed aggregate stats for a window (My Node history)
 - `GET /packets/mesh-health?start_ts&end_ts` - per-contact advert frequency (direct/flood) for Mesh Health; HIGH/MEDIUM alerts are evaluated on the flood count only
 - `GET /packets/mesh-health/heard-bins?start_ts&end_ts&bin_count` - which contacts were heard (by advert, `advert_events`) in each of `bin_count` (1-200) equal bins; read-only, for the mesh summary share card
+- `GET /packets/mesh-health/clocks?start_ts` - clock offset per node from its newest advert since `start_ts`, tracked repeaters always included, plus whether the mesh agrees with the server clock (`services/clock_report.py`; Mesh Health "Clocks" tab). Read-only
 - `GET /packets/prefix-collisions` - public-key prefix collisions among full-key local contacts at 1/2/3-byte widths (Mesh Health "Prefix Collisions" tab). Point-in-time over contacts, not window-scoped. See `app/services/prefix_collisions.py`
 - `GET /packets/snr-rssi-scatter`, `GET /packets/hourly-heatmap`, `GET /packets/reachability-rings` - windowed signal scatter, 7x24 UTC packet heatmap, and unique contacts by minimum hop distance
 - `GET /packets/relay-pairs?limit` - most frequent consecutive node pairs across advert paths

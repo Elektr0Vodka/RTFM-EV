@@ -13,6 +13,7 @@
  *    and path hash size.
  *  - MeshLoopsPanel: Loop finder, stored paths that pass the same relay twice.
  *  - MeshScopeAuditPanel: Scope audit, declared regions per repeater versus regions heard.
+ *  - MeshClocksPanel: Clocks, how far each node's clock is from the server.
  *  - MeshTrendsPanel: Trends (the former Mesh Trends page), loaded on first open.
  *
  * The open tab is the conversation id (`tab`), so it is in the address
@@ -32,6 +33,7 @@ import { loadStoredTimeRange, saveStoredTimeRange } from '../utils/timeRangePref
 import type { AppSettingsUpdate } from '../types';
 import { MeshAdvertsPanel } from './MeshAdvertsPanel';
 import { MeshRequestsPanel } from './MeshRequestsPanel';
+import { MeshClocksPanel } from './MeshClocksPanel';
 import { MeshPrefixCollisionsPanel } from './MeshPrefixCollisionsPanel';
 import { MeshRelayReceptionPanel } from './MeshRelayReceptionPanel';
 import { MeshPowerOutagePanel } from './MeshPowerOutagePanel';
@@ -184,6 +186,7 @@ export function MeshHealthView({
     { value: 'loops', label: t('mesh_health_tab_loops') },
     { value: 'scope-audit', label: t('mesh_health_tab_scope_audit') },
     { value: 'route-watch', label: t('mesh_health_tab_route_watch') },
+    { value: 'clocks', label: t('mesh_health_tab_clocks') },
   ];
 
   // Share card 4 (mesh summary): on the tabs that have a time window. The
@@ -198,7 +201,8 @@ export function MeshHealthView({
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
     activeTab !== 'spam-bots' &&
-    activeTab !== 'route-watch';
+    activeTab !== 'route-watch' &&
+    activeTab !== 'clocks';
 
   // These tabs have their own time controls (or none), so the shared time-range
   // selector and its refresh note do not apply to them.
@@ -206,7 +210,8 @@ export function MeshHealthView({
     activeTab !== 'trends' &&
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
-    activeTab !== 'route-watch';
+    activeTab !== 'route-watch' &&
+    activeTab !== 'clocks';
 
   return (
     <PageShell className="mesh-health">
@@ -281,7 +286,7 @@ export function MeshHealthView({
             {/* Unified time-range selector (shared by the window-scoped tabs). The
               prefix-collisions tab is point-in-time, power-outage has its
               own heard-within selector and each watched route has its own
-              window, so it is hidden there. */}
+              window, and Clocks always reads the last 7 days, so it is hidden there. */}
             {usesTimeWindow && (
               <TimeRangeSelector
                 value={selectedWindowId}
@@ -383,6 +388,13 @@ export function MeshHealthView({
               <RouteWatchPanel
                 contacts={contacts}
                 channels={channels}
+                refreshKey={refreshKey}
+                onLoadingChange={handleLoadingChange}
+                onOpenNode={onOpenNode}
+              />
+            )}
+            {activeTab === 'clocks' && (
+              <MeshClocksPanel
                 refreshKey={refreshKey}
                 onLoadingChange={handleLoadingChange}
                 onOpenNode={onOpenNode}

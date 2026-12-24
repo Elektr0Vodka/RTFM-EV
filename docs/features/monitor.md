@@ -44,6 +44,7 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 - **Firmware updates:** meshcore_fuota traffic from direct neighbours, grouped by update campaign.
 - **Loops:** stored paths that pass the same relay twice, as Loop, Probable or Possible, per packet and per node (also on the contact page).
 - **Scope audit:** the regions a repeater declares next to the regions heard from it.
+- **Clocks:** how far each node's clock is from the server, from the newest advert of each node in the last 7 days: counts, a histogram, your tracked repeaters and the other nodes out of sync. Passive, except **Sync clocks...**, which after a confirmation logs in to each tracked repeater that is behind (or has no reading) over the mesh in turn and sets its clock.
 - **Route watch:** routes you define (two or more repeaters or room servers in order). Every 5 minutes the server matches stored packet paths against them and judges each route healthy, unhealthy or no coverage, with a 30-day strip. A healthy route that turns bad sends a Web Push and a desktop buddy line. Passive: nothing is sent.
 
 ## Watches
