@@ -10,7 +10,7 @@ import {
 } from '../../utils/contactPillPreference';
 import { getStateKey } from '../../utils/conversationState';
 import { getContactDisplayName } from '../../utils/pubkey';
-import { ALL_FAVORITE_GROUP_KEYS, type FavoriteGroupKey } from '../../utils/sidebarLayout';
+import { ALL_FAVORITE_CHAT_GROUP_KEYS, type FavoriteChatGroupKey } from '../../utils/sidebarLayout';
 import { useAllContactSightings } from '../../utils/tempRadio';
 import type { SegmentedOption, SegmentedUnread } from '../ui/segmented';
 import { contactSortName, nameCollator } from './sidebarSort';
@@ -21,7 +21,7 @@ import type { SidebarLists } from './useSidebarLists';
 // Favourites split by type for the collapsible sub-sections. Each group is
 // already sorted by its own order (favoriteItemsByGroup), so building rows in
 // order preserves the intra-group order. Row-key prefixes stay stable per group.
-const FAV_ROW_PREFIX: Record<FavoriteGroupKey, string> = {
+const FAV_ROW_PREFIX: Record<FavoriteChatGroupKey, string> = {
   channels: 'fav-chan',
   companions: 'fav-contact',
   repeaters: 'fav-repeater',
@@ -134,14 +134,14 @@ export function useSidebarRows({
       ? buildChannelRow(item.channel, 'fav-chan')
       : buildContactRow(item.contact, 'fav-contact')
   );
-  const favoriteRowsByGroup: Record<FavoriteGroupKey, ConversationRow[]> = {
+  const favoriteRowsByGroup: Record<FavoriteChatGroupKey, ConversationRow[]> = {
     channels: [],
     companions: [],
     repeaters: [],
     rooms: [],
     sensors: [],
   };
-  for (const group of ALL_FAVORITE_GROUP_KEYS) {
+  for (const group of ALL_FAVORITE_CHAT_GROUP_KEYS) {
     for (const item of favoriteItemsByGroup[group]) {
       favoriteRowsByGroup[group].push(
         item.type === 'channel'

@@ -19,6 +19,9 @@ interface SidebarActionRowProps {
   /** Accessible name when the visible content does not say it all. */
   ariaLabel?: string;
   badge?: ReactNode;
+  /** False for a second row of the same tool: the buddy points at the first. */
+  anchored?: boolean;
+  className?: string;
 }
 
 /** A row that opens a page or a panel: the tools and the Chats entry. */
@@ -33,6 +36,8 @@ export function SidebarActionRow({
   toggle = false,
   ariaLabel,
   badge,
+  anchored = true,
+  className,
 }: SidebarActionRowProps) {
   if (iconOnly) {
     const labelText = ariaLabel ?? iconTitle ?? (typeof label === 'string' ? label : rowKey);
@@ -62,14 +67,15 @@ export function SidebarActionRow({
       data-active={active ? 'true' : undefined}
       className={cn(
         'sidebar-action-row px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact',
-        active && 'bg-accent border-l-primary'
+        active && 'bg-accent border-l-primary',
+        className
       )}
       role="button"
       tabIndex={0}
       aria-current={active && !toggle ? 'page' : undefined}
       aria-pressed={toggle ? active : undefined}
       aria-label={ariaLabel}
-      data-buddy-anchor={toolAnchor(rowKey)}
+      data-buddy-anchor={anchored ? toolAnchor(rowKey) : undefined}
       onKeyDown={handleKeyboardActivate}
       onClick={onClick}
     >

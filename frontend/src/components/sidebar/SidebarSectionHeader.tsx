@@ -6,7 +6,29 @@ import { cn } from '@/lib/utils';
 import { Button } from '../ui/button';
 import { sortOrderDescription, sortOrderLabel, type SectionSort } from './sidebarSort';
 
+/**
+ * The two heading levels of the sidebar; the entries under them are the third.
+ * One set of classes for every section, so a heading never looks weaker than
+ * what it holds: 1 is a section (Favorites, Tools), 2 a group inside one
+ * (Favorite channels, Monitor, Repeaters). `sidebar-heading-1` and `-2` are the
+ * hooks for a theme with headings of its own (MCEU).
+ */
+const LEVELS = {
+  1: {
+    ariaLevel: 2,
+    row: 'sidebar-heading-1 mt-1 min-h-9 bg-accent/60 hover:bg-accent pointer-coarse:min-h-12',
+    label: 'dd-section-label text-sm font-semibold',
+  },
+  2: {
+    ariaLevel: 3,
+    row: 'sidebar-heading-2 min-h-8 hover:bg-accent/60 pointer-coarse:min-h-11',
+    label: 'text-compact font-medium',
+  },
+} as const;
+
 interface SidebarSectionHeaderProps {
+  /** 1 = a section of the sidebar, 2 = a group inside a section. */
+  level?: keyof typeof LEVELS;
   title: string;
   collapsed: boolean;
   onToggle: () => void;
@@ -23,8 +45,9 @@ interface SidebarSectionHeaderProps {
   onClear?: (() => void) | null;
 }
 
-/** Heading of a sidebar section: fold button, counts, sort and "mark read". */
+/** Heading of a sidebar section or group: fold button, counts, sort and "mark read". */
 export function SidebarSectionHeader({
+  level = 1,
   title,
   collapsed,
   onToggle,
@@ -39,39 +62,54 @@ export function SidebarSectionHeader({
 }: SidebarSectionHeaderProps) {
   const t = useT();
   const effectiveCollapsed = isSearching ? false : collapsed;
+  const look = LEVELS[level];
 
   return (
-    <div className="flex justify-between items-center px-3 py-2 pt-3.5">
-      <button
-        className={cn(
-          'dd-section-label flex items-center gap-1.5 text-micro uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors rounded',
-          isSearching && 'cursor-default'
-        )}
-        aria-expanded={!effectiveCollapsed}
-        onClick={() => {
-          if (!isSearching) onToggle();
-        }}
-        title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
-          section: title,
-        })}
-      >
-        {effectiveCollapsed ? (
-          <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-        ) : (
-          <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-        )}
-        <span>{title}</span>
-      </button>
-      {totalCount > 0 && (
-        <span
-          className="ml-1.5 text-micro font-semibold tabular-nums text-muted-foreground/70"
-          aria-label={t('a11y_total_count', { count: totalCount })}
-        >
-          {totalCount}
-        </span>
+    <div
+      className={cn(
+        'relative flex flex-wrap items-center px-3 py-1 text-foreground transition-colors',
+        look.row
       )}
+    >
+      {/* As wide as the longest word at least: with a large font the controls go
+          to a second line before a word is broken. */}
+      <div className="flex min-w-0 grow basis-[min-content] items-center">
+        <div role="heading" aria-level={look.ariaLevel} className="flex min-w-0">
+          {/* The button's ::before fills the row, so all of it folds the section. */}
+          <button
+            type="button"
+            className={cn(
+              'sidebar-heading-label flex min-w-0 items-center gap-1.5 rounded text-left uppercase tracking-wide before:absolute before:inset-0',
+              look.label,
+              isSearching && 'cursor-default'
+            )}
+            aria-expanded={!effectiveCollapsed}
+            onClick={() => {
+              if (!isSearching) onToggle();
+            }}
+            title={t(effectiveCollapsed ? 'nav_expand_section' : 'nav_collapse_section', {
+              section: title,
+            })}
+          >
+            {effectiveCollapsed ? (
+              <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span className="min-w-0 break-words leading-tight">{title}</span>
+          </button>
+        </div>
+        {totalCount > 0 && (
+          <span
+            className="ml-1.5 text-micro font-semibold tabular-nums text-muted-foreground/70"
+            aria-label={t('a11y_total_count', { count: totalCount })}
+          >
+            {totalCount}
+          </span>
+        )}
+      </div>
       {(sort || unreadCount > 0 || newCount > 0 || action || onClear) && (
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="relative ml-auto flex shrink-0 items-center gap-1.5 pl-1.5">
           {action}
           {sort && (
             <button

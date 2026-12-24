@@ -1,5 +1,6 @@
 import asyncio  # noqa: F401 - tests patch app.routers.settings.asyncio
 import logging
+import re
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -318,6 +319,28 @@ def _validate_handy_info(raw: HandyInfoSettings) -> HandyInfoSettings:
     return HandyInfoSettings(overrides=overrides, custom=custom)
 
 
+# A favorites group ("channels") or a favorite menu entry ("tool:mesh-health").
+# Which ids exist is the frontend's business (its page registry); an id it does
+# not know is dropped there.
+_FAVORITES_ORDER_ENTRY = re.compile(r"(?:tool:)?[a-z0-9][a-z0-9-]{0,63}")
+_FAVORITES_ORDER_MAX = 200
+
+
+def _validate_favorites_order(raw: list[str]) -> list[str]:
+    """Plain ids only, each once and not too many; raises HTTP 400 otherwise."""
+    if len(raw) > _FAVORITES_ORDER_MAX:
+        raise HTTPException(
+            status_code=400,
+            detail=f"sidebar_favorites_order holds at most {_FAVORITES_ORDER_MAX} entries",
+        )
+    if not all(_FAVORITES_ORDER_ENTRY.fullmatch(entry) for entry in raw):
+        raise HTTPException(
+            status_code=400,
+            detail="sidebar_favorites_order holds ids such as 'channels' or 'tool:map'",
+        )
+    return list(dict.fromkeys(raw))
+
+
 class AppSettingsUpdate(BaseModel):
     max_radio_contacts: int | None = Field(
         default=None,
@@ -461,7 +484,10 @@ class AppSettingsUpdate(BaseModel):
     )
     sidebar_favorites_order: list[str] | None = Field(
         default=None,
-        description="User's Favorites group drag order (empty list = client default)",
+        description=(
+            "User's Favorites group drag order (empty list = client default), then the "
+            "favorite menu entries in their own order as 'tool:<menu key>'"
+        ),
     )
     sidebar_favorite_sort_orders: SidebarFavoriteSortOrders | None = Field(
         default=None,
@@ -1205,7 +1231,9 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     if update.sidebar_tool_order is not None:
         kwargs["sidebar_tool_order"] = [str(k) for k in update.sidebar_tool_order]
     if update.sidebar_favorites_order is not None:
-        kwargs["sidebar_favorites_order"] = [str(k) for k in update.sidebar_favorites_order]
+        kwargs["sidebar_favorites_order"] = _validate_favorites_order(
+            update.sidebar_favorites_order
+        )
     if update.sidebar_hidden is not None:
         kwargs["sidebar_hidden"] = update.sidebar_hidden
     if update.sidebar_favorite_sort_orders is not None:

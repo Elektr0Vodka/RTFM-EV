@@ -162,7 +162,7 @@ function renderSidebar(overrides?: {
 
 function getSectionHeaderContainer(title: string): HTMLElement {
   const btn = screen.getByRole('button', { name: title });
-  const container = btn.closest('div');
+  const container = btn.closest<HTMLElement>('.sidebar-heading-1, .sidebar-heading-2');
   if (!container) throw new Error(`Missing header container for section ${title}`);
   return container;
 }
@@ -1360,7 +1360,7 @@ describe('Sidebar tool groups (page registry)', () => {
     within(toolGroup('Packet tools')).getByRole('button', { name: 'Packets' });
     within(toolGroup('Network and assets')).getByRole('button', { name: 'SNMP' });
     within(toolGroup('Protection')).getByRole('button', { name: 'Spam Guard' });
-    within(toolGroup('Library')).getByRole('button', { name: /Show Channel Finder/ });
+    within(toolGroup('Library')).getByRole('button', { name: /^Show Channel Finder/ });
   });
 
   it('leaves out a group whose tools are all switched off', () => {
@@ -1416,7 +1416,7 @@ describe('Sidebar tool groups (page registry)', () => {
   const groupNames = () =>
     screen
       .getAllByRole('button', { expanded: true })
-      .filter((b) => b.classList.contains('sidebar-tool-group'))
+      .filter((b) => b.closest('[role="group"] .sidebar-heading-2'))
       .map((b) => b.textContent);
 
   it('renders an order saved before group moving in the default group order', () => {
@@ -1807,9 +1807,10 @@ describe('Sidebar contacts pills', () => {
     expect(within(group).getByRole('radio', { name: /Sensors/ })).toBeInTheDocument();
     expect(within(group).getByRole('radio', { name: /Repeaters/ })).toBeInTheDocument();
     expect(within(group).getByRole('radio', { name: /Room/ })).toBeInTheDocument();
-    // No separate section headers for the merged types.
-    expect(screen.queryByRole('button', { name: 'Repeaters' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Room servers' })).not.toBeInTheDocument();
+    // The types are groups inside Contacts, not sections beside it.
+    expect(screen.getByRole('heading', { name: 'Contacts', level: 2 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Repeaters', level: 3 })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Room servers', level: 3 })).toBeInTheDocument();
   });
 
   it('All shows every type; a type pill filters to that type', () => {
