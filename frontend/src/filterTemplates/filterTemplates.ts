@@ -49,6 +49,18 @@ interface TemplateSettings {
   texts?: TemplateRule[];
   watch?: string[];
   allows?: { sender: string; channel?: string }[];
+  loopCheck?: boolean;
+  pathFirst?: number;
+  /** Per payload type like `perType`; null = off. */
+  unscopedHops?: (number | null)[];
+  advertTime?: boolean;
+  advertSkewMins?: number;
+  whitelistEnabled?: boolean;
+  /** `Public`, `#name`s and hash bytes (`5A` or `0x5a`). */
+  whitelist?: string[];
+  whitelistLimit?: number;
+  /** null = not read from the node: the default. */
+  whitelistLimitHour?: number | null;
 }
 
 export interface FilterTemplate {
@@ -97,6 +109,7 @@ const TAG = /^(?=.{1,24}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const FIRMWARE = /^v\d+\.\d+(?:\.\d+){0,2}(?:-[a-z0-9.]+)?$/;
 const PATH = /^(?:[0-9A-Fa-f]{2}){1,4}$/;
 const HASHTAG = /^#\S+$/;
+const HASH_BYTE = /^(?:0x)?([0-9A-Fa-f]{2})$/;
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -133,6 +146,7 @@ const isTypeLimits = (v: unknown) =>
     optional(isInt(1, 86400))(v.rateSecs) &&
     optional(isInt(0, 65535))(v.soft));
 
+const isHashByte = (v: unknown) => typeof v === 'string' && HASH_BYTE.test(v);
 const isChannel = (v: unknown) => isWord(31)(v) && (v === 'Public' || HASHTAG.test(v as string));
 
 /** Settings the host filter has, with the limits of host_repeater_settings.py. */
@@ -146,7 +160,7 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
   snrMin: (v) => v === null || (typeof v === 'number' && v >= -30 && v <= 20),
   perType: isList(12, isTypeLimits),
   channels: isList(16, isChannel),
-  paths: isList(8, (v) => typeof v === 'string' && PATH.test(v)),
+  paths: isList(16, (v) => typeof v === 'string' && PATH.test(v)),
   senders: isList(8, isRule(15)),
   texts: isList(8, isRule(23)),
   // A private channel would need its key: see UNSUPPORTED.watchKeys.
@@ -155,6 +169,15 @@ const SUPPORTED: Record<string, (v: unknown) => boolean> = {
     8,
     (v) => isObj(v) && isWord(15)(v.sender) && optional((c) => c === '' || isWord(31)(c))(v.channel)
   ),
+  loopCheck: isBool,
+  pathFirst: isInt(0, 3),
+  unscopedHops: isList(12, (v) => v === null || isInt(0, 64)(v)),
+  advertTime: isBool,
+  advertSkewMins: isInt(1, 10080),
+  whitelistEnabled: isBool,
+  whitelist: isList(16, (v) => isChannel(v) || isHashByte(v)),
+  whitelistLimit: isInt(0, 9999),
+  whitelistLimitHour: (v) => v === null || isInt(0, 23)(v),
 };
 
 /** Toolbox settings without a counterpart here, and when a file really uses them. */
@@ -162,21 +185,13 @@ const isFilled = (v: unknown) => Array.isArray(v) && v.some((x) => x !== null);
 const isOn = (v: unknown) => v === true;
 const isPositive = (v: unknown) => typeof v === 'number' && v > 0;
 const UNSUPPORTED: Record<string, (v: unknown) => boolean> = {
-  loopCheck: isOn,
   hashOnly: isFilled,
   watchKeys: (v) => isObj(v) && Object.keys(v).length > 0,
-  whitelistEnabled: isOn,
-  whitelist: isFilled,
-  whitelistHashOnly: isFilled,
-  whitelistLimit: isPositive,
-  whitelistLimitHour: () => false, // only says when whitelistLimit is checked
-  unscopedHops: isFilled,
+  // A hash byte in the whitelist is matched as one here too.
+  whitelistHashOnly: (v) => Array.isArray(v) && v.some((x) => !isHashByte(x)),
   multipart: isOn,
-  advertTime: isOn,
-  advertSkewMins: () => false, // only a value for advertTime
   flow: (v) =>
     isObj(v) && (isOn(v.enabled) || isPositive(v.sweepTargets) || isPositive(v.deadRequests)),
-  pathFirst: isPositive,
   keyRules: isFilled,
 };
 
@@ -268,7 +283,8 @@ export const SPAM_TEMPLATES: FilterTemplate[] = SPAM_TEMPLATE_FILES.flatMap(
  * Ordinary floods each template also stopped, in percent (lowest, highest): the app's
  * own forwarding engine over the stored receptions of four Dutch observers, 12 to 19
  * December 2026. The three templates for one kind of spam at all four, the others at
- * the place they are for.
+ * the place they are for. Measured before the host repeater had the loop check, so
+ * without it.
  */
 export const ORDINARY_STOPPED: Record<string, [number, number]> = {
   'spam-persona-names': [0.7, 1.1],
@@ -297,9 +313,31 @@ export const TEMPLATE_KEYS = [
   'filter_text_rules',
   'filter_watch',
   'filter_allow',
+  'filter_loop_check',
+  'filter_path_first',
+  'filter_unscoped_hops',
+  'filter_advert_time',
+  'filter_advert_skew_minutes',
+  'filter_whitelist_enabled',
+  'filter_whitelist',
+  'filter_whitelist_limit',
+  'filter_whitelist_limit_hour',
 ] as const satisfies (keyof HostRepeaterSettings)[];
 
 export type FilterBlock = Pick<HostRepeaterSettings, (typeof TEMPLATE_KEYS)[number]>;
+
+/** The checks an undo record from an older version does not mention: they were off. */
+const LATER_CHECKS_OFF = {
+  filter_loop_check: false,
+  filter_path_first: 0,
+  filter_unscoped_hops: {},
+  filter_advert_time: false,
+  filter_advert_skew_minutes: 60,
+  filter_whitelist_enabled: false,
+  filter_whitelist: [],
+  filter_whitelist_limit: 0,
+  filter_whitelist_limit_hour: 0,
+} satisfies Partial<FilterBlock>;
 
 export function filterBlock(settings: HostRepeaterSettings): FilterBlock {
   return Object.fromEntries(TEMPLATE_KEYS.map((k) => [k, settings[k]])) as unknown as FilterBlock;
@@ -358,6 +396,23 @@ export function applyTemplate(
     filter_text_rules: rules(s.texts),
     filter_watch: [...current.filter_watch, ...watch],
     filter_allow: [...current.filter_allow, ...allow],
+    filter_loop_check: s.loopCheck ?? false,
+    filter_path_first: s.pathFirst ?? 0,
+    filter_unscoped_hops: Object.fromEntries(
+      TYPE_DEFAULTS.flatMap(([name], i) => {
+        const hops = s.unscopedHops?.[i];
+        return hops == null ? [] : [[name, hops]];
+      })
+    ),
+    filter_advert_time: s.advertTime ?? false,
+    filter_advert_skew_minutes: s.advertSkewMins ?? 60,
+    filter_whitelist_enabled: s.whitelistEnabled ?? false,
+    filter_whitelist: (s.whitelist ?? []).map((entry) => {
+      const hash = HASH_BYTE.exec(entry)?.[1].toLowerCase() ?? '';
+      return { hash, label: '', name: hash ? '' : entry };
+    }),
+    filter_whitelist_limit: s.whitelistLimit ?? 0,
+    filter_whitelist_limit_hour: s.whitelistLimitHour ?? 0,
   };
 }
 
@@ -375,8 +430,10 @@ export function loadTemplateUndo(): TemplateUndo | null {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(UNDO_KEY) ?? 'null');
     if (!isObj(value) || !isTemplateText(value.name) || !isObj(value.before)) return null;
-    const before = value.before;
-    return TEMPLATE_KEYS.every((k) => k in before) ? (value as unknown as TemplateUndo) : null;
+    const before = { ...LATER_CHECKS_OFF, ...value.before };
+    return TEMPLATE_KEYS.every((k) => k in before)
+      ? ({ name: value.name, before } as unknown as TemplateUndo)
+      : null;
   } catch {
     return null;
   }

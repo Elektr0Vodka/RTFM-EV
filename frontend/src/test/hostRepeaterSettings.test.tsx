@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api';
@@ -73,6 +73,15 @@ function settings(overrides: Partial<Settings> = {}): Settings {
     filter_watch_keys: {},
     filter_snr_min: null,
     filter_age_minutes: 0,
+    filter_loop_check: false,
+    filter_path_first: 0,
+    filter_unscoped_hops: {},
+    filter_advert_time: false,
+    filter_advert_skew_minutes: 60,
+    filter_whitelist_enabled: false,
+    filter_whitelist: [],
+    filter_whitelist_limit: 0,
+    filter_whitelist_limit_hour: 0,
     neighbor_poll_enabled: false,
     neighbor_poll_interval_hours: 24,
     advert_limiter_enabled: false,
@@ -259,7 +268,8 @@ describe('HostRepeaterSettings', () => {
     );
     const save = vi.spyOn(api, 'saveHostRepeaterSettings').mockResolvedValue(state(3));
     render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
-    const input = await screen.findByLabelText('#channel or Public');
+    const list = await screen.findByRole('group', { name: 'Blocked channels' });
+    const input = within(list).getByLabelText('#channel or Public');
     const button = screen.getByRole('button', { name: 'Block channel' });
     await userEvent.type(input, 'bot');
     expect(button).toBeDisabled();
@@ -492,6 +502,92 @@ describe('HostRepeaterSettings', () => {
     expect(screen.getByText('abababababab')).toBeInTheDocument();
     expect(screen.getByText('*,nl')).toBeInTheDocument();
     expect(screen.getByText('responded')).toBeInTheDocument();
+  });
+
+  it('shows the newer filter counters and resets the daily counts', async () => {
+    vi.spyOn(api, 'getHostRepeater').mockResolvedValue(
+      state(2, settings({ shadow_enabled: true, filter_enabled: true }))
+    );
+    const reset = vi
+      .spyOn(api, 'resetHostRepeaterWhitelistLimit')
+      .mockResolvedValue({ status: 'ok' });
+    vi.spyOn(api, 'getHostRepeaterStats').mockResolvedValue({
+      ...emptyStats,
+      by_reason: {
+        filter_loop: 1,
+        filter_unscoped: 2,
+        filter_advert_time: 3,
+        filter_whitelist: 4,
+      },
+      airtime: { ...emptyStats.airtime, hour_used_ms: 1200, hour_budget_ms: 32400 },
+      filter: {
+        enabled: true,
+        dryrun: false,
+        totals: { loop: 1, unscoped: 2, advert_time: 3, whitelist: 4 },
+        air_ms: 0,
+        dryrun_hits: 0,
+        hops: {},
+        rate: {},
+        hash: { size: {}, top_types: {} },
+        malformed: {},
+        channels: [],
+        top_sources: [],
+        advert: {
+          window_h: 0,
+          cache: 0,
+          cache_size: 65536,
+          time: { enabled: true, skew_mins: 60, replay: 1, future: 2 },
+        },
+        loop: { enabled: true, types: { GRP_TXT: 1 } },
+        path_first: { hops: 1, later: 7 },
+        unscoped: { hops_max: { ADVERT: 3 }, drops: { ADVERT: 2 } },
+        whitelist: {
+          enabled: true,
+          channels: 1,
+          limit: {
+            per_day: 20,
+            hour: 0,
+            passed: 30,
+            over: 4,
+            checks: 1,
+            blocked: 2,
+            next_check_secs: 9000,
+            unlisted: [
+              { hash: '5a', count: 24, state: 'over' },
+              { hash: 'c3', count: 1, state: 'held' },
+              { hash: '7f', count: 2, state: 'ok' },
+            ],
+          },
+        },
+        age: { max_mins: 0, clock_set: true },
+        paths: [],
+        senders: [],
+        texts: [],
+        watch: [],
+        watch_private: [],
+        allow: [],
+        snr: { min_db: null },
+      },
+    });
+    render(<HostRepeaterSettings health={health(false)} floodScopeRegions={[]} repeaters={[]} />);
+
+    for (const text of [
+      'Filter: loop in the path',
+      'Filter: too many hops without a region',
+      'Filter: advert time',
+      'Filter: channel not on the whitelist',
+      'Loops: GRP_TXT: 1',
+      'Too many hops without a region: ADVERT: 2',
+      'Blocked prefix past the first hops, forwarded: 7',
+      'Advert time: 1 not newer, 2 too far ahead',
+      'Unlisted channels (20 a day): 30 passed, 4 over, 2 blocked now Next check in about 2.5 h.',
+      'Today per hash: 5a: 24 (over the limit), c3: 1 (blocked since yesterday), 7f: 2',
+      'Counted for this band in the last hour: 1200 ms of 32400 ms',
+    ]) {
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Reset the daily counts' }));
+    expect(reset).toHaveBeenCalledOnce();
   });
 
   it('shows the lifetime totals and resets them separately from the session', async () => {

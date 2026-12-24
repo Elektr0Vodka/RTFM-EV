@@ -64,7 +64,7 @@ this repo.
 - Note: MQTT is **repeater/room-server only**; the companion firmware has no MQTT.
   RTFM-EV bridges companion data host-side (see `docs/parity-audit.md` §6).
 - Console type-ahead (`frontend/src/utils/cliCommands.ts`): the "(DMC)" entries
-  follow `dmc-dev` `0ecf6d4c` (`docs/cli_commands.md`,
+  follow `dmc-dev` `0ecf6d4c`, the packet filter ones `bd30f19b` (`docs/cli_commands.md`,
   `examples/simple_repeater/{MyMesh,Filter,Fleet}.cpp`, `src/helpers/Radio2.h`,
   `src/helpers/CommonRadioPrefs.cpp`, `examples/companion_radio/CompanionNet.cpp`),
   the "(DMC observer)" ones `dmc-observer-dev` `9805f288`
@@ -106,8 +106,8 @@ this repo.
   for `app/services/host_repeater_*.py`. Forwarding rules themselves come from
   MeshCore `src/Mesh.cpp`, repeater gates from `examples/simple_repeater/MyMesh.cpp`
   and `src/helpers/RoutingPolicy.h`, the packet filter from DMC `dmc-dev`
-  (`0ecf6d4c`, 2026-12-12) `examples/simple_repeater/Filter.{h,cpp}`, `Limiter.h`,
-  `AdvertLimiter.h`, `PathBlock.h`, `SenderRules.h`, `MessageAge.h`, `MessageContent.h`,
+  (`bd30f19b`, 2026-12-23) `examples/simple_repeater/Filter.{h,cpp}`, `Limiter.h`,
+  `AdvertLimiter.h`, `AdvertTimes.h`, `ChannelBudget.h`, `PathBlock.h`, `SenderRules.h`, `MessageAge.h`, `MessageContent.h`,
   `ChannelKey.h` and `docs/packet_filter_reference.md`, checked against its
   `test/test_filter_*`; the MQTT `filter` topic from `dmc-observer-dev`
   `src/helpers/MQTTFilterStatsJson.h`, the `config` extras from
