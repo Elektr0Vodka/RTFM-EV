@@ -556,6 +556,7 @@ async def create_message_from_decrypted(
             received_at=received,
             packet_len=packet_len,
             malformed=malformed,
+            signer_key=verification.signer_key if verification else None,
         )
 
     broadcast_message(
@@ -1080,6 +1081,7 @@ async def create_fallback_channel_message(
         received_at=received_at,
         raw_frame=False,
         malformed=malformed,
+        signer_key=verification.signer_key if verification else None,
     )
 
     message = build_message_model(

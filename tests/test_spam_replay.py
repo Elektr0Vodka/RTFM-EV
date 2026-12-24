@@ -4,6 +4,7 @@ from app.spam import evidence as ev
 from app.spam.detector import SpamDetector
 from app.spam.replay import replay
 from app.spam.settings import SpamConfig
+from tests.spam_redteam import generate
 
 PUBLIC = "8B3387E9C5CDEA6AC9E5EDBAA115CD72"
 CHANNEL = ev.channel_id(PUBLIC)
@@ -214,3 +215,26 @@ class TestScrambled:
         assert heard(name_score=0, name_disguised=False).random is False
         assert heard(name_score=5, name_disguised=False).random is True
         assert heard(name_score=0, name_disguised=True).random is True
+
+
+class TestOrdinaryChat:
+    """Four hours of chat between regulars, no attack: the outcome is pinned."""
+
+    def chat(self) -> list[dict]:
+        messages = [m for m in generate() if m.kind == "regular"][:400]
+        records = [
+            msg(i, m.sender, m.text, path=m.path) | {"ts": m.ts} for i, m in enumerate(messages)
+        ]
+        return records + [label(100 + i, "genuine") for i in range(len(messages))]
+
+    def test_judged_as_before_and_without_a_lockdown(self):
+        records = self.chat()
+        result = replay(records, config())
+        assert {key: result[key] for key in ("messages", "stopped", "passed", "wrongly_held")} == {
+            "messages": 400,
+            "stopped": 12,
+            "passed": 386,
+            "wrongly_held": 14,
+        }
+        assert result["blocks"] == {"text": 1, "links": 1}
+        assert replay(records, config(auto_lockdown=False)) == result
