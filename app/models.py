@@ -4146,6 +4146,37 @@ class RegionScopeStats(BaseModel):
     scoped_senders_pct: float
 
 
+NewNodesWindow = Literal["24h", "7d", "30d", "all"]
+
+
+class NewNodeBucket(BaseModel):
+    start: int = Field(description="Local start of the bucket (Unix seconds)")
+    end: int = Field(description="Start of the next bucket (Unix seconds)")
+    count: int
+
+
+class NewNodePeak(BaseModel):
+    start: int
+    count: int
+    names: list[str] = Field(description="The first few names in that bucket")
+
+
+class NewNodesResponse(BaseModel):
+    window: NewNodesWindow
+    bucket: Literal["hour", "day", "week", "month"]
+    timezone: str = Field(description="The zone used; UTC when the asked one is unknown")
+    total: int
+    buckets: list[NewNodeBucket]
+    peak: NewNodePeak | None = None
+
+
+class NewNode(BaseModel):
+    public_key: str
+    name: str | None = None
+    type: int = 0
+    first_seen: int
+
+
 class MqttBrokerStats(BaseModel):
     config_id: str
     name: str

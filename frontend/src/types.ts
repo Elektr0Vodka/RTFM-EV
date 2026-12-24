@@ -3488,6 +3488,30 @@ export interface MqttBrokerStats {
   queue_dropped?: number;
 }
 
+export type NewNodesWindow = '24h' | '7d' | '30d' | 'all';
+
+export interface NewNodeBucket {
+  start: number;
+  end: number;
+  count: number;
+}
+
+export interface NewNodesResponse {
+  window: NewNodesWindow;
+  bucket: 'hour' | 'day' | 'week' | 'month';
+  timezone: string;
+  total: number;
+  buckets: NewNodeBucket[];
+  peak: { start: number; count: number; names: string[] } | null;
+}
+
+export interface NewNode {
+  public_key: string;
+  name: string | null;
+  type: number;
+  first_seen: number;
+}
+
 export interface StatisticsResponse {
   busiest_channels_24h: BusyChannel[];
   contact_count: number;
