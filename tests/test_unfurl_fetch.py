@@ -1,6 +1,7 @@
 """The guarded fetch behind chat link previews: the other end is not trusted."""
 
 import asyncio
+import base64
 import gzip
 
 import httpx
@@ -221,3 +222,91 @@ async def test_the_name_lookup_runs_off_the_event_loop(monkeypatch):
     monkeypatch.setattr(unfurl, "resolve_public_ip", resolve)
     await _fetch(lambda request: _html())
     assert seen["thread"] is not threading.main_thread()
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+IMAGE_PAGE = (
+    b"<html><head><title>Pic</title>"
+    b'<meta property="og:image" content="https://cdn.example/pic.png"></head></html>'
+)
+
+
+def _with_picture(picture: httpx.Response):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.headers["host"] == "cdn.example":
+            return picture
+        return _html(IMAGE_PAGE)
+
+    return handler
+
+
+@pytest.mark.asyncio
+async def test_the_picture_comes_with_the_preview():
+    preview = await _fetch(
+        _with_picture(httpx.Response(200, headers={"content-type": "image/png"}, content=PNG))
+    )
+    assert preview.image == "data:image/png;base64," + base64.b64encode(PNG).decode()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("content_type", "content"),
+    [
+        ("image/png", PNG + b"\x00" * (512 * 1024)),  # too big
+        ("image/svg+xml", b"<svg xmlns='http://www.w3.org/2000/svg'/>"),
+        ("image/png", b"<html>not a picture</html>"),
+        ("text/html", PNG),
+    ],
+)
+async def test_a_picture_that_will_not_do_is_left_out(content_type, content):
+    preview = await _fetch(
+        _with_picture(httpx.Response(200, headers={"content-type": content_type}, content=content))
+    )
+    assert preview.title == "Pic" and preview.image is None
+
+
+@pytest.mark.asyncio
+async def test_a_picture_on_a_private_address_is_left_out(monkeypatch):
+    def resolve(url: str) -> str:
+        if "cdn.example" in url:
+            raise UnsafeUrlError("host resolves to non-public address: 10.0.0.5")
+        return PUBLIC_IP
+
+    monkeypatch.setattr(unfurl, "resolve_public_ip", resolve)
+    preview = await _fetch(lambda request: _html(IMAGE_PAGE))
+    assert preview.title == "Pic" and preview.image is None
+
+
+@pytest.mark.asyncio
+async def test_long_texts_are_stored_cut():
+    page = (
+        "<html><head><title>" + "t" * 200_000 + "</title>"
+        '<meta name="description" content="' + "d" * 40_000 + '"></head></html>'
+    ).encode()
+
+    preview = await _fetch(lambda request: _html(page))
+
+    assert len(preview.title) == unfurl._MAX_TITLE
+    assert len(preview.description) == unfurl._MAX_DESCRIPTION
+
+
+@pytest.mark.asyncio
+async def test_the_cache_keeps_a_bounded_number_of_previews():
+    transport = httpx.MockTransport(lambda request: _html())
+
+    for index in range(10_000):
+        await fetch_link_preview(f"https://example.org/{index}", transport=transport)
+
+    assert len(unfurl._cache) == unfurl._CACHE_MAX_ENTRIES
+    assert "https://example.org/9999" in unfurl._cache
+
+
+def test_the_cache_keeps_a_bounded_size(monkeypatch):
+    monkeypatch.setattr(unfurl, "_CACHE_MAX_BYTES", 5_000)
+
+    for index in range(20):
+        url = f"https://example.org/{index}"
+        unfurl._store(url, unfurl.LinkPreview(url=url, description="d" * 1_000))
+
+    assert sum(size for _, size, _ in unfurl._cache.values()) <= 5_000
+    assert "https://example.org/19" in unfurl._cache

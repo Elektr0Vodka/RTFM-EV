@@ -357,6 +357,7 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'settings_chat_linkify_desc',
       'settings_chat_url_previews_label',
       'settings_chat_url_previews_desc',
+      'settings_chat_url_previews_sites',
       'settings_chat_parse_pubkeys_label',
       'settings_chat_parse_pubkeys_desc',
       'settings_chat_parse_coordinates_label',

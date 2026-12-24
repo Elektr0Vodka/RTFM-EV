@@ -5,6 +5,7 @@ import logging
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
+from app.repository import AppSettingsRepository
 from app.services.unfurl import LinkPreview, fetch_link_preview
 from app.services.url_safety import UnsafeUrlError
 
@@ -23,6 +24,8 @@ class UnfurlResponse(BaseModel):
 
 @router.get("", response_model=UnfurlResponse)
 async def get_unfurl(url: str = Query(..., max_length=2048)) -> UnfurlResponse:
+    if not (await AppSettingsRepository.get()).chat_url_previews:
+        raise HTTPException(status_code=403, detail="link previews are turned off")
     try:
         preview: LinkPreview = await fetch_link_preview(url)
     except UnsafeUrlError as exc:

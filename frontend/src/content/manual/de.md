@@ -314,7 +314,7 @@ Die Formate, das Stichwort und Web Push für Alarme schaltest du unter **Einstel
 
 - Die Standort-Schaltfläche (Stecknadelsymbol) in der Chat-Kopfzeile fügt den Standort deines Funkgeräts, den Standort dieses Knotens oder einen auf einer Karte gewählten Punkt ein.
 - Ein Kontakt-Tag in einer Nachricht erscheint als Chip mit **Kontakt hinzufügen**. **Teilen-Tag kopieren** in der Info eines Kontakts kopiert ein Tag zum Einfügen.
-- Unter **Chat-Erkennung** in Einstellungen > Nachrichten und Chat schaltest du klickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), die Erkennung öffentlicher Schlüssel und die Erkennung von Koordinaten ein.
+- Unter **Chat-Erkennung** in Einstellungen > Nachrichten und Chat schaltest du klickbare Links, Link-Vorschauen, die Erkennung öffentlicher Schlüssel und die Erkennung von Koordinaten ein. Sind Link-Vorschauen an, steht unter einem Link **Vorschau anzeigen**, und es wird nichts abgerufen, bis du darauf drückst; dann ruft der Server die verlinkte Seite und ihr Bild ab, dein Browser verbindet sich also nicht mit der Website. **Immer für** eine Website lässt ihre Vorschauen in diesem Browser von selbst laden; die Liste steht unter der Einstellung, wo du eine Website wieder entfernst.
 
 ### Optionen pro Unterhaltung
 
@@ -850,7 +850,7 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 ### Nachrichten und Chat
 
-**Chat-Anzeige** (dieser Browser): letzte Unterhaltung erneut öffnen, Fokus auf das Nachrichtenfeld, reiche Inhalte, Hop-Breite bei Pfaden, Chat-Formatierung, Zitate bei Antworten, das SMAZ-Symbol, geteilte Nachrichten und Kartenvorschauen von Standorten. **Chat-Erkennung** (Server): anklickbare Links, Link-Vorschauen (der Server ruft die verlinkte Seite ab), Erkennung öffentlicher Schlüssel und von Koordinaten. **Beim Tippen ersetzen** (dieser Browser), sowie der Modellanbieter für **Übersetzen** und Zusammenfassungen ungelesener Nachrichten (Server).
+**Chat-Anzeige** (dieser Browser): letzte Unterhaltung erneut öffnen, Fokus auf das Nachrichtenfeld, reiche Inhalte, Hop-Breite bei Pfaden, Chat-Formatierung, Zitate bei Antworten, das SMAZ-Symbol, geteilte Nachrichten und Kartenvorschauen von Standorten. **Chat-Erkennung** (Server): anklickbare Links, Link-Vorschauen (auf Anforderung geladen), Erkennung öffentlicher Schlüssel und von Koordinaten. **Beim Tippen ersetzen** (dieser Browser), sowie der Modellanbieter für **Übersetzen** und Zusammenfassungen ungelesener Nachrichten (Server).
 
 **Zusammenfassungen ungelesener Kanalnachrichten** (Server, standardmäßig aus) lässt ein Sprachmodell eine kurze Zusammenfassung schreiben, wenn du einen Kanal mit ungelesenen Nachrichten öffnest. **Modellanbieter** ist Ollama auf deinem eigenen Server, eine OpenAI-kompatible API (OpenAI, OpenRouter oder dein eigenes LM Studio, vLLM oder llama.cpp) oder die Anthropic API.
 

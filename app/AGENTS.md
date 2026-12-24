@@ -120,8 +120,13 @@ app/
 
 `GET /api/unfurl?url=<encoded>` fetches a URL server-side and returns OpenGraph
 metadata (`{url, title, description, image, site_name}`) for the chat link-preview
-card. It is gated by the `chat_url_previews` app setting (off by default) and only
-called lazily when a preview card mounts. `services/url_safety.py` requires an
+card. It is gated by the `chat_url_previews` app setting (off by default; the route
+answers 403 while it is off). The card calls it only when the user asks, or for a
+site on the browser-local list (`frontend/src/utils/linkPreviewSites.ts`). The
+page's picture is fetched by the server the same way (PNG, JPEG, GIF or WebP by
+its first bytes, at most 512 KiB) and returned as a `data:` URI. Title,
+description and site name are cut, and the cache is bounded (200 entries, 8 MiB,
+expired entries dropped). `services/url_safety.py` requires an
 http(s) scheme and rejects any host resolving to an address that is not on the public internet: private, loopback, link-local, reserved, benchmarking and documentation ranges, shared address space (`100.64.0.0/10`) and site-local IPv6 (`fec0::/10`), also when written as an IPv4-mapped IPv6 address
 (re-checked on each redirect). A name without an address raises `UnresolvedHostError`, a subclass of `UnsafeUrlError`. `services/unfurl.py` asks for the page uncompressed and gives no preview for a compressed answer, stops reading at 256 KiB, bounds the whole fetch with `_FETCH_DEADLINE` (12 s; the 6 s timeout is per network operation), resolves the name off the event loop, decodes with the page's charset only when it is a plain one (`_CHARSETS`, else UTF-8: some codecs take seconds on a hostile body and the decode runs on the event loop),
 sends no cookies, parses metadata with the stdlib

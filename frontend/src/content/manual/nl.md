@@ -314,7 +314,7 @@ Zet de vormen, het trefwoord en Web Push voor alarmen aan of uit onder **Instell
 
 - De locatieknop (speldpictogram) in de chatkop voegt je radiolocatie in, de locatie van deze node, of een plek die je op een kaart kiest.
 - Een contacttag in een bericht verschijnt als label met **Contact toevoegen**. **Deeltag kopiëren** in de info van een contact kopieert een tag die je kunt plakken.
-- Onder **Chatverwerking** in Instellingen > Berichten en chat zet je klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en herkenning van coördinaten aan.
+- Onder **Chatverwerking** in Instellingen > Berichten en chat zet je klikbare links, linkvoorbeelden, herkenning van publieke sleutels en herkenning van coördinaten aan. Met linkvoorbeelden aan toont een link **Toon voorbeeld** en wordt er niets opgehaald tot je erop drukt; de server haalt dan de gelinkte pagina en de afbeelding op, dus je browser maakt geen verbinding met de site. **Altijd voor** een site laat de voorbeelden daarvan in deze browser vanzelf laden; de lijst staat onder de instelling, waar je een site er weer af haalt.
 
 ### Opties per gesprek
 
@@ -850,7 +850,7 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 ### Berichten en chat
 
-**Chatweergave** (deze browser): laatste gesprek opnieuw openen, focus op het berichtveld, rijke inhoud, hopbreedte bij paden, chatopmaak, citaten bij antwoorden, het SMAZ-pictogram, gesplitste berichten en kaartvoorbeelden van locaties. **Chatverwerking** (server): klikbare links, linkvoorbeelden (de server haalt de gelinkte pagina op), herkenning van publieke sleutels en van coördinaten. **Vervangen tijdens het typen** (deze browser), en de modelaanbieder voor **Vertalen** en samenvattingen van ongelezen berichten (server).
+**Chatweergave** (deze browser): laatste gesprek opnieuw openen, focus op het berichtveld, rijke inhoud, hopbreedte bij paden, chatopmaak, citaten bij antwoorden, het SMAZ-pictogram, gesplitste berichten en kaartvoorbeelden van locaties. **Chatverwerking** (server): klikbare links, linkvoorbeelden (geladen op verzoek), herkenning van publieke sleutels en van coördinaten. **Vervangen tijdens het typen** (deze browser), en de modelaanbieder voor **Vertalen** en samenvattingen van ongelezen berichten (server).
 
 **Samenvattingen van ongelezen kanaalberichten** (server, standaard uit) laat een taalmodel een korte samenvatting schrijven als je een kanaal met ongelezen berichten opent. **Modelaanbieder** is Ollama op je eigen server, een OpenAI-compatibele API (OpenAI, OpenRouter, of je eigen LM Studio, vLLM of llama.cpp) of de Anthropic API.
 

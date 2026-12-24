@@ -314,7 +314,7 @@ Switch the formats, the keyword and Web Push for alarms under **Settings > Notif
 
 - The location button (pin icon) in the chat header inserts your radio location, the location of this node, or a spot you pick on a map.
 - A contact tag in a message shows as a chip with **Add contact**. **Copy share tag** in a contact's info copies a tag you can paste.
-- Under **Chat parsing** in Settings > Messages and chat you can turn on clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection.
+- Under **Chat parsing** in Settings > Messages and chat you can turn on clickable links, link previews, public key detection and coordinate detection. With link previews on, a link shows **Show preview** and nothing is fetched until you press it; the server then fetches the linked page and its picture, so your browser does not contact the site. **Always for** a site lets its previews load by themselves in this browser; the list is under the setting, where you can take a site off again.
 
 ### Per-conversation options
 
@@ -850,7 +850,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Messages and chat
 
-**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (the server fetches the linked page), public key detection and coordinate detection. **Replace as you type** (this browser), and the model provider used for **Translate** and unread summaries (server).
+**Chat display** (this browser): reopen the last conversation, focus the message box, rich payloads, hop width on paths, chat formatting, reply quotes, the SMAZ icon, split messages and location map previews. **Chat parsing** (server): clickable links, link previews (loaded on request), public key detection and coordinate detection. **Replace as you type** (this browser), and the model provider used for **Translate** and unread summaries (server).
 
 **Unread channel summaries** (server, off by default) lets a language model write a short summary when you open a channel with unread messages. **Model provider** is Ollama on your own server, any OpenAI-compatible API (OpenAI, OpenRouter, or your own LM Studio, vLLM or llama.cpp), or the Anthropic API.
 

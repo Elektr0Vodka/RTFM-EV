@@ -3,14 +3,18 @@
 Only used for chat link previews, gated by the ``chat_url_previews`` setting.
 Outbound fetches are pinned to a validated public IP (see ``_fetch_once``), read
 uncompressed up to a size cap, and bounded by one deadline for the whole fetch.
-HTML parsing uses the stdlib ``html.parser`` (no new dep).
+The page's picture is fetched the same way and handed on as a ``data:`` URI, so
+the browser never contacts the site. Cached previews are bounded in number and
+size. HTML parsing uses the stdlib ``html.parser`` (no new dep).
 """
 
 import asyncio
+import base64
 import codecs
 import logging
 import time
-from dataclasses import dataclass
+from collections import OrderedDict
+from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -28,6 +32,14 @@ _FETCH_DEADLINE = 12.0
 _MAX_BYTES = 256 * 1024
 _MAX_REDIRECTS = 3
 _CACHE_TTL = 3600.0
+_CACHE_MAX_ENTRIES = 200
+_CACHE_MAX_BYTES = 8 * 1024 * 1024
+_MAX_TITLE = 300
+_MAX_DESCRIPTION = 500
+_MAX_SITE_NAME = 100
+# A bigger picture is left out, not cut.
+_MAX_IMAGE_BYTES = 512 * 1024
+_IMAGE_DEADLINE = 8.0
 # Charsets a page may name for itself (as ``codecs.lookup`` spells them).
 # Anything else is read as UTF-8: the page picks the codec, the decode runs on
 # the event loop, and some codecs Python knows (``punycode``) take seconds on a
@@ -36,8 +48,8 @@ _CHARSETS = frozenset(
     {"utf-8", "ascii", "iso8859-1", "iso8859-2", "iso8859-15", "cp1250", "cp1251", "cp1252"}
 )
 
-# url -> (expires_at, LinkPreview)
-_cache: dict[str, tuple[float, "LinkPreview"]] = {}
+# url -> (expires_at, size, LinkPreview), least recently used first
+_cache: OrderedDict[str, tuple[float, int, "LinkPreview"]] = OrderedDict()
 _cache_lock = asyncio.Lock()
 
 
@@ -97,20 +109,25 @@ def parse_link_preview(html: str, url: str) -> LinkPreview:
                 return m[k].strip()
         return None
 
+    def cut(value: str | None, limit: int) -> str | None:
+        return value[:limit] if value else value
+
     return LinkPreview(
         url=url,
-        title=pick("og:title", "twitter:title") or p.title_tag,
-        description=pick("og:description", "twitter:description", "description"),
+        title=cut(pick("og:title", "twitter:title") or p.title_tag, _MAX_TITLE),
+        description=cut(
+            pick("og:description", "twitter:description", "description"), _MAX_DESCRIPTION
+        ),
         image=_web_image_url(pick("og:image", "twitter:image", "twitter:image:src")),
-        site_name=pick("og:site_name"),
+        site_name=cut(pick("og:site_name"), _MAX_SITE_NAME),
     )
 
 
 def _web_image_url(value: str | None) -> str | None:
     """Keep the page's image only when it is an absolute http(s) address.
 
-    The browser loads it straight into an ``<img>``, so a page must not hand it
-    another scheme (``data:``, ``javascript:``) or a path on this app's origin.
+    The server fetches it, so a page must not hand it another scheme (``data:``,
+    ``javascript:``) or a relative path.
     """
     if not value:
         return None
@@ -129,7 +146,15 @@ def _page_charset(declared: str | None) -> str:
     return name if name in _CHARSETS else "utf-8"
 
 
-async def _fetch_once(client: httpx.AsyncClient, target: str) -> tuple[str | None, str, bytes]:
+async def _fetch_once(
+    client: httpx.AsyncClient,
+    target: str,
+    *,
+    accept: str = "text/html",
+    wanted: str = "html",
+    cap: int = _MAX_BYTES,
+    whole: bool = False,
+) -> tuple[str | None, str, bytes]:
     """GET ``target`` at a freshly validated public IP: (redirect, charset, body).
 
     The host is resolved and checked, then the request is sent to that exact IP
@@ -138,10 +163,11 @@ async def _fetch_once(client: httpx.AsyncClient, target: str) -> tuple[str | Non
     contacted, a rebinding DNS answer cannot redirect the connection to a private
     host after the check (the connection performs no second name resolution).
 
-    The body is only read when it is a page sent as it is: asked for and read
-    uncompressed (unpacking first would let a small answer expand far past the
-    cap), and reading stops at the cap. Anything else gives an empty body, which
-    makes an empty preview.
+    The body is only read when its type holds ``wanted`` and it is sent as it is:
+    asked for and read uncompressed (unpacking first would let a small answer
+    expand far past the cap), and reading stops at the cap. Anything else gives an
+    empty body, which makes an empty preview. With ``whole`` a body over the cap
+    is dropped instead of cut.
     """
     ip = await asyncio.to_thread(resolve_public_ip, target)
     parts = urlsplit(target)
@@ -155,7 +181,7 @@ async def _fetch_once(client: httpx.AsyncClient, target: str) -> tuple[str | Non
         pinned,
         headers={
             "User-Agent": user_agent(),
-            "Accept": "text/html",
+            "Accept": accept,
             "Accept-Encoding": "identity",
             "Host": host_header,
         },
@@ -167,16 +193,18 @@ async def _fetch_once(client: httpx.AsyncClient, target: str) -> tuple[str | Non
             return location, "", b""
         content_type = resp.headers.get("content-type", "")
         packed = resp.headers.get("content-encoding", "").strip().lower()
-        if "html" not in content_type.lower() or packed not in ("", "identity"):
+        if wanted not in content_type.lower() or packed not in ("", "identity"):
             return None, "", b""
         body = bytearray()
         # With no Content-Encoding (checked above) httpx decodes nothing, so these
         # are the bytes as sent and the cap is a cap on memory too.
         async for chunk in resp.aiter_bytes():
             body.extend(chunk)
-            if len(body) >= _MAX_BYTES:
+            if len(body) > cap:
                 break
-        return None, _page_charset(resp.charset_encoding), bytes(body[:_MAX_BYTES])
+        if whole and len(body) > cap:
+            return None, "", b""
+        return None, _page_charset(resp.charset_encoding), bytes(body[:cap])
 
 
 async def _fetch_preview(url: str, transport: httpx.AsyncBaseTransport | None) -> LinkPreview:
@@ -197,6 +225,69 @@ async def _fetch_preview(url: str, transport: httpx.AsyncBaseTransport | None) -
     raise UnsafeUrlError("too many redirects")
 
 
+def _image_type(body: bytes) -> str | None:
+    """The picture type by its first bytes; None for anything else (also SVG)."""
+    if body.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if body.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if body.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if body[:4] == b"RIFF" and body[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def _fetch_image(url: str, transport: httpx.AsyncBaseTransport | None) -> str | None:
+    """The picture at ``url`` as a ``data:`` URI, or None.
+
+    Same guard as the page. Best effort: a preview without a picture is fine.
+    """
+    current = url
+    try:
+        async with asyncio.timeout(_IMAGE_DEADLINE):
+            async with httpx.AsyncClient(
+                timeout=_FETCH_TIMEOUT, follow_redirects=False, transport=transport
+            ) as client:
+                for _ in range(_MAX_REDIRECTS + 1):
+                    location, _charset, body = await _fetch_once(
+                        client,
+                        current,
+                        accept="image/png,image/jpeg,image/gif,image/webp",
+                        wanted="image/",
+                        cap=_MAX_IMAGE_BYTES,
+                        whole=True,
+                    )
+                    if location is not None:
+                        current = urljoin(current, location)
+                        continue
+                    kind = _image_type(body)
+                    if kind is None:
+                        return None
+                    return f"data:{kind};base64,{base64.b64encode(body).decode('ascii')}"
+    except Exception as exc:  # noqa: BLE001 - the picture is optional
+        logger.debug("Preview picture not loaded: %s", exc)
+    return None
+
+
+def _entry_size(url: str, preview: LinkPreview) -> int:
+    fields = (preview.title, preview.description, preview.image, preview.site_name)
+    return len(url) + sum(len(value) for value in fields if value)
+
+
+def _store(url: str, preview: LinkPreview) -> None:
+    """Cache ``preview``, dropping expired and then least recently used entries."""
+    now = time.monotonic()
+    for key in [k for k, (expires, _, _) in _cache.items() if expires <= now]:
+        del _cache[key]
+    _cache[url] = (now + _CACHE_TTL, _entry_size(url, preview), preview)
+    _cache.move_to_end(url)
+    total = sum(size for _, size, _ in _cache.values())
+    while _cache and (len(_cache) > _CACHE_MAX_ENTRIES or total > _CACHE_MAX_BYTES):
+        _, (_, size, _) = _cache.popitem(last=False)
+        total -= size
+
+
 async def fetch_link_preview(
     url: str, *, transport: httpx.AsyncBaseTransport | None = None
 ) -> LinkPreview:
@@ -211,11 +302,14 @@ async def fetch_link_preview(
     async with _cache_lock:
         hit = _cache.get(url)
         if hit and hit[0] > now:
-            return hit[1]
+            _cache.move_to_end(url)
+            return hit[2]
 
     async with asyncio.timeout(_FETCH_DEADLINE):
         preview = await _fetch_preview(url, transport)
+    if preview.image:
+        preview = replace(preview, image=await _fetch_image(preview.image, transport))
 
     async with _cache_lock:
-        _cache[url] = (time.monotonic() + _CACHE_TTL, preview)
+        _store(url, preview)
     return preview
