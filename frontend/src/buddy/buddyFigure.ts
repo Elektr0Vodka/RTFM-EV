@@ -114,21 +114,44 @@ function isBranchOnly(frame: SpriteFrame): boolean {
   return !frame.duration && !frame.images?.length;
 }
 
+/** The pose a character stands in while nothing happens. */
+export function restLayers({ animations }: SpriteData): BuddyPicture['layers'] {
+  const shown = (name: string) =>
+    (animations[name]?.frames ?? []).filter((frame) => frame.images?.length);
+  const idle = Object.keys(animations).find(
+    (name) => name.startsWith('Idle') && shown(name).length > 0
+  );
+  return layersOf(shown('Show').pop() ?? (idle ? shown(idle)[0] : undefined));
+}
+
+function layersOf(frame: SpriteFrame | undefined): BuddyPicture['layers'] {
+  return (frame?.images ?? []).map(([x, y]) => [x, y] as const);
+}
+
 /** Plays Microsoft Agent animations from a sprite sheet. */
 export class SpriteFigure implements BuddyFigure {
   readonly size: { width: number; height: number };
+  private readonly frame: { width: number; height: number };
   private run: Run | null = null;
   private timer = 0;
   private layers: BuddyPicture['layers'] = [];
+  /** The next picture does not follow from the one before it. */
+  private cut = true;
 
-  /** `paint` gets the layers of every new picture; none means nothing to see. */
+  /**
+   * `paint` gets the layers of every new picture; none means nothing to see.
+   * With `cut` it is a jump: another animation, or its exit. `size` is how
+   * large a frame is on screen, when that is not its own size.
+   */
   constructor(
     private readonly data: SpriteData,
     private readonly image: BuddyPicture['image'],
-    private readonly paint: (layers: BuddyPicture['layers']) => void
+    private readonly paint: (layers: BuddyPicture['layers'], cut: boolean) => void,
+    size?: { width: number; height: number }
   ) {
     const [width = 124, height = 93] = data.framesize;
-    this.size = { width, height };
+    this.frame = { width, height };
+    this.size = size ?? this.frame;
   }
 
   names(): string[] {
@@ -152,15 +175,13 @@ export class SpriteFigure implements BuddyFigure {
   }
 
   picture(): BuddyPicture | null {
-    return this.visible ? { image: this.image, ...this.size, layers: this.layers } : null;
+    return this.visible ? { image: this.image, ...this.frame, layers: this.layers } : null;
   }
 
   stand(): void {
-    const shown = (name: string) =>
-      (this.data.animations[name]?.frames ?? []).filter((frame) => frame.images?.length);
-    const idle = this.names().find((name) => name.startsWith('Idle') && shown(name).length > 0);
-    const rest = shown('Show').pop() ?? (idle ? shown(idle)[0] : undefined);
-    if (rest) this.draw(rest);
+    const rest = restLayers(this.data);
+    this.cut = true;
+    if (rest.length > 0) this.draw(rest);
   }
 
   play(name: string, callbacks: FigureCallbacks): void {
@@ -176,6 +197,7 @@ export class SpriteFigure implements BuddyFigure {
       callbacks,
     };
     this.run = run;
+    this.cut = true;
     if (run.frames.length > 0) this.enter(run, 0);
     else this.later(run, 0, () => this.end(run));
   }
@@ -206,9 +228,10 @@ export class SpriteFigure implements BuddyFigure {
     run.callbacks.onEnd();
   }
 
-  private draw(frame: SpriteFrame): void {
-    this.layers = (frame.images ?? []).map(([x, y]) => [x, y] as const);
-    this.paint(this.layers);
+  private draw(layers: BuddyPicture['layers']): void {
+    this.layers = layers;
+    this.paint(layers, this.cut);
+    this.cut = false;
   }
 
   /** The frame after the current one, or null at the end. */
@@ -217,6 +240,7 @@ export class SpriteFigure implements BuddyFigure {
     if (run.index >= last) return null;
     const frame = run.frames[run.index];
     if (run.exiting && frame.exitBranch !== undefined && !run.exited.has(frame.exitBranch)) {
+      this.cut ||= frame.exitBranch !== run.index + 1;
       return Math.min(frame.exitBranch, last);
     }
     let roll = Math.random() * 100;
@@ -256,7 +280,7 @@ export class SpriteFigure implements BuddyFigure {
       index = next;
     }
     const frame = run.frames[index];
-    this.draw(frame);
+    this.draw(layersOf(frame));
     const single = last === 0 && run.holds && !run.exiting;
     if (single) this.hold(run);
     else this.later(run, Math.max(frame.duration, MIN_FRAME_MS), () => this.advance(run));

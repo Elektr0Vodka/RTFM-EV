@@ -25,15 +25,21 @@ import {
   loadBuddyAgent,
   type BuddyAgentId,
 } from '../buddy/agents';
+import { stubSheets } from './helpers/stubSheets';
 
 const TESTER = 'tester' as BuddyAgentId;
 
 beforeEach(() => {
+  stubSheets();
   const el = document.createElement('div');
   initAgentMock.mockReset().mockResolvedValue({
     _el: el,
-    _animator: { _data: { framesize: [6, 4], animations: {} }, _mapUrl: '', _overlays: [el] },
-    _balloon: { _balloon: document.createElement('div') },
+    _animator: { _data: { framesize: [6, 4], animations: {} }, _mapUrl: '' },
+    _balloon: {
+      _balloon: document.createElement('div'),
+      _content: document.createElement('div'),
+      _tip: document.createElement('div'),
+    },
   });
 });
 

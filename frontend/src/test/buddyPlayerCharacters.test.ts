@@ -4,6 +4,7 @@ import { actingFor, type BuddyCue } from '../buddy/buddyActing';
 import { SpriteFigure } from '../buddy/buddyFigure';
 import { BuddyPlayer } from '../buddy/buddyPlayer';
 import { buddyAgentData } from './helpers/buddyAgentData';
+import { stubSheets } from './helpers/stubSheets';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -70,17 +71,34 @@ describe('everything every character acts out', () => {
 
 describe('with the clippyjs library', () => {
   beforeEach(() => {
+    stubSheets();
     vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue('');
   });
 
-  it('draws on its elements, but leaves its animator and double-click alone', async () => {
+  it('draws on a canvas in its element and gives the balloon a side', async () => {
+    const player = await loadBuddyAgent('gourdy');
+    expect(player.el.style.background).toBe('');
+    expect(player.el.querySelectorAll('canvas')).toHaveLength(1);
+    player.show();
+    player.say('Hello', () => {});
+    expect(player.balloonEl.dataset.side).toMatch(/^(top|bottom)-(left|right)$/);
+    expect(player.balloonEl.style.background).toBe('');
+    player.dispose();
+  });
+
+  it('leaves nothing on the page when its picture cannot be loaded', async () => {
+    vi.spyOn(HTMLImageElement.prototype, 'decode').mockRejectedValue(new Error('no picture'));
+    await expect(loadBuddyAgent('gourdy')).rejects.toThrow('no picture');
+    expect(document.body.childElementCount).toBe(0);
+  });
+
+  it('is shown by the player, which leaves its animator and double-click alone', async () => {
     const player = await loadBuddyAgent('gourdy');
     // In a hidden tab the player runs nothing, so a timer is the library's.
     vi.useFakeTimers();
     vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
     player.show();
     expect(player.el.style.display).toBe('block');
-    expect(player.el.style.backgroundPosition).not.toBe('');
     // The library would start a random animation of its own here.
     player.el.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
     expect(vi.getTimerCount()).toBe(0);
