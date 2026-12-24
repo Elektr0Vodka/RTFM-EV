@@ -7,6 +7,8 @@ import type { SpamContactList, SpamGuardState } from '../../types';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { readPaged } from './spamGuardPaging';
+import { SpamListGroup } from './SpamListGroup';
+import { ROW_ACTIONS, ROW_GRID, ROW_LIST } from './spamRowLayout';
 import { Checkbox } from '../ui/checkbox';
 
 const PAGE = 50;
@@ -83,35 +85,39 @@ export function SpamTrustedContactsCard({
       </p>
       <p className="text-compact text-warning">{t('spam_contacts_risk')}</p>
       {on && (
-        <details>
-          <summary className="cursor-pointer text-compact text-muted-foreground">
-            {t('spam_contacts_show', { count: state.contact_names })}
-          </summary>
-          <div className="mt-2 space-y-2">
-            <label className="block max-w-xs space-y-1 text-compact text-muted-foreground">
-              <span>{t('spam_contacts_search')}</span>
-              <Input
-                value={query}
-                maxLength={64}
-                onChange={(e) => {
-                  setQuery(e.target.value);
-                  setShown(PAGE);
-                }}
-              />
-            </label>
-            {failed && <p className="text-compact text-destructive">{t('spam_known_failed')}</p>}
-            {list && list.names.length === 0 && (
-              <p className="text-compact text-muted-foreground">{t('spam_known_empty')}</p>
-            )}
-            {list && list.names.length > 0 && (
-              <ul className="divide-y divide-border/60">
-                {list.names.map((name) => (
-                  <li
-                    key={name}
-                    className="flex flex-wrap items-center justify-between gap-2 py-1"
-                    data-testid="spam-trusted-contact"
-                  >
-                    <span className="wrap-break-word min-w-0 text-sm text-foreground">{name}</span>
+        <SpamListGroup
+          id="contacts"
+          title={t('spam_contacts_show', { count: state.contact_names })}
+          level="h4"
+          defaultCollapsed
+          remaining={list ? list.total - list.names.length : 0}
+          onShowMore={() => setShown((count) => count + PAGE)}
+        >
+          <label className="block max-w-xs space-y-1 text-compact text-muted-foreground">
+            <span>{t('spam_contacts_search')}</span>
+            <Input
+              value={query}
+              maxLength={64}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setShown(PAGE);
+              }}
+            />
+          </label>
+          {failed && <p className="text-compact text-destructive">{t('spam_known_failed')}</p>}
+          {list && list.names.length === 0 && (
+            <p className="text-compact text-muted-foreground">{t('spam_known_empty')}</p>
+          )}
+          {list && list.names.length > 0 && (
+            <ul className={`divide-y divide-border/60 ${ROW_LIST}`}>
+              {list.names.map((name) => (
+                <li
+                  key={name}
+                  className={`py-1 @lg:items-center ${ROW_GRID}`}
+                  data-testid="spam-trusted-contact"
+                >
+                  <span className="wrap-break-word min-w-0 text-sm text-foreground">{name}</span>
+                  <div className={ROW_ACTIONS}>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -120,17 +126,12 @@ export function SpamTrustedContactsCard({
                     >
                       {t('spam_known_never')}
                     </Button>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {list && list.total > list.names.length && (
-              <Button size="sm" variant="ghost" onClick={() => setShown((count) => count + PAGE)}>
-                {t('spam_known_more', { count: list.total - list.names.length })}
-              </Button>
-            )}
-          </div>
-        </details>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </SpamListGroup>
       )}
     </div>
   );

@@ -10,8 +10,10 @@ export const BUDDY_ANCHORS = {
   radio: 'status-radio',
   battery: 'status-battery',
   update: 'status-update',
-  /** The phone menu button of the classic layout. */
+  /** The phone menu button. */
   menu: 'nav-menu',
+  /** The chats button in the phone bar of the Atlas layout. */
+  chats: 'nav-chats',
   theme: 'theme-button',
   /** The row with "Add channel/contact" at the top of the sidebar. */
   sidebarHead: 'sidebar-head',
@@ -81,11 +83,6 @@ export function settingsBlockAnchor(id: string): string {
 /** Anchor id of the integrations of one type ("apprise") in Settings > Integrations. */
 export function fanoutAnchor(type: string): string {
   return `fanout:${type}`;
-}
-
-/** Anchor id of a tab in the Atlas phone tab bar. */
-export function tabAnchor(tab: string): string {
-  return `tab-${tab}`;
 }
 
 /**

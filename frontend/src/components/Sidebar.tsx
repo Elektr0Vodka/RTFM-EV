@@ -42,6 +42,7 @@ import { CustomizeSidebarPanel } from './sidebar/CustomizeSidebarPanel';
 import { SidebarConversationRow } from './sidebar/SidebarConversationRow';
 import { SidebarRail } from './sidebar/SidebarRail';
 import { SidebarSectionHeader } from './sidebar/SidebarSectionHeader';
+import { DrawerToolsSection } from './sidebar/DrawerToolsSection';
 import { ToolGroupRows, type ToolRowShared } from './sidebar/ToolRows';
 import { nextSortOrder, type SectionSort } from './sidebar/sidebarSort';
 import { loadInitialSectionSortOrders } from './sidebar/sidebarStorage';
@@ -102,6 +103,7 @@ export const Sidebar = memo(function Sidebar({
   shellHead,
   shellFoot,
   sectionFilter,
+  toolsLast = false,
   chatsInColumn = false,
   onOpenChats,
 }: SidebarProps) {
@@ -329,9 +331,18 @@ export const Sidebar = memo(function Sidebar({
     onToggle: () => handleSortToggle(section),
   });
 
+  const toolGroupRows = (
+    <ToolGroupRows
+      groups={visibleToolGroups}
+      collapsedGroups={layout.toolGroupCollapsed}
+      onToggleGroup={layout.toggleToolGroup}
+      shared={toolRow}
+    />
+  );
+
   const renderSection = (key: SidebarSectionKey): ReactNode => {
     if ((hidden.sections as string[]).includes(key)) return null;
-    if (sectionFilter && (sectionFilter === 'tools') !== (key === 'tools')) return null;
+    if (sectionFilter === 'tools' && key !== 'tools') return null;
     if (isGroupSectionKey(key)) {
       const group = contactGroups.find((g) => g.id === groupIdFromSectionKey(key));
       return group ? (
@@ -349,7 +360,21 @@ export const Sidebar = memo(function Sidebar({
     switch (key) {
       case 'tools':
         // Tools are shown under their group and are left out of a search.
-        return !query && visibleToolGroups.length > 0 ? (
+        if (query || visibleToolGroups.length === 0) return null;
+        if (toolsLast) {
+          return (
+            <DrawerToolsSection
+              key="sec-tools"
+              title={t('nav_tools_heading')}
+              listRef={listScrollRef}
+              collapsed={collapsed.tools}
+              onToggle={() => toggleCollapsed('tools')}
+            >
+              {toolGroupRows}
+            </DrawerToolsSection>
+          );
+        }
+        return (
           <div key="sec-tools" data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}>
             <SidebarSectionHeader
               title={t('nav_tools_heading')}
@@ -357,17 +382,10 @@ export const Sidebar = memo(function Sidebar({
               onToggle={() => toggleCollapsed('tools')}
               isSearching={isSearching}
             />
-            {/* The tools-only view (phone "More" tab) has nothing else to show. */}
-            {(sectionFilter === 'tools' || !collapsed.tools) && (
-              <ToolGroupRows
-                groups={visibleToolGroups}
-                collapsedGroups={layout.toolGroupCollapsed}
-                onToggleGroup={layout.toggleToolGroup}
-                shared={toolRow}
-              />
-            )}
+            {/* The tools-only view has nothing else to show. */}
+            {(sectionFilter === 'tools' || !collapsed.tools) && toolGroupRows}
           </div>
-        ) : null;
+        );
       case 'favorites':
         return lists.favoriteItems.length > 0 ? (
           <FavoritesSection
@@ -475,7 +493,11 @@ export const Sidebar = memo(function Sidebar({
               ref={listScrollRef}
               data-testid="sidebar-list"
               onScroll={handleListScroll}
-              className="h-full overflow-y-auto contain-[layout_paint]"
+              className={cn(
+                'h-full overflow-y-auto contain-[layout_paint]',
+                // Room for the Tools heading that stays at the bottom edge.
+                toolsLast && 'scroll-pb-12'
+              )}
             >
               <div className="px-3 py-2 border-b border-border/60">
                 <div className="relative min-w-0">
@@ -540,7 +562,9 @@ export const Sidebar = memo(function Sidebar({
               {(!query || t('nav_tab_chats').toLowerCase().includes(query)) && chatsEntry}
 
               {/* Sections in user order */}
-              {layout.sectionOrder.map((sectionKey) => renderSection(sectionKey))}
+              {layout.sectionOrder.map((sectionKey) =>
+                toolsLast && sectionKey === 'tools' ? null : renderSection(sectionKey)
+              )}
 
               {/* Empty state */}
               {sectionFilter !== 'tools' &&
@@ -553,6 +577,8 @@ export const Sidebar = memo(function Sidebar({
                     {query ? t('common_no_matches_found') : t('common_no_conversations_yet')}
                   </div>
                 )}
+
+              {toolsLast && renderSection('tools')}
             </div>
             {showBackToTop && (
               <button
@@ -560,7 +586,10 @@ export const Sidebar = memo(function Sidebar({
                 onClick={scrollListToTop}
                 aria-label={t('nav_back_to_top')}
                 title={t('nav_back_to_top')}
-                className="absolute bottom-4 right-4 h-8 w-8 flex items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:text-foreground hover:bg-accent"
+                className={cn(
+                  'absolute bottom-4 right-4 h-8 w-8 flex items-center justify-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-md backdrop-blur-sm transition-colors hover:text-foreground hover:bg-accent',
+                  toolsLast && 'bottom-14'
+                )}
               >
                 <ArrowUp className="h-4 w-4" aria-hidden="true" />
               </button>

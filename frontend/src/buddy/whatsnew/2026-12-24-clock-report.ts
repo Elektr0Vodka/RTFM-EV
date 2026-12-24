@@ -3,7 +3,7 @@ import type { WhatsNewEntry } from './index';
 export default {
   // The tour has no Mesh Health page: point at its menu row instead.
   page: null,
-  anchors: ['tool-mesh-health', 'rail-group:mesh-health', 'tab-more', 'nav-menu'],
+  anchors: ['tool-mesh-health', 'rail-group:mesh-health', 'nav-menu'],
   title: {
     en: 'Node clocks at a glance',
     nl: 'Alle nodeklokken in één overzicht',

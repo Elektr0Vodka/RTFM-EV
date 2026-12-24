@@ -13,7 +13,8 @@ import { cn } from '@/lib/utils';
 // The Atlas layout (themes with `layout: 'atlas'`) moves the brand and the
 // app-level controls out of the top bar and into the sidebar: the head carries
 // the brand and the collapse button, the foot carries settings, chat window,
-// language and theme. `rail` is the sidebar collapsed to icons.
+// language and theme. The phone drawer ends in the same foot. `rail` is the
+// sidebar collapsed to icons.
 
 interface AtlasSidebarHeadProps extends AppBrandProps {
   rail?: boolean;
@@ -86,11 +87,10 @@ function FootRow({ icon, label, title, rail, onClick, buddyAnchor, children }: F
 
 interface AtlasSidebarFootProps {
   /**
-   * `icons` (the desktop sidebar): a Settings row, then the rest as one row of
-   * icon buttons. `rail`: an icon each, stacked. `rows` (the phone drawer): a
-   * named row each.
+   * `icons` (the desktop sidebar and the phone drawer): a Settings row, then the
+   * rest as one row of icon buttons. `rail`: an icon each, stacked.
    */
-  form?: 'icons' | 'rail' | 'rows';
+  form: 'icons' | 'rail';
   settingsMode: boolean;
   onSettingsClick: () => void;
   /** Open the chat-only popup window. The row is hidden when omitted. */
@@ -99,7 +99,7 @@ interface AtlasSidebarFootProps {
 }
 
 export function AtlasSidebarFoot({
-  form = 'rows',
+  form,
   settingsMode,
   onSettingsClick,
   onOpenChatWindow,
@@ -170,9 +170,8 @@ export function AtlasSidebarFoot({
               onClick={onOpenChatWindow}
             />
           )}
-          {/* The language menu opens upwards and needs the sidebar's width, so the
-          rail leaves it out; it is in Settings and one click away when expanded. */}
-          {!rail && <HeaderLanguageMenu variant="row" />}
+          {/* The language menu needs the sidebar's width, so the rail leaves it
+          out; it is in Settings and one click away when expanded. */}
           <FootRow
             rail={rail}
             icon={<ThemeIcon className="h-4 w-4" aria-hidden="true" />}

@@ -1,4 +1,3 @@
-import { prefersReducedMotion } from '../utils/a11y';
 import {
   motionKeyframes,
   type BodyMotion,
@@ -8,6 +7,7 @@ import {
   type BuddySide,
 } from './buddyActing';
 import type { BuddyFigure, BuddyNotice, BuddyTrip } from './buddyFigure';
+import { isBuddyCalm, type BuddyMotion } from './buddyLook';
 
 /** Time an animation gets for its exit frames before it is cut. */
 export const EXIT_GRACE_MS = 1500;
@@ -44,6 +44,8 @@ export interface BuddyBody {
     hide(): void;
   };
   figure: BuddyFigure;
+  /** How much it may move; without it, what the system asks for. */
+  motion?: BuddyMotion;
   /** The buddy's own voice, when it has one: picks its versions of the lines (see buddyVoice.ts). */
   voice?: string;
   /**
@@ -118,6 +120,11 @@ export class BuddyPlayer {
     // Movements of the whole figure turn and stretch from the feet.
     this.el.style.transformOrigin = '50% 100%';
     document.addEventListener('visibilitychange', this.onVisibility);
+  }
+
+  /** Little motion: no walking, hopping or idling, and the mouth stays shut. */
+  private get calm(): boolean {
+    return isBuddyCalm(this.body.motion ?? 'system');
   }
 
   /** Its own voice for the lines, or null. */
@@ -294,7 +301,7 @@ export class BuddyPlayer {
 
   /** A fitting time for a trip to (x, y); a jump when the system asks for less motion. */
   travelMs({ x, y }: { x: number; y: number }): number {
-    if (prefersReducedMotion()) return 0;
+    if (this.calm) return 0;
     const from = this.spot();
     const distance = from ? Math.hypot(x - from.x, y - from.y) : 0;
     return Math.round(
@@ -403,7 +410,7 @@ export class BuddyPlayer {
   };
 
   private startTalking(): void {
-    if (!this.figure.talk || !this.present || document.hidden || prefersReducedMotion()) return;
+    if (!this.figure.talk || !this.present || document.hidden || this.calm) return;
     this.talking = true;
     window.clearTimeout(this.idleTimer);
     this.figure.talk(true);
@@ -487,7 +494,7 @@ export class BuddyPlayer {
     scene: BuddyScene | null | undefined
   ): Pick<Act, 'animation' | 'motion' | 'mirror' | 'open'> | null {
     const animation = scene?.animation && this.figure.has(scene.animation) ? scene.animation : null;
-    const motion = (!prefersReducedMotion() && scene?.motion) || null;
+    const motion = (!this.calm && scene?.motion) || null;
     if (!animation && !motion) return null;
     return {
       animation,
@@ -545,7 +552,7 @@ export class BuddyPlayer {
     }
     // With reduced motion there is one idle animation after something was done,
     // and then it stands still.
-    if (ms === null && prefersReducedMotion()) return;
+    if (ms === null && this.calm) return;
     const pause = ms ?? IDLE_PAUSE_MIN_MS + Math.random() * (IDLE_PAUSE_MAX_MS - IDLE_PAUSE_MIN_MS);
     this.idleTimer = window.setTimeout(() => this.idle(ms === null), pause);
   }

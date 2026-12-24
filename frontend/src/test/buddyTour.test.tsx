@@ -407,7 +407,7 @@ describe('BuddyHost with the walkthrough', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Start walkthrough' }));
 
     await waitForPanel();
-    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy');
+    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy', expect.anything());
     expect(within(panel()).getByRole('heading', { name: 'Welcome' })).toBeInTheDocument();
     expect(within(panel()).getByText('Step 1 of 12')).toBeInTheDocument();
     expect(localStorage.getItem('rtfm-buddy-agent')).toBeNull();
@@ -548,14 +548,12 @@ describe('BuddyHost with the walkthrough', () => {
       '596px'
     );
 
-    // On a phone the row is not there; the More tab is.
+    // On a phone the row is not there; the menu button is.
     row.remove();
-    addAnchor('tab-more', { left: 280, top: 700, width: 90, height: 56 });
+    addAnchor(BUDDY_ANCHORS.menu, { left: 6, top: 6, width: 44, height: 44 });
     fireEvent.click(within(panel()).getByRole('button', { name: 'Back' }));
     act(() => moveBuddyTour(ALL_STEPS, 1));
-    expect(document.querySelector<HTMLElement>('[data-buddy-tour-ring="guide"]')?.style.left).toBe(
-      '276px'
-    );
+    expect(ringTop('guide')).toBe('2px');
   });
 
   /** Starts the walkthrough and returns a mover to the stop `id`. */
@@ -658,15 +656,32 @@ describe('BuddyHost with the walkthrough', () => {
     expect(panel().textContent).toContain('Chats opens the chat you had open last');
   });
 
-  it('points at the More tab for Settings in the Atlas phone layout', async () => {
+  it.each(['sidebar', 'map', 'tools', 'my_node', 'settings', 'appearance'])(
+    'points at the menu button for the %s stop in the Atlas phone layout',
+    async (id) => {
+      vi.useFakeTimers();
+      const goTo = await runningTour();
+      addAnchor(BUDDY_ANCHORS.menu, { left: 6, top: 6, width: 44, height: 44 });
+      addAnchor(BUDDY_ANCHORS.chats, { left: 300, top: 7, width: 44, height: 44 });
+      goTo(id);
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(ringTop(id)).toBe('2px');
+    }
+  );
+
+  it('points at the chats button for the conversations stop there', async () => {
     vi.useFakeTimers();
     const goTo = await runningTour();
-    addAnchor('tab-more', { left: 280, top: 700, width: 90, height: 56 });
-    goTo('settings');
+    addAnchor(BUDDY_ANCHORS.menu, { left: 6, top: 6, width: 44, height: 44 });
+    addAnchor(BUDDY_ANCHORS.chats, { left: 300, top: 7, width: 44, height: 44 });
+    goTo('conversations');
     act(() => {
       vi.advanceTimersByTime(300);
     });
-    expect(ringTop('settings')).toBe('696px');
+    expect(ringTop('conversations')).toBe('3px');
+    expect(panel().textContent).toContain('This button opens your favorites');
   });
 
   it('points at a block that is too tall to have its middle on screen', async () => {

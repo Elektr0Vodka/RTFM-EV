@@ -82,6 +82,11 @@ const PREFS = {
   // Controls
   'legend-pinned': 'json',
   'collapsed-sections': 'json',
+  // Controls of the chip arrangement (map/controls/MapChipControls)
+  'chip-folded': 'json',
+  'chip-legend': 'json',
+  'chip-nodes-hidden': 'json',
+  'chip-positions': 'json',
 } as const satisfies Record<string, LegacyEncoding>;
 
 export type MapPrefName = keyof typeof PREFS;

@@ -8,6 +8,7 @@ import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import type { SpamSettingsForm } from './useSpamSettingsForm';
 import { Checkbox } from '../ui/checkbox';
+import { ROW_COMPACT } from './spamRowLayout';
 
 /** Search results shown at once; the rest is a matter of typing more. */
 const MAX_CHANNEL_MATCHES = 8;
@@ -106,8 +107,10 @@ export function SpamChannelsTab({
               state.backend === 'openhop' && channel !== undefined && keyIsPrivate(channel);
             return (
               <li key={selected.key} className="rounded bg-muted px-2 py-1 text-sm">
-                <div className="flex items-center justify-between gap-2">
-                  <span className={channel ? 'text-foreground' : 'text-muted-foreground'}>
+                <div className={ROW_COMPACT}>
+                  <span
+                    className={`min-w-0 wrap-break-word ${channel ? 'text-foreground' : 'text-muted-foreground'}`}
+                  >
                     {channel ? name : t('spam_channels_missing', { name })}
                   </span>
                   <Button
@@ -174,8 +177,8 @@ export function SpamChannelsTab({
         ) : (
           <ul className="space-y-1" data-testid="spam-channel-matches">
             {matches.slice(0, MAX_CHANNEL_MATCHES).map((channel) => (
-              <li key={channel.key} className="flex items-center justify-between gap-2 text-sm">
-                <span>{channel.name}</span>
+              <li key={channel.key} className={`text-sm ${ROW_COMPACT}`}>
+                <span className="min-w-0 wrap-break-word">{channel.name}</span>
                 <Button
                   size="sm"
                   variant="outline"

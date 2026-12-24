@@ -73,7 +73,7 @@ const INTRO_MS = 60_000;
 const FLOOR_CHECK_MS = 400;
 /** Snow stays visible, however little room the message box leaves under it. */
 const MIN_PILE_ROOM = 12;
-/** Elements the snow lies on instead of over: the message box, the phone's tab bar. */
+/** Elements the snow lies on instead of over: the message box, the walkthrough offer. */
 const FLOOR_SELECTOR = '[data-winter-floor]';
 /** Typed in the message search: everything unlocked. */
 const CHEAT = 'letitsnow';
@@ -202,7 +202,7 @@ export const partNameKey = (type: PartType, variant: number) => `winter_part_${t
 /**
  * Where the snow lies. `floor`: how many px at the bottom of the window it stays
  * off, for the marked bars stacked there that span the whole window (on a phone
- * the message box and the tab bar). A message box beside a sidebar does not lift
+ * the message box). A message box beside a sidebar does not lift
  * it: the snow then lies on the bottom of the window, no higher than `pileRoom`,
  * the free strip under the text field, so it never covers what is being typed.
  */

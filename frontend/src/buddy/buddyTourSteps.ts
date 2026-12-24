@@ -7,7 +7,7 @@ import {
   type Contact,
 } from '../types';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
-import { BUDDY_ANCHORS, railGroupAnchor, tabAnchor, toolAnchor } from './buddyAnchors';
+import { BUDDY_ANCHORS, railGroupAnchor, toolAnchor } from './buddyAnchors';
 import { whatsNewStops } from './whatsnew';
 
 /**
@@ -117,12 +117,7 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
   {
     id: 'sidebar',
     page: null,
-    anchors: [
-      BUDDY_ANCHORS.sidebarHead,
-      BUDDY_ANCHORS.sidebarExpand,
-      tabAnchor('chats'),
-      BUDDY_ANCHORS.menu,
-    ],
+    anchors: [BUDDY_ANCHORS.sidebarHead, BUDDY_ANCHORS.sidebarExpand, BUDDY_ANCHORS.menu],
     textVariants: { [BUDDY_ANCHORS.sidebarExpand]: 'rail' },
   },
   {
@@ -134,27 +129,23 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
       BUDDY_ANCHORS.chatsEntry,
       BUDDY_ANCHORS.sidebarList,
       BUDDY_ANCHORS.sidebarExpand,
-      tabAnchor('chats'),
+      BUDDY_ANCHORS.chats,
       BUDDY_ANCHORS.menu,
     ],
     textVariants: {
       [BUDDY_ANCHORS.sidebarExpand]: 'rail',
+      [BUDDY_ANCHORS.chats]: 'phone',
       [BUDDY_ANCHORS.chatList]: 'column',
       [BUDDY_ANCHORS.chatsEntry]: 'chats',
     },
   },
   { id: 'chat', page: 'channel', anchors: [BUDDY_ANCHORS.composer], needs: ['channel'] },
   { id: 'chat_header', page: 'channel', anchors: [BUDDY_ANCHORS.chatHeader], needs: ['channel'] },
-  { id: 'map', page: 'map', anchors: [BUDDY_ANCHORS.mapControls, tabAnchor('map')] },
+  { id: 'map', page: 'map', anchors: [BUDDY_ANCHORS.mapControls, BUDDY_ANCHORS.menu] },
   {
     id: 'tools',
     page: null,
-    anchors: [
-      BUDDY_ANCHORS.railGroups,
-      BUDDY_ANCHORS.sidebarTools,
-      tabAnchor('more'),
-      BUDDY_ANCHORS.menu,
-    ],
+    anchors: [BUDDY_ANCHORS.railGroups, BUDDY_ANCHORS.sidebarTools, BUDDY_ANCHORS.menu],
     textVariants: { [BUDDY_ANCHORS.railGroups]: 'groups' },
   },
   {
@@ -166,7 +157,6 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
     anchors: [
       toolAnchor('tool-my-node'),
       railGroupAnchor('my-node'),
-      tabAnchor('node'),
       BUDDY_ANCHORS.sidebarTools,
       BUDDY_ANCHORS.menu,
     ],
@@ -175,16 +165,15 @@ export const BUDDY_TOUR_STEPS: readonly BuddyTourStep[] = [
   {
     id: 'settings',
     page: 'settings',
-    anchors: [BUDDY_ANCHORS.settingsNav, BUDDY_ANCHORS.update, tabAnchor('more')],
+    anchors: [BUDDY_ANCHORS.settingsNav, BUDDY_ANCHORS.update, BUDDY_ANCHORS.menu],
   },
-  { id: 'appearance', page: null, anchors: [BUDDY_ANCHORS.theme, tabAnchor('more')] },
+  { id: 'appearance', page: null, anchors: [BUDDY_ANCHORS.theme, BUDDY_ANCHORS.menu] },
   {
     id: 'guide',
     page: 'manual',
     anchors: [
       toolAnchor('tool-manual'),
       railGroupAnchor('manual'),
-      tabAnchor('more'),
       BUDDY_ANCHORS.sidebarTools,
       BUDDY_ANCHORS.menu,
     ],

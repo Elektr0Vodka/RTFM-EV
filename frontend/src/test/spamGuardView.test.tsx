@@ -339,6 +339,8 @@ function protectedChannels() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // Which list groups are folded is remembered in the browser.
+  localStorage.clear();
   setBotListsState(null);
   mocks.getBotLists.mockResolvedValue({
     lists: [],
@@ -1247,6 +1249,7 @@ describe('SpamGuardView settings', () => {
       )
     );
     const card = screen.getByTestId('spam-trusted-contacts');
+    fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
     expect(
       within(card).getByText(/people you exchanged direct messages with count as trusted, 2 now/)
     ).toBeInTheDocument();
@@ -1279,6 +1282,7 @@ describe('SpamGuardView settings', () => {
     await renderView();
     openTab('Exceptions');
     const card = screen.getByTestId('spam-trusted-contacts');
+    fireEvent.click(within(card).getByRole('button', { name: /^Show the names/ }));
     for (const rows of [50, 100, 150, 200]) {
       await waitFor(() =>
         expect(within(card).getAllByTestId('spam-trusted-contact')).toHaveLength(rows)
@@ -1920,7 +1924,7 @@ describe('SpamGuardView list order', () => {
     expect(senders()).toEqual(
       Array.from({ length: 10 }, (_, i) => `S${String(11 - i).padStart(2, '0')}`)
     );
-    fireEvent.click(screen.getAllByRole('button', { name: 'Show more' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more (2)' }));
     expect(senders()[11]).toBe('S00');
   });
 
@@ -1969,5 +1973,225 @@ describe('SpamGuardView list order', () => {
     const section = screen.getByText('Activity').closest('section')!;
     expect(within(section).getByText(/has used its 2 hours for today/)).toBeInTheDocument();
     expect(within(section).getByText(/Trusted contacts now means/)).toBeInTheDocument();
+  });
+});
+
+describe('SpamGuardView grouped and folding lists', () => {
+  const textBlock = (key: string, extra: Partial<SpamBlock> = {}) =>
+    block({
+      key,
+      kind: 'text',
+      value: `text of ${key}`,
+      channel: PUBLIC,
+      reason: 'campaign',
+      source: 'campaign',
+      detail: { senders: 3 },
+      gated: false,
+      mode: null,
+      ...extra,
+    });
+  const hopBlock = (i: number, extra: Partial<SpamBlock> = {}) =>
+    block({ key: `hop:${i}`, value: String(i), ...extra });
+  const group = (name: RegExp) => screen.getByRole('button', { name });
+  const groupSection = (name: RegExp) => group(name).closest('section')!;
+  const rowsIn = (name: RegExp, testId = 'spam-block') =>
+    within(groupSection(name)).queryAllByTestId(testId);
+
+  it('groups the active blocks by kind, in a fixed order, with counts', async () => {
+    await renderView(
+      makeState({
+        block_list: [
+          textBlock('text:a'),
+          block({
+            key: 'words:a',
+            kind: 'words',
+            value: ['cheap', 'radios'],
+            source: 'campaign',
+            mode: null,
+          }),
+          hopBlock(11),
+          textBlock('text:b'),
+        ],
+      })
+    );
+    openTab(/^Active blocks/);
+    expect(
+      screen
+        .getAllByRole('heading', { level: 4 })
+        .map((heading) => heading.textContent?.replace(/\s+/g, ' '))
+    ).toEqual(['Repeaters (1)', 'Texts (2)', 'Messages containing all of (1)']);
+    expect(rowsIn(/^Texts/)).toHaveLength(2);
+    // Kinds without a block have no group.
+    expect(screen.queryByRole('button', { name: /^Routes|^Links|^Lockdown/ })).toBeNull();
+  });
+
+  it('counts duplicate blocks in their group only while they are shown', async () => {
+    await renderView(
+      makeState({
+        block_list: [
+          textBlock('text:a'),
+          textBlock('text:dup', { source: 'dedupe', reason: 'duplicate', sender: 'Dave' }),
+        ],
+      })
+    );
+    openTab(/^Active blocks/);
+    expect(group(/^Texts/)).toHaveAccessibleName('Texts (1)');
+    fireEvent.click(screen.getByLabelText('Also show duplicate suppression (1)'));
+    expect(group(/^Texts/)).toHaveAccessibleName('Texts (2)');
+    expect(rowsIn(/^Texts/)).toHaveLength(2);
+  });
+
+  it('shows more of one group at a time, and the buttons still act', async () => {
+    const state = makeState({
+      block_list: [
+        ...Array.from({ length: 12 }, (_, i) => hopBlock(20 + i)),
+        ...Array.from({ length: 11 }, (_, i) => textBlock(`text:${i}`)),
+      ],
+    });
+    // An action answers with the new state: here the same blocks.
+    mocks.spamGuardAction.mockResolvedValue({ result: {}, state });
+    await renderView(state);
+    openTab(/^Active blocks/);
+    expect(rowsIn(/^Repeaters/)).toHaveLength(10);
+    expect(rowsIn(/^Texts/)).toHaveLength(10);
+    fireEvent.click(
+      within(groupSection(/^Repeaters/)).getByRole('button', { name: 'Show more (2)' })
+    );
+    expect(rowsIn(/^Repeaters/)).toHaveLength(12);
+    expect(rowsIn(/^Texts/)).toHaveLength(10);
+    fireEvent.click(within(rowsIn(/^Repeaters/)[11]).getByRole('button', { name: 'Remove' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith('unblock', { key: 'hop:31' }, undefined)
+    );
+    fireEvent.click(within(rowsIn(/^Texts/)[0]).getByRole('button', { name: '+1 h' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+        'extend',
+        { key: 'text:0', seconds: 3600 },
+        undefined
+      )
+    );
+  });
+
+  it('folds a group away and remembers it', async () => {
+    await renderView();
+    openTab(/^Active blocks/);
+    fireEvent.click(group(/^Repeaters/));
+    expect(group(/^Repeaters/)).toHaveAttribute('aria-expanded', 'false');
+    expect(rowsIn(/^Repeaters/)).toHaveLength(0);
+    expect(rowsIn(/^Texts/)).toHaveLength(1);
+    openTab('Messages');
+    openTab(/^Active blocks/);
+    expect(group(/^Repeaters/)).toHaveAttribute('aria-expanded', 'false');
+    expect(localStorage.getItem('rtfm-spam-group-blocks-hop')).toBe('closed');
+  });
+
+  it('shows a few learnt routes of a block and the rest on request', async () => {
+    const paths = Array.from({ length: 8 }, (_, i) => `27>${i}a`);
+    await renderView(
+      makeState({ block_list: [block({ mode: 'exact_paths', match: 'exact_paths', paths })] })
+    );
+    openTab(/^Active blocks/);
+    const row = screen.getByTestId('spam-block');
+    const forget = () => within(row).getAllByRole('button', { name: 'do not block this route' });
+    expect(forget()).toHaveLength(5);
+    fireEvent.click(within(row).getByRole('button', { name: 'Show more (3)' }));
+    expect(forget()).toHaveLength(8);
+    fireEvent.click(forget()[7]);
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+        'forget_path',
+        { key: 'hop:27', path: '27>7a' },
+        undefined
+      )
+    );
+  });
+
+  it('folds the message lists and caps the campaigns', async () => {
+    const campaign = makeState().campaigns[0];
+    await renderView(
+      makeState({
+        campaigns: Array.from({ length: 13 }, (_, i) => ({
+          ...campaign,
+          id: i,
+          sample: `campaign number ${i}`,
+        })),
+      })
+    );
+    openTab('Messages');
+    expect(group(/^Recent messages/)).toHaveAccessibleName('Recent messages (2)');
+    expect(group(/^Activity/)).toHaveAccessibleName('Activity (1)');
+    const campaigns = groupSection(/^Similar messages/);
+    expect(campaigns.querySelectorAll('li')).toHaveLength(10);
+    fireEvent.click(within(campaigns).getByRole('button', { name: 'Show more (3)' }));
+    expect(campaigns.querySelectorAll('li')).toHaveLength(13);
+    fireEvent.click(group(/^Recent messages/));
+    expect(screen.queryAllByTestId('spam-message')).toHaveLength(0);
+    expect(screen.queryByTestId('spam-messages-order')).toBeNull();
+  });
+
+  it('folds the held list', async () => {
+    await renderView();
+    openTab('Blocking by source repeater');
+    expect(group(/^Possibly genuine, held/)).toHaveAccessibleName('Possibly genuine, held (1)');
+    fireEvent.click(group(/^Possibly genuine, held/));
+    expect(screen.queryByRole('button', { name: 'Let through' })).toBeNull();
+  });
+
+  it('caps a long exception list and still removes a revealed entry', async () => {
+    const state = makeState();
+    const allow = Array.from({ length: 53 }, (_, i) => `Friend ${i}`);
+    await renderView({ ...state, settings: { ...state.settings, allow_senders: allow } });
+    openTab('Exceptions');
+    expect(group(/^Trusted names/)).toHaveAccessibleName('Trusted names (53)');
+    const section = groupSection(/^Trusted names/);
+    expect(within(section).queryByRole('button', { name: 'Remove Friend 52' })).toBeNull();
+    fireEvent.click(within(section).getByRole('button', { name: 'Show more (3)' }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Remove Friend 52' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith(
+        'unallow_sender',
+        { sender: 'Friend 52' },
+        undefined
+      )
+    );
+    for (const name of [/^Never-trusted names/, /^Repeaters never blocked/, /^Allowed texts/]) {
+      expect(group(name)).toHaveAttribute('aria-expanded', 'true');
+    }
+  });
+
+  it('counts the known people and folds the list away', async () => {
+    mocks.getSpamGuardKnown.mockResolvedValue({
+      total: 1,
+      people: [{ name: 'Anouk', known: true, genuine: 4, last: NOW - 60, contact: false }],
+    });
+    await renderView();
+    openTab('Exceptions');
+    await waitFor(() => expect(group(/^Known people/)).toHaveAccessibleName('Known people (1)'));
+    fireEvent.click(group(/^Known people/));
+    expect(screen.queryByTestId('spam-known-person')).toBeNull();
+  });
+
+  it('caps a long list of spam sources and still blocks a revealed one', async () => {
+    const state = makeState();
+    state.metrics.sources = Array.from({ length: 23 }, (_, i) => ({
+      hop: `B${String(i).padStart(2, '0')}`,
+      d7: 40 - i,
+      d1: 1,
+      last: NOW - 60,
+      blocked: false,
+      allowed: false,
+    }));
+    await renderView(state);
+    openTab('Spam sources');
+    expect(group(/^Spam sources/)).toHaveAccessibleName('Spam sources (23)');
+    expect(screen.getAllByTestId('spam-source')).toHaveLength(20);
+    fireEvent.click(screen.getByRole('button', { name: 'Show more (3)' }));
+    const rows = screen.getAllByTestId('spam-source');
+    expect(rows).toHaveLength(23);
+    fireEvent.click(within(rows[22]).getByRole('button', { name: 'Block' }));
+    await waitFor(() =>
+      expect(mocks.spamGuardAction).toHaveBeenCalledWith('block_hop', { hop: 'B22' }, undefined)
+    );
   });
 });

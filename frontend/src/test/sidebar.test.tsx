@@ -85,7 +85,8 @@ function renderSidebar(overrides?: {
   wardriveEnabled?: boolean;
   ownPublicKey?: string | null;
   ownedKeys?: string[];
-  sectionFilter?: 'chats' | 'tools';
+  sectionFilter?: 'tools';
+  toolsLast?: boolean;
   onSaveSidebarOrder?: (update: {
     sidebar_section_order?: string[];
     sidebar_tool_order?: string[];
@@ -143,6 +144,7 @@ function renderSidebar(overrides?: {
       contactGroups={overrides?.contactGroups}
       onSaveSidebarOrder={onSaveSidebarOrder}
       sectionFilter={overrides?.sectionFilter}
+      toolsLast={overrides?.toolsLast}
     />
   );
 
@@ -181,13 +183,48 @@ describe('Sidebar section summaries', () => {
     expect(screen.queryByText('Mark all as read')).not.toBeInTheDocument();
   });
 
-  it('sectionFilter="chats" shows the conversations and leaves the tools out', () => {
-    const { opsChannel, aliceName } = renderSidebar({ sectionFilter: 'chats' });
+  it('toolsLast puts the tools after the chats, whatever the section order', () => {
+    const { aliceName } = renderSidebar({
+      toolsLast: true,
+      sidebarSectionOrder: ['tools', 'contacts', 'channels', 'favorites'],
+    });
 
-    expect(screen.getByText(opsChannel.name)).toBeInTheDocument();
-    expect(screen.getByText(aliceName)).toBeInTheDocument();
+    const follows = (first: HTMLElement, second: HTMLElement) =>
+      expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The chat sections keep the user's order.
+    follows(
+      screen.getByRole('button', { name: 'Contacts' }),
+      screen.getByRole('button', { name: 'Channels' })
+    );
+    follows(
+      screen.getByRole('button', { name: 'Channels' }),
+      screen.getByRole('button', { name: 'Tools' })
+    );
+    follows(screen.getByText(aliceName), screen.getByText('Packets'));
     expect(screen.getByText('Mark all as read')).toBeInTheDocument();
+  });
+
+  it('toolsLast: a tap on the Tools heading goes to tools below the list, then folds them', () => {
+    renderSidebar({ toolsLast: true });
+    const list = screen.getByTestId('sidebar-list');
+    const head = screen.getByRole('button', { name: 'Tools' });
+    const rows = head.closest('.sticky')?.nextElementSibling as HTMLElement;
+    const box = (top: number, height: number) => ({ top, height, bottom: top + height }) as DOMRect;
+    list.getBoundingClientRect = () => box(100, 600);
+    rows.getBoundingClientRect = () => box(2000 - list.scrollTop, 900);
+
+    fireEvent.click(head);
+    expect(list.scrollTop).toBe(1900);
+    expect(screen.getByText('Packets')).toBeInTheDocument();
+
+    fireEvent.click(head);
     expect(screen.queryByText('Packets')).not.toBeInTheDocument();
+
+    // Folded: unfolds and goes there.
+    list.scrollTop = 0;
+    fireEvent.click(head);
+    expect(screen.getByText('Packets')).toBeInTheDocument();
+    expect(list.scrollTop).toBe(1900);
   });
 
   beforeEach(resetStorageWithToolsOpen);

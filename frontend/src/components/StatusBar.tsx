@@ -4,6 +4,7 @@ import {
   BatteryLow,
   BatteryMedium,
   BatteryWarning,
+  ChevronDown,
   Menu,
   MessagesSquare,
   CircleCheck,
@@ -25,10 +26,13 @@ import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
 import { getGatewayContext } from '../gateway/context';
 import { SoundscapeMenu } from './SoundscapeMenu';
 import { ReportButton } from './report/ReportButton';
+import { useReportButton } from '../utils/reportButtonPreference';
 import { LivePacketSparkline } from './LivePacketSparkline';
 import { useUpdateStatus } from '../hooks/useUpdateStatus';
 import { useHostRepeaterArmed } from '../hooks/useHostRepeaterArmed';
 import { AppBrand } from './shell/AppBrand';
+import { LiveDot } from './shell/LiveDot';
+import { PhoneChatsButton, PhoneMenuButton } from './shell/PhoneBarButtons';
 import { TopBarSearch } from './shell/TopBarSearch';
 import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
@@ -49,7 +53,9 @@ import {
 import { cn } from '@/lib/utils';
 import { copyText } from '../utils/clipboard';
 import { openCommandPalette } from '../utils/commandPalette';
+import type { ChatsUnread } from '../utils/chatsUnread';
 import { Button } from './ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 
 interface StatusBarProps {
   health: HealthStatus | null;
@@ -57,6 +63,9 @@ interface StatusBarProps {
   settingsMode?: boolean;
   onSettingsClick: () => void;
   onMenuClick?: () => void;
+  /** 'phonebar' only: open the list of chats, with the unread total on the button. */
+  onChatsClick?: () => void;
+  chatsUnread?: ChatsUnread;
   /** Open the chat-only popup window. The button is hidden when omitted. */
   onOpenChatWindow?: () => void;
   brandName?: string;
@@ -67,8 +76,9 @@ interface StatusBarProps {
    * the left, the search in the middle, live traffic, sound and the node name on
    * the right. The brand and the settings, chat window, language and theme
    * controls live in the sidebar there (see shell/AtlasSidebar). 'phonebar' is
-   * the Atlas layout on phones: brand and radio state, with the controls behind
-   * the tab bar's More tab instead of in the bar.
+   * the Atlas layout on phones: the menu button, the radio state as a button that
+   * opens its details, live traffic, chats and search. The brand and the app
+   * controls are in the drawer.
    */
   variant?: 'bar' | 'topbar' | 'phonebar';
   /**
@@ -100,6 +110,8 @@ export const StatusBar = memo(function StatusBar({
   settingsMode = false,
   onSettingsClick,
   onMenuClick,
+  onChatsClick,
+  chatsUnread,
   onOpenChatWindow,
   brandName,
   brandHidden = false,
@@ -108,10 +120,10 @@ export const StatusBar = memo(function StatusBar({
   onOpenThemeSettings,
 }: StatusBarProps) {
   const topbar = variant === 'topbar';
-  const showControls = variant === 'bar';
   const t = useT();
   const { status: updateStatus } = useUpdateStatus();
   const repeaterArmed = useHostRepeaterArmed();
+  const reportButtonOn = useReportButton();
   const [showBatteryPercent, setShowBatteryPercent] = useState(getShowBatteryPercent);
   const [showBatteryVoltage, setShowBatteryVoltage] = useState(getShowBatteryVoltage);
 
@@ -125,21 +137,27 @@ export const StatusBar = memo(function StatusBar({
   }, []);
 
   const batteryMv = health?.radio_stats?.battery_mv;
-  const batteryInfo = useMemo(() => {
-    if ((!showBatteryPercent && !showBatteryVoltage) || !batteryMv || batteryMv <= 0) return null;
+  const batteryReading = useMemo(() => {
+    if (!batteryMv || batteryMv <= 0) return null;
     const pct = mvToPercent(batteryMv);
     const Icon =
       pct >= 80 ? BatteryFull : pct >= 40 ? BatteryMedium : pct >= 15 ? BatteryLow : BatteryWarning;
     const color =
       pct >= 40 ? 'text-status-connected' : pct >= 15 ? 'text-warning' : 'text-destructive';
+    return { pct, Icon, color, mv: batteryMv };
+  }, [batteryMv]);
+  // What the bar shows of it is a setting; the phone's radio panel always has it.
+  const batteryInfo = useMemo(() => {
+    if ((!showBatteryPercent && !showBatteryVoltage) || !batteryReading) return null;
+    const { pct, mv } = batteryReading;
     const label =
       showBatteryPercent && showBatteryVoltage
-        ? t('status_battery_percent_and_mv', { pct, mv: batteryMv })
+        ? t('status_battery_percent_and_mv', { pct, mv })
         : showBatteryPercent
           ? t('status_battery_percent', { pct })
-          : t('status_battery_mv', { mv: batteryMv });
-    return { pct, Icon, color, label, mv: batteryMv };
-  }, [batteryMv, showBatteryPercent, showBatteryVoltage, t]);
+          : t('status_battery_mv', { mv });
+    return { ...batteryReading, label };
+  }, [batteryReading, showBatteryPercent, showBatteryVoltage, t]);
 
   const radioState =
     health?.radio_state ??
@@ -252,6 +270,22 @@ export const StatusBar = memo(function StatusBar({
         ? 'connected'
         : 'disconnected';
 
+  const radioDot = (
+    <div
+      className={cn(
+        'w-2 h-2 rounded-full transition-colors',
+        radioState === 'initializing' || radioState === 'connecting'
+          ? 'bg-warning'
+          : connected
+            ? pulseKind
+              ? ''
+              : 'bg-status-connected shadow-[0_0_6px_hsl(var(--status-connected)/0.5)]'
+            : 'bg-status-disconnected'
+      )}
+      style={connected && pulseKind ? { backgroundColor: pulseColorFor(pulseKind) } : undefined}
+      aria-hidden="true"
+    />
+  );
   const radioStatus = (
     <div
       className={cn(
@@ -262,20 +296,7 @@ export const StatusBar = memo(function StatusBar({
       aria-label={statusLabel}
       data-buddy-anchor={BUDDY_ANCHORS.radio}
     >
-      <div
-        className={cn(
-          'w-2 h-2 rounded-full transition-colors',
-          radioState === 'initializing' || radioState === 'connecting'
-            ? 'bg-warning'
-            : connected
-              ? pulseKind
-                ? ''
-                : 'bg-status-connected shadow-[0_0_6px_hsl(var(--status-connected)/0.5)]'
-              : 'bg-status-disconnected'
-        )}
-        style={connected && pulseKind ? { backgroundColor: pulseColorFor(pulseKind) } : undefined}
-        aria-hidden="true"
-      />
+      {radioDot}
       {/* Below lg the label is hidden: a shape per state, so the dot's colour
             is not the only cue. */}
       {!topbar && <RadioStateIcon state={radioIconState} />}
@@ -310,6 +331,26 @@ export const StatusBar = memo(function StatusBar({
       </span>
     </div>
   );
+  const nodeKey = config && (
+    <span
+      className="font-mono text-tiny text-muted-foreground cursor-pointer hover:text-primary transition-colors"
+      role="button"
+      tabIndex={0}
+      onKeyDown={handleKeyboardActivate}
+      onClick={() => {
+        void copyText(config.public_key).then(
+          () => {
+            toast.success(t('toast_public_key_copied'));
+          },
+          () => {}
+        );
+      }}
+      title={config.public_key.toLowerCase()}
+      aria-label={t('a11y_copy_public_key')}
+    >
+      {config.public_key.toLowerCase().slice(0, (config.path_hash_mode + 1) * 2)}
+    </span>
+  );
   const nodeName = config && (
     <div
       className={cn(
@@ -328,27 +369,16 @@ export const StatusBar = memo(function StatusBar({
       >
         {config.name || t('common_unnamed')}
       </span>
-      <span
-        className="font-mono text-tiny text-muted-foreground cursor-pointer hover:text-primary transition-colors"
-        role="button"
-        tabIndex={0}
-        onKeyDown={handleKeyboardActivate}
-        onClick={() => {
-          void copyText(config.public_key).then(
-            () => {
-              toast.success(t('toast_public_key_copied'));
-            },
-            () => {}
-          );
-        }}
-        title={config.public_key.toLowerCase()}
-        aria-label={t('a11y_copy_public_key')}
-      >
-        {config.public_key.toLowerCase().slice(0, (config.path_hash_mode + 1) * 2)}
-      </span>
+      {nodeKey}
     </div>
   );
-  const reconnectButton = (radioState === 'disconnected' || radioState === 'paused') && (
+  const canReconnect = radioState === 'disconnected' || radioState === 'paused';
+  const reconnectLabel = reconnecting
+    ? t('status_reconnecting')
+    : radioState === 'paused'
+      ? t('common_connect')
+      : t('common_reconnect');
+  const reconnectButton = canReconnect && (
     // A phone shows the icon only: with the label the bar is wider than the
     // screen, which makes the page wider and drops bottom sheets off it.
     <Button
@@ -371,11 +401,7 @@ export const StatusBar = memo(function StatusBar({
         aria-hidden="true"
       />
       <span className={topbar ? '@max-[36rem]/topbar:sr-only' : 'max-sm:sr-only'}>
-        {reconnecting
-          ? t('status_reconnecting')
-          : radioState === 'paused'
-            ? t('common_connect')
-            : t('common_reconnect')}
+        {reconnectLabel}
       </span>
     </Button>
   );
@@ -407,13 +433,132 @@ export const StatusBar = memo(function StatusBar({
     );
   }
 
+  if (variant === 'phonebar') {
+    // A container, as the top bar is: a narrow phone drops the repeater badge,
+    // which the panel has too, and then the radio state shortens. With the radio
+    // switcher or the report button there is room for less.
+    const crowded = reportButtonOn || getGatewayContext()?.page === 'workspace';
+    return (
+      <header className="app-statusbar app-phonebar @container/phonebar relative flex h-14 shrink-0 items-center gap-1.5 border-b border-border px-1.5 text-xs has-aria-expanded:z-40">
+        <h1 className="sr-only">{brandName?.trim() || 'RTFM-EV'}</h1>
+        {onMenuClick && <PhoneMenuButton onClick={onMenuClick} unread={chatsUnread} />}
+        <Popover className="relative min-w-0">
+          <PopoverTrigger
+            aria-label={statusLabel}
+            title={statusLabel}
+            data-buddy-anchor={`${BUDDY_ANCHORS.radio} ${BUDDY_ANCHORS.battery}`}
+            className="flex h-10 max-w-full min-w-0 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-compact text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring aria-expanded:text-foreground [&>div]:shrink-0"
+          >
+            {radioDot}
+            <span className="truncate">{statusLabel}</span>
+            {connected && batteryInfo && (
+              <batteryInfo.Icon
+                className={cn(
+                  'h-4 w-4 shrink-0',
+                  crowded && 'hidden @min-[21rem]/phonebar:block',
+                  batteryInfo.color
+                )}
+                aria-hidden="true"
+              />
+            )}
+            <ChevronDown className="h-3 w-3 shrink-0" aria-hidden="true" />
+          </PopoverTrigger>
+          <PopoverContent
+            aria-label={t('status_radio_details')}
+            className="left-0 mt-2 w-72 max-w-[calc(100vw-4rem)] space-y-3 bg-card p-3 text-compact"
+          >
+            <div className="flex min-h-6 items-center gap-2">
+              {radioDot}
+              <span className="flex-1 font-medium text-foreground" role="status">
+                {statusLabel}
+              </span>
+              {repeaterBadge}
+            </div>
+            {config && (
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate text-foreground">
+                  {config.name || t('common_unnamed')}
+                </span>
+                {nodeKey}
+              </div>
+            )}
+            {connected && batteryReading && (
+              <div
+                className="flex items-center gap-2 text-foreground"
+                role="status"
+                aria-label={t('a11y_battery_percent', { pct: batteryReading.pct })}
+              >
+                <batteryReading.Icon
+                  className={cn('h-4 w-4', batteryReading.color)}
+                  aria-hidden="true"
+                />
+                {t('status_battery_percent_and_mv', {
+                  pct: batteryReading.pct,
+                  mv: batteryReading.mv,
+                })}
+              </div>
+            )}
+            <LivePacketSparkline className="flex items-center gap-2" />
+            {canReconnect && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleReconnect}
+                disabled={reconnecting}
+                className="h-10 w-full gap-2 border-warning/20 bg-warning/10 text-warning hover:bg-warning/15 hover:text-warning"
+              >
+                <RefreshCw
+                  className={cn('h-4 w-4', reconnecting && 'animate-spin')}
+                  aria-hidden="true"
+                />
+                {reconnectLabel}
+              </Button>
+            )}
+            <div className="flex items-center justify-between border-t border-border pt-2">
+              <span className="text-muted-foreground">{t('soundscape_title')}</span>
+              <SoundscapeMenu />
+            </div>
+          </PopoverContent>
+        </Popover>
+        <HeaderRadioMenu align="left" compact />
+        {repeaterBadge && (
+          <div
+            className={cn(
+              'hidden shrink-0',
+              crowded ? '@min-[29rem]/phonebar:block' : '@min-[22rem]/phonebar:block'
+            )}
+          >
+            {repeaterBadge}
+          </div>
+        )}
+        <div className="ml-auto flex shrink-0 items-center">
+          <ReportButton />
+          <LiveDot className={cn('mx-2', crowded && 'hidden @min-[21rem]/phonebar:block')} />
+          {onChatsClick && <PhoneChatsButton onClick={onChatsClick} unread={chatsUnread} />}
+          <Button
+            variant="ghost"
+            size="icon"
+            type="button"
+            onClick={openCommandPalette}
+            className="size-11 text-muted-foreground hover:text-foreground"
+            title={t('nav_search_anything')}
+            aria-label={t('nav_search_anything')}
+            aria-keyshortcuts="Control+K Meta+K"
+          >
+            <Search className="h-5 w-5" aria-hidden="true" />
+          </Button>
+        </div>
+      </header>
+    );
+  }
+
   return (
     <header
       // Touch: the buttons' own 40px hit areas replace the gaps and side padding.
       className="app-statusbar flex items-center gap-2 text-xs sm:gap-3 px-4 py-2.5 bg-card border-b border-border pointer-coarse:gap-0 pointer-coarse:px-0.5 pointer-coarse:py-[5px]"
     >
       {/* Mobile menu button - only visible on small screens */}
-      {showControls && onMenuClick && (
+      {onMenuClick && (
         <Button
           variant="ghost"
           size="icon-xs"
@@ -439,78 +584,73 @@ export const StatusBar = memo(function StatusBar({
       {battery}
       {nodeName}
       {reconnectButton}
-      {/* Multi-radio mode only; outside showControls so the Atlas strip has it too. */}
+      {/* Multi-radio mode only. */}
       <HeaderRadioMenu />
-      {/* Outside showControls too, so the Atlas strip has the soundscape as well. */}
       <SoundscapeMenu />
       {/* Renders nothing unless switched on in Settings > About. */}
       <ReportButton />
-      {showControls && (
-        <>
-          {/* The palette also opens on Ctrl+K; phones have no room for this. */}
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            type="button"
-            onClick={openCommandPalette}
-            className="hidden md:inline-flex text-muted-foreground hover:text-foreground pointer-coarse:shrink-0 pointer-coarse:size-10"
-            title={t('nav_search_anything')}
-            aria-label={t('nav_search_anything')}
-            aria-keyshortcuts="Control+K Meta+K"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-          </Button>
-          {onOpenChatWindow && (
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              type="button"
-              onClick={onOpenChatWindow}
-              className="text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
-              title={t('popout_open_chat_window_title')}
-              aria-label={t('popout_open_chat_window')}
-            >
-              <MessagesSquare className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          )}
-          <button
-            onClick={onSettingsClick}
-            data-buddy-anchor={BUDDY_ANCHORS.update}
-            className={cn(
-              'relative min-w-0 px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors',
-              settingsMode
-                ? 'bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25'
-                : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
-            )}
-          >
-            <span className="block truncate">
-              {settingsMode ? t('common_back') : t('nav_settings_heading')}
-            </span>
-            {updateStatus?.update_available ? (
-              <span
-                aria-label={t('a11y_update_available')}
-                className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-primary"
-              />
-            ) : null}
-          </button>
-          <HeaderLanguageMenu />
-          <button
-            onClick={onOpenThemeSettings ?? (() => setThemeModalOpen(true))}
-            className="p-0.5 text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
-            title={t('a11y_open_theme_settings')}
-            aria-label={t('a11y_open_theme_settings')}
-            data-buddy-anchor={BUDDY_ANCHORS.theme}
-          >
-            {currentTheme === 'light' ? (
-              <Moon className="h-4 w-4" aria-hidden="true" />
-            ) : (
-              <Sun className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-          {!onOpenThemeSettings && (
-            <ThemeSettingsDialog open={themeModalOpen} onOpenChange={setThemeModalOpen} />
-          )}
-        </>
+      {/* The palette also opens on Ctrl+K; phones have no room for this. */}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        type="button"
+        onClick={openCommandPalette}
+        className="hidden md:inline-flex text-muted-foreground hover:text-foreground pointer-coarse:shrink-0 pointer-coarse:size-10"
+        title={t('nav_search_anything')}
+        aria-label={t('nav_search_anything')}
+        aria-keyshortcuts="Control+K Meta+K"
+      >
+        <Search className="h-4 w-4" aria-hidden="true" />
+      </Button>
+      {onOpenChatWindow && (
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          type="button"
+          onClick={onOpenChatWindow}
+          className="text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
+          title={t('popout_open_chat_window_title')}
+          aria-label={t('popout_open_chat_window')}
+        >
+          <MessagesSquare className="h-4 w-4" aria-hidden="true" />
+        </Button>
+      )}
+      <button
+        onClick={onSettingsClick}
+        data-buddy-anchor={BUDDY_ANCHORS.update}
+        className={cn(
+          'relative min-w-0 px-3 py-1.5 pointer-coarse:min-h-10 pointer-coarse:px-2 rounded-md text-xs cursor-pointer transition-colors',
+          settingsMode
+            ? 'bg-status-connected/15 border border-status-connected/30 text-status-connected hover:bg-status-connected/25'
+            : 'bg-secondary border border-border text-muted-foreground hover:bg-accent hover:text-foreground'
+        )}
+      >
+        <span className="block truncate">
+          {settingsMode ? t('common_back') : t('nav_settings_heading')}
+        </span>
+        {updateStatus?.update_available ? (
+          <span
+            aria-label={t('a11y_update_available')}
+            className="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-primary"
+          />
+        ) : null}
+      </button>
+      <HeaderLanguageMenu />
+      <button
+        onClick={onOpenThemeSettings ?? (() => setThemeModalOpen(true))}
+        className="p-0.5 text-muted-foreground hover:text-foreground transition-colors rounded-sm pointer-coarse:inline-flex pointer-coarse:shrink-0 pointer-coarse:size-10 pointer-coarse:items-center pointer-coarse:justify-center"
+        title={t('a11y_open_theme_settings')}
+        aria-label={t('a11y_open_theme_settings')}
+        data-buddy-anchor={BUDDY_ANCHORS.theme}
+      >
+        {currentTheme === 'light' ? (
+          <Moon className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Sun className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+      {!onOpenThemeSettings && (
+        <ThemeSettingsDialog open={themeModalOpen} onOpenChange={setThemeModalOpen} />
       )}
     </header>
   );

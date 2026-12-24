@@ -64,11 +64,13 @@ export interface SidebarProps {
    */
   shellHead?: (rail: boolean, railToggle: ReactNode) => ReactNode;
   shellFoot?: (rail: boolean) => ReactNode;
+  /** Show just the tools: the chats are in the chat list column. */
+  sectionFilter?: 'tools';
   /**
-   * Atlas phone drawer only: show just the conversation sections ('chats') or
-   * just the tools ('tools'). The two halves sit behind separate tabs there.
+   * Atlas phone drawer: the chat sections first, in the user's order, then the
+   * tools, wherever the user put them among the sections.
    */
-  sectionFilter?: 'chats' | 'tools';
+  toolsLast?: boolean;
   /**
    * The chats are in the chat list column (setting "Chat list"): Customize
    * leaves out the options that only order the sidebar's chat sections.
