@@ -2220,7 +2220,7 @@ class TestCollectRepeaterTelemetryLpp:
         mc.commands.add_contact = AsyncMock()
         mc.commands.req_status_sync = AsyncMock(return_value={"bat": 4100, "noise_floor": -110})
         mc.commands.req_telemetry_sync = AsyncMock(return_value=None)
-        mc.commands.fetch_all_neighbours = AsyncMock(
+        mc.commands.req_neighbours_sync = AsyncMock(
             return_value={
                 "neighbours_count": 3,
                 "neighbours": [
@@ -2268,7 +2268,7 @@ class TestCollectRepeaterTelemetryLpp:
         mc.commands.add_contact = AsyncMock()
         mc.commands.req_status_sync = AsyncMock(return_value={"bat": 4100})
         mc.commands.req_telemetry_sync = AsyncMock(return_value=None)
-        mc.commands.fetch_all_neighbours = AsyncMock(side_effect=Exception("rf timeout"))
+        mc.commands.req_neighbours_sync = AsyncMock(side_effect=Exception("rf timeout"))
         mc.commands.req_regions_sync = AsyncMock(side_effect=Exception("rf timeout"))
 
         contact = MagicMock()

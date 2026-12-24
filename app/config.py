@@ -254,6 +254,99 @@ class _AccessLogFilter(logging.Filter):
         return not (method in ("GET", "HEAD") and status < 400)
 
 
+# The code points that are written as escapes in a log line. A table for
+# str.translate, one range per line.
+_CONTROL_CODES = (
+    *range(0x00, 0x09),  # C0 up to tab, which is kept
+    *range(0x0A, 0x20),  # C0 after tab
+    *range(0x7F, 0xA0),  # DEL and C1
+    0x061C,  # Arabic letter mark
+    *range(0x200E, 0x2010),  # left-to-right and right-to-left mark
+    *range(0x2028, 0x202F),  # line and paragraph separator, direction embeddings
+    *range(0x2066, 0x206A),  # direction isolates
+    *range(0xD800, 0xE000),  # lone surrogates
+)
+# These write multi-line messages of their own (tracebacks on failure).
+_MULTILINE_LOGGERS = frozenset({"asyncio", "uvicorn", "uvicorn.error"})
+
+
+def _escape_of(code: int) -> str:
+    if code == 0x0A:
+        return "\\n"
+    if code == 0x0D:
+        return "\\r"
+    return f"\\x{code:02x}" if code < 0x100 else f"\\u{code:04x}"
+
+
+_CONTROL_ESCAPES = {code: _escape_of(code) for code in _CONTROL_CODES}
+
+
+def _escape_controls(text: str, *, keep_newlines: bool) -> str:
+    if not keep_newlines:
+        return text.translate(_CONTROL_ESCAPES)
+    return "\n".join(line.translate(_CONTROL_ESCAPES) for line in text.split("\n"))
+
+
+class _ControlCharFilter(logging.Filter):
+    """Write control characters in a log line as visible escapes.
+
+    Log lines hold names and text from the mesh. Sits on the handlers, so it
+    covers every logger; the record is changed only when there is something to
+    escape.
+    """
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        keep = record.name in _MULTILINE_LOGGERS
+        try:
+            message = record.getMessage()
+        except Exception:
+            return True  # the handler reports the broken record itself
+        cleaned = _escape_controls(message, keep_newlines=keep)
+        if cleaned != message:
+            if record.name == "uvicorn.access" and isinstance(record.args, tuple):
+                # Its formatter reads the arguments, so they have to stay.
+                record.args = tuple(
+                    _escape_controls(a, keep_newlines=False) if isinstance(a, str) else a
+                    for a in record.args
+                )
+            else:
+                record.msg = cleaned
+                record.args = None
+        if record.exc_info and not record.exc_text:
+            record.exc_text = logging.Formatter().formatException(record.exc_info)
+        if record.exc_text:
+            record.exc_text = _escape_controls(record.exc_text, keep_newlines=True)
+        if record.stack_info:
+            record.stack_info = _escape_controls(record.stack_info, keep_newlines=True)
+        return True
+
+
+_control_char_filter = _ControlCharFilter()
+
+
+# Keys and message links travel in request addresses. A key keeps its first
+# eight characters, a link or search text is left out.
+_ADDRESS_KEY = re.compile(r"(?<![0-9A-Za-z])([0-9A-Fa-f]{8})[0-9A-Fa-f]{24,}(?![0-9A-Za-z])")
+_ADDRESS_TEXT = re.compile(r"([?&](?:url|q)=)[^&]*")
+
+
+class _AccessAddressFilter(logging.Filter):
+    """Shorten keys and drop message text in uvicorn access lines."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        # uvicorn: (client_addr, method, path, http_version, status_code)
+        if record.name == "uvicorn.access" and isinstance(args, tuple) and len(args) == 5:
+            path = str(args[2])
+            short = _ADDRESS_TEXT.sub(r"\1***", _ADDRESS_KEY.sub(r"\1...", path))
+            if short != path:
+                record.args = (*args[:2], short, *args[3:])
+        return True
+
+
+_access_address_filter = _AccessAddressFilter()
+
+
 def setup_logging() -> None:
     """Configure logging for the application."""
     logging.config.dictConfig(
@@ -306,6 +399,12 @@ def setup_logging() -> None:
         }
     )
 
+    for logger_name in ("", "uvicorn.access"):
+        for handler in logging.getLogger(logger_name).handlers:
+            handler.addFilter(_control_char_filter)
+            handler.addFilter(_access_address_filter)
+    _recent_log_handler.addFilter(_control_char_filter)
+    _recent_log_handler.addFilter(_access_address_filter)
     _recent_log_handler.setLevel(logging.DEBUG)
     _recent_log_handler.setFormatter(
         logging.Formatter(

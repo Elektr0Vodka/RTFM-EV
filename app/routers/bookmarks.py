@@ -7,6 +7,7 @@ retention cleanup; deleting a message removes its bookmark (FK cascade).
 import csv
 import io
 import logging
+import re
 from datetime import UTC, datetime
 from typing import Literal
 
@@ -16,6 +17,7 @@ from fastapi.responses import Response
 from app.models import BookmarkEntry, BookmarkRequest
 from app.repository.bookmarks import BookmarkRepository
 from app.repository.messages import MessageRepository
+from app.wardrive.export import safe_cell
 from app.websocket import broadcast_event
 
 logger = logging.getLogger(__name__)
@@ -40,7 +42,10 @@ def _kind(entry: BookmarkEntry) -> str:
 
 
 def bookmarks_to_csv(entries: list[BookmarkEntry]) -> str:
-    """One row per bookmark; the csv module quotes commas, quotes and newlines."""
+    """One row per bookmark; the csv module quotes commas, quotes and newlines.
+
+    Names and text are chosen by other people, so they go through ``safe_cell``.
+    """
     buf = io.StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     writer.writerow(
@@ -61,14 +66,28 @@ def bookmarks_to_csv(entries: list[BookmarkEntry]) -> str:
                 _iso(e.created_at),
                 _iso(e.message.received_at),
                 _kind(e),
-                e.conversation_name or e.message.conversation_key,
-                _sender(e),
-                e.message.text,
-                e.note or "",
+                safe_cell(e.conversation_name or e.message.conversation_key),
+                safe_cell(_sender(e)),
+                safe_cell(e.message.text),
+                safe_cell(e.note or ""),
                 e.message.id,
             ]
         )
     return buf.getvalue()
+
+
+# Links are left as written so they stay usable; everything else that Markdown
+# or HTML would act on gets a backslash.
+_MD_URL = re.compile(r"(https?://[^\s<>\[\]\\`\"]+)")
+_MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#|~])")
+
+
+def _md_text(value: str) -> str:
+    """Text chosen by someone else, so that Markdown shows it as written."""
+    parts = _MD_URL.split(value)
+    return "".join(
+        part if index % 2 else _MD_SPECIAL.sub(r"\\\1", part) for index, part in enumerate(parts)
+    )
 
 
 def bookmarks_to_markdown(entries: list[BookmarkEntry], now: int) -> str:
@@ -80,8 +99,8 @@ def bookmarks_to_markdown(entries: list[BookmarkEntry], now: int) -> str:
     ]
     for e in entries:
         conversation = e.conversation_name or e.message.conversation_key
-        heading = f"## {_kind(e)}: {conversation}"
-        sender = _sender(e)
+        heading = f"## {_kind(e)}: {_md_text(' '.join(conversation.splitlines()))}"
+        sender = _md_text(" ".join(_sender(e).splitlines()))
         lines += [
             "",
             heading,
@@ -89,7 +108,9 @@ def bookmarks_to_markdown(entries: list[BookmarkEntry], now: int) -> str:
             f"{_iso(e.message.received_at)}" + (f", {sender}" if sender else ""),
         ]
         lines.append("")
-        lines += [f"> {line}" if line else ">" for line in e.message.text.splitlines() or [""]]
+        lines += [
+            f"> {_md_text(line)}" if line else ">" for line in e.message.text.splitlines() or [""]
+        ]
         if e.note:
             lines += ["", f"Note: {e.note}"]
     return "\n".join(lines) + "\n"

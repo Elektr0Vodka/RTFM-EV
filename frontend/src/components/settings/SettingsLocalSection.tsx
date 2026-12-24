@@ -22,6 +22,7 @@ import { AccessibilitySettings } from './AccessibilitySettings';
 import { ChatListSettings } from './ChatListSettings';
 import { CollapsedSidebarSettings } from './CollapsedSidebarSettings';
 import { DistressAlertSettings } from './DistressAlertSettings';
+import { LinkPreviewSiteList } from './LinkPreviewSiteList';
 import { NodeWatchSettings } from '../nodeWatch/NodeWatchSettings';
 import { cn } from '../../lib/utils';
 import {
@@ -856,6 +857,7 @@ export function SettingsLocalSection({
               <p className="text-compact text-muted-foreground">
                 {t('settings_chat_url_previews_desc')}
               </p>
+              {appSettings?.chat_url_previews && <LinkPreviewSiteList />}
             </div>
           </div>
 

@@ -1,7 +1,37 @@
+from types import SimpleNamespace
+
 import pytest
 from fastapi import HTTPException
 
 from app.services.url_safety import UnsafeUrlError
+
+
+@pytest.fixture(autouse=True)
+def previews_on(monkeypatch):
+    """The route answers only while link previews are on."""
+    from app.routers import unfurl as unfurl_router
+
+    state = SimpleNamespace(chat_url_previews=True)
+
+    async def get():
+        return state
+
+    monkeypatch.setattr(unfurl_router.AppSettingsRepository, "get", get)
+    return state
+
+
+@pytest.mark.asyncio
+async def test_nothing_is_fetched_while_previews_are_off(monkeypatch, previews_on):
+    from app.routers import unfurl as unfurl_router
+
+    async def fetch(url):
+        raise AssertionError("must not fetch")
+
+    previews_on.chat_url_previews = False
+    monkeypatch.setattr(unfurl_router, "fetch_link_preview", fetch)
+    with pytest.raises(HTTPException) as exc:
+        await unfurl_router.get_unfurl(url="https://example.com/p")
+    assert exc.value.status_code == 403
 
 
 @pytest.mark.asyncio

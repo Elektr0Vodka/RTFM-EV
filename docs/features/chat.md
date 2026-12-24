@@ -60,7 +60,7 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 - Share and import contacts as `meshcore://` links. Inline `<pubkey:type:Name>` tags render as chips with **Add contact**.
 - Paste a node link of one of your analyzer sites (or a bare public key) into the new contact form, or open an `#add-contact?pubkey=...&name=...` link. Both only fill in the form; the contact is added when you click **Create**.
 - Join meshcore-open **communities** by code or QR code, and share them again as JSON or QR (the icon next to the Channels heading).
-- **Chat parsing** (Settings > Messages and chat, optional): clickable links with previews (the server fetches the page), public key detection, and GPS or MGRS coordinates as map cards.
+- **Chat parsing** (Settings > Messages and chat, optional): clickable links, link previews loaded on request (a **Show preview** button, or **Always for** a site; the server fetches the page and its picture), public key detection, and GPS or MGRS coordinates as map cards.
 
 ## Notifications
 

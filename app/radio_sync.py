@@ -55,6 +55,7 @@ from app.services.contact_reconciliation import (
 )
 from app.services.discovery_filter import should_skip_new_contact
 from app.services.messages import create_fallback_channel_message
+from app.services.neighbour_fetch import fetch_neighbours
 from app.services.radio_runtime import radio_runtime as radio_manager
 from app.services.room_status import room_status_fields
 from app.services.route_timeout import contact_timeout_seconds
@@ -1968,11 +1969,13 @@ async def _load_contacts_to_radio(mc: MeshCore, contacts: list[Contact]) -> dict
                 )
         except Exception as e:
             failed += 1
+            radio_payload = dict(locals().get("radio_contact_payload") or {})
+            radio_payload.pop("public_key", None)  # the line already names it, shortened
             logger.warning(
                 "Error loading contact %s with fields=%s radio_payload=%s: %s",
                 contact.public_key[:12],
                 _contact_sync_debug_fields(contact),
-                locals().get("radio_contact_payload"),
+                radio_payload,
                 e,
                 exc_info=True,
             )
@@ -2066,7 +2069,8 @@ async def _collect_repeater_neighbor_signal(mc: MeshCore, contact: Contact) -> b
     caller's telemetry step.
     """
     try:
-        data = await mc.commands.fetch_all_neighbours(
+        data = await fetch_neighbours(
+            mc,
             contact.public_key,
             timeout=_request_timeout(contact),
             min_timeout=5,
@@ -2144,7 +2148,7 @@ async def _maybe_sync_repeater_clock(mc: MeshCore, contact: Contact) -> str:
         _clock_sync_attempted_at[key] = time.time()
         reply = await send_cli_on_held_radio(mc, contact, f"time {int(time.time())}")
         if clock_set_confirmed(reply):
-            logger.info("Clock sync: set the clock of %s (%s)", label, reply)
+            logger.info("Clock sync: set the clock of %s", label)
             return "set"
         if reply is None:
             logger.warning(
@@ -2153,7 +2157,7 @@ async def _maybe_sync_repeater_clock(mc: MeshCore, contact: Contact) -> str:
                 label,
             )
             return "no_reply"
-        logger.warning("Clock sync: %s refused the time (%s)", label, reply)
+        logger.warning("Clock sync: %s refused the time (%d characters)", label, len(reply))
         return "refused"
     except Exception as e:
         logger.warning("Clock sync: failed for %s: %s", label, e)
@@ -2241,7 +2245,8 @@ async def _collect_repeater_telemetry(mc: MeshCore, contact: Contact) -> bool:
     # they chart alongside battery/noise. Lightweight extra fetches on the same
     # schedule; each is best-effort and simply omits its metric on failure.
     try:
-        neighbours = await mc.commands.fetch_all_neighbours(
+        neighbours = await fetch_neighbours(
+            mc,
             contact.public_key,
             timeout=_request_timeout(contact),
             min_timeout=5,

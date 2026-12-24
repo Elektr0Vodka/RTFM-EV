@@ -29,6 +29,7 @@ from app.models import AnalyzerSite
 from app.repository.analyzer_names import AnalyzerResolvedNameRepository
 from app.repository.external_map import ExternalMapRepository
 from app.repository.settings import AppSettingsRepository
+from app.version_info import contact_user_agent
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,9 @@ async def _fetch_name_from_site(site: AnalyzerSite, pubkey: str) -> str | None:
     url = template.replace("{pubkey}", pubkey)
     try:
         async with httpx.AsyncClient(
-            timeout=FETCH_TIMEOUT_SECONDS, follow_redirects=True
+            timeout=FETCH_TIMEOUT_SECONDS,
+            follow_redirects=True,
+            headers={"User-Agent": contact_user_agent()},
         ) as client:
             response = await client.get(url)
     except httpx.HTTPError as exc:
