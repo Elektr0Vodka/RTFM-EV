@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { CrtEffects } from '../components/settings/CrtEffects';
 
 describe('CrtEffects', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetSharedSettingsForTests();
+    // A browser with its own choice: that is what is stored under these keys.
+    localStorage.setItem(
+      'rtfm-own-settings',
+      JSON.stringify({ own: ['crt', 'map_tint'], ask: false })
+    );
     document.documentElement.removeAttribute('data-theme');
   });
   afterEach(() => {

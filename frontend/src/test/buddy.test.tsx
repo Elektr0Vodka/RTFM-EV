@@ -54,6 +54,7 @@ import {
   unmuteBuddy,
   __resetBuddyMuteForTests,
 } from '../buddy/buddyPrefs';
+import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { applyTheme } from '../utils/theme';
 import { takeManualSection } from '../utils/manualNavigation';
 import { makeFakeBuddy } from './helpers/fakeBuddy';
@@ -89,6 +90,9 @@ function hostProps(overrides: Partial<Parameters<typeof BuddyHost>[0]> = {}) {
 
 beforeEach(() => {
   localStorage.clear();
+  resetSharedSettingsForTests();
+  // A browser with its own theme and buddy (following is in sharedSettings.test.ts).
+  localStorage.setItem('rtfm-own-settings', JSON.stringify({ own: ['theme', 'buddy'] }));
   applyTheme('original');
   __resetBuddySessionState();
   __resetBuddyMuteForTests();
@@ -968,7 +972,8 @@ describe('BuddySettings', () => {
     render(<BuddySettings />);
     const tips = screen.getByRole('checkbox', { name: 'Page tips' });
     expect(tips).toBeChecked();
-    expect(screen.getAllByRole('checkbox')).toHaveLength(8);
+    // Eight switches, and "This device only".
+    expect(screen.getAllByRole('checkbox')).toHaveLength(9);
     expect(screen.getByRole('checkbox', { name: 'Integrations and SNMP' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Watched nodes and routes' })).toBeChecked();
 

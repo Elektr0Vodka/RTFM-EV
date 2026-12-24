@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { resetSharedSettingsForTests } from '../utils/sharedSettings';
 import {
   FOLLOW_OS_THEME_ID,
   THEMES,
@@ -29,6 +30,9 @@ function stubPrefersLight(isLight: boolean) {
 describe('theme module', () => {
   beforeEach(() => {
     localStorage.clear();
+    resetSharedSettingsForTests();
+    // A browser with its own choice: that is what is stored under these keys.
+    localStorage.setItem('rtfm-own-settings', JSON.stringify({ own: ['theme'], ask: false }));
     delete document.documentElement.dataset.theme;
   });
 

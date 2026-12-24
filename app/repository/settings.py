@@ -20,6 +20,7 @@ from app.models import (
     ChannelSet,
     ContactGroup,
     HandyInfoSettings,
+    InterfaceSettings,
     LlmProvider,
     MentionSoundMeta,
     SidebarFavoriteSortOrders,
@@ -72,6 +73,29 @@ def _parse_patterns(raw: str | None) -> list[str]:
     except (json.JSONDecodeError, TypeError):
         return []
     return [p for p in parsed if isinstance(p, str)] if isinstance(parsed, list) else []
+
+
+def _parse_interface_settings(row: aiosqlite.Row) -> InterfaceSettings:
+    """The stored shared look settings; nothing chosen when it does not parse."""
+    try:
+        return InterfaceSettings.model_validate_json(row["interface_settings"] or "{}")
+    except (IndexError, KeyError, TypeError, ValueError):
+        return InterfaceSettings()
+
+
+def _merge_interface_settings(current: InterfaceSettings, patch: InterfaceSettings) -> str:
+    """``current`` with only the fields ``patch`` was given, as JSON.
+
+    Per field also inside ``crt`` and ``winter``, so two browsers that change
+    different switches at the same time both keep their change. Null clears.
+    """
+    merged = current.model_dump()
+    for name, value in patch.model_dump(exclude_unset=True).items():
+        if isinstance(value, dict):
+            merged[name].update(value)
+        else:
+            merged[name] = value
+    return json.dumps(merged)
 
 
 @asynccontextmanager
@@ -137,7 +161,7 @@ class AppSettingsRepository:
                    backup_schedule_keep,
                    brand_name, brand_hidden, brand_icon,
                    openhop_api_url, openhop_api_token,
-                   sound_events, mention_sound_volume,
+                   sound_events, mention_sound_volume, interface_settings,
                    sidebar_section_order, sidebar_tool_order, sidebar_favorites_order,
                    sidebar_hidden, sidebar_favorite_sort_orders, contact_groups,
                    packet_feed_sort, packet_history_sort,
@@ -731,6 +755,8 @@ class AppSettingsRepository:
         except (KeyError, TypeError, ValueError):
             mention_sound_volume = 80
 
+        interface_settings = _parse_interface_settings(row)
+
         # Custom-sound metadata (NOT the blob) - small, safe to include in GET.
         # Tolerates a missing table (partial migration) or a partial snapshot
         # row, degrading to "no custom sound" rather than failing the load.
@@ -823,6 +849,7 @@ class AppSettingsRepository:
             openhop_api_token=openhop_api_token,
             sound_events=sound_events,
             mention_sound_volume=mention_sound_volume,
+            interface_settings=interface_settings,
             mention_sound_custom=mention_sound_custom,
             sidebar_section_order=sidebar_section_order,
             sidebar_tool_order=sidebar_tool_order,
@@ -935,6 +962,7 @@ class AppSettingsRepository:
         openhop_api_token: str | None = None,
         sound_events: SoundEvents | None = None,
         mention_sound_volume: int | None = None,
+        interface_settings: InterfaceSettings | None = None,
         sidebar_section_order: list[str] | None = None,
         sidebar_tool_order: list[str] | None = None,
         sidebar_favorites_order: list[str] | None = None,
@@ -1343,6 +1371,16 @@ class AppSettingsRepository:
             updates.append("mention_sound_volume = ?")
             params.append(max(0, min(100, mention_sound_volume)))
 
+        if interface_settings is not None:
+            async with conn.execute(
+                "SELECT interface_settings FROM app_settings WHERE id = 1"
+            ) as cursor:
+                row = await cursor.fetchone()
+            if row is not None:
+                current = _parse_interface_settings(row)
+                updates.append("interface_settings = ?")
+                params.append(_merge_interface_settings(current, interface_settings))
+
         if updates:
             query = f"UPDATE app_settings SET {', '.join(updates)} WHERE id = 1"
             async with conn.execute(query, params):
@@ -1453,6 +1491,7 @@ class AppSettingsRepository:
         openhop_api_token: str | None = None,
         sound_events: SoundEvents | None = None,
         mention_sound_volume: int | None = None,
+        interface_settings: InterfaceSettings | None = None,
         sidebar_section_order: list[str] | None = None,
         sidebar_tool_order: list[str] | None = None,
         sidebar_favorites_order: list[str] | None = None,
@@ -1563,6 +1602,7 @@ class AppSettingsRepository:
                 openhop_api_token=openhop_api_token,
                 sound_events=sound_events,
                 mention_sound_volume=mention_sound_volume,
+                interface_settings=interface_settings,
                 sidebar_section_order=sidebar_section_order,
                 sidebar_tool_order=sidebar_tool_order,
                 sidebar_favorites_order=sidebar_favorites_order,

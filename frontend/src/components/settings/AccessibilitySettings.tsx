@@ -46,6 +46,7 @@ export function AccessibilitySettings({ compact = false }: { compact?: boolean }
           {t('settings_accessibility_heading')}
         </h3>
       )}
+      <p className="text-compact text-muted-foreground">{t('settings_per_screen_note')}</p>
 
       <div className="space-y-2">
         <Label htmlFor={cvdId}>{t('settings_cvd_mode_label')}</Label>

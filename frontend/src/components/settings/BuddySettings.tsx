@@ -38,6 +38,7 @@ import { Checkbox } from '../ui/checkbox';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Select } from '../ui/select';
+import { ThisDeviceOnly } from './ThisDeviceOnly';
 
 // The editor brings the character system (and three.js) with it: only when opened.
 const BuddyEditor = lazy(() =>
@@ -162,7 +163,10 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
   return (
     <section className="mt-4 space-y-3" data-testid="buddy-settings">
       <div className="space-y-2">
-        <Label htmlFor={selectId}>{t('settings_buddy_label')}</Label>
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <Label htmlFor={selectId}>{t('settings_buddy_label')}</Label>
+          <ThisDeviceOnly setting="buddy" />
+        </div>
         <Select
           id={selectId}
           value={agent ?? 'off'}

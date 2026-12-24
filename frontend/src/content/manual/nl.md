@@ -59,7 +59,7 @@ Geschiedenis van voordat radio's werden bijgehouden, wordt automatisch aan de ve
 
 ### Meerdere radio's tegelijk
 
-Als de server in multi-radiomodus draait, heeft elke radio een eigen werkruimte met eigen contacten, berichten, pakketten en instellingen. De kanalenlijst is gedeeld: een kanaal dat je in de ene werkruimte toevoegt of verwijdert, wordt in alle werkruimtes toegevoegd of verwijderd. De radionaam in de bovenbalk opent een lijst met de andere radio's; kies er een om te wisselen. **Radio's beheren** opent de pagina waar je radio's toevoegt, bewerkt, start, stopt en verwijdert en hun log leest. Een radio krijgt een werkruimte nadat hij één keer verbonden is geweest. Een getal naast de radionaam laat zien hoeveel ongelezen berichten er op de andere radio's wachten; het is gemarkeerd als er een direct bericht of een vermelding bij zit. Het geluid voor vermeldingen en directe berichten klinkt ook voor een andere radio, als het geluid in de instellingen van die radio aan staat. Thema, taal en kaartweergave worden door alle radio's gedeeld. Deze modus staat uit, tenzij de beheerder van de server hem aanzet.
+Als de server in multi-radiomodus draait, heeft elke radio een eigen werkruimte met eigen contacten, berichten, pakketten en instellingen. De kanalenlijst is gedeeld: een kanaal dat je in de ene werkruimte toevoegt of verwijdert, wordt in alle werkruimtes toegevoegd of verwijderd. De radionaam in de bovenbalk opent een lijst met de andere radio's; kies er een om te wisselen. **Radio's beheren** opent de pagina waar je radio's toevoegt, bewerkt, start, stopt en verwijdert en hun log leest. Een radio krijgt een werkruimte nadat hij één keer verbonden is geweest. Een getal naast de radionaam laat zien hoeveel ongelezen berichten er op de andere radio's wachten; het is gemarkeerd als er een direct bericht of een vermelding bij zit. Het geluid voor vermeldingen en directe berichten klinkt ook voor een andere radio, als het geluid in de instellingen van die radio aan staat. Taal en kaartweergave worden door alle radio's gedeeld. Het thema en de andere instellingen die op al je apparaten hetzelfde zijn, horen bij een radio, net als de rest van de instellingen. Deze modus staat uit, tenzij de beheerder van de server hem aanzet.
 
 ### Taal en thema
 
@@ -69,9 +69,18 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 **De eigen buddy's van RTFM-EV.** Bovenaan de lijst met buddy's staan drie eigen figuren: **ElektroVodka**, **Sarkasper** en **Richard**. Het zijn kleine 3D-figuren met een terminal uit de jaren tachtig als hoofd; hun gezicht is tekst op dat scherm. Gaat een regel over iets dat op het scherm staat, dan tonen ze het aantal op hun gezicht, lopen erheen, kloppen daar op het glas en lopen terug. Ze kijken naar wat je aanklikt, wat de focus heeft of waar de muis stil ligt: ze draaien zich naar de pagina toe, kijken af en toe over hun schouder en draaien terug als ze iets te zeggen hebben. Gebeurt er een paar minuten niets, dan lopen ze de pagina af, en ze komen terug met een smoes zodra er iets gebeurt of jij terug bent. Elk heeft zijn eigen woorden voor de meest voorkomende regels, en zijn eigen tekstballon. Vraagt je systeem om minder beweging, dan staan ze stil en verandert alleen hun gezicht. **Maak je eigen buddy** onder de buddykeuze opent de karakter-editor: begin met een van de drie, verander onderdelen, kleuren, teksten en de tekstballon, en sla op. Een opgeslagen buddy staat op de server, dus elke browser van deze installatie kan hem kiezen, en met de deelcode geef je hem door. De 3D-code wordt pas gedownload als je een van hen kiest of de editor opent.
 
+### Hetzelfde op al je apparaten
+
+Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden en het maatje worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
+
+- Vink **Alleen dit apparaat** aan naast een van deze instellingen om in deze browser een andere keuze te houden. Vink het uit om de gedeelde weer te volgen.
+- **Instellingen > Weergave en toegankelijkheid > Hetzelfde op al je apparaten** laat zien wat deze browser voor zichzelf houdt. **Deze instellingen op al mijn apparaten gebruiken** maakt de keuzes van deze browser de gedeelde. **Hier de gedeelde instellingen volgen** laat de eigen keuzes vallen.
+- Een browser die al in gebruik was voordat dit bestond, blijft eruitzien zoals hij was. Verander je daar een van deze instellingen, dan vraagt hij één keer: **Vanaf nu volgen** of **Deze browser laten zoals hij is**.
+- Lettergrootte, kleurenblindmodus en leeslettertype worden nooit gedeeld, want die hangen af van het scherm dat je gebruikt.
+
 ### Winter
 
-Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft onder in het venster liggen (op een telefoon boven op het berichtvak), en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. Alles hier wordt alleen in deze browser bewaard, en er gaat nooit iets over de radio.
+Van 1 december tot en met 6 januari sneeuwt het in de app. Er valt sneeuw over de pagina, die blijft onder in het venster liggen (op een telefoon boven op het berichtvak), en na ongeveer een minuut komt er een sneeuwpop binnenlopen. Zet het aan of uit met **Winterpret** onder **Instellingen > Weergave en toegankelijkheid > Winter** of in het venster achter het zon- of maanpictogram. In de rest van het jaar, en als je systeem om minder beweging vraagt, staat het uit tot je het aanzet. De schakelaars en schuifregelaars zijn op al je apparaten hetzelfde; scores en gevonden onderdelen worden in deze browser bewaard. Er gaat nooit iets over de radio.
 
 - **Sneeuwval**, **Liggende sneeuw** en **Sneeuwpop** kun je apart schakelen. Met schuifregelaars stel je de hoeveelheid in, hoe snel de sneeuw zich opbouwt, en hoe vaak de sneeuwpop praat en er iemand langskomt. **Vorst** staat eerst uit; zet je het aan, dan bedekt ijs langzaam het venster zolang er veel sneeuw ligt. Schuif de sneeuw weg en het ontdooit.
 - Klik op de **schep** in de sneeuw om hem te pakken en schuif de sneeuw daarna met de muis of je vinger over de rand.
@@ -887,7 +896,7 @@ Alleen zichtbaar als de verbonden node een OpenHop-node is. Stel het adres en de
 
 **Geluid per gebeurtenis** (hieronder), **Noodmeldingen**, **Node watch** (Web Push aan of uit, en een link naar de pagina Volglijst met de gevolgde nodes en recente meldingen), meldingen voor nieuwe nodes (deze browser) en **Web Push-meldingen** met de apparaten die ze ontvangen.
 
-**Geluid per gebeurtenis** heeft een rij voor **Direct bericht**, **Vermelding**, **Kanaalbericht**, **Roombericht**, **Batterij bijna leeg** en **Pakkettik**: een schakelaar, een geluid en **Testen**. Het volume en je eigen geluid zijn gedeeld. De instellingen staan op de server.
+**Geluid per gebeurtenis** heeft een rij voor **Direct bericht**, **Vermelding**, **Kanaalbericht**, **Roombericht**, **Batterij bijna leeg** en **Pakkettik**: een schakelaar, een geluid en **Testen**. Het volume en je eigen geluid gelden voor alle gebeurtenissen. De instellingen tellen voor elke browser die de app opent, tenzij je **Alleen dit apparaat** aanvinkt.
 
 - Een bericht geeft hoogstens één geluid, en geen voor het gesprek dat je bekijkt, voor geblokkeerde afzenders, voor berichten die je filters verbergen of voor een gesprek waarvan je het geluid hebt gedempt (de bel in de chatkop).
 - **Vermelding** (in een kanaal of room): **Altijd, ook op gedempte kanalen**, **Aan**, of **Zoals een kanaalbericht** (dan beslist de rij van het kanaal of de room). Staat de schakelaar uit, dan is een vermelding stil.
@@ -926,7 +935,7 @@ De startweergave van de kaart, **Handmatige locaties** (uit: de handmatige locat
 
 ### Weergave en toegankelijkheid
 
-Taal, kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
+Taal, **Hetzelfde op al je apparaten** (welke instellingen deze browser deelt), kleurthema (inclusief vier CRT-fosforthema's) en CRT-schermeffecten, het **Bureaubladmaatje** (nadat je het thema Windows 95 hebt gebruikt), **Winter**, branding (appnaam en pictogram, gedeeld door alle apparaten), een lokaal label, **Datum- en tijdnotatie**, de statusbalk (batterijweergave, statuspunt), relatieve lettergrootte en **Toegankelijkheid** (een kleurenblindmodus en een leeslettertype voor dyslexie, bovenop elk thema).
 
 ### Koppelingen
 

@@ -40,7 +40,10 @@ function upgraded(over: Partial<SoundEvents> = {}): SoundEvents {
   };
 }
 
-function setup(events: SoundEvents = upgraded(), extra?: { focused?: boolean }) {
+function setup(
+  events: SoundEvents = upgraded(),
+  extra?: { focused?: boolean; ownSwitches?: boolean }
+) {
   const play = vi.fn();
   let source = '';
   const player = {
@@ -57,6 +60,7 @@ function setup(events: SoundEvents = upgraded(), extra?: { focused?: boolean }) 
       events,
       volume: 80,
       customVersion: null,
+      ownSwitches: extra?.ownSwitches,
       isRoomContact: (key) => key === 'room1',
       makePlayer: () => player,
       isDocumentFocused: () => extra?.focused ?? false,
@@ -178,5 +182,14 @@ describe('useMentionSound', () => {
     result.current.playAlertSound(['channel-x', 'contact-y']);
     result.current.playAlertSound(['channel-x']);
     expect(play.mock.calls).toEqual([...plays('tuduludu'), ...plays('uh-oh')]);
+  });
+
+  it('keeps a device with its own silent switches silent for other radios too', () => {
+    const silent = upgraded({ mention: { enabled: false, choice: 'uh-oh', mode: 'on' } });
+    const { result, play } = setup(silent, { ownSwitches: true });
+    result.current.playAlertSound(['channel-x']);
+    expect(play).not.toHaveBeenCalled();
+    result.current.playAlertSound(['channel-x', 'contact-y']);
+    expect(play.mock.calls).toEqual(plays('tuduludu'));
   });
 });

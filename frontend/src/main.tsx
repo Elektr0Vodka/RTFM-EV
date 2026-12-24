@@ -13,7 +13,7 @@ import { ConfirmProvider } from './components/ui/confirm-dialog';
 import './index.css';
 import './app-layers.css';
 import './accessibility.css';
-import { getSavedTheme, applyTheme, initFollowOSListener } from './utils/theme';
+import { getSavedTheme, applyTheme, followSharedLook, initFollowOSListener } from './utils/theme';
 import { applyCrt } from './utils/crt';
 import { applyFontScale, getSavedFontScale } from './utils/fontScale';
 import {
@@ -33,6 +33,7 @@ import { announceMainPresence } from './popout/mainPresence';
 import { getGatewayContext } from './gateway/context';
 import { GatewayApp } from './gateway/GatewayApp';
 import { WinterLayer } from './winter/WinterLayer';
+import { SharedSettingsHost } from './components/SharedSettingsHost';
 
 // Inject the bundled Twemoji flag font on browsers that support color emoji but
 // not regional-indicator flags (Windows/Chromium). No-op on macOS/Linux/Firefox.
@@ -47,6 +48,8 @@ applyTheme(getSavedTheme());
 applyCrt();
 // Re-apply when the OS color-scheme preference changes, if on "Follow OS".
 initFollowOSListener();
+// Repaint when the shared look changes on the server or in another tab.
+followSharedLook();
 applyFontScale(getSavedFontScale());
 // Colourblind mode and reading font sit on top of any theme (and popup skin).
 applyReadingFont(getSavedReadingFont());
@@ -91,7 +94,12 @@ createRoot(document.getElementById('root')!).render(
       {/* Tap tooltips for touch screens: on the radios page as well. */}
       <TapTooltipLayer />
       {/* Snow and the snowman: the main window only, not the popups or the radios page. */}
-      {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && <WinterLayer />}
+      {!onRadiosPage && getPopoutMode() === null && !isFinderPopout() && (
+        <>
+          <WinterLayer />
+          <SharedSettingsHost />
+        </>
+      )}
     </I18nProvider>
   </StrictMode>
 );

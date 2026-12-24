@@ -1,10 +1,12 @@
+import { isOwnSetting, readSetting, writeSetting } from '../utils/sharedSettings';
 import { getEffectiveTheme } from '../utils/theme';
 import { isBuddyAgentId, type BuddyAgentId } from './agents';
 import { BUDDY_GROUPS, type BuddyGroup } from './buddyLogic';
 import { isQuiet, isValidQuietHours, type BuddyMute, type QuietHours } from './buddyQuiet';
 
 /**
- * Per-browser desktop-buddy preferences (localStorage, like the theme).
+ * Desktop-buddy preferences. Which buddy is a shared setting like the theme
+ * (utils/sharedSettings.ts); the rest is per browser (localStorage).
  *
  * The buddy belongs to the Windows 95 theme: there it is always available and
  * Clippy is on until the user picks another buddy or Off. Other themes only
@@ -12,7 +14,6 @@ import { isQuiet, isValidQuietHours, type BuddyMute, type QuietHours } from './b
  * default to Off there. An explicit choice (a buddy or Off) applies to every
  * theme.
  */
-const AGENT_KEY = 'rtfm-buddy-agent';
 const BATTERY_THRESHOLD_KEY = 'rtfm-buddy-battery-threshold';
 const POSITION_KEY = 'rtfm-buddy-position';
 const DISCOVERED_KEY = 'rtfm-buddy-discovered';
@@ -75,22 +76,27 @@ export function markBuddyDiscovered(): void {
   notify();
 }
 
+/** This browser follows a buddy (or Off) that was chosen in another one. */
+function isBuddyShared(): boolean {
+  return !isOwnSetting('buddy') && readSetting('buddy', 'buddy') !== null;
+}
+
 /** Whether the buddy (and its settings) is offered under this theme. */
 export function isBuddyAvailable(theme: string = getEffectiveTheme()): boolean {
-  return theme === BUDDY_THEME_ID || isBuddyDiscovered();
+  return theme === BUDDY_THEME_ID || isBuddyDiscovered() || isBuddyShared();
 }
 
 /** The buddy to show under this theme, or null for none. */
 export function getBuddyAgent(theme: string = getEffectiveTheme()): BuddyAgentId | null {
   if (!isBuddyAvailable(theme)) return null;
-  const raw = read(AGENT_KEY);
+  const raw = readSetting('buddy', 'buddy');
   if (raw === OFF_VALUE) return null;
   if (isBuddyAgentId(raw)) return raw;
   return theme === BUDDY_THEME_ID ? DEFAULT_BUDDY_AGENT : null;
 }
 
 export function setBuddyAgent(id: BuddyAgentId | null): void {
-  write(AGENT_KEY, id ?? OFF_VALUE);
+  writeSetting('buddy', { buddy: id ?? OFF_VALUE });
   notify();
 }
 

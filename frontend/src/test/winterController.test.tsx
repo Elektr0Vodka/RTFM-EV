@@ -7,6 +7,7 @@ import {
   inHand,
   measureWinterFloor,
   mountWinter,
+  ownWinterValues,
   resetWinterForTests,
   setGentle,
   setSnow,
@@ -14,6 +15,7 @@ import {
   setWinterTool,
   tryWinterCheat,
 } from '../winter/controller';
+import { receiveSharedSettings, resetSharedSettingsForTests } from '../utils/sharedSettings';
 import { WINTER_KEYS } from '../winter/prefs';
 
 const { engine, createSnowfall } = vi.hoisted(() => {
@@ -66,6 +68,9 @@ describe('winter layer', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 21, 12));
     localStorage.clear();
+    resetSharedSettingsForTests();
+    // A browser with its own choice: that is what is stored under these keys.
+    localStorage.setItem('rtfm-own-settings', JSON.stringify({ own: ['winter'], ask: false }));
     resetWinterForTests();
     vi.clearAllMocks();
   });
@@ -103,6 +108,46 @@ describe('winter layer', () => {
     expect(getWinterState()).toMatchObject({ winter: true, fall: true, snowman: true });
     await waitFor(() => expect(createSnowfall).toHaveBeenCalled());
     expect(createSnowfall.mock.calls[0][0]).toMatchObject({ reduced: false });
+  });
+
+  describe('shared with the other browsers', () => {
+    beforeEach(() => {
+      localStorage.clear();
+      resetSharedSettingsForTests();
+      resetWinterForTests();
+    });
+
+    it('goes off and on again with the shared choice', async () => {
+      mount();
+      await waitFor(() => expect(engine.start).toHaveBeenCalled());
+      act(() => receiveSharedSettings({ winter: { winter: false } }));
+      expect(getWinterState().winter).toBe(false);
+      expect(engine.stop).toHaveBeenCalled();
+      act(() => receiveSharedSettings({ winter: { winter: true, frost: 'fast' } }));
+      expect(getWinterState()).toMatchObject({ winter: true, frost: 'fast' });
+      await waitFor(() => expect(createSnowfall).toHaveBeenCalledTimes(2));
+      act(() => receiveSharedSettings({ winter: { winter: true, frost: 'off' } }));
+      expect(engine.setFrost).toHaveBeenLastCalledWith('off');
+      // What came from elsewhere is not stored as a choice of this browser.
+      expect(localStorage.getItem(WINTER_KEYS.frost)).toBeNull();
+    });
+
+    it('does not start to move with reduced motion because another device switched it on', () => {
+      vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduced-motion') }));
+      mount();
+      act(() => receiveSharedSettings({ winter: { winter: true, fall: true } }));
+      expect(getWinterState().winter).toBe(false);
+      act(() => setWinter(true));
+      expect(getWinterState().winter).toBe(true);
+      // Remembered here, for the next load.
+      resetWinterForTests();
+      expect(getWinterState().winter).toBe(true);
+    });
+
+    it('starts "This device only" from what is on screen', () => {
+      receiveSharedSettings({ winter: { winter: true, pace: 'busy' } });
+      expect(ownWinterValues()).toMatchObject({ winter: '1', pace: 'busy', fall: null });
+    });
   });
 
   it('takes everything away when switched off and keeps the choices', async () => {

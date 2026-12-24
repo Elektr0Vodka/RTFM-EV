@@ -1,19 +1,20 @@
 // The one winter layer of this browser tab: the choices, what was won in the
 // game, and the engine that draws it. The settings, the tool buttons and the
 // dialogs all read this state and call these actions. The engine and the lines
-// load only once something winter is on screen; nothing here talks to the server
-// or the radio.
+// load only once something winter is on screen; nothing here talks to the radio.
 
 import { useSyncExternalStore } from 'react';
 
 import type { Locale, TFn } from '../i18n';
 import { toast } from '../components/ui/sonner';
+import { isOwnSetting, onSharedChange, type RawValues } from '../utils/sharedSettings';
 import type { PartType, Snowfall, SnowLines, SnowmanPart } from './engine';
 import { loadWinterLines, listWinterLines, type WinterLines } from './lines';
 import {
   WINTER_STEPS,
   inSnowSeason,
   isFirstWinterVisit,
+  keepWinter,
   readAlbum,
   readCount,
   readDaily,
@@ -78,6 +79,23 @@ const FLOOR_SELECTOR = '[data-winter-floor]';
 /** Typed in the message search: everything unlocked. */
 const CHEAT = 'letitsnow';
 
+/** The choices that can come from elsewhere; the rest of the state is this browser's. */
+const CHOICES = [
+  'winter',
+  'fall',
+  'pile',
+  'snowman',
+  'intensity',
+  'buildup',
+  'frost',
+  'pace',
+  'talk',
+  'passers',
+  'swearing',
+  'gentle',
+  'sound',
+] as const satisfies readonly (keyof WinterState & WinterKey)[];
+
 let state: WinterState | null = null;
 const listeners = new Set<() => void>();
 let engine: Snowfall | null = null;
@@ -92,15 +110,21 @@ let saidTimer: ReturnType<typeof setTimeout> | undefined;
 
 // With reduced motion Winter stays off until the visitor turns it on: whoever
 // switches snow on asks for snow that falls. `still` is reduced motion without
-// such a choice; turning Winter on clears it.
+// such a choice; turning Winter on clears it. A shared "on" is not that choice:
+// it may come from another device, so this one remembers its own yes (`motion`).
 const prefersReduced = () =>
   typeof window !== 'undefined' &&
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 let still = false;
 
+const motionWanted = () =>
+  isOwnSetting('winter')
+    ? readWinter('winter') === '1' || readWinter('fall') === '1'
+    : readWinter('motion') === '1';
+
 function initial(): WinterState {
-  still = prefersReduced() && readWinter('winter') !== '1' && readWinter('fall') !== '1';
+  still = prefersReduced() && !motionWanted();
   const season = !still && inSnowSeason();
   const ball = readWinter('ball') === '1';
   const blower = readWinter('blower') === '1';
@@ -109,14 +133,18 @@ function initial(): WinterState {
   const tool = stored === 'ball' && ball ? 'ball' : stored === 'blower' && blower ? 'blower' : null;
   const something = ['fall', 'pile', 'snowman'] as const;
   return {
-    winter: readSwitch('winter', !still && (season || something.some((k) => readSwitch(k, false)))),
+    winter: !still && readSwitch('winter', season || something.some((k) => readSwitch(k, false))),
     fall: readSwitch('fall', season),
     pile: readSwitch('pile', season),
     intensity: readStep('intensity'),
     buildup: readStep('buildup'),
     frost: readStep('frost'),
     pace: readStep('pace'),
-    snowman: readSwitch('snowman', !still && isFirstWinterVisit()),
+    // Once he walked in here he stays for the season, also where that is not stored.
+    snowman: readSwitch(
+      'snowman',
+      !still && (isFirstWinterVisit() || (season && readWinter('intro') === '1'))
+    ),
     talk: readSwitch('talk', true),
     passers: readSwitch('passers', !still),
     swearing: readSwitch('swearing', false),
@@ -164,7 +192,9 @@ function update(patch: Partial<WinterState>) {
 function choose(key: WinterKey, value: string) {
   // One made while the first snowman is still on his way: he stays wanted, also
   // after a reload, when this is no longer a first visit.
-  if (entrance === 'first' && key !== 'snowman') writeWinter('snowman', '1');
+  // The same goes for one who stays without a stored choice.
+  const shown = getWinterState().snowman && readWinter('snowman') === null;
+  if ((entrance === 'first' || shown) && key !== 'snowman') writeWinter('snowman', '1');
   writeWinter(key, value);
 }
 
@@ -454,10 +484,10 @@ async function arrive() {
   if (!made || made !== engine || !getWinterState().snowman) return;
   if (how === 'first') {
     writeWinter('intro', '1');
-    writeWinter('snowman', '1');
+    keepWinter('snowman', '1');
     if (readWinter('pile') !== '0') {
       // The shovel he brings is for the settled snow.
-      writeWinter('pile', '1');
+      keepWinter('pile', '1');
       update({ pile: true });
       made.setPile(true);
     }
@@ -475,7 +505,11 @@ export function mountWinter(t: TFn, locale: Locale): () => void {
   document.addEventListener('visibilitychange', runEntrance);
   planEntrance();
   if (needed(s)) void load();
+  const stopFollowing = onSharedChange((ids) => {
+    if (ids.includes('winter')) refreshWinter();
+  });
   return () => {
+    stopFollowing();
     document.removeEventListener('visibilitychange', runEntrance);
     cancelEntrance();
     unload();
@@ -499,8 +533,54 @@ export function setWinterLanguage(t: TFn, locale: Locale): void {
 
 /* ---- the choices ------------------------------------------------------------ */
 
+/** The choices changed elsewhere (the server, another tab): show them as they are now. */
+export function refreshWinter(): void {
+  const was = getWinterState();
+  // Winter was on here, so falling snow was asked for here.
+  if (was.winter && prefersReduced()) writeWinter('motion', '1');
+  const now = initial();
+  const patch: Partial<WinterState> = {};
+  for (const key of CHOICES) if (now[key] !== was[key]) Object.assign(patch, { [key]: now[key] });
+  if (Object.keys(patch).length === 0) return;
+  update(patch);
+  if (patch.winter === false) {
+    cancelEntrance();
+    unload();
+    return;
+  }
+  if (!now.winter) return;
+  if (patch.winter || patch.snowman !== undefined) planEntrance();
+  if (!engine) {
+    if (needed(getWinterState())) void load();
+    return;
+  }
+  if ('fall' in patch) engine.setFall(now.fall);
+  if ('pile' in patch) engine.setPile(now.pile);
+  if ('intensity' in patch) engine.setIntensity(now.intensity);
+  if ('buildup' in patch) engine.setBuildup(now.buildup);
+  if ('frost' in patch) engine.setFrost(now.frost);
+  if ('pace' in patch) engine.setPace(now.pace);
+  if ('talk' in patch) engine.setTalk(now.talk);
+  if ('sound' in patch) engine.setSound(now.sound);
+  if ('swearing' in patch) engine.setSwearing(maySwear(now));
+  if ('gentle' in patch) {
+    engine.setGentle(now.gentle);
+    engine.setTool(toolInHand(getWinterState()));
+  }
+  if ('snowman' in patch && !now.snowman) engine.setSnowman(false);
+  if ('snowman' in patch || 'passers' in patch) engine.setRunner(onScreen() && now.passers);
+}
+
+/** What "This device only" starts from: Winter as it is here, still or not. */
+export function ownWinterValues(): RawValues {
+  const values = Object.fromEntries(CHOICES.map((key) => [key, readWinter(key)]));
+  if (!getWinterState().winter && readWinter('winter') !== null) values.winter = '0';
+  return values;
+}
+
 export function setWinter(on: boolean): void {
   if (on === getWinterState().winter) return;
+  if (on && still) writeWinter('motion', '1');
   writeWinter('winter', flag(on));
   if (!on) {
     // Everything stored stays, and comes back when it is turned on again.

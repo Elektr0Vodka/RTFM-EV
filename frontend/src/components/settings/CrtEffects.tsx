@@ -12,6 +12,7 @@ import {
 } from '../../utils/crt';
 import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
+import { ThisDeviceOnly } from './ThisDeviceOnly';
 
 function readEffects(): Record<CrtEffect, boolean> {
   const state = {} as Record<CrtEffect, boolean>;
@@ -60,8 +61,9 @@ export function CrtEffects() {
 
   return (
     <section className="mt-4 space-y-3">
-      <fieldset className="space-y-2">
+      <fieldset className="relative space-y-2">
         <legend className="text-compact font-medium">{t('settings_crt_effects_legend')}</legend>
+        <ThisDeviceOnly setting="crt" className="absolute right-0 top-0 min-h-0!" />
         <div className="space-y-2">
           {CRT_EFFECTS.map((e) => (
             <div key={e} className="flex items-center gap-3 rounded-md border border-border/60 p-3">
@@ -76,8 +78,9 @@ export function CrtEffects() {
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2">
+      <fieldset className="relative space-y-2">
         <legend className="text-compact font-medium">{t('settings_crt_map_legend')}</legend>
+        <ThisDeviceOnly setting="map_tint" className="absolute right-0 top-0 min-h-0!" />
         <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
           <Checkbox
             id="crt-map-tint"

@@ -718,11 +718,26 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     searchKeys: [],
   },
   {
+    id: 'shared-settings',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'shared_settings_heading',
+    scopes: [],
+    searchKeys: [
+      'shared_settings_heading',
+      'shared_settings_intro',
+      'shared_settings_this_device',
+      'shared_settings_use_everywhere',
+      'shared_settings_follow_here',
+    ],
+  },
+  {
     id: 'theme',
     section: 'appearance',
     host: 'local',
     titleKey: 'settings_customisation',
-    scopes: ['browser'],
+    // The theme, the effects and the buddy; what the buddy says is per browser.
+    scopes: ['server', 'browser'],
     searchKeys: [
       'settings_buddy_label',
       'settings_buddy_description',
@@ -743,7 +758,7 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     section: 'appearance',
     host: 'local',
     titleKey: 'winter_heading',
-    scopes: ['browser'],
+    scopes: ['server'],
     searchKeys: [
       'winter_switch',
       'winter_switch_hint',

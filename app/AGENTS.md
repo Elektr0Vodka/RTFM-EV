@@ -94,6 +94,7 @@ app/
 ├── region_scope.py      # Normalize/validate regional flood-scope values
 ├── region_resolver.py   # Recompute transport codes per known region to name a packet's region
 ├── keystore.py          # Ephemeral private/public key storage for DM decryption
+├── shared_look.py       # Writes the shared look settings into index.html and wardrive.html as they are served
 ├── frontend_static.py   # Mount/serve built frontend (production); applies brand_name to index.html title + site.webmanifest; serves the build's .br/.gz copies by Accept-Encoding (br first, then gzip, else the file; Vary: Accept-Encoding), so GZipMiddleware only compresses API responses and files without a copy
 ├── web_manifest.py      # The PWA manifest body + request base URL (proxy headers); no database imports, the gateway uses it too
 └── routers/
@@ -1283,6 +1284,7 @@ and the path modal (`hooks/useSoftResolutions.ts`).
 - `channel` - single channel upsert/update (payload: full `Channel`)
 - `channel_deleted` - channel removed from database (payload: `{ key }`)
 - `read_state` - a conversation's read state changed (mark-read, mark-unread, mark-all-read), payload `{ type, key, last_read_at, has_unread }`; see Read state above
+- `shared_settings` - a setting that all browsers share changed (payload: `{ interface_settings, sound_events, mention_sound_volume, mention_sound_custom }`, the stored values)
 - `message_deleted` - message row removed: a local delete (one event per row, so a deleted reaction gets its own event alongside its target) or a failed DM replaced by a manual retry (payload: `{ message_id, type, conversation_key }`)
 - `host_repeater` - host repeater settings saved (payload: `{ version, settings, state, env_enabled }`)
 - `spam_guard` - Spam Guard changed (payload: the small summary from `SpamGuardRuntime.public_state()`; clients refetch `GET /spam-guard`)
@@ -1372,6 +1374,7 @@ Repository writes should prefer typed models such as `ContactUpsert` over ad hoc
 - `battery_chemistry` (`lipo` default / `lifepo4` / `lipo_hv` / `nmc`; global default for `mvToPercent` in `frontend/src/utils/batteryDisplay.ts`. A contact's own `battery_chemistry` column, migration `_108` and NULL = use this default, overrides it per node; see `ContactRepository._ANNOTATION_COLUMNS`)
 - `map_home_mode` (`auto` / `home` / `last`), `map_home_lat`, `map_home_lon`, `map_home_zoom` (map start view; migration `_104`)
 - `show_mention_ticker`, `sound_events` (switch and choice per event, migration _197), `mention_sound_volume`, `mention_sound_custom`
+- `interface_settings` (JSON, migration _202): the look all browsers share: `theme`, `crt` (`scanlines`, `glow`, `curvature`, `flicker`), `map_tint`, `winter` (switches and steps), `buddy`. Every field may be null: nobody chose it and the browser uses its default. `PATCH /settings` merges per field; null clears one. `theme` and `buddy` are ids the frontend knows, so the server only checks their form (`InterfaceId`: letters, digits and `:._-`, at most 64). `app/shared_look.py` puts it in the page. The frontend side, with the rule for upgraded browsers, is "Shared interface settings" in `frontend/AGENTS.md`. The app has no user accounts: Basic auth is one gate for everybody and the wardrive accounts are only for that page, so "shared" means this install (in multi-radio mode, this radio)
 - `chat_parse_pubkeys`, `chat_parse_coordinates`, `chat_url_previews`, `chat_linkify_urls` (chat entity parsing)
 - `backup_to_path_enabled`, `backup_destination_path` (server-side database backup)
 - `backup_schedule_enabled`, `backup_schedule_interval_hours`, `backup_schedule_keep` (automatic snapshots into the backup directory; migration `_113`; `services/backup_scheduler.py` checks every 300 s, first 180 s after start so it does not fire with Node watch at 60 s, Route watch at 90 s or the radio periodic sync)

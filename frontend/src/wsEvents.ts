@@ -19,6 +19,7 @@ import type {
   LanObserverEventPayload,
   LanPacketsEventPayload,
   RawPacket,
+  SharedSettingsPayload,
   SpamGuardSummary,
 } from './types';
 import type { RxBadFrame } from './utils/damagedFrames';
@@ -108,6 +109,7 @@ export type KnownWsEvent =
   | { type: 'read_state'; data: ReadStatePayload }
   | { type: 'new_node'; data: NewNodePayload }
   | { type: 'host_repeater'; data: HostRepeaterEventPayload }
+  | { type: 'shared_settings'; data: SharedSettingsPayload }
   | { type: 'spam_guard'; data: SpamGuardSummary }
   | { type: 'message_spam'; data: MessageSpamPayload }
   | { type: 'message_bookmark'; data: MessageBookmarkPayload }
@@ -172,6 +174,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'read_state':
     case 'new_node':
     case 'host_repeater':
+    case 'shared_settings':
     case 'spam_guard':
     case 'message_spam':
     case 'message_bookmark':

@@ -2,6 +2,8 @@ import { useState, useRef } from 'react';
 import { toast } from '../ui/sonner';
 import { api } from '../../api';
 import { DEFAULT_SOUND_EVENTS } from '../../lib/soundEvents';
+import { useSoundSettings } from '../../hooks/useSharedSettings';
+import { noteUserChange, writeOwnSounds } from '../../utils/sharedSettings';
 import { EventSoundSettings } from './EventSoundSettings';
 import { useT } from '../../i18n';
 import type { AppSettings, AppSettingsUpdate, Channel, Contact, SoundEvents } from '../../types';
@@ -31,6 +33,8 @@ import {
   setReopenLastConversationEnabled,
 } from '../../utils/lastViewedConversation';
 import { ThemeSelector } from './ThemeSelector';
+import { SharedSettingsPanel } from './SharedSettingsPanel';
+import { ThisDeviceOnly } from './ThisDeviceOnly';
 import { CrtEffects } from './CrtEffects';
 import { WinterSettings } from './WinterSettings';
 import { BuddySettings, WhatsNewSetting } from './BuddySettings';
@@ -177,7 +181,22 @@ export function SettingsLocalSection({
   // Event-sound settings controls (the rows themselves are EventSoundSettings).
   const soundFileRef = useRef<HTMLInputElement>(null);
   const [soundUploadBusy, setSoundUploadBusy] = useState(false);
-  const soundEvents = appSettings?.sound_events ?? DEFAULT_SOUND_EVENTS;
+  const sounds = useSoundSettings(appSettings);
+  const soundEvents = sounds.events;
+
+  /** To this browser when it keeps its own sounds, else to the server for all of them. */
+  const saveSounds = (update: Pick<AppSettingsUpdate, 'sound_events' | 'mention_sound_volume'>) => {
+    if (!sounds.own) {
+      void onSaveAppSettings?.(update);
+      noteUserChange('sounds');
+      return;
+    }
+    const { sound_events, mention_sound_volume } = update;
+    writeOwnSounds({
+      ...(sound_events && { events: JSON.stringify(sound_events) }),
+      ...(mention_sound_volume !== undefined && { volume: String(mention_sound_volume) }),
+    });
+  };
 
   const handleMentionSoundFile = async (file: File | undefined) => {
     if (!file) return;
@@ -190,7 +209,7 @@ export function SettingsLocalSection({
       await api.uploadMentionSound(file);
       // As the server does: the events the one sound covered take the upload.
       const custom = { choice: 'custom' };
-      onSaveAppSettings?.({
+      saveSounds({
         sound_events: {
           ...soundEvents,
           dm: { ...soundEvents.dm, ...custom },
@@ -198,6 +217,8 @@ export function SettingsLocalSection({
           room: { ...soundEvents.room, ...custom },
         },
       });
+      // The upload also switched the shared sounds to it; this browser has its own.
+      if (sounds.own) void onSaveAppSettings?.({ sound_events: appSettings?.sound_events });
     } catch (err) {
       toast.error(t('settings_mention_sound_upload_error'), {
         description: err instanceof Error ? err.message : undefined,
@@ -217,7 +238,7 @@ export function SettingsLocalSection({
           events[id] = { ...events[id], choice } as SoundEvents['mention'];
         }
       }
-      onSaveAppSettings?.({ sound_events: events });
+      saveSounds({ sound_events: events });
     } catch {
       toast.error(t('settings_mention_sound_upload_error'));
     }
@@ -258,6 +279,10 @@ export function SettingsLocalSection({
           <h3 className="text-base font-semibold tracking-tight">{t('settings_language')}</h3>
           <LanguageSelector />
         </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="shared-settings">
+        <SharedSettingsPanel />
       </SettingsBlock>
 
       <SettingsBlock id="theme">
@@ -686,11 +711,20 @@ export function SettingsLocalSection({
 
       <SettingsBlock id="mention-sound">
         <div className="space-y-2">
+          <div className="flex justify-end">
+            <ThisDeviceOnly
+              setting="sounds"
+              values={() => ({
+                events: JSON.stringify(soundEvents),
+                volume: String(sounds.volume),
+              })}
+            />
+          </div>
           <EventSoundSettings
             events={soundEvents}
-            volume={appSettings?.mention_sound_volume ?? 80}
+            volume={sounds.volume}
             custom={appSettings?.mention_sound_custom ?? null}
-            onChange={(sound_events) => onSaveAppSettings?.({ sound_events })}
+            onChange={(sound_events) => saveSounds({ sound_events })}
           />
 
           <div className="space-y-3 rounded-md border border-border/60 p-3">
@@ -703,15 +737,11 @@ export function SettingsLocalSection({
                 type="range"
                 min={0}
                 max={100}
-                value={appSettings?.mention_sound_volume ?? 80}
-                onChange={(e) =>
-                  onSaveAppSettings?.({ mention_sound_volume: Number(e.target.value) })
-                }
+                value={sounds.volume}
+                onChange={(e) => saveSounds({ mention_sound_volume: Number(e.target.value) })}
                 className="flex-1"
               />
-              <span className="w-8 text-right text-sm text-muted-foreground">
-                {appSettings?.mention_sound_volume ?? 80}
-              </span>
+              <span className="w-8 text-right text-sm text-muted-foreground">{sounds.volume}</span>
             </div>
 
             <div className="space-y-1">
@@ -1017,6 +1047,7 @@ export function SettingsLocalSection({
       <SettingsBlock id="font-size">
         <div className="space-y-3">
           <Label htmlFor="font-scale-input">{t('settings_font_size_label')}</Label>
+          <p className="text-compact text-muted-foreground">{t('settings_per_screen_note')}</p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <input
               type="range"
