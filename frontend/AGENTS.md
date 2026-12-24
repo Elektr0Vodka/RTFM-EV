@@ -896,6 +896,7 @@ its `1m/5m/10m`/`session` windows stay in-memory (`isRawFeedLiveWindow`).
 `AppSettings` currently includes:
 - `max_radio_contacts`
 - `auto_decrypt_dm_on_advert`
+- `advert_new_contacts_per_hour`, `contact_cleanup_enabled` (Settings > Data and storage, block `db-new-contacts`)
 - `last_message_times`
 - `advert_interval`
 - `last_advert_time`
@@ -1581,6 +1582,8 @@ The Filters modal's **"Group repeats by content"** toggle drives `RawPacketList`
 - `AddToBotListDialog` takes a `BotListTarget` (a subset of `Message`), so the senders table can open it for a sender row.
 
 ### Mesh Health contacts-table page size
+
+`MeshAdvertsPanel` shows `MeshIngestLimits` under its summary tiles: the counters of `GET /packets/mesh-health/ingest-limits` (new contacts in the last hour against the limit, what was left out since the app started), refreshed every 30 s while the page is visible. `ContactAdvertClockNotice` (in `ContactInfoBody`, identity column) appears while `contact.advert_stale_count > 0`: adverts of that node are left out because their time is older than one received before; its button calls `api.resetContactAdvertClock`.
 
 `MeshAdvertsPanel`'s "All Advertised Contacts Heard" table has a "Show max rows" `<select>` (10/25/50/100/All) in the block header. It drives the existing client-side pager; `All` (value `0`) renders every row and hides the pager. The choice is persisted server-side in `app_settings.mesh_health_page_size` (`int`, `0` = all, default `50`) and threaded from `App.tsx` via `conversationPaneProps` (`meshHealthPageSize` + `onSaveAppSettings`) → `MeshHealthView` (`pageSize`) → `MeshAdvertsPanel`. Same convention as `packet_feed_sort` above.
 

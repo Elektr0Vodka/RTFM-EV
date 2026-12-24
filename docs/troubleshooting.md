@@ -77,6 +77,16 @@ To fix it:
 
 Trade-off: contacts the app loads are not marked as favorites on the radio, so a new advert can evict them while the table is full. Freshly loaded contacts are among the last to go. If you later use the radio without RTFM-EV, its contacts are not protected from eviction.
 
+## A node is on air but its last heard time does not move
+
+An advert only counts when its own time is newer than the newest advert already taken from that node (the firmware has the same rule). A node whose clock was set back, usually by a restart without a clock sync, sends adverts that look old, and they change nothing until its clock passes the stored time.
+
+Open the contact. **Adverts from this node are being left out** shows both times and how many adverts were left out. **Accept its adverts again** forgets the stored time, so the next advert is taken whatever its time. Mesh Health > Adverts > **Reception limits** counts these adverts for all nodes.
+
+## New nodes appear slowly on a fresh install
+
+Received adverts create at most 500 new contacts per hour by default. On a large mesh a new database needs a few hours to learn every node; a node that was left out is added when its next advert arrives. Raise the limit, or set it to `0`, under Settings > Data and storage > **New contacts**. While more than 30 new contacts arrive in ten minutes the automatic search for their old direct messages waits; a search you start yourself runs at once.
+
 ## Radio clock stuck in the future
 
 `__CLOWNTOWN_DO_CLOCK_WRAPAROUND=true` (no `MESHCORE_` prefix) is a last-resort fix for a radio whose clock is stuck ahead of real time when rescue-mode time setting and GPS time are not available. If the radio clock is ahead, the app sets it to `0xFFFFFFFF`, waits for the 32-bit counter to wrap around, and then tries the normal time sync again before falling back to a reboot. Whether the clock wraps cleanly depends on the board. Treat it as highly experimental.
