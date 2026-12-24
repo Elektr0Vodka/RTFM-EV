@@ -179,7 +179,7 @@ export function BuddySettings({ compact = false }: { compact?: boolean }) {
               {t('settings_buddy_made_suffix', { name: entry.buddy.name })}
             </option>
           ))}
-          {BUDDY_AGENT_IDS.filter((id) => !isEvOwnId(id) && !isMadeBuddy(id)).map((id) => (
+          {BUDDY_AGENT_IDS.map((id) => (
             <option key={id} value={id}>
               {BUDDY_AGENT_NAMES[id]}
             </option>

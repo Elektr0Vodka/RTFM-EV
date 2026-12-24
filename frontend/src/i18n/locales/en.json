@@ -10043,5 +10043,11 @@
   "buddy_excuse_3__richard": "Something was compiling. I went to watch.",
   "buddy_excuse_4__richard": "I was refilling the mug. Priorities.",
   "buddy_excuse_5__richard": "cron called.",
-  "buddy_excuse_6__richard": "I was only idle. Technically I never left."
+  "buddy_excuse_6__richard": "I was only idle. Technically I never left.",
+  "buddy_tip_manual__elektrovodka": "You opened the manual. By yourself. I am almost moved.",
+  "buddy_tip_settings__elektrovodka": "Settings. Each label says where it is stored: This browser, Server or Radio. Read them first.",
+  "buddy_tip_raw__sarkasper": "Packets: live feed, history and the analyzer, each a tab. Yes, it is a lot of hex. No, it does not get prettier.",
+  "buddy_tip_visualizer__sarkasper": "The Mesh Visualizer: who connects to whom. Nice to look at, for once.",
+  "buddy_tip_lan_scan__richard": "Network Scan looks for MeshCore devices on your LAN. It never touches the radio. Think nmap, but polite.",
+  "buddy_tip_performance__richard": "Performance: CPU, memory, event loop, background tasks. It is top, for RTFM-EV."
 }

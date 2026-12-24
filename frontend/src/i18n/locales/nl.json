@@ -10048,5 +10048,11 @@
   "buddy_excuse_3__richard": "Er was iets aan het compileren. Ik ging kijken.",
   "buddy_excuse_4__richard": "Ik was de mok aan het bijvullen. Prioriteiten.",
   "buddy_excuse_5__richard": "cron riep.",
-  "buddy_excuse_6__richard": "Ik was alleen idle. Technisch gezien was ik nooit weg."
+  "buddy_excuse_6__richard": "Ik was alleen idle. Technisch gezien was ik nooit weg.",
+  "buddy_tip_manual__elektrovodka": "Je hebt de handleiding geopend. Uit jezelf. Ik ben bijna ontroerd.",
+  "buddy_tip_settings__elektrovodka": "Instellingen. Elk label zegt waar het wordt bewaard: Deze browser, Server of Radio. Lees ze eerst.",
+  "buddy_tip_raw__sarkasper": "Pakketten: live feed, geschiedenis en de analyzer, elk een tab. Ja, het is veel hex. Nee, mooier wordt het niet.",
+  "buddy_tip_visualizer__sarkasper": "De Mesh Visualizer: wie met wie verbonden is. Eindelijk iets om naar te kijken.",
+  "buddy_tip_lan_scan__richard": "Netwerkscan zoekt MeshCore-apparaten op je LAN. De radio blijft erbuiten. Denk aan nmap, maar dan beleefd.",
+  "buddy_tip_performance__richard": "Prestaties: CPU, geheugen, event loop, achtergrondtaken. Het is top, maar dan voor RTFM-EV."
 }

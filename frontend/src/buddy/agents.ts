@@ -59,9 +59,13 @@ const CUSTOM_AGENTS: Record<string, CustomBuddyAgent> = CUSTOM_BUDDY_AGENTS;
 /** RTFM-EV's own buddies, for a picker that lists them first. */
 export const OWN_BUDDY_IDS: readonly OwnAgentId[] = EV_CHARACTER_IDS;
 
+/**
+ * The sprite-sheet buddies. The own ones are in `OWN_BUDDY_IDS` and made ones
+ * come from the server: they are not sprite sheets, and code that steps
+ * through this list reads sprite data.
+ */
 export const BUDDY_AGENT_IDS: readonly BuddyAgentId[] = [
   ...CLIPPYJS_AGENT_IDS,
-  ...EV_CHARACTER_IDS,
   ...(Object.keys(CUSTOM_AGENTS) as CustomAgentId[]),
 ];
 
@@ -108,6 +112,7 @@ const AGENT_MODULES: Record<ClippyjsAgentId, () => Promise<{ default: AgentModul
 export function isBuddyAgentId(value: unknown): value is BuddyAgentId {
   return (
     isMadeBuddy(value) ||
+    isEvCharacterId(value) ||
     (typeof value === 'string' && (BUDDY_AGENT_IDS as readonly string[]).includes(value))
   );
 }

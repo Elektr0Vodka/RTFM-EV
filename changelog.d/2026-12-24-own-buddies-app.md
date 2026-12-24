@@ -8,6 +8,7 @@ Branch: `feat/own-buddies-app`.
 - When a line is about something on screen they show the count on their face, walk over to it, knock on the glass there and walk back.
 - They look at what you click, focus or rest the mouse on: they turn to face into the page, glance back over a shoulder and turn back when they have something to say. A moving pointer does nothing.
 - With nothing to do for a few minutes they wander off the page and draw nothing while away. They come back when something happens or you return, with an excuse in their own voice.
+- A what's-new stop points at the buddy list.
 - Each has his own wording for the most common lines (direct message, mention, new node, radio lost and back, no acknowledgement, update, low battery, the summary after a quiet period) in English, Dutch and German, and his own speech balloon.
 - With reduced motion set in the system they stand still and only their face changes; facing changes in one step.
 - They draw only when something moves, and give their WebGL context back while the tab is in the background, while they are off screen and while they are away.
@@ -19,7 +20,7 @@ Branch: `feat/own-buddies-app`.
 
 ### API
 
-- `GET/POST /api/buddies/made`, `PUT/DELETE /api/buddies/made/{id}`: buddies made in the editor (at most 24). Migration `_198` adds the `made_buddies` table.
+- `GET/POST /api/buddies/made`, `PUT/DELETE /api/buddies/made/{id}`: buddies made in the editor (at most 24). Migration `_200` adds the `made_buddies` table. The server checks what a stored buddy holds: short plain text and colour numbers only.
 
 ### Under the hood
 

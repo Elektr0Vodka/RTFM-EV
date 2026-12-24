@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BUDDY_AGENT_IDS, isOwnBuddy, loadBuddyAgent } from '../buddy/agents';
+import { BUDDY_AGENT_IDS, loadBuddyAgent } from '../buddy/agents';
 import { actingFor, type BuddyCue } from '../buddy/buddyActing';
 import { SpriteFigure } from '../buddy/buddyFigure';
 import { BuddyPlayer } from '../buddy/buddyPlayer';
 import { buddyAgentData } from './helpers/buddyAgentData';
-
-// The own buddies are not sprite sheets; evPresets.test.ts covers them.
-const SPRITE_IDS = BUDDY_AGENT_IDS.filter((id) => !isOwnBuddy(id));
 
 afterEach(() => {
   vi.useRealTimers();
@@ -15,9 +12,7 @@ afterEach(() => {
 });
 
 describe('the animations of every character', () => {
-  // The sprite sheet characters; RTFM-EV's own 3D buddies have no sprite data
-  // (their movements are covered by the ev*.test.ts files).
-  it.each(BUDDY_AGENT_IDS.filter((id) => !isOwnBuddy(id)))(
+  it.each(BUDDY_AGENT_IDS)(
     '%s: all of them end soon once asked to, without a throw',
     async (id) => {
       const data = await buddyAgentData(id);
@@ -46,7 +41,7 @@ const CUES: BuddyCue[] = [
 ];
 
 describe('everything every character acts out', () => {
-  it.each(SPRITE_IDS)('%s: ends in time and in sight', async (id) => {
+  it.each(BUDDY_AGENT_IDS)('%s: ends in time and in sight', async (id) => {
     const data = await buddyAgentData(id);
     vi.useFakeTimers();
     const figure = new SpriteFigure(data, '', () => {});
