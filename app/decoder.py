@@ -6,6 +6,7 @@ Based on https://github.com/michaelhart/meshcore-decoder
 import hashlib
 import hmac
 import logging
+from collections import OrderedDict
 from dataclasses import dataclass
 from enum import IntEnum
 
@@ -14,7 +15,13 @@ from Crypto.Cipher import AES
 from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
+from app.log_throttle import ThrottledLog
+
 logger = logging.getLogger(__name__)
+
+# One line per packet would grow the log with the traffic on air.
+_location_warning = ThrottledLog(logger)
+_signature_error_warning = ThrottledLog(logger)
 
 
 class PayloadType(IntEnum):
@@ -446,6 +453,11 @@ def parse_advertisement(
     if len(payload) < 101:
         return None
 
+    # App data is at most MAX_ADVERT_DATA_SIZE bytes, and the signature covers
+    # exactly that part (see verify_advert_signature). Firmware cuts the payload
+    # the same way before it reads flags, position and name.
+    payload = payload[: _ADVERT_HEADER_SIZE + _ADVERT_MAX_APP_DATA_SIZE]
+
     # Parse fixed-position fields
     public_key = payload[0:32].hex()
     timestamp = int.from_bytes(payload[32:36], byteorder="little")
@@ -484,7 +496,7 @@ def parse_advertisement(
         lon = lon_raw / 1_000_000
         if not _is_valid_advert_location(lat, lon):
             packet_hex = (raw_packet if raw_packet is not None else payload).hex().upper()
-            logger.warning(
+            _location_warning.log(
                 "Dropping location data for nonsensical packet -- packet %s implies lat/lon %s/%s. Outta this world!",
                 packet_hex,
                 lat,
@@ -573,7 +585,7 @@ def verify_advert_signature(payload: bytes) -> bool:
     except Exception:
         # Malformed/non-canonical public key or other unexpected failure - treat
         # as invalid rather than propagating into the packet pipeline.
-        logger.warning("Advert signature verification errored; treating as invalid", exc_info=True)
+        _signature_error_warning.log("Advert signature verification errored; treating as invalid")
         return False
 
 
@@ -656,6 +668,107 @@ def derive_shared_secret(our_private_key: bytes, their_public_key: bytes) -> byt
     return nacl.bindings.crypto_scalarmult(clamped, x25519_pub)
 
 
+# Shared secrets already derived, newest last. A key agreement costs far more
+# than the MAC check and the decryption that follow it, and the secret of a key
+# pair never changes, so each pair is derived once. Bounded: the oldest entry
+# goes when the cache is full. A key that cannot be used is remembered as None.
+SHARED_SECRET_CACHE_SIZE = 8192
+_shared_secret_cache: OrderedDict[tuple[bytes, bytes], bytes | None] = OrderedDict()
+_key_agreements = 0
+
+
+def key_agreement_count() -> int:
+    """How many key agreements ran since start (or the last reset)."""
+    return _key_agreements
+
+
+def reset_shared_secret_cache() -> None:
+    """Forget every cached shared secret and the counter (tests, key change)."""
+    global _key_agreements
+    _shared_secret_cache.clear()
+    _key_agreements = 0
+
+
+def cached_shared_secret(our_private_key: bytes, their_public_key: bytes) -> bytes | None:
+    """The shared secret of a key pair, derived on first use and then kept.
+
+    None when the key agreement fails (a key that is no curve point).
+    """
+    global _key_agreements
+    cache_key = (bytes(our_private_key[:32]), bytes(their_public_key))
+    if cache_key in _shared_secret_cache:
+        _shared_secret_cache.move_to_end(cache_key)
+        return _shared_secret_cache[cache_key]
+    _key_agreements += 1
+    secret: bytes | None
+    try:
+        secret = derive_shared_secret(our_private_key, their_public_key)
+    except Exception as e:
+        logger.debug("Failed to derive shared secret: %s", e)
+        secret = None
+    _shared_secret_cache[cache_key] = secret
+    while len(_shared_secret_cache) > SHARED_SECRET_CACHE_SIZE:
+        _shared_secret_cache.popitem(last=False)
+    return secret
+
+
+def missing_shared_secrets(our_private_key: bytes, their_public_keys: list[bytes]) -> list[bytes]:
+    """The keys of ``their_public_keys`` whose shared secret is not cached yet."""
+    ours = bytes(our_private_key[:32])
+    return [key for key in their_public_keys if (ours, bytes(key)) not in _shared_secret_cache]
+
+
+def compute_shared_secrets(
+    our_private_key: bytes, their_public_keys: list[bytes]
+) -> list[tuple[bytes, bytes | None]]:
+    """Derive shared secrets without touching the cache (safe in a worker thread)."""
+    derived: list[tuple[bytes, bytes | None]] = []
+    for key in their_public_keys:
+        try:
+            derived.append((bytes(key), derive_shared_secret(our_private_key, key)))
+        except Exception:
+            derived.append((bytes(key), None))
+    return derived
+
+
+def store_shared_secrets(our_private_key: bytes, derived: list[tuple[bytes, bytes | None]]) -> None:
+    """Put secrets from ``compute_shared_secrets`` into the cache."""
+    global _key_agreements
+    ours = bytes(our_private_key[:32])
+    for key, secret in derived:
+        if (ours, key) in _shared_secret_cache:
+            continue
+        _key_agreements += 1
+        _shared_secret_cache[(ours, key)] = secret
+    while len(_shared_secret_cache) > SHARED_SECRET_CACHE_SIZE:
+        _shared_secret_cache.popitem(last=False)
+
+
+def get_dm_hashes(raw_packet: bytes) -> tuple[int, int] | None:
+    """``(dest_hash, src_hash)`` of a TEXT_MESSAGE packet, None for anything else."""
+    packet_info = parse_packet(raw_packet)
+    if packet_info is None or packet_info.payload_type != PayloadType.TEXT_MESSAGE:
+        return None
+    if len(packet_info.payload) < 4:
+        return None
+    return packet_info.payload[0], packet_info.payload[1]
+
+
+def payload_mac_matches(payload: bytes, shared_secret: bytes) -> bool:
+    """True when the 2-byte MAC of a TEXT_MESSAGE or PATH payload fits this secret.
+
+    The cheap test that decides whether a payload belongs to a contact at all,
+    run before anything is decrypted.
+    """
+    if len(payload) < 4:
+        return False
+    ciphertext = payload[4:]
+    if len(ciphertext) == 0 or len(ciphertext) % 16 != 0:
+        return False
+    calculated_mac = hmac.new(shared_secret, ciphertext, hashlib.sha256).digest()[:2]
+    return hmac.compare_digest(calculated_mac, payload[2:4])
+
+
 def decrypt_direct_message(payload: bytes, shared_secret: bytes) -> DecryptedDirectMessage | None:
     """
     Decrypt a TEXT_MESSAGE payload using the ECDH shared secret.
@@ -683,16 +796,11 @@ def decrypt_direct_message(payload: bytes, shared_secret: bytes) -> DecryptedDir
 
     dest_hash = format(payload[0], "02x")
     src_hash = format(payload[1], "02x")
-    mac = payload[2:4]
     ciphertext = payload[4:]
 
-    if len(ciphertext) == 0 or len(ciphertext) % 16 != 0:
-        # AES requires 16-byte blocks
-        return None
-
-    # Verify MAC: HMAC-SHA256(shared_secret, ciphertext)[:2]
-    calculated_mac = hmac.new(shared_secret, ciphertext, hashlib.sha256).digest()[:2]
-    if calculated_mac != mac:
+    # MAC first: HMAC-SHA256(shared_secret, ciphertext)[:2]. It also refuses a
+    # ciphertext that is empty or not a whole number of 16-byte AES blocks.
+    if not payload_mac_matches(payload, shared_secret):
         return None
 
     # Decrypt using AES-128-ECB with shared_secret[:16]
@@ -790,11 +898,9 @@ def try_decrypt_dm(
         # Packet doesn't match this contact conversation
         return None
 
-    # Derive shared secret and attempt decryption
-    try:
-        shared_secret = derive_shared_secret(our_private_key, their_public_key)
-    except Exception as e:
-        logger.debug("Failed to derive shared secret: %s", e)
+    # The shared secret is derived once per key pair and then reused.
+    shared_secret = cached_shared_secret(our_private_key, their_public_key)
+    if shared_secret is None:
         return None
 
     return decrypt_direct_message(packet_info.payload, shared_secret)
@@ -807,14 +913,9 @@ def decrypt_path_payload(payload: bytes, shared_secret: bytes) -> DecryptedPathP
 
     dest_hash = format(payload[0], "02x")
     src_hash = format(payload[1], "02x")
-    mac = payload[2:4]
     ciphertext = payload[4:]
 
-    if len(ciphertext) == 0 or len(ciphertext) % 16 != 0:
-        return None
-
-    calculated_mac = hmac.new(shared_secret, ciphertext, hashlib.sha256).digest()[:2]
-    if calculated_mac != mac:
+    if not payload_mac_matches(payload, shared_secret):
         return None
 
     try:
@@ -876,10 +977,8 @@ def try_decrypt_path(
     if dest_hash != our_public_key[0] or src_hash != their_public_key[0]:
         return None
 
-    try:
-        shared_secret = derive_shared_secret(our_private_key, their_public_key)
-    except Exception as e:
-        logger.debug("Failed to derive shared secret for PATH payload: %s", e)
+    shared_secret = cached_shared_secret(our_private_key, their_public_key)
+    if shared_secret is None:
         return None
 
     return decrypt_path_payload(packet_info.payload, shared_secret)

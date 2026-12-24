@@ -28,7 +28,11 @@ from app.models import (
     RawPacketDetail,
     TrafficLinkEdge,
 )
-from app.packet_processor import create_message_from_decrypted, run_historical_dm_decryption
+from app.packet_processor import (
+    auto_scan_waiting_count,
+    create_message_from_decrypted,
+    run_historical_dm_decryption,
+)
 from app.path_utils import calculate_packet_hash, is_scoped, parse_packet_envelope
 from app.region_resolver import resolve_region
 from app.repository import (
@@ -66,6 +70,7 @@ from app.services.historical_group_scan import (
 )
 from app.services.host_repeater_engine import lora_airtime_ms
 from app.services.host_repeater_link import radio_snapshot
+from app.services.ingest_guard import IngestGuardSnapshot, ingest_guard
 from app.services.mesh_health import MeshHealthResponse, build_mesh_health
 from app.services.messages import backfill_message_regions, create_group_data_message
 from app.services.prefix_collisions import compute_prefix_collisions
@@ -1048,6 +1053,20 @@ async def get_mesh_health(start_ts: int, end_ts: int) -> MeshHealthResponse:
         raise HTTPException(status_code=400, detail="end_ts must be greater than start_ts")
 
     return await build_mesh_health(start_ts, end_ts)
+
+
+@router.get("/mesh-health/ingest-limits", response_model=IngestGuardSnapshot)
+async def get_ingest_limits() -> IngestGuardSnapshot:
+    """Counters of the limits on received adverts, since the app started.
+
+    New contacts made from adverts in the last hour against the hourly limit,
+    adverts and route updates that were left out, and the state of the search
+    for old direct messages of new contacts. Read-only.
+    """
+    settings = await AppSettingsRepository.get()
+    return await ingest_guard.snapshot(
+        settings.advert_new_contacts_per_hour, auto_scan_waiting_count()
+    )
 
 
 @router.get("/mesh-health/clocks", response_model=ClockReportResponse)

@@ -828,9 +828,8 @@ class TestDirectMessageDirectionDetection:
     DIFFERENT_FIRST_BYTE = "a1"
 
     # Contact whose first byte matches ours ("fa...")
-    SAME_BYTE_CONTACT_PUB = (
-        "fa" + "b2c3d3ba9f5fa8705b9845fe11cc6f01d1d49caaf4d122ac7121663c5beec7"[2:]
-    )
+    # A full 64-character key: only full keys are tried for a direct message.
+    SAME_BYTE_CONTACT_PUB = "fa" + "b2c3d3ba9f5fa8705b9845fe11cc6f01d1d49caaf4d122ac7121663c5beec7"
 
     @pytest.mark.asyncio
     async def test_incoming_message_detected(self, test_db, captured_broadcasts):

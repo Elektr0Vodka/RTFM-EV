@@ -1,10 +1,10 @@
 import logging
 import time
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Collection
 from hashlib import sha256
 
 from app.database import db
-from app.decoder import PayloadType, extract_payload, get_packet_payload_type
+from app.decoder import PayloadType, extract_payload, get_dm_hashes, get_packet_payload_type
 from app.models import RadioStamp
 from app.path_utils import packet_identity_digest
 from app.repository.packet_type_minutes import PacketTypeMinutesRepository
@@ -19,6 +19,16 @@ UNDECRYPTED_PACKET_BATCH_SIZE = 500
 # idx_raw_packets_timestamp from the oldest row and stops at the first match.
 OLDEST_UNDECRYPTED_SQL = (
     "SELECT MIN(timestamp) as oldest FROM raw_packets WHERE +message_id IS NULL"
+)
+
+
+# 1-based position of the sender hash inside a stored TEXT_MESSAGE packet:
+# header (1), transport codes (4, transport routes only), path byte (1), the
+# path (hop_count * hop_byte_width), then dest hash (1) and the sender hash.
+# Built from the route and hop columns stored with the packet at ingest.
+_DM_SOURCE_BYTE_POSITION_SQL = (
+    "4 + CASE WHEN route_type IN ('TransportFlood', 'TransportDirect') THEN 4 ELSE 0 END "
+    "+ COALESCE(hop_count, 0) * COALESCE(hop_byte_width, 0)"
 )
 
 
@@ -230,18 +240,75 @@ class RawPacketRepository:
     @staticmethod
     async def stream_undecrypted_text_messages(
         batch_size: int = UNDECRYPTED_PACKET_BATCH_SIZE,
+        source_bytes: Collection[int] | None = None,
     ) -> AsyncIterator[tuple[int, bytes, int]]:
         """Yield undecrypted TEXT_MESSAGE packets in bounded-size batches.
 
-        Filters the shared scan to rows whose payload parses as a text
-        message. Non-matching rows still advance the keyset cursor so they
-        aren't re-fetched on subsequent batches.
+        With ``source_bytes`` only packets whose sender hash (the first byte of
+        the sender's public key) is one of them: the database picks those rows,
+        so a search for the messages of a few contacts does not read every
+        stored packet. Rows stored before the payload type was kept
+        (``payload_type`` NULL) are checked by their header instead.
         """
-        async for packet_id, data, timestamp in RawPacketRepository._stream_undecrypted_rows(
-            batch_size
-        ):
-            if get_packet_payload_type(data) == PayloadType.TEXT_MESSAGE:
-                yield (packet_id, data, timestamp)
+        if source_bytes is None:
+            async for packet_id, data, timestamp in RawPacketRepository._stream_undecrypted_rows(
+                batch_size
+            ):
+                if get_packet_payload_type(data) == PayloadType.TEXT_MESSAGE:
+                    yield (packet_id, data, timestamp)
+            return
+
+        wanted = sorted({b & 0xFF for b in source_bytes})
+        if not wanted:
+            return
+        marks = ",".join("?" * len(wanted))
+        blobs = [bytes([b]) for b in wanted]
+        # The first WHERE terms are spelled like idx_raw_packets_undecrypted_dm
+        # (migration _198), which holds exactly these rows in id order.
+        typed_sql = (
+            "SELECT id, data, timestamp FROM raw_packets "
+            "INDEXED BY idx_raw_packets_undecrypted_dm "
+            "WHERE message_id IS NULL AND payload_type = 'TEXT_MESSAGE' AND id > ? "
+            "AND (route_type IS NULL "
+            f"OR substr(data, {_DM_SOURCE_BYTE_POSITION_SQL}, 1) IN ({marks})) "
+            "ORDER BY id ASC LIMIT ?"
+        )
+        last_id = -1
+        while True:
+            async with db.readonly() as conn:
+                async with conn.execute(typed_sql, (last_id, *blobs, batch_size)) as cursor:
+                    rows = await cursor.fetchall()
+            if not rows:
+                break
+            for row in rows:
+                last_id = row["id"]
+                data = bytes(row["data"])
+                # Checked again on the bytes: the stored columns only narrow the read.
+                hashes = get_dm_hashes(data)
+                if hashes is not None and hashes[1] in wanted:
+                    yield (row["id"], data, row["timestamp"])
+
+        # Rows from before the payload type was stored: a fixed set that no
+        # longer grows, read through the (payload_type, timestamp) index.
+        last_ts, last_id = -1, -1
+        while True:
+            async with db.readonly() as conn:
+                async with conn.execute(
+                    "SELECT id, data, timestamp FROM raw_packets "
+                    "WHERE payload_type IS NULL AND +message_id IS NULL "
+                    "AND (timestamp > ? OR (timestamp = ? AND id > ?)) "
+                    "ORDER BY timestamp ASC, id ASC LIMIT ?",
+                    (last_ts, last_ts, last_id, batch_size),
+                ) as cursor:
+                    rows = await cursor.fetchall()
+            if not rows:
+                return
+            for row in rows:
+                last_ts, last_id = row["timestamp"], row["id"]
+                data = bytes(row["data"])
+                hashes = get_dm_hashes(data)
+                if hashes is not None and hashes[1] in wanted:
+                    yield (row["id"], data, row["timestamp"])
 
     @staticmethod
     async def count_undecrypted_text_messages(

@@ -2858,7 +2858,9 @@ class TestHistoricalDMDirectionDetection:
         """
         from app.packet_processor import run_historical_dm_decryption
 
-        raw = self._make_text_message_bytes(b"\x61")
+        # Sender and recipient hash are both 0xAA, like the contact's first key
+        # byte: the scan only reads packets whose sender hash fits the contact.
+        raw = bytes([0x09, 0x00, 0xAA, 0xAA]) + b"\x00\x00" + b"\xab" * 16 + b"\x61"
         await RawPacketRepository.create(raw, 7100)
 
         mock_packet_info = PacketInfo(

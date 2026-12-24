@@ -42,7 +42,7 @@ async def test_update_last_contacted_case_insensitive(test_db):
 @pytest.mark.asyncio
 async def test_get_by_pubkey_first_byte(test_db):
     key1 = "a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
-    key2 = "a1ffddeeaabb1122334455667788990011223344556677889900aabbccddeeff00"
+    key2 = "a1ffddeeaabb1122334455667788990011223344556677889900aabbccddeeff"
     key3 = "b2b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2"
 
     for key in [key1, key2, key3]:
