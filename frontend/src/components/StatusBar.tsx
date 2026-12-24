@@ -382,10 +382,11 @@ export const StatusBar = memo(function StatusBar({
 
   if (topbar) {
     // A container of its own: what fits depends on the sidebar and the chat list
-    // column beside it, not on the window. The search gives way first; a narrow bar
-    // also drops the node name, then the traffic graph and the battery's figures. The bar is lifted only while one of its
-    // menus is open: older browsers make a container a stacking context, and the
-    // page would then cover the menu.
+    // column beside it, not on the window. The search gives way first; a narrow
+    // bar also drops the node name, then the traffic graph and the battery's
+    // figures. The bar is lifted only while one of its menus is open: older
+    // browsers make a container a stacking context, and the page would then cover
+    // the menu.
     return (
       <header className="app-statusbar app-topbar @container/topbar relative grid h-11 shrink-0 grid-cols-[minmax(max-content,1fr)_minmax(2.25rem,26.25rem)_minmax(max-content,1fr)] items-center gap-3 px-4 text-xs has-aria-expanded:z-40">
         <div className="flex items-center gap-3">
