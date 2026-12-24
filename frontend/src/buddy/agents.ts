@@ -1,6 +1,7 @@
 import type { initAgent } from 'clippyjs';
 import { actingFor } from './buddyActing';
-import { SpriteFigure, type SpriteData } from './buddyFigure';
+import { restLayers, SpriteFigure, type SpriteData } from './buddyFigure';
+import { BuddyPainter, loadSheet } from './buddyPainter';
 import { BuddyPlayer } from './buddyPlayer';
 import { CUSTOM_BUDDY_AGENTS, type CustomBuddyAgent } from './customAgents';
 
@@ -81,25 +82,29 @@ export function isBuddyAgentId(value: unknown): value is BuddyAgentId {
 
 /** How long the balloon lingers after the last word (library default: 2 s). */
 const BALLOON_LINGER_MS = 6000;
+/** Room between the buddy and its balloon, for the tail. */
+const BALLOON_GAP_PX = 12;
 
 /**
  * A player for a sprite sheet character. clippyjs supplies the elements on the
  * page, the balloon and dragging; its own animator and queue are left idle,
  * because an animation that never ends blocks them for good.
  */
-function playerFor(id: string, agent: LibraryAgent): BuddyPlayer {
+function playerFor(id: string, agent: LibraryAgent, sheet: HTMLImageElement): BuddyPlayer {
   const el = agent._el;
-  const { _data: data, _mapUrl: mapUrl, _overlays: overlays } = agent._animator;
-  // An empty picture hides the buddy but keeps its box, which the balloon and
-  // the menu are placed by.
-  const figure = new SpriteFigure(data as SpriteData, mapUrl, (layers) => {
-    el.style.visibility = layers.length > 0 ? '' : 'hidden';
-    overlays.forEach((overlay, i) => {
-      const layer = layers[i];
-      if (layer) overlay.style.backgroundPosition = `${-layer[0]}px ${-layer[1]}px`;
-      if (overlay !== el) overlay.style.display = layer ? 'block' : 'none';
-    });
-  });
+  const data = agent._animator._data as SpriteData;
+  // The library shows the sheet as a background, one element per layer.
+  el.style.background = '';
+  el.replaceChildren();
+  const [width, height] = data.framesize;
+  const painter = new BuddyPainter(el, sheet, { width, height }, restLayers(data));
+  el.dataset.buddyPainted = '1';
+  const figure = new SpriteFigure(
+    data,
+    sheet,
+    (layers, cut) => painter.paint(layers, cut),
+    painter.size
+  );
 
   // Its own double-click plays a random animation through that queue.
   el.removeEventListener('dblclick', agent._dblClickHandle);
@@ -116,6 +121,20 @@ function playerFor(id: string, agent: LibraryAgent): BuddyPlayer {
 
   const balloon = agent._balloon;
   balloon.CLOSE_BALLOON_DELAY = BALLOON_LINGER_MS;
+  balloon._BALLOON_MARGIN = BALLOON_GAP_PX;
+  // The look comes from themes.css, which the library's inline styles would beat.
+  Object.assign(balloon._balloon.style, {
+    background: '',
+    color: '',
+    border: '',
+    borderRadius: '',
+    padding: '',
+  });
+  Object.assign(balloon._content.style, { fontFamily: '', fontSize: '' });
+  balloon._tip.remove();
+  balloon._positionTip = (side: string) => {
+    balloon._balloon.dataset.side = side;
+  };
   const player = new BuddyPlayer({
     el,
     balloon: {
@@ -126,7 +145,10 @@ function playerFor(id: string, agent: LibraryAgent): BuddyPlayer {
     figure,
     acting: actingFor(id, figure),
     reposition: () => agent.reposition(),
-    dispose: () => agent.dispose(),
+    dispose: () => {
+      painter.dispose();
+      agent.dispose();
+    },
   });
   return player;
 }
@@ -144,5 +166,10 @@ export async function loadBuddyAgent(id: BuddyAgentId): Promise<BuddyPlayer> {
     // Silent: an empty sound map means the animator never creates <audio>.
     sound: async () => ({ default: {} }),
   });
-  return playerFor(id, agent);
+  try {
+    return playerFor(id, agent, await loadSheet(agent._animator._mapUrl));
+  } catch (error) {
+    agent.dispose();
+    throw error;
+  }
 }

@@ -1409,13 +1409,15 @@
   }
 }
 
-/* Desktop buddy (clippyjs, buddy/BuddyHost.tsx) on the CRT. It sits just below
-   the scanline and vignette overlays above (z-index 9996), so scanlines,
-   curvature and flicker cover it like the rest of the screen. Under a CRT theme
-   the sprite and its speech balloon are recoloured to the phosphor; the glow
-   effect adds a phosphor halo on any theme, like the text glow. The filter is
-   only set when one of these applies, so other themes render it untouched. */
+/* Desktop buddy (buddy/BuddyHost.tsx). buddy/buddyPainter.ts reads two colours
+   from here when it draws a sprite character: the thin line around one with dark
+   edges on a dark theme, and the phosphor it is recoloured to on a CRT theme. A
+   buddy that is not drawn by the painter is tinted with a filter instead. */
+:root {
+  --buddy-outline: hsl(var(--foreground) / 0.65);
+}
 :root[data-theme^='crt-'] {
+  --buddy-phosphor: hsl(var(--crt-phosphor));
   --buddy-crt-tint: grayscale(1) sepia(1) saturate(5) hue-rotate(85deg) brightness(1.1);
 }
 :root[data-theme='crt-amber'] {
@@ -1427,14 +1429,60 @@
 :root[data-theme='crt-blue'] {
   --buddy-crt-tint: grayscale(1) sepia(1) saturate(5) hue-rotate(200deg) brightness(1.2);
 }
+
+/* It sits just below the scanline and vignette overlays above (z-index 9996),
+   so scanlines, curvature and flicker cover it like the rest of the screen. The
+   glow effect adds a phosphor halo on any theme, like the text glow. */
 :root[data-crt-glow='1'] {
   --buddy-crt-glow: drop-shadow(0 0 3px hsl(var(--crt-phosphor) / 0.7));
 }
-:root[data-theme^='crt-'] [data-buddy],
-:root[data-theme^='crt-'] [data-buddy-balloon],
-:root[data-crt-glow='1'] [data-buddy],
+:root[data-theme^='crt-'] [data-buddy]:not([data-buddy-painted]) {
+  filter: var(--buddy-crt-tint) var(--buddy-crt-glow, grayscale(0));
+}
+:root[data-crt-glow='1'] [data-buddy-painted],
 :root[data-crt-glow='1'] [data-buddy-balloon] {
-  filter: var(--buddy-crt-tint, grayscale(0)) var(--buddy-crt-glow, grayscale(0));
+  filter: var(--buddy-crt-glow);
+}
+
+/* Its speech balloon looks like the menus. The tail is a turned square of which
+   only the outer half shows; data-side says where the balloon hangs. */
+[data-buddy-balloon] {
+  padding: 0.5rem 0.625rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--radius);
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  box-shadow: 0 4px 12px hsl(0 0% 0% / 0.2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+[data-buddy-balloon]::after {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border: inherit;
+  background: inherit;
+  content: '';
+  transform: rotate(45deg);
+}
+[data-buddy-balloon][data-side^='top']::after {
+  bottom: -7px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+[data-buddy-balloon][data-side^='bottom']::after {
+  top: -7px;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+[data-buddy-balloon][data-side$='left']::after {
+  right: 44px;
+}
+[data-buddy-balloon][data-side$='right']::after {
+  left: 44px;
+}
+:root[data-theme='windows-95'] [data-buddy-balloon] {
+  border-color: #000;
+  background: #ffc;
+  color: #000;
 }
 
 /* Winter layer (winter/engine.js draws it on a canvas). It reads the three
