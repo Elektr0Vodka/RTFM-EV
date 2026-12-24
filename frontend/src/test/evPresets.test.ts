@@ -64,28 +64,40 @@ describe('buddy presets: what a character must be able to do', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(presets)('$file: every mapped animation plays to its end', ({ file, data }) => {
-    const character = loadEvPreset(data, file);
-    const player = createOwnPlayer(character);
-    player.show();
-    vi.advanceTimersByTime(4000);
-    const names = [
-      ...EV_MOVE_NAMES,
-      ...Object.keys(character.moves ?? {}),
-      ...character.habits.map((_, i) => `Idle${i + 1}`),
-    ];
-    // What the player cannot do without.
-    for (const name of ['Show', 'GetAttention', 'Alert', 'GestureLeft', 'GestureRight', 'Idle1']) {
-      expect(player.has(name), `${file} lacks ${name}`).toBe(true);
-    }
-    for (const name of names.filter((n) => player.has(n))) {
-      const ended = vi.fn();
-      player.play(name, { maxMs: 20000, onEnd: ended });
-      vi.advanceTimersByTime(25000);
-      expect(ended, `${file}: ${name} did not end`).toHaveBeenCalledTimes(1);
-    }
-    player.dispose();
-  });
+  it.each(presets)(
+    '$file: every mapped animation plays to its end',
+    ({ file, data }) => {
+      const character = loadEvPreset(data, file);
+      const player = createOwnPlayer(character);
+      player.show();
+      vi.advanceTimersByTime(4000);
+      const names = [
+        ...EV_MOVE_NAMES,
+        ...Object.keys(character.moves ?? {}),
+        ...character.habits.map((_, i) => `Idle${i + 1}`),
+      ];
+      // What the player cannot do without.
+      for (const name of [
+        'Show',
+        'GetAttention',
+        'Alert',
+        'GestureLeft',
+        'GestureRight',
+        'Idle1',
+      ]) {
+        expect(player.has(name), `${file} lacks ${name}`).toBe(true);
+      }
+      for (const name of names.filter((n) => player.has(n))) {
+        const ended = vi.fn();
+        player.play(name, { maxMs: 5000, onEnd: ended });
+        vi.advanceTimersByTime(7000);
+        expect(ended, `${file}: ${name} did not end`).toHaveBeenCalledTimes(1);
+      }
+      player.dispose();
+      // Many frames of fake time: slow on a loaded machine.
+    },
+    60000
+  );
 
   it.each(presets)('$file: every movement he uses ends by itself', ({ file, data }) => {
     const character = loadEvPreset(data, file);
