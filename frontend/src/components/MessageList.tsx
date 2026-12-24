@@ -2059,7 +2059,7 @@ export const MessageList = memo(function MessageList({
                     )
                   ) : onResendChannelMessage && msg.type === 'CHAN' ? (
                     <span
-                      className="text-muted-foreground cursor-pointer hover:text-primary"
+                      className="msg-ack-none text-muted-foreground cursor-pointer hover:text-primary"
                       role="button"
                       tabIndex={0}
                       onKeyDown={handleKeyboardActivate}

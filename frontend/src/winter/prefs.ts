@@ -1,6 +1,8 @@
-// What this browser remembers of the winter layer (localStorage, like the
-// theme), and what holds without a choice. Nothing here is sent to the server.
+// What is remembered of the winter layer, and what holds without a choice. The
+// choices are a shared setting (utils/sharedSettings.ts): this browser's own or
+// the server's. Scores, won tools and the snowman's looks are only ever here.
 
+import { OWN_KEYS, readSetting, writeSetting, writeUnasked } from '../utils/sharedSettings';
 import type { SnowmanPart } from './engine';
 
 export const WINTER_KEYS = {
@@ -35,8 +37,11 @@ export const WINTER_KEYS = {
   album: 'rtfm-winter-album',
   daily: 'rtfm-winter-daily',
   streak: 'rtfm-winter-streak',
+  motion: 'rtfm-winter-motion',
 } as const;
 export type WinterKey = keyof typeof WINTER_KEYS;
+
+const isChoice = (key: WinterKey) => key in OWN_KEYS.winter;
 
 /** The steps of each slider, in order. */
 export const WINTER_STEPS = {
@@ -56,6 +61,7 @@ const DEFAULT_STEPS: Record<WinterStepKind, string> = {
 };
 
 export function readWinter(key: WinterKey): string | null {
+  if (isChoice(key)) return readSetting('winter', key);
   try {
     return localStorage.getItem(WINTER_KEYS[key]);
   } catch {
@@ -64,11 +70,20 @@ export function readWinter(key: WinterKey): string | null {
 }
 
 export function writeWinter(key: WinterKey, value: string): void {
+  if (isChoice(key)) {
+    writeSetting('winter', { [key]: value });
+    return;
+  }
   try {
     localStorage.setItem(WINTER_KEYS[key], value);
   } catch {
     // storage off: it lasts this visit
   }
+}
+
+/** A switch that comes on by itself. Not something to share with other browsers. */
+export function keepWinter(key: WinterKey, value: string): void {
+  writeUnasked('winter', { [key]: value });
 }
 
 /** A stored on/off choice, or `fallback` without one. */
@@ -128,7 +143,7 @@ export function inSnowSeason(now: Date = new Date()): boolean {
 }
 
 /** What a visitor picks up by looking around: having it is not a choice. */
-const NOT_A_CHOICE: readonly WinterKey[] = ['shovel', 'album', 'winter'];
+const NOT_A_CHOICE: readonly WinterKey[] = ['shovel', 'album', 'winter', 'motion'];
 
 /** Nothing winter was ever chosen in this browser, and it is the season. */
 export function isFirstWinterVisit(now: Date = new Date()): boolean {

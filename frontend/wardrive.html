@@ -5,7 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="theme-color" content="#111419" />
+    <!-- The look settings all browsers share; the server fills it in (app/shared_look.py). -->
+    <meta name="rtfm-shared-settings" content="" />
     <title>RTFM-EV Wardrive</title>
+    <script>
+      // The theme for the first paint, before the bundle loads. Gives the same
+      // answer as getSavedTheme() in src/utils/theme.ts and stores nothing;
+      // firstPaintTheme.test.ts compares the two, for both pages.
+      (function () {
+        try {
+          var gateway = window.__RTFM_GATEWAY__;
+          var radio = gateway && gateway.radio ? 'r' + gateway.radio.id + ':' : '';
+          var kept = localStorage.getItem('remoteterm-theme');
+          var choice = JSON.parse(localStorage.getItem(radio + 'rtfm-own-settings') || 'null');
+          var theme;
+          if (choice ? choice.own.indexOf('theme') >= 0 : kept !== null) {
+            theme = kept;
+          } else {
+            var page = document.querySelector('meta[name="rtfm-shared-settings"]').content;
+            var copy = localStorage.getItem(radio + 'rtfm-shared-settings');
+            theme = JSON.parse(page || copy || '{}').theme;
+          }
+          if (/[?&]popout=/.test(location.search)) {
+            var skin = localStorage.getItem('rtfm-popout-skin') || 'mirc';
+            if (skin !== 'theme') theme = skin;
+          }
+          if (theme === 'follow-os') {
+            theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : null;
+          }
+          if (theme && theme !== 'original') document.documentElement.dataset.theme = theme;
+        } catch (e) {
+          // The bundle sets it a moment later.
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

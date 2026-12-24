@@ -3,12 +3,13 @@ from __future__ import annotations
 import base64
 import json
 import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StringConstraints,
     computed_field,
     field_serializer,
     field_validator,
@@ -3256,6 +3257,57 @@ class SoundEvents(BaseModel):
     tick: TickSoundSetting = Field(default_factory=TickSoundSetting)
 
 
+# A theme or buddy id. Any plain string is kept, also one this version does not
+# know: a theme or buddy made by the user has an id of its own.
+InterfaceId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9:._-]{0,63}$")]
+
+
+class InterfaceCrtEffects(BaseModel):
+    """CRT screen effects; null = not chosen, so the theme decides."""
+
+    scanlines: bool | None = None
+    glow: bool | None = None
+    curvature: bool | None = None
+    flicker: bool | None = None
+
+
+class InterfaceWinter(BaseModel):
+    """The choices of the winter layer; null = not chosen (season and defaults decide).
+
+    Scores, won tools and the built snowman stay in the browser.
+    """
+
+    winter: bool | None = None
+    fall: bool | None = None
+    pile: bool | None = None
+    snowman: bool | None = None
+    intensity: Literal["light", "normal", "heavy"] | None = None
+    buildup: Literal["off", "slow", "normal", "fast"] | None = None
+    frost: Literal["off", "slow", "normal", "fast"] | None = None
+    pace: Literal["calm", "normal", "busy"] | None = None
+    talk: bool | None = None
+    passers: bool | None = None
+    swearing: bool | None = None
+    gentle: bool | None = None
+    sound: bool | None = None
+
+
+class InterfaceSettings(BaseModel):
+    """Look settings that every browser of this install follows.
+
+    Null means nobody chose one: the browser then uses the app's default. A
+    browser may keep its own value instead; the server does not know about that.
+    """
+
+    theme: InterfaceId | None = None
+    crt: InterfaceCrtEffects = Field(default_factory=InterfaceCrtEffects)
+    map_tint: bool | None = Field(
+        default=None, description="Tint the Nova Dark map to the CRT colour"
+    )
+    winter: InterfaceWinter = Field(default_factory=InterfaceWinter)
+    buddy: InterfaceId | None = Field(default=None, description="A buddy id, or 'off'")
+
+
 class SidebarHidden(BaseModel):
     """Customize-sidebar entries the user has hidden from the sidebar.
 
@@ -3827,6 +3879,10 @@ class AppSettings(BaseModel):
     mention_sound_custom: MentionSoundMeta | None = Field(
         default=None,
         description="Metadata for the uploaded custom sound, or null when none is set.",
+    )
+    interface_settings: InterfaceSettings = Field(
+        default_factory=InterfaceSettings,
+        description="Theme, CRT effects, map tint, winter layer and buddy, shared by all browsers.",
     )
     auto_add_mentioned_channels: bool = Field(
         default=False,

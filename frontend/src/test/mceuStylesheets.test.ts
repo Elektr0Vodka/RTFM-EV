@@ -60,6 +60,29 @@ describe('MCEU stylesheets', () => {
     }
   });
 
+  it.each([
+    ['msg-ack', '--success'],
+    ['msg-ack-none', '--warning'],
+    ['msg-ack-pending', '--warning'],
+    ['msg-ack-failed', '--destructive'],
+  ])('colour the delivery mark .%s with %s, scoped to MCEU', (mark, token) => {
+    const selector = `[data-theme^='mceu-'] .${mark}`;
+    const colours = [...read('themes-mceu.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, selectors]) => selectors.split(',').some((s) => s.trim() === selector))
+      .map(([, , body]) => /(?:^|;)\s*color:\s*([^;]+);/.exec(body)?.[1])
+      .filter(Boolean);
+    expect(colours).toEqual([`hsl(var(${token}))`]);
+  });
+
+  it.each(['mceu-light', 'mceu-dark'])('%s: delivery marks reach 4.5:1 as text', (theme) => {
+    const t = tokens(theme);
+    for (const ground of ['--background', '--msg-incoming', '--msg-outgoing']) {
+      for (const colour of ['--success', '--warning', '--destructive']) {
+        expect(contrast(t(colour), t(ground))).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
   it.each(['mceu-light', 'mceu-dark'])('%s: accent and captions reach 4.5:1 as text', (theme) => {
     const t = tokens(theme);
     for (const ground of ['--background', '--card', '--msg-outgoing']) {

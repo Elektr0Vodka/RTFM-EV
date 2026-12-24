@@ -199,6 +199,14 @@ describe('useWebSocket dispatch', () => {
     expect(onMessageDeleted).not.toHaveBeenCalled();
   });
 
+  it('routes shared_settings to onSharedSettings', () => {
+    const onSharedSettings = vi.fn();
+    renderHook(() => useWebSocket({ onSharedSettings }));
+    const payload = { interface_settings: { theme: 'ios' }, mention_sound_volume: 80 };
+    fireMessage({ type: 'shared_settings', data: payload });
+    expect(onSharedSettings).toHaveBeenCalledWith(payload);
+  });
+
   it('routes new_node event to onNewNode', () => {
     const onNewNode = vi.fn();
     renderHook(() => useWebSocket({ onNewNode }));
