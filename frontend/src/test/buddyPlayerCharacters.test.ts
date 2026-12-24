@@ -1,18 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUDDY_AGENT_IDS, loadBuddyAgent } from '../buddy/agents';
-import { SpriteFigure, type SpriteData } from '../buddy/buddyFigure';
-
-/** The data of every character, without the sprite sheets. */
-const CUSTOM = import.meta.glob<SpriteData>('../buddy/custom/*/agent.json', { import: 'default' });
-
-async function dataOf(id: string): Promise<SpriteData> {
-  const custom = CUSTOM[`../buddy/custom/${id}/agent.json`];
-  if (custom) return custom();
-  const { default: loaders } = await import(
-    `../../node_modules/clippyjs/dist/agents/${id}/index.mjs`
-  );
-  return (await loaders.agent()).default;
-}
+import { actingFor, type BuddyCue } from '../buddy/buddyActing';
+import { SpriteFigure } from '../buddy/buddyFigure';
+import { BuddyPlayer } from '../buddy/buddyPlayer';
+import { buddyAgentData } from './helpers/buddyAgentData';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -24,7 +15,7 @@ describe('the animations of every character', () => {
   it.each(BUDDY_AGENT_IDS)(
     '%s: all of them end soon once asked to, without a throw',
     async (id) => {
-      const data = await dataOf(id);
+      const data = await buddyAgentData(id);
       vi.useFakeTimers();
       const figure = new SpriteFigure(data, '', () => {});
       const slow: string[] = [];
@@ -41,6 +32,40 @@ describe('the animations of every character', () => {
       expect(vi.getTimerCount()).toBe(0);
     }
   );
+});
+
+const CUES: BuddyCue[] = [
+  ...(['attention', 'happy', 'alert', 'info', 'explain'] as const),
+  ...(['pointLeft', 'pointRight', 'pointUp', 'pointDown'] as const),
+  ...(['moveLeft', 'moveRight', 'moveUp', 'moveDown'] as const),
+];
+
+describe('everything every character acts out', () => {
+  it.each(BUDDY_AGENT_IDS)('%s: ends in time and in sight', async (id) => {
+    const data = await buddyAgentData(id);
+    vi.useFakeTimers();
+    const figure = new SpriteFigure(data, '', () => {});
+    const el = document.createElement('div');
+    const player = new BuddyPlayer({
+      el,
+      balloon: { el: document.createElement('div'), speak: () => {}, hide: () => {} },
+      figure,
+      acting: actingFor(id, figure),
+      reposition: () => {},
+      dispose: () => {},
+    });
+    for (const cue of CUES) {
+      const onEnd = vi.fn();
+      player.act(cue, { maxMs: 3000, onEnd });
+      // Its time, the exit frames, and a return animation after those.
+      vi.advanceTimersByTime(3000 + 1500 + 1500);
+      expect(onEnd, cue).toHaveBeenCalledTimes(1);
+      expect(figure.visible, cue).toBe(true);
+      expect(el.style.scale, cue).toBe('');
+    }
+    expect(vi.getTimerCount()).toBe(0);
+    player.dispose();
+  });
 });
 
 describe('with the clippyjs library', () => {

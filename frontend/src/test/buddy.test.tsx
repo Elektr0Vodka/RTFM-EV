@@ -398,7 +398,7 @@ describe('BuddyHost', () => {
     await showBuddy(fake);
     addAnchor(conversationAnchor('contact', ALICE_KEY));
     emitDm();
-    expect(fake.agent.directionTo).toHaveBeenCalledWith(100, 120);
+    expect(fake.agent.pointAt).toHaveBeenCalledWith({ x: 100, y: 120 }, expect.anything());
     expect(fake.actions).toEqual(['play:GetAttention', 'play:GestureLeft', `say:${DM_LINE}`]);
   });
 
@@ -417,6 +417,26 @@ describe('BuddyHost', () => {
     expect(fake.actions).toEqual(['play:GetAttention', 'play:GestureLeft', `say:${DM_LINE}`]);
     expect(fake.done.count).toBe(0);
     act(() => endGesture());
+    expect(fake.done.count).toBe(1);
+  });
+
+  it('does not keep the text back for a mood that takes long', async () => {
+    const fake = makeFakeBuddy();
+    let endMood = () => {};
+    fake.playback.run = (_name, end) => {
+      endMood = end;
+    };
+    await showBuddy(fake);
+    vi.useFakeTimers();
+    emitDm();
+    expect(fake.spoken).toEqual([]);
+    act(() => {
+      vi.advanceTimersByTime(1200);
+    });
+    expect(fake.spoken).toEqual([DM_LINE]);
+    expect(fake.done.count).toBe(0);
+    act(() => endMood());
+    expect(fake.spoken).toHaveLength(1);
     expect(fake.done.count).toBe(1);
   });
 

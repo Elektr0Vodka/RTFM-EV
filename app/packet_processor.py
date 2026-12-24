@@ -15,7 +15,10 @@ are offloaded from the radio to the server.
 import asyncio
 import logging
 import time
+from collections import OrderedDict
+from dataclasses import dataclass
 from itertools import count
+from typing import Literal
 
 from app import radio_stamp
 from app.background_tasks import run_in_background
@@ -23,11 +26,16 @@ from app.decoder import (
     OTHER_VERSION_PAYLOAD_TYPE,
     DecryptedDirectMessage,
     PacketInfo,
+    ParsedAdvertisement,
     PayloadType,
     RouteType,
+    compute_shared_secrets,
     derive_public_key,
+    get_dm_hashes,
+    missing_shared_secrets,
     parse_advertisement,
     parse_packet,
+    store_shared_secrets,
     try_decrypt_dm,
     try_decrypt_group_data_with_channel_key,
     try_decrypt_packet_with_channel_key,
@@ -36,6 +44,7 @@ from app.decoder import (
 )
 from app.fuota import FUOTA_PAYLOAD_TYPE_NAME, detect_fuota
 from app.keystore import get_private_key, get_public_key, has_private_key
+from app.log_throttle import ThrottledLog
 from app.malformed import is_malformed_channel_message
 from app.meshcoreng import MESHCORENG_PAYLOAD_TYPE_NAME, meshcoreng_kind
 from app.message_codec import decode_message_text
@@ -46,7 +55,12 @@ from app.models import (
     RawPacketDecryptedInfo,
     RawPacketPolicyVerdict,
 )
-from app.path_utils import calculate_packet_hash, is_scoped, parse_packet_envelope
+from app.path_utils import (
+    calculate_packet_hash,
+    is_scoped,
+    normalize_contact_route,
+    parse_packet_envelope,
+)
 from app.perf.recorders import pipeline as perf_pipeline
 from app.region_resolver import resolve_region
 from app.repository import (
@@ -54,6 +68,7 @@ from app.repository import (
     AppSettingsRepository,
     ChannelRepository,
     ContactAdvertPathRepository,
+    ContactPathOutcomeRepository,
     ContactRepository,
     MessageRepository,
     RawPacketRepository,
@@ -66,6 +81,7 @@ from app.services.contact_reconciliation import (
 from app.services.discovery_filter import should_skip_new_contact
 from app.services.dm_ack_apply import apply_dm_ack_code
 from app.services.dm_ingest import decode_own_dm
+from app.services.ingest_guard import ingest_guard
 from app.services.link_edges import record_packet_edges
 from app.services.messages import (
     create_dm_message_from_decrypted as _create_dm_message_from_decrypted,
@@ -90,6 +106,30 @@ from app.services.trackers import (
 from app.websocket import broadcast_error, broadcast_event
 
 logger = logging.getLogger(__name__)
+
+# One line per packet would grow the log with the traffic on air.
+_unparsed_warning = ThrottledLog(logger)
+_bad_signature_warning = ThrottledLog(logger)
+
+# Copies of one advert reach us over several paths. A copy that arrives within
+# this long after the first one is the same transmission and still counts.
+ADVERT_COPY_WINDOW_SECONDS = 120
+
+# A stored advert time this far ahead of our own clock is not kept for ever: an
+# advert whose time is within the same margin of our clock is then taken, and
+# the stored time moves to it (see _check_advertisement).
+ADVERT_CLOCK_MARGIN_SECONDS = 86400
+
+# A path a contact returns without answering a message of ours does not replace
+# a route that delivered a message this recently.
+ROUTE_PROTECT_SECONDS = 600
+
+# Looking for old direct messages of new contacts: new contacts are collected
+# for a short while and searched in one pass, and two passes keep their distance.
+AUTO_SCAN_BATCH_DELAY_SECONDS = 30.0
+AUTO_SCAN_MIN_INTERVAL_SECONDS = 300.0
+AUTO_SCAN_RECHECK_SECONDS = 60.0
+AUTO_SCAN_MAX_WAITING = 256
 
 _raw_observation_counter = count(1)
 
@@ -170,48 +210,74 @@ async def create_dm_message_from_decrypted(
     )
 
 
-async def run_historical_dm_decryption(
+async def run_historical_dm_decryption_batch(
     private_key_bytes: bytes,
-    contact_public_key_bytes: bytes,
-    contact_public_key_hex: str,
-    display_name: str | None = None,
-) -> None:
-    """Background task to decrypt historical DM packets with contact's key."""
+    contacts: list[tuple[bytes, str, str | None]],
+) -> dict[str, int]:
+    """Decrypt stored DM packets of several contacts in one pass over the packets.
+
+    ``contacts`` holds ``(public key bytes, public key hex, display name)``.
+    Only packets whose sender hash is the first key byte of one of them are
+    read, and each contact's shared secret is derived once (``app.decoder``
+    keeps it). Returns the number of messages recovered per contact key.
+    """
     from app.websocket import broadcast_success
 
     total = 0
-    decrypted_count = 0
+    decrypted_counts: dict[str, int] = {key_hex: 0 for _, key_hex, _ in contacts}
+    by_first_byte: dict[int, list[tuple[bytes, str]]] = {}
+    for key_bytes, key_hex, _name in contacts:
+        if key_bytes:
+            by_first_byte.setdefault(key_bytes[0], []).append((key_bytes, key_hex))
+    if not by_first_byte:
+        return decrypted_counts
 
-    logger.info("Starting historical DM decryption scan for undecrypted TEXT_MESSAGE packets")
+    logger.info(
+        "Starting historical DM decryption scan for %d contact%s",
+        len(contacts),
+        "" if len(contacts) == 1 else "s",
+    )
 
     # Derive our public key from the private key
     our_public_key_bytes = derive_public_key(private_key_bytes)
+    # Key agreements run off the event loop, once per contact.
+    await _warm_shared_secrets(
+        private_key_bytes, [key for keys in by_first_byte.values() for key, _ in keys]
+    )
 
     async for (
         packet_id,
         packet_data,
         packet_timestamp,
-    ) in RawPacketRepository.stream_undecrypted_text_messages():
+    ) in RawPacketRepository.stream_undecrypted_text_messages(source_bytes=set(by_first_byte)):
         total += 1
-        # Note: passing our_public_key=None disables the outbound hash check in
-        # try_decrypt_dm (only the inbound check src_hash == their_first_byte runs).
-        # For the 255/256 case where our first byte differs from the contact's,
-        # outgoing packets fail the inbound check and are skipped - which is correct
-        # since outgoing DMs are stored directly by the send endpoint.
-        # For the 1/256 case where bytes match, an outgoing packet may decrypt
-        # successfully, but the dual-hash direction check below correctly identifies
-        # it and the DB dedup constraint prevents a duplicate insert.
-        result = try_decrypt_dm(
-            packet_data,
-            private_key_bytes,
-            contact_public_key_bytes,
-            our_public_key=None,
-        )
+        if total % 200 == 0:
+            # Let reception and requests run between stretches of a long scan.
+            await asyncio.sleep(0)
+        hashes = get_dm_hashes(packet_data)
+        if hashes is None:
+            continue
+        for contact_public_key_bytes, contact_public_key_hex in by_first_byte.get(hashes[1], ()):
+            # Note: passing our_public_key=None disables the outbound hash check in
+            # try_decrypt_dm (only the inbound check src_hash == their_first_byte runs).
+            # For the 255/256 case where our first byte differs from the contact's,
+            # outgoing packets fail the inbound check and are skipped - which is correct
+            # since outgoing DMs are stored directly by the send endpoint.
+            # For the 1/256 case where bytes match, an outgoing packet may decrypt
+            # successfully, but the dual-hash direction check below correctly identifies
+            # it and the DB dedup constraint prevents a duplicate insert.
+            result = try_decrypt_dm(
+                packet_data,
+                private_key_bytes,
+                contact_public_key_bytes,
+                our_public_key=None,
+            )
+            if result is None:
+                continue
 
-        if result is not None:
-            # Determine direction using both hashes (mirrors _process_direct_message
-            # logic at lines 806-818) to handle the 1/256 case where our first
-            # public key byte matches the contact's.
+            # Determine direction using both hashes (mirrors _process_direct_message)
+            # to handle the 1/256 case where our first public key byte matches the
+            # contact's.
             src_hash = result.src_hash.lower()
             dest_hash = result.dest_hash.lower()
             our_first_byte = format(our_public_key_bytes[0], "02x").lower()
@@ -242,31 +308,65 @@ async def run_historical_dm_decryption(
             )
 
             if msg_id is not None:
-                decrypted_count += 1
+                decrypted_counts[contact_public_key_hex] += 1
+            break
 
     if total == 0:
         logger.info("No undecrypted TEXT_MESSAGE packets to process")
-        return
+        return decrypted_counts
 
     logger.info(
         "Historical DM decryption complete: %d/%d packets decrypted",
-        decrypted_count,
+        sum(decrypted_counts.values()),
         total,
     )
 
     # Notify frontend
-    if decrypted_count > 0:
-        name = display_name or contact_public_key_hex[:12]
-        broadcast_success(
-            f"Historical decrypt complete for {name}",
-            f"Decrypted {decrypted_count} message{'s' if decrypted_count != 1 else ''}",
-        )
+    for _key_bytes, key_hex, display_name in contacts:
+        decrypted_count = decrypted_counts[key_hex]
+        if decrypted_count > 0:
+            name = display_name or key_hex[:12]
+            broadcast_success(
+                f"Historical decrypt complete for {name}",
+                f"Decrypted {decrypted_count} message{'s' if decrypted_count != 1 else ''}",
+            )
+    return decrypted_counts
 
 
-# Historical scans read every undecrypted DM packet, so they run one at a time,
-# and a contact already being scanned (or waiting) is not queued twice.
+async def run_historical_dm_decryption(
+    private_key_bytes: bytes,
+    contact_public_key_bytes: bytes,
+    contact_public_key_hex: str,
+    display_name: str | None = None,
+) -> None:
+    """Background task to decrypt historical DM packets with contact's key."""
+    await run_historical_dm_decryption_batch(
+        private_key_bytes,
+        [(contact_public_key_bytes, contact_public_key_hex, display_name)],
+    )
+
+
+# Historical scans run one at a time, and a contact already being scanned (or
+# waiting) is not queued twice.
 _historical_scans_pending: set[str] = set()
 _historical_scan_slot: tuple[asyncio.AbstractEventLoop, asyncio.Semaphore] | None = None
+
+# New contacts whose old direct messages are still to be looked for
+# (key -> display name), oldest first, and whether the worker that searches
+# them is running.
+_auto_scan_waiting: OrderedDict[str, str | None] = OrderedDict()
+_auto_scan_worker_running = False
+
+
+def auto_scan_waiting_count() -> int:
+    return len(_auto_scan_waiting)
+
+
+def reset_auto_scan_state() -> None:
+    """Forget the waiting contacts (tests)."""
+    global _auto_scan_worker_running
+    _auto_scan_waiting.clear()
+    _auto_scan_worker_running = False
 
 
 def _historical_scan_semaphore() -> asyncio.Semaphore:
@@ -297,6 +397,50 @@ async def _run_historical_dm_decryption_bounded(
         _historical_scans_pending.discard(contact_public_key_hex)
 
 
+async def _auto_scan_worker() -> None:
+    """Search old direct messages for the waiting new contacts, one pass for all.
+
+    Waits a moment so contacts that arrive together share a pass, holds off
+    while new contacts keep arriving quickly, and leaves time between passes.
+    """
+    global _auto_scan_worker_running
+    try:
+        await asyncio.sleep(AUTO_SCAN_BATCH_DELAY_SECONDS)
+        while _auto_scan_waiting:
+            if ingest_guard.auto_scan_paused(int(time.time())):
+                ingest_guard.auto_scans_paused += 1
+                await asyncio.sleep(AUTO_SCAN_RECHECK_SECONDS)
+                continue
+            batch = list(_auto_scan_waiting.items())
+            _auto_scan_waiting.clear()
+            private_key_bytes = get_private_key()
+            if private_key_bytes is None:
+                return
+            ingest_guard.auto_scans_run += 1
+            try:
+                async with _historical_scan_semaphore():
+                    await run_historical_dm_decryption_batch(
+                        private_key_bytes,
+                        [(bytes.fromhex(key), key, name) for key, name in batch],
+                    )
+            except Exception:
+                logger.exception("Automatic historical DM decryption failed")
+            await asyncio.sleep(AUTO_SCAN_MIN_INTERVAL_SECONDS)
+    finally:
+        _auto_scan_worker_running = False
+
+
+def _queue_automatic_scan(key: str, display_name: str | None) -> None:
+    global _auto_scan_worker_running
+    if key not in _auto_scan_waiting:
+        _auto_scan_waiting[key] = display_name
+        while len(_auto_scan_waiting) > AUTO_SCAN_MAX_WAITING:
+            _auto_scan_waiting.popitem(last=False)
+    if not _auto_scan_worker_running:
+        _auto_scan_worker_running = True
+        run_in_background(_auto_scan_worker())
+
+
 async def start_historical_dm_decryption(
     background_tasks,
     contact_public_key_hex: str,
@@ -308,7 +452,10 @@ async def start_historical_dm_decryption(
 
     ``automatic`` is set for the scan a new contact's advert starts: a missing
     private key is then expected (firmware without key export) and only logged,
-    instead of a warning toast for every new contact heard.
+    instead of a warning toast for every new contact heard. An automatic scan
+    does not start at once: the contact joins the waiting set and is searched
+    together with the others in the next pass (``_auto_scan_worker``). A scan
+    the user asks for starts right away.
     """
     if not has_private_key():
         if automatic:
@@ -341,6 +488,10 @@ async def start_historical_dm_decryption(
         return
 
     key = contact_public_key_hex.lower()
+    if automatic:
+        _queue_automatic_scan(key, display_name)
+        return
+
     if key in _historical_scans_pending:
         logger.debug("Historical DM decryption for %s already queued", key[:12])
         return
@@ -364,6 +515,147 @@ async def start_historical_dm_decryption(
             key,
             display_name,
         )
+
+
+async def _warm_shared_secrets(private_key: bytes, public_keys: list[bytes]) -> None:
+    """Derive the shared secrets that are not cached yet, off the event loop.
+
+    A key agreement is the expensive step of reading a direct message. It runs
+    once per contact; afterwards a packet costs one short MAC check per
+    candidate.
+    """
+    missing = missing_shared_secrets(private_key, public_keys)
+    if not missing:
+        return
+    derived = await asyncio.to_thread(compute_shared_secrets, private_key, missing)
+    store_shared_secrets(private_key, derived)
+
+
+def _candidate_keys(contacts: list[Contact]) -> list[tuple[Contact, bytes]]:
+    """Contacts with a usable full public key, as ``(contact, key bytes)``."""
+    usable: list[tuple[Contact, bytes]] = []
+    for contact in contacts:
+        if len(contact.public_key) != 64:
+            continue
+        try:
+            usable.append((contact, bytes.fromhex(contact.public_key)))
+        except ValueError:
+            continue
+    return usable
+
+
+AdvertVerdict = Literal["take", "invalid", "older", "repeat"]
+
+
+@dataclass
+class _AdvertCheck:
+    """What to do with a received advert, decided before anything is stored about it."""
+
+    advert: ParsedAdvertisement
+    verdict: AdvertVerdict
+    existing: Contact | None
+
+
+async def _check_advertisement(
+    raw_bytes: bytes,
+    timestamp: int,
+    packet_info: PacketInfo,
+    *,
+    is_new_packet: bool,
+    packet_id: int | None,
+) -> _AdvertCheck | None:
+    """Parse an advert, check its signature and whether it is newer than the last one.
+
+    None when the payload is no advert. ``take`` is the only verdict that lets
+    the advert change anything; the raw packet is stored either way.
+    """
+    advert = parse_advertisement(packet_info.payload, raw_packet=raw_bytes)
+    if not advert:
+        logger.debug("Failed to parse advertisement payload")
+        return None
+
+    # Reject adverts whose Ed25519 signature does not verify against the embedded
+    # public key. MeshCore firmware (Mesh.cpp onRecvPacket) drops forged/corrupted
+    # adverts at exactly this check; without it a bit-flipped advert would be
+    # ingested as a phantom contact with a mangled public key (issue #315). The raw
+    # packet is already stored (see process_raw_packet) and still surfaces in the
+    # debug feed - only contact creation/update is gated here, matching firmware.
+    if not verify_advert_signature(packet_info.payload):
+        _bad_signature_warning.log(
+            "Dropping advertisement with invalid signature from %s (packet %s, %d bytes)",
+            advert.public_key[:12],
+            packet_id if packet_id is not None else "?",
+            len(raw_bytes),
+        )
+        return _AdvertCheck(advert, "invalid", None)
+
+    existing = await ContactRepository.get_by_key(advert.public_key.lower())
+    newest = existing.advert_timestamp if existing else None
+    if newest is None or advert.timestamp > newest:
+        return _AdvertCheck(advert, "take", existing)
+
+    if advert.timestamp == newest:
+        # The same transmission again. Shortly after the first copy it is one
+        # of the copies that arrive over other paths; later it adds nothing.
+        if packet_id is None or await _is_recent_copy(packet_id, timestamp, is_new_packet):
+            return _AdvertCheck(advert, "take", existing)
+        ingest_guard.repeated_adverts_ignored += 1
+        logger.debug("Ignoring repeated advert from %s", advert.public_key[:12])
+        return _AdvertCheck(advert, "repeat", existing)
+
+    if _stored_time_is_ahead(newest, advert.timestamp, timestamp):
+        # The node's clock ran ahead for a while and was put right since. The
+        # stored time would otherwise leave out every advert until our clock
+        # passes it. An advert is only taken this way when its own time is
+        # close to our clock, so an advert from an earlier day still is not,
+        # and only while the mesh and our clock agree (a server whose own clock
+        # is off decides nothing here and keeps the plain rule below).
+        ingest_guard.advert_clocks_corrected += 1
+        logger.info(
+            "Stored advert time of %s was ahead of this server's clock; taking its advert",
+            advert.public_key[:12],
+        )
+        return _AdvertCheck(advert, "take", existing)
+
+    # Older than the newest advert already taken from this node: firmware
+    # refuses these too. Noted on the contact, so the user can see it and
+    # allow adverts again when the node's clock was set back.
+    ingest_guard.older_adverts_ignored += 1
+    logger.debug(
+        "Ignoring advert from %s: its time %d is not newer than %d",
+        advert.public_key[:12],
+        advert.timestamp,
+        newest,
+    )
+    if existing is not None:
+        await ContactRepository.record_advert_left_out(
+            existing.public_key, at=timestamp, advert_timestamp=advert.timestamp
+        )
+        if existing.advert_stale_count == 0:
+            noted = await ContactRepository.get_by_key(existing.public_key)
+            if noted is not None:
+                broadcast_event("contact", noted.model_dump())
+    return _AdvertCheck(advert, "older", existing)
+
+
+def _stored_time_is_ahead(stored: int, advert_time: int, now: int) -> bool:
+    """True when the stored advert time is far ahead of our clock and this advert
+    carries a time close to our clock, while our clock agrees with the mesh."""
+    return (
+        stored - now > ADVERT_CLOCK_MARGIN_SECONDS
+        and abs(advert_time - now) <= ADVERT_CLOCK_MARGIN_SECONDS
+        and ingest_guard.clock_agrees_with_mesh(ADVERT_CLOCK_MARGIN_SECONDS)
+    )
+
+
+async def _is_recent_copy(packet_id: int, timestamp: int, is_new_packet: bool) -> bool:
+    """True for a further copy of a packet first stored a short while ago."""
+    if is_new_packet:
+        return False
+    stored = await RawPacketRepository.get_by_id(packet_id)
+    if stored is None:
+        return False
+    return 0 <= timestamp - stored[2] <= ADVERT_COPY_WINDOW_SECONDS
 
 
 async def process_raw_packet(
@@ -455,15 +747,25 @@ async def process_raw_packet(
     )
     # A running scan list holds the current entry while traffic comes in. Never raises.
     radio_scan.on_activity()
+    # An advert is checked first: one that fails its signature or is not newer
+    # than the last one from that node proves no link either.
+    advert_check: _AdvertCheck | None = None
+    if payload_type == PayloadType.ADVERT and packet_info is not None:
+        advert_check = await _check_advertisement(
+            raw_bytes, ts, packet_info, is_new_packet=is_new_packet, packet_id=packet_id
+        )
+    advert_left_out = payload_type == PayloadType.ADVERT and (
+        advert_check is None or advert_check.verdict != "take"
+    )
     # Per-copy link edge log (map traffic links + link history). Never raises.
-    await record_packet_edges(packet_id, ts, packet_info, snr, rssi)
+    await record_packet_edges(packet_id, ts, None if advert_left_out else packet_info, snr, rssi)
     # Per-copy relay reception (Mesh Health "Relay reception", plan 21 S1). Never raises.
     relay_capture = await record_packet_reception(packet_id, ts, packet_info, snr, rssi, raw_bytes)
     t_stored = time.perf_counter()
     raw_hex = raw_bytes.hex()
 
     if parsed_info is None and fuota is None and meshcoreng is None and len(raw_bytes) > 2:
-        logger.warning(
+        _unparsed_warning.log(
             "Failed to parse %d-byte packet (id=%d); stored undecrypted",
             len(raw_bytes),
             packet_id,
@@ -579,6 +881,7 @@ async def process_raw_packet(
             snr=snr,
             is_new_packet=is_new_packet,
             packet_id=packet_id,
+            check=advert_check,
         )
 
     elif payload_type == PayloadType.TEXT_MESSAGE:
@@ -598,7 +901,9 @@ async def process_raw_packet(
             result.update(decrypt_result)
 
     elif payload_type == PayloadType.PATH:
-        await _process_path_packet(raw_bytes, ts, packet_info)
+        await _process_path_packet(
+            raw_bytes, ts, packet_info, is_new_packet=is_new_packet, packet_id=packet_id
+        )
 
     # Standalone ACK packets carry the 4-byte ack code in cleartext (the
     # firmware just memcpy's the uint32 into the payload). A contact answers
@@ -869,11 +1174,14 @@ async def _process_advertisement(
     snr: float | None = None,
     is_new_packet: bool = True,
     packet_id: int | None = None,
+    check: _AdvertCheck | None = None,
 ) -> None:
     """
     Process an advertisement packet.
 
-    Extracts contact info and updates the database/broadcasts to clients.
+    Extracts contact info and updates the database/broadcasts to clients. Only
+    an advert with a valid signature that is newer than the last one taken from
+    its node changes anything (``_check_advertisement``).
     """
     # Parse packet to get path info if not already provided
     if packet_info is None:
@@ -882,41 +1190,17 @@ async def _process_advertisement(
         logger.debug("Failed to parse advertisement packet")
         return
 
-    advert = parse_advertisement(packet_info.payload, raw_packet=raw_bytes)
-    if not advert:
-        logger.debug("Failed to parse advertisement payload")
-        return
-
-    # Reject adverts whose Ed25519 signature does not verify against the embedded
-    # public key. MeshCore firmware (Mesh.cpp onRecvPacket) drops forged/corrupted
-    # adverts at exactly this check; without it a bit-flipped advert would be
-    # ingested as a phantom contact with a mangled public key (issue #315). The raw
-    # packet is already stored (see process_raw_packet) and still surfaces in the
-    # debug feed - only contact creation/update is gated here, matching firmware.
-    if not verify_advert_signature(packet_info.payload):
-        logger.warning(
-            "Dropping advertisement with invalid signature from %s (packet %s)",
-            advert.public_key[:12],
-            raw_bytes.hex().upper(),
+    if check is None:
+        check = await _check_advertisement(
+            raw_bytes, timestamp, packet_info, is_new_packet=is_new_packet, packet_id=packet_id
         )
+    if check is None or check.verdict != "take":
         return
+    advert = check.advert
+    existing = check.existing
 
     new_path_len = packet_info.path_length
     new_path_hex = packet_info.path.hex() if packet_info.path else ""
-
-    # X2b: passively record our own SNR/RSSI to a directly-heard (0-hop) node.
-    # Guarded on is_new_packet so relayed duplicate copies do not each record.
-    if is_new_packet:
-        await _maybe_record_traffic_signal(
-            subject_pubkey=advert.public_key,
-            path_length=new_path_len,
-            rssi=rssi,
-            snr=snr,
-            timestamp=timestamp,
-        )
-
-    # Try to find existing contact
-    existing = await ContactRepository.get_by_key(advert.public_key.lower())
 
     logger.debug(
         "Parsed advertisement from %s: %s (role=%d, lat=%s, lon=%s, advert_path_len=%d)",
@@ -951,6 +1235,27 @@ async def _process_advertisement(
             )
             return
 
+    if existing is None:
+        # A cap on new contacts per hour, whatever their type. The node is added
+        # when a later advert of it arrives; known contacts are always updated.
+        settings = await AppSettingsRepository.get()
+        if not await ingest_guard.allow_new_contact(
+            int(time.time()), settings.advert_new_contacts_per_hour
+        ):
+            logger.debug("Not adding new contact %s: hourly limit reached", advert.public_key[:12])
+            return
+
+    # X2b: passively record our own SNR/RSSI to a directly-heard (0-hop) node.
+    # Guarded on is_new_packet so relayed duplicate copies do not each record.
+    if is_new_packet:
+        await _maybe_record_traffic_signal(
+            subject_pubkey=advert.public_key,
+            path_length=new_path_len,
+            rssi=rssi,
+            snr=snr,
+            timestamp=timestamp,
+        )
+
     contact_upsert = ContactUpsert(
         public_key=advert.public_key.lower(),
         name=advert.name,
@@ -965,9 +1270,13 @@ async def _process_advertisement(
     # Upsert the contact BEFORE recording advert paths so the parent row
     # exists when foreign key enforcement is enabled.
     await ContactRepository.upsert(contact_upsert)
+    # The clock of this advert: one that is not newer changes nothing from here on.
+    await ContactRepository.record_advert_taken(advert.public_key, advert.timestamp)
+    ingest_guard.note_advert_clock(advert.public_key.lower(), advert.timestamp, timestamp)
     await record_contact_sighting(advert.public_key.lower(), timestamp)
 
     if existing is None:
+        ingest_guard.note_new_contact(int(time.time()))
         # First advert ever heard for this public key (plan 28 item 1.5).
         notify_new_node(
             public_key=advert.public_key.lower(),
@@ -1115,7 +1424,8 @@ async def _process_direct_message(
     # For outgoing: match dest_hash (recipient's first byte)
     match_hash = dest_hash if is_outgoing else src_hash
 
-    # Get contacts matching the first byte of public key via targeted SQL query
+    # Contacts whose key starts with that byte: a fixed number at most
+    # (favourites, then direct message partners, then the most recently heard).
     candidate_contacts = await ContactRepository.get_by_pubkey_first_byte(match_hash)
 
     if not candidate_contacts:
@@ -1125,13 +1435,11 @@ async def _process_direct_message(
         )
         return None
 
-    # Try decrypting with each candidate contact
-    for contact in candidate_contacts:
-        try:
-            contact_public_key = bytes.fromhex(contact.public_key)
-        except ValueError:
-            continue
+    candidates = _candidate_keys(candidate_contacts)
+    await _warm_shared_secrets(private_key, [key for _, key in candidates])
 
+    # Try decrypting with each candidate contact
+    for contact, contact_public_key in candidates:
         # For incoming messages, pass our_public_key to enable the dest_hash filter
         # For outgoing messages, skip the filter (dest_hash is the recipient, not us)
         result = try_decrypt_dm(
@@ -1209,8 +1517,16 @@ async def _process_path_packet(
     raw_bytes: bytes,
     timestamp: int,
     packet_info: PacketInfo | None,
+    *,
+    is_new_packet: bool = True,
+    packet_id: int | None = None,
 ) -> None:
-    """Process a PATH packet and update the learned direct route."""
+    """Process a PATH packet and update the learned direct route.
+
+    A PATH payload that was stored before changes nothing: its first copy was
+    already applied. A path that does not answer a message of ours does not
+    replace a route that delivered a message a short while ago.
+    """
     if not has_private_key():
         return
 
@@ -1235,14 +1551,10 @@ async def _process_path_packet(
         logger.debug("No contacts found matching hash %s for PATH decryption", src_hash)
         return
 
-    for contact in candidate_contacts:
-        if len(contact.public_key) != 64:
-            continue
-        try:
-            contact_public_key = bytes.fromhex(contact.public_key)
-        except ValueError:
-            continue
+    candidates = _candidate_keys(candidate_contacts)
+    await _warm_shared_secrets(private_key, [key for _, key in candidates])
 
+    for contact, contact_public_key in candidates:
         result = try_decrypt_path(
             raw_packet=raw_bytes,
             our_private_key=private_key,
@@ -1252,18 +1564,24 @@ async def _process_path_packet(
         if result is None:
             continue
 
-        await ContactRepository.update_direct_path(
-            contact.public_key,
-            result.returned_path.hex(),
-            result.returned_path_len,
-            result.returned_path_hash_mode,
-            updated_at=timestamp,
-        )
+        if not is_new_packet:
+            # This payload was applied when its first copy arrived. A copy over
+            # another path shortly after is normal; one that comes later is counted.
+            if packet_id is None or not await _is_recent_copy(packet_id, timestamp, False):
+                ingest_guard.route_updates_ignored += 1
+                logger.debug(
+                    "Ignoring a PATH packet from %s that was received before",
+                    contact.public_key[:12],
+                )
+            return
 
+        # The bundled ACK first: a path that comes with the ACK of a message
+        # we are waiting on answers that message.
+        answers_our_message = False
         if result.extra_type == PayloadType.ACK and len(result.extra) >= 4:
             ack_code = result.extra[:4].hex()
-            matched = await apply_dm_ack_code(ack_code, broadcast_fn=broadcast_event)
-            if matched:
+            answers_our_message = await apply_dm_ack_code(ack_code, broadcast_fn=broadcast_event)
+            if answers_our_message:
                 logger.info(
                     "Applied bundled PATH ACK for %s via contact %s",
                     ack_code,
@@ -1282,11 +1600,47 @@ async def _process_path_packet(
                 len(result.extra),
             )
 
+        returned_path_hex = result.returned_path.hex()
+        if not answers_our_message and await _route_is_protected(
+            contact, returned_path_hex, result.returned_path_len, result.returned_path_hash_mode
+        ):
+            ingest_guard.route_updates_ignored += 1
+            logger.debug(
+                "Keeping the route to %s: it delivered a message recently",
+                contact.public_key[:12],
+            )
+            return
+
+        await ContactRepository.update_direct_path(
+            contact.public_key,
+            returned_path_hex,
+            result.returned_path_len,
+            result.returned_path_hash_mode,
+            updated_at=timestamp,
+        )
+
         refreshed_contact = await ContactRepository.get_by_key(contact.public_key)
         if refreshed_contact is not None:
             broadcast_event("contact", refreshed_contact.model_dump())
         return
 
-    logger.debug(
-        "Could not decrypt PATH packet with any of %d candidate contacts", len(candidate_contacts)
+    logger.debug("Could not decrypt PATH packet with any of %d candidate contacts", len(candidates))
+
+
+async def _route_is_protected(
+    contact: Contact, new_path_hex: str, new_path_len: int, new_hash_mode: int
+) -> bool:
+    """True when the contact's stored route delivered a message a short while ago
+    and the offered route is another one."""
+    if contact.direct_path_len < 0:
+        return False
+    current = normalize_contact_route(
+        contact.direct_path, contact.direct_path_len, contact.direct_path_hash_mode
     )
+    offered = normalize_contact_route(new_path_hex, new_path_len, new_hash_mode)
+    if (current[0], current[1]) == (offered[0], offered[1]):
+        return False
+    last_success = await ContactPathOutcomeRepository.last_success_at(
+        contact.public_key, current[0], current[1]
+    )
+    return last_success is not None and time.time() - last_success <= ROUTE_PROTECT_SECONDS

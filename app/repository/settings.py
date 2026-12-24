@@ -109,6 +109,7 @@ class AppSettingsRepository:
         async with conn.execute(
             """
             SELECT max_radio_contacts, auto_decrypt_dm_on_advert,
+                   advert_new_contacts_per_hour, contact_cleanup_enabled,
                    advert_retention_days,
                    last_message_times,
                    advert_interval, last_advert_time, flood_scope, known_regions,
@@ -375,6 +376,19 @@ class AppSettingsRepository:
                     hidden_radio_sfs = clean_hidden_sfs(parsed_sfs)
         except (json.JSONDecodeError, TypeError, KeyError, IndexError):
             hidden_radio_sfs = []
+
+        # Limits on new contacts and the unused-contact cleanup (migration _198)
+        try:
+            raw_new_contacts = row["advert_new_contacts_per_hour"]
+            advert_new_contacts_per_hour = (
+                max(0, int(raw_new_contacts)) if raw_new_contacts is not None else 500
+            )
+        except (KeyError, TypeError, ValueError, IndexError):
+            advert_new_contacts_per_hour = 500
+        try:
+            contact_cleanup_enabled = bool(row["contact_cleanup_enabled"])
+        except (KeyError, TypeError, IndexError):
+            contact_cleanup_enabled = False
 
         # Parse hide_malformed boolean (migration _129)
         try:
@@ -740,6 +754,8 @@ class AppSettingsRepository:
         return AppSettings(
             max_radio_contacts=row["max_radio_contacts"],
             auto_decrypt_dm_on_advert=bool(row["auto_decrypt_dm_on_advert"]),
+            advert_new_contacts_per_hour=advert_new_contacts_per_hour,
+            contact_cleanup_enabled=contact_cleanup_enabled,
             advert_retention_days=advert_retention_days,
             raw_packet_retention_days=raw_packet_retention_days,
             **retention,
@@ -863,6 +879,8 @@ class AppSettingsRepository:
         hidden_hop_widths: list[int] | None = None,
         hidden_radio_sfs: list[int] | None = None,
         hide_malformed: bool | None = None,
+        advert_new_contacts_per_hour: int | None = None,
+        contact_cleanup_enabled: bool | None = None,
         name_filter_patterns: list[str] | None = None,
         hide_name_filtered: bool | None = None,
         malformed_clock_ahead_minutes: int | None = None,
@@ -1101,6 +1119,14 @@ class AppSettingsRepository:
         if hide_malformed is not None:
             updates.append("hide_malformed = ?")
             params.append(1 if hide_malformed else 0)
+
+        if advert_new_contacts_per_hour is not None:
+            updates.append("advert_new_contacts_per_hour = ?")
+            params.append(max(0, advert_new_contacts_per_hour))
+
+        if contact_cleanup_enabled is not None:
+            updates.append("contact_cleanup_enabled = ?")
+            params.append(1 if contact_cleanup_enabled else 0)
 
         if name_filter_patterns is not None:
             updates.append("name_filter_patterns = ?")
@@ -1371,6 +1397,8 @@ class AppSettingsRepository:
         hidden_hop_widths: list[int] | None = None,
         hidden_radio_sfs: list[int] | None = None,
         hide_malformed: bool | None = None,
+        advert_new_contacts_per_hour: int | None = None,
+        contact_cleanup_enabled: bool | None = None,
         name_filter_patterns: list[str] | None = None,
         hide_name_filtered: bool | None = None,
         malformed_clock_ahead_minutes: int | None = None,
@@ -1479,6 +1507,8 @@ class AppSettingsRepository:
                 hidden_hop_widths=hidden_hop_widths,
                 hidden_radio_sfs=hidden_radio_sfs,
                 hide_malformed=hide_malformed,
+                advert_new_contacts_per_hour=advert_new_contacts_per_hour,
+                contact_cleanup_enabled=contact_cleanup_enabled,
                 name_filter_patterns=name_filter_patterns,
                 hide_name_filtered=hide_name_filtered,
                 malformed_clock_ahead_minutes=malformed_clock_ahead_minutes,
