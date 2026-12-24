@@ -48,7 +48,7 @@ RTFM-EV can judge every packet its radio receives the way a repeater would: Mesh
   - Five of the templates also turn on the loop check. The shares in the table were measured before the host repeater had it, so without it. Settings the host repeater does not have are skipped and named. Private channel keys in a file are never taken over.
   - Not tested on air.
 - **Neighbour poll** (opt-in, transmits): every 12 to 336 hours it sends one zero-hop repeater discover and asks each neighbour for its flood regions, like a DMC observer repeater. The neighbours table also fills from zero-hop repeater adverts.
-- With the community MQTT integration, the host repeater can publish the DMC observer `filter` topic (filter counters and region gate state) and this node's own `neighbors` topic. Both are opt-in per integration and only publish while the host repeater is in shadow or armed mode; shadow counters are marked `dryrun`.
+- With the community MQTT integration, the host repeater can publish the DMC observer `filter` topic (filter counters and region gate state) and this node's own `neighbors` topic. Both are opt-in per integration and only publish while the host repeater is in shadow or armed mode; shadow counters are marked `dryrun`. The counters of the loop check, the advert time check, the hop limit without a region, the whitelist and the first-hops setting are not in their own sections of the topic yet; the statistics in Settings show them.
 
 ## Spam Guard
 

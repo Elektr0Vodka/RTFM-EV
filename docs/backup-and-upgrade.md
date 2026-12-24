@@ -72,6 +72,8 @@ The manual **Storage cleanup** tools are in the same section. API: `GET /api/ret
 
 Database migrations run by themselves when the server starts. There is no step that takes a database back to an older version, so make a backup before you upgrade if you want a way back. A restore refuses a backup from a newer schema than the running build.
 
+**Host repeater settings when you go back.** Settings saved on a newer version can hold options an older one does not know. The older version then ignores all of them and runs with the defaults, so the host repeater is off and has no filter, regions or rules. This applies when you go back to a version from before 24 December 2026 after saving the host repeater settings on a newer one. The saved settings stay in the database and are used again after you upgrade, unless you save the host repeater settings on the older version. The log says `Stored host repeater settings are invalid; using defaults`.
+
 - **Source install:** see [Upgrade](install/source.md#upgrade). Pull, `uv sync`, rebuild the web interface, restart.
 - **Docker:** `sudo docker compose pull` then `sudo docker compose up -d`. See [Docker](install/docker.md#start-update-stop).
 - **Home Assistant add-on:** update it from Home Assistant like any add-on.
