@@ -12,6 +12,7 @@ tuning advice carry over.
 
 from __future__ import annotations
 
+import logging
 import re
 from hashlib import sha256
 from typing import Any, Literal
@@ -19,6 +20,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.channel_constants import PUBLIC_CHANNEL_KEY
+from app.pattern_guard import slow_pattern_reason
+
+logger = logging.getLogger(__name__)
 
 Sensitivity = Literal["relaxed", "balanced", "strict"]
 Mode = Literal["monitor", "protect"]
@@ -184,6 +188,10 @@ class SpamTunables(BaseModel):
                 re.compile(pattern)
             except re.error as exc:
                 raise ValueError(f"invalid name pattern '{pattern}': {exc}") from exc
+            if reason := slow_pattern_reason(pattern):
+                raise ValueError(
+                    f"name pattern '{pattern}' could take very long to check: {reason}"
+                )
         return value
 
 
@@ -312,9 +320,21 @@ def upgrade_overrides(overrides: Any) -> Any:
     return out
 
 
+def _quick_to_check(pattern: Any) -> bool:
+    """False only for a pattern that compiles and could take very long."""
+    if not isinstance(pattern, str):
+        return True
+    try:
+        re.compile(pattern)
+    except re.error:
+        return True
+    return slow_pattern_reason(pattern) is None
+
+
 def clamp_overrides(overrides: Any) -> Any:
     """Stored overrides with values beyond a bound that has since been lowered
-    brought down to it, so older settings still load. Anything else as given."""
+    brought down to it, and name patterns that are no longer accepted left out,
+    so older settings still load. Anything else as given."""
     if not isinstance(overrides, dict):
         return overrides
     given = overrides
@@ -325,4 +345,13 @@ def clamp_overrides(overrides: Any) -> Any:
         value = out.get(key)
         if isinstance(value, int) and not isinstance(value, bool) and value > bound:
             out[key] = bound
+    patterns = out.get("random_name_patterns")
+    if isinstance(patterns, list):
+        kept = [p for p in patterns if _quick_to_check(p)]
+        if len(kept) != len(patterns):
+            logger.warning(
+                "Left out %d stored Spam Guard name pattern(s) that could take very long to check",
+                len(patterns) - len(kept),
+            )
+            out["random_name_patterns"] = kept
     return out if out != given else given

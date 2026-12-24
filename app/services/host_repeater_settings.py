@@ -42,6 +42,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from app.pattern_guard import slow_pattern_reason
 from app.services.host_repeater_patterns import valid_pattern
 
 # MeshCore payload types (src/Packet.h), keyed by the names the DMC filter uses.
@@ -370,7 +371,9 @@ class PolicyConfig(BaseModel):
     objects: PolicyObjects = Field(default_factory=PolicyObjects)
 
     @model_validator(mode="after")
-    def _check_rules(self) -> PolicyConfig:
+    def _check_rules(self, info: ValidationInfo) -> PolicyConfig:
+        # A stored rule keeps loading; a new one that could take very long is refused.
+        saving = not (info.context or {}).get("stored")
         seen_ids: set[str] = set()
         for index, rule in enumerate(self.rules):
             if rule.id in seen_ids:
@@ -378,11 +381,15 @@ class PolicyConfig(BaseModel):
             seen_ids.add(rule.id)
             if rule.condition == {}:
                 continue  # no condition yet: never matches (OpenHop behaviour)
-            _validate_condition(rule.condition, self.objects, f"rules[{index}].if", 1)
+            _validate_condition(
+                rule.condition, self.objects, f"rules[{index}].if", 1, saving=saving
+            )
         return self
 
 
-def _validate_condition(cond: Any, objects: PolicyObjects, where: str, depth: int) -> None:
+def _validate_condition(
+    cond: Any, objects: PolicyObjects, where: str, depth: int, *, saving: bool
+) -> None:
     if depth > MAX_CONDITION_DEPTH:
         raise ValueError(f"{where}: conditions nested deeper than {MAX_CONDITION_DEPTH}")
     if not isinstance(cond, dict):
@@ -394,7 +401,7 @@ def _validate_condition(cond: Any, objects: PolicyObjects, where: str, depth: in
         if not isinstance(children, list) or not children:
             raise ValueError(f"{where}.{key}: must be a non-empty list")
         for i, child in enumerate(children):
-            _validate_condition(child, objects, f"{where}.{key}[{i}]", depth + 1)
+            _validate_condition(child, objects, f"{where}.{key}[{i}]", depth + 1, saving=saving)
         return
     if keys != {"field", "op", "value"}:
         raise ValueError(
@@ -414,6 +421,8 @@ def _validate_condition(cond: Any, objects: PolicyObjects, where: str, depth: in
             re.compile(value)
         except re.error as exc:
             raise ValueError(f"{where}.value: invalid regex ({exc})") from exc
+        if saving and (reason := slow_pattern_reason(value)):
+            raise ValueError(f"{where}.value: regex could take very long to check: {reason}")
         return
     if isinstance(value, str):
         match = _OBJECT_REF.match(value)
