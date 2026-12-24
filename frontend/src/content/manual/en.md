@@ -672,7 +672,7 @@ Each device found is listed with its address, what it answered on and its firmwa
 
 Shows what the observers on your own network report: repeaters and room servers with MQTT observer firmware that send to an MQTT broker of your own. Off until you fill in that broker. RTFM-EV only reads. It sends nothing to the broker, and what an observer reports never goes onto the mesh or to an integration; there is no setting for that.
 
-**Broker**: the address, port and login of your broker, TLS, the topic prefix and how long the history is kept. The saved password is never shown; when you change the address, the port or the protection you type it again. The broker is yours: if it is set up as a bridge that passes messages on to another broker, RTFM-EV cannot see or stop that.
+**Broker**: the address, port and login of your broker, TLS, the topic prefix and how long the history is kept. **Read packets** also stores the packets the observers hear and send, for the Packets page, with a limit in days and in number. The saved password is never shown; when you change the address, the port or the protection you type it again. The broker is yours: if it is set up as a bridge that passes messages on to another broker, RTFM-EV cannot see or stop that.
 
 **Add observer** takes the public key, a name and a colour. Only nodes on the list are read. Nodes that send to your broker but are not on the list appear under **Also on your broker**, with their key only. The radio RTFM-EV itself uses is refused.
 
@@ -741,6 +741,14 @@ The same kind of list over everything stored in the database. Pick 1, 3, 6, 12 o
 **Export pcapng** saves the selected rows as a capture file for [Wireshark](https://www.wireshark.org/), to read with the community MeshCore dissector ([aaronb/wireshark-meshcore](https://github.com/aaronb/wireshark-meshcore); install it as that project describes). Each stored packet is one frame, so a packet heard several times is in the file once. Every frame starts with a 6-byte radio header holding the SNR; a packet without a stored SNR gets 0. The packets are in the order they were stored, oldest first, whichever way the list is sorted. RTFM-EV stores times in whole seconds, so packets from the same second show the same time in Wireshark and keep that order. The file uses link type 147 (DLT_USER0), which the dissector uses for now: once MeshCore has an official link type, files made now may need to be exported again. Like the CSV, the file holds the raw packets, adverts and encrypted messages included. Nothing is sent over the radio.
 
 With an OpenHop radio, packets received since the update that added this also show the policy rule that decided them, as in the live feed. The search finds a packet by the name of that rule, **Filters** has **Only packets a policy rule decided**, and the CSV has a column for the action and one for the rule. A packet heard several times is stored once, with the rule of its first reception. How far back it reaches depends on your data retention settings.
+
+### Packets of LAN observers
+
+**Source** on the Live feed and History picks whose packets show: **My radio** (every time you open the page), **LAN observers** or **Both**. It needs **Read packets** on the LAN Observers page. Rows of an observer have a dashed border and the observer's name. **sent** means the observer transmitted the packet itself, **Also my radio** that your own radio received it too. The filters work on them as well; the search only looks at the name of the observer.
+
+These packets stay in RTFM-EV. You cannot select or export them, and their details have no analyzer links and nothing that shares or sends. They do not count in statistics, Mesh Health, Spam Guard or on the map. A channel message that only an observer heard stays encrypted.
+
+The details of a packet of your own radio get a section **Also reported by** when LAN observers reported the same packet, with hops, RSSI and SNR for each.
 
 ### Analyze
 

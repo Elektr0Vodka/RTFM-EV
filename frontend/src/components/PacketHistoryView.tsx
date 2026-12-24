@@ -3,6 +3,9 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { Download, History, Logs, RefreshCw, Search, X } from 'lucide-react';
 
 import { RawPacketList } from './RawPacketList';
+import { PacketSourceSelect } from './lanPackets/PacketSourceSelect';
+import { useLanPacketList } from './lanPackets/useLanPacketList';
+import type { PacketSource } from '../utils/lanPackets';
 import { RawPacketInspectorDialog } from './RawPacketDetailModal';
 import { PacketFilterModal } from './PacketFilterModal';
 import { TimeRangeSelector } from './TimeRangeSelector';
@@ -12,6 +15,7 @@ import { usePacketFilters } from '../hooks/usePacketFilters';
 import { usePacketHistory } from '../hooks/usePacketHistory';
 import { ALL_TIME_RANGE, CUSTOM_RANGE_ID, resolveRange } from '../utils/timeRanges';
 import { loadStoredTimeRange, saveStoredTimeRange } from '../utils/timeRangePreference';
+import { formatDateTime } from '../utils/dateTimeFormat';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
 import {
   PACKET_CSV_COLUMN_KEYS,
@@ -27,6 +31,12 @@ import { Checkbox } from './ui/checkbox';
 
 const WINDOW_KEY = 'rtfm-packet-history-window';
 const DEFAULT_WINDOW_ID = '24h';
+const LOADED_BACK = {
+  day: 'numeric',
+  month: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+} as const;
 // "All time" is offered here (next to Custom) so search can reach the whole
 // database, not just a rolling window.
 const HISTORY_EXTRA_RANGES = [ALL_TIME_RANGE];
@@ -42,6 +52,9 @@ interface PacketHistoryViewProps {
   onSaveAppSettings?: (update: AppSettingsUpdate) => Promise<void> | void;
   /** The Packets page's tab strip; with it the header is the Packets page's. */
   tabs?: ReactNode;
+  /** Whose packets show; without it only those of our own radio, and no choice. */
+  source?: PacketSource;
+  onSource?: (source: PacketSource) => void;
 }
 
 export function PacketHistoryView({
@@ -51,6 +64,8 @@ export function PacketHistoryView({
   packetGroupByContent = false,
   onSaveAppSettings,
   tabs,
+  source = 'radio',
+  onSource,
 }: PacketHistoryViewProps) {
   const t = useT();
   const filters = usePacketFilters({
@@ -103,9 +118,32 @@ export function PacketHistoryView({
     startTs,
     endTs,
     filters,
-    enabled,
+    enabled: enabled && source !== 'lan',
     refreshToken: refreshKey,
   });
+  // Never part of `rows`: what is selected and exported comes from there alone.
+  const lan = useLanPacketList({
+    source: enabled ? source : 'radio',
+    filters,
+    contacts,
+    startTs,
+    endTs,
+    refreshToken: refreshKey,
+  });
+  const { rowsOf, groups: lanGroups } = lan;
+  const lanRows = useMemo(() => rowsOf(lanGroups), [rowsOf, lanGroups]);
+  const busy = loading || lan.loading;
+  // Both lists come in pages, so one may reach further back than the other.
+  const loadedBack =
+    source === 'both' && (nextCursor !== null || lan.nextCursor !== null)
+      ? { own: rows[0]?.timestamp, lan: lan.rows[0]?.received_at }
+      : null;
+  const loadOlderBoth = () => {
+    const own = loadedBack?.own ?? 0;
+    const theirs = loadedBack?.lan ?? 0;
+    const lanOnly = nextCursor === null || (lan.nextCursor !== null && theirs > own);
+    void (lanOnly ? lan.loadOlder() : loadOlder());
+  };
 
   // Selection is over currently-visible rows; stale keys (from an earlier fetch)
   // simply match nothing here.
@@ -166,69 +204,96 @@ export function PacketHistoryView({
         </div>
       );
     }
-    if (loading && rows.length === 0) {
+    if (busy && rows.length === 0 && lanRows.length === 0) {
       return (
         <div className="h-full overflow-y-auto p-5 text-center text-muted-foreground">
           {t('packet_history_loading')}
         </div>
       );
     }
-    if (rows.length === 0) {
+    if (rows.length === 0 && lanRows.length === 0) {
       return (
         <div className="h-full overflow-y-auto p-5 text-center text-muted-foreground">
-          {t('packet_history_empty')}
+          {lan.error
+            ? t('lan_pkt_load_failed', { error: lan.error })
+            : t(source === 'lan' ? 'lan_pkt_empty' : 'packet_history_empty')}
         </div>
       );
     }
     return (
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="touch-controls flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={toggleSelectAll}>
-              {allSelected ? t('packet_deselect_all') : t('packet_select_all')}
-            </Button>
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {t('packet_selected_count', { count: selectedCount })}
-            </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {source !== 'lan' && (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={toggleSelectAll}>
+                  {allSelected ? t('packet_deselect_all') : t('packet_select_all')}
+                </Button>
+                <span className="text-xs text-muted-foreground tabular-nums">
+                  {t('packet_selected_count', { count: selectedCount })}
+                </span>
+              </>
+            )}
+            {source !== 'radio' && (
+              <span className="text-xs text-muted-foreground">{t('lan_pkt_no_export')}</span>
+            )}
+            {loadedBack?.own !== undefined && loadedBack.lan !== undefined && (
+              <span className="text-xs text-muted-foreground" data-testid="lan-pkt-loaded-back">
+                {t('lan_pkt_loaded_back', {
+                  own: formatDateTime(loadedBack.own * 1000, LOADED_BACK),
+                  lan: formatDateTime(loadedBack.lan * 1000, LOADED_BACK),
+                })}
+              </span>
+            )}
+            {lan.error && (
+              <span className="text-xs text-destructive" role="alert">
+                {t('lan_pkt_load_failed', { error: lan.error })}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
-            {nextCursor !== null && (
+            {(nextCursor !== null || lan.nextCursor !== null) && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={loadOlder}
-                disabled={loading}
+                onClick={loadOlderBoth}
+                disabled={busy}
               >
                 {t('packet_history_load_older')}
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={exportCsv}
-              disabled={selectedCount === 0}
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t('packet_export_csv')}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={exportPcapng}
-              disabled={selectedCount === 0}
-              title={t('packet_export_pcapng_title')}
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t('packet_export_pcapng')}
-            </Button>
+            {source !== 'lan' && (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={exportCsv}
+                  disabled={selectedCount === 0}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t('packet_export_csv')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={exportPcapng}
+                  disabled={selectedCount === 0}
+                  title={t('packet_export_pcapng_title')}
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  {t('packet_export_pcapng')}
+                </Button>
+              </>
+            )}
           </div>
         </div>
         <div className="min-h-0 min-w-0 flex-1">
           <RawPacketList
             packets={rows}
+            extraRows={lanRows}
             channels={channels}
             contacts={contacts}
             onPacketClick={setSelectedPacket}
@@ -281,6 +346,7 @@ export function PacketHistoryView({
         </div>
 
         <div className="touch-controls mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+          {onSource && <PacketSourceSelect value={source} onChange={onSource} />}
           <div className="relative">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -358,9 +424,9 @@ export function PacketHistoryView({
             variant="outline"
             size="sm"
             onClick={() => setRefreshKey((k) => k + 1)}
-            disabled={loading}
+            disabled={busy}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
             {t('repeater_refresh')}
           </Button>
           <label className="flex items-center gap-1 text-xs text-foreground cursor-pointer">
@@ -390,6 +456,8 @@ export function PacketHistoryView({
         description={t('packet_details_description')}
       />
 
+      {lan.dialog}
+
       <PacketFilterModal
         open={filterModalOpen}
         onOpenChange={setFilterModalOpen}
@@ -418,8 +486,8 @@ export function PacketHistoryView({
         policyOnly={filters.policyOnly}
         onPolicyOnlyChange={filters.setPolicyOnly}
         onReset={filters.reset}
-        matchCount={rows.length}
-        totalCount={rows.length}
+        matchCount={rows.length + lanGroups.length}
+        totalCount={rows.length + lanGroups.length}
       />
     </PageShell>
   );

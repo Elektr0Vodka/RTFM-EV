@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 
 import type { AnalyzerSite, AppSettingsUpdate, Channel, Contact } from '../types';
 import { useT } from '../i18n';
 import { packetsTab, type PacketsTab } from '../navigation/pageTabs';
+import type { PacketSource } from '../utils/lanPackets';
 import { RawPacketFeedView } from './RawPacketFeedView';
 import { PaneSkeleton } from './ui/skeleton';
 import { PageTabs } from './ui/tabs';
@@ -48,6 +49,8 @@ export function PacketsPage({
 }: PacketsPageProps) {
   const t = useT();
   const current = packetsTab(tab);
+  // Not remembered: the page always opens with the packets of our own radio.
+  const [source, setSource] = useState<PacketSource>('radio');
   // Each tab's view brings its own header, so the strip is a new element after
   // a switch: move focus to the new active tab when it was on the strip, so
   // arrow keys keep working.
@@ -82,6 +85,8 @@ export function PacketsPage({
       <Suspense fallback={<PaneSkeleton label={t('common_loading_packet_history')} />}>
         <PacketHistoryView
           tabs={tabs}
+          source={source}
+          onSource={setSource}
           contacts={contacts}
           channels={channels}
           packetHistorySort={packetHistorySort}
@@ -101,6 +106,8 @@ export function PacketsPage({
   return (
     <RawPacketFeedView
       tabs={tabs}
+      source={source}
+      onSource={setSource}
       channels={channels}
       contacts={contacts}
       analyzerSites={analyzerSites}

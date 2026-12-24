@@ -104,4 +104,4 @@ Found devices link to their contact, and SNMP can be set up on that contact in o
 
 ## LAN Observers
 
-Shows the status and settings of observer repeaters and room servers on your own network, read from your own MQTT broker. Off by default. RTFM-EV only reads: nothing goes to the broker, the mesh or an integration. Setup on both sides: [LAN observers](../integrations/lan-observers.md).
+Shows the status and settings of observer repeaters and room servers on your own network, read from your own MQTT broker. Off by default. With **Read packets** on, the packets they hear and send show on the [Packets page](packet-tools.md#packets). RTFM-EV only reads: nothing goes to the broker, the mesh or an integration. Setup on both sides: [LAN observers](../integrations/lan-observers.md).

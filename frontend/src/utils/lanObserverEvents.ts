@@ -1,18 +1,23 @@
-import type { LanObserverEventPayload } from '../types';
+import type { LanObserverEventPayload, LanPacketsEventPayload } from '../types';
 
-/** Browser-local fan-out of the WS `lan_observer` event to the LAN Observers page. */
-const EVENT_NAME = 'rtfm:lan-observer';
-
-export function emitLanObserverEvent(payload: LanObserverEventPayload): void {
-  window.dispatchEvent(new CustomEvent<LanObserverEventPayload>(EVENT_NAME, { detail: payload }));
-}
-
-export function subscribeLanObserverEvents(
-  handler: (payload: LanObserverEventPayload) => void
-): () => void {
-  const listener = (event: Event) => {
-    handler((event as CustomEvent<LanObserverEventPayload>).detail);
+/**
+ * Browser-local fan-out of the WS events `lan_observer` (LAN Observers page) and
+ * `lan_packets` (Packets page and packet details).
+ */
+function channel<Payload>(name: string) {
+  return {
+    emit: (payload: Payload): void => {
+      window.dispatchEvent(new CustomEvent<Payload>(name, { detail: payload }));
+    },
+    subscribe: (handler: (payload: Payload) => void): (() => void) => {
+      const listener = (event: Event) => handler((event as CustomEvent<Payload>).detail);
+      window.addEventListener(name, listener);
+      return () => window.removeEventListener(name, listener);
+    },
   };
-  window.addEventListener(EVENT_NAME, listener);
-  return () => window.removeEventListener(EVENT_NAME, listener);
 }
+
+export const { emit: emitLanObserverEvent, subscribe: subscribeLanObserverEvents } =
+  channel<LanObserverEventPayload>('rtfm:lan-observer');
+export const { emit: emitLanPacketsEvent, subscribe: subscribeLanPacketsEvents } =
+  channel<LanPacketsEventPayload>('rtfm:lan-packets');

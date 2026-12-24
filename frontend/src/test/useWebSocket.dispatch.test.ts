@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWebSocket } from '../useWebSocket';
 import { subscribeHostRepeaterEvents } from '../utils/hostRepeaterEvents';
-import { subscribeLanObserverEvents } from '../utils/lanObserverEvents';
+import { subscribeLanObserverEvents, subscribeLanPacketsEvents } from '../utils/lanObserverEvents';
 import { subscribeSpamGuardEvents } from '../utils/spamGuardEvents';
 import fixtures from './fixtures/websocket_events.json';
 
@@ -248,6 +248,18 @@ describe('useWebSocket dispatch', () => {
 
     const payload = { link: { state: 'connected' } };
     fireMessage({ type: 'lan_observer', data: payload });
+    unsubscribe();
+
+    expect(received).toEqual([payload]);
+  });
+
+  it('fans lan_packets events out to window listeners', () => {
+    const received: unknown[] = [];
+    const unsubscribe = subscribeLanPacketsEvents((payload) => received.push(payload));
+    renderHook(() => useWebSocket({}));
+
+    const payload = { receptions: [], more: 3 };
+    fireMessage({ type: 'lan_packets', data: payload });
     unsubscribe();
 
     expect(received).toEqual([payload]);

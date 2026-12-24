@@ -1,4 +1,12 @@
-import { useEffect, useLayoutEffect, useRef, useMemo, useState } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { ChevronsDown, ChevronsUp } from 'lucide-react';
 import type { Channel, Contact, RawPacket } from '../types';
 import { getRawPacketObservationKey } from '../utils/rawPacketIdentity';
@@ -12,8 +20,21 @@ import { useT } from '../i18n';
 import { MessageSfPill } from './RadioSfPill';
 import { Checkbox } from './ui/checkbox';
 
+/** A ready-made row that is not a packet of our own radio, placed by its time. */
+export interface ExtraPacketRow {
+  key: string;
+  timestamp: number;
+  node: ReactNode;
+}
+
+const NO_EXTRA_ROWS: ExtraPacketRow[] = [];
+
 interface RawPacketListProps {
   packets: RawPacket[];
+  /** Rows to mix in. They have no checkbox and are never part of a selection. */
+  extraRows?: ExtraPacketRow[];
+  /** What to say when there is nothing at all. */
+  emptyText?: string;
   channels?: Channel[];
   /** Known contacts, used to resolve path-hop hex prefixes to names. */
   contacts?: Contact[];
@@ -123,6 +144,8 @@ function getRouteTypeLabel(routeType: string): string {
 
 export function RawPacketList({
   packets,
+  extraRows = NO_EXTRA_ROWS,
+  emptyText,
   channels,
   contacts,
   onPacketClick,
@@ -167,15 +190,11 @@ export function RawPacketList({
 
   // Sort packets by timestamp: ascending (oldest first) by default, descending
   // (newest first) when newestFirst is set.
-  const sortedPackets = useMemo(
-    () =>
-      [...decodedPackets].sort((a, b) =>
-        newestFirst
-          ? b.packet.timestamp - a.packet.timestamp
-          : a.packet.timestamp - b.packet.timestamp
-      ),
-    [decodedPackets, newestFirst]
-  );
+  const sortedRows = useMemo(() => {
+    const own = decodedPackets.map((row) => ({ time: row.packet.timestamp, row, extra: null }));
+    const extra = extraRows.map((row) => ({ time: row.timestamp, row: null, extra: row }));
+    return [...own, ...extra].sort((a, b) => (newestFirst ? b.time - a.time : a.time - b.time));
+  }, [decodedPackets, extraRows, newestFirst]);
 
   // Keep the viewport anchored as the packet set changes.
   // - Autoscroll on: stick to the newest packet. It sits at the bottom for
@@ -197,7 +216,7 @@ export function RawPacketList({
       if (delta !== 0) el.scrollTop += delta;
     }
     prevScrollHeightRef.current = el.scrollHeight;
-  }, [packets, autoScroll, newestFirst]);
+  }, [packets, extraRows, autoScroll, newestFirst]);
 
   // Track whether the list overflows and where the viewport sits, so the
   // floating scroll buttons appear only when useful (and each end hides when
@@ -222,7 +241,7 @@ export function RawPacketList({
       el.removeEventListener('scroll', update);
       ro?.disconnect();
     };
-  }, [showScrollToEnds, sortedPackets]);
+  }, [showScrollToEnds, sortedRows]);
 
   const scrollToTop = () => {
     if (listRef.current) listRef.current.scrollTop = 0;
@@ -231,10 +250,10 @@ export function RawPacketList({
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   };
 
-  if (packets.length === 0) {
+  if (packets.length === 0 && extraRows.length === 0) {
     return (
       <div className="h-full overflow-y-auto p-5 text-center text-muted-foreground contain-[layout_paint]">
-        {t('packet_list_empty')}
+        {emptyText ?? t('packet_list_empty')}
       </div>
     );
   }
@@ -244,7 +263,9 @@ export function RawPacketList({
       className="h-full overflow-y-auto p-4 flex flex-col gap-2 contain-[layout_paint]"
       ref={listRef}
     >
-      {sortedPackets.map(({ packet, decoded }) => {
+      {sortedRows.map(({ row, extra }) => {
+        if (extra) return <Fragment key={extra.key}>{extra.node}</Fragment>;
+        const { packet, decoded } = row;
         const isDirect = directPacketKeys?.has(getRawPacketObservationKey(packet)) ?? false;
         const copies = copyCounts?.get(getRawPacketObservationKey(packet)) ?? 1;
         const cardContent = (

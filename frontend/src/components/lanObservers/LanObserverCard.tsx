@@ -197,6 +197,7 @@ export function LanObserverCard({
         {observer.last_seen === null
           ? t('lan_obs_never_seen')
           : t('lan_obs_last_message', { ago: ago(t, observer.last_seen, nowSec) })}
+        {observer.packets > 0 && ` ${t('lan_obs_packets_read', { count: observer.packets })}`}
       </p>
 
       {tiles.length > 0 && (

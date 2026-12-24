@@ -12,9 +12,11 @@ import {
   createDecoderOptions,
   inspectRawPacketWithOptions,
   type PacketByteField,
+  type RawPacketInspection,
 } from '../utils/rawPacketInspector';
 import { toast } from './ui/sonner';
 import { Button } from './ui/button';
+import { LanReports } from './lanPackets/LanReports';
 import { PacketWhoHeard } from './PacketWhoHeard';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
 import { useT, type TFn } from '../i18n';
@@ -630,6 +632,74 @@ function FieldSection({
   );
 }
 
+/** The bytes of a packet with its fields, linked by colour. `children` go in between. */
+export function PacketBytesView({
+  packetHex,
+  inspection,
+  contacts,
+  action,
+  children,
+}: {
+  packetHex: string;
+  inspection: RawPacketInspection;
+  contacts?: Contact[];
+  /** A button next to the heading. */
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  const t = useT();
+  const [hoveredFieldId, setHoveredFieldId] = useState<string | null>(null);
+  const packetDisplayFields = useMemo(
+    () => inspection.packetFields.filter((field) => field.name !== 'Payload'),
+    [inspection]
+  );
+  const fullPacketFields = useMemo(() => buildDisplayFields(inspection), [inspection]);
+  const colorMap = useMemo(() => buildFieldColorMap(fullPacketFields), [fullPacketFields]);
+  return (
+    <>
+      <div className="mt-3 rounded-lg border border-border/70 bg-card/70 p-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="text-xl font-semibold text-foreground">
+            {t('packet_full_hex_heading')}
+          </div>
+          {action}
+        </div>
+        <div className="mt-2.5">
+          <FullPacketHex
+            packetHex={packetHex}
+            fields={fullPacketFields}
+            colorMap={colorMap}
+            hoveredFieldId={hoveredFieldId}
+            onHoverField={setHoveredFieldId}
+          />
+        </div>
+      </div>
+
+      {children}
+
+      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
+        <FieldSection
+          title={t('packet_fields_heading')}
+          fields={packetDisplayFields}
+          colorMap={colorMap}
+          hoveredFieldId={hoveredFieldId}
+          onHoverField={setHoveredFieldId}
+          contacts={contacts}
+        />
+
+        <FieldSection
+          title={t('packet_payload_fields_heading')}
+          fields={inspection.payloadFields}
+          colorMap={colorMap}
+          hoveredFieldId={hoveredFieldId}
+          onHoverField={setHoveredFieldId}
+          contacts={contacts}
+        />
+      </div>
+    </>
+  );
+}
+
 export function RawPacketInspectionPanel({
   packet,
   channels,
@@ -655,14 +725,6 @@ export function RawPacketInspectionPanel({
     () => inspectRawPacketWithOptions(packet, decoderOptions),
     [decoderOptions, packet]
   );
-  const [hoveredFieldId, setHoveredFieldId] = useState<string | null>(null);
-
-  const packetDisplayFields = useMemo(
-    () => inspection.packetFields.filter((field) => field.name !== 'Payload'),
-    [inspection]
-  );
-  const fullPacketFields = useMemo(() => buildDisplayFields(inspection), [inspection]);
-  const colorMap = useMemo(() => buildFieldColorMap(fullPacketFields), [fullPacketFields]);
   const packetContext = useMemo(
     () => getPacketContext(packet, inspection, groupTextCandidates, t),
     [groupTextCandidates, inspection, packet, t]
@@ -801,11 +863,11 @@ export function RawPacketInspectionPanel({
         </div>
       ) : null}
 
-      <div className="mt-3 rounded-lg border border-border/70 bg-card/70 p-3">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-xl font-semibold text-foreground">
-            {t('packet_full_hex_heading')}
-          </div>
+      <PacketBytesView
+        packetHex={packet.data}
+        inspection={inspection}
+        contacts={contacts}
+        action={
           <Button
             type="button"
             variant="outline"
@@ -821,39 +883,13 @@ export function RawPacketInspectionPanel({
           >
             {t('packet_copy_button')}
           </Button>
-        </div>
-        <div className="mt-2.5">
-          <FullPacketHex
-            packetHex={packet.data}
-            fields={fullPacketFields}
-            colorMap={colorMap}
-            hoveredFieldId={hoveredFieldId}
-            onHoverField={setHoveredFieldId}
-          />
-        </div>
-      </div>
-
-      {!isDamaged(packet) && <PacketWhoHeard packetHex={packet.data} />}
-
-      <div className="mt-3 grid gap-3 xl:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">
-        <FieldSection
-          title={t('packet_fields_heading')}
-          fields={packetDisplayFields}
-          colorMap={colorMap}
-          hoveredFieldId={hoveredFieldId}
-          onHoverField={setHoveredFieldId}
-          contacts={contacts}
-        />
-
-        <FieldSection
-          title={t('packet_payload_fields_heading')}
-          fields={inspection.payloadFields}
-          colorMap={colorMap}
-          hoveredFieldId={hoveredFieldId}
-          onHoverField={setHoveredFieldId}
-          contacts={contacts}
-        />
-      </div>
+        }
+      >
+        {!isDamaged(packet) && <PacketWhoHeard packetHex={packet.data} />}
+        {!isDamaged(packet) && packet.id > 0 && (
+          <LanReports packetHex={packet.data} title={t('lan_pkt_also_reported_by')} />
+        )}
+      </PacketBytesView>
     </div>
   );
 }
