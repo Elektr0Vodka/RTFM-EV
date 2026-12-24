@@ -7,7 +7,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ wide: true }));
+const state = vi.hoisted(() => ({ wide: true, phone: false }));
 
 vi.mock('../useWebSocket', () => ({ useWebSocket: () => {} }));
 // jsdom has no layout: mount every row of the chat list.
@@ -145,7 +145,7 @@ vi.mock('../api', () => {
 });
 
 import { App } from '../App';
-import { CHAT_LIST_COLUMN_QUERY } from '../map/controls/breakpoints';
+import { CHAT_LIST_COLUMN_QUERY, MOBILE_QUERY } from '../map/controls/breakpoints';
 import { resetConversationPreviewsForTests } from '../stores/conversationPreviewStore';
 import {
   CHAT_LIST_MODE_KEY,
@@ -189,10 +189,12 @@ describe('chat list layout', () => {
     const original = window.matchMedia;
     vi.stubGlobal('matchMedia', (query: string) => {
       const result = original(query);
-      return query === CHAT_LIST_COLUMN_QUERY ? { ...result, matches: state.wide } : result;
+      if (query === CHAT_LIST_COLUMN_QUERY) return { ...result, matches: state.wide };
+      return query === MOBILE_QUERY ? { ...result, matches: state.phone } : result;
     });
   });
   afterEach(() => {
+    state.phone = false;
     vi.unstubAllGlobals();
     applyTheme('original');
   });
@@ -237,6 +239,33 @@ describe('chat list layout', () => {
     fireEvent.click(within(sidebar()).getByRole('button', { name: 'Customize sidebar' }));
     expect(within(sidebar()).getByText(/Your chats are in the chat list column/)).toBeVisible();
     expect(within(sidebar()).queryByText('Section order')).not.toBeInTheDocument();
+  }, 60_000);
+
+  it('has one drawer on phones in the Atlas layout, and a theme change keeps <main>', async () => {
+    state.wide = false;
+    state.phone = true;
+    applyTheme('mceu-light');
+    await renderApp();
+    const main = document.querySelector('main');
+
+    // The bar on top is the only navigation: no tab bar, no second chats button.
+    expect(screen.queryByTestId('quick-switch-button')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Chats(,|$)/ }));
+    const sheet = await screen.findByRole('dialog', { name: 'Switch chat' });
+    fireEvent.click(within(sheet).getByRole('button', { name: 'All chats' }));
+
+    const drawer = await screen.findByRole('dialog', { name: 'Navigation' });
+    const chat = within(drawer).getByText('Bravo');
+    const tools = within(drawer).getByRole('button', { name: 'Tools' });
+    const settings = within(drawer).getByRole('button', { name: 'Settings' });
+    expect(chat.compareDocumentPosition(tools) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(tools.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(drawer).getByRole('button', { name: 'Language' })).toHaveTextContent('EN');
+    expect(within(drawer).getByRole('button', { name: 'Color scheme' })).toBeInTheDocument();
+
+    act(() => applyTheme('original'));
+    expect(document.querySelector('main')).toBe(main);
+    expect(screen.getByTestId('quick-switch-button')).toBeInTheDocument();
   }, 60_000);
 
   it('works the same in the Atlas layout', async () => {

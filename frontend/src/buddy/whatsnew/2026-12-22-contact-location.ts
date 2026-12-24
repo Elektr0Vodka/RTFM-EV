@@ -1,15 +1,10 @@
-import { BUDDY_ANCHORS, tabAnchor } from '../buddyAnchors';
+import { BUDDY_ANCHORS } from '../buddyAnchors';
 import type { WhatsNewEntry } from './index';
 
 export default {
   page: null,
   // The form itself is not opened: a tour stop only points.
-  anchors: [
-    BUDDY_ANCHORS.sidebarHead,
-    BUDDY_ANCHORS.sidebarExpand,
-    tabAnchor('chats'),
-    BUDDY_ANCHORS.menu,
-  ],
+  anchors: [BUDDY_ANCHORS.sidebarHead, BUDDY_ANCHORS.sidebarExpand, BUDDY_ANCHORS.menu],
   title: {
     en: 'A location for a new contact',
     nl: 'Een locatie voor een nieuw contact',

@@ -33,9 +33,16 @@ function badgeClass(alerting: boolean): string {
  * Radio switcher for the header, shown only in multi-radio mode. Each radio is
  * its own workspace under /r/<key>/, so switching is a plain link. Modeled on
  * HeaderLanguageMenu. `align` is the side of the button the menu lines up with:
- * the Atlas top bar has the button on its left.
+ * the Atlas top bar has the button on its left. `compact` leaves the radio's name
+ * and the arrow out of the button (the Atlas phone bar).
  */
-export function HeaderRadioMenu({ align = 'right' }: { align?: 'left' | 'right' }) {
+export function HeaderRadioMenu({
+  align = 'right',
+  compact = false,
+}: {
+  align?: 'left' | 'right';
+  compact?: boolean;
+}) {
   const t = useT();
   const context = getGatewayContext();
   const current = context?.page === 'workspace' ? context.radio : null;
@@ -78,10 +85,15 @@ export function HeaderRadioMenu({ align = 'right' }: { align?: 'left' | 'right' 
       <DropdownMenuTrigger
         aria-label={t('gateway_switch_radio')}
         title={t('gateway_switch_radio')}
-        className="flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors"
+        className={cn(
+          'flex items-center gap-1 px-1.5 py-1 rounded-sm text-muted-foreground hover:text-foreground transition-colors',
+          compact && 'h-10'
+        )}
       >
         <RadioTower className="h-4 w-4" aria-hidden="true" />
-        <span className="max-w-32 truncate text-tiny font-medium">{current.name}</span>
+        {!compact && (
+          <span className="max-w-32 truncate text-tiny font-medium">{current.name}</span>
+        )}
         {otherUnread > 0 && (
           <span
             data-testid="gateway-other-unread"
@@ -91,7 +103,7 @@ export function HeaderRadioMenu({ align = 'right' }: { align?: 'left' | 'right' 
             {badgeText(otherUnread)}
           </span>
         )}
-        <ChevronDown className="h-3 w-3" aria-hidden="true" />
+        {!compact && <ChevronDown className="h-3 w-3" aria-hidden="true" />}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent

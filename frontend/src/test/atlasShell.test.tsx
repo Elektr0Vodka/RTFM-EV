@@ -1,15 +1,18 @@
-import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { api } from '../api';
 import { AtlasSidebarFoot, AtlasSidebarHead } from '../components/shell/AtlasSidebar';
-import { AtlasTabBar } from '../components/shell/AtlasTabBar';
+import { LiveDot } from '../components/shell/LiveDot';
 import { CommandPalette } from '../components/CommandPalette';
 import { StatusBar } from '../components/StatusBar';
 import { useThemeLayout } from '../hooks/useThemeLayout';
 import { COMMAND_PALETTE_OPEN_EVENT, openCommandPalette } from '../utils/commandPalette';
+import { summarizeChatsUnread } from '../utils/chatsUnread';
+import { getStateKey } from '../utils/conversationState';
 import { applyTheme, getThemeLayout } from '../utils/theme';
 import { setShowBatteryPercent } from '../utils/batteryDisplay';
-import type { HealthStatus, RadioConfig } from '../types';
+import type { Channel, Contact, HealthStatus, RadioConfig } from '../types';
 
 const health: HealthStatus = {
   status: 'degraded',
@@ -88,11 +91,11 @@ describe('AtlasSidebarFoot', () => {
       onOpenChatWindow: vi.fn(),
       onOpenThemeSettings: vi.fn(),
     };
-    render(<AtlasSidebarFoot settingsMode={false} {...handlers} {...props} />);
+    render(<AtlasSidebarFoot form="icons" settingsMode={false} {...handlers} {...props} />);
     return handlers;
   }
 
-  it('has a named Settings row above one row of icon buttons on the desktop', () => {
+  it('has a named Settings row above one row of icon buttons', () => {
     const handlers = renderFoot({ form: 'icons' });
 
     expect(screen.getByRole('button', { name: 'Settings' })).toHaveTextContent('Settings');
@@ -130,21 +133,6 @@ describe('AtlasSidebarFoot', () => {
     expect(menu.parentElement).not.toHaveClass('relative');
     fireEvent.click(screen.getByRole('menuitemradio', { name: /Nederlands/ }));
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-  });
-
-  it('has named rows for settings, chat window, language and theme in the phone drawer', () => {
-    const handlers = renderFoot();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
-    expect(handlers.onSettingsClick).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Chat window' }));
-    expect(handlers.onOpenChatWindow).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Color scheme' }));
-    expect(handlers.onOpenThemeSettings).toHaveBeenCalledTimes(1);
-
-    expect(screen.getByRole('button', { name: 'Language' })).toHaveTextContent('English');
   });
 
   it('turns the settings row into "Back" while settings are open', () => {
@@ -252,52 +240,168 @@ describe('StatusBar topbar variant', () => {
 });
 
 describe('StatusBar phonebar variant', () => {
-  it('keeps the brand and the radio state and drops the menu and app controls', () => {
+  const connected: HealthStatus = {
+    ...health,
+    status: 'ok',
+    radio_connected: true,
+    radio_stats: { battery_mv: 4100 } as HealthStatus['radio_stats'],
+  };
+  const config = {
+    name: 'My Node',
+    public_key: 'AB'.repeat(32),
+    path_hash_mode: 1,
+  } as RadioConfig;
+
+  function renderBar(props: Partial<Parameters<typeof StatusBar>[0]> = {}) {
+    const handlers = { onMenuClick: vi.fn(), onChatsClick: vi.fn() };
     render(
       <StatusBar
-        health={health}
-        config={null}
+        health={connected}
+        config={config}
         brandName="My Mesh"
         onSettingsClick={vi.fn()}
-        onMenuClick={vi.fn()}
         onOpenChatWindow={vi.fn()}
+        variant="phonebar"
+        {...handlers}
+        {...props}
+      />
+    );
+    return handlers;
+  }
+
+  it('has menu and radio status left, live dot, chats and search right', () => {
+    const handlers = renderBar();
+    const onOpen = vi.fn();
+    window.addEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
+
+    const order = [
+      screen.getByRole('button', { name: 'Open menu' }),
+      screen.getByRole('button', { name: 'Radio OK' }),
+      screen.getByRole('img', { name: /packets/i }),
+      screen.getByRole('button', { name: 'Chats' }),
+      screen.getByRole('button', { name: 'Search anything' }),
+    ];
+    order
+      .slice(1)
+      .forEach((el, i) =>
+        expect(order[i].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      );
+    order[0].click();
+    order[3].click();
+    order[4].click();
+    expect(handlers.onMenuClick).toHaveBeenCalledTimes(1);
+    expect(handlers.onChatsClick).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    window.removeEventListener(COMMAND_PALETTE_OPEN_EVENT, onOpen);
+
+    // The app controls are in the drawer.
+    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Chat window' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('My Mesh');
+  });
+
+  it('opens status, battery, node and sound from the radio status', () => {
+    renderBar();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Radio OK' }));
+
+    const panel = within(screen.getByRole('dialog', { name: 'Radio status' }));
+    expect(panel.getByText('Radio OK')).toBeInTheDocument();
+    // Also with the battery left out of the status bar, which is the default.
+    expect(panel.getByRole('status', { name: /battery/i })).toHaveTextContent('4100');
+    expect(panel.getByText('My Node')).toBeInTheDocument();
+    expect(panel.getByText('abab')).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: /soundscape/i })).toBeInTheDocument();
+    expect(panel.queryByRole('button', { name: 'Reconnect' })).not.toBeInTheDocument();
+  });
+
+  it('offers Reconnect there when the radio is gone', async () => {
+    const reconnect = vi
+      .spyOn(api, 'reconnectRadio')
+      .mockResolvedValue({ status: 'ok', message: 'ok', connected: false });
+    renderBar({ health });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Radio disconnected' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reconnect' }));
+    expect(reconnect).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'Reconnect' })).toBeEnabled();
+    reconnect.mockRestore();
+  });
+
+  it('shows the unread total on the chats and a dot on the menu', () => {
+    renderBar({ chatsUnread: { count: 3, mention: false, highlight: true } });
+
+    expect(screen.getByRole('button', { name: 'Chats, 3 unread messages' })).toHaveTextContent('3');
+    expect(screen.getByTestId('phone-menu-dot')).toBeInTheDocument();
+  });
+
+  it('caps the number and shows neither without unread messages', () => {
+    const { unmount } = render(
+      <StatusBar
+        health={connected}
+        config={null}
+        onSettingsClick={vi.fn()}
+        onMenuClick={vi.fn()}
+        onChatsClick={vi.fn()}
+        chatsUnread={{ count: 120, mention: true, highlight: true }}
         variant="phonebar"
       />
     );
+    expect(screen.getByTestId('phone-chats-count')).toHaveTextContent('99+');
+    expect(
+      screen.getByRole('button', { name: 'Chats, 120 unread messages, mentions you' })
+    ).toBeInTheDocument();
+    unmount();
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('My Mesh');
-    expect(screen.getByRole('status', { name: 'Radio disconnected' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reconnect' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Open menu' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Settings' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Chat window' })).not.toBeInTheDocument();
+    renderBar({ chatsUnread: { count: 0, mention: false, highlight: false } });
+    expect(screen.queryByTestId('phone-chats-count')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('phone-menu-dot')).not.toBeInTheDocument();
+  });
+
+  it('carries the anchors of the buddy tours', () => {
+    renderBar();
+    const anchors = [...document.querySelectorAll('[data-buddy-anchor]')].flatMap((el) =>
+      (el.getAttribute('data-buddy-anchor') ?? '').split(' ')
+    );
+    expect(anchors).toEqual(['nav-menu', 'status-radio', 'status-battery', 'nav-chats']);
   });
 });
 
-describe('AtlasTabBar', () => {
-  it('has four tabs, marks the active one and reports taps', () => {
-    const onSelect = vi.fn();
-    render(<AtlasTabBar active="map" onSelect={onSelect} />);
+describe('LiveDot', () => {
+  it('is an open ring while no packets come in', () => {
+    render(<LiveDot />);
+    expect(screen.getByRole('img', { name: /packets/i })).toHaveAttribute('data-live', 'false');
+  });
+});
 
-    const names = screen.getAllByRole('button').map((b) => b.textContent);
-    // Map and My Node carry their page names (page registry).
-    expect(names).toEqual(['Chats', 'Node Map', 'My Node', 'More']);
-    expect(screen.getByRole('button', { name: 'Node Map' })).toHaveAttribute(
-      'aria-current',
-      'page'
-    );
-    expect(screen.getByRole('button', { name: 'Chats' })).not.toHaveAttribute('aria-current');
+describe('summarizeChatsUnread', () => {
+  const channel = (key: string, muted = false) => ({ key, muted }) as Channel;
+  const contact = (public_key: string, type = 1) => ({ public_key, type }) as Contact;
 
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(onSelect).toHaveBeenCalledWith('more');
+  it('leaves out muted channels and blocked contacts', () => {
+    const total = summarizeChatsUnread({
+      channels: [channel('AA'), channel('BB', true)],
+      contacts: [contact('11'), contact('22')],
+      unreadCounts: {
+        [getStateKey('channel', 'AA')]: 2,
+        [getStateKey('channel', 'BB')]: 5,
+        [getStateKey('contact', '22')]: 7,
+      },
+      mentions: {},
+      isContactBlocked: (c) => c.public_key === '22',
+    });
+    expect(total).toEqual({ count: 2, mention: false, highlight: false });
   });
 
-  it('marks no tab when the page has none', () => {
-    render(<AtlasTabBar active={null} onSelect={vi.fn()} />);
-
-    for (const button of screen.getAllByRole('button')) {
-      expect(button).not.toHaveAttribute('aria-current');
-    }
+  it('turns red for a direct message or a mention, not for a repeater', () => {
+    const base = { channels: [channel('AA')], mentions: {}, isContactBlocked: () => false };
+    const waiting = { [getStateKey('contact', '11')]: 1 };
+    const highlight = (over: object) =>
+      summarizeChatsUnread({ ...base, contacts: [], unreadCounts: {}, ...over }).highlight;
+    expect(highlight({ contacts: [contact('11')], unreadCounts: waiting })).toBe(true);
+    expect(highlight({ contacts: [contact('11', 2)], unreadCounts: waiting })).toBe(false);
+    expect(highlight({ mentions: { [getStateKey('channel', 'AA')]: true } })).toBe(true);
   });
 });
 

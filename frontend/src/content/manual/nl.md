@@ -118,9 +118,11 @@ Van links naar rechts toont de bovenbalk de appnaam, het statuslampje van de ver
 
 Met de thema's **MCEU Light** en **MCEU Dark** staan dezelfde knoppen op een computer- of tabletscherm op een andere plek. In de bovenbalk staan links de verbindingsstatus, het radiomenu (bij meerdere radio's), de batterij en de knop **Opnieuw verbinden**, in het midden een veld **Alles doorzoeken** dat het opdrachtenpalet opent, en rechts het grafiekje met het pakkettempo, de badge **Herhaalt**, **Soundscape** en de radionaam met de sleutel. De appnaam staat bovenaan de zijbalk, met ernaast de knop die de zijbalk inklapt. **Instellingen** staat onderaan de zijbalk, met daaronder drie knoppen: chatvenster, taal (een code van twee letters) en thema. De ingeklapte zijbalk heeft geen taalknop; klap hem uit of gebruik Instellingen.
 
-Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek opent de knop **Wissel van chat** (twee pijlen, links van de naam) een korte lijst met je favorieten en recente gesprekken; een stip erop betekent dat een ander gesprek ongelezen berichten heeft. Tik er een aan om het te openen, of **Alle chats** voor de volledige zijbalk.
+Op een telefoon hebben deze twee thema's één balk bovenaan elke pagina. Van links naar rechts: de menuknop (een stip erop betekent ongelezen chats), de verbindingsstatus, het radiomenu (bij meerdere radio's), een stip die oranje is zolang de radio pakketten hoort, **Chats** met het aantal ongelezen berichten, en **Alles doorzoeken**. Tik op de verbindingsstatus voor de batterij, de radionaam met de sleutel, het pakkettempo, **Opnieuw verbinden** als de verbinding weg is, en Soundscape. Het menu bevat al het andere in één lijst: eerst je chats, dan **Hulpmiddelen**, en onderaan **Instellingen** met de knoppen voor chatvenster, taal en thema. De kop **Hulpmiddelen** blijft bij een lange lijst onderin staan; tik erop om naar de hulpmiddelen te gaan. Op de meeste toolpagina's scrolt de paginatitel mee met de pagina.
 
-Op een telefoon staan in de chatkop alleen de meldingenbel en de favorietster naast de naam. Alle andere knoppen (zoals padontdekking, directe trace, locatie delen en verwijderen) staan in het menu **Meer acties** (drie puntjes). Rechtop gehouden toont een bericht de knop **Antwoorden**; tik op het bericht voor de andere acties. Op de toolpagina's staat voor de titel een knop om van chat te wisselen.
+Op smalle schermen opent een menuknop helemaal links de zijbalk. In een gesprek opent de knop **Wissel van chat** (twee pijlen, links van de naam) een korte lijst met je favorieten en recente gesprekken; een stip erop betekent dat een ander gesprek ongelezen berichten heeft. Tik er een aan om het te openen, of **Alle chats** voor de volledige zijbalk. Met een MCEU-thema opent de knop **Chats** in de bovenbalk deze lijst, en staat er geen knop **Wissel van chat** bij de naam.
+
+Op een telefoon staan in de chatkop alleen de meldingenbel en de favorietster naast de naam. Alle andere knoppen (zoals padontdekking, directe trace, locatie delen en verwijderen) staan in het menu **Meer acties** (drie puntjes). Rechtop gehouden toont een bericht de knop **Antwoorden**; tik op het bericht voor de andere acties. Op de toolpagina's staat voor de titel een knop om van chat te wisselen (niet met een MCEU-thema).
 
 ### Zijbalk
 
@@ -848,7 +850,7 @@ Deze pagina. Open hem via Hulpmiddelen of met het adres `#manual`. Hij volgt de 
 
 ## Instellingen
 
-Open Instellingen met de knop in de bovenbalk. De secties zijn ingedeeld naar taak; op een telefoon klapt elke sectie ter plekke uit.
+Open Instellingen met de knop in de bovenbalk (met een MCEU-thema: onderaan de zijbalk of het telefoonmenu). De secties zijn ingedeeld naar taak; op een telefoon klapt elke sectie ter plekke uit.
 
 - **Instellingen zoeken** (bovenaan) vindt een instelling op naam of beschrijving, in de taal die je gebruikt, in alle secties. Kies een resultaat om de sectie bij die instelling te openen.
 - Een label bij elke groep zegt waar die bewaard wordt: **Deze browser** (alleen deze browser), **Server** (elke browser die de app opent) of **Radio** (de verbonden radio).

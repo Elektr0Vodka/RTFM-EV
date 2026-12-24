@@ -1,9 +1,9 @@
-import { railGroupAnchor, tabAnchor, toolAnchor } from '../buddyAnchors';
+import { BUDDY_ANCHORS, railGroupAnchor, toolAnchor } from '../buddyAnchors';
 import type { WhatsNewEntry } from './index';
 
 export default {
   page: null,
-  anchors: [toolAnchor('tool-trace'), railGroupAnchor('trace'), tabAnchor('more')],
+  anchors: [toolAnchor('tool-trace'), railGroupAnchor('trace'), BUDDY_ANCHORS.menu],
   title: {
     en: 'Records for your traces',
     nl: 'Records voor je traces',
