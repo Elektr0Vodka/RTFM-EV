@@ -9,7 +9,7 @@ import { requestManualSection } from '../utils/manualNavigation';
 import { getEffectiveTheme, THEME_CHANGE_EVENT } from '../utils/theme';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import type { Channel, Contact, Conversation, HealthStatus } from '../types';
-import { loadBuddyAgent, type BuddyAgent, type BuddyAgentId } from './agents';
+import { loadBuddyAgent, type BuddyAgentId } from './agents';
 import {
   batteryNodesLine,
   batteryOwnLine,
@@ -34,7 +34,8 @@ import {
 } from './buddyLogic';
 import { BuddyMenu, type BuddyMenuView } from './BuddyMenu';
 import { pickAnimation } from './buddyMood';
-import { gestureAnimation, playBriefly } from './buddyMotion';
+import { gestureAnimation } from './buddyMotion';
+import type { BuddyPlayer } from './buddyPlayer';
 import {
   BUDDY_PREFS_CHANGE_EVENT,
   BUDDY_THEME_ID,
@@ -71,8 +72,6 @@ import { setVisibleInterval } from '../utils/visibleInterval';
 const MAX_PENDING_SPEECH = 3;
 /** Pause after each line so it can be read (and clicked) before the next. */
 const READ_PAUSE_MS = 4000;
-/** How long the balloon lingers after the last word (library default: 2 s). */
-const BALLOON_LINGER_MS = 6000;
 /** Default spot: clear of the right edge and of the composer + send button. */
 const DEFAULT_RIGHT_GAP = 40;
 const DEFAULT_BOTTOM_GAP = 150;
@@ -139,7 +138,7 @@ function remember(line: BuddyLine, shown: boolean): void {
 }
 
 /**
- * The desktop buddy (clippyjs). Mounted once in AppShell, outside the routed
+ * The desktop buddy. Mounted once in AppShell, outside the routed
  * content, so it stays on screen while navigating. This gate only tracks the
  * preference and theme (and records that Windows 95 was used, which unlocks
  * the buddy on other themes); everything else (sprite download, polling,
@@ -269,7 +268,7 @@ function ActiveBuddy({
   const t = useT();
   const runningTour = useRunningBuddyTour();
   const [threshold, setThreshold] = useState(getBuddyBatteryThreshold);
-  const [agent, setAgent] = useState<BuddyAgent | null>(null);
+  const [agent, setAgent] = useState<BuddyPlayer | null>(null);
   /** The agent for everything but the walkthrough; null for a summoned buddy. */
   const talker = tourOnly ? null : agent;
   const { status: updateStatus } = useUpdateStatus();
@@ -288,7 +287,7 @@ function ActiveBuddy({
   /** Lines in the agent's queue that have not started; `forget` undoes "was said". */
   const waitingRef = useRef<{ line: BuddyLine; forget?: () => void }[]>([]);
   /** The agent on screen; null once it is disposed, so late timers do nothing. */
-  const liveAgentRef = useRef<BuddyAgent | null>(null);
+  const liveAgentRef = useRef<BuddyPlayer | null>(null);
   /** Seeded from storage, so a reload does not repeat a battery warning. */
   const [batteryWatch] = useState(() => new BatteryWatch(getWarnedBatteries(), setWarnedBatteries));
   /** Integrations and SNMP nodes that are down; seeded from storage like the batteries. */
@@ -304,9 +303,7 @@ function ActiveBuddy({
 
   // The walkthrough panel takes the place of the menu and of the balloon. Lines
   // still waiting for their turn are kept back like the ones that come in
-  // during the tour; the one being said finishes out of sight. clippyjs's
-  // `stop()` empties the queue but leaves the running step to complete, which
-  // is what keeps the queue usable afterwards.
+  // during the tour; the one being said finishes out of sight.
   useEffect(() => {
     if (!touring) return;
     setMenu(null);
@@ -321,12 +318,8 @@ function ActiveBuddy({
     }
     pendingRef.current = 0;
     targetRef.current = null;
-    try {
-      a.stop();
-      a._balloon.hide(true);
-    } catch {
-      // Nothing was being said.
-    }
+    a.clearSteps();
+    a.hideBalloon();
   }, [touring]);
 
   /**
@@ -334,9 +327,9 @@ function ActiveBuddy({
    * paused; a buddy that was only summoned for it leaves with the pause.
    */
   const dismiss = useCallback(
-    (a: BuddyAgent) => {
+    (a: BuddyPlayer) => {
       pauseBuddyTour();
-      if (!tourOnlyRef.current) a.hide(false, onDismiss);
+      if (!tourOnlyRef.current) a.hide(onDismiss);
     },
     [onDismiss]
   );
@@ -376,7 +369,7 @@ function ActiveBuddy({
   // Agent lifecycle: load on mount, dispose on unmount.
   useEffect(() => {
     let cancelled = false;
-    let created: BuddyAgent | null = null;
+    let created: BuddyPlayer | null = null;
     let clickTimer = 0;
     loadBuddyAgent(agentId)
       .then((a) => {
@@ -385,18 +378,16 @@ function ActiveBuddy({
           return;
         }
         created = a;
-        const el = a._el;
+        const el = a.el;
         el.dataset.buddy = agentId;
         el.setAttribute('aria-hidden', 'true');
-        a._balloon.CLOSE_BALLOON_DELAY = BALLOON_LINGER_MS;
         el.style.zIndex = BUDDY_Z_INDEX;
 
         // Saved spot, or bottom-right above the message composer.
         const pos = getBuddyPosition();
-        const [frameW, frameH] = (a._animator._data as { framesize?: [number, number] })
-          .framesize ?? [124, 93];
-        el.style.left = `${pos ? pos.x : window.innerWidth - frameW - DEFAULT_RIGHT_GAP}px`;
-        el.style.top = `${pos ? pos.y : window.innerHeight - frameH - DEFAULT_BOTTOM_GAP}px`;
+        const { width, height } = a.size;
+        el.style.left = `${pos ? pos.x : window.innerWidth - width - DEFAULT_RIGHT_GAP}px`;
+        el.style.top = `${pos ? pos.y : window.innerHeight - height - DEFAULT_BOTTOM_GAP}px`;
 
         // The library moves the buddy on mousedown + drag; its own mouseup
         // listener (registered first) clamps the position, then we save it.
@@ -409,9 +400,8 @@ function ActiveBuddy({
             () => {
               // The walkthrough moves the buddy around; its own spot is kept.
               if (isBuddyTourRunning()) return;
-              const x = parseFloat(el.style.left);
-              const y = parseFloat(el.style.top);
-              if (Number.isFinite(x) && Number.isFinite(y)) setBuddyPosition({ x, y });
+              const spot = a.spot();
+              if (spot) setBuddyPosition(spot);
             },
             { once: true }
           );
@@ -426,7 +416,10 @@ function ActiveBuddy({
           if (Math.hypot(e.clientX - press.x, e.clientY - press.y) > CLICK_SLOP_PX) return;
           clickTimer = window.setTimeout(() => setMenu('menu'), DOUBLE_CLICK_MS);
         });
-        el.addEventListener('dblclick', () => window.clearTimeout(clickTimer));
+        el.addEventListener('dblclick', () => {
+          window.clearTimeout(clickTimer);
+          a.poke();
+        });
 
         // Right-click: wave goodbye until the page is reloaded.
         el.addEventListener('contextmenu', (e) => {
@@ -435,19 +428,18 @@ function ActiveBuddy({
         });
 
         // Clicking the balloon opens what the current line is about.
-        const balloonEl = a._balloon._balloon;
+        const { balloonEl } = a;
         balloonEl.dataset.buddyBalloon = '1';
         balloonEl.style.zIndex = BUDDY_Z_INDEX;
         balloonEl.addEventListener('click', () => {
           const target = targetRef.current;
           if (!target) return;
           targetRef.current = null;
-          a._balloon.hide(true);
+          a.hideBalloon();
           openTarget(target);
         });
 
-        a.show(false);
-        a.reposition();
+        a.show();
         liveAgentRef.current = a;
         setAgent(a);
       })
@@ -501,7 +493,7 @@ function ActiveBuddy({
       const waiting = { line, forget: opts.forget };
       waitingRef.current.push(waiting);
       let skipped = false;
-      agent._addToQueue((complete: () => void) => {
+      agent.enqueue((complete) => {
         waitingRef.current = waitingRef.current.filter((entry) => entry !== waiting);
         if (opts.relevant && !opts.relevant()) {
           skipped = true;
@@ -513,30 +505,30 @@ function ActiveBuddy({
         // the line is about (looked up only now, so it follows the layout of
         // this moment): waiting for the gesture too kept the text back for up
         // to 7 seconds. The queue moves on once both are done.
-        const mood = pickAnimation((name) => agent.hasAnimation(name), line.mood);
-        playBriefly(agent, mood, MOOD_ANIMATION_MAX_MS, () => {
+        const mood = pickAnimation((name) => agent.has(name), line.mood);
+        const speak = () => {
           if (liveAgentRef.current !== agent) return;
           let open = 2;
           const part = () => {
             open -= 1;
             if (open === 0) complete();
           };
-          playBriefly(agent, gestureAnimation(agent, line.anchor), GESTURE_MAX_MS, part);
+          // A walkthrough that has started since has the buddy travelling.
+          const gesture = isBuddyTourRunning() ? null : gestureAnimation(agent, line.anchor);
+          agent.play(gesture, { maxMs: GESTURE_MAX_MS, onEnd: part });
           targetRef.current = line.target;
           // The balloon and the menu sit in the same spot.
           setMenu(null);
-          // Same as agent.speak(), but decided at play time.
-          agent._balloon.speak(part, line.text, false);
-        });
+          agent.say(line.text, part);
+        };
+        agent.play(mood, { maxMs: MOOD_ANIMATION_MAX_MS, onEnd: speak });
       });
-      agent._addToQueue((complete: () => void) => {
+      agent.enqueue((complete) => {
         pendingRef.current = Math.max(0, pendingRef.current - 1);
         if (skipped) {
           complete();
           return;
         }
-        // Same as agent.delay(): idle animation while the line is read.
-        agent._onQueueEmpty();
         window.setTimeout(complete, READ_PAUSE_MS);
       });
       return true;
@@ -744,7 +736,7 @@ function ActiveBuddy({
     const schedule = () => {
       timer = window.setTimeout(
         () => {
-          if (pendingRef.current === 0 && !isBuddyTourRunning()) agent.animate();
+          if (pendingRef.current === 0 && !isBuddyTourRunning()) agent.trick();
           schedule();
         },
         IDLE_MIN_MS + Math.random() * (IDLE_MAX_MS - IDLE_MIN_MS)
@@ -780,7 +772,7 @@ function ActiveBuddy({
       menu && (
         <BuddyMenu
           key={menu}
-          anchor={agent._el}
+          anchor={agent.el}
           initialView={menu}
           helpTarget={helpTarget}
           zIndex={BUDDY_Z_INDEX}

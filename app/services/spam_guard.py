@@ -69,8 +69,9 @@ FRESH_FRAME_SECONDS = 3.0
 LAZY_FLUSH_SECONDS = 300.0
 # Chat stored in this window teaches a fresh start its first known people.
 SEED_KNOWN_SECONDS = 86400
-# Contact names counted as trusted: the most recently heard this many. The host
-# repeater carries the names inside its rules, so the list has to stay bounded.
+# Contacts counted as trusted, at most: those the user has a relationship with
+# (``ContactRepository.related_client_names``). The host repeater carries the
+# names inside its rules, so the list has to stay bounded.
 MAX_CONTACT_SENDERS = 2000
 # Why a settings document cannot be saved for the connected radio: code and
 # sentence. The settings route answers the sentence, the filter library the code.
@@ -196,16 +197,20 @@ class SpamGuardRuntime:
         self.detector.seed_known(rows)
 
     async def _read_contacts(self) -> bool:
-        """Hand the detector the names of the stored contacts heard by advert.
-        True when the list changed. Skipped while ``trust_contacts`` is off."""
+        """Hand the detector the names and keys of the contacts the user has a
+        relationship with. True when the list of names changed. Skipped while
+        ``trust_contacts`` is off."""
         if not self.config.trust_contacts:
             return self.detector.set_contact_senders(())
         try:
-            names = await ContactRepository.advertised_client_names(MAX_CONTACT_SENDERS)
+            rows = await ContactRepository.related_client_names(MAX_CONTACT_SENDERS)
         except Exception:
             logger.warning("Could not read the contacts Spam Guard trusts", exc_info=True)
             return False
-        return self.detector.set_contact_senders(names)
+        keys: dict[str, set[str]] = {}
+        for name, key in rows:
+            keys.setdefault(name, set()).add(key)
+        return self.detector.set_contact_senders(keys, keys)
 
     async def ensure_loaded(self) -> None:
         if not self.loaded:
@@ -253,7 +258,7 @@ class SpamGuardRuntime:
         if not self.enabled:
             return
         async with self._lock:
-            # A contact heard for the first time, renamed or removed.
+            # A contact marked, talked to, renamed or removed.
             contacts_changed = await self._read_contacts()
             result = self._decide()
             await self._after_decide(result)
@@ -418,6 +423,7 @@ class SpamGuardRuntime:
         packet_len: int | None = None,
         raw_frame: bool = True,
         malformed: bool = False,
+        signer_key: str | None = None,
     ) -> MessageVerdict:
         """Feed one newly stored channel message; says how its chat row is marked.
 
@@ -428,6 +434,8 @@ class SpamGuardRuntime:
         raw packet (CHANNEL_MSG_RECV). The host engine never judged such a
         message, so a block it confirms does not count it as caught.
         ``malformed`` is the chat filter's verdict (``app/malformed.py``).
+        ``signer_key`` is the key a valid MCMP v3 signature was made with
+        (``app/signed_posts.py``).
         """
         if not (self.enabled and self.loaded) or channel_key.upper() not in self._detect_keys:
             return MessageVerdict()
@@ -442,6 +450,7 @@ class SpamGuardRuntime:
                     length=packet_len or 0,
                     message_id=message_id,
                     malformed=malformed,
+                    signer=signer_key,
                 )
                 self.last_message_at = self._clock()
                 # The host engine judges this frame after ingest, with the rules

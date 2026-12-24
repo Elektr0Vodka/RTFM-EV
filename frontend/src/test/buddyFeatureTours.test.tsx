@@ -66,6 +66,7 @@ import {
 import { ManualView } from '../components/ManualView';
 import { __resetMeshcomodConfigCache } from '../hooks/useMeshcomodConfig';
 import { applyTheme } from '../utils/theme';
+import { makeFakeBuddy } from './helpers/fakeBuddy';
 
 const ALICE_KEY = 'a1'.repeat(32);
 const BOB_KEY = 'b2'.repeat(32);
@@ -120,42 +121,6 @@ function hostProps(overrides: Partial<Parameters<typeof BuddyHost>[0]> = {}) {
   };
 }
 
-/** Just enough of a clippyjs Agent for a summoned tour buddy. */
-function makeFakeAgent() {
-  const el = document.createElement('div');
-  const balloonEl = document.createElement('div');
-  document.body.append(el, balloonEl);
-  const agent = {
-    _el: el,
-    _animator: {
-      _data: { framesize: [124, 93] },
-      exitAnimation: vi.fn(),
-      currentAnimationName: undefined as string | undefined,
-    },
-    _balloon: {
-      _balloon: balloonEl,
-      CLOSE_BALLOON_DELAY: 2000,
-      hide: vi.fn(),
-      speak: vi.fn((complete: () => void) => complete()),
-    },
-    hasAnimation: () => false,
-    _playInternal: vi.fn(),
-    _getDirection: vi.fn(() => 'Left'),
-    _addToQueue: vi.fn((fn: (complete: () => void) => void) => fn(() => {})),
-    _onQueueEmpty: vi.fn(),
-    stop: vi.fn(),
-    show: vi.fn(),
-    hide: vi.fn((_fast: boolean, cb?: () => void) => cb?.()),
-    reposition: vi.fn(),
-    animate: vi.fn(),
-    dispose: vi.fn(() => {
-      el.remove();
-      balloonEl.remove();
-    }),
-  };
-  return agent;
-}
-
 function panel(): HTMLElement {
   return screen.getByRole('dialog', { name: 'Guided walkthrough' });
 }
@@ -189,7 +154,7 @@ beforeEach(() => {
   __resetBuddyMuteForTests();
   __resetMeshcomodConfigCache();
   clearBuddyHistory();
-  loadBuddyAgentMock.mockReset().mockResolvedValue(makeFakeAgent());
+  loadBuddyAgentMock.mockReset().mockResolvedValue(makeFakeBuddy([]).agent);
   apiMock.getLatestTelemetry.mockReset().mockResolvedValue({});
   apiMock.snmpNodes.mockReset().mockResolvedValue([]);
   apiMock.getOpenHopStatus.mockReset().mockResolvedValue({ configured: false });

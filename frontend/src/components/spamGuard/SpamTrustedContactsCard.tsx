@@ -12,7 +12,8 @@ import { Checkbox } from '../ui/checkbox';
 const PAGE = 50;
 
 /**
- * The automatic trusted list: names of stored client contacts heard by advert.
+ * The automatic trusted list: names of favorites, pinned contacts and people the
+ * user exchanged direct messages with.
  * It follows the contacts by itself and cannot be edited; the switch turns it
  * off, and Never trust moves one name to the never-trusted list.
  *

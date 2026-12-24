@@ -55,6 +55,7 @@ import { ManualView } from '../components/ManualView';
 import { WhatsNewSetting } from '../components/settings/BuddySettings';
 import { I18nProvider, useLocale } from '../i18n';
 import { applyTheme } from '../utils/theme';
+import { makeFakeBuddy } from './helpers/fakeBuddy';
 
 const REPEATER_KEY = 'd4'.repeat(32);
 const CHANNEL_KEY = 'c1'.repeat(16);
@@ -118,36 +119,6 @@ function hostProps(overrides: Partial<Parameters<typeof BuddyHost>[0]> = {}) {
   };
 }
 
-function makeFakeAgent() {
-  const el = document.createElement('div');
-  const balloonEl = document.createElement('div');
-  document.body.append(el, balloonEl);
-  return {
-    _el: el,
-    _animator: { _data: { framesize: [124, 93] }, exitAnimation: vi.fn() },
-    _balloon: {
-      _balloon: balloonEl,
-      CLOSE_BALLOON_DELAY: 2000,
-      hide: vi.fn(),
-      speak: vi.fn((complete: () => void) => complete()),
-    },
-    hasAnimation: () => false,
-    _playInternal: vi.fn(),
-    _getDirection: vi.fn(() => 'Left'),
-    _addToQueue: vi.fn((fn: (complete: () => void) => void) => fn(() => {})),
-    _onQueueEmpty: vi.fn(),
-    stop: vi.fn(),
-    show: vi.fn(),
-    hide: vi.fn((_fast: boolean, cb?: () => void) => cb?.()),
-    reposition: vi.fn(),
-    animate: vi.fn(),
-    dispose: vi.fn(() => {
-      el.remove();
-      balloonEl.remove();
-    }),
-  };
-}
-
 function SwitchToDutch() {
   const { setLocale } = useLocale();
   return <button onClick={() => setLocale('nl')}>switch language</button>;
@@ -167,7 +138,7 @@ beforeEach(() => {
   reload(days(1, 3));
   __resetBuddySessionState();
   __resetBuddyMuteForTests();
-  loadBuddyAgentMock.mockReset().mockResolvedValue(makeFakeAgent());
+  loadBuddyAgentMock.mockReset().mockResolvedValue(makeFakeBuddy([]).agent);
 });
 
 afterEach(() => {

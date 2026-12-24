@@ -58,68 +58,14 @@ import {
 import { ManualView } from '../components/ManualView';
 import { CHAT_LIST_MODE_KEY, getSavedChatListMode } from '../utils/chatListPreference';
 import { applyTheme } from '../utils/theme';
+import { makeFakeBuddy } from './helpers/fakeBuddy';
 
 const ALICE_KEY = 'a1'.repeat(32);
 const ALL_STEPS = buddyTourSteps(true);
+const GESTURES = ['GestureLeft', 'GestureRight', 'GestureUp', 'GestureDown'];
 
 function channel(key: string, name: string): Channel {
   return { key, name } as Channel;
-}
-
-/**
- * Minimal stand-in for a clippyjs Agent: queued functions and animations
- * finish at once, unless the queue is held (then they wait, and `stop()`
- * throws them away like the library does).
- */
-function makeFakeAgent() {
-  const el = document.createElement('div');
-  const balloonEl = document.createElement('div');
-  document.body.append(el, balloonEl);
-  const spoken: string[] = [];
-  const played: string[] = [];
-  const queue = { held: false, waiting: 0 };
-  const agent = {
-    _el: el,
-    _animator: {
-      _data: { framesize: [124, 93] },
-      exitAnimation: vi.fn(),
-      currentAnimationName: undefined as string | undefined,
-    },
-    _balloon: {
-      _balloon: balloonEl,
-      CLOSE_BALLOON_DELAY: 2000,
-      hide: vi.fn(),
-      speak: vi.fn((complete: () => void, text: string) => {
-        spoken.push(text);
-        complete();
-      }),
-    },
-    hasAnimation: (name: string) => name.startsWith('Gesture'),
-    _playInternal: vi.fn((name: string, callback: (name: string, state: number) => void) => {
-      played.push(name);
-      agent._animator.currentAnimationName = name;
-      callback(name, 0);
-    }),
-    _getDirection: vi.fn(() => 'Left'),
-    _addToQueue: vi.fn((fn: (complete: () => void) => void) => {
-      if (queue.held) queue.waiting += 1;
-      else fn(() => {});
-    }),
-    _onQueueEmpty: vi.fn(),
-    stop: vi.fn(() => {
-      queue.held = false;
-      queue.waiting = 0;
-    }),
-    show: vi.fn(),
-    hide: vi.fn((_fast: boolean, cb?: () => void) => cb?.()),
-    reposition: vi.fn(),
-    animate: vi.fn(),
-    dispose: vi.fn(() => {
-      el.remove();
-      balloonEl.remove();
-    }),
-  };
-  return { agent, spoken, played, queue, el, balloonEl };
 }
 
 /** Puts an element a stop can point at on screen. */
@@ -455,7 +401,7 @@ describe('BuddyHost with the walkthrough', () => {
 
   it('summons Clippy for the tour only, without touching the preference', async () => {
     firstLoad();
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Start walkthrough' }));
@@ -482,7 +428,7 @@ describe('BuddyHost with the walkthrough', () => {
 
   it('opens the page of a stop, stands beside its target and rings it', async () => {
     vi.useFakeTimers();
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps();
     render(<BuddyHost {...props} />);
@@ -529,7 +475,7 @@ describe('BuddyHost with the walkthrough', () => {
   });
 
   it('opens a channel for the chat stop and Settings for the settings stop', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     const props = hostProps();
     render(<BuddyHost {...props} />);
@@ -554,7 +500,7 @@ describe('BuddyHost with the walkthrough', () => {
   });
 
   it('counts fewer stops when there is no channel', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps({ channels: [] })} />);
     act(() => startBuddyTour());
@@ -564,7 +510,7 @@ describe('BuddyHost with the walkthrough', () => {
 
   it('shows only the text when nothing of a stop is on screen', async () => {
     vi.useFakeTimers();
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     act(() => startBuddyTour());
@@ -581,7 +527,7 @@ describe('BuddyHost with the walkthrough', () => {
   });
 
   it('scrolls a target into view that is further down a list, and falls back to the next one', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     act(() => startBuddyTour());
@@ -614,7 +560,7 @@ describe('BuddyHost with the walkthrough', () => {
 
   /** Starts the walkthrough and returns a mover to the stop `id`. */
   async function runningTour(): Promise<(id: string) => void> {
-    loadBuddyAgentMock.mockResolvedValue(makeFakeAgent().agent);
+    loadBuddyAgentMock.mockResolvedValue(makeFakeBuddy(GESTURES).agent);
     render(<BuddyHost {...hostProps()} />);
     act(() => startBuddyTour());
     await act(async () => {});
@@ -781,7 +727,7 @@ describe('BuddyHost with the walkthrough', () => {
   });
 
   it('pauses from the panel and with Escape, and removes a summoned buddy', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     act(() => startBuddyTour());
@@ -792,7 +738,7 @@ describe('BuddyHost with the walkthrough', () => {
     expect(fake.agent.dispose).toHaveBeenCalled();
     expect(getBuddyTourState()).toEqual({ phase: 'paused', stepId: 'radio' });
 
-    const again = makeFakeAgent();
+    const again = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(again.agent);
     act(() => resumeBuddyTour());
     await waitForPanel();
@@ -803,7 +749,7 @@ describe('BuddyHost with the walkthrough', () => {
   });
 
   it('finishes on the last stop', async () => {
-    const fake = makeFakeAgent();
+    const fake = makeFakeBuddy(GESTURES);
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     act(() => startBuddyTour());
@@ -831,7 +777,7 @@ describe('BuddyHost with the walkthrough', () => {
     async function showBuddy() {
       applyTheme('windows-95');
       setBuddyAgent('clippy');
-      const fake = makeFakeAgent();
+      const fake = makeFakeBuddy(GESTURES);
       loadBuddyAgentMock.mockResolvedValue(fake.agent);
       const props = hostProps();
       render(<BuddyHost {...props} />);
@@ -870,11 +816,11 @@ describe('BuddyHost with the walkthrough', () => {
       const { fake } = await showBuddy();
       fake.queue.held = true;
       act(() => emitBuddyEvent({ kind: 'dm', publicKey: ALICE_KEY, senderName: null }));
-      expect(fake.queue.waiting).toBe(2);
+      expect(fake.queue.waiting).toHaveLength(2);
 
       act(() => startBuddyTour());
-      expect(fake.agent.stop).toHaveBeenCalled();
-      expect(fake.agent._balloon.hide).toHaveBeenCalledWith(true);
+      expect(fake.agent.clearSteps).toHaveBeenCalled();
+      expect(fake.agent.hideBalloon).toHaveBeenCalled();
       expect(getBuddyHistory().map((entry) => entry.shown)).toEqual([false]);
 
       act(() => endBuddyTour());
@@ -885,7 +831,7 @@ describe('BuddyHost with the walkthrough', () => {
       const { fake } = await showBuddy();
       act(() => startBuddyTour());
       cleanup();
-      const again = makeFakeAgent();
+      const again = makeFakeBuddy(GESTURES);
       loadBuddyAgentMock.mockResolvedValue(again.agent);
       render(<BuddyHost {...hostProps({ activePage: 'map' })} />);
       await waitForPanel();
