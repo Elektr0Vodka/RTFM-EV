@@ -118,6 +118,13 @@ app/
     └── ws.py
 ```
 
+### What the log never holds
+
+Message text, channel keys and full contact keys. Log the message id, the length and
+at most the first 8 hex of a key. `app/config.py` also shortens keys and drops `url`
+and `q` values in uvicorn access lines, and `services/unfurl.py` writes no httpx
+request line for a preview.
+
 ### Repeater neighbour lists
 
 Read them with `services/neighbour_fetch.fetch_neighbours`, not the library's
