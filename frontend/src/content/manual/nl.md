@@ -323,7 +323,7 @@ Onderaan het infopaneel van een kanaal verzendt **Kanaaldata verzenden (ontwikke
 
 Klik op een avatar of naam om de info van een contact te openen. Op een computer is dat een volledige pagina in drie kolommen (Identiteit & acties, Jouw gegevens & telemetrie, Netwerk & activiteit). Op een telefoon opent het als zijpaneel. Je ziet onder andere:
 
-- Type, publieke sleutel, laatst gehoord, afstand, hops en route.
+- Type, publieke sleutel, laatst gehoord, afstand, hops en route. **Hopbreedte** krijgt een waarschuwingsteken als de advertenties van het contact minder bytes per hop gebruiken dan jouw radio.
 - **Berichtroutes (gescoord):** de routes die je directe berichten namen, gerangschikt op aflevering en snelheid. Alleen ter informatie.
 - **Posities** door de tijd, **Recente Advertentiepaden**, en de dichtstbijzijnde repeaters op hops en op afstand. De lijsten met posities, TEAM-bakens en trackerposities hebben een schakelaar **Nieuwste eerst / Oudste eerst**.
 - **Lussen (48 u):** opgeslagen pakketten waarvan het pad in de laatste 48 uur twee keer langs deze node kwam, per soort, met de meest recente (zie **Lussen** onder Meshgezondheid). Repeaters tonen het altijd; andere contacten alleen als een lus naar hen wijst.
@@ -505,7 +505,7 @@ De grafieken voor batterij, ruisvloer en zendtijd tonen de huidige radio plus de
 
 Elk tabblad heeft een eigen adres (bijvoorbeeld `#mesh-health/loops`), zodat je een tabblad als bladwijzer kunt opslaan; gewoon `#mesh-health` opent het tabblad dat je het laatst gebruikte.
 
-- **Adverts:** aantallen directe en flood-adverts per contact, een doorzoekbare contactentabel, grafieken van hops en hashmodus, een activiteitenheatmap, en waarschuwingen voor nodes die te vaak adverteren (alleen flood-adverts).
+- **Adverts:** aantallen directe en flood-adverts per contact, een doorzoekbare contactentabel, grafieken van hops en hashmodus, een activiteitenheatmap, en waarschuwingen voor nodes die te vaak adverteren (alleen flood-adverts). De grafiek van de hashmodus markeert de breedte van **jouw radio**. Nodes die met minder bytes per hop zijn gehoord, staan eronder en krijgen in de tabel een waarschuwingsteken naast hun naam: hops op hun pakketten kunnen worden aangezien voor een andere node die met dezelfde bytes begint. Een node met onbekende breedte (alleen direct gehoord) wordt niet gemarkeerd, en er wordt niets gemarkeerd als de firmware van je radio de eigen breedte niet meldt.
 - **Verzoeken:** verzoek- en antwoordverkeer dat deze node gehoord heeft.
 - **Prefix-botsingen:** contacten die een publieke-sleutelprefix van 1, 2 of 3 bytes delen. Gedeelde prefixen maken hops dubbelzinnig.
 - **Ontvangst per relay:** voor flood-pakketten die vaker dan eens gehoord zijn, welke relay elke kopie bracht en met welk signaal. De totalen en de tabel per relay beslaan het hele venster, zonder rijlimiet. De tabel per relay toont ook hoe vaak de kopie van een relay als eerste aankwam en hoeveel pakketten je alleen via die relay hoorde. Klap een relay open (het pijltje voor de naam) voor zijn activiteit en signaal door de tijd, pakkettypen, aantal hops en recente kopieën. De tabel per pakket bladert door opgeslagen kopieën; kies het aantal rijen per pagina eronder. Opgeslagen kopieën blijven standaard 2 dagen bewaard; daarvoor worden ze samengevat in een uurgeschiedenis per relay (standaard 365 dagen bewaard, **Relay-geschiedenis per uur** onder Databewaring), zodat vensters langer dan de opgeslagen kopieën nog totalen en grafieken per relay tonen.

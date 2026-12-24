@@ -24,6 +24,8 @@ import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import type { ChartBox } from '../lib/chartZoom2d';
 import { type TimeWindow, relTime, StatTile, DistBars } from './meshHealthShared';
 import { handleKeyboardActivate } from '../utils/a11y';
+import { isNarrowerHash, ownHashBytes } from '../utils/hashWidth';
+import { NarrowHashMarker } from './NarrowHashMarker';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Select } from './ui/select';
 import {
@@ -659,6 +661,16 @@ export function MeshAdvertsPanel({
     return b.filter((x) => x.count > 0);
   }, [contactsWithDist, t]);
 
+  const ownBytes = ownHashBytes(config);
+  const narrowNodes = useMemo(
+    () =>
+      contactsWithDist.flatMap((n) => {
+        const bytes = n.hash_mode === null ? null : n.hash_mode + 1;
+        return bytes !== null && isNarrowerHash(bytes, ownBytes) ? [{ ...n, bytes }] : [];
+      }),
+    [contactsWithDist, ownBytes]
+  );
+
   const hashModeDist = useMemo(() => {
     if (!contactsWithDist.length) return [];
     const b = [
@@ -674,8 +686,19 @@ export function MeshAdvertsPanel({
       else if (m === 1) b[1].count++;
       else b[2].count++;
     }
-    return b.filter((x) => x.count > 0);
-  }, [contactsWithDist, t]);
+    // Our radio's row stays even when no heard node uses that width.
+    return b
+      .map((x, i) => ({
+        ...x,
+        badge:
+          ownBytes === i + 1 ? (
+            <span className="whitespace-nowrap rounded border border-success/50 px-1 text-micro text-success-text">
+              {t('mesh_health_your_radio')}
+            </span>
+          ) : undefined,
+      }))
+      .filter((x) => x.count > 0 || x.badge);
+  }, [contactsWithDist, ownBytes, t]);
 
   const directFloodDist = useMemo(() => {
     if (!contactsWithDist.length) return [];
@@ -770,6 +793,50 @@ export function MeshAdvertsPanel({
                 {t('mesh_health_hash_mode_heading')}
               </div>
               <DistBars items={hashModeDist} />
+              {ownBytes !== null && narrowNodes.length > 0 && (
+                <div
+                  data-testid="narrow-hash-warning"
+                  className="mt-3 rounded border border-warning/50 bg-warning/10 p-2"
+                >
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-warning-text">
+                    <AlertTriangle aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+                    {t('mesh_health_narrow_hash_heading', { count: narrowNodes.length })}
+                  </div>
+                  <p className="mt-1 text-micro text-muted-foreground">
+                    {t('mesh_health_narrow_hash_note')}
+                  </p>
+                  <div className="mt-1.5 flex max-h-24 flex-wrap gap-1 overflow-y-auto">
+                    {narrowNodes.map((n) => {
+                      const chip = (
+                        <>
+                          <span className="truncate">{n.name ?? n.public_key.slice(0, 12)}</span>
+                          <span className="shrink-0 text-muted-foreground">
+                            {t(
+                              n.bytes === 1 ? 'channel_hop_width_1byte' : 'channel_hop_width_2byte'
+                            )}
+                          </span>
+                        </>
+                      );
+                      const chipClass =
+                        'flex max-w-full items-center gap-1 rounded border border-border bg-background px-1.5 py-0.5 text-micro text-foreground';
+                      return onOpenNode ? (
+                        <button
+                          key={n.public_key}
+                          type="button"
+                          onClick={() => onOpenNode(n.public_key, n.name)}
+                          className={`${chipClass} hover:bg-accent`}
+                        >
+                          {chip}
+                        </button>
+                      ) : (
+                        <span key={n.public_key} className={chipClass}>
+                          {chip}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -982,6 +1049,7 @@ export function MeshAdvertsPanel({
                   const isHighAlert = n.flood_count > 8;
                   const isMedAlert = !isHighAlert && n.flood_count > 2;
                   const isFocused = focusKey === n.public_key;
+                  const bytes = n.hash_mode === null ? null : n.hash_mode + 1;
                   return (
                     <TableRow
                       key={n.public_key}
@@ -993,20 +1061,25 @@ export function MeshAdvertsPanel({
                       <TableCell className="px-2 py-1.5 font-mono text-micro text-muted-foreground">
                         {shortId}
                       </TableCell>
-                      <TableCell className="px-2 py-1.5 font-medium max-w-[180px] truncate">
-                        {onOpenNode ? (
-                          <button
-                            onClick={() => onOpenNode(n.public_key, n.name)}
-                            className="max-w-full truncate text-left text-primary hover:underline"
-                            title={n.name ?? n.public_key}
-                          >
-                            {n.name ?? n.public_key.slice(0, 12)}
-                          </button>
-                        ) : (
-                          <span className="text-foreground">
-                            {n.name ?? n.public_key.slice(0, 12)}
-                          </span>
-                        )}
+                      <TableCell className="px-2 py-1.5 font-medium max-w-[180px]">
+                        <div className="flex items-center gap-1">
+                          {bytes !== null && ownBytes !== null && bytes < ownBytes && (
+                            <NarrowHashMarker nodeBytes={bytes} ownBytes={ownBytes} />
+                          )}
+                          {onOpenNode ? (
+                            <button
+                              onClick={() => onOpenNode(n.public_key, n.name)}
+                              className="max-w-full truncate text-left text-primary hover:underline"
+                              title={n.name ?? n.public_key}
+                            >
+                              {n.name ?? n.public_key.slice(0, 12)}
+                            </button>
+                          ) : (
+                            <span className="truncate text-foreground">
+                              {n.name ?? n.public_key.slice(0, 12)}
+                            </span>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="px-2 py-1.5 text-right tabular-nums text-muted-foreground">
                         {n.direct_count}
