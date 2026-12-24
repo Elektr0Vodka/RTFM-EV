@@ -59,7 +59,10 @@ import {
   openMainAppAt,
 } from './popout/popoutMode';
 import type { MessageInputHandle } from './components/MessageInput';
-import type { Channel, ContactGroup, Conversation } from './types';
+import { useEventSounds } from './hooks/useEventSounds';
+import { DEFAULT_SOUND_EVENTS } from './lib/soundEvents';
+import { CONTACT_TYPE_ROOM } from './types';
+import type { Channel, Contact, ContactGroup, Conversation } from './types';
 import { computeRegionSeed } from './lib/regionSeed';
 import { useLocale, useT } from './i18n';
 import { getSettingsHash } from './utils/urlHash';
@@ -168,12 +171,21 @@ export function App() {
   setManualLocationFirst(appSettings?.manual_location_first ?? false);
   setActiveBatteryChemistry(appSettings?.battery_chemistry ?? DEFAULT_BATTERY_CHEMISTRY);
 
-  // Mention/DM notification sound. Plays via the websocket message path below.
-  const { notifyMentionSound, playAlertSound } = useMentionSound({
-    enabled: appSettings?.mention_sound_enabled ?? false,
-    choice: appSettings?.mention_sound_choice ?? 'beep',
+  // Event sounds. Message sounds play via the websocket message path below.
+  const soundSettings = {
+    events: appSettings?.sound_events ?? DEFAULT_SOUND_EVENTS,
     volume: appSettings?.mention_sound_volume ?? 80,
     customVersion: appSettings?.mention_sound_custom?.updated_at ?? null,
+  };
+  const soundContactsRef = useRef<Contact[]>([]);
+  const isRoomContact = useCallback(
+    (key: string) =>
+      soundContactsRef.current.some((c) => c.public_key === key && c.type === CONTACT_TYPE_ROOM),
+    []
+  );
+  const { notifyMentionSound, playAlertSound } = useMentionSound({
+    ...soundSettings,
+    isRoomContact,
   });
   // Multi-radio mode: unread badges and the sound for the other radios. The
   // chat popup leaves it to the main tab.
@@ -247,6 +259,7 @@ export function App() {
   // dashboards, ...) opens in the main app instead of rendering here.
   const contactsRef = useRef(contacts);
   contactsRef.current = contacts;
+  soundContactsRef.current = contacts;
   // The soundscape places a packet where its sender is, when the sender's position is known.
   useEffect(() => setSoundscapeContacts(contacts), [contacts]);
   const redirectToMainApp = useCallback(
@@ -337,6 +350,12 @@ export function App() {
   useReloadAfterUpdate(health?.app_info);
 
   useUnreadRefreshTriggers(hiddenHopWidthsVersion, filters.hideBotsRef, refreshUnreads);
+
+  useEventSounds({
+    ...soundSettings,
+    ownBatteryMv: health?.radio_stats?.battery_mv,
+    shouldNotifyHere,
+  });
 
   const handleToggleMute = useToggleMute(setChannels, refreshUnreads);
   const { openMarker, handleDismissUnreadMarker } = useChannelUnreadMarker({

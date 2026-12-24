@@ -103,6 +103,20 @@ def new_alerts(
     return keys + sorted(new_mentions - old_mentions)
 
 
+def audible_keys(keys: list[str], settings: dict) -> list[str]:
+    """The alert keys that radio's own sound switches ask a sound for.
+
+    A contact key is a direct message or a room post, a channel key a mention.
+    """
+    events = settings.get("sound_events") or {}
+
+    def on(name: str) -> bool:
+        return bool((events.get(name) or {}).get("enabled"))
+
+    contacts = on("dm") or on("room")
+    return [key for key in keys if (contacts if key.startswith("contact-") else on("mention"))]
+
+
 class UnreadsHub:
     def __init__(
         self,
@@ -222,7 +236,8 @@ class UnreadsHub:
         settings = await self._get(worker, "/api/settings")
         previous = self._summaries.get(radio_id)
         if isinstance(settings, dict):
-            sound = bool(settings.get("mention_sound_enabled"))
+            every_kind = ["contact-", "channel-"]
+            sound = bool(audible_keys(every_kind, settings))
         else:
             sound = bool(previous and previous["sound"])
 
@@ -231,6 +246,8 @@ class UnreadsHub:
         if radio_id in self._details:  # the first snapshot of a radio alerts nothing
             old_dms, old_mentions = self._details[radio_id]
             keys = new_alerts(old_dms, old_mentions, dm_counts, mention_keys)
+            if isinstance(settings, dict):
+                keys = audible_keys(keys, settings)
         self._summaries[radio_id] = summary
         self._details[radio_id] = (dm_counts, mention_keys)
         return summary != previous, keys

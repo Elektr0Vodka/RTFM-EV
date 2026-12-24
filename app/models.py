@@ -3188,6 +3188,38 @@ class MentionSoundMeta(BaseModel):
     updated_at: int
 
 
+class SoundEventSetting(BaseModel):
+    """The sound switch of one event."""
+
+    enabled: bool = False
+    choice: str = Field(default="beep", description="A preset id or the literal 'custom'.")
+
+
+class MentionSoundSetting(SoundEventSetting):
+    mode: Literal["always", "on", "as_channel"] = Field(
+        default="on",
+        description=(
+            "'always' also sounds on muted channels, 'on' does not, 'as_channel' "
+            "treats a mention like any other channel message."
+        ),
+    )
+
+
+class TickSoundSetting(SoundEventSetting):
+    choice: str = Field(default="tick", description="'tick', a preset id or 'custom'.")
+
+
+class SoundEvents(BaseModel):
+    """Which events make a sound in the browser, and with which sound."""
+
+    dm: SoundEventSetting = Field(default_factory=SoundEventSetting)
+    mention: MentionSoundSetting = Field(default_factory=MentionSoundSetting)
+    channel: SoundEventSetting = Field(default_factory=SoundEventSetting)
+    room: SoundEventSetting = Field(default_factory=SoundEventSetting)
+    battery: SoundEventSetting = Field(default_factory=SoundEventSetting)
+    tick: TickSoundSetting = Field(default_factory=TickSoundSetting)
+
+
 class SidebarHidden(BaseModel):
     """Customize-sidebar entries the user has hidden from the sidebar.
 
@@ -3730,17 +3762,13 @@ class AppSettings(BaseModel):
             "@mentioned in a channel they are not currently viewing"
         ),
     )
-    mention_sound_enabled: bool = Field(
-        default=False,
-        description="Play a sound when the user is @mentioned in a channel or receives a DM.",
-    )
-    mention_sound_choice: str = Field(
-        default="beep",
-        description="Selected mention-sound: a preset id or the literal 'custom'.",
+    sound_events: SoundEvents = Field(
+        default_factory=SoundEvents,
+        description="Which events make a sound, and with which sound.",
     )
     mention_sound_volume: int = Field(
         default=80,
-        description="Mention-sound playback volume, 0..100.",
+        description="Volume of all event sounds, 0..100.",
     )
     mention_sound_custom: MentionSoundMeta | None = Field(
         default=None,

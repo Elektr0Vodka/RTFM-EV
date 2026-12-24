@@ -1,10 +1,10 @@
 import { useState, useRef } from 'react';
 import { toast } from '../ui/sonner';
 import { api } from '../../api';
-import { createMentionSoundPlayer } from '../../lib/mentionSound';
-import { MENTION_SOUND_PRESET_IDS, mentionSoundUrl } from '../../lib/mentionSoundPresets';
+import { DEFAULT_SOUND_EVENTS } from '../../lib/soundEvents';
+import { EventSoundSettings } from './EventSoundSettings';
 import { useT } from '../../i18n';
-import type { AppSettings, AppSettingsUpdate, Channel, Contact } from '../../types';
+import type { AppSettings, AppSettingsUpdate, Channel, Contact, SoundEvents } from '../../types';
 import {
   CONTACT_TYPE_CLIENT,
   CONTACT_TYPE_REPEATER,
@@ -173,26 +173,10 @@ export function SettingsLocalSection({
   const [fontScaleSlider, setFontScaleSlider] = useState(getSavedFontScale);
   const [fontScaleInput, setFontScaleInput] = useState(() => String(getSavedFontScale()));
 
-  // Mention-sound settings controls.
-  const testPlayerRef = useRef<ReturnType<typeof createMentionSoundPlayer> | null>(null);
+  // Event-sound settings controls (the rows themselves are EventSoundSettings).
   const soundFileRef = useRef<HTMLInputElement>(null);
   const [soundUploadBusy, setSoundUploadBusy] = useState(false);
-
-  const playMentionSoundTest = () => {
-    if (!testPlayerRef.current) {
-      testPlayerRef.current = createMentionSoundPlayer();
-    }
-    const p = testPlayerRef.current;
-    p.setVolume(appSettings?.mention_sound_volume ?? 80);
-    p.setSource(
-      mentionSoundUrl(
-        appSettings?.mention_sound_choice ?? 'beep',
-        appSettings?.mention_sound_custom?.updated_at ?? null
-      )
-    );
-    p.unlock();
-    p.play();
-  };
+  const soundEvents = appSettings?.sound_events ?? DEFAULT_SOUND_EVENTS;
 
   const handleMentionSoundFile = async (file: File | undefined) => {
     if (!file) return;
@@ -203,7 +187,16 @@ export function SettingsLocalSection({
     setSoundUploadBusy(true);
     try {
       await api.uploadMentionSound(file);
-      onSaveAppSettings?.({ mention_sound_choice: 'custom' });
+      // As the server does: the events the one sound covered take the upload.
+      const custom = { choice: 'custom' };
+      onSaveAppSettings?.({
+        sound_events: {
+          ...soundEvents,
+          dm: { ...soundEvents.dm, ...custom },
+          mention: { ...soundEvents.mention, ...custom },
+          room: { ...soundEvents.room, ...custom },
+        },
+      });
     } catch (err) {
       toast.error(t('settings_mention_sound_upload_error'), {
         description: err instanceof Error ? err.message : undefined,
@@ -216,7 +209,14 @@ export function SettingsLocalSection({
   const handleRemoveMentionSound = async () => {
     try {
       await api.deleteMentionSound();
-      onSaveAppSettings?.({ mention_sound_choice: 'beep' });
+      const events = { ...soundEvents };
+      for (const id of Object.keys(events) as (keyof SoundEvents)[]) {
+        if (events[id].choice === 'custom') {
+          const choice = DEFAULT_SOUND_EVENTS[id].choice;
+          events[id] = { ...events[id], choice } as SoundEvents['mention'];
+        }
+      }
+      onSaveAppSettings?.({ sound_events: events });
     } catch {
       toast.error(t('settings_mention_sound_upload_error'));
     }
@@ -685,51 +685,14 @@ export function SettingsLocalSection({
 
       <SettingsBlock id="mention-sound">
         <div className="space-y-2">
-          <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
-            <Checkbox
-              id="mention-sound-enabled"
-              checked={appSettings?.mention_sound_enabled ?? false}
-              onCheckedChange={(checked) =>
-                onSaveAppSettings?.({ mention_sound_enabled: checked === true })
-              }
-              className="mt-0.5"
-            />
-            <div className="space-y-1">
-              <Label htmlFor="mention-sound-enabled">
-                {t('settings_mention_sound_enable_label')}
-              </Label>
-              <p className="text-compact text-muted-foreground">
-                {t('settings_mention_sound_enable_desc')}
-              </p>
-            </div>
-          </div>
+          <EventSoundSettings
+            events={soundEvents}
+            volume={appSettings?.mention_sound_volume ?? 80}
+            custom={appSettings?.mention_sound_custom ?? null}
+            onChange={(sound_events) => onSaveAppSettings?.({ sound_events })}
+          />
 
           <div className="space-y-3 rounded-md border border-border/60 p-3">
-            <div className="flex items-center gap-2">
-              <Label htmlFor="mention-sound-preset" className="w-20 shrink-0">
-                {t('settings_mention_sound_preset_label')}
-              </Label>
-              <Select
-                fieldSize="xs"
-                id="mention-sound-preset"
-                className="flex-1 text-sm w-auto"
-                value={appSettings?.mention_sound_choice ?? 'beep'}
-                onChange={(e) => onSaveAppSettings?.({ mention_sound_choice: e.target.value })}
-              >
-                {MENTION_SOUND_PRESET_IDS.map((id) => (
-                  <option key={id} value={id}>
-                    {id}
-                  </option>
-                ))}
-                {appSettings?.mention_sound_custom ? (
-                  <option value="custom">{appSettings.mention_sound_custom.filename}</option>
-                ) : null}
-              </Select>
-              <Button type="button" variant="outline" size="sm" onClick={playMentionSoundTest}>
-                {t('settings_mention_sound_test')}
-              </Button>
-            </div>
-
             <div className="flex items-center gap-2">
               <Label htmlFor="mention-sound-volume" className="w-20 shrink-0">
                 {t('settings_mention_sound_volume_label')}

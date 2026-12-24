@@ -59,7 +59,7 @@ Verlauf aus der Zeit vor der Funkgeräte-Erfassung wird automatisch dem verbunde
 
 ### Mehrere Funkgeräte gleichzeitig
 
-Läuft der Server im Multi-Radio-Modus, hat jedes Funkgerät einen eigenen Arbeitsbereich mit eigenen Kontakten, Nachrichten, Paketen und Einstellungen. Die Kanalliste ist gemeinsam: Ein Kanal, den du in einem Arbeitsbereich hinzufügst oder entfernst, wird in allen hinzugefügt oder entfernt. Der Name des Funkgeräts in der oberen Leiste öffnet eine Liste der anderen Funkgeräte; wähle eines aus, um zu wechseln. **Funkgeräte verwalten** öffnet die Seite, auf der du Funkgeräte hinzufügst, bearbeitest, startest, stoppst und entfernst und ihr Protokoll liest. Ein Funkgerät bekommt seinen Arbeitsbereich, sobald es einmal verbunden war. Eine Zahl neben dem Namen des Funkgeräts zeigt, wie viele ungelesene Nachrichten auf den anderen Funkgeräten warten; sie ist hervorgehoben, wenn eine Direktnachricht oder eine Erwähnung darunter ist. Der Ton für Erwähnungen und Direktnachrichten erklingt auch für ein anderes Funkgerät, wenn der Ton in dessen Einstellungen eingeschaltet ist. Design, Sprache und Kartendarstellung gelten für alle Funkgeräte. Dieser Modus ist aus, solange der Betreiber des Servers ihn nicht einschaltet.
+Läuft der Server im Multi-Radio-Modus, hat jedes Funkgerät einen eigenen Arbeitsbereich mit eigenen Kontakten, Nachrichten, Paketen und Einstellungen. Die Kanalliste ist gemeinsam: Ein Kanal, den du in einem Arbeitsbereich hinzufügst oder entfernst, wird in allen hinzugefügt oder entfernt. Der Name des Funkgeräts in der oberen Leiste öffnet eine Liste der anderen Funkgeräte; wähle eines aus, um zu wechseln. **Funkgeräte verwalten** öffnet die Seite, auf der du Funkgeräte hinzufügst, bearbeitest, startest, stoppst und entfernst und ihr Protokoll liest. Ein Funkgerät bekommt seinen Arbeitsbereich, sobald es einmal verbunden war. Eine Zahl neben dem Namen des Funkgeräts zeigt, wie viele ungelesene Nachrichten auf den anderen Funkgeräten warten; sie ist hervorgehoben, wenn eine Direktnachricht oder eine Erwähnung darunter ist. Der Ton für Erwähnungen und Direktnachrichten erklingt auch für ein anderes Funkgerät, wenn er in dessen Einstellungen eingeschaltet ist. Design, Sprache und Kartendarstellung gelten für alle Funkgeräte. Dieser Modus ist aus, solange der Betreiber des Servers ihn nicht einschaltet.
 
 ### Sprache und Design
 
@@ -311,7 +311,7 @@ Die Formate, das Stichwort und Web Push für Alarme schaltest du unter **Einstel
 
 ### Optionen pro Unterhaltung
 
-Die Glocke in der Chat-Kopfzeile öffnet die Benachrichtigungseinstellungen: Hinweise, solange der Tab offen ist, Web-Push-Benachrichtigungen bei geschlossenem Browser (braucht HTTPS), das Stummschalten des Erwähnungstons und **Kanal stummschalten**. **Nachrichten filtern** blendet Nachrichten nach Hop-Größe aus. Weitere Schaltflächen in der Kopfzeile sind unter anderem Favorit, eine Regions-Überschreibung, Pfaderkennung und Direct Trace.
+Die Glocke in der Chat-Kopfzeile öffnet die Benachrichtigungseinstellungen: Hinweise, solange der Tab offen ist, Web-Push-Benachrichtigungen bei geschlossenem Browser (braucht HTTPS), das Stummschalten der Töne dieses Chats und **Kanal stummschalten**. **Nachrichten filtern** blendet Nachrichten nach Hop-Größe aus. Weitere Schaltflächen in der Kopfzeile sind unter anderem Favorit, eine Regions-Überschreibung, Pfaderkennung und Direct Trace.
 
 Unten im Infobereich eines Kanals sendet **Kanaldaten senden (Entwickler)** ein binäres Datagramm per Flood an den Kanal: einen Datentyp in Hex (0001-FFFF; FF00-FFFF sind zum Testen frei) und bis zu 165 Bytes Inhalt in Hex. Es geht sofort auf Sendung und wird nicht gespeichert.
 
@@ -820,7 +820,15 @@ Nur sichtbar, wenn der verbundene Knoten ein OpenHop-Knoten ist. Lege Adresse un
 
 ### Benachrichtigungen und Ton
 
-Der Ton bei Erwähnungen und DMs, **Notrufe**, **Node watch** (Web Push ein oder aus, und ein Link zur Seite Beobachtung mit den beobachteten Knoten und letzten Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
+**Ton pro Ereignis** (unten), **Notrufe**, **Node watch** (Web Push ein oder aus, und ein Link zur Seite Beobachtung mit den beobachteten Knoten und letzten Meldungen), Benachrichtigungen für neue Knoten (dieser Browser) und **Web-Push-Benachrichtigungen** mit den Geräten, die sie empfangen.
+
+**Ton pro Ereignis** hat je eine Zeile für **Direktnachricht**, **Erwähnung**, **Kanalnachricht**, **Raumbeitrag**, **Batterie schwach** und **Paket-Tick**: einen Schalter, einen Ton und **Testen**. Lautstärke und eigener Ton gelten für alle. Die Einstellungen liegen auf dem Server.
+
+- Eine Nachricht erzeugt höchstens einen Ton, und keinen für die Unterhaltung, die du gerade ansiehst, für blockierte Absender, für Nachrichten, die deine Filter ausblenden, oder für eine Unterhaltung mit stummgeschaltetem Ton (die Glocke in der Chat-Kopfzeile).
+- **Erwähnung** (in einem Kanal oder Raum): **Immer, auch in stummen Kanälen**, **Ein** oder **Wie eine Kanalnachricht** (dann entscheidet die Zeile für Kanal bzw. Raum). Ist der Schalter aus, bleibt eine Erwähnung stumm.
+- **Batterie schwach** ertönt einmal, wenn dein eigenes Funkgerät unter die Warnschwelle fällt (20%, sofern unter **Desktop-Buddy** nicht geändert), und erst wieder nach einer Erholung, oder wenn **Node watch** für einen beobachteten Knoten eine Batteriemeldung auslöst.
+- **Paket-Tick** ertönt höchstens viermal pro Sekunde und schweigt, solange der Ton des Live-Feeds oder die Klanglandschaft läuft.
+- Ein Browser spielt erst Ton, nachdem du einmal auf der Seite geklickt oder getippt hast.
 
 ### Kontakte und Kanäle
 

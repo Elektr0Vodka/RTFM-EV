@@ -6,6 +6,7 @@ import {
   type SignalAudioEngine,
   type SignalAudioTheme,
 } from '../lib/signalAudioEngine';
+import { registerFeedAudio } from '../utils/signalAudioActivity';
 import { selectPacketsToPlay } from '../utils/signalAudioFeed';
 
 export interface UseSignalAudioOptions {
@@ -53,6 +54,9 @@ export function useSignalAudio({
   useEffect(() => {
     engineRef.current?.setEnabled(enabled);
   }, [enabled]);
+
+  // While the feed sounds, the packet tick event sound stays quiet.
+  useEffect(() => (enabled ? registerFeedAudio() : undefined), [enabled]);
 
   useEffect(() => {
     engineRef.current?.setVolume(volume);

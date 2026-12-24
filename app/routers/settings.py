@@ -23,6 +23,7 @@ from app.models import (
     LlmProvider,
     SidebarFavoriteSortOrders,
     SidebarHidden,
+    SoundEvents,
     TeamBeaconSettings,
 )
 from app.name_filter import clean_patterns
@@ -78,7 +79,6 @@ ALLOWED_MENTION_SOUND_MIMES = (
     "audio/aac",
 )
 ALLOWED_MENTION_SOUND_EXTS = (".mp3", ".wav", ".ogg", ".m4a", ".aac")
-DEFAULT_MENTION_SOUND_PRESET = "beep"
 
 
 def _validate_brand_icon(value: str) -> str:
@@ -697,16 +697,12 @@ class AppSettingsUpdate(BaseModel):
             "@mentioned in a channel they are not currently viewing."
         ),
     )
-    mention_sound_enabled: bool | None = Field(
+    sound_events: SoundEvents | None = Field(
         default=None,
-        description="Play a sound on @mention or DM.",
-    )
-    mention_sound_choice: str | None = Field(
-        default=None,
-        description="Mention-sound preset id or 'custom'.",
+        description="Sound switch and choice per event, replaced as a whole.",
     )
     mention_sound_volume: int | None = Field(
-        default=None, ge=0, le=100, description="Mention-sound volume 0..100."
+        default=None, ge=0, le=100, description="Volume of all event sounds, 0..100."
     )
     registry_sync_url: str | None = Field(
         default=None,
@@ -1145,10 +1141,8 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
         kwargs["show_mention_ticker"] = update.show_mention_ticker
 
     # Mention/DM notification sound
-    if update.mention_sound_enabled is not None:
-        kwargs["mention_sound_enabled"] = update.mention_sound_enabled
-    if update.mention_sound_choice is not None:
-        kwargs["mention_sound_choice"] = update.mention_sound_choice
+    if update.sound_events is not None:
+        kwargs["sound_events"] = update.sound_events
     if update.mention_sound_volume is not None:
         kwargs["mention_sound_volume"] = update.mention_sound_volume
 
@@ -1746,7 +1740,10 @@ async def upload_mention_sound(file: Annotated[UploadFile, File()]) -> dict:
 
     stored_mime = mime if mime_ok else "audio/mpeg"
     meta = await MentionSoundRepository.set(data, stored_mime, filename)
-    await AppSettingsRepository.update(mention_sound_choice="custom")
+    # The events the one sound covered before take the upload at once.
+    events = (await AppSettingsRepository.get()).sound_events
+    events.dm.choice = events.mention.choice = events.room.choice = "custom"
+    await AppSettingsRepository.update(sound_events=events)
     return meta
 
 
@@ -1768,9 +1765,16 @@ async def get_mention_sound() -> Response:
 
 @router.delete("/mention-sound", status_code=204)
 async def delete_mention_sound() -> Response:
-    """Delete the custom sound; reset choice to the default preset if it was custom."""
+    """Delete the custom sound; events that used it go back to their default sound."""
     await MentionSoundRepository.delete()
-    current = await AppSettingsRepository.get()
-    if current.mention_sound_choice == "custom":
-        await AppSettingsRepository.update(mention_sound_choice=DEFAULT_MENTION_SOUND_PRESET)
+    events = (await AppSettingsRepository.get()).sound_events
+    defaults = SoundEvents()
+    changed = False
+    for name in SoundEvents.model_fields:
+        event = getattr(events, name)
+        if event.choice == "custom":
+            event.choice = getattr(defaults, name).choice
+            changed = True
+    if changed:
+        await AppSettingsRepository.update(sound_events=events)
     return Response(status_code=204)

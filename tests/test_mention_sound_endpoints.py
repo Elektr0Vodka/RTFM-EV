@@ -17,8 +17,13 @@ async def test_upload_get_delete_mention_sound(test_db, client):
     assert body["filename"] == "chime.mp3"
     assert body["content_type"] == "audio/mpeg"
 
-    # choice flips to 'custom'.
-    assert (await AppSettingsRepository.get()).mention_sound_choice == "custom"
+    # The events the single sound covered before now use the upload.
+    events = (await AppSettingsRepository.get()).sound_events
+    assert events.dm.choice == events.mention.choice == events.room.choice == "custom"
+    assert events.channel.choice == "beep"
+    # Another event may pick it too.
+    events.tick.choice = "custom"
+    await AppSettingsRepository.update(sound_events=events)
     # metadata surfaces in the settings GET (not the blob).
     settings = await AppSettingsRepository.get()
     assert settings.mention_sound_custom is not None
@@ -43,6 +48,8 @@ async def test_upload_get_delete_mention_sound(test_db, client):
     # DELETE clears and resets choice to a preset.
     r = await client.delete("/api/settings/mention-sound")
     assert r.status_code == 204
-    assert (await AppSettingsRepository.get()).mention_sound_choice == "beep"
+    events = (await AppSettingsRepository.get()).sound_events
+    assert events.dm.choice == events.mention.choice == events.room.choice == "beep"
+    assert events.tick.choice == "tick"
     r = await client.get("/api/settings/mention-sound")
     assert r.status_code == 404

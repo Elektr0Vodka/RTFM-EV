@@ -11,11 +11,14 @@ import { connectGatewayEvents, getRadioUnreads } from './unreads';
  * message or a first mention in a channel.
  *
  * The sound follows the other radio's rules, not this workspace's: its own
- * "mention/DM sound" setting and its per-conversation sound mutes. It plays
+ * sound switches (applied by the gateway) and its per-conversation sound mutes. It plays
  * with this tab's sound choice and volume, because this tab makes the noise.
  * Nothing plays when that radio has its own tab open; that tab does it.
  */
-export function useOtherRadioAlerts(playAlertSound: () => void, enabled: boolean): void {
+export function useOtherRadioAlerts(
+  playAlertSound: (keys: string[]) => void,
+  enabled: boolean
+): void {
   const play = useRef(playAlertSound);
   useEffect(() => {
     play.current = playAlertSound;
@@ -32,7 +35,7 @@ export function useOtherRadioAlerts(playAlertSound: () => void, enabled: boolean
       if (tabs.isOpen(radioId)) return;
       if (!getRadioUnreads()[radioId]?.sound) return;
       if (keys.every((key) => isStateKeySoundMutedOnRadio(radioId, key))) return;
-      play.current();
+      play.current(keys);
     });
     return () => {
       disconnect();

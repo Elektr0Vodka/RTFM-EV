@@ -15,6 +15,7 @@ from app.gateway.supervisor import Worker
 from app.gateway.unreads import (
     REFRESH_EVENTS,
     UnreadsHub,
+    audible_keys,
     changes_unreads,
     new_alerts,
     summarize,
@@ -45,7 +46,11 @@ def make_worker(*, counts=None, mentions=None, muted=(), sound=True) -> FastAPI:
 
     @app.get("/api/settings")
     async def settings():
-        return {"mention_sound_enabled": app.state.sound}
+        return {
+            "sound_events": {
+                name: {"enabled": app.state.sound} for name in ("dm", "mention", "room")
+            }
+        }
 
     return app
 
@@ -291,3 +296,17 @@ async def test_slow_client_does_not_block(tmp_path):
     hub.remove_client(queue)
     hub._broadcast({"type": "unreads"})
     assert queue.empty()
+
+
+@pytest.mark.parametrize(
+    "switches, expected",
+    [
+        ({"dm": True, "mention": True}, ["contact-a", "channel-b"]),
+        ({"dm": False, "mention": True}, ["channel-b"]),
+        ({"dm": False, "room": True, "mention": False}, ["contact-a"]),
+        ({}, []),
+    ],
+)
+def test_audible_keys_follow_the_radios_switches(switches, expected):
+    settings = {"sound_events": {name: {"enabled": enabled} for name, enabled in switches.items()}}
+    assert audible_keys(["contact-a", "channel-b"], settings) == expected

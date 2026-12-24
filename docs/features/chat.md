@@ -58,9 +58,24 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 
 ## Notifications
 
-- A mention ticker, a mention and DM sound, browser notifications and Web Push (Web Push needs HTTPS), and optional notifications for newly heard nodes. Settings > Notifications and sound.
+- A mention ticker, [sounds per event](#sounds-per-event), browser notifications and Web Push (Web Push needs HTTPS), and optional notifications for newly heard nodes. Settings > Notifications and sound.
 - **Distress alerts:** received MECP MAYDAY and URGENT messages, FieldMesh `!SOS` in a channel named with "sos", and optionally a keyword such as `SOS` at the start of a message raise an alarm: a red banner with acknowledge, a siren, Web Push and a desktop buddy line, also for muted chats and in quiet hours. Your own block list still applies. Receive only; nothing is sent.
 - **Node watch** and **Route watch** alerts: see [Monitor](monitor.md#watches).
+
+### Sounds per event
+
+Settings > Notifications and sound > **Sounds per event**. Each event has its own switch, sound and **Test** button; volume and the uploaded sound are shared, and the settings are stored on the server.
+
+| Event | Plays when |
+|---|---|
+| Direct message | A DM arrives |
+| Mention | A channel or room message mentions you. Modes: **Always, also on muted channels**, **On**, **Same as a channel message**. Switch off: mentions are silent |
+| Channel message | A message arrives on a channel that is not muted |
+| Room post | A room server sends a new post |
+| Battery low | Your own radio drops under the battery warning level (once, again after it recovered), or Node watch raises a battery alert |
+| Packet tick | A packet is heard, at most four a second; quiet while the live feed sound or the soundscape plays |
+
+An install that had the old single sound on keeps it for direct messages, mentions and room posts; the other events start off. Blocked senders, messages hidden by a chat filter, a conversation with muted sound and the conversation you are looking at stay silent.
 
 ## Hiding messages
 

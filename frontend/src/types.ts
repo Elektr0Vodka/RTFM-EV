@@ -1590,6 +1590,21 @@ export interface AnalyzerSite {
   resolution_enabled?: boolean;
 }
 
+export interface SoundEventSetting {
+  enabled: boolean;
+  /** A preset id, 'custom', or 'tick' for the packet tick. */
+  choice: string;
+}
+
+export interface SoundEvents {
+  dm: SoundEventSetting;
+  mention: SoundEventSetting & { mode: 'always' | 'on' | 'as_channel' };
+  channel: SoundEventSetting;
+  room: SoundEventSetting;
+  battery: SoundEventSetting;
+  tick: SoundEventSetting;
+}
+
 export interface MentionSoundMeta {
   filename: string;
   content_type: string;
@@ -1789,8 +1804,7 @@ export interface AppSettings {
   /** Longest wait between two sends in seconds (0-30, 0 = off). */
   send_gap_seconds: number;
   show_mention_ticker: boolean;
-  mention_sound_enabled: boolean;
-  mention_sound_choice: string;
+  sound_events: SoundEvents;
   mention_sound_volume: number;
   mention_sound_custom: MentionSoundMeta | null;
   auto_add_mentioned_channels: boolean;
@@ -2282,8 +2296,7 @@ export interface AppSettingsUpdate {
   telemetry_schedule_minute?: number;
   send_gap_seconds?: number;
   show_mention_ticker?: boolean;
-  mention_sound_enabled?: boolean;
-  mention_sound_choice?: string;
+  sound_events?: SoundEvents;
   mention_sound_volume?: number;
   auto_add_mentioned_channels?: boolean;
   chat_parse_pubkeys?: boolean;

@@ -72,7 +72,7 @@ Open Settings with the button in the top bar. A search field at the top finds an
 | Host repeater | The [host repeater](protection.md#host-repeater) |
 | OpenHop | Only with an OpenHop node: its configuration, system, updates, policy and plugins |
 | Messages and chat | Chat display, Chat parsing, Replace as you type, Unread channel summaries and Translate (model provider) |
-| Notifications and sound | Mention & DM sound, Distress alerts, Node watch, New node notifications, Web Push notifications |
+| Notifications and sound | [Sounds per event](chat.md#sounds-per-event), Distress alerts, Node watch, New node notifications, Web Push notifications |
 | Contacts and channels | Tracked repeater telemetry, Tracked contact telemetry, Contact management (blocking new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page), Loadouts |
 | Protection | Spam Guard switch, Bot lists link, Hide by name pattern, Malformed: sender clock ahead |
 | Map and location | Map home view, Line of sight elevation, Map tile cache, Antenna register (Netherlands), External analyzer node overlay, Units and coordinates |

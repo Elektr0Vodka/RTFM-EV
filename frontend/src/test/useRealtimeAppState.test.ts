@@ -764,10 +764,41 @@ describe('useRealtimeAppState', () => {
     });
   });
 
-  it('does not fire notifyMentionSound for a muted channel', () => {
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])('on a muted channel, mention=%s reaches notifyMentionSound %i times', (mentions, times) => {
+    const notifyMentionSound = vi.fn();
+    const notifyIncomingMessage = vi.fn();
+    const { args } = createRealtimeArgs({
+      channelsRef: { current: [{ ...publicChannel, muted: true }] },
+      checkMention: vi.fn(() => mentions),
+      observeMessage: vi.fn(() => ({ added: true, activeConversation: false })),
+      notifyMentionSound,
+      notifyIncomingMessage,
+    });
+
+    const { result } = renderHook(() => useRealtimeAppState(args));
+    act(() => {
+      result.current.onMessage?.(incomingChan);
+    });
+
+    expect(notifyMentionSound).toHaveBeenCalledTimes(times);
+    if (times) {
+      expect(notifyMentionSound).toHaveBeenCalledWith(incomingChan, {
+        isForActiveConversation: false,
+        hasMention: true,
+        isMutedChannel: true,
+      });
+    }
+    expect(notifyIncomingMessage).not.toHaveBeenCalled();
+  });
+
+  it('keeps a blocked sender silent, muted channel or not', () => {
     const notifyMentionSound = vi.fn();
     const { args } = createRealtimeArgs({
       channelsRef: { current: [{ ...publicChannel, muted: true }] },
+      blockedNamesRef: { current: [incomingChan.sender_name as string] },
       checkMention: vi.fn(() => true),
       observeMessage: vi.fn(() => ({ added: true, activeConversation: false })),
       notifyMentionSound,

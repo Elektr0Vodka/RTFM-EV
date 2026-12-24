@@ -1,25 +1,38 @@
 import pytest
 
+from app.models import SoundEvents
 from app.repository import AppSettingsRepository
 
 
 @pytest.mark.asyncio
-async def test_mention_sound_scalar_defaults_and_roundtrip(test_db):
+async def test_sound_settings_defaults_and_roundtrip(test_db):
     settings = await AppSettingsRepository.get()
-    assert settings.mention_sound_enabled is False
-    assert settings.mention_sound_choice == "beep"
+    assert settings.sound_events == SoundEvents()
+    assert settings.sound_events.tick.choice == "tick"
     assert settings.mention_sound_volume == 80
     assert settings.mention_sound_custom is None
 
-    await AppSettingsRepository.update(
-        mention_sound_enabled=True,
-        mention_sound_choice="bingbong",
-        mention_sound_volume=55,
-    )
+    events = SoundEvents()
+    events.channel.enabled = True
+    events.channel.choice = "bingbong"
+    events.mention.mode = "always"
+    await AppSettingsRepository.update(sound_events=events, mention_sound_volume=55)
     updated = await AppSettingsRepository.get()
-    assert updated.mention_sound_enabled is True
-    assert updated.mention_sound_choice == "bingbong"
+    assert updated.sound_events == events
     assert updated.mention_sound_volume == 55
+
+
+@pytest.mark.asyncio
+async def test_sound_settings_patch(test_db, client):
+    body = SoundEvents().model_dump()
+    body["battery"] = {"enabled": True, "choice": "bong"}
+    r = await client.patch("/api/settings", json={"sound_events": body})
+    assert r.status_code == 200
+    assert r.json()["sound_events"]["battery"] == {"enabled": True, "choice": "bong"}
+
+    body["mention"]["mode"] = "sometimes"
+    r = await client.patch("/api/settings", json={"sound_events": body})
+    assert r.status_code == 422
 
 
 @pytest.mark.asyncio
