@@ -8590,6 +8590,56 @@
   "settings_host_repeater_blocker_temp_radio_session": "tijdelijke radio-instellingen staan aan",
   "temp_radio_button_openhop": "Tijdelijke radio-instellingen staan uit: OpenHop beheert zijn eigen radio-instellingen",
   "contact_radio_openhop_note": "OpenHop beheert zijn eigen radio-instellingen, dus wisselen staat uit. Opgeslagen instellingen blijven bewaard voor als er een companion verbonden is.",
+  "trace_records_tab": "Records",
+  "trace_records_heading": "Trace-records",
+  "trace_records_description": "Je beste traces die terugkwamen. Berekend uit traces die je al draaide: vanaf dit tabblad wordt niets verstuurd.",
+  "trace_records_scored": {
+    "one": "{count} trace meegeteld",
+    "other": "{count} traces meegeteld"
+  },
+  "trace_records_board_longest_distance": "Langste afstand",
+  "trace_records_board_farthest_node": "Verste node",
+  "trace_records_board_longest_leg": "Langste losse etappe",
+  "trace_records_board_most_hops": "Meeste hops",
+  "trace_records_board_weakest_link": "Zwakste verbinding die nog werkte",
+  "trace_records_board_largest_loop": "Grootste lus",
+  "trace_records_board_empty": "Nog geen trace die meetelt.",
+  "trace_records_unit_round_trip": "{unit} heen en terug",
+  "trace_records_unit_from_you": "{unit} van jou",
+  "trace_records_unit_hops": {
+    "one": "hop",
+    "other": "hops"
+  },
+  "trace_records_unit_enclosed": "{unit} omsloten",
+  "trace_records_note_hops": {
+    "one": "{count} hop heen en terug",
+    "other": "{count} hops heen en terug"
+  },
+  "trace_records_note_leg_snr": "SNR {snr} op die etappe",
+  "trace_records_note_no_repeat": "Geen verbinding twee keer in dezelfde richting",
+  "trace_records_note_leg": "Etappe {leg} van {total}",
+  "trace_records_show_hidden_hops": {
+    "one": "Nog {count} hop tonen",
+    "other": "Nog {count} hops tonen"
+  },
+  "trace_records_show_map": "Toon op kaart",
+  "trace_records_show_map_aria": "Toon op kaart: {board}",
+  "trace_records_delete": "Deze trace verwijderen",
+  "trace_records_delete_aria": "Verwijder de trace achter: {board}",
+  "trace_records_delete_confirm": "Deze trace verwijderen? Hij verdwijnt uit elk record dat hij heeft en de op een na beste trace neemt het over.",
+  "trace_records_delete_failed": "Kon de trace niet verwijderen: {error}",
+  "trace_records_load_failed": "Kon de trace-records niet laden: {error}",
+  "trace_records_empty": "Nog geen voltooide traces opgeslagen.",
+  "trace_records_empty_hint": "Vanaf nu wordt elke trace die terugkomt bewaard. Oudere traces zijn niet opgeslagen.",
+  "trace_records_rule_positions": {
+    "one": "Langste afstand, verste node, langste etappe en grootste lus hebben een bekende positie nodig van je radio en elke hop. {count} trace telt daar niet mee.",
+    "other": "Langste afstand, verste node, langste etappe en grootste lus hebben een bekende positie nodig van je radio en elke hop. {count} traces tellen daar niet mee."
+  },
+  "trace_records_rule_repeat": {
+    "one": "Een trace die een verbinding twee keer in dezelfde richting gebruikt, telt niet mee voor langste afstand, meeste hops en grootste lus. {count} trace telt daar niet mee.",
+    "other": "Een trace die een verbinding twee keer in dezelfde richting gebruikt, telt niet mee voor langste afstand, meeste hops en grootste lus. {count} traces tellen daar niet mee."
+  },
+  "trace_records_rule_sources": "Traces van de antennetest en directe traces vanuit een chat tellen ook mee. Bij gelijke stand houdt de oudste trace het record.",
   "antenna_test_tab_path": "Pad-trace",
   "antenna_test_tab_antenna": "Antennetest",
   "antenna_test_intro": "Vergelijk antennes op deze radio. Een run stuurt directe traces naar repeaters en roomservers in de buurt en legt vast hoe goed zij jou hoorden (TX) en hoe goed jij hen hoorde (RX). Wissel de antenne, draai opnieuw met dezelfde nodes en vergelijk de runs.",

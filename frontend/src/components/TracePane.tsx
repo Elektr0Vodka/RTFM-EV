@@ -49,7 +49,11 @@ const AntennaTestPanel = lazy(() =>
   import('./antennaTest/AntennaTestPanel').then((m) => ({ default: m.AntennaTestPanel }))
 );
 
-type TracePaneTab = 'path' | 'antenna';
+const TraceRecordsPanel = lazy(() =>
+  import('./traceRecords/TraceRecordsPanel').then((m) => ({ default: m.TraceRecordsPanel }))
+);
+
+type TracePaneTab = 'path' | 'antenna' | 'records';
 
 type TraceSortMode = 'alpha' | 'recent' | 'distance' | 'traced';
 type CustomHopBytes = 1 | 2 | 4;
@@ -594,7 +598,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
       <PageHeader
         icon={Cable}
         title={t('nav_trace')}
-        subtitle={tab === 'path' ? t('trace_intro_description') : t('antenna_test_intro')}
+        subtitle={tab === 'antenna' ? t('antenna_test_intro') : t('trace_intro_description')}
         tabs={
           <PageTabs
             value={tab}
@@ -603,6 +607,7 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
             items={[
               { value: 'path', label: t('antenna_test_tab_path') },
               { value: 'antenna', label: t('antenna_test_tab_antenna') },
+              { value: 'records', label: t('trace_records_tab') },
             ]}
           />
         }
@@ -614,6 +619,13 @@ export function TracePane({ contacts, config, onRunTracePath }: TracePaneProps) 
             <AntennaTestPanel contacts={contacts} config={config} />
           </Suspense>
         </div>
+      ) : null}
+
+      {/* Not kept mounted: opening it again reads the records afresh. */}
+      {tab === 'records' ? (
+        <Suspense fallback={<Loading className="p-4" />}>
+          <TraceRecordsPanel contacts={contacts} config={config} />
+        </Suspense>
       ) : null}
 
       <div

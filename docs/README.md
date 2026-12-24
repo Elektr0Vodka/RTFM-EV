@@ -37,7 +37,7 @@ Grouped like the Tools section of the app's sidebar.
 | [Contacts, nodes and your radio](features/contacts-and-radio.md) | Contact pages, repeater, room server and sensor dashboards, radio settings, loadouts, temporary radio settings, MeshCore 1.18+ command line, meshcomod, OpenHop |
 | [Map](features/map.md) | Node Map with overlays, line of sight and antenna register, Mesh Visualizer |
 | [Monitor](features/monitor.md) | My Node, Dashboards, Mesh Health (with Trends and Route watch), Watches, Performance, Soundscape |
-| [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test, Mesh Discovery |
+| [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test and records, Mesh Discovery |
 | [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan |
 | [Protection](features/protection.md) | Host repeater, Spam Guard, bot lists, hiding by name pattern and malformed messages |
 | [Library](features/library.md) | Contact Manager, Channel Registry, Channel Finder, Knowledge Base, User Guide |
