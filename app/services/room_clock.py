@@ -6,7 +6,9 @@ without a clock sync), new posts are older than the cursor and never arrive.
 
 Read from stored data only, nothing is sent: the newest advert's timestamp is
 the room's clock, and it is compared with the last post stored from the room. An
-advert heard before that post arrived says nothing about a later jump.
+advert heard before that post arrived says nothing about a later jump. An advert
+that was left out because its time was older than the last one taken counts
+here too: its time is kept on the contact.
 """
 
 from __future__ import annotations
@@ -14,6 +16,7 @@ from __future__ import annotations
 from app.models import RoomClockStatus
 from app.repository import MessageRepository
 from app.repository.advert_events import AdvertEventRepository
+from app.repository.contacts import ContactRepository
 
 # How far behind its own post the room's clock must be. Both times come from the
 # same clock, so this only has to absorb small corrections of that clock.
@@ -39,6 +42,17 @@ async def room_clock_status(public_key: str) -> RoomClockStatus:
     # time can only arrive once the radio's cursor was reset.
     post = await MessageRepository.get_last_room_post(key, since=_resynced_at.get(key, 0))
     advert = await AdvertEventRepository.latest_clock_reading(key)
+    # An advert with an older time than the newest one taken is not stored as an
+    # advert event; the contact row keeps its time (migration _198). That is the
+    # advert a room sends after its clock went back.
+    contact = await ContactRepository.get_by_key(key)
+    if (
+        contact is not None
+        and contact.advert_stale_at is not None
+        and contact.advert_stale_timestamp is not None
+        and (advert is None or contact.advert_stale_at > advert[1])
+    ):
+        advert = (contact.advert_stale_timestamp, contact.advert_stale_at)
     post_timestamp, received_at = post if post else (None, None)
     advert_timestamp, heard_at = advert if advert else (None, None)
     behind = (

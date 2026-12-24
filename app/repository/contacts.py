@@ -53,6 +53,87 @@ _NODE_HISTORY_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 
 
+# Most contacts tried for one direct message or PATH packet. They are tried in
+# the order of ``_CANDIDATE_ORDER_SQL``: favourites, then contacts a direct
+# message was exchanged with, then the most recently heard.
+DM_CANDIDATE_LIMIT = 64
+# Most same-name contacts whose key a signed channel message is checked against.
+SIGNATURE_CANDIDATE_LIMIT = 8
+# Most rows ``get_by_name`` returns; its callers only ask whether a name is unique.
+NAME_LOOKUP_LIMIT = 16
+
+# Indexed by migration _198 (idx_contacts_first_byte_rank and
+# idx_contacts_trimmed_name_rank): keep these three spelled as they are there,
+# or the lookups below read every matching row again.
+FIRST_BYTE_SQL = "substr(public_key, 1, 2)"
+TRIMMED_NAME_SQL = "TRIM(name, ' ' || char(9, 10, 13))"
+_CANDIDATE_ORDER_SQL = "favorite DESC, (last_contacted IS NOT NULL) DESC, last_seen DESC"
+
+# A contact not heard for this long can be removed by the optional cleanup.
+CLEANUP_UNHEARD_DAYS = 30
+
+# What the cleanup never touches, part 1: a contact row with any of these set.
+_CLEANUP_UNUSED_ROW_SQL = """
+    length(public_key) = 64
+    AND COALESCE(favorite, 0) = 0
+    AND COALESCE(on_radio, 0) = 0
+    AND COALESCE(radio_policy, 'auto') = 'auto'
+    AND last_contacted IS NULL
+    AND COALESCE(flags, 0) = 0
+    AND COALESCE(telemetry_perms, 0) = 0
+    AND COALESCE(remote_cli, 0) = 0
+    AND COALESCE(route_keep, 0) = 0
+    AND route_override_len IS NULL
+    AND flood_scope_override IS NULL
+    AND COALESCE(nickname, '') = ''
+    AND COALESCE(notes, '') = ''
+    AND COALESCE(owner_info, '') = ''
+    AND COALESCE(owner_key, '') = ''
+    AND manual_lat IS NULL
+    AND manual_lon IS NULL
+    AND battery_chemistry IS NULL
+    AND power_source IS NULL
+    AND vessel_type IS NULL
+"""
+
+# Part 2: a contact that any of these rows names. Messages in either direction,
+# lists and settings the user made for it, and data that was fetched from it on
+# request (telemetry, device settings, SNMP, delivery results).
+_CLEANUP_REFERENCE_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("messages", "conversation_key"),
+    ("messages", "sender_key"),
+    ("bot_list_entries", "public_key"),
+    ("contact_radio_profiles", "public_key"),
+    ("contact_snmp", "public_key"),
+    ("dm_outbox", "contact_key"),
+    ("fleet_assets", "public_key"),
+    ("node_watches", "public_key"),
+    ("sensor_push_subscriptions", "public_key"),
+    ("wardrive_radios", "public_key"),
+    ("contact_telemetry_history", "public_key"),
+    ("repeater_telemetry_history", "public_key"),
+    ("device_config_history", "public_key"),
+    ("snmp_history", "public_key"),
+    ("contact_path_outcomes", "public_key"),
+    ("repeater_declared_regions", "public_key"),
+    ("distress_events", "sender_key"),
+)
+
+# Part 3: a contact whose key (or its first 12 characters) is written anywhere
+# in these settings documents: tracked repeaters, blocked keys, dashboards,
+# watched routes, integration scopes, filter rules.
+_CLEANUP_DOCUMENT_COLUMNS: tuple[tuple[str, str], ...] = (
+    ("app_settings", "*"),
+    ("dashboards", "doc"),
+    ("route_watches", "nodes"),
+    ("fanout_configs", "config"),
+    ("fanout_configs", "scope"),
+    ("host_repeater_config", "settings"),
+    ("spam_guard_config", "settings"),
+    ("filter_profiles", "payload"),
+)
+
+
 class ContactRepository:
     @staticmethod
     def _coerce_contact_upsert(
@@ -261,6 +342,20 @@ class ContactRepository:
             last_contacted=row["last_contacted"],
             last_read_at=row["last_read_at"],
             first_seen=row["first_seen"],
+            advert_timestamp=(
+                row["advert_timestamp"] if "advert_timestamp" in available_columns else None
+            ),
+            advert_stale_at=(
+                row["advert_stale_at"] if "advert_stale_at" in available_columns else None
+            ),
+            advert_stale_timestamp=(
+                row["advert_stale_timestamp"]
+                if "advert_stale_timestamp" in available_columns
+                else None
+            ),
+            advert_stale_count=(
+                (row["advert_stale_count"] or 0) if "advert_stale_count" in available_columns else 0
+            ),
             flood_scope_override=(
                 row["flood_scope_override"] if "flood_scope_override" in available_columns else None
             ),
@@ -378,23 +473,36 @@ class ContactRepository:
         return None
 
     @staticmethod
-    async def get_by_name(name: str) -> list[Contact]:
-        """Get all contacts with the given exact name."""
+    async def get_by_name(name: str, limit: int = NAME_LOOKUP_LIMIT) -> list[Contact]:
+        """Contacts with the given exact name, at most ``limit`` of them.
+
+        Enough to tell whether a name is unique; never the full list of a name
+        that many contacts share.
+        """
         async with db.readonly() as conn:
-            async with conn.execute("SELECT * FROM contacts WHERE name = ?", (name,)) as cursor:
+            async with conn.execute(
+                "SELECT * FROM contacts WHERE name = ? LIMIT ?", (name, limit)
+            ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
 
     @staticmethod
-    async def get_by_trimmed_name(name: str) -> list[Contact]:
-        """Contacts whose name, trimmed, equals ``name`` trimmed (case-sensitive)."""
+    async def get_by_trimmed_name(
+        name: str, limit: int = SIGNATURE_CANDIDATE_LIMIT
+    ) -> list[Contact]:
+        """Contacts whose name, trimmed, equals ``name`` trimmed (case-sensitive).
+
+        At most ``limit``: favourites first, then contacts a direct message was
+        exchanged with, then the most recently heard.
+        """
         target = name.strip()
         if not target:
             return []
         async with db.readonly() as conn:
             async with conn.execute(
-                "SELECT * FROM contacts WHERE TRIM(name, ' ' || char(9, 10, 13)) = ?",
-                (target,),
+                f"SELECT * FROM contacts WHERE {TRIMMED_NAME_SQL} = ? "
+                f"ORDER BY {_CANDIDATE_ORDER_SQL} LIMIT ?",
+                (target, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [
@@ -1022,35 +1130,63 @@ class ContactRepository:
         ``sender_key``) go as well, with their linked raw packets so historical
         decryption cannot bring them back. Returns rows removed per table.
         """
-        normalized = public_key.lower()
+        async with db.tx() as conn:
+            return await ContactRepository._purge_in_tx(
+                conn, public_key.lower(), include_messages=include_messages
+            )
+
+    @staticmethod
+    async def _purge_in_tx(conn, normalized: str, *, include_messages: bool) -> dict[str, int]:
         removed: dict[str, int] = {}
+        async with conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'") as cursor:
+            tables = {row[0] for row in await cursor.fetchall()}
+        for table, column in _NODE_HISTORY_COLUMNS:
+            if table not in tables:
+                continue
+            async with conn.execute(
+                f"DELETE FROM {table} WHERE {column} = ?", (normalized,)
+            ) as cursor:
+                removed[table] = removed.get(table, 0) + cursor.rowcount
+        if include_messages:
+            where = "(type = 'PRIV' AND conversation_key = ?) OR sender_key = ?"
+            params = (normalized, normalized)
+            async with conn.execute(
+                f"DELETE FROM raw_packets WHERE message_id IN (SELECT id FROM messages WHERE {where})",
+                params,
+            ) as cursor:
+                removed["raw_packets"] = cursor.rowcount
+            async with conn.execute(f"DELETE FROM messages WHERE {where}", params) as cursor:
+                removed["messages"] = cursor.rowcount
+        async with conn.execute(
+            "DELETE FROM contacts WHERE public_key = ?", (normalized,)
+        ) as cursor:
+            removed["contacts"] = cursor.rowcount
+        return removed
+
+    @staticmethod
+    async def purge_unused(public_key: str, *, unheard_before: int) -> bool:
+        """Remove one contact from ``unused_contact_keys`` with its observed history.
+
+        The contact row is checked again inside the transaction, so a contact
+        that was heard, marked or written to in the meantime stays. Messages
+        are never touched (a listed contact has none).
+        """
+        normalized = public_key.lower()
         async with db.tx() as conn:
             async with conn.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
+                f"""
+                SELECT 1 FROM contacts
+                WHERE public_key = ?
+                  AND {_CLEANUP_UNUSED_ROW_SQL}
+                  AND MAX(COALESCE(last_seen, 0), COALESCE(last_advert, 0),
+                          COALESCE(first_seen, 0)) < ?
+                """,
+                (normalized, unheard_before),
             ) as cursor:
-                tables = {row[0] for row in await cursor.fetchall()}
-            for table, column in _NODE_HISTORY_COLUMNS:
-                if table not in tables:
-                    continue
-                async with conn.execute(
-                    f"DELETE FROM {table} WHERE {column} = ?", (normalized,)
-                ) as cursor:
-                    removed[table] = removed.get(table, 0) + cursor.rowcount
-            if include_messages:
-                where = "(type = 'PRIV' AND conversation_key = ?) OR sender_key = ?"
-                params = (normalized, normalized)
-                async with conn.execute(
-                    f"DELETE FROM raw_packets WHERE message_id IN (SELECT id FROM messages WHERE {where})",
-                    params,
-                ) as cursor:
-                    removed["raw_packets"] = cursor.rowcount
-                async with conn.execute(f"DELETE FROM messages WHERE {where}", params) as cursor:
-                    removed["messages"] = cursor.rowcount
-            async with conn.execute(
-                "DELETE FROM contacts WHERE public_key = ?", (normalized,)
-            ) as cursor:
-                removed["contacts"] = cursor.rowcount
-        return removed
+                if await cursor.fetchone() is None:
+                    return False
+            await ContactRepository._purge_in_tx(conn, normalized, include_messages=False)
+        return True
 
     @staticmethod
     async def update_last_contacted(public_key: str, timestamp: int | None = None) -> None:
@@ -1377,15 +1513,154 @@ class ContactRepository:
                 pass
 
     @staticmethod
-    async def get_by_pubkey_first_byte(hex_byte: str) -> list[Contact]:
-        """Get contacts whose public key starts with the given hex byte (2 chars)."""
+    async def get_by_pubkey_first_byte(
+        hex_byte: str, limit: int = DM_CANDIDATE_LIMIT
+    ) -> list[Contact]:
+        """Full-key contacts whose public key starts with the given hex byte (2 chars).
+
+        At most ``limit``: favourites first, then contacts a direct message was
+        exchanged with, then the most recently heard. The rows come straight
+        off an index, so the cost does not grow with the number of contacts.
+        """
         async with db.readonly() as conn:
             async with conn.execute(
-                "SELECT * FROM contacts WHERE substr(public_key, 1, 2) = ?",
-                (hex_byte.lower(),),
+                f"SELECT * FROM contacts WHERE {FIRST_BYTE_SQL} = ? "
+                "AND length(public_key) = 64 "
+                f"ORDER BY {_CANDIDATE_ORDER_SQL} LIMIT ?",
+                (hex_byte.lower(), limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
+
+    @staticmethod
+    async def first_seen_since(since: int, limit: int = 100000) -> list[int]:
+        """``first_seen`` of the full-key contacts first heard after ``since``."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT first_seen FROM contacts WHERE first_seen > ? "
+                "AND length(public_key) = 64 LIMIT ?",
+                (since, limit),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [int(row["first_seen"]) for row in rows]
+
+    # -- Advert clock (migration _198) -------------------------------------
+
+    @staticmethod
+    async def record_advert_taken(public_key: str, advert_timestamp: int) -> None:
+        """Keep the clock of the advert that was just applied to this contact."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                """
+                UPDATE contacts
+                SET advert_timestamp = ?, advert_stale_at = NULL,
+                    advert_stale_timestamp = NULL, advert_stale_count = 0
+                WHERE public_key = ?
+                  AND (advert_timestamp IS NOT ? OR advert_stale_count != 0)
+                """,
+                (advert_timestamp, public_key.lower(), advert_timestamp),
+            ):
+                pass
+
+    @staticmethod
+    async def record_advert_left_out(public_key: str, *, at: int, advert_timestamp: int) -> None:
+        """Note an advert that changed nothing because its clock was older."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                """
+                UPDATE contacts
+                SET advert_stale_at = ?, advert_stale_timestamp = ?,
+                    advert_stale_count = advert_stale_count + 1
+                WHERE public_key = ?
+                """,
+                (at, advert_timestamp, public_key.lower()),
+            ):
+                pass
+
+    @staticmethod
+    async def clear_advert_clock(public_key: str) -> bool:
+        """Forget the stored advert clock, so the next advert is taken whatever its time."""
+        async with db.tx() as conn:
+            async with conn.execute(
+                """
+                UPDATE contacts
+                SET advert_timestamp = NULL, advert_stale_at = NULL,
+                    advert_stale_timestamp = NULL, advert_stale_count = 0
+                WHERE public_key = ?
+                """,
+                (public_key.lower(),),
+            ) as cursor:
+                return cursor.rowcount > 0
+
+    # -- Cleanup of contacts nobody used (optional, off by default) ---------
+
+    @staticmethod
+    async def unused_contact_keys(
+        *, unheard_before: int, after_key: str = "", limit: int = 200
+    ) -> tuple[list[str], str | None]:
+        """Keys the cleanup may remove, from the next ``limit`` unheard rows.
+
+        Returns ``(keys, last_key_read)``; ``last_key_read`` is None once every
+        row was looked at. A contact is only listed when all three hold:
+
+        - nothing on its own row says someone used it (``_CLEANUP_UNUSED_ROW_SQL``:
+          favourite, on the radio or pinned, a direct message, permissions, a
+          routing override or kept route, a scope override, nickname, notes,
+          owner, hand-set location, battery, power source or vessel type);
+        - no row of ``_CLEANUP_REFERENCE_COLUMNS`` names it (messages, bot
+          lists, watches, fleet, sensor push, wardrive, SNMP, saved radio
+          settings, the outbox, fetched telemetry and settings history);
+        - its key is not written in a settings document
+          (``_CLEANUP_DOCUMENT_COLUMNS``).
+
+        A contact that was never heard at all (no ``last_seen``, ``last_advert``
+        or ``first_seen``) was added by hand and is never listed.
+        """
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"""
+                SELECT public_key FROM contacts
+                WHERE public_key > ?
+                  AND {_CLEANUP_UNUSED_ROW_SQL}
+                  AND COALESCE(last_seen, last_advert, first_seen, 0) > 0
+                  AND MAX(COALESCE(last_seen, 0), COALESCE(last_advert, 0),
+                          COALESCE(first_seen, 0)) < ?
+                ORDER BY public_key LIMIT ?
+                """,
+                (after_key, unheard_before, limit),
+            ) as cursor:
+                keys = [row["public_key"] for row in await cursor.fetchall()]
+            if not keys:
+                return [], None
+            last_key = keys[-1]
+
+            async with conn.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table'"
+            ) as cursor:
+                tables = {row[0] for row in await cursor.fetchall()}
+            placeholders = ",".join("?" * len(keys))
+            referenced: set[str] = set()
+            for table, column in _CLEANUP_REFERENCE_COLUMNS:
+                if table not in tables:
+                    continue
+                async with conn.execute(
+                    f"SELECT DISTINCT {column} FROM {table} WHERE {column} IN ({placeholders})",
+                    keys,
+                ) as cursor:
+                    referenced.update(row[0] for row in await cursor.fetchall())
+
+            documents: list[str] = []
+            for table, column in _CLEANUP_DOCUMENT_COLUMNS:
+                if table not in tables:
+                    continue
+                async with conn.execute(f"SELECT {column} FROM {table}") as cursor:
+                    for row in await cursor.fetchall():
+                        documents.extend(str(value).lower() for value in row if value)
+        text = "\n".join(documents)
+        return (
+            [key for key in keys if key not in referenced and key[:12] not in text],
+            last_key,
+        )
 
 
 class ContactAdvertPathRepository:
@@ -1776,6 +2051,18 @@ class ContactPathOutcomeRepository:
                 ),
             ):
                 pass
+
+    @classmethod
+    async def last_success_at(cls, public_key: str, path_hex: str, path_len: int) -> int | None:
+        """When a direct message was last acknowledged over this route, if ever."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT last_success FROM contact_path_outcomes "
+                "WHERE public_key = ? AND path_hex = ? AND path_len = ?",
+                (public_key.lower(), (path_hex or "").lower(), path_len),
+            ) as cursor:
+                row = await cursor.fetchone()
+        return int(row["last_success"]) if row and row["last_success"] is not None else None
 
     @classmethod
     async def get_for_contact(

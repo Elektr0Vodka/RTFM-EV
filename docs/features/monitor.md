@@ -31,6 +31,7 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 ![Mesh Health, Adverts tab over 7 days: contacts heard, alerts, direct versus flood, hop distance, SNR against RSSI and activity by hour](../images/mesh-health-adverts.png)
 
 - **Adverts:** advert counts per contact, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often. Nodes whose adverts use fewer path hash bytes than your radio are listed and marked (also next to **Hop width** on the contact page, which names the route and the advert width separately when they differ; the route width never warns), because hops on their packets can be mistaken for another node that starts with the same bytes. Nothing is marked for unknown widths, or when your radio's firmware does not report its own.
+  **Reception limits** on this tab counts, since the app started: new contacts made from adverts in the last hour against the hourly limit, new nodes not added because of it, adverts left out (older than the last one from that node, or the same one again later), route updates left out, and the search for old direct messages of new contacts (how many wait, and whether it is paused because many new contacts arrive).
 - **Requests:** request and response traffic this node has heard.
 - **Relay reception:** for flooded packets heard more than once, which relay delivered each copy and with what signal; per-relay history over time.
 
