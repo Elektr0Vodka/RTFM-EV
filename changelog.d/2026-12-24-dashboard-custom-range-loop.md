@@ -5,9 +5,10 @@ Branch `fix/dashboard-custom-range-loop`.
 ### Dashboards
 
 - Fixed an endless re-render on phones, tablets and narrow windows (a grid under
-  1024 px). It started when a dashboard loaded with a card that has nothing to
-  show, as My Node can have: the cards kept switching between two layouts and
-  the page kept one processor core busy until it was closed.
+  1024 px). It started when one of your own dashboards loaded with a card that has
+  nothing to show, such as RX errors without data: the cards kept switching
+  between two layouts and the page kept one processor core busy until it was
+  closed. The My Node page as delivered did not do this in our checks.
 - The same could start in edit mode at any width, by pressing **Edit** in the
   moment such a card left the grid, or by two quick presses on the move buttons.
   The second press could also be lost, and **Done** could save the wrong layout.
