@@ -323,7 +323,7 @@ At the bottom of a channel's info panel, **Send channel data (developers)** floo
 
 Click an avatar or name to open a contact's info. On desktop it is a full page in three columns (Identity & actions, Your data & telemetry, Network & activity). On a phone it opens as a side sheet. It shows, among other things:
 
-- Type, public key, last heard, distance, hops and route.
+- Type, public key, last heard, distance, hops and route. **Hop width** gets a warning sign when the contact's adverts use fewer bytes per hop than your radio.
 - **Message routes (scored):** the routes your direct messages used, ranked by delivery and speed. Display only.
 - **Positions** over time, **Recent Advert Paths**, and the nearest repeaters by hops and by distance. The lists of positions, TEAM beacons and tracker fixes have a **Newest first / Oldest first** switch.
 - **Loops (48 h):** stored packets whose path passed this node twice in the last 48 hours, by kind, with the most recent ones (see **Loops** under Mesh Health). Repeaters always show it; other contacts only when a loop points at them.
@@ -505,7 +505,7 @@ The battery, noise floor and airtime charts show the current radio plus the hist
 
 Each tab has its own address (for example `#mesh-health/loops`), so a tab can be bookmarked; plain `#mesh-health` opens the tab you used last.
 
-- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only).
+- **Adverts:** direct and flood advert counts per contact, a searchable contacts table, hop and hash mode charts, an activity heatmap, and alerts for nodes that advertise too often (flood adverts only). The hash mode chart marks **your radio**'s width. Nodes heard using fewer bytes per hop than that are listed under it and get a warning sign next to their name in the table: hops on their packets can be mistaken for another node that starts with the same bytes. A node whose width is unknown (only heard directly) is not marked, and nothing is marked when your radio's firmware does not report its own width.
 - **Requests:** request and response traffic this node has heard.
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix. Shared prefixes make hops ambiguous.
 - **Relay reception:** for flooded packets heard more than once, which relay delivered each copy and with what signal. The totals and the per-relay table cover the whole window, with no row limit. The per-relay table also shows how often a relay's copy arrived first and how many packets you heard only through it. Expand a relay (the arrow before its name) for its activity and signal over time, packet types, hop counts and recent copies. The per-packet table pages through stored copies; pick the rows per page below it. Stored copies are kept 2 days by default; before that they are folded into an hourly per-relay history (kept 365 days by default, **Relay history, hourly** under Data retention), so windows longer than the stored copies still show per-relay totals and charts.
@@ -516,6 +516,7 @@ Each tab has its own address (for example `#mesh-health/loops`), so a tab can be
 - **Loops:** packets whose path passes the same relay id more than once, found in the copies your radio stored (the same copies as Relay reception, kept 2 days by default). Each repeated id gets a kind. **Loop**: the id is 2 bytes or longer and exactly one known node has it. **Probable**: several known nodes have the id, and one is left after dropping every node with a location that is farther than the **Longest radio hop** from all of its neighbours in the path (neighbours count when exactly one located node has their id). **Possible**: a 1-byte id, an id no known node has, or more than one candidate left; it may be two different nodes. A packet takes its strongest kind. The packet table marks the repeated ids in the path, pages by 50 and filters by kind; click the packet type to open the stored packet. Below it, **Looped packets per node** counts each packet once per node; ids that no node resolves have their own row. **Smallest hop id** (default 2 bytes; 1-byte ids are mostly noise) and **Longest radio hop** (default 80 km) are kept in this browser. Only what your own radio heard counts, and nothing is sent.
 - **Scope audit:** per repeater, the regions it says it floods next to the regions of the scoped (transport-flood) packets your radio heard it forward. A copy counts for the relay it was heard from (the last hop) when that id is 2 bytes or longer and exactly one known node has it; the region is named from **Known Regions**. A repeater's list is the last region answer you fetched yourself: the **Regions** pane on its dashboard, the `region` command in its Console, or **Discover regions**. The app keeps that answer, so it survives a restart; it never asks a repeater for its regions on its own. Flags: a declared region that was never heard (orange), a heard region it does not declare (red, also when it declares it as blocked), and **Unknown scope**, the share of its copies whose region is not in Known Regions. A declared name that is not in Known Regions cannot be recognised in traffic and is drawn dashed instead of being flagged. **Not heard** means it has a list but no copy in the window came from it; relays heard without a stored list are behind **Also show**. Only what your own radio heard counts, and nothing is sent.
 - **Route watch:** routes you define (two or more repeaters or room servers in order), each judged from the stored packet paths. See **Route watch** below.
+- **Link walk:** the observed links of one node, walked node by node. See **Link walk** below.
 - **Trends:** traffic over time, the former Mesh Trends page (`#mesh-trends` still opens it). See **Trends** below.
 
 ### Route watch
@@ -530,9 +531,24 @@ Route watch tells you when traffic stops following a route you care about. A rou
 
 Each card shows a traffic light, the counts, the relays (struck through when not seen in the window), a strip of the last 30 days (UTC, the worst state judged each day) and the recent matching packets, which open in the packet view. The server checks every 5 minutes, also when no browser is open. An alert goes out only when a route that was healthy turns unhealthy or loses coverage, and a note follows when it is healthy again; turning bad again within 6 hours of the previous alert is stored without push or buddy line. A bad state is only judged once the radio has listened for the whole window, so a restart or an outage does not raise every route. Alerts go to Web Push (the switch is in the Route watch tab) and to the desktop buddy (**Watched nodes and routes**). Changing a route's relays or numbers starts its judgement and day strip over.
 
+### Link walk
+
+Link walk shows one node in the centre with its observed links around it. It opens in two places: the tab **Mesh Health > Link walk**, which starts at your own radio, and **More > Link walk from here** in a node's popup on the Node Map. Click a neighbour, in the drawing or in the list, to walk to it. The breadcrumb and **Back** retrace your steps; **Find a node...** starts a new walk from another node. The node is in the address, so you can bookmark or share a step.
+
+It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
+
+- **measured here:** your radio received the node directly and measured the signal.
+- **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
+- **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
+- **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
+
+The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
+
 ### Trends
 
 The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Network, Messages, Activity, busiest channels, packets per hour, path hash width, region scope, noise floor and MQTT broker stats. **Live · this session** shows packet statistics. Its short windows (1, 5 and 10 minutes, and this session) come from your browser; longer windows are computed from the database.
+
+**New nodes per day** (Historical, under Activity) shows how many nodes were heard for the first time, one bar per hour (**24h**), per day (**7d**, **30d**) or, with **All**, per day, week or month depending on how far back your contacts go. Days follow your browser's time zone. You can limit it to one node type. The line below gives the total and names the busiest bar. Click a bar to list its nodes; a name opens that node. **+** opens the chart large. It counts your stored contacts, so a deleted contact no longer counts.
 
 ### Watches
 

@@ -56,6 +56,13 @@ async def _get_context(now: float) -> _Context:
     return _context
 
 
+async def known_node_context() -> tuple[dict[str, list[KnownNode]], dict[str, str]]:
+    """``(prefix index, confirmed resolutions)`` as used for ingest, at most
+    CONTEXT_TTL_SECONDS old, for readers that resolve a stored path."""
+    ctx = await _get_context(time.monotonic())
+    return ctx.index, ctx.confirmed
+
+
 def current_self_node() -> KnownNode | None:
     """Our own node: pubkey from the radio (or keystore), location if advertised."""
     try:

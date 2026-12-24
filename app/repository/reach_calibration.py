@@ -41,7 +41,8 @@ def _merge_mean(
 # b_pubkey of rows with a_pubkey = node, one index seek each; then every pair is
 # a seek on (a_pubkey=?, b_pubkey=?, ts>=?) that never reads the table. CROSS
 # JOIN keeps that loop order.
-EDGES_SQL = """
+# The two lists on their own; Link walk (repository/link_walk.py) reads pairs with it too.
+EDGE_ENDS_CTE = """
 WITH RECURSIVE
   lo(k) AS (
     SELECT MIN(a_pubkey) FROM link_edge_events WHERE a_pubkey < :node
@@ -57,6 +58,10 @@ WITH RECURSIVE
             WHERE a_pubkey = :node AND b_pubkey > hi.k)
     FROM hi WHERE hi.k IS NOT NULL
   )
+"""
+EDGES_SQL = (
+    EDGE_ENDS_CTE
+    + """
 SELECT peer, COUNT(rssi) AS rssi_n, AVG(rssi) AS rssi_avg,
        COUNT(snr) AS snr_n, AVG(snr) AS snr_avg, MAX(ts) AS last
 FROM (
@@ -72,6 +77,7 @@ FROM (
 )
 GROUP BY peer
 """
+)
 # link_signal (pruned after link_signal_retention_days, 30 by default): the OR
 # is split into two halves, each on its own index: idx_link_signal_lookup
 # (observer side), idx_link_signal_subject (subject side). Neighbour reports
@@ -90,11 +96,11 @@ TRAFFIC_SQL = (
 )
 REPORTED_SQL = (
     "SELECT observer_pubkey, subject_pubkey, COUNT(*) AS n, AVG(snr) AS snr_avg, "
-    "MAX(observed_at) AS last FROM ("
-    "SELECT observer_pubkey, subject_pubkey, snr, observed_at FROM link_signal "
+    "MAX(observed_at) AS last, MAX(observed_at - COALESCE(secs_ago, 0)) AS heard FROM ("
+    "SELECT observer_pubkey, subject_pubkey, snr, secs_ago, observed_at FROM link_signal "
     "WHERE observer_pubkey = ? AND source = 'repeater_query' AND observed_at >= ? "
     "UNION ALL "
-    "SELECT observer_pubkey, subject_pubkey, snr, observed_at FROM link_signal "
+    "SELECT observer_pubkey, subject_pubkey, snr, secs_ago, observed_at FROM link_signal "
     "INDEXED BY idx_link_signal_observed_at "
     "WHERE observed_at >= ? AND source = 'repeater_query' AND observer_pubkey != ? "
     "AND length(subject_pubkey) > 0 "
@@ -112,7 +118,10 @@ class ReachCalibrationRepository:
         Keys of each row: ``peer``, ``peer_is_prefix``, ``source`` ('edges',
         'traffic' or None when only a neighbour report exists),
         ``rssi_samples``, ``rssi_mean``, ``snr_samples``, ``snr_mean``,
-        ``neighbour_snr_samples``, ``neighbour_snr_mean``, ``last_seen``.
+        ``neighbour_snr_samples``, ``neighbour_snr_mean``, ``last_seen``, and
+        for Link walk ``signal_last_seen`` (newest level measured by our radio)
+        and ``neighbour_last_heard`` (when a reporting repeater last heard the
+        peer, not when its table was fetched).
         """
         async with db.readonly() as conn:
             async with conn.execute(EDGES_SQL, {"node": node, "since": since}) as cur:
@@ -153,6 +162,8 @@ class ReachCalibrationRepository:
                     "neighbour_snr_samples": 0,
                     "neighbour_snr_mean": None,
                     "last_seen": 0,
+                    "signal_last_seen": 0,
+                    "neighbour_last_heard": 0,
                 },
             )
 
@@ -162,7 +173,8 @@ class ReachCalibrationRepository:
                 if not peer or peer == node:
                     continue
                 if peer in links and links[peer]["source"] == "edges":
-                    links[peer]["last_seen"] = max(links[peer]["last_seen"], r["last"] or 0)
+                    for key in ("last_seen", "signal_last_seen"):
+                        links[peer][key] = max(links[peer][key], r["last"] or 0)
                     continue
                 out = row(peer)
                 out.update(
@@ -172,6 +184,7 @@ class ReachCalibrationRepository:
                     snr_samples=r["snr_n"],
                     snr_mean=r["snr_avg"],
                     last_seen=max(out["last_seen"], r["last"] or 0),
+                    signal_last_seen=max(out["signal_last_seen"], r["last"] or 0),
                 )
 
         for r in reported:
@@ -192,6 +205,7 @@ class ReachCalibrationRepository:
             out["neighbour_snr_samples"] = n
             out["neighbour_snr_mean"] = mean
             out["last_seen"] = max(out["last_seen"], r["last"] or 0)
+            out["neighbour_last_heard"] = max(out["neighbour_last_heard"], r["heard"] or 0)
 
         links.pop(node, None)
         return sorted(links.values(), key=lambda x: x["peer"])

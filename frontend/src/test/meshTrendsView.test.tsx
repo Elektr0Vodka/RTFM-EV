@@ -6,6 +6,7 @@ import type { StatisticsResponse } from '../types';
 const mocks = vi.hoisted(() => ({
   api: {
     getStatistics: vi.fn(),
+    getNewNodes: vi.fn(() => new Promise(() => {})),
     getRawFeedStats: vi.fn(),
   },
 }));

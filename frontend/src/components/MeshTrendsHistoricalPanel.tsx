@@ -23,6 +23,7 @@ import { ZoomableChart } from './charts/ZoomableChart';
 import { ExpandableChart } from './charts/ChartExpand';
 import { api } from '../api';
 import { useT } from '../i18n';
+import { NewNodesSection } from './NewNodesSection';
 import { formatDateTime as formatDateTimePref } from '../utils/dateTimeFormat';
 import type { RegionScopeStats, StatisticsResponse } from '../types';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
@@ -315,7 +316,13 @@ function NoiseFloorChart({
   );
 }
 
-export function MeshTrendsHistoricalPanel({ className }: { className?: string }) {
+export function MeshTrendsHistoricalPanel({
+  className,
+  onOpenNode,
+}: {
+  className?: string;
+  onOpenNode?: (publicKey: string, name: string | null) => void;
+}) {
   const t = useT();
   const seriesColor = useSeriesColor();
   const [stats, setStats] = useState<StatisticsResponse | null>(null);
@@ -449,6 +456,10 @@ export function MeshTrendsHistoricalPanel({ className }: { className?: string })
               </TableBody>
             </Table>
           </div>
+
+          <Separator />
+
+          <NewNodesSection onOpenNode={onOpenNode} />
 
           <Separator />
 
