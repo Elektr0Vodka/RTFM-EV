@@ -6735,7 +6735,7 @@
   "settings_host_repeater_filter_stats_path_later": "Blocked prefix past the first hops, forwarded: {count}",
   "settings_host_repeater_filter_stats_advert_time": "Advert time: {replay} not newer, {future} too far ahead",
   "settings_host_repeater_filter_stats_whitelist_empty": "The channel whitelist is on but empty, so it has no effect",
-  "settings_host_repeater_filter_stats_limit": "Unlisted channels ({limit} a day): {passed} passed, {over} over, {blocked} blocked now",
+  "settings_host_repeater_filter_stats_limit": "Unlisted channels ({limit} a day): {passed} passed, {over} over, {blocked} blocked now.",
   "settings_host_repeater_filter_stats_limit_next": "Next check in about {hours} h.",
   "settings_host_repeater_filter_stats_limit_list": "Today per hash: {list}",
   "settings_host_repeater_filter_stats_limit_over": "over the limit",

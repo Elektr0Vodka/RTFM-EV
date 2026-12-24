@@ -580,7 +580,7 @@ describe('HostRepeaterSettings', () => {
       'Too many hops without a region: ADVERT: 2',
       'Blocked prefix past the first hops, forwarded: 7',
       'Advert time: 1 not newer, 2 too far ahead',
-      'Unlisted channels (20 a day): 30 passed, 4 over, 2 blocked now Next check in about 2.5 h.',
+      'Unlisted channels (20 a day): 30 passed, 4 over, 2 blocked now. Next check in about 2.5 h.',
       'Today per hash: 5a: 24 (over the limit), c3: 1 (blocked since yesterday), 7f: 2',
       'Counted for this band in the last hour: 1200 ms of 32400 ms',
     ]) {

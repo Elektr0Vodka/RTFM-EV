@@ -6737,7 +6737,7 @@
   "settings_host_repeater_filter_stats_path_later": "Geblokkeerde prefix na de eerste hops, doorgestuurd: {count}",
   "settings_host_repeater_filter_stats_advert_time": "Adverttijd: {replay} niet nieuwer, {future} te ver vooruit",
   "settings_host_repeater_filter_stats_whitelist_empty": "De kanaal-whitelist staat aan maar is leeg en heeft dus geen effect",
-  "settings_host_repeater_filter_stats_limit": "Andere kanalen ({limit} per dag): {passed} doorgelaten, {over} erover, {blocked} nu geblokkeerd",
+  "settings_host_repeater_filter_stats_limit": "Andere kanalen ({limit} per dag): {passed} doorgelaten, {over} erover, {blocked} nu geblokkeerd.",
   "settings_host_repeater_filter_stats_limit_next": "Volgende controle over ongeveer {hours} u.",
   "settings_host_repeater_filter_stats_limit_list": "Vandaag per hash: {list}",
   "settings_host_repeater_filter_stats_limit_over": "over de limiet",
