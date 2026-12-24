@@ -169,7 +169,7 @@ class ChannelSync:
             if response is not None and response.status_code < 500:
                 self._registry.clear_pending_channel_delete(radio_id, key)
             else:
-                logger.warning("Radio %d: delete of channel %s not applied yet", radio_id, key)
+                logger.warning("Radio %d: a channel delete is not applied yet", radio_id)
 
     async def _add(self, radio_id: int, worker: Worker, channels: list[dict]) -> None:
         """Create the channels on one worker with the same key, name and hashtag flag."""
@@ -205,9 +205,8 @@ class ChannelSync:
     def _give_up(self, radio_id: int, worker: Worker, key: str) -> None:
         self._failed_adds.add((worker.token, key))
         logger.warning(
-            "Radio %d: could not add channel %s; next attempt when its worker restarts",
+            "Radio %d: could not add a channel; next attempt when its worker restarts",
             radio_id,
-            key,
         )
 
     async def _request(

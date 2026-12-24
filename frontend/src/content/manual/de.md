@@ -211,7 +211,7 @@ Einen Kanal aus einem Link fügst du über **Kanal/Kontakt hinzufügen**, Reiter
 
 ### Communities sowie Import und Export
 
-Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
+Das Symbol neben der Überschrift Kanäle öffnet **Kanäle importieren / exportieren**. Der Export speichert deine Kanäle als Textdatei, einen pro Zeile, und der Import liest eine solche Datei ein. Jede Zeile ist `Name - Schlüssel`; Namen werden genau so geschrieben und gelesen, und der Name eines Hashtag-Kanals beginnt mit `#`. Eine Datei aus einer früheren Version hatte `#` vor jedem Namen: beim Import wird es bei Kanälen wieder entfernt, deren Schlüssel nicht zu diesem Hashtag-Namen gehört. Ein Kanal, den du schon hast, wird übersprungen und nicht umbenannt. Im Reiter **Communities** trittst du einer meshcore-open-Community bei, indem du ihren Code einfügst oder ihren QR-Code scannst (Kamera oder Bild). Community-Kanäle nutzen Schlüssel, die aus dem gemeinsamen Geheimnis abgeleitet werden, und funktionieren daher mit meshcore-open. Das Scannen mit der Kamera braucht HTTPS oder `localhost`.
 
 ### Lesen und Senden
 
@@ -330,7 +330,7 @@ Unten im Infobereich eines Kanals sendet **Kanaldaten senden (Entwickler)** ein 
 
 Klicke auf einen Avatar oder Namen, um die Info eines Kontakts zu öffnen. Am Computer ist das eine ganze Seite mit drei Spalten (Identität & Aktionen, Deine Daten & Telemetrie, Netzwerk & Aktivität). Auf dem Telefon öffnet sie sich als Seitenbereich. Du siehst unter anderem:
 
-- Typ, öffentlichen Schlüssel, zuletzt gehört, Entfernung, Hops und Route. **Hop-Breite** bekommt ein Warnzeichen, wenn die Ankündigungen des Kontakts weniger Bytes pro Hop nutzen als dein Funkgerät.
+- Typ, öffentlichen Schlüssel, zuletzt gehört, Entfernung, Hops und Route. **Hop-Breite** zeigt die Breite der Route zum Kontakt und der eigenen Ankündigungen des Kontakts; weichen sie ab, werden beide genannt (eine direkte Route hat keine Hops, dann zählen nur die Ankündigungen). Ein Warnzeichen erscheint, wenn die Ankündigungen weniger Bytes pro Hop nutzen als dein Funkgerät, auch wenn die Route so breit ist wie deine. Die Breite der Route allein warnt nie.
 - **Nachrichtenrouten (bewertet):** die Routen, die deine Direktnachrichten genommen haben, sortiert nach Zustellung und Geschwindigkeit. Nur zur Information.
 - **Positionen** im Zeitverlauf, **Letzte Ankündigungspfade** und die nächsten Repeater nach Hops und nach Entfernung. Die Listen der Positionen, TEAM-Baken und Tracker-Positionen haben einen Schalter **Neueste zuerst / Älteste zuerst**.
 - **Schleifen (48 h):** gespeicherte Pakete, deren Pfad in den letzten 48 Stunden zweimal an diesem Knoten vorbeikam, nach Art, mit den neuesten (siehe **Schleifen** unter Mesh-Zustand). Repeater zeigen es immer, andere Kontakte nur, wenn eine Schleife auf sie zeigt.
@@ -558,11 +558,12 @@ Link walk zeigt einen Knoten in der Mitte und seine beobachteten Links darum her
 Es ist passiv: Es führt nur zusammen, was aus den letzten 30 Tagen bereits gespeichert ist, und sendet nichts. Die Labels sagen, woher ein Link bekannt ist:
 
 - **hier gemessen:** Dein Funkgerät hat den Knoten direkt empfangen und das Signal gemessen.
+- **per Trace:** Ein Trace, den du früher ausgeführt hast, ging über den Link und kam zurück. Der SNR ist der Mittelwert dessen, was beide Seiten gemeldet haben.
 - **Nachbartabelle:** Ein Repeater hat ihn in einer Nachbarliste gemeldet, die du früher abgerufen hast.
 - **gehörtes Relay:** Die beiden Knoten standen im Pfad eines empfangenen Pakets oder Adverts nebeneinander.
 - **gespeicherte Route:** Die beiden Knoten stehen in der Route eines Kontakts nebeneinander. Von Hand gesetzte Routen zählen nicht.
 
-Die Farbe ist der mittlere SNR: deine eigene Messung, wenn es eine gibt, sonst die Nachbartabelle. Ein gehörtes Relay oder eine gespeicherte Route hat keinen SNR, deshalb sind viele Links zwischen anderen Knoten grau; sie sind nach der Zahl der Pakete geordnet. Eine durchgezogene Linie ist gemessen oder stammt aus einer Nachbartabelle, eine gestrichelte ist ein gehörtes Relay, eine gepunktete nur eine gespeicherte Route. Die Zeichnung zeigt die 12 stärksten Links (6 auf dem Handy), die Liste alle. Ein Pfad nennt Relays mit den ersten Bytes ihres Schlüssels: Passen mehrere Knoten, wird der Link nur erfasst, wenn einer davon deutlich am nächsten liegt. Ein Link kann also fehlen und gelegentlich falsch sein.
+Die Farbe ist der mittlere SNR: deine eigene Messung, wenn es eine gibt, dann ein Trace, dann die Nachbartabelle. Ein gehörtes Relay oder eine gespeicherte Route hat keinen SNR, deshalb sind viele Links zwischen anderen Knoten grau; sie sind nach der Zahl der Pakete geordnet. Eine durchgezogene Linie ist gemessen oder stammt aus einer Nachbartabelle, eine Strichpunktlinie stammt aus einem Trace, eine gestrichelte ist ein gehörtes Relay, eine gepunktete nur eine gespeicherte Route. Die Zeichnung zeigt die 12 stärksten Links (6 auf dem Handy), die Liste alle. Ein Pfad, und manchmal ein Trace, nennt Relays mit den ersten Bytes ihres Schlüssels: Passen mehrere Knoten, wird der Link nur erfasst, wenn einer davon deutlich am nächsten liegt. Ein Link kann also fehlen und gelegentlich falsch sein.
 
 ### Trends
 
@@ -994,4 +995,4 @@ Screenshots: Datei auswählen, einfügen oder **Bildschirm aufnehmen** nutzen (n
 
 **Anonymisieren** ist standardmäßig aktiv und maskiert Adressen, Hostnamen, deinen Kontonamen in Dateipfaden sowie Name und öffentlichen Schlüssel deines Funkgeräts. Es gilt auch für den Debug-Support-Snapshot und dessen Logzeilen.
 
-Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Logzeilen können weiterhin Kontaktnamen, Kanalnamen, Nachrichtentext oder Kanalschlüssel enthalten (nie deinen privaten Schlüssel), prüfe also, was du teilst.
+Für Logs starte den Server mit `MESHCORE_LOG_LEVEL=DEBUG` und nutze **Debug-Support-Snapshot öffnen**. Bei aktiviertem Anonymisieren werden in den Logzeilen außerdem Kanalschlüssel und andere lange Hex-Folgen entfernt und Kontakt-, Spitz- und Kanalnamen maskiert, und Debug-Zeilen von Fremdbibliotheken werden weggelassen. Die App schreibt keinen Nachrichtentext in ihr Log. Was noch sichtbar sein kann: Namen von Personen, die nicht in deinen Kontakten sind, alte Namen, Namen mit weniger als drei Zeichen oder gewöhnliche Wörter, die ersten Zeichen öffentlicher Schlüssel von Kontakten und in einer Fehlermeldung zitierter Text. Prüfe also, was du teilst.

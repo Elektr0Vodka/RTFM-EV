@@ -4096,7 +4096,7 @@ class LinkSummary(BaseModel):
     by_payload_type: dict[str, int]
 
 
-LinkEvidenceKind = Literal["signal", "neighbours", "relay", "route"]
+LinkEvidenceKind = Literal["signal", "trace", "neighbours", "relay", "route"]
 
 
 class LinkWalkNode(LinkEndpoint):
@@ -4108,7 +4108,7 @@ class LinkWalkNode(LinkEndpoint):
 
 class LinkWalkEvidence(BaseModel):
     kind: LinkEvidenceKind
-    count: int = Field(description="Packets, table entries or routes behind this evidence")
+    count: int = Field(description="Packets, traces, table entries or routes behind this evidence")
     snr: float | None = Field(default=None, description="Mean SNR in dB, where the source has one")
     last_seen: int | None = None
 

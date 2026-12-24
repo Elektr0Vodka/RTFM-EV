@@ -226,7 +226,7 @@ class DistressService:
             "Distress %s (%s) from %s in %s%s",
             headline(info),
             info.kind,
-            sender_name or sender_key or "?",
+            (sender_key or "?")[:12],
             conversation_name or conversation_key[:12],
             " [throttled]" if throttled else "",
         )
