@@ -13,6 +13,7 @@ from starlette.staticfiles import NotModifiedResponse
 from starlette.types import Scope
 
 from app.repository.settings import AppSettingsRepository
+from app.security_headers import shell_security_headers
 from app.web_manifest import DEFAULT_APP_NAME, web_manifest_response
 
 logger = logging.getLogger(__name__)
@@ -149,7 +150,13 @@ def _apply_brand_to_index(index_html: str, brand_name: str) -> str:
 
 
 async def _index_response(index_file: Path) -> Response:
-    """Serve index.html, with the custom brand name applied when one is set."""
+    """Serve index.html with its security headers and the custom brand name."""
+    response = await _branded_index(index_file)
+    response.headers.update(shell_security_headers(index_file))
+    return response
+
+
+async def _branded_index(index_file: Path) -> Response:
     brand_name = await _get_brand_name()
     if not brand_name:
         return _file_response(index_file, cache_control=INDEX_CACHE_CONTROL)

@@ -43,6 +43,14 @@ Accept the browser warning for a self-signed certificate, or use [mkcert](https:
 
 **Tailscale.** `tailscale serve --bg 8000` gives the app an HTTPS address on your tailnet (`https://<machine>.<tailnet>.ts.net/`).
 
+## Security headers
+
+Every answer carries `X-Content-Type-Options: nosniff`. The web app page and the wardrive page also send a content security policy and a frame policy.
+
+- Scripts load only from the app itself. Images and requests may go to any `http` or `https` address, because you can point map and terrain tiles at your own server.
+- The page can be shown in a frame only by the same address. Home Assistant Ingress works. A frame on **another** address or port (for example a Home Assistant *Webpage* card that points at the app's own URL) stays empty.
+- A reverse proxy that adds its own script to the page (some analytics or "optimise" features) will have that script blocked.
+
 ## Behind a reverse proxy on a sub-path
 
 RTFM-EV works behind a reverse proxy that serves it under a sub-path, for example `/meshcore/`. All web and API paths are relative, so they work under any prefix.

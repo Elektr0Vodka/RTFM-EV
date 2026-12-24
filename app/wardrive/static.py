@@ -13,6 +13,8 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
+from app.security_headers import shell_security_headers
+
 logger = logging.getLogger(__name__)
 
 PAGE_FILE = "wardrive.html"
@@ -39,7 +41,10 @@ def register_wardrive_page_routes(app: FastAPI, frontend_dirs: list[Path]) -> Pa
             return JSONResponse(
                 status_code=503, content={"detail": "The wardrive page is not built"}
             )
-        return FileResponse(folder / PAGE_FILE, headers={"Cache-Control": NO_CACHE})
+        page = folder / PAGE_FILE
+        return FileResponse(
+            page, headers={"Cache-Control": NO_CACHE, **shell_security_headers(page)}
+        )
 
     @app.get("/wardrive", include_in_schema=False)
     async def wardrive_redirect() -> Response:

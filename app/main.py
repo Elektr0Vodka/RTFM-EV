@@ -148,6 +148,7 @@ from app.security import (
     add_optional_basic_auth_middleware,
     add_optional_worker_token_middleware,
 )
+from app.security_headers import NoSniffMiddleware
 from app.services.antenna_register import stop_antenna_register_sync
 from app.services.backup_scheduler import start_backup_schedule, stop_backup_schedule
 from app.services.bot_list_refresh import start_bot_list_refresh, stop_bot_list_refresh
@@ -490,6 +491,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.add_middleware(NoSniffMiddleware)
 # Added last so it runs first: in add-on mode only Ingress (and loopback) gets in.
 add_ha_addon_access_middleware(app, server_settings)
 
