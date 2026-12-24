@@ -5,6 +5,7 @@ import {
   decodeTextCode,
   encodeTextCode,
   parseImport,
+  TEXT_CODE_MAX_BYTES,
   TEXT_CODE_PREFIX,
   type DashboardExport,
 } from '../lib/dashboards/shareFormat';
@@ -152,5 +153,23 @@ describe('text codes', () => {
     await expect(decodeTextCode('hello')).rejects.toThrow();
     const code = await encodeTextCode({ ...doc([card('a')]), name: 'Shack' });
     await expect(decodeTextCode(code.slice(0, code.length - 12))).rejects.toThrow();
+  });
+
+  it('refuses a small code that unpacks very large', async () => {
+    const huge = { ...doc([]), name: 'a'.repeat(TEXT_CODE_MAX_BYTES * 8) };
+    const code = await encodeTextCode(huge);
+    expect(code.length).toBeLessThan(64 * 1024);
+
+    await expect(decodeTextCode(code)).rejects.toThrow('Too large');
+  });
+
+  it('takes the fullest valid dashboard', async () => {
+    const config = { text: 'x'.repeat(8100) };
+    const cards = Array.from({ length: 60 }, (_, i) => card(`c${i}`, { config }));
+    const exp: DashboardExport = { ...doc(cards), name: 'Full' };
+
+    const decoded = await decodeTextCode(await encodeTextCode(exp));
+
+    expect(parseImport(decoded).ok).toBe(true);
   });
 });
