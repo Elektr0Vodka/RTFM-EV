@@ -23,6 +23,16 @@ function makeDraft(overrides: Partial<HostRepeaterSettings> = {}): HostRepeaterS
     filter_watch: [],
     filter_watch_keys: {},
     filter_snr_min: null,
+    filter_types: { ADVERT: {}, GRP_TXT: {} },
+    filter_loop_check: false,
+    filter_path_first: 0,
+    filter_unscoped_hops: {},
+    filter_advert_time: false,
+    filter_advert_skew_minutes: 60,
+    filter_whitelist_enabled: false,
+    filter_whitelist: [],
+    filter_whitelist_limit: 0,
+    filter_whitelist_limit_hour: 0,
     ...overrides,
   } as HostRepeaterSettings;
 }
@@ -97,6 +107,107 @@ describe('HostRepeaterFilterExtras', () => {
     );
   });
 
+  describe('path prefixes on the first hops', () => {
+    const select = () => screen.queryByLabelText(t('settings_host_repeater_filter_path_first'));
+
+    it('is only shown when there is a prefix to match', () => {
+      setup();
+      expect(select()).toBeNull();
+    });
+
+    it('sets how many hops are looked at', () => {
+      const { current } = setup({ filter_paths: ['AB'] });
+      expect(select()).toHaveValue('0');
+      fireEvent.change(select()!, { target: { value: '1' } });
+      expect(current().filter_path_first).toBe(1);
+    });
+  });
+
+  describe('more checks', () => {
+    const group = () =>
+      screen.getByText(t('settings_host_repeater_filter_more_heading')).closest('details')!;
+
+    it('is closed by default and says how many checks are on', () => {
+      setup({ filter_loop_check: true, filter_unscoped_hops: { GRP_TXT: 4 } });
+      expect(group().open).toBe(false);
+      expect(within(group()).getByText('2 on')).toBeInTheDocument();
+    });
+
+    it('switches the loop and advert time checks', () => {
+      const { current } = setup();
+      const skew = t('settings_host_repeater_filter_advert_skew_minutes');
+      expect(screen.queryByLabelText(skew)).toBeNull();
+      fireEvent.click(screen.getByLabelText(t('settings_host_repeater_filter_loop_check')));
+      fireEvent.click(screen.getByLabelText(t('settings_host_repeater_filter_advert_time')));
+      fireEvent.change(screen.getByLabelText(skew), { target: { value: '15' } });
+      expect(current()).toMatchObject({
+        filter_loop_check: true,
+        filter_advert_time: true,
+        filter_advert_skew_minutes: 15,
+      });
+    });
+
+    it('adds and removes a hop limit without a region', () => {
+      const { current } = setup();
+      const type = () => screen.getByLabelText(t('settings_host_repeater_filter_unscoped_type'));
+      const box = block(t('settings_host_repeater_filter_unscoped_heading'));
+      const add = within(box).getByText(t('settings_host_repeater_filter_add'));
+      expect(type()).toHaveValue('GRP_TXT');
+      expect(add).toBeDisabled();
+      fireEvent.change(screen.getByLabelText(t('settings_host_repeater_filter_unscoped_hops')), {
+        target: { value: '65' },
+      });
+      expect(add).toBeDisabled();
+      fireEvent.change(screen.getByLabelText(t('settings_host_repeater_filter_unscoped_hops')), {
+        target: { value: '0' },
+      });
+      fireEvent.click(add);
+      expect(current().filter_unscoped_hops).toEqual({ GRP_TXT: 0 });
+      expect(within(box).getByText('dropped from 0 hops')).toBeInTheDocument();
+      expect(type()).toHaveValue('ADVERT'); // GRP_TXT has its limit now
+      fireEvent.click(within(box).getByText(t('settings_host_repeater_channel_remove')));
+      expect(current().filter_unscoped_hops).toEqual({});
+    });
+
+    it('fills the whitelist and its daily limit', () => {
+      const { current } = setup();
+      const list = screen.getByLabelText(t('settings_host_repeater_filter_whitelist_heading'));
+      const name = within(list).getByLabelText(
+        t('settings_host_repeater_channel_name_placeholder')
+      );
+      const addName = within(list).getByText(t('settings_host_repeater_filter_whitelist_add_name'));
+      fireEvent.change(name, { target: { value: 'private' } });
+      expect(addName).toBeDisabled();
+      fireEvent.change(name, { target: { value: '#test' } });
+      fireEvent.click(addName);
+      fireEvent.change(name, { target: { value: '#test' } });
+      expect(addName).toBeDisabled(); // already listed
+      fireEvent.change(
+        within(list).getByLabelText(t('settings_host_repeater_channel_hash_placeholder')),
+        { target: { value: '5A' } }
+      );
+      fireEvent.click(
+        within(list).getByText(t('settings_host_repeater_filter_whitelist_add_hash'))
+      );
+      fireEvent.click(screen.getByLabelText(t('settings_host_repeater_filter_whitelist_enabled')));
+      const hour = t('settings_host_repeater_filter_whitelist_limit_hour');
+      expect(screen.queryByLabelText(hour)).toBeNull();
+      fireEvent.change(screen.getByLabelText(t('settings_host_repeater_filter_whitelist_limit')), {
+        target: { value: '20' },
+      });
+      fireEvent.change(screen.getByLabelText(hour), { target: { value: '4' } });
+      expect(current()).toMatchObject({
+        filter_whitelist_enabled: true,
+        filter_whitelist: [
+          { hash: '', label: '', name: '#test' },
+          { hash: '5a', label: '', name: '' },
+        ],
+        filter_whitelist_limit: 20,
+        filter_whitelist_limit_hour: 4,
+      });
+    });
+  });
+
   describe('blocked path prefixes', () => {
     const input = () => screen.getByLabelText(t('settings_host_repeater_filter_path_placeholder'));
     const addButton = () =>
@@ -124,8 +235,8 @@ describe('HostRepeaterFilterExtras', () => {
       expect(addButton()).toBeDisabled();
     });
 
-    it('stops at eight prefixes', () => {
-      setup({ filter_paths: ['01', '02', '03', '04', '05', '06', '07', '08'] });
+    it('stops at sixteen prefixes', () => {
+      setup({ filter_paths: Array.from({ length: 16 }, (_, i) => `${10 + i}`) });
       fireEvent.change(input(), { target: { value: 'ff' } });
       expect(addButton()).toBeDisabled();
     });

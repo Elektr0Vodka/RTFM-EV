@@ -4037,6 +4037,22 @@ export interface HostRepeaterSettings {
   filter_advert_hours: number;
   /** Blocked path prefixes, upper-case hex (1-4 bytes). */
   filter_paths: string[];
+  /** Match the path prefixes on the first N hops only (0 = any hop). */
+  filter_path_first: number;
+  /** Drop floods with the same 2- or 3-byte repeater hash twice in the path. */
+  filter_loop_check: boolean;
+  /** Hop limit per packet type for floods without a region; a missing type is off. */
+  filter_unscoped_hops: Record<string, number>;
+  /** Drop adverts older than the node's last relayed one, or stamped too far ahead. */
+  filter_advert_time: boolean;
+  filter_advert_skew_minutes: number;
+  /** Relay group packets on the listed channels only (no effect while the list is empty). */
+  filter_whitelist_enabled: boolean;
+  filter_whitelist: HostRepeaterBlockedChannel[];
+  /** Group packets a day an unlisted channel may still send (0 = none). */
+  filter_whitelist_limit: number;
+  /** UTC hour of the daily check of that limit. */
+  filter_whitelist_limit_hour: number;
   filter_sender_rules: HostRepeaterFilterRule[];
   filter_text_rules: HostRepeaterFilterRule[];
   /** Senders the sender / text rules let through. */
@@ -4217,7 +4233,31 @@ export interface HostRepeaterFilterStats {
   malformed: Record<string, number>;
   channels: { hash: string; name: string; drops: number }[];
   top_sources: { hash: string; drops: number }[];
-  advert: { window_h: number; cache: number; cache_size: number };
+  advert: {
+    window_h: number;
+    cache: number;
+    cache_size: number;
+  };
+  advert_time?: { enabled: boolean; skew_mins: number; replay: number; future: number };
+  loop?: { enabled: boolean; types: Record<string, number> };
+  /** `later`: floods with a blocked prefix past the first hops, so relayed. */
+  path_first?: { hops: number; later: number };
+  unscoped?: { hops_max: Record<string, number>; drops: Record<string, number> };
+  whitelist?: {
+    enabled: boolean;
+    channels: number;
+    limit: {
+      per_day: number;
+      hour: number;
+      passed: number;
+      over: number;
+      checks: number;
+      blocked: number;
+      next_check_secs: number | null;
+      /** Unlisted channels by hash byte, blocked ones first. */
+      unlisted: { hash: string; count: number; state: 'ok' | 'over' | 'held' }[];
+    };
+  };
   age: { max_mins: number; clock_set: boolean };
   paths: { prefix: string; drops: number }[];
   senders: HostRepeaterFilterRuleStats[];
@@ -4279,6 +4319,9 @@ export interface HostRepeaterStats {
     would_forward_percent_last_hour: number;
     saved_total_ms?: number;
     budget_per_minute_ms: number;
+    /** Airtime counted against the band's hourly budget (null = no known band limit). */
+    hour_used_ms?: number;
+    hour_budget_ms?: number | null;
     own_tx_last_hour_ms: number;
     sub_band_limit_percent: number | null;
   };

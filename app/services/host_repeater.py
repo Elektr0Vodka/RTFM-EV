@@ -604,6 +604,7 @@ class HostRepeaterRuntime:
             )
 
         now = time.monotonic()
+        self.engine.armed = self.armed
         decision = self.engine.decide(raw, facts, now, wall_now=time.time())
         latency_ms = max(0.0, (now - arrival) * 1000.0)
         if decision.forward and latency_ms > self.settings.max_forward_latency_ms:
@@ -939,6 +940,7 @@ class HostRepeaterRuntime:
         window_s = TxDutyWindow.WINDOW_MS / 1000.0
         own_tx_ms = self._own_tx_ms(d_tx * 1000.0)
         self.engine.add_tx(now, own_tx_ms * min(1.0, window_s / max(elapsed, window_s)))
+        self.engine.add_own_tx(now, own_tx_ms)
         while s.radio_tx_air and time.time() - s.radio_tx_air[0][0] > HOUR_SECONDS:
             s.radio_tx_air.popleft()
         if self._tx is not None:
@@ -992,6 +994,10 @@ class HostRepeaterRuntime:
                 ),
                 "saved_total_ms": round(s.saved_airtime_total_ms, 1),
                 "budget_per_minute_ms": self.settings.max_airtime_per_minute_ms,
+                # What the engine counts against the band's hourly limit, and where it
+                # stops forwarding until older airtime has left the hour.
+                "hour_used_ms": round(self.engine.hour_used_ms(time.monotonic()), 1),
+                "hour_budget_ms": self.engine.hour_budget_ms(),
                 "own_tx_last_hour_ms": round(own_tx_hour_ms, 1),
                 "sub_band_limit_percent": sub_band,
             },
@@ -1027,7 +1033,7 @@ class HostRepeaterRuntime:
             },
             "advert_limiter": self.engine.advert_limiter_snapshot(),
             "region_gate": self.engine.gate_snapshot(time.monotonic()),
-            "filter": self.engine.filter_snapshot(wall),
+            "filter": self.engine.filter_snapshot(wall, time.monotonic()),
             "neighbors": self.neighbors.snapshot(wall),
             "tx": self._tx.snapshot() if self._tx is not None else None,
             "lifetime": {

@@ -123,7 +123,7 @@ describe('DMC firmware commands', () => {
       'set dc.gate <on|off>',
       'get dc.gate.status',
       'filter rate <type> <limit> <secs> [soft]',
-      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr>',
+      'filter stats <hops|rate|channel|hash|malformed|top|advert|path|air|sender|text|allow|age|snr|loop|whitelist|unscoped|multipart|flow|sweep|dead|key>',
       'filter watch add <#name>',
       'set mqtt.tx <on|off|advert>',
       'set mqtt1.preset <name>',
@@ -219,6 +219,48 @@ describe('DMC firmware commands', () => {
       expect(find(syntax), syntax).toBeDefined();
     }
     expect(find('filter watch remove <#name>')).toBeUndefined();
+  });
+
+  // Dutch-MeshCore dmc-dev bd30f19b: Filter.cpp.
+  it('has the packet filter commands added up to dmc-dev bd30f19b', () => {
+    for (const syntax of [
+      'filter help <limits|route|channels|content>',
+      'filter hops unscoped',
+      'filter hops unscoped <type> <max_hops|off>',
+      'filter multipart <on|off>',
+      'filter loop <on|off>',
+      'filter path first <1-3|off>',
+      'filter advert time <on|off>',
+      'filter advert time <1-10080>',
+      'filter whitelist <on|off>',
+      'filter whitelist list',
+      'filter whitelist add <#name|Public|hex_byte>',
+      'filter whitelist add hash <#name|Public>',
+      'filter whitelist remove <#name|Public|hex_byte>',
+      'filter whitelist limit <1-9999|off>',
+      'filter whitelist limit hour <0-23>',
+      'filter whitelist limit list',
+      'filter whitelist limit reset',
+      'filter flow <on|off>',
+      'filter flow <req|conv|group|anon> <burst> <secs>',
+      'filter flow direct <on|off>',
+      'filter flow acl <1-16>',
+      'filter flow clear',
+      'filter flow sweep <targets> <minutes>',
+      'filter flow dead <requests> <minutes>',
+      'filter key list [from]',
+      'filter key add <hex> [secs]',
+      'filter key remove <hex>',
+      'filter key clear',
+    ]) {
+      expect(find(syntax), syntax).toBeDefined();
+    }
+  });
+
+  it('suggests the whitelist limit commands', () => {
+    const hits = matchCliCommands('filter whitelist limit', 8).map((c) => c.syntax);
+    expect(hits).toContain('filter whitelist limit <1-9999|off>');
+    expect(hits).toContain('filter whitelist limit hour <0-23>');
   });
 
   // Dutch-MeshCore dmc-observer-dev 9805f288: src/helpers/ObserverCLI.cpp.

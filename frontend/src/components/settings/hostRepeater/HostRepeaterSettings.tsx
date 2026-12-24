@@ -23,6 +23,7 @@ import { OpenHopPolicyRules } from '../openhop/OpenHopPolicyRules';
 import type { ConditionVocabulary } from '../openhop/OpenHopConditionBuilder';
 import { HostRepeaterStatsPane } from './HostRepeaterStatsPane';
 import { HostRepeaterRegions } from './HostRepeaterRegions';
+import { HostRepeaterChannelList } from './HostRepeaterChannelList';
 import { HostRepeaterFilterExtras } from './HostRepeaterFilterExtras';
 import { HostRepeaterFilterTemplates } from './HostRepeaterFilterTemplates';
 import { Select } from '../../ui/select';
@@ -172,9 +173,6 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
   // all that is unsaved.
   const [prefillSnapshot, setPrefillSnapshot] = useState('');
   useSettingsUnsaved('host-repeater', hr.dirty && JSON.stringify(hr.draft) !== prefillSnapshot);
-  const [newChannelHash, setNewChannelHash] = useState('');
-  const [newChannelLabel, setNewChannelLabel] = useState('');
-  const [newChannelName, setNewChannelName] = useState('');
   const [armOpen, setArmOpen] = useState(false);
   const [armAck, setArmAck] = useState(false);
   const [arming, setArming] = useState(false);
@@ -887,102 +885,16 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
           </TableScroll>
           <div className="space-y-2">
             <p className="text-sm font-medium">{t('settings_host_repeater_channels_heading')}</p>
-            <ul className="space-y-1">
-              {draft.filter_channels.map((entry, i) => (
-                <li
-                  key={`${entry.name || entry.hash}-${i}`}
-                  className="flex items-center gap-2 text-sm"
-                >
-                  {entry.name ? (
-                    <span>{entry.name}</span>
-                  ) : (
-                    <>
-                      <span className="font-mono">{entry.hash}</span>
-                      <span>{entry.label}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {t('settings_host_repeater_channel_hash_only')}
-                      </span>
-                    </>
-                  )}
-                  <Button
-                    variant="link"
-                    size="inline"
-                    type="button"
-                    className="text-xs text-destructive underline"
-                    onClick={() =>
-                      set({ filter_channels: draft.filter_channels.filter((_, k) => k !== i) })
-                    }
-                  >
-                    {t('settings_host_repeater_channel_remove')}
-                  </Button>
-                </li>
-              ))}
-            </ul>
             <p className="text-xs text-muted-foreground">
               {t('settings_host_repeater_channels_desc')}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                aria-label={t('settings_host_repeater_channel_name_placeholder')}
-                placeholder={t('settings_host_repeater_channel_name_placeholder')}
-                value={newChannelName}
-                onChange={(e) => setNewChannelName(e.target.value)}
-                className="w-52"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!/^(Public|#\S+)$/.test(newChannelName.trim())}
-                onClick={() => {
-                  set({
-                    filter_channels: [
-                      ...draft.filter_channels,
-                      { hash: '', label: '', name: newChannelName.trim() },
-                    ],
-                  });
-                  setNewChannelName('');
-                }}
-              >
-                {t('settings_host_repeater_channel_add_name')}
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Input
-                aria-label={t('settings_host_repeater_channel_hash_placeholder')}
-                placeholder={t('settings_host_repeater_channel_hash_placeholder')}
-                value={newChannelHash}
-                onChange={(e) => setNewChannelHash(e.target.value)}
-                className="w-24 font-mono"
-              />
-              <Input
-                aria-label={t('settings_host_repeater_channel_label_placeholder')}
-                placeholder={t('settings_host_repeater_channel_label_placeholder')}
-                value={newChannelLabel}
-                onChange={(e) => setNewChannelLabel(e.target.value)}
-                className="w-40"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={!/^[0-9a-fA-F]{2}$/.test(newChannelHash.trim())}
-                onClick={() => {
-                  set({
-                    filter_channels: [
-                      ...draft.filter_channels,
-                      {
-                        hash: newChannelHash.trim().toLowerCase(),
-                        label: newChannelLabel.trim(),
-                        name: '',
-                      },
-                    ],
-                  });
-                  setNewChannelHash('');
-                  setNewChannelLabel('');
-                }}
-              >
-                {t('settings_host_repeater_channel_add')}
-              </Button>
-            </div>
+            <HostRepeaterChannelList
+              entries={draft.filter_channels}
+              heading={t('settings_host_repeater_channels_heading')}
+              addNameLabel={t('settings_host_repeater_channel_add_name')}
+              addHashLabel={t('settings_host_repeater_channel_add')}
+              onChange={(entries) => set({ filter_channels: entries })}
+            />
           </div>
           <HostRepeaterFilterExtras draft={draft} set={set} stats={hr.stats?.filter} />
         </div>
@@ -1081,6 +993,7 @@ export function HostRepeaterSettings({ health, floodScopeRegions, repeaters }: P
         <HostRepeaterStatsPane
           stats={hr.stats}
           onReset={(lifetime) => void hr.resetStats(lifetime)}
+          onResetWhitelistLimit={() => void hr.resetWhitelistLimit()}
         />
       )}
     </div>

@@ -19,7 +19,8 @@ Order of checks:
 5. DMC RF packet filter for floods (last, like DMC's hook); in dry-run a filter hit is
    counted and the flood carries on.
 6. Per-source advert token bucket (OpenHop ``advert_rate_limit``), adverts only.
-7. Raw-send size limit and the OpenHop duty-cycle window.
+7. Raw-send size limit, the OpenHop duty-cycle window and the hourly share of the
+   sub-band's duty-cycle limit.
 
 TX priority follows MeshCore: direct forwards 0, TRACE 5, floods the new hop count.
 
@@ -57,13 +58,23 @@ from app.channel_constants import PUBLIC_CHANNEL_KEY
 from app.decoder import verify_advert_signature
 from app.path_utils import MAX_PATH_SIZE, ParsedPacketEnvelope, is_scoped, parse_packet_envelope
 from app.region_resolver import compute_transport_code
+from app.services.host_repeater_checks import (
+    DMC_ADVERT_CACHE_SIZE,
+    AdvertTimes,
+    ChannelBudget,
+    dmc_clock_set,
+    dmc_path_match,
+    dmc_path_repeats,
+)
 from app.services.host_repeater_patterns import match_name, match_text
 from app.services.host_repeater_policy import PolicyDecision, PolicyState, evaluate_layers
 from app.services.host_repeater_settings import (
     PAYLOAD_TYPE_NAMES,
+    BlockedChannel,
     FilterRule,
     HostRepeaterSettings,
     PolicyRule,
+    sub_band_duty_limit,
 )
 
 # Route types (src/Packet.h)
@@ -116,6 +127,11 @@ MULTIPART_ACK_SPACING_MS = 300
 # OpenHop seen table: max 1000 entries (engine.py max_cache_size).
 SEEN_TABLE_MAX = 1000
 DUTY_WINDOW_SECONDS = 60.0
+# Forwards stop at this share of the airtime the sub-band allows per hour. The rest is for
+# the radio's own sends and for what the airtime model gets wrong; armed mode disarms when
+# the radio's counter passes the limit itself.
+HOUR_WINDOW_SECONDS = 3600.0
+HOUR_BUDGET_SHARE = 0.9
 
 # DMC region gating (simple_repeater MyMesh.cpp DC_GATE_*, Dispatcher duty window).
 DC_GATE_INTERVAL_SECONDS = 10.0
@@ -141,21 +157,22 @@ ADVERT_LIMITER_RETENTION_SECONDS = 7 * 24 * 3600.0
 DMC_PUBLIC_CHANNEL_HASH = 0x11
 DMC_INVALID_TIMESTAMP_WINDOW = 7 * 24 * 60 * 60
 DMC_ACL_TYPES = frozenset({PT_REQ, PT_RESPONSE, PT_TXT_MSG, PT_ANON_REQ, PT_PATH})
-# MessageAge.h: 1 Jan 2026 UTC; a clock below this has not been set.
-DMC_CLOCK_SET_AFTER = 1767225600
-# AdvertOriginWindow: how many origins are remembered at most (the host's own bound).
-DMC_ADVERT_CACHE_SIZE = 65536
 # FilterStats.h malformed reasons, in check order.
 MALFORMED_REASONS = ("short", "time", "empty", "utf8")
 TOP_SOURCES = 8
+MAX_UNLISTED_ROWS = 32  # unlisted channels shown with their daily count
 # DMC filter reasons (drop reasons, and dry-run hits).
 FILTER_REASONS = (
     "filter_snr",
     "filter_hash",
+    "filter_loop",
     "filter_path",
     "filter_hops",
+    "filter_unscoped",
+    "filter_advert_time",
     "filter_advert",
     "filter_channel",
+    "filter_whitelist",
     "filter_malformed",
     "filter_age",
     "filter_sender",
@@ -371,11 +388,6 @@ def _header_and_codes(raw: bytes, env: ParsedPacketEnvelope) -> bytes:
     return raw[: 5 if env.transport_codes is not None else 1]
 
 
-def dmc_clock_set(now: float) -> bool:
-    """``MessageAge::clockSet``: a clock below 1 Jan 2026 has not been set."""
-    return int(now) >= DMC_CLOCK_SET_AFTER
-
-
 def _dmc_message_invalid(data: bytes, now: float) -> str | None:
     """DMC ``Filter::validMessageContent``: the malformed reason, or None when valid."""
     if len(data) <= 5:
@@ -432,6 +444,27 @@ def _dmc_decrypt(secret: bytes, payload: bytes) -> bytes:
     return AES.new(secret[:16], AES.MODE_ECB).decrypt(ciphertext)
 
 
+def _channel_entry(entry: BlockedChannel) -> tuple[int, bytes | None, str]:
+    """Hash byte, the key to verify with (None = hash byte alone), and a name for it."""
+    if entry.name:
+        secret = dmc_channel_secret(entry.name)
+        return dmc_channel_hash(secret), secret, entry.name
+    return int(entry.hash, 16), None, entry.hash
+
+
+def _match_channel(entries: Sequence[tuple[int, bytes | None, str]], payload: bytes) -> str | None:
+    """The first entry a group packet is on: its hash byte, then the MAC under the key."""
+    for channel_hash, key, name in entries:
+        if payload[0] == channel_hash and (key is None or _dmc_decrypt(key, payload)):
+            return name
+    return None
+
+
+def _advert_stamp(payload: bytes) -> int:
+    """The timestamp behind an advert's public key."""
+    return int.from_bytes(payload[PUB_KEY_SIZE : PUB_KEY_SIZE + 4], "little")
+
+
 def dmc_parse_group_text(data: bytes) -> tuple[bytes, bytes] | None:
     """``FilterRules::parseGroupText``: (sender, text) of a plain group text, else None."""
     if len(data) < 6 or (data[4] >> 2) != 0:
@@ -441,23 +474,6 @@ def dmc_parse_group_text(data: bytes) -> tuple[bytes, bytes] | None:
     if index <= 0:
         return None
     return body[:index], body[index + 2 :]
-
-
-def dmc_path_match(path: bytes, hash_size: int, prefixes: list[bytes]) -> int:
-    """``FilterPath::findMatch``: index of the first prefix starting any path entry, or -1.
-
-    A prefix wider than the packet's path hash matches a 2- or 3-byte entry on the bytes
-    the path holds, but is never cut down to a 1-byte entry.
-    """
-    if hash_size <= 0:
-        return -1
-    entries = [path[i : i + hash_size] for i in range(0, len(path) - hash_size + 1, hash_size)]
-    for slot, prefix in enumerate(prefixes):
-        if not prefix or (len(prefix) > hash_size and hash_size < 2):
-            continue
-        if any(entry.startswith(prefix[:hash_size]) for entry in entries):
-            return slot
-    return -1
 
 
 class AdvertOriginWindow:
@@ -532,6 +548,18 @@ class FilterCounters:
     sources: dict[int, int] = field(default_factory=dict)
     air_ms: float = 0.0
     dryrun_hits: int = 0
+    loop: dict[str, int] = field(default_factory=dict)
+    unscoped: dict[str, int] = field(default_factory=dict)
+    whitelist: int = 0
+    # Relayed by ``filter path first``: a blocked prefix, but only further on. Not drops.
+    path_later: int = 0
+    advert_replay: int = 0
+    advert_future: int = 0
+    # Whitelist daily limit: packets on unlisted channels within / over their budget (the
+    # latter also count in ``whitelist``), and daily checks run.
+    limit_passed: int = 0
+    limit_over: int = 0
+    limit_checks: int = 0
 
     def forget_removed(self, live: dict[str, set]) -> None:
         """Retire the counts of entries that left the settings, per counter name."""
@@ -557,6 +585,10 @@ class FilterCounters:
             "age": self.age,
             "snr": self.snr,
             "allow": entries("allow"),
+            "loop": sum(self.loop.values()),
+            "whitelist": self.whitelist,
+            "unscoped": sum(self.unscoped.values()),
+            "advert_time": self.advert_replay + self.advert_future,
         }
 
 
@@ -635,10 +667,11 @@ class AdvertLimiter:
 
 @dataclass
 class _DutyWindow:
+    seconds: float = DUTY_WINDOW_SECONDS
     entries: deque[tuple[float, float]] = field(default_factory=deque)
 
     def used(self, now: float) -> float:
-        while self.entries and now - self.entries[0][0] >= DUTY_WINDOW_SECONDS:
+        while self.entries and now - self.entries[0][0] >= self.seconds:
             self.entries.popleft()
         return sum(ms for _, ms in self.entries)
 
@@ -699,6 +732,12 @@ class ForwardingEngine:
         self._rng = rng or random.Random()
         self._seen: OrderedDict[str, float] = OrderedDict()
         self._duty = _DutyWindow()
+        # Airtime of the last hour: forwards decided while armed, forwards decided in
+        # shadow (never sent, so they do not count once armed), the radio's own sends.
+        self.armed = False
+        self._hour_armed = _DutyWindow(HOUR_WINDOW_SECONDS)
+        self._hour_shadow = _DutyWindow(HOUR_WINDOW_SECONDS)
+        self._hour_own = _DutyWindow(HOUR_WINDOW_SECONDS)
         self.settings = settings
         self.public_key = public_key
         self.radio = radio
@@ -727,6 +766,8 @@ class ForwardingEngine:
         self._pending_dryrun: str | None = None
         # Origin of an advert the filter let through; its window starts on a forward.
         self._pending_advert: bytes | None = None
+        self._advert_times = AdvertTimes()
+        self._budget = ChannelBudget()
         self._build_filter_content()
 
     # ── configuration ────────────────────────────────────────────────────
@@ -739,6 +780,9 @@ class ForwardingEngine:
         radio: RadioParams | None = None,
     ) -> None:
         if settings is not None:
+            if bool(settings.filter_whitelist_limit) != bool(self.settings.filter_whitelist_limit):
+                # Nothing is carried over from before the limit was off.
+                self._budget.start()
             self.settings = settings
             self._build_limiters()
             self._build_region_tree()
@@ -784,7 +828,13 @@ class ForwardingEngine:
         self._advert_limiter = self._build_advert_limiter()
         self._policy_state.clear()
         self._advert_window.clear()
+        self._advert_times.clear()
+        self._budget.start()
         self._rule_last.clear()
+
+    def reset_whitelist_limit(self) -> None:
+        """``filter whitelist limit reset``: every unlisted channel gets a fresh budget."""
+        self._budget.clear_counts()
 
     def reset_filter_counters(self) -> None:
         """``clear stats``: counters only; settings and the advert cache stay."""
@@ -803,13 +853,8 @@ class ForwardingEngine:
             self._watched.append((by_name[name], secret))
         # Per entry: hash byte, the key to verify with (None = hash byte alone) and
         # the counter it reports under.
-        self._blocked_channels: list[tuple[int, bytes | None, str]] = []
-        for entry in s.filter_channels:
-            if entry.name:
-                secret = dmc_channel_secret(entry.name)
-                self._blocked_channels.append((dmc_channel_hash(secret), secret, entry.name))
-            else:
-                self._blocked_channels.append((int(entry.hash, 16), None, entry.hash))
+        self._blocked_channels = [_channel_entry(entry) for entry in s.filter_channels]
+        self._whitelist = [_channel_entry(entry) for entry in s.filter_whitelist]
         # Scoped by hash byte like the firmware's AllowRule; None = every channel.
         self._allow = []
         for rule in s.filter_allow:
@@ -836,10 +881,17 @@ class ForwardingEngine:
             }
         )
 
-    def filter_snapshot(self, wall_now: float) -> dict:
-        """Counters plus the configuration they are read against (DMC ``filter`` topic shape)."""
+    def filter_snapshot(self, wall_now: float, now: float | None = None) -> dict:
+        """Counters plus the configuration they are read against (DMC ``filter`` topic shape).
+
+        With the monotonic ``now`` the daily whitelist check is brought up to date first.
+        """
         s = self.settings
         c = self.filter_counters
+        limit, hour = s.filter_whitelist_limit, s.filter_whitelist_limit_hour
+        if now is not None:
+            self._tick_budget(now, wall_now)
+        unlisted = self._budget.rows(limit) if limit else []
         top = sorted(c.sources.items(), key=lambda kv: (-kv[1], kv[0]))[:TOP_SOURCES]
         hash_top = sorted(c.hash_type.items(), key=lambda kv: (-kv[1], kv[0]))[:3]
 
@@ -879,6 +931,31 @@ class ForwardingEngine:
                 "window_h": s.filter_advert_hours,
                 "cache": self._advert_window.count,
                 "cache_size": DMC_ADVERT_CACHE_SIZE,
+            },
+            "advert_time": {
+                "enabled": s.filter_advert_time,
+                "skew_mins": s.filter_advert_skew_minutes,
+                "replay": c.advert_replay,
+                "future": c.advert_future,
+            },
+            "loop": {"enabled": s.filter_loop_check, "types": dict(c.loop)},
+            "path_first": {"hops": s.filter_path_first, "later": c.path_later},
+            "unscoped": {"hops_max": dict(s.filter_unscoped_hops), "drops": dict(c.unscoped)},
+            "whitelist": {
+                "enabled": s.filter_whitelist_enabled,
+                "channels": len(s.filter_whitelist),  # 0 = on but inactive
+                "limit": {
+                    "per_day": limit,
+                    "hour": hour,
+                    "passed": c.limit_passed,
+                    "over": c.limit_over,
+                    "checks": c.limit_checks,
+                    "blocked": sum(1 for row in unlisted if row["state"] != "ok"),
+                    "next_check_secs": self._budget.secs_to_next_check(now, wall_now, hour)
+                    if limit and now is not None
+                    else None,
+                    "unlisted": unlisted[:MAX_UNLISTED_ROWS],
+                },
             },
             "age": {"max_mins": s.filter_age_minutes, "clock_set": dmc_clock_set(wall_now)},
             "paths": [{"prefix": p, "drops": c.path.get(p, 0)} for p in s.filter_paths],
@@ -945,6 +1022,31 @@ class ForwardingEngine:
 
     def airtime_used_ms(self, now: float) -> float:
         return self._duty.used(now)
+
+    def add_own_tx(self, now: float, airtime_ms: float) -> None:
+        """Airtime of the radio's own sends, for the hourly budget."""
+        self._hour_own.used(now)  # drops what is over an hour old
+        if airtime_ms > 0:
+            self._hour_own.entries.append((now, airtime_ms))
+
+    def hour_used_ms(self, now: float) -> float:
+        """Airtime counted against ``hour_budget_ms``: own sends plus forwards."""
+        used = self._hour_own.used(now) + self._hour_armed.used(now)
+        return used if self.armed else used + self._hour_shadow.used(now)
+
+    def hour_budget_ms(self) -> float | None:
+        """What the band in use leaves for one hour, less a margin (None = no known limit)."""
+        limit = sub_band_duty_limit(self.radio.freq_mhz) if self.radio is not None else None
+        if limit is None:
+            return None
+        return HOUR_WINDOW_SECONDS * 1000.0 * limit / 100.0 * HOUR_BUDGET_SHARE
+
+    def _tick_budget(self, now: float, wall_now: float) -> None:
+        """The whitelist limit's daily check. On every packet, so it never waits long."""
+        s = self.settings
+        limit, hour = s.filter_whitelist_limit, s.filter_whitelist_limit_hour
+        if s.filter_enabled and limit > 0 and self._budget.tick(now, wall_now, hour, limit):
+            self.filter_counters.limit_checks += 1
 
     # ── DMC duty-cycle region gating ─────────────────────────────────────
 
@@ -1032,6 +1134,8 @@ class ForwardingEngine:
         self, raw: bytes, facts: RxFacts, now: float, wall_now: float | None = None
     ) -> Decision:
         """Judge one received frame. ``now`` is a monotonic clock in seconds."""
+        if wall_now is None:
+            wall_now = datetime.now().timestamp()
         env = parse_packet_envelope(raw)
         if env is None:
             return Decision(False, "malformed", "", None, None, None, len(raw))
@@ -1080,6 +1184,7 @@ class ForwardingEngine:
             return drop("no_radio")
 
         self._gate_catch_up(now)
+        self._tick_budget(now, wall_now)
         policy = evaluate_layers(
             self._managed_before,
             self.settings.policy,
@@ -1127,9 +1232,20 @@ class ForwardingEngine:
             and self._duty.used(now) + airtime > self.settings.max_airtime_per_minute_ms
         ):
             return drop("duty_cycle", policy)
+        hour_budget, hour_used = self.hour_budget_ms(), self.hour_used_ms(now)
+        if hour_budget is not None and hour_used + airtime > hour_budget:
+            return drop("duty_cycle", policy)
         self._duty.entries.append((now, airtime))
+        (self._hour_armed if self.armed else self._hour_shadow).entries.append((now, airtime))
         if self._pending_advert is not None:
             self._advert_window.record(self._pending_advert, now)
+            if self.settings.filter_advert_time:
+                self._advert_times.record(
+                    self._pending_advert,
+                    _advert_stamp(env.payload),
+                    wall_now,
+                    self.settings.filter_advert_skew_minutes,
+                )
 
         return Decision(
             True,
@@ -1235,7 +1351,7 @@ class ForwardingEngine:
         facts: RxFacts,
         pkt_hash: str,
         now: float,
-        wall_now: float | None,
+        wall_now: float,
     ) -> tuple[bytes, str, int, float | None] | str:
         ptype = env.payload_type
         payload = env.payload
@@ -1354,14 +1470,16 @@ class ForwardingEngine:
         return blocked or "unknown_region"
 
     def _dmc_filter(
-        self, env: ParsedPacketEnvelope, facts: RxFacts, now: float, wall_now: float | None
+        self, env: ParsedPacketEnvelope, facts: RxFacts, now: float, wall_now: float
     ) -> str | None:
         """DMC ``Filter::allowPacketForward`` for a flood packet, or None to pass.
 
-        Order follows dmc-dev: minimum SNR, hash size, path prefixes, hops, per-origin
-        advert window, group-text checks, rate limiter. A packet a group-text check drops
-        (channel, malformed, age, sender, text) does not consume the GRP_TXT rate budget:
-        those checks run before the limiter, as in DMC 8dbcbc4f.
+        Order follows dmc-dev: minimum SNR, hash size, loop check, path prefixes, hops,
+        unscoped hops, advert time, per-origin advert window, group checks, rate limiter.
+        Group data only meets the channel lists, group text also the content checks. A
+        packet one of those drops does not consume the rate budget its type shares: the
+        limiter runs last. The firmware's multipart check is left out: MULTIPART floods are
+        never forwarded, so it could not decide anything.
         Values are range-checked by the settings model.
         """
         s = self.settings
@@ -1391,14 +1509,45 @@ class ForwardingEngine:
             c.hash_size[min(env.hash_size, 4) - 1] += 1
             _bump(c.hash_type, name)
             return sourced("filter_hash")
-        slot = dmc_path_match(env.path, env.hash_size, self._path_prefixes)
+        if s.filter_loop_check and dmc_path_repeats(env.path, env.hash_size):
+            _bump(c.loop, name)
+            return sourced("filter_loop")
+        first = s.filter_path_first
+        slot = dmc_path_match(env.path, env.hash_size, self._path_prefixes, first)
         if slot >= 0:
             _bump(c.path, s.filter_paths[slot])
             return sourced("filter_path")
+        if first > 0:
+            rest = env.path[first * env.hash_size :]
+            if dmc_path_match(rest, env.hash_size, self._path_prefixes) >= 0:
+                c.path_later += 1  # relayed: the blocked repeater only passed it on
         limits = s.filter_types.get(name)
         if limits is not None and env.hop_count >= limits.hops_max:
             _bump(c.hops, name)
             return sourced("filter_hops")
+        # A second, usually lower, hop limit for floods without a region.
+        unscoped_max = s.filter_unscoped_hops.get(name)
+        if (
+            unscoped_max is not None
+            and not is_scoped(env.transport_codes)
+            and env.hop_count >= unscoped_max
+        ):
+            _bump(c.unscoped, name)
+            return sourced("filter_unscoped")
+        # Ahead of the advert window, so an old recording never starts or uses one.
+        if s.filter_advert_time and ptype == PT_ADVERT:
+            verdict = self._advert_times.check(
+                bytes(payload[:PUB_KEY_SIZE]),
+                _advert_stamp(payload),
+                wall_now,
+                s.filter_advert_skew_minutes,
+            )
+            if verdict is not None:
+                if verdict == "replay":
+                    c.advert_replay += 1
+                else:
+                    c.advert_future += 1
+                return sourced("filter_advert_time")
         # Ahead of the per-type limiter, so a repeat advert never eats a legitimate one's budget.
         origin = bytes(payload[:PUB_KEY_SIZE]) if ptype == PT_ADVERT else None
         if origin is not None and not self._advert_window.check(origin, now):
@@ -1406,8 +1555,12 @@ class ForwardingEngine:
             return sourced("filter_advert")
         if ptype == PT_GRP_TXT:
             reason = self._dmc_group_text(payload, now, wall_now)
-            if reason is not None:
-                return reason
+        elif ptype == PT_GRP_DATA and len(payload) > 1 + CIPHER_MAC_SIZE:
+            reason = self._dmc_channel_lists(payload)
+        else:
+            reason = None
+        if reason is not None:
+            return reason
         limiter = self._limiters.get(ptype)
         if limiter is not None and not limiter.allow(now, self._rng.randrange(256)):
             _bump(c.rate, name)
@@ -1416,7 +1569,33 @@ class ForwardingEngine:
         self._pending_advert = origin
         return None
 
-    def _dmc_group_text(self, payload: bytes, now: float, wall_now: float | None) -> str | None:
+    def _dmc_channel_lists(self, payload: bytes) -> str | None:
+        """``Filter::channelListsDrop``: the channel block list, then the whitelist, for a
+        GRP_TXT or GRP_DATA long enough to hold a hash byte and a MAC.
+
+        With a daily limit an unlisted channel's hash byte may still send its budget; over
+        it the drop counts as a whitelist drop like any other.
+        """
+        s = self.settings
+        c = self.filter_counters
+        blocked = _match_channel(self._blocked_channels, payload)
+        if blocked is not None:
+            _bump(c.channel, blocked)
+            return "filter_channel"
+        # On but empty has no effect.
+        if not s.filter_whitelist_enabled or not self._whitelist:
+            return None
+        if _match_channel(self._whitelist, payload) is not None:
+            return None
+        if s.filter_whitelist_limit > 0:
+            if self._budget.allow(payload[0], s.filter_whitelist_limit):
+                c.limit_passed += 1
+                return None
+            c.limit_over += 1
+        c.whitelist += 1
+        return "filter_whitelist"
+
+    def _dmc_group_text(self, payload: bytes, now: float, wall_now: float) -> str | None:
         """GRP_TXT checks: channel block, malformed scan (Public), then age limit and
         sender / text rules on Public plus the watch list. Decrypts once."""
         s = self.settings
@@ -1424,17 +1603,15 @@ class ForwardingEngine:
         if len(payload) <= 1 + CIPHER_MAC_SIZE:
             c.malformed["short"] += 1
             return "filter_malformed"
-        for channel_hash, key, counter in self._blocked_channels:
-            if payload[0] == channel_hash and (key is None or _dmc_decrypt(key, payload)):
-                _bump(c.channel, counter)
-                return "filter_channel"
+        reason = self._dmc_channel_lists(payload)
+        if reason is not None:
+            return reason
 
         want_malformed = s.filter_malformed and payload[0] == DMC_PUBLIC_CHANNEL_HASH
         want_rules = bool(s.filter_sender_rules or s.filter_text_rules)
         want_content = want_rules or s.filter_age_minutes > 0
         if not want_malformed and not want_content:
             return None
-        when = wall_now if wall_now is not None else datetime.now().timestamp()
         # About one channel in 256 shares a hash byte, so every key that has it is tried
         # until one's MAC checks out: Public's first, then the watch list's.
         data = b""
@@ -1446,7 +1623,7 @@ class ForwardingEngine:
 
         # Public only: a private channel sharing its hash byte is not scanned.
         if want_malformed and is_public:
-            reason = _dmc_message_invalid(data, when)
+            reason = _dmc_message_invalid(data, wall_now)
             if reason is not None:
                 c.malformed[reason] += 1
                 return "filter_malformed"
@@ -1454,7 +1631,7 @@ class ForwardingEngine:
         # MessageAge::outsideLimit: a stamp more than the limit before or after now.
         if s.filter_age_minutes > 0 and len(data) >= 4:
             stamp = int.from_bytes(data[0:4], "little")
-            if dmc_clock_set(when) and abs(int(when) - stamp) > s.filter_age_minutes * 60:
+            if dmc_clock_set(wall_now) and abs(int(wall_now) - stamp) > s.filter_age_minutes * 60:
                 c.age += 1
                 return "filter_age"
 
