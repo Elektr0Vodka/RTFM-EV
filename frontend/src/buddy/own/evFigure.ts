@@ -6,6 +6,7 @@ import type {
   FigureCallbacks,
 } from '../buddyFigure';
 import { actingFor } from '../buddyActing';
+import { BUDDY_SCALE, DEFAULT_BUDDY_LOOK, type BuddyLook } from '../buddyLook';
 import { BuddyPlayer, type BuddyBody } from '../buddyPlayer';
 import { THEME_CHANGE_EVENT } from '../../utils/theme';
 import type { EvFrame, EvStep } from './evAnimator';
@@ -24,7 +25,7 @@ import { cssColour } from './evPalette';
  * names; `MOVES` says what each one is for this family.
  */
 
-/** His height on the page (feet to the top of the case), CSS pixels. */
+/** His height on the page (feet to the top of the case) at the normal size, CSS pixels. */
 export const EV_BUDDY_HEIGHT = 150;
 /** The balloon stays this long after the last word. */
 const BALLOON_LINGER_MS = 6000;
@@ -404,7 +405,10 @@ function makeDraggable(el: HTMLElement, moved: () => void): () => void {
  * One of the family, or a buddy made in the editor, as a player the host can
  * use like any other buddy: hidden, appended to the page, ready for `show()`.
  */
-export function createOwnPlayer(character: EvCharacterId | EvCharacter): BuddyPlayer {
+export function createOwnPlayer(
+  character: EvCharacterId | EvCharacter,
+  look: BuddyLook = DEFAULT_BUDDY_LOOK
+): BuddyPlayer {
   const who = typeof character === 'string' ? EV_CHARACTERS[character] : character;
   const el = document.createElement('div');
   el.className = 'fixed hidden cursor-grab select-none';
@@ -415,9 +419,11 @@ export function createOwnPlayer(character: EvCharacterId | EvCharacter): BuddyPl
 
   // The figure is made after the buddy, which already draws its first frame.
   const late: { figure: EvFigure | null } = { figure: null };
+  const heightPx = Math.round(EV_BUDDY_HEIGHT * BUDDY_SCALE[look.size]);
   const buddy = new EvBuddy({
     canvas,
-    heightPx: EV_BUDDY_HEIGHT,
+    heightPx,
+    calm: look.motion === 'system' ? 'auto' : look.motion === 'calm',
     character: who,
     options: { outline: outlineForPage() },
     onFrame: (frame) => late.figure?.onFrame(frame),
@@ -425,7 +431,7 @@ export function createOwnPlayer(character: EvCharacterId | EvCharacter): BuddyPl
   const balloon = makeBalloon(el, buddy);
   const figure = new EvFigure(buddy, el, who, balloon.place);
   late.figure = figure;
-  const size = evFrameSize(EV_BUDDY_HEIGHT);
+  const size = evFrameSize(heightPx);
   el.style.width = `${size.width}px`;
   el.style.height = `${size.height}px`;
 
@@ -454,6 +460,7 @@ export function createOwnPlayer(character: EvCharacterId | EvCharacter): BuddyPl
     },
     balloon: { el: balloon.el, speak: balloon.speak, hide: balloon.hide },
     figure,
+    motion: look.motion,
     reposition() {
       // From where the host put him (his style), not from a layout box.
       const x = parseFloat(el.style.left);

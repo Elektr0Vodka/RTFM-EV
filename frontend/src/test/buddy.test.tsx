@@ -38,6 +38,7 @@ import {
   DEFAULT_BATTERY_THRESHOLD,
   getBuddyAgent,
   getBuddyBatteryThreshold,
+  getBuddyLook,
   getBuddyMute,
   getBuddyPosition,
   getBuddyQuietHours,
@@ -51,6 +52,8 @@ import {
   setBuddyAgent,
   setBuddyBatteryThreshold,
   setBuddyGroupOn,
+  setBuddyMotion,
+  setBuddySize,
   unmuteBuddy,
   __resetBuddyMuteForTests,
 } from '../buddy/buddyPrefs';
@@ -132,6 +135,19 @@ describe('buddy prefs', () => {
     localStorage.removeItem('rtfm-buddy-agent');
     expect(getBuddyAgent('original')).toBeNull();
     expect(getBuddyAgent('windows-95')).toBe('clippy');
+  });
+
+  it('falls back to the normal look when what is stored is not known', () => {
+    localStorage.setItem('rtfm-buddy-size', 'huge');
+    localStorage.setItem('rtfm-buddy-motion', 'wild');
+    expect(getBuddyLook()).toEqual({ size: 'normal', motion: 'system' });
+    setBuddySize('large');
+    setBuddyMotion('calm');
+    expect(getBuddyLook()).toEqual({ size: 'large', motion: 'calm' });
+    setBuddySize('normal');
+    setBuddyMotion('system');
+    expect(localStorage.getItem('rtfm-buddy-size')).toBeNull();
+    expect(localStorage.getItem('rtfm-buddy-motion')).toBeNull();
   });
 
   it('clamps the battery threshold', () => {
@@ -225,7 +241,7 @@ describe('BuddyHost', () => {
     loadBuddyAgentMock.mockResolvedValue(fake.agent);
     render(<BuddyHost {...hostProps()} />);
     await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
-    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy');
+    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy', expect.anything());
     // Below the CRT scanline/vignette overlays (themes.css), above app layers.
     expect(fake.el.style.zIndex).toBe('9996');
     expect(fake.balloonEl.style.zIndex).toBe('9996');
@@ -255,7 +271,7 @@ describe('BuddyHost', () => {
         "It looks like you're looking at the map. Drag to pan, scroll to zoom."
       )
     );
-    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy');
+    expect(loadBuddyAgentMock).toHaveBeenCalledWith('clippy', expect.anything());
 
     act(() => {
       emitBuddyEvent({ kind: 'dm', publicKey: ALICE_KEY, senderName: null });
@@ -883,6 +899,34 @@ describe('BuddyHost', () => {
     expect(getBuddyPosition()).toEqual({ x: 120, y: 340 });
   });
 
+  it('loads the buddy again when its size or motion is changed, and only then', async () => {
+    applyTheme('windows-95');
+    const fake = makeFakeBuddy();
+    loadBuddyAgentMock.mockResolvedValue(fake.agent);
+    render(<BuddyHost {...hostProps()} />);
+    await waitFor(() => expect(fake.agent.show).toHaveBeenCalled());
+    expect(loadBuddyAgentMock.mock.calls).toEqual([
+      ['clippy', { size: 'normal', motion: 'system' }],
+    ]);
+
+    const large = makeFakeBuddy();
+    loadBuddyAgentMock.mockResolvedValue(large.agent);
+    act(() => setBuddySize('large'));
+    await waitFor(() => expect(large.agent.show).toHaveBeenCalled());
+    expect(fake.agent.dispose).toHaveBeenCalled();
+    act(() => setBuddyMotion('calm'));
+    await act(async () => {});
+    expect(loadBuddyAgentMock).toHaveBeenLastCalledWith('clippy', {
+      size: 'large',
+      motion: 'calm',
+    });
+
+    act(() => setBuddyBatteryThreshold(35));
+    act(() => setBuddySize('large'));
+    await act(async () => {});
+    expect(loadBuddyAgentMock).toHaveBeenCalledTimes(3);
+  });
+
   it('right-click sends the buddy away until a different buddy is picked', async () => {
     applyTheme('windows-95');
     setBuddyAgent('clippy');
@@ -899,7 +943,7 @@ describe('BuddyHost', () => {
     loadBuddyAgentMock.mockResolvedValue(next.agent);
     act(() => setBuddyAgent('merlin'));
     await waitFor(() => expect(next.agent.show).toHaveBeenCalled());
-    expect(loadBuddyAgentMock).toHaveBeenLastCalledWith('merlin');
+    expect(loadBuddyAgentMock).toHaveBeenLastCalledWith('merlin', expect.anything());
   });
 
   it('disposes the default Clippy when leaving Windows 95 for another theme', async () => {
@@ -925,7 +969,7 @@ describe('BuddyHost', () => {
     loadBuddyAgentMock.mockResolvedValue(next.agent);
     act(() => setBuddyAgent('rover'));
     await waitFor(() => expect(next.agent.show).toHaveBeenCalled());
-    expect(loadBuddyAgentMock).toHaveBeenLastCalledWith('rover');
+    expect(loadBuddyAgentMock).toHaveBeenLastCalledWith('rover', expect.anything());
   });
 });
 
@@ -961,6 +1005,21 @@ describe('BuddySettings', () => {
     expect(select).toHaveValue('off');
     expect(screen.queryByLabelText(/Battery warning below/)).toBeNull();
     expect(screen.queryByText('Tell me about')).toBeNull();
+  });
+
+  it('sets the size and the motion', () => {
+    applyTheme('windows-95');
+    render(<BuddySettings />);
+    const size = screen.getByLabelText('Size');
+    const motion = screen.getByLabelText('Movement');
+    expect(size).toHaveValue('normal');
+    expect(motion).toHaveValue('system');
+
+    fireEvent.change(size, { target: { value: 'small' } });
+    fireEvent.change(motion, { target: { value: 'full' } });
+    expect(getBuddyLook()).toEqual({ size: 'small', motion: 'full' });
+    expect(size).toHaveValue('small');
+    expect(motion).toHaveValue('full');
   });
 
   it('switches a group of lines off and on again', () => {
@@ -1037,6 +1096,8 @@ describe('BuddySettings', () => {
     expect(screen.getByLabelText('Desktop buddy')).toHaveValue('clippy');
     expect(screen.getByLabelText(/Battery warning below/)).toBeInTheDocument();
     expect(screen.queryByText('Tell me about')).toBeNull();
+    expect(screen.queryByLabelText('Size')).toBeNull();
+    expect(screen.queryByLabelText('Movement')).toBeNull();
     expect(screen.queryByRole('button', { name: '15 minutes' })).toBeNull();
     expect(screen.queryByLabelText('From')).toBeNull();
   });
