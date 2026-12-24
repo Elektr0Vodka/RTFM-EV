@@ -13,7 +13,7 @@ from pydantic import BaseModel, Field
 from app import radio_stamp
 from app.contact_uri import ContactUriError, card_from_export_result, format_contact_uri
 from app.event_handlers import track_pending_ack
-from app.log_redaction import redact_cli_command, redact_cli_reply
+from app.log_redaction import cli_command_label
 from app.meshcomod_contact import MESHCOMOD_COMMAND_CONTACT_KEY
 from app.models import (
     CONTACT_TYPE_CLIENT,
@@ -910,9 +910,9 @@ async def run_radio_cli(request: RadioCliRequest) -> RadioCliResponse:
             except CompanionCliError as exc:
                 raise HTTPException(status_code=502, detail=str(exc)) from exc
     logger.info(
-        "Radio CLI %s -> %s",
-        redact_cli_command(request.command),
-        redact_cli_reply(request.command, reply),
+        "Radio CLI %s -> %d characters",
+        cli_command_label(request.command),
+        len(reply),
     )
     return RadioCliResponse(command=request.command, reply=reply)
 

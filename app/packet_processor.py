@@ -972,7 +972,11 @@ async def _process_group_text(
             continue
 
         # Successfully decrypted!
-        logger.debug("Decrypted GroupText for channel %s: %s", channel.name, decrypted.message[:50])
+        logger.debug(
+            "Decrypted GroupText for channel %s (%d characters)",
+            channel.name,
+            len(decrypted.message),
+        )
 
         # Create message (or add path to existing if duplicate)
         # This handles both new messages and echoes of our own outgoing messages
@@ -1440,10 +1444,10 @@ async def _process_direct_message(
                     )
 
             logger.debug(
-                "Decrypted DM %s contact %s: %s",
+                "Decrypted DM %s contact %s (%d characters)",
                 "to" if effective_outgoing else "from",
                 contact.name or contact.public_key[:12],
-                result.message[:50] if result.message else "",
+                len(result.message or ""),
             )
 
             # Create message (or add path to existing if duplicate)

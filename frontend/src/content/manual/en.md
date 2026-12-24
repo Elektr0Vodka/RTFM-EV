@@ -211,7 +211,7 @@ To add a channel from a link, click **Add channel/contact**, open **Private chan
 
 ### Communities and import/export
 
-The icon next to the Channels heading opens **Channel Import / Export**. Export saves your channels as a text file, one per line, and Import reads such a file. The **Communities** tab lets you join a meshcore-open community by pasting its code or scanning its QR code (camera or image). Community channels use keys derived from the shared secret, so they work with meshcore-open. Camera scanning needs HTTPS or `localhost`.
+The icon next to the Channels heading opens **Channel Import / Export**. Export saves your channels as a text file, one per line, and Import reads such a file. Each line is `name - key`; names are written and read exactly as they are, and a hashtag channel's name starts with `#`. A file exported by an earlier version had `#` in front of every name: on import it is removed again from channels whose key does not belong to that hashtag name. A channel you already have is skipped, not renamed. The **Communities** tab lets you join a meshcore-open community by pasting its code or scanning its QR code (camera or image). Community channels use keys derived from the shared secret, so they work with meshcore-open. Camera scanning needs HTTPS or `localhost`.
 
 ### Reading and sending
 
@@ -330,7 +330,7 @@ At the bottom of a channel's info panel, **Send channel data (developers)** floo
 
 Click an avatar or name to open a contact's info. On desktop it is a full page in three columns (Identity & actions, Your data & telemetry, Network & activity). On a phone it opens as a side sheet. It shows, among other things:
 
-- Type, public key, last heard, distance, hops and route. **Hop width** gets a warning sign when the contact's adverts use fewer bytes per hop than your radio.
+- Type, public key, last heard, distance, hops and route. **Hop width** shows the width of the route to the contact and of the contact's own adverts; when the two differ it names both (a direct route has no hops, so only the adverts count there). It gets a warning sign when the adverts use fewer bytes per hop than your radio, also when the route is as wide as yours. The route width alone never warns.
 - **Message routes (scored):** the routes your direct messages used, ranked by delivery and speed. Display only.
 - **Positions** over time, **Recent Advert Paths**, and the nearest repeaters by hops and by distance. The lists of positions, TEAM beacons and tracker fixes have a **Newest first / Oldest first** switch.
 - **Loops (48 h):** stored packets whose path passed this node twice in the last 48 hours, by kind, with the most recent ones (see **Loops** under Mesh Health). Repeaters always show it; other contacts only when a loop points at them.
@@ -560,11 +560,12 @@ Link walk shows one node in the centre with its observed links around it. It ope
 It is passive: it only merges what is already stored from the last 30 days, and sends nothing. The chips tell where a link is known from:
 
 - **measured here:** your radio received the node directly and measured the signal.
+- **traced:** a trace you ran earlier went over the link and came home. Its SNR is the average of what each side reported.
 - **neighbour table:** a repeater reported it in a neighbour list you fetched earlier.
 - **overheard relay:** the two nodes were next to each other in the path of a packet or advert you received.
 - **stored route:** the two nodes are next to each other in the route held for a contact. Routes you set by hand do not count.
 
-The colour is the average SNR: your own measurement when there is one, otherwise the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
+The colour is the average SNR: your own measurement when there is one, then a trace, then the neighbour table. An overheard relay or a stored route has no SNR, so many links between other nodes are grey; those are ordered by the number of packets. A solid line is measured or from a neighbour table, a dash-dot line comes from a trace, a dashed line an overheard relay, a dotted line only a stored route. The drawing holds the 12 strongest links (6 on a phone), the list all of them. A path, and sometimes a trace, names relays by the first bytes of their key: when several nodes fit, the link is only recorded if one of them is clearly the nearest. So a link can be missing, and now and then wrong.
 
 ### Trends
 
@@ -1001,4 +1002,4 @@ Screenshots: pick a file, paste it, or use **Capture screen** (https or localhos
 
 **Anonymize** is on by default and masks addresses, host names, your account name in file paths and your radio's name and public key. It also applies to the debug support snapshot and its log lines.
 
-For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. Log lines can still contain contact names, channel names, message text or channel keys (never your private key), so check what you share.
+For logs, start the server with `MESHCORE_LOG_LEVEL=DEBUG` and use **Open debug support snapshot**. With Anonymize on, its log lines also have channel keys and other long hex strings blanked and contact, nickname and channel names masked, and debug lines from third-party libraries are left out. The app does not write message text to its log. What can still show: names of people who are not in your contacts, old names, names shorter than three characters or that are ordinary words, the first characters of contacts' public keys, and text quoted in an error message. So check what you share.

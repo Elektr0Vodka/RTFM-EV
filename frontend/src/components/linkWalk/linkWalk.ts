@@ -41,26 +41,29 @@ export const TIER_COLOR: Record<SnrTier, string> = {
   none: 'hsl(var(--muted-foreground))',
 };
 
-export type LineStyle = 'measured' | 'relay' | 'route';
+export type LineStyle = 'measured' | 'trace' | 'relay' | 'route';
 
 export const LINE_DASH: Record<LineStyle, string | undefined> = {
   measured: undefined,
+  trace: '12 4 2 4',
   relay: '7 5',
   route: '2 5',
 };
 
 const KIND_STYLE: Record<LinkEvidenceKind, LineStyle> = {
   signal: 'measured',
+  trace: 'trace',
   neighbours: 'measured',
   relay: 'relay',
   route: 'route',
 };
 
-/** The most direct evidence decides: measured, then overheard, then a stored route. */
+const STYLE_ORDER: LineStyle[] = ['measured', 'trace', 'relay', 'route'];
+
+/** The most direct evidence decides: the first of STYLE_ORDER the link has. */
 export function lineStyle(link: LinkWalkLink): LineStyle {
   const styles = link.evidence.map((e) => KIND_STYLE[e.kind]);
-  if (styles.includes('measured')) return 'measured';
-  return styles.includes('relay') ? 'relay' : 'route';
+  return STYLE_ORDER.find((style) => styles.includes(style)) ?? 'route';
 }
 
 /** `+8.5` / `-3.0`, without the unit. */
