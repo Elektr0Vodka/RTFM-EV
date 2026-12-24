@@ -664,7 +664,7 @@ An **OpenHop** radio forwards on its own, so there Protect writes the blocks int
 
 A repeater is shared. What yours does not forward disappears for everyone behind it, and they cannot see why. There is on purpose no button to block a person by name. A bot list with **Block forwards** on is the one exception: it stops the names you put on it, see **Bot lists**.
 
-In chat, **Hide spam** in the filter menu hides flagged messages and keeps them out of unread counts and notifications. A message that duplicate suppression caught as a repeat carries a **Duplicate** marker. That is not a spam flag, so Hide spam leaves it; **Hide duplicates** in the same menu hides those.
+In chat, **Hide spam** in the filter menu hides flagged messages and keeps them out of unread counts and notifications. A repeater block stops your repeater from passing messages on; in your own chat they still appear. Turn on **Mark what a repeater block catches as spam in chat** (Blocking by source repeater, off by default) to give new ones the Spam marker too, so Hide spam hides them. Trusted names and allowed texts are not marked. A repeater carries messages from many people, so genuine ones can be hidden as well: look under **Possibly genuine, held**. A message that duplicate suppression caught as a repeat carries a **Duplicate** marker. That is not a spam flag, so Hide spam leaves it; **Hide duplicates** in the same menu hides those.
 
 **Profiles.** On the **Settings** tab, **Profiles** keeps sets of detection settings under a name, together with the mode. Use them when the situation changes: one for a spam wave, one for an event, one for normal days.
 
