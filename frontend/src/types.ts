@@ -513,6 +513,12 @@ export interface Contact {
   last_contacted: number | null;
   last_read_at: number | null;
   first_seen: number | null;
+  /** The node's own clock in the newest advert taken from it; null = the next one is taken. */
+  advert_timestamp?: number | null;
+  /** Adverts left out because their clock was older: when the last one came, its clock, how many. */
+  advert_stale_at?: number | null;
+  advert_stale_timestamp?: number | null;
+  advert_stale_count?: number;
   /**
    * Per-contact flood-scope override for direct messages: null/absent inherits
    * the global region, '*' forces unscoped, a region name scopes flood-routed DMs.
@@ -1736,6 +1742,10 @@ export type ExternalMapSource = 'meshcore_map' | 'analyzer';
 export interface AppSettings {
   max_radio_contacts: number;
   auto_decrypt_dm_on_advert: boolean;
+  /** Most new contacts made from adverts per hour; 0 = no limit. */
+  advert_new_contacts_per_hour?: number;
+  /** Remove contacts not heard for 30 days that nobody used. */
+  contact_cleanup_enabled?: boolean;
   advert_retention_days: number;
   /** Days of raw_packets history to keep; 0 = keep forever. */
   raw_packet_retention_days: number;
@@ -2273,6 +2283,8 @@ export interface PartialNodeResolution {
 export interface AppSettingsUpdate {
   max_radio_contacts?: number;
   auto_decrypt_dm_on_advert?: boolean;
+  advert_new_contacts_per_hour?: number;
+  contact_cleanup_enabled?: boolean;
   advert_retention_days?: number;
   raw_packet_retention_days?: number;
   retention_prune_interval_hours?: number;
@@ -5249,4 +5261,23 @@ export interface RouteWatchEventPayload {
   phase: 'fired' | 'cleared';
   notify: boolean;
   event: RouteWatchEvent;
+}
+
+/** Counters of the limits on received adverts, since the app started (Mesh Health). */
+export interface IngestLimits {
+  new_contacts_last_hour: number;
+  /** 0 = no limit. */
+  new_contacts_per_hour_limit: number;
+  new_contacts_skipped: number;
+  new_contacts_skipped_last_hour: number;
+  older_adverts_ignored: number;
+  repeated_adverts_ignored: number;
+  /** Stored advert times that were ahead of the server clock and were put right. */
+  advert_clocks_corrected?: number;
+  route_updates_ignored: number;
+  auto_scans_run: number;
+  auto_scans_paused: number;
+  auto_scan_waiting: number;
+  auto_scan_paused_now: boolean;
+  counting_since: number;
 }

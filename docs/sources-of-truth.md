@@ -23,6 +23,12 @@ this repo.
 - Role: canonical firmware, protocol, and companion `CMD_*` API. Upstream of both
   DMC and meshcomod below.
 - Local: `G:\Github\repositories\Meshcore` (no git remote configured locally).
+- Adverts: a contact's advert is refused when its timestamp is not newer than the
+  one stored for that contact (`src/helpers/BaseChatMesh.cpp` `onAdvertRecv`,
+  `timestamp <= from->last_advert_timestamp`), and app data is at most
+  `MAX_ADVERT_DATA_SIZE` bytes. RTFM-EV follows both in
+  `app/packet_processor.py` `_check_advertisement` and
+  `app/decoder.py` `parse_advertisement`.
 - 1.18 (2026-10-15, release notes https://blog.meshcore.io/2026/10/15/release-1-18-0):
   companion `FIRMWARE_VER_CODE` 14; `CMD_RUN_CLI_COMMAND` 66 answered by
   `RESP_CODE_CLI_REPLY` 29 (`examples/companion_radio/MyMesh.cpp` `handleCommand`,

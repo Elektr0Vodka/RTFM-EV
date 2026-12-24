@@ -3,12 +3,10 @@ import { Button } from '../components/ui/button';
 import type { SettingsSection } from '../components/settings/settingsConstants';
 import { useLocale, useT } from '../i18n';
 import type { Channel, Contact, Conversation } from '../types';
-import { prefersReducedMotion } from '../utils/a11y';
 import { getContactDisplayName } from '../utils/pubkey';
 import { requestSettingsSection } from '../utils/settingsNavigation';
 import { findAnchorElement } from './buddyAnchors';
 import type { BuddyPage } from './buddyCatalog';
-import { gestureAnimationAt } from './buddyMotion';
 import type { BuddyPlayer } from './buddyPlayer';
 import {
   buddyTourStepIndex,
@@ -28,8 +26,6 @@ import {
   type BuddyTourStep,
 } from './buddyTourSteps';
 
-/** How long the buddy takes to travel to a stop. */
-const TRAVEL_MS = 700;
 const GESTURE_MAX_MS = 2000;
 /** How often the target is looked up again (layout, scrolling and pages change under a stop). */
 const TRACK_MS = 300;
@@ -208,7 +204,7 @@ export function BuddyTourRunner({
     agent.hideBalloon();
     return () => {
       if (summoned || !home || !agent.el.isConnected) return;
-      agent.goTo({ ...home, ms: prefersReducedMotion() ? 0 : TRAVEL_MS, target: null });
+      agent.goTo({ ...home, ms: agent.travelMs(home), target: null });
     };
   }, [agent, home, summoned]);
 
@@ -339,11 +335,11 @@ export function BuddyTourRunner({
       cancelGlide();
       cancelGesture();
       setBuddyBox({ left: spot.x, top: spot.y, ...frame });
-      const trip = { ...spot, ms: prefersReducedMotion() ? 0 : TRAVEL_MS, target: box };
+      const trip = { ...spot, ms: agent.travelMs(spot), target: box };
       cancelGlide = agent.goTo(trip, () => {
         if (!box) return;
         const point = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-        cancelGesture = agent.play(gestureAnimationAt(agent, point), { maxMs: GESTURE_MAX_MS });
+        cancelGesture = agent.pointAt(point, { maxMs: GESTURE_MAX_MS, hold: true });
       });
     };
 

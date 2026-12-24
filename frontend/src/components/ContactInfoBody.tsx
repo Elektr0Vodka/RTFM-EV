@@ -32,6 +32,7 @@ import { ContactTelemetryPermissionsControl } from './ContactTelemetryPermission
 import { CompanionCliConsole } from './CompanionCliConsole';
 import { ContactRadioProfileSection } from './ContactRadioProfileSection';
 import { isMeshcomodCommandContact } from '../utils/meshcomodContact';
+import { ContactAdvertClockNotice } from './ContactAdvertClockNotice';
 import { ContactKeepRoute } from './ContactKeepRoute';
 import { ContactRemoteCliControl } from './ContactRemoteCliControl';
 import { ContactLinkShare } from './ContactLinkShare';
@@ -345,6 +346,8 @@ export function ContactInfoBody({
           {t('contact_unknown_full_key_banner')}
         </div>
       )}
+
+      {show('identity') && <ContactAdvertClockNotice contact={contact} />}
 
       {show('identity') && isLocalCommandContact && (
         <div className="mx-5 mt-4 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">

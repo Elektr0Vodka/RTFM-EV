@@ -1066,6 +1066,20 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'db-new-contacts',
+    section: 'data',
+    host: 'database',
+    titleKey: 'settings_db_new_contacts_heading',
+    scopes: ['server'],
+    searchKeys: [
+      'settings_db_new_contacts_heading',
+      'settings_db_new_contacts_limit_label',
+      'settings_db_new_contacts_limit_desc',
+      'settings_db_contact_cleanup_label',
+      'settings_db_contact_cleanup_desc',
+    ],
+  },
+  {
     id: 'db-backup',
     section: 'data',
     host: 'database',
