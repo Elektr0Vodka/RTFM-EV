@@ -515,6 +515,10 @@ export function ConversationPane({
               focusedKey={activeConversation.mapFocusKey}
               focusedLatLon={activeConversation.mapFocusLatLon}
               focusedLabel={activeConversation.mapFocusLabel}
+              walkKey={activeConversation.mapWalkKey}
+              onWalk={(key) =>
+                onSelectConversation({ ...activeConversation, mapWalkKey: key ?? undefined })
+              }
               mapHomeMode={mapHomeMode}
               mapHomeLat={mapHomeLat}
               mapHomeLon={mapHomeLon}

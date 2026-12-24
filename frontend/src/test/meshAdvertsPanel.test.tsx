@@ -229,4 +229,49 @@ describe('MeshAdvertsPanel', () => {
     await screen.findByText('Node B');
     await waitFor(() => expect(window.HTMLElement.prototype.scrollIntoView).toHaveBeenCalled());
   });
+
+  const radio = (mode: number, supported = true) =>
+    ({ path_hash_mode: mode, path_hash_mode_supported: supported }) as RadioConfig;
+  const mixed = () =>
+    health({
+      alerts: [],
+      contacts: [
+        contact(1, { hash_mode: 0 }),
+        contact(2, { hash_mode: 1 }),
+        contact(3, { hash_mode: null }),
+      ],
+    });
+  const markers = () => screen.queryAllByRole('img', { name: /byte path hashes/ });
+
+  it('badges our radio width and warns about nodes that use fewer bytes', async () => {
+    respondWith(mixed());
+    const onOpenNode = vi.fn();
+    renderPanel({ config: radio(1), onOpenNode });
+    const box = await screen.findByTestId('narrow-hash-warning');
+    expect(box).toHaveTextContent('1 node routes on fewer bytes than your radio');
+    expect(within(box).getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByTestId('dist-badge').closest('[data-dist-row]')).toHaveTextContent('2-byte');
+    // Only Node A: same width (B) and unknown width (C) get no marker.
+    expect(markers()).toHaveLength(1);
+    expect(markers()[0].closest('tr')).toHaveTextContent('Node A');
+    fireEvent.click(within(box).getByRole('button', { name: /Node A/ }));
+    expect(onOpenNode).toHaveBeenCalledWith('01'.repeat(32), 'Node A');
+  });
+
+  it('keeps the radio row when no heard node uses that width', async () => {
+    respondWith(mixed());
+    renderPanel({ config: radio(2) });
+    const badge = await screen.findByTestId('dist-badge');
+    expect(badge.closest('[data-dist-row]')).toHaveTextContent('3-byte');
+    expect(markers()).toHaveLength(2);
+  });
+
+  it('shows no badge or warning when the radio width cannot be read', async () => {
+    respondWith(mixed());
+    renderPanel({ config: radio(0, false) });
+    await screen.findByText('Node A');
+    expect(screen.queryByTestId('dist-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('narrow-hash-warning')).not.toBeInTheDocument();
+    expect(markers()).toHaveLength(0);
+  });
 });

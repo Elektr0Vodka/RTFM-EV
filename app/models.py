@@ -4052,6 +4052,38 @@ class LinkSummary(BaseModel):
     by_payload_type: dict[str, int]
 
 
+LinkEvidenceKind = Literal["signal", "neighbours", "relay", "route"]
+
+
+class LinkWalkNode(LinkEndpoint):
+    is_prefix: bool = Field(
+        default=False, description="pubkey is only a key prefix that fits no single contact"
+    )
+    type: int | None = Field(default=None, description="Contact type, when the node is a contact")
+
+
+class LinkWalkEvidence(BaseModel):
+    kind: LinkEvidenceKind
+    count: int = Field(description="Packets, table entries or routes behind this evidence")
+    snr: float | None = Field(default=None, description="Mean SNR in dB, where the source has one")
+    last_seen: int | None = None
+
+
+class LinkWalkLink(BaseModel):
+    peer: LinkWalkNode
+    snr: float | None = Field(default=None, description="SNR of the best evidence that has one")
+    distance_km: float | None = None
+    last_seen: int | None = None
+    evidence: list[LinkWalkEvidence]
+
+
+class LinkWalk(BaseModel):
+    node: LinkWalkNode
+    days: int = Field(description="The window: evidence of the last this many days")
+    since: int = Field(description="Start of the window (unix seconds)")
+    links: list[LinkWalkLink] = Field(description="Strongest first, links without SNR last")
+
+
 class LinkTrafficPoint(BaseModel):
     bucket: int
     payload_type: str
@@ -4153,6 +4185,37 @@ class RegionScopeStats(BaseModel):
     )
     scoped_senders: int = Field(description="Of those, how many sent at least one scoped message")
     scoped_senders_pct: float
+
+
+NewNodesWindow = Literal["24h", "7d", "30d", "all"]
+
+
+class NewNodeBucket(BaseModel):
+    start: int = Field(description="Local start of the bucket (Unix seconds)")
+    end: int = Field(description="Start of the next bucket (Unix seconds)")
+    count: int
+
+
+class NewNodePeak(BaseModel):
+    start: int
+    count: int
+    names: list[str] = Field(description="The first few names in that bucket")
+
+
+class NewNodesResponse(BaseModel):
+    window: NewNodesWindow
+    bucket: Literal["hour", "day", "week", "month"]
+    timezone: str = Field(description="The zone used; UTC when the asked one is unknown")
+    total: int
+    buckets: list[NewNodeBucket]
+    peak: NewNodePeak | None = None
+
+
+class NewNode(BaseModel):
+    public_key: str
+    name: str | None = None
+    type: int = 0
+    first_seen: int
 
 
 class MqttBrokerStats(BaseModel):

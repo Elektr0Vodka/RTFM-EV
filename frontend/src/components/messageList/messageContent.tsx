@@ -33,6 +33,7 @@ import {
   type TokenizeOptions,
 } from '../../utils/chatEntities';
 import { MentionPill } from '../MentionPill';
+import { ChannelLinkToken } from '../ChannelLinkToken';
 import {
   hasMarkup,
   messageEntities,
@@ -734,6 +735,8 @@ function renderToken(
           {tok.value}
         </a>
       );
+    case 'channel_link':
+      return <ChannelLinkToken key={`channel-link-${i}`} share={tok.share} />;
     case 'hashtag':
       return renderHashtag(tok.label, `hashtag-${i}`, ctx);
     case 'pubkey':

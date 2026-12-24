@@ -50,6 +50,11 @@ On a desktop screen 1100 px or wider the chats have their own column next to the
 - **Tracking messages** from MeshCore TEAM and signalk-meshcore (`#TEL:`, `#T:`, `#WAY:`, `#CAP:`) show as cards with a map preview. TEAM waypoints can be shared from the location picker, a single `#TEL:` beacon can be put in the composer from a private channel's Share location menu, and an optional periodic `#TEL:` beacon (off by default) is under Settings > Integrations > MeshCore TEAM beacon.
 - **ATAK, SAR and MeshCoreNG trackers:** see [TAK](../integrations/tak.md).
 
+## Sharing a channel
+
+- A channel's info has **Share channel**: a QR code, **Copy link** and **Save QR image**, using the MeshCore channel link `meshcore://channel/add?name=...&secret=...` (plus `region_scope` when the channel has a region). The link holds the channel key, so anyone who has it can read the channel. It is built in the browser and nothing is transmitted. A private channel's code stays hidden until you ask for it.
+- Add a channel from such a link under **Add channel/contact > Private channel > Channel link**, or with **Add channel** on a link in a chat message. Both confirm before anything is created, and a channel you already have is left as it is.
+
 ## Contacts in chat
 
 - Share and import contacts as `meshcore://` links. Inline `<pubkey:type:Name>` tags render as chips with **Add contact**.

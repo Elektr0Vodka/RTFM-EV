@@ -7,8 +7,8 @@ import httpx
 from fastapi import APIRouter, HTTPException, Query
 
 from app.fanout.manager import fanout_manager
-from app.models import StatisticsResponse
-from app.repository import StatisticsRepository
+from app.models import NewNode, NewNodesResponse, NewNodesWindow, StatisticsResponse
+from app.repository import ContactRepository, StatisticsRepository
 from app.repository.airtime_history import AirtimeHistoryRepository
 from app.repository.battery_history import BatteryHistoryRepository
 from app.repository.noise_floor import NoiseFloorRepository
@@ -18,6 +18,7 @@ from app.repository.radio_identities import (
     StatScope,
 )
 from app.repository.settings import AppSettingsRepository
+from app.services import new_nodes
 from app.services.airtime_util import compute_airtime_utilization, map_openhop_airtime_buckets
 from app.services.openhop import is_openhop
 from app.services.openhop_api import OpenHopClient
@@ -69,6 +70,32 @@ async def get_statistics() -> StatisticsResponse:
     data["noise_floor_24h"] = get_noise_floor_history()
     data["mqtt_brokers"] = fanout_manager.get_mqtt_stats()
     return StatisticsResponse(**data)
+
+
+NodeTypeParam = Annotated[
+    int | None, Query(alias="type", description="Only nodes of this contact type (1-4)")
+]
+
+
+@router.get("/new-nodes", response_model=NewNodesResponse)
+async def get_new_nodes(
+    window: NewNodesWindow = "30d",
+    tz: Annotated[str | None, Query(max_length=64, description="IANA time zone")] = None,
+    node_type: NodeTypeParam = None,
+) -> NewNodesResponse:
+    """Nodes heard for the first time per hour, day, week or month (local time)."""
+    return await new_nodes.get_new_nodes(window, tz, node_type)
+
+
+@router.get("/new-nodes/list", response_model=list[NewNode])
+async def get_new_node_list(
+    start: Annotated[int, Query(description="Bucket start (Unix seconds)")],
+    end: Annotated[int, Query(description="Bucket end, exclusive (Unix seconds)")],
+    node_type: NodeTypeParam = None,
+) -> list[NewNode]:
+    """The nodes first heard in one bucket, oldest first."""
+    rows = await ContactRepository.get_first_heard(since=start, until=end - 1, node_type=node_type)
+    return [NewNode(**row) for row in rows]
 
 
 @router.get("/battery")

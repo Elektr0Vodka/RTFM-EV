@@ -1,0 +1,132 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { api } from '../api';
+import {
+  addSharedChannel,
+  buildChannelShareLink,
+  channelShareName,
+  parseChannelShareLink,
+} from '../utils/channelShare';
+import { PUBLIC_CHANNEL_KEY } from '../utils/publicChannel';
+import type { Channel } from '../types';
+
+vi.mock('../api', () => ({
+  api: {
+    getChannels: vi.fn(),
+    createChannel: vi.fn(),
+    setChannelFloodScopeOverride: vi.fn(),
+  },
+}));
+
+const PRIVATE_KEY = '00112233445566778899AABBCCDDEEFF';
+// First 16 bytes of SHA-256("#test").
+const HASHTAG_KEY = '9CD8FCF22A47333B591D96A2B848B73F';
+
+function channel(overrides: Partial<Channel>): Channel {
+  return {
+    key: PRIVATE_KEY,
+    name: 'Team',
+    is_hashtag: false,
+    on_radio: false,
+    last_read_at: null,
+    favorite: false,
+    muted: false,
+    ...overrides,
+  };
+}
+
+describe('channel share links', () => {
+  it('builds the documented form for the Public channel', () => {
+    expect(buildChannelShareLink(channel({ name: 'Public', key: PUBLIC_CHANNEL_KEY }))).toBe(
+      'meshcore://channel/add?name=Public&secret=8b3387e9c5cdea6ac9e5edbaa115cd72'
+    );
+  });
+
+  it.each([
+    ['public', channel({ name: 'Public', key: PUBLIC_CHANNEL_KEY }), 'Public'],
+    ['hashtag', channel({ name: '#test', key: HASHTAG_KEY, is_hashtag: true }), '#test'],
+    ['hashtag stored bare', channel({ name: 'test', key: HASHTAG_KEY, is_hashtag: true }), '#test'],
+    ['private', channel({ name: 'Ops & co + 50% é' }), 'Ops & co + 50% é'],
+  ])('round-trips a %s channel', (_label, source, name) => {
+    expect(channelShareName(source)).toBe(name);
+    expect(parseChannelShareLink(buildChannelShareLink(source))).toEqual({
+      name,
+      key: source.key,
+      regionScope: null,
+    });
+  });
+
+  it('carries a region scope, but not an unscoped override', () => {
+    const scoped = buildChannelShareLink(channel({ flood_scope_override: '#nl' }));
+    expect(scoped).toContain('&region_scope=nl');
+    expect(parseChannelShareLink(scoped)?.regionScope).toBe('nl');
+    expect(buildChannelShareLink(channel({ flood_scope_override: '*' }))).not.toContain('region');
+  });
+
+  it('reads a form-encoded space, an upper-case scheme and surrounding space', () => {
+    expect(
+      parseChannelShareLink(` MeshCore://channel/add?name=My+Team&secret=${PRIVATE_KEY} `)
+    ).toMatchObject({ name: 'My Team', key: PRIVATE_KEY });
+  });
+
+  it.each([
+    'meshcore://11007e7662ab',
+    'meshcore://contact/add?name=a&public_key=00&type=1',
+    'meshcore://channel/add?name=Team',
+    `meshcore://channel/add?secret=${PRIVATE_KEY}`,
+    'meshcore://channel/add?name=Team&secret=1234',
+    `meshcore://channel/add?name=${'x'.repeat(33)}&secret=${PRIVATE_KEY}`,
+    `meshcore://channel/add?name=a%0Ab&secret=${PRIVATE_KEY}`,
+    `https://example.test/channel/add?name=a&secret=${PRIVATE_KEY}`,
+  ])('rejects %s', (text) => {
+    expect(parseChannelShareLink(text)).toBeNull();
+  });
+});
+
+describe('addSharedChannel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.getChannels).mockResolvedValue([]);
+    vi.mocked(api.createChannel).mockImplementation(async (name, key) =>
+      channel({ name, key: key ?? HASHTAG_KEY })
+    );
+  });
+
+  it('leaves a channel with the same key alone', async () => {
+    const existing = channel({ name: 'Mine' });
+    vi.mocked(api.getChannels).mockResolvedValue([existing]);
+
+    const result = await addSharedChannel({ name: 'Theirs', key: PRIVATE_KEY, regionScope: 'nl' });
+
+    expect(result).toEqual({ channel: existing, added: false });
+    expect(api.createChannel).not.toHaveBeenCalled();
+    expect(api.setChannelFloodScopeOverride).not.toHaveBeenCalled();
+  });
+
+  it('creates a private channel with the key from the link', async () => {
+    await addSharedChannel({ name: 'Team', key: PRIVATE_KEY, regionScope: null });
+
+    expect(api.createChannel).toHaveBeenCalledWith('Team', PRIVATE_KEY);
+    expect(api.setChannelFloodScopeOverride).not.toHaveBeenCalled();
+  });
+
+  it('creates a hashtag channel whose key matches its name', async () => {
+    await addSharedChannel({ name: '#test', key: HASHTAG_KEY, regionScope: 'nl' });
+
+    expect(api.createChannel).toHaveBeenCalledWith('#test', HASHTAG_KEY);
+    expect(api.setChannelFloodScopeOverride).toHaveBeenCalledWith(HASHTAG_KEY, 'nl');
+  });
+
+  it('refuses a # name with another key, which the server would replace', async () => {
+    await expect(
+      addSharedChannel({ name: '#test', key: PRIVATE_KEY, regionScope: null })
+    ).rejects.toThrow('hashtag-key-mismatch');
+    expect(api.createChannel).not.toHaveBeenCalled();
+  });
+
+  it('stores the Public channel under its own name', async () => {
+    await addSharedChannel({ name: 'public chat', key: PUBLIC_CHANNEL_KEY, regionScope: null });
+
+    expect(api.createChannel).toHaveBeenCalledWith('Public', PUBLIC_CHANNEL_KEY);
+  });
+});

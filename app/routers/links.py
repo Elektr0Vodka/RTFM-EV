@@ -1,6 +1,7 @@
 """Per-link history from the edge log (link detail page)."""
 
 import re
+import time
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, HTTPException, Query
@@ -12,15 +13,20 @@ from app.models import (
     LinkSummary,
     LinkTimeseries,
     LinkTrafficPoint,
+    LinkWalk,
 )
 from app.repository.link_edges import LinkEdgesRepository
 from app.services.advert_links import haversine_km
 from app.services.link_edges import current_self_node
+from app.services.link_walk import links_of
 from app.services.traffic_links import KnownNode
 
 router = APIRouter(prefix="/links", tags=["links"])
 
 _KEY = re.compile(r"^[0-9a-f]{2,64}$")
+_FULL_KEY = re.compile(r"^[0-9a-f]{64}$")
+WALK_DAYS = 30
+WALK_MAX_DAYS = 90
 _BUCKETS = {"hour": 3600, "day": 86400}
 
 Since = Annotated[int | None, Query(ge=0, description="Window start (unix seconds)")]
@@ -46,6 +52,20 @@ async def _endpoint(pubkey: str, me: KnownNode | None) -> LinkEndpoint:
             lon=me.lon if me.lon is not None else lon,
         )
     return LinkEndpoint(pubkey=pubkey, name=name, kind=kind, lat=lat, lon=lon)
+
+
+@router.get("/{node}", response_model=LinkWalk)
+async def get_node_links(
+    node: str,
+    days: Annotated[
+        int, Query(ge=1, le=WALK_MAX_DAYS, description="Evidence of the last this many days")
+    ] = WALK_DAYS,
+) -> LinkWalk:
+    """Observed links of one node, from stored evidence only. Never transmits."""
+    key = node.lower()
+    if not _FULL_KEY.match(key):
+        raise HTTPException(status_code=422, detail="node must be a 64 hex public key")
+    return await links_of(key, days, int(time.time()) - days * 86400)
 
 
 @router.get("/{a}/{b}/summary", response_model=LinkSummary)
