@@ -40,11 +40,12 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 - **Power outage:** which nodes would stay online when the grid goes down, from each node's power source, and the islands the survivors form.
 - **Spam & bots:** spam, malformed and duplicate channel messages, listed bots, and how Spam Guard handled them, with CSV, JSON and text export.
 - **Packet types** over time: received packets split by payload type, route or path hash size, as lines or stacked.
-- **Trends:** stored network, message and packet breakdowns plus live session statistics. This was the separate Mesh Trends page; `#mesh-trends` still opens it.
+- **Trends:** stored network, message and packet breakdowns plus live session statistics. **New nodes per day** (under Historical) charts the nodes heard for the first time over 24 hours, 7 days, 30 days or everything stored, optionally for one node type; click a bar to list them. This was the separate Mesh Trends page; `#mesh-trends` still opens it.
 - **Firmware updates:** meshcore_fuota traffic from direct neighbours, grouped by update campaign.
 - **Loops:** stored paths that pass the same relay twice, as Loop, Probable or Possible, per packet and per node (also on the contact page).
 - **Scope audit:** the regions a repeater declares next to the regions heard from it.
 - **Route watch:** routes you define (two or more repeaters or room servers in order). Every 5 minutes the server matches stored packet paths against them and judges each route healthy, unhealthy or no coverage, with a 30-day strip. A healthy route that turns bad sends a Web Push and a desktop buddy line. Passive: nothing is sent.
+- **Link walk:** one node in the centre with its observed links around it. Click a neighbour to walk to it; a breadcrumb and Back retrace the walk, and a search box starts from another node. Links come from the last 30 days of stored evidence: signal your radio measured, neighbour tables already fetched from repeaters, neighbouring relays in heard paths, and routes held for contacts. The line colour is the mean SNR (many overheard links have none), the line style the kind of evidence. Also in a map node's popup under **More > Link walk from here**. Addresses: `#mesh-health/link-walk/<public key>` and `#map/walk/<public key>`. Passive: nothing is sent.
 
 ## Watches
 
