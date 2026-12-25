@@ -1,5 +1,7 @@
 # Home Assistant add-on (alpha)
 
+Newer Home Assistant versions call add-ons "apps". This page says add-on for both.
+
 RTFM-EV can run inside Home Assistant as an add-on and open from the Home Assistant sidebar. This page is about running the app in Home Assistant. To send mesh data from RTFM-EV (wherever it runs) into Home Assistant as devices and entities, see [Home Assistant MQTT discovery](../integrations/home-assistant.md).
 
 > [!WARNING]
@@ -7,15 +9,15 @@ RTFM-EV can run inside Home Assistant as an add-on and open from the Home Assist
 
 ## What you need
 
-- Home Assistant OS or Supervised (the kind that installs add-ons under **Settings > Add-ons**), on amd64 or aarch64. The aarch64 build is made by CI but not yet tested on hardware.
+- Home Assistant OS or Supervised (the kind that installs add-ons under **Settings > Apps**, or **Settings > Add-ons** in older versions), on amd64 or aarch64. The aarch64 build is made by CI but not yet tested on hardware.
 - A MeshCore companion radio reachable over **TCP** (a WiFi companion). Serial and Bluetooth are not supported in the add-on yet.
 
 ## Install
 
-1. In Home Assistant open **Settings > Add-ons > Add-on Store**, the three-dot menu, **Repositories**, and add `https://github.com/Elektr0Vodka/RTFM-EV-hassio`.
-2. Install **RTFM-EV** (follows releases) or **RTFM-EV (edge)** (follows every change on `main`). Run only one of them at a time.
+1. In Home Assistant open **Settings > Apps > Install app** (older versions: **Settings > Add-ons > Add-on Store**), the three-dot menu, **Repositories**, and add `https://github.com/Elektr0Vodka/RTFM-EV-hassio`.
+2. Install **RTFM-EV (edge)**, which follows every change on `main`. The other add-on, **RTFM-EV**, follows releases and cannot be installed yet, because there is no release. Once there is one, run only one of the two at a time.
 3. On the **Configuration** tab, set `tcp_host` to your radio's address. `tcp_port` defaults to 5000.
-4. Start the add-on and open **RTFM-EV** in the sidebar.
+4. Start the add-on and open **RTFM-EV edge** in the sidebar (the release add-on is called **RTFM-EV** there).
 
 Options:
 
@@ -45,4 +47,4 @@ The import replaces RTFM-EV's database when the add-on restarts (**Restart the a
 
 ## Updates
 
-Home Assistant offers add-on updates as usual. The stable add-on follows tagged releases; the edge add-on follows every change on `main`.
+Home Assistant offers add-on updates as usual. The stable add-on follows tagged releases (none yet); the edge add-on follows every change on `main`.
