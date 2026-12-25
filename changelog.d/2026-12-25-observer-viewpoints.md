@@ -2,7 +2,7 @@
 
 Branch: `feat/observer-viewpoints`. Migration `_204` (two new tables and a few columns on the LAN observer tables, nothing else changes).
 
-Off by default. After the update every page looks and counts as before.
+Off by default. After the update every page looks and counts as before, except the LAN Observers page: see the end of this entry.
 
 ### Viewpoints
 
@@ -17,5 +17,7 @@ Off by default. After the update every page looks and counts as before.
 
 ### LAN Observers
 
-- The history of an observer also shows its send and receive airtime.
+These changes apply with Viewpoints off too, on purpose.
+
+- The history of an observer also shows its send and receive airtime, and its battery in volts.
 - The graphs of an observer no longer have the **+** with a large panel: its Share button could save an image of data that may not leave the app.
