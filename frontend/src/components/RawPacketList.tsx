@@ -260,6 +260,7 @@ export function RawPacketList({
 
   const listEl = (
     <div
+      data-slot="packet-list"
       className="h-full overflow-y-auto p-4 flex flex-col gap-2 contain-[layout_paint]"
       ref={listRef}
     >
@@ -403,13 +404,14 @@ export function RawPacketList({
           <button
             key={key}
             type="button"
+            data-slot="packet-card"
             onClick={() => onPacketClick(packet)}
             className={className}
           >
             {cardContent}
           </button>
         ) : (
-          <div key={key} className={className}>
+          <div key={key} data-slot="packet-card" className={className}>
             {cardContent}
           </div>
         );
@@ -418,7 +420,7 @@ export function RawPacketList({
         // toggling selection never triggers the row's open-detail click.
         if (selectable) {
           return (
-            <div key={key} className="flex items-start gap-2">
+            <div key={key} data-slot="packet-row" className="flex items-start gap-2">
               <Checkbox
                 size="sm"
                 checked={selectedKeys?.has(key) ?? false}

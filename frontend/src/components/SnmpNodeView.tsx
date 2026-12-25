@@ -725,6 +725,7 @@ export function SnmpNodeView({
         {node && (
           <>
             <div
+              data-slot="stat-strip"
               className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7"
               data-testid="snmp-node-tiles"
             >

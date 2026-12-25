@@ -202,7 +202,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
       </div>
 
       <div className="space-y-2 p-3">
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <Meter
             testId="live-signal-last"
             label={t('node_signal_last')}

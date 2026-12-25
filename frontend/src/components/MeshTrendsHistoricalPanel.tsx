@@ -378,7 +378,7 @@ export function MeshTrendsHistoricalPanel({
             <h3 className="text-base font-semibold tracking-tight mb-2">
               {t('settings_statistics_network_heading')}
             </h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div data-slot="stat-strip" className="grid grid-cols-3 gap-3">
               <div className="text-center p-3 bg-muted/50 rounded-md">
                 <div className="text-2xl font-bold">{stats.contact_count}</div>
                 <div className="text-xs text-muted-foreground">
@@ -407,7 +407,7 @@ export function MeshTrendsHistoricalPanel({
             <h3 className="text-base font-semibold tracking-tight mb-2">
               {t('settings_statistics_messages_heading')}
             </h3>
-            <div className="grid grid-cols-3 gap-3">
+            <div data-slot="stat-strip" className="grid grid-cols-3 gap-3">
               <div className="text-center p-3 bg-muted/50 rounded-md">
                 <div className="text-2xl font-bold">{stats.total_dms}</div>
                 <div className="text-xs text-muted-foreground">

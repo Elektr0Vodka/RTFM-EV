@@ -54,7 +54,7 @@ export function MeshIngestLimits() {
         {t('mesh_health_ingest_heading')}{' '}
         <span className="normal-case">({t('mesh_health_ingest_since', { time: since })})</span>
       </div>
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-5">
         <StatTile
           label={t('mesh_health_ingest_new_contacts')}
           value={limits.new_contacts_last_hour}

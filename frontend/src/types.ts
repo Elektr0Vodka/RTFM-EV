@@ -1767,8 +1767,10 @@ export interface InterfaceSettings {
 /** Event marks on one kind of graph; null = not chosen. */
 export interface GraphMarksChoice {
   on?: boolean | null;
-  /** Category ids; null: the ones shown by default. */
-  categories?: number[] | null;
+  /** Ids of categories drawn here although they are not shown by default. */
+  show?: number[] | null;
+  /** Ids of categories not drawn here although they are shown by default. */
+  hide?: number[] | null;
 }
 
 /** What an event is about. */

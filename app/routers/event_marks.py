@@ -6,7 +6,8 @@ is sent, over RF or otherwise.
 
 from typing import Annotated, Any, TypeVar
 
-from fastapi import APIRouter, HTTPException, Query
+import aiosqlite
+from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, ValidationError
 
 from app.models import (
@@ -19,6 +20,7 @@ from app.models import (
     EventMarkPage,
     EventMarkUpdate,
     EventSubjectType,
+    SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
 from app.websocket import broadcast_event
@@ -26,6 +28,8 @@ from app.websocket import broadcast_event
 router = APIRouter(prefix="/event-marks", tags=["event-marks"])
 
 _T = TypeVar("_T", bound=BaseModel)
+
+RowId = Annotated[SqliteInt, Path()]
 
 
 def _changed() -> None:
@@ -49,11 +53,8 @@ def _refuse_region(subject_type: str | None) -> None:
         raise HTTPException(status_code=422, detail="An event cannot be about a region yet")
 
 
-async def _require_category(category_id: int) -> EventCategory:
-    category = await EventCategoryRepository.get(category_id)
-    if category is None:
-        raise HTTPException(status_code=404, detail="Event category not found")
-    return category
+def _no_category() -> HTTPException:
+    return HTTPException(status_code=404, detail="Event category not found")
 
 
 async def _listed_category(category_id: int) -> EventCategory:
@@ -61,21 +62,23 @@ async def _listed_category(category_id: int) -> EventCategory:
     for category in await EventCategoryRepository.list():
         if category.id == category_id:
             return category
-    raise HTTPException(status_code=404, detail="Event category not found")
+    raise _no_category()
 
 
 @router.get("", response_model=EventMarkPage)
 async def list_events(
-    start_ts: int | None = Query(default=None, description="Events that touch this time or later"),
-    end_ts: int | None = Query(
-        default=None, description="Events that start at this time or before"
-    ),
-    category_id: Annotated[list[int] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
+    start_ts: Annotated[
+        SqliteInt | None, Query(description="Events that touch this time or later")
+    ] = None,
+    end_ts: Annotated[
+        SqliteInt | None, Query(description="Events that start at this time or before")
+    ] = None,
+    category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
     subject_type: EventSubjectType | None = None,
     subject_key: str | None = Query(default=None, max_length=64),
     include_hidden: bool = True,
     limit: int = Query(default=100, ge=1, le=1000),
-    offset: int = Query(default=0, ge=0),
+    offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
 ) -> EventMarkPage:
     """Events, the latest first. A period counts when any part of it is in the range."""
     if subject_key is not None:
@@ -96,8 +99,10 @@ async def list_events(
 async def create_event(body: EventMarkInput) -> EventMark:
     """Record an event."""
     _refuse_region(body.subject_type)
-    await _require_category(body.category_id)
-    event = await EventMarkRepository.create(body)
+    try:
+        event = await EventMarkRepository.create(body)
+    except aiosqlite.IntegrityError as exc:
+        raise _no_category() from exc
     _changed()
     return event
 
@@ -120,21 +125,27 @@ async def create_category(body: EventCategoryInput) -> EventCategory:
 
 
 @router.patch("/categories/{category_id}", response_model=EventCategory)
-async def update_category(category_id: int, body: EventCategoryUpdate) -> EventCategory:
+async def update_category(category_id: RowId, body: EventCategoryUpdate) -> EventCategory:
     """Change a category. A built-in one keeps its name (409)."""
-    current = await _require_category(category_id)
-    merged = _merge(EventCategoryInput, current, body)
-    if current.builtin is not None and merged.name != current.name:
-        raise HTTPException(status_code=409, detail="A built-in category cannot be renamed")
-    await EventCategoryRepository.update(category_id, merged)
+
+    def change(current: EventCategory) -> EventCategoryInput:
+        merged = _merge(EventCategoryInput, current, body)
+        if current.builtin is not None and merged.name != current.name:
+            raise HTTPException(status_code=409, detail="A built-in category cannot be renamed")
+        return merged
+
+    if not await EventCategoryRepository.update(category_id, change):
+        raise _no_category()
     _changed()
     return await _listed_category(category_id)
 
 
 @router.delete("/categories/{category_id}")
-async def delete_category(category_id: int) -> dict[str, bool]:
+async def delete_category(category_id: RowId) -> dict[str, bool]:
     """Delete a category of the user; its events move to Note. 409 for a built-in one."""
-    current = await _require_category(category_id)
+    current = await EventCategoryRepository.get(category_id)
+    if current is None:
+        raise _no_category()
     if current.builtin is not None:
         raise HTTPException(status_code=409, detail="A built-in category cannot be deleted")
     deleted = await EventCategoryRepository.delete(category_id)
@@ -143,7 +154,7 @@ async def delete_category(category_id: int) -> dict[str, bool]:
 
 
 @router.get("/{event_id}", response_model=EventMark)
-async def get_event(event_id: int) -> EventMark:
+async def get_event(event_id: RowId) -> EventMark:
     """One event."""
     event = await EventMarkRepository.get(event_id)
     if event is None:
@@ -152,14 +163,15 @@ async def get_event(event_id: int) -> EventMark:
 
 
 @router.patch("/{event_id}", response_model=EventMark)
-async def update_event(event_id: int, body: EventMarkUpdate) -> EventMark:
+async def update_event(event_id: RowId, body: EventMarkUpdate) -> EventMark:
     """Change an event; only the fields given. ``{"hidden": true}`` hides it on graphs."""
     _refuse_region(body.subject_type)
-    current = await get_event(event_id)
-    merged = _merge(EventMarkInput, current, body)
-    if merged.category_id != current.category_id:
-        await _require_category(merged.category_id)
-    event = await EventMarkRepository.update(event_id, merged)
+    try:
+        event = await EventMarkRepository.update(
+            event_id, lambda current: _merge(EventMarkInput, current, body)
+        )
+    except aiosqlite.IntegrityError as exc:
+        raise _no_category() from exc
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
     _changed()
@@ -167,7 +179,7 @@ async def update_event(event_id: int, body: EventMarkUpdate) -> EventMark:
 
 
 @router.delete("/{event_id}")
-async def delete_event(event_id: int) -> dict[str, bool]:
+async def delete_event(event_id: RowId) -> dict[str, bool]:
     """Delete an event."""
     if not await EventMarkRepository.delete(event_id):
         raise HTTPException(status_code=404, detail="Event not found")

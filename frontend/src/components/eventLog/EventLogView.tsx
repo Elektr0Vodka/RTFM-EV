@@ -24,7 +24,14 @@ import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
 
 const PAGE_SIZE = 50;
-const DAY = 86400;
+/** Start of the day after `date` (YYYY-MM-DD) here; not every day has 24 hours. */
+function nextDayStart(date: string): number | null {
+  const start = fromLocalInput(`${date}T00:00`);
+  if (start === null) return null;
+  const day = new Date(start * 1000);
+  day.setDate(day.getDate() + 1);
+  return Math.floor(day.getTime() / 1000);
+}
 
 export type EventLogTab = 'event-log' | 'categories';
 
@@ -178,12 +185,12 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
       const controller = new AbortController();
       request.current = controller;
       setLoading(true);
-      const until = filter.to ? fromLocalInput(`${filter.to}T00:00`) : null;
+      const until = nextDayStart(filter.to);
       try {
         const page = await api.getEventMarks(
           {
             startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
-            endTs: until === null ? undefined : until + DAY - 1,
+            endTs: until === null ? undefined : until - 1,
             categoryId: filter.categoryId ?? undefined,
             subjectType: filter.subjectType ?? undefined,
             subjectKey: filter.subject?.key,
