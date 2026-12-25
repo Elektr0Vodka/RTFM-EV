@@ -37,6 +37,15 @@ export type CockpitChatLevel = (typeof COCKPIT_CHAT_LEVELS)[number];
 export const COCKPIT_LAYOUTS = ['auto', 'full', 'compact'] as const;
 export type CockpitLayout = (typeof COCKPIT_LAYOUTS)[number];
 
+/**
+ * The instruments of the cockpit, by id. Each can be switched off. The list is
+ * here, in the small part of the cockpit that loads with the app, so the
+ * settings can name them without loading the scene; a test keeps it equal to
+ * the catalogue.
+ */
+export const COCKPIT_INSTRUMENT_IDS = ['scope', 'radio', 'chat', 'speed', 'node-facts'] as const;
+export type CockpitInstrumentId = (typeof COCKPIT_INSTRUMENT_IDS)[number];
+
 export const WARP_MIN = 0;
 export const WARP_MAX = 100;
 
@@ -52,6 +61,8 @@ export interface CockpitPrefs {
   /** How much a packet moves the scene, 0..100. */
   warp: number;
   layout: CockpitLayout;
+  /** Instruments the user switched off, in the order of `COCKPIT_INSTRUMENT_IDS`. */
+  hidden: readonly CockpitInstrumentId[];
 }
 
 export const DEFAULT_COCKPIT_PREFS: Readonly<CockpitPrefs> = Object.freeze({
@@ -62,6 +73,7 @@ export const DEFAULT_COCKPIT_PREFS: Readonly<CockpitPrefs> = Object.freeze({
   dmText: false,
   warp: 60,
   layout: 'auto',
+  hidden: Object.freeze([]) as readonly CockpitInstrumentId[],
 });
 
 const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T): T =>
@@ -72,7 +84,7 @@ const oneOf = <T extends string>(list: readonly T[], value: unknown, fallback: T
 /** Stored prefs made safe: every field is one this version knows, or its default. */
 export function parseCockpitPrefs(raw: unknown): CockpitPrefs {
   const d = DEFAULT_COCKPIT_PREFS;
-  if (typeof raw !== 'object' || raw === null) return { ...d };
+  if (typeof raw !== 'object' || raw === null) return { ...d, hidden: [] };
   const r = raw as Record<string, unknown>;
   const warp =
     typeof r.warp === 'number' && Number.isFinite(r.warp)
@@ -89,6 +101,10 @@ export function parseCockpitPrefs(raw: unknown): CockpitPrefs {
     dmText: r.dmText === true,
     warp: r.warp === undefined ? d.warp : warp,
     layout: oneOf(COCKPIT_LAYOUTS, r.layout, d.layout),
+    // Only ids this version knows, each once, in a fixed order.
+    hidden: Array.isArray(r.hidden)
+      ? COCKPIT_INSTRUMENT_IDS.filter((id) => (r.hidden as unknown[]).includes(id))
+      : [],
   };
 }
 
@@ -166,6 +182,14 @@ export function setIdleMinutes(minutes: number): void {
     Math.min(SCREENSAVER_MAX_MINUTES, Math.max(SCREENSAVER_MIN_MINUTES, value))
   );
   notify();
+}
+
+/** Switch one instrument on or off. */
+export function setCockpitInstrumentShown(id: CockpitInstrumentId, shown: boolean): void {
+  const hidden = new Set(getCockpitPrefs().hidden);
+  if (shown) hidden.delete(id);
+  else hidden.add(id);
+  setCockpitPrefs({ hidden: COCKPIT_INSTRUMENT_IDS.filter((each) => hidden.has(each)) });
 }
 
 /** Full or calm: the user's choice, or the system's wish while there is none. */

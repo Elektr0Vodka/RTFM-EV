@@ -9,9 +9,11 @@ import {
   INSTRUMENTS,
   SlotScreen,
   instrumentFor,
+  withoutHidden,
 } from '../cockpit/instruments/catalogue';
 import { SLOTS, SLOT_IDS, slotOf, slotPlacement } from '../cockpit/instruments/slots';
 import { MIN_REDRAW_MS } from '../cockpit/instruments/types';
+import { COCKPIT_INSTRUMENT_IDS, effectiveLayout } from '../cockpit/cockpitSettings';
 import { FALLBACK_TOKENS, buildCockpitPalette, luma, toHsl } from '../cockpit/scene/cockpitPalette';
 import { PACKET_KINDS } from '../cockpit/data/packetKinds';
 import type { Channel, Contact, HealthStatus, Message } from '../types';
@@ -64,6 +66,39 @@ describe('the instrument catalogue', () => {
     const shown = SLOT_IDS.filter((id) => slotPlacement('compact', id).visible);
     expect([...shown].sort()).toEqual(['centre', 'overhead', 'right']);
     expect(SLOT_IDS.every((id) => slotPlacement('full', id).visible)).toBe(true);
+  });
+
+  it('the settings name the same instruments as the catalogue', () => {
+    expect([...COCKPIT_INSTRUMENT_IDS].sort()).toEqual([...CATALOGUE_IDS].sort());
+  });
+
+  it('an instrument that is switched off leaves its slot, on either layout', () => {
+    const full = withoutHidden(DEFAULT_SETUP, ['chat', 'speed']);
+    expect(Object.keys(full).sort()).toEqual(['centre', 'left', 'side-right']);
+    // The compact screen goes on with the instruments that are left.
+    const compact = withoutHidden(COMPACT_SETUP, ['chat']);
+    expect(compact.right?.instruments).toEqual(['radio', 'node-facts']);
+    expect(compact.right?.turnSeconds).toBe(12);
+    // All of its three off: the screen folds away.
+    expect(withoutHidden(COMPACT_SETUP, ['radio', 'chat', 'node-facts']).right).toBeUndefined();
+    expect(withoutHidden(DEFAULT_SETUP, [...COCKPIT_INSTRUMENT_IDS])).toEqual({});
+    // Nothing off: nothing changes, and the setup itself is not touched.
+    expect(withoutHidden(DEFAULT_SETUP, [])).toEqual(DEFAULT_SETUP);
+    expect(DEFAULT_SETUP.right?.instruments).toEqual(['chat']);
+  });
+
+  it('the full and the compact layout are both there for any size of window', () => {
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+      { width: 3840, height: 2160 },
+    ]) {
+      expect(effectiveLayout('full', size)).toBe('full');
+      expect(effectiveLayout('compact', size)).toBe('compact');
+    }
+    // Auto is only where a size starts.
+    expect(effectiveLayout('auto', { width: 390, height: 844 })).toBe('compact');
+    expect(effectiveLayout('auto', { width: 3840, height: 2160 })).toBe('full');
   });
 
   it('an instrument it does not know, or one that does not fit, is an empty screen', () => {

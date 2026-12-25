@@ -20,7 +20,7 @@ import { FakeMesh } from './fakeMesh';
  * The cockpit preview page. Everything is chosen in the address:
  *
  *   ?theme=crt-green&buddy=clippy&motion=calm&quality=low&chat=text&dm=1
- *   &layout=compact&scene=lost|alert|distress|flood|quiet|noposition
+ *   &layout=compact&hide=chat,radio&scene=lost|alert|distress|flood|quiet|noposition
  *
  * `window.lab` drives it from the console or from a script: `lab.jump()`,
  * `lab.mention()`, `lab.flood(true)`, `await lab.shot('name')`,
@@ -41,6 +41,7 @@ const prefs: CockpitPrefs = parseCockpitPrefs({
   dmText: params.get('dm') === '1',
   layout: params.get('layout') ?? 'auto',
   warp: Number(params.get('warp') ?? 60),
+  hidden: (params.get('hide') ?? '').split(',').filter(Boolean),
 });
 
 const words = en as Record<string, unknown>;

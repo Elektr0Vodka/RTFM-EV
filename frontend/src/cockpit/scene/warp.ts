@@ -120,7 +120,7 @@ const rgbOf = (colour: Rgb): [number, number, number] => [
 
 /** How much of the sky the backdrop covers, in radians: wide ahead, less up and down. */
 const DOME_WIDTH = (150 * Math.PI) / 180;
-const DOME_HEIGHT = (96 * Math.PI) / 180;
+const DOME_HEIGHT = (132 * Math.PI) / 180;
 
 /**
  * The far backdrop, painted once per palette: the dark, faint clouds and still

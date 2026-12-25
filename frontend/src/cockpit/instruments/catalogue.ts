@@ -69,6 +69,24 @@ export function setupFor(arrangement: CockpitArrangement): Readonly<CockpitSetup
   return arrangement === 'compact' ? COMPACT_SETUP : DEFAULT_SETUP;
 }
 
+/**
+ * A setup without the instruments the user switched off. A slot that has none
+ * left is left out (its screen folds away); a slot whose instruments take
+ * turns goes on with the ones that are left.
+ */
+export function withoutHidden(
+  setup: Readonly<CockpitSetup>,
+  hidden: readonly string[]
+): CockpitSetup {
+  if (hidden.length === 0) return { ...setup };
+  const out: CockpitSetup = {};
+  for (const [slot, entry] of Object.entries(setup) as [SlotId, SlotSetup][]) {
+    const instruments = entry.instruments.filter((id) => !hidden.includes(id));
+    if (instruments.length > 0) out[slot] = { ...entry, instruments };
+  }
+  return out;
+}
+
 /** The definition for an id; an unknown one, or one that does not fit, gives standby. */
 export function instrumentFor(id: string | undefined, slot: SlotId): InstrumentDef {
   if (id === cabinInstrument.id) return cabinInstrument;

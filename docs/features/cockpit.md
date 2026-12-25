@@ -56,8 +56,11 @@ All of these belong to the browser you set them in.
 | Chat on the instruments | Off, Counts only, Names and text; with the last one a switch for direct message text |
 | Motion | Full, Calm. Calm has no flying streaks and no camera movement; the instruments keep updating |
 | Quality | Normal, Low (fewer streaks, lower frame rate, no glow) |
-| Instruments | Auto, All, Few and large. Auto gives a narrow upright window the scope, one screen that takes turns and the speed strip |
+| Layout | Auto, Full, Compact. Auto picks by the size of the window: a narrow upright one (a phone) starts compact, with the scope, one screen that takes turns and the speed strip. Full and Compact hold on any size; the full set on a phone held upright is small, because the view steps back until every instrument fits |
+| Instruments shown | A switch for each of the five instruments. A place without an instrument folds its screen away |
 | Warp intensity | How much a packet moves the scene |
+
+Every size of screen has the same choices: nothing is fixed by the kind of device.
 
 **Less motion:** when your system asks for less motion the cockpit starts calm, and the screensaver does not start by itself until you have chosen a motion in the cockpit's settings.
 

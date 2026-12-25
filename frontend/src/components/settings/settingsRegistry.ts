@@ -785,6 +785,7 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
       'cockpit_set_motion',
       'cockpit_set_quality',
       'cockpit_set_layout',
+      'cockpit_set_instruments',
       'cockpit_set_warp',
     ],
   },

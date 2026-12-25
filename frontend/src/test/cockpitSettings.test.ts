@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   COCKPIT_PREFS_KEY,
   DEFAULT_COCKPIT_PREFS,
+  COCKPIT_INSTRUMENT_IDS,
   canIdleStart,
   claimMapScreensaver,
   effectiveLayout,
@@ -11,6 +12,7 @@ import {
   getIdleMinutes,
   getScreensaverChoice,
   parseCockpitPrefs,
+  setCockpitInstrumentShown,
   setCockpitPrefs,
   setIdleMinutes,
   setScreensaverChoice,
@@ -43,6 +45,7 @@ describe('cockpit settings', () => {
       dmText: 1,
       warp: 'fast',
       layout: 'huge',
+      hidden: ['<b>', 7, 'not-an-instrument'],
       extra: '<b>x</b>',
     });
     expect(prefs).toEqual(DEFAULT_COCKPIT_PREFS);
@@ -59,6 +62,7 @@ describe('cockpit settings', () => {
       dmText: true,
       warp: 37.6,
       layout: 'compact',
+      hidden: ['speed', 'chat', 'chat', 'bogus'],
     });
     expect(prefs).toEqual({
       screensaver: true,
@@ -68,6 +72,8 @@ describe('cockpit settings', () => {
       dmText: true,
       warp: 38,
       layout: 'compact',
+      // Known ids only, each once, in the catalogue's order.
+      hidden: ['chat', 'speed'],
     });
     expect(parseCockpitPrefs({ warp: -5 }).warp).toBe(0);
   });
@@ -82,6 +88,24 @@ describe('cockpit settings', () => {
   it('survives broken storage', () => {
     localStorage.setItem(COCKPIT_PREFS_KEY, '{not json');
     expect(getCockpitPrefs()).toEqual(DEFAULT_COCKPIT_PREFS);
+  });
+
+  describe('instrument switches', () => {
+    it('shows every instrument until one is switched off', () => {
+      expect(getCockpitPrefs().hidden).toEqual([]);
+      setCockpitInstrumentShown('chat', false);
+      setCockpitInstrumentShown('scope', false);
+      expect(getCockpitPrefs().hidden).toEqual(['scope', 'chat']);
+      setCockpitInstrumentShown('chat', false);
+      expect(getCockpitPrefs().hidden).toEqual(['scope', 'chat']);
+      setCockpitInstrumentShown('scope', true);
+      expect(getCockpitPrefs().hidden).toEqual(['chat']);
+    });
+
+    it('every instrument can be switched off, on any size of screen', () => {
+      for (const id of COCKPIT_INSTRUMENT_IDS) setCockpitInstrumentShown(id, false);
+      expect(getCockpitPrefs().hidden).toEqual([...COCKPIT_INSTRUMENT_IDS]);
+    });
   });
 
   describe('one screensaver choice', () => {

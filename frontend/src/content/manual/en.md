@@ -654,7 +654,7 @@ A full-window scene for a screen nobody is using: your buddy flies a small ship,
 
 **As a screensaver:** Settings > Appearance and accessibility > **Cockpit and screensaver** (or **Cockpit settings** on the page) has one choice for the app: **Off**, **Map camera** (the Node Map moves its camera) or **Cockpit** (over any page), and the minutes without input before it starts. Any key, click, touch or mouse move ends it, and the page is exactly as you left it, a half-written message included. It is off until you switch it on.
 
-The same settings hold **Motion** (Full or Calm: calm has no flying streaks and no camera movement), **Quality** (Normal or Low), **Instruments** (Auto gives a phone held upright fewer and larger ones) and **Warp intensity**. They all belong to this browser. When your system asks for less motion the cockpit starts calm, and the screensaver waits until you have chosen a motion yourself. The colours follow your theme. Without WebGL the page says so and the screensaver does not start.
+The same settings hold **Motion** (Full or Calm: calm has no flying streaks and no camera movement), **Quality** (Normal or Low), **Layout** (Auto starts a phone held upright on the compact set: the scope, one screen that takes turns and the speed strip; Full and Compact hold on any size), a switch for each instrument under **Instruments shown** and **Warp intensity**. They all belong to this browser. When your system asks for less motion the cockpit starts calm, and the screensaver waits until you have chosen a motion yourself. The colours follow your theme. Without WebGL the page says so and the screensaver does not start.
 
 ### Spam Guard
 

@@ -154,6 +154,8 @@ export class CockpitScene {
   private palette: CockpitPalette | null = null;
   private arrangement: CockpitArrangement = 'full';
   private readonly unused = new Set<SlotId>();
+  /** How far the camera stands back from its usual place (1 = there). */
+  private backOff = 1;
   private rig: EvRig | null = null;
   private alertLevel = 0;
   private alertColour = new Color();
@@ -292,9 +294,11 @@ export class CockpitScene {
     // Wide enough for the outer instruments, tall enough for the strip and the seat.
     const halfWidth = this.arrangement === 'compact' ? 0.262 : 0.62;
     const fov = (2 * Math.atan(halfWidth / aspect)) / RAD;
-    const [min, max] = this.arrangement === 'compact' ? [42, 62] : [42, 66];
+    // The full set in an upright window gets a wider lens before the camera steps back.
+    const [min, max] = this.arrangement === 'compact' ? [42, 62] : [42, aspect < 1 ? 82 : 66];
     this.camera.fov = Math.max(min, Math.min(max, fov));
     this.camera.aspect = aspect;
+    this.backOff = Math.max(1, halfWidth / (Math.tan((this.camera.fov * RAD) / 2) * aspect));
     this.camera.updateProjectionMatrix();
   }
 
@@ -337,6 +341,11 @@ export class CockpitScene {
     }
     this.camera.position.lerpVectors(from.position, to.position, blend);
     this.lookAt.lerpVectors(from.target, to.target, blend);
+    // A window too narrow for the lens to take in the instruments (the full set
+    // on a phone held upright): the camera steps back until they fit.
+    if (this.backOff > 1) {
+      this.camera.position.sub(this.lookAt).multiplyScalar(this.backOff).add(this.lookAt);
+    }
     if (!calm) {
       // A slow sway, as of a ship that is under way.
       this.camera.position.x += 0.1 * Math.sin(time * 0.13) + 0.04 * Math.sin(time * 0.31);

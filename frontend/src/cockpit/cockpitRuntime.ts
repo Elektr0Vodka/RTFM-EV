@@ -22,7 +22,7 @@ import { buildNodeFacts, type NodeFacts, type NodeSignal } from './data/nodeFact
 import { PACKET_KINDS, PacketRate, type PacketKind } from './data/packetKinds';
 import { buildScope, type LatLon, type ScopeNode, type ScopeView } from './data/scopeModel';
 import { WarpSampler } from './data/warpSampler';
-import { CABIN_SLOT, SlotScreen, setupFor } from './instruments/catalogue';
+import { CABIN_SLOT, SlotScreen, setupFor, withoutHidden } from './instruments/catalogue';
 import { SLOTS, slotOf, type CockpitArrangement, type SlotId } from './instruments/slots';
 import type { InstrumentStyle, LabelFn } from './instruments/types';
 import { CockpitPilot } from './pilot/cockpitPilot';
@@ -233,10 +233,12 @@ export class CockpitRuntime {
 
   /** Quality is fixed for the life of a runtime: the host makes a new one for another. */
   setPrefs(prefs: CockpitPrefs, reducedMotion: boolean): void {
+    const instrumentsChanged = prefs.hidden.join() !== this.prefs.hidden.join();
     this.prefs = prefs;
     this.reducedMotion = reducedMotion;
     this.pilot?.setCalm(this.calm);
     this.applyArrangement();
+    if (instrumentsChanged) this.rebuildScreens();
   }
 
   setPalette(palette: CockpitPalette, font: string): void {
@@ -282,7 +284,7 @@ export class CockpitRuntime {
   private rebuildScreens(): void {
     for (const screen of this.screens.values()) screen.dispose();
     this.screens = new Map();
-    const setup = setupFor(this.arrangement);
+    const setup = withoutHidden(setupFor(this.arrangement), this.prefs.hidden);
     const cabinSlot = this.pilotKind.type === 'screen' ? CABIN_SLOT[this.arrangement] : null;
     for (const slot of SLOTS) {
       const slotSetup = slot.id === cabinSlot ? { instruments: ['cabin'] } : setup[slot.id];

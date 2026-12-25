@@ -9,6 +9,7 @@ import { SCREENSAVER_MAX_MINUTES, SCREENSAVER_MIN_MINUTES } from '../map/screens
 import { prefersReducedMotion } from '../utils/a11y';
 import {
   COCKPIT_CHAT_LEVELS,
+  COCKPIT_INSTRUMENT_IDS,
   COCKPIT_LAYOUTS,
   COCKPIT_MOTIONS,
   COCKPIT_QUALITIES,
@@ -16,13 +17,24 @@ import {
   WARP_MAX,
   WARP_MIN,
   effectiveMotion,
+  setCockpitInstrumentShown,
   setCockpitPrefs,
   setIdleMinutes,
   setScreensaverChoice,
   useCockpitPrefs,
   useIdleMinutes,
   useScreensaverChoice,
+  type CockpitInstrumentId,
 } from './cockpitSettings';
+
+/** The name of each instrument, as a key of the locale files. */
+const INSTRUMENT_NAMES: Record<CockpitInstrumentId, string> = {
+  scope: 'cockpit_instrument_scope',
+  radio: 'cockpit_instrument_radio',
+  chat: 'cockpit_instrument_chat',
+  speed: 'cockpit_instrument_speed',
+  'node-facts': 'cockpit_instrument_node_facts',
+};
 
 /**
  * The Cockpit's settings: the screensaver choice, and how the cockpit looks
@@ -167,6 +179,20 @@ export function CockpitSettingsPanel({ webgl = true }: { webgl?: boolean }) {
           }))}
         />
       )}
+
+      <div className="space-y-1">
+        <div className="text-xs font-medium text-foreground">{t('cockpit_set_instruments')}</div>
+        {COCKPIT_INSTRUMENT_IDS.map((id) => (
+          <SettingRow
+            key={id}
+            label={t(INSTRUMENT_NAMES[id])}
+            checked={!prefs.hidden.includes(id)}
+            onCheckedChange={(shown) => setCockpitInstrumentShown(id, shown)}
+            data-testid={`cockpit-instrument-${id}`}
+          />
+        ))}
+        <p className="text-xs text-muted-foreground">{t('cockpit_set_instruments_hint')}</p>
+      </div>
 
       <div>
         <Slider
