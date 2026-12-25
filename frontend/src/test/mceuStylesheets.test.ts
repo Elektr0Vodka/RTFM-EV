@@ -60,6 +60,16 @@ describe('MCEU stylesheets', () => {
     }
   });
 
+  it('keep the desktop map card above the playback bar, as its own class does', () => {
+    const own = /max-h-\[calc\(100%-([\d.]+rem)\)\]/.exec(read('map/controls/MapLayerCard.tsx'));
+    const desktop = read('themes-mceu-map.css');
+    const rule = /\[data-map-chips\] \[data-slot='map-card'\] \{\s*max-height: ([^;]+);/.exec(
+      desktop
+    );
+    expect(own?.[1]).toBeTruthy();
+    expect(rule?.[1]).toContain(`min(100% - ${own![1]},`);
+  });
+
   it('restyle popups on the Node Map only, not on the small maps', () => {
     const css = read('map/maplibreTheme.css').replace(/@media[^{]*\{/g, '');
     const own = [...css.matchAll(/([^{}]+)\{/g)]

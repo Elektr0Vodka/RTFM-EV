@@ -1380,6 +1380,7 @@ export function MapView({
     getFlyoverPoints: () => flyoverPoints(mappableContactsRef.current),
   });
   const screensaverActiveRef = screensaver.activeRef;
+  const screensaverWakingKeyRef = screensaver.wakingKeyRef;
   const startScreensaverAt = screensaver.startAt;
 
   // Set once the Reach forecast hook below exists; the popup calls it on click.
@@ -1507,6 +1508,12 @@ export function MapView({
 
   // The sheet follows its contact, so a node that is heard again says so.
   const sheetContact = sheetKey ? contactByKey.get(sheetKey) : undefined;
+  // A contact that is removed takes its sheet along: heard again, it must not come
+  // back by itself and take the focus.
+  const sheetContactGone = sheetKey !== null && !sheetContact;
+  useEffect(() => {
+    if (sheetContactGone) setSheetKey(null);
+  }, [sheetContactGone]);
   const loadSheetAdvertRate = useCallback(
     (signal: AbortSignal) => fetchAdvertRate(sheetKey ?? '', signal),
     [sheetKey]
@@ -2661,6 +2668,7 @@ export function MapView({
             {...nodeActions(sheetContact)}
             loadAdvertRate={loadSheetAdvertRate}
             playbackBar={playbackBar}
+            ignoreEscape={() => screensaverWakingKeyRef.current}
             onClose={closeNode}
           />
         )}

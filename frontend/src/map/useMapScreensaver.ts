@@ -43,6 +43,9 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   /** Started from a node popup button: pointer moves do not wake it. */
   const manualRef = useRef(false);
+  /** The key press that woke the map is still being handled: it reaches the page's
+   *  own key handlers after this hook, which must not act on it as well. */
+  const wakingKeyRef = useRef(false);
   const optsRef = useRef(opts);
   optsRef.current = opts;
 
@@ -102,7 +105,15 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
   // input before it counts.
   useEffect(() => {
     if (!mapReady) return;
-    const onInput = () => wake();
+    const onInput = (e: Event) => {
+      if (activeRef.current && e.type === 'keydown') {
+        wakingKeyRef.current = true;
+        setTimeout(() => {
+          wakingKeyRef.current = false;
+        }, 0);
+      }
+      wake();
+    };
     // Measured from where the pointer last counted, not from the previous
     // event, so a slow drag made of 1px steps still adds up to activity.
     const onPointerMove = (e: PointerEvent) => {
@@ -168,5 +179,5 @@ export function useMapScreensaver(opts: UseMapScreensaverOptions) {
     []
   );
 
-  return { active, activeRef, wake, startAt };
+  return { active, activeRef, wakingKeyRef, wake, startAt };
 }
