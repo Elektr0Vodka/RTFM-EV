@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { api } from '../api';
+import { INSTALL } from '../eventMarks/subject';
 import { useT, type TFn } from '../i18n';
 import type { NewNode, NewNodeBucket, NewNodesResponse, NewNodesWindow } from '../types';
 import { formatDateTime } from '../utils/dateTimeFormat';
@@ -226,7 +227,21 @@ export function NewNodesSection({
         <p className="text-sm text-muted-foreground">{t('new_nodes_empty')}</p>
       ) : (
         <>
-          <ExpandableChart title={heading} marks={null}>
+          <ExpandableChart
+            title={heading}
+            timeRange={[data.buckets[0].start, data.buckets[data.buckets.length - 1].start]}
+            marks={{
+              graph: 'new-nodes',
+              subject: INSTALL,
+              align: 'band',
+              bins: () => ({
+                starts: data.buckets.map((b) => b.start),
+                // The longest one: months and weeks with a clock change differ.
+                seconds: Math.max(...data.buckets.map((b) => b.end - b.start)),
+              }),
+              pads: { bottom: BASELINE_PAD },
+            }}
+          >
             <Bars data={data} selected={selected?.start ?? null} onSelect={setSelected} />
           </ExpandableChart>
           <p className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">

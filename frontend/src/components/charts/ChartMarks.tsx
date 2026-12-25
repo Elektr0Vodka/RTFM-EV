@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useMemo, useState } from 'react';
+import { lazy, Suspense, useContext, useEffect, useId, useMemo, useState } from 'react';
 import { Flag } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -17,10 +17,13 @@ import type { EventCategory, EventMark } from '../../types';
 import { Checkbox } from '../ui/checkbox';
 import { Switch } from '../ui/switch';
 import { AnchoredPanel } from './AnchoredPanel';
-import { useChartExpanded } from './ChartExpand';
+import { useChartPanelPick } from './ChartExpand';
 import { EventMarksLayer, MARK_STRIP } from './EventMarksLayer';
+import { MarkPick } from './MarkPick';
 import { usePlotStore, type PlotPads, type PlotStore } from './markPlot';
+import { MarksOverrideContext } from './marksContext';
 import type { MarkScale } from './markScale';
+import type { EventDraft } from '../eventLog/EventDialog';
 import { useEventCategories } from './useEventMarks';
 
 const EventDialog = lazy(() =>
@@ -49,6 +52,11 @@ export interface ChartMarks {
   shown: ReadonlySet<number>;
   categories: readonly EventCategory[];
   plot: PlotStore;
+  /** A dashboard card decides on or off; the switch of the graph has no say. */
+  forced: boolean;
+  /** "Mark this moment" waits for a press on the plot. */
+  picking: boolean;
+  setPicking: (on: boolean) => void;
 }
 
 const NO_CATEGORIES: EventCategory[] = [];
@@ -56,16 +64,25 @@ const NONE_SHOWN: ReadonlySet<number> = new Set();
 
 /** The marks of one chart: whether they are offered, on, and which. */
 export function useChartMarks(marks: ChartMarksInfo | null | undefined): ChartMarks {
-  const expanded = useChartExpanded();
+  const override = useContext(MarksOverrideContext);
+  const panel = useChartPanelPick();
+  const [ownPicking, setOwnPicking] = useState(false);
   const settings = useMarksSettings();
-  const wanted = marks != null && !expanded && settings.enabled;
+  const wanted = marks != null && settings.enabled;
   const categories = useEventCategories(wanted);
   const plot = usePlotStore();
   const graph = marks?.graph ?? '';
   // Until the first event exists there is nothing to show and no button either.
   const offered =
     wanted && categories !== null && categories.some((c) => !c.hidden && c.event_count > 0);
-  const on = offered && marksOnGraph(settings, graph);
+  const on = offered && (override ?? marksOnGraph(settings, graph));
+  // The panel shows "Mark this moment" for a graph that can take marks.
+  const setCanMark = panel?.setCanMark;
+  useEffect(() => {
+    if (!setCanMark || !wanted) return;
+    setCanMark(true);
+    return () => setCanMark(false);
+  }, [setCanMark, wanted]);
   const shown = useMemo(
     () => (on && categories ? categoriesOnGraph(settings, graph, categories) : NONE_SHOWN),
     [on, settings, graph, categories]
@@ -77,6 +94,9 @@ export function useChartMarks(marks: ChartMarksInfo | null | undefined): ChartMa
     shown,
     categories: categories ?? NO_CATEGORIES,
     plot,
+    forced: override !== null,
+    picking: wanted && (panel ? panel.picking : ownPicking),
+    setPicking: panel ? panel.setPicking : setOwnPicking,
   };
 }
 
@@ -137,10 +157,14 @@ function ChartMarksButton({
             <Switch
               id={`${id}-on`}
               checked={marks.on}
+              disabled={marks.forced}
               onCheckedChange={(on) => setGraphChoice(info.graph, { on })}
             />
             {t('event_marks_show')}
           </label>
+          {marks.forced && (
+            <p className="text-xs text-muted-foreground">{t('event_marks_set_by_card')}</p>
+          )}
           {marks.on && (
             <fieldset className="mt-1 border-t border-border pt-1">
               <legend className="sr-only">{t('event_categories')}</legend>
@@ -166,6 +190,16 @@ function ChartMarksButton({
               </div>
             </fieldset>
           )}
+          <button
+            type="button"
+            className="mt-1 block w-full border-t border-border pt-1.5 text-left underline hover:text-foreground"
+            onClick={() => {
+              setOpen(false);
+              marks.setPicking(true);
+            }}
+          >
+            {t('event_marks_pick')}
+          </button>
           <a
             href="#event-log"
             className="mt-1 block border-t border-border pt-1.5 text-muted-foreground underline hover:text-foreground"
@@ -199,13 +233,31 @@ export function ChartMarksOverlay({
   pads?: PlotPads;
 }) {
   const [opened, setOpened] = useState<EventMark | null>(null);
+  const [marked, setMarked] = useState<EventDraft | null>(null);
   const [button, setButton] = useState<HTMLElement | null>(null);
+  const [probe, setProbe] = useState<HTMLElement | null>(null);
+  const container = probe?.parentElement ?? null;
+  const draft = (start: number, end: number | null): EventDraft => {
+    const { subject } = info;
+    const keys = 'keys' in subject ? subject.keys : undefined;
+    // About the one thing the graph shows; a graph of several is left to the user.
+    const key = keys?.length === 1 ? keys[0] : null;
+    return {
+      starts_at: start,
+      ends_at: end,
+      subject_type: key ? subject.type : 'install',
+      subject_key: key,
+    };
+  };
   return (
     <>
-      <ChartMarksButton info={info} marks={marks} anchor={button} setAnchor={setButton} />
+      <span hidden ref={setProbe} />
+      {marks.offered && (
+        <ChartMarksButton info={info} marks={marks} anchor={button} setAnchor={setButton} />
+      )}
       {marks.on && scale && (
         <EventMarksLayer
-          container={button?.parentElement ?? null}
+          container={container}
           scale={scale}
           subject={info.subject}
           shown={marks.shown}
@@ -216,7 +268,22 @@ export function ChartMarksOverlay({
           onOpenEvent={setOpened}
         />
       )}
-      {opened && (
+      {marks.picking && scale && (
+        <MarkPick
+          container={container}
+          scale={scale}
+          plot={marks.plot}
+          strip={marks.strip}
+          plotLeft={plotLeft}
+          pads={pads}
+          onPick={(start, end) => {
+            marks.setPicking(false);
+            setMarked(draft(start, end));
+          }}
+          onCancel={() => marks.setPicking(false)}
+        />
+      )}
+      {(opened || marked) && (
         // Portalled, but React events still bubble to the chart (pan, reset).
         <div
           className="contents"
@@ -227,7 +294,14 @@ export function ChartMarksOverlay({
           onKeyDown={stop}
         >
           <Suspense fallback={null}>
-            <EventDialog event={opened} onClose={() => setOpened(null)} />
+            <EventDialog
+              event={opened}
+              initial={marked ?? undefined}
+              onClose={() => {
+                setOpened(null);
+                setMarked(null);
+              }}
+            />
           </Suspense>
         </div>
       )}

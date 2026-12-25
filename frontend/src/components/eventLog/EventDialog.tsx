@@ -35,6 +35,11 @@ import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
 
+export type EventDraft = Pick<
+  EventMarkInput,
+  'starts_at' | 'ends_at' | 'subject_type' | 'subject_key'
+>;
+
 /** The server's limits (app/models.py). */
 export const EVENT_TITLE_MAX_LENGTH = 120;
 export const EVENT_NOTE_MAX_LENGTH = 2000;
@@ -69,7 +74,16 @@ const readRadios = (): Promise<RadioIdentity[]> => api.getRadioIdentities().then
  * Add an event (`event` null) or look at one and change it. Opens over a page,
  * a sheet or a map popup, so it needs nothing from around it.
  */
-export function EventDialog({ event, onClose }: { event: EventMark | null; onClose: () => void }) {
+export function EventDialog({
+  event,
+  initial,
+  onClose,
+}: {
+  event: EventMark | null;
+  /** What a new event starts with ("Mark this moment" on a graph). */
+  initial?: EventDraft;
+  onClose: () => void;
+}) {
   const t = useT();
   const id = useId();
   // Opened without a trigger of its own, so it gives the focus back itself.
@@ -80,13 +94,14 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
   const [note, setNote] = useState(event?.note ?? '');
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
-  const [start, setStart] = useState(toLocalInput(event?.starts_at ?? now));
-  const [end, setEnd] = useState(toLocalInput(event?.ends_at ?? null));
-  const [isPeriod, setIsPeriod] = useState(event?.ends_at != null);
+  const given = event ?? initial;
+  const [start, setStart] = useState(toLocalInput(given?.starts_at ?? now));
+  const [end, setEnd] = useState(toLocalInput(given?.ends_at ?? null));
+  const [isPeriod, setIsPeriod] = useState(given?.ends_at != null);
   const [subjectType, setSubjectType] = useState<EventSubjectType>(
-    event?.subject_type ?? 'install'
+    given?.subject_type ?? 'install'
   );
-  const [subjectKey, setSubjectKey] = useState<string | null>(event?.subject_key ?? null);
+  const [subjectKey, setSubjectKey] = useState<string | null>(given?.subject_key ?? null);
   const [hidden, setHidden] = useState(event?.hidden ?? false);
   const [busy, setBusy] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -113,8 +128,8 @@ export function EventDialog({ event, onClose }: { event: EventMark | null; onClo
     before != null && value === toLocalInput(before) ? before : fromLocalInput(value);
 
   const save = async () => {
-    const startsAt = seconds(start, event?.starts_at ?? now);
-    const endsAt = isPeriod ? seconds(end, event?.ends_at) : null;
+    const startsAt = seconds(start, given?.starts_at ?? now);
+    const endsAt = isPeriod ? seconds(end, given?.ends_at) : null;
     if (!title.trim()) return setProblem(t('event_error_title'));
     if (startsAt === null) return setProblem(t('event_error_start'));
     if (isPeriod && (endsAt === null || endsAt <= startsAt)) {

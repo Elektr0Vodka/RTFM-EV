@@ -1,5 +1,13 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Plus, Share2 } from 'lucide-react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { Flag, Plus, Share2 } from 'lucide-react';
 import { Button } from '../ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '../ui/dialog';
 import { toast } from '../ui/sonner';
@@ -12,7 +20,7 @@ import {
   type PlotFrac,
 } from '../../share/cards/chartCapture';
 import { ChartMarksOverlay, useChartMarks, type ChartMarksInfo } from './ChartMarks';
-import { PlotStoreContext } from './markPlot';
+import { PlotStoreContext, type PlotPads } from './markPlot';
 import { binScale, timeScale, type BinAlign, type MarkBins } from './markScale';
 import { useChartShareBuild, type ChartTimeRange } from '../../share/cards/useChartShare';
 
@@ -30,9 +38,19 @@ export interface ChartPanelReport {
 
 interface PanelContextValue {
   report: (r: ChartPanelReport) => void;
+  /** "Mark this moment" was asked for. */
+  picking: boolean;
+  setPicking: (on: boolean) => void;
+  /** A chart in the panel can take event marks. */
+  setCanMark: (can: boolean) => void;
 }
 
 const ChartPanelContext = createContext<PanelContextValue | null>(null);
+
+/** Inside the panel: its "Mark this moment". Null elsewhere. */
+export function useChartPanelPick(): Omit<PanelContextValue, 'report'> | null {
+  return useContext(ChartPanelContext);
+}
 
 /** True inside the large panel: no "+" there, and charts may grow taller. */
 export function useChartExpanded(): boolean {
@@ -41,19 +59,19 @@ export function useChartExpanded(): boolean {
 
 /** Inside the panel, tells it the time range / plot area the chart shows now. */
 export function useChartPanelReport(r: ChartPanelReport | null): void {
-  const ctx = useContext(ChartPanelContext);
+  const report = useContext(ChartPanelContext)?.report;
   const from = r?.timeRange?.[0];
   const to = r?.timeRange?.[1];
   const plot = r?.plot;
   const hasRange = r?.timeRange !== undefined;
   useEffect(() => {
-    if (!ctx || !r) return;
+    if (!report || !r) return;
     const next: ChartPanelReport = {};
     if (hasRange) next.timeRange = from != null && to != null ? [from, to] : null;
     if (plot) next.plot = plot;
-    ctx.report(next);
+    report(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ctx, from, to, hasRange, plot?.left, plot?.top, plot?.width, plot?.height]);
+  }, [report, from, to, hasRange, plot?.left, plot?.top, plot?.width, plot?.height]);
 }
 
 /** Height a chart gets in the panel (a Recharts container keeps a taller one). */
@@ -142,18 +160,23 @@ export function ChartPanelDialog({
   const t = useT();
   const contentRef = useRef<HTMLDivElement>(null);
   const reportRef = useRef<ChartPanelReport>(initial ?? {});
+  const [picking, setPicking] = useState(false);
+  const [canMark, setCanMark] = useState(false);
+  const report = useCallback((r: ChartPanelReport) => {
+    reportRef.current = { ...reportRef.current, ...r };
+  }, []);
   const ctx = useMemo<PanelContextValue>(
-    () => ({ report: (r) => void (reportRef.current = { ...reportRef.current, ...r }) }),
-    []
+    () => ({ report, picking, setPicking, setCanMark }),
+    [report, picking]
   );
   // A chart without its own report (ExpandableChart) passes what it shows now.
   const iFrom = initial?.timeRange?.[0];
   const iTo = initial?.timeRange?.[1];
   const iPlot = initial?.plot;
   useEffect(() => {
-    if (iFrom != null && iTo != null) ctx.report({ timeRange: [iFrom, iTo] });
-    if (iPlot) ctx.report({ plot: iPlot });
-  }, [ctx, iFrom, iTo, iPlot]);
+    if (iFrom != null && iTo != null) report({ timeRange: [iFrom, iTo] });
+    if (iPlot) report({ plot: iPlot });
+  }, [report, iFrom, iTo, iPlot]);
   const [share, setShare] = useState<{
     snap: ChartSnapshot;
     range: ChartTimeRange | null;
@@ -183,10 +206,29 @@ export function ChartPanelDialog({
         onPointerDown={stop}
         onClick={stop}
         onDoubleClick={stop}
+        onEscapeKeyDown={(e) => {
+          if (!picking) return;
+          e.preventDefault();
+          setPicking(false);
+        }}
         {...(zoomable ? {} : { 'aria-describedby': undefined })}
       >
         <DialogHeader className="flex-row items-center gap-3 space-y-0 pr-8">
           <DialogTitle className="min-w-0 flex-1 truncate">{title}</DialogTitle>
+          {canMark && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-pressed={picking}
+              aria-label={t('event_marks_pick')}
+              title={t('event_marks_pick')}
+              onClick={() => setPicking(!picking)}
+            >
+              <Flag className="h-4 w-4 sm:mr-1.5" aria-hidden />
+              <span className="hidden sm:inline">{t('event_marks_pick')}</span>
+            </Button>
+          )}
           <Button type="button" size="sm" variant="outline" onClick={onShare}>
             <Share2 className="mr-1.5 h-4 w-4" aria-hidden />
             {t('share_action')}
@@ -217,6 +259,62 @@ export interface ExpandableChartMarks extends ChartMarksInfo {
   bins?: () => MarkBins;
   /** For a hand-drawn chart of bins: how they are placed. Needs `bins`. */
   align?: BinAlign;
+  /** Room right of and under the plot, for a chart that gives no `plot`. */
+  pads?: PlotPads;
+}
+
+/** A chart without a zoom wrapper, with its event marks. */
+function MarksFrame({
+  info,
+  timeRange,
+  plot,
+  className,
+  expand,
+  children,
+}: {
+  info: ExpandableChartMarks | null;
+  timeRange?: ChartTimeRange | null;
+  plot?: PlotFrac;
+  className?: string;
+  /** Opens the large panel; absent inside it. */
+  expand?: () => void;
+  children: React.ReactNode;
+}) {
+  const marks = useChartMarks(info);
+  const live = marks.offered || marks.picking;
+  return (
+    <div
+      className={className ? `relative ${className}` : 'relative'}
+      style={marks.strip ? { paddingTop: marks.strip } : undefined}
+    >
+      <PlotStoreContext.Provider value={live ? marks.plot : null}>
+        {children}
+      </PlotStoreContext.Provider>
+      {expand && <ChartExpandButton onOpen={expand} offsetTop={marks.strip} />}
+      {info && live && (
+        <ChartMarksOverlay
+          info={info}
+          marks={marks}
+          scale={
+            (marks.on || marks.picking) && timeRange
+              ? info.align
+                ? binScale(info.bins?.() ?? { starts: [] }, info.align)
+                : timeScale(timeRange, info.bins?.())
+              : null
+          }
+          plotLeft={plot?.left}
+          pads={
+            info.pads ??
+            (plot && {
+              right: 1 - plot.left - plot.width,
+              bottom: 1 - plot.top - plot.height,
+              relative: true,
+            })
+          }
+        />
+      )}
+    </div>
+  );
 }
 
 /**
@@ -245,40 +343,18 @@ export function ExpandableChart({
 }) {
   const expanded = useChartExpanded();
   const [open, setOpen] = useState(false);
-  const marks = useChartMarks(marksInfo);
   if (expanded) return <>{children}</>;
   return (
     <>
-      <div
-        className={className ? `relative ${className}` : 'relative'}
-        style={marks.strip ? { paddingTop: marks.strip } : undefined}
+      <MarksFrame
+        info={marksInfo}
+        timeRange={timeRange}
+        plot={plot}
+        className={className}
+        expand={() => setOpen(true)}
       >
-        <PlotStoreContext.Provider value={marks.offered ? marks.plot : null}>
-          {children}
-        </PlotStoreContext.Provider>
-        <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
-        {marksInfo && marks.offered && (
-          <ChartMarksOverlay
-            info={marksInfo}
-            marks={marks}
-            scale={
-              marks.on && timeRange
-                ? marksInfo.align
-                  ? binScale(marksInfo.bins?.() ?? { starts: [] }, marksInfo.align)
-                  : timeScale(timeRange, marksInfo.bins?.())
-                : null
-            }
-            plotLeft={plot?.left}
-            pads={
-              plot && {
-                right: 1 - plot.left - plot.width,
-                bottom: 1 - plot.top - plot.height,
-                relative: true,
-              }
-            }
-          />
-        )}
-      </div>
+        {children}
+      </MarksFrame>
       {open && (
         <ChartPanelDialog
           open
@@ -288,7 +364,9 @@ export function ExpandableChart({
           initial={{ timeRange: timeRange ?? null, plot }}
           legend={legend}
         >
-          {children}
+          <MarksFrame info={marksInfo} timeRange={timeRange} plot={plot}>
+            {children}
+          </MarksFrame>
         </ChartPanelDialog>
       )}
     </>
