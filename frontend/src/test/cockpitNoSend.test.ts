@@ -234,7 +234,9 @@ describe('the cockpit never sends', () => {
         }
         // Not as a whole, where every function of it would be at hand.
         expect(codeOf(source), file).not.toMatch(
-          new RegExp(`import\\s+\\*\\s+as\\s+\\w+\\s+from\\s*'[./]*${module.replace('../', '')}'`)
+          new RegExp(
+            `import\\s+\\*\\s+as\\s+\\w+\\s+from\\s*'[./]*${module.replace(/^(?:\.\.\/)+/, '')}'`
+          )
         );
       }
       expect([...taken].sort(), module).toEqual([...known.names].sort());
