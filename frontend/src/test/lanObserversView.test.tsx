@@ -18,8 +18,10 @@ import {
   setupHints,
 } from '../components/lanObservers/lanObserverShared';
 import { needsPasswordAgain } from '../components/lanObservers/LanBrokerForm';
+import { ReportButton } from '../components/report/ReportButton';
 import { resetViewpointStore, useViewpoint } from '../stores/viewpointStore';
 import { emitLanObserverEvent } from '../utils/lanObserverEvents';
+import { setSavedReportButton } from '../utils/reportButtonPreference';
 import type { LanConfig, LanObserver, LanObserverOverview, LanStatus } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -418,5 +420,18 @@ describe('LanObserversView', () => {
   it('tells when the send guard had to stop something', async () => {
     show(overview({ refusals: { mqtt: 2 } }));
     expect(await screen.findByRole('alert')).toHaveTextContent('stopped 2 attempts');
+  });
+});
+
+describe('the report button in the top bar', () => {
+  it('is away while the page is open: its screenshot is meant for a public issue', async () => {
+    setSavedReportButton(true);
+    render(<ReportButton />);
+    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeInTheDocument();
+    const { unmount } = show();
+    await screen.findByText('Attic');
+    expect(screen.queryByRole('button', { name: 'Report a bug' })).not.toBeInTheDocument();
+    unmount();
+    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeInTheDocument();
   });
 });

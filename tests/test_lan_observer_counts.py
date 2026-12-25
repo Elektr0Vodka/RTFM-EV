@@ -16,7 +16,7 @@ from app import decoder, outbound_guard
 from app.lan_observer import counts
 from app.lan_observer import service as service_module
 from app.lan_observer.service import LanObserverService
-from app.main import _own_radio_has
+from app.main import _own_radio_gaps, _own_radio_has
 from app.packet_processor import process_raw_packet
 from app.repository import RawPacketRepository
 from app.repository.packet_type_minutes import PacketTypeMinutesRepository
@@ -58,7 +58,7 @@ async def service(test_db, events, monkeypatch):  # noqa: F811
 
     service = LanObserverService(clock=lambda: clock.now)
     service.test_clock, service.test_asked = clock, asked
-    service.test_start = lambda: service.start(own_keys, own_packets)
+    service.test_start = lambda: service.start(own_keys, own_packets, _own_radio_gaps)
     await service.test_start()
     for key, name in ((KEY, "Attic"), (OTHER, "Shed")):
         await service.add_observer(key, name=name, color=None, enabled=True)
@@ -333,6 +333,143 @@ async def test_counts_and_packets_are_stored_together_or_not_at_all(service, tes
     assert await count(test_db, "lan_receptions") == 0
 
 
+# ── our own packets that are no longer stored ───────────────────────────
+
+
+async def test_a_gap_is_an_hour_with_fewer_packets_than_were_counted(test_db):
+    hour = NOW // HOUR * HOUR
+    for number, when in enumerate((hour - HOUR, hour - 1, hour, hour + 5)):
+        await RawPacketRepository.create(raw_packet(number), when)
+    hours = [hour - 2 * HOUR, hour - HOUR, hour]
+    assert await _own_radio_gaps(hours) == set()
+    await RawPacketRepository.prune_older_than(hour - 1)
+    assert await _own_radio_gaps(hours) == {hour - HOUR}
+    assert await _own_radio_gaps([]) == set()
+
+
+async def test_packets_our_radio_threw_away_are_not_counted_twice(service):
+    """Retention took our copy of the older packets before viewpoints were turned on."""
+    await configure(service)
+    now = NOW
+    await RawPacketRepository.create(raw_packet(1), now)
+    await heard(service, raw_packet(1), raw_packet(2))
+    service.test_clock.now = later = now + 6 * HOUR
+    await RawPacketRepository.create(raw_packet(3), later)
+    await heard(service, raw_packet(3), raw_packet(4))
+    await RawPacketRepository.prune_older_than(now + 1)
+
+    await configure(service, viewpoints=True)
+    await filled(service)
+    # 1 may be ours, 2 as well for all we know; 4 is not.
+    answer = await traffic(service, extra=True)
+    assert (answer.total_packets, answer.unknown) == (1, 2)
+    assert answer.known_from == now // HOUR * HOUR + HOUR
+    assert await merged(service) == 3
+    # Through the observers alone they are all there.
+    alone = await traffic(service)
+    assert (alone.total_packets, alone.unknown, alone.known_from) == (4, 0, None)
+
+
+async def test_asking_again_does_not_take_a_lost_packet_for_one_we_lack(service):
+    """Our radio stored it after the observer's report, and it was deleted before we asked."""
+    await heard(service, raw_packet(1), raw_packet(2))
+    service.test_clock.now += 30
+    await RawPacketRepository.create(raw_packet(1), service.test_clock.now)
+    await RawPacketRepository.prune_older_than(service.test_clock.now + 1)
+    answer = await traffic(service, extra=True)
+    assert (answer.total_packets, answer.unknown) == (0, 2)
+
+
+async def test_an_unknown_packet_that_our_radio_has_after_all(service):
+    await configure(service)
+    await RawPacketRepository.create(raw_packet(9), NOW)
+    await heard(service, raw_packet(1))
+    await RawPacketRepository.prune_older_than(NOW + 1)
+    await configure(service, viewpoints=True)
+    await filled(service)
+    assert (await traffic(service, extra=True)).unknown == 1
+    await RawPacketRepository.create(raw_packet(1), NOW + 60)
+    service.test_clock.now += 60
+    await heard(service, raw_packet(1, ["b1"]), key=OTHER)
+    answer = await traffic(service, extra=True)
+    assert (answer.total_packets, answer.unknown) == (0, 0)
+
+
+async def test_it_says_how_far_the_counts_go_back(service):
+    assert (await traffic(service)).counted_from is None
+    await heard(service, raw_packet(1))
+    service.test_clock.now += 3 * HOUR
+    await heard(service, raw_packet(2), key=OTHER)
+    first = NOW // HOUR * HOUR
+    assert (await traffic(service)).counted_from == first
+    assert (await traffic(service, OTHER)).counted_from == first + 3 * HOUR
+    # Also when they lie before the window.
+    assert (await traffic(service, start=NOW + 2 * HOUR)).counted_from == first
+
+
+# ── the filling goes on, and stays out of the way ───────────────────────
+
+
+async def test_the_filling_goes_on_after_an_error(service, monkeypatch):
+    monkeypatch.setattr(service_module, "WRITE_ROWS", 4)
+    monkeypatch.setattr(service_module, "BACKOFF_MIN", 0.01)
+    await configure(service)
+    await heard(service, *(raw_packet(n) for n in range(10)))
+    real, calls = service_module.counts.count_stored, []
+
+    async def locked(*args):
+        calls.append((await traffic(service)).filling)
+        if len(calls) in (2, 3):
+            raise RuntimeError("database is locked")
+        await real(*args)
+
+    monkeypatch.setattr(service_module.counts, "count_stored", locked)
+    await configure(service, viewpoints=True)
+    await filled(service)
+    assert await total(service) == 10
+    assert calls == [True] * 5
+    assert (await traffic(service)).filling is False
+
+
+async def test_the_filling_rests_between_batches(service, monkeypatch):
+    monkeypatch.setattr(service_module, "WRITE_ROWS", 2)
+    await configure(service)
+    await heard(service, *(raw_packet(n) for n in range(6)))
+    rests = []
+    real = asyncio.sleep
+
+    async def sleep(seconds, *args):
+        rests.append(seconds)
+        await real(0)
+
+    monkeypatch.setattr(service_module.asyncio, "sleep", sleep)
+    await configure(service, viewpoints=True)
+    await filled(service)
+    assert len([seconds for seconds in rests if seconds >= service_module.REST_MIN_SECONDS]) >= 3
+
+
+async def test_the_start_does_not_wait_for_our_own_radio(service):
+    await heard(service, raw_packet(1))
+    await service.stop()
+    go = asyncio.Event()
+
+    async def slow(hashes):
+        await go.wait()
+        return set(hashes)
+
+    async def own_keys():
+        return {OWN}
+
+    await asyncio.wait_for(service.start(own_keys, slow, _own_radio_gaps), 2)
+    # The answer does not wait either; it says that it is not complete.
+    answer = await asyncio.wait_for(traffic(service, extra=True), 2)
+    assert answer.filling is True
+    go.set()
+    await filled(service)
+    answer = await traffic(service, extra=True)
+    assert (answer.filling, answer.total_packets) == (False, 0)
+
+
 # ── how long it stays ───────────────────────────────────────────────────
 
 
@@ -498,6 +635,9 @@ def test_an_answer_is_refused_at_every_way_out():
         total_packets=0,
         receptions={},
         filling=False,
+        counted_from=None,
+        unknown=0,
+        known_from=None,
         cells=[],
     )
     for payload in (answer, answer.model_dump(mode="json")):

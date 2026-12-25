@@ -2915,6 +2915,14 @@ export interface LanTraffic extends LanItem {
   receptions: Record<string, number>;
   /** Packets stored earlier are still being counted. */
   filling: boolean;
+  /** The first hour these observers have counts for, also when before the start. */
+  counted_from: number | null;
+  /**
+   * Packets the extra of a merged view leaves out: our own radio may have had them, but
+   * its packets of those hours are no longer all stored. None from `known_from` on.
+   */
+  unknown: number;
+  known_from: number | null;
   cells: LanTrafficCell[];
 }
 

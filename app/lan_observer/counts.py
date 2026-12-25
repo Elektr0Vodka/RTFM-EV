@@ -10,10 +10,13 @@ which reports are in, so counting can stop, start and be repeated at any time.
 A report in direction ``tx`` is a packet the observer sent itself: marked as
 counted, and in no count.
 
-The caller says what our own radio has; nothing here can look that up.
+The caller says what our own radio has; nothing here can look that up. When our own
+packets of that time are no longer all stored, "no" may be wrong: such a packet is
+``UNKNOWN``, and a merged view leaves it out instead of counting it twice.
 """
 
 from collections import Counter
+from collections.abc import Collection
 
 from app.database import db
 from app.lan_observer.models import LanTrafficCell
@@ -25,6 +28,9 @@ MAX_ROWS = 200_000
 # report it is still asked for, and how far back after a start.
 LATE_SECONDS = 15 * 60
 LATE_AFTER_START_SECONDS = 86400
+# ``own_radio`` of a packet: as last asked, our own radio lacks it, has it, or it is not
+# known, because some of our own packets of that time were deleted before the question.
+NOT_OWN, OWN, UNKNOWN = 0, 1, 2
 # Packets changed per transaction when an observer goes.
 CHUNK = 500
 
@@ -69,10 +75,13 @@ def _kind_route_size(head: bytes) -> tuple[int, int, int]:
     return kind, route, (path_byte >> 6) + 1
 
 
-async def count_receptions(conn, receptions: list, own: set[bytes]) -> None:
+async def count_receptions(
+    conn, receptions: list, own: set[bytes], unknown: Collection[bytes] = ()
+) -> None:
     """Count these reports, inside the caller's transaction.
 
-    ``own``: which of their packets our own radio has.
+    ``own``: which of their packets our own radio has. ``unknown``: for which of the
+    others that cannot be told.
     """
     if not receptions:
         return
@@ -86,7 +95,7 @@ async def count_receptions(conn, receptions: list, own: set[bytes]) -> None:
             reports[row["public_key"], row["received_at"] // HOUR * HOUR] += 1
             tokens.add(token(row["public_key"]))
             heads.setdefault(packet_hash, bytes(row["head"]))
-    await _move_packets(conn, heard, heads, own)
+    await _move_packets(conn, heard, heads, own, unknown)
     await conn.executemany(
         "INSERT INTO lan_hourly_receptions (public_key, hour, receptions) VALUES (?, ?, ?) "
         "ON CONFLICT DO UPDATE SET receptions = receptions + excluded.receptions",
@@ -97,8 +106,18 @@ async def count_receptions(conn, receptions: list, own: set[bytes]) -> None:
     )
 
 
+def _own_state(before: int, own: bool, unknown: bool) -> int:
+    if own or before == OWN:
+        return OWN
+    return UNKNOWN if unknown or before == UNKNOWN else NOT_OWN
+
+
 async def _move_packets(
-    conn, heard: dict[bytes, set[str]], heads: dict[bytes, bytes], own: set[bytes]
+    conn,
+    heard: dict[bytes, set[str]],
+    heads: dict[bytes, bytes],
+    own: set[bytes],
+    unknown: Collection[bytes],
 ) -> None:
     """Add observers and the own-radio mark to these packets, and move their counts."""
     marks = ",".join("?" * len(heard))
@@ -114,7 +133,8 @@ async def _move_packets(
         packet_hash = bytes(row["hash"])
         before, was_own = row["heard_by"], row["own_radio"]
         tokens = {f"{part}," for part in before.split(",") if part} | heard[packet_hash]
-        after, is_own = "".join(sorted(tokens)), int(was_own or packet_hash in own)
+        after = "".join(sorted(tokens))
+        is_own = _own_state(was_own, packet_hash in own, packet_hash in unknown)
         if (before, was_own) == (after, is_own):
             continue
         what = (row["counted_kind"], row["counted_route"], row["counted_hash_size"])
@@ -155,42 +175,51 @@ async def count_new(conn, after_id: int, own: set[bytes]) -> None:
 # ── the packets that were stored before ─────────────────────────────────
 
 
-async def uncounted(after_id: int, limit: int) -> list[tuple[int, bytes]]:
-    """Stored reports that are not counted yet: ``(id, hash)``, oldest first."""
+async def uncounted(after_id: int, limit: int) -> list[tuple[int, bytes, int]]:
+    """Stored reports that are not counted yet: ``(id, hash, time)``, oldest first."""
     async with db.readonly() as conn:
         async with conn.execute(
-            "SELECT id, hash FROM lan_receptions WHERE id > ? AND counted = 0 ORDER BY id LIMIT ?",
+            "SELECT id, hash, received_at FROM lan_receptions "
+            "WHERE id > ? AND counted = 0 ORDER BY id LIMIT ?",
             (after_id, limit),
         ) as cursor:
-            return [(row["id"], bytes(row["hash"])) for row in await cursor.fetchall()]
+            return [
+                (row["id"], bytes(row["hash"]), row["received_at"])
+                for row in await cursor.fetchall()
+            ]
 
 
-async def count_stored(ids: list[int], own: set[bytes]) -> None:
+async def count_stored(ids: list[int], own: set[bytes], unknown: Collection[bytes]) -> None:
     marks = ",".join("?" * len(ids))
     async with db.tx() as conn:
         async with conn.execute(
             f"{_RECEPTION} WHERE id IN ({marks}) AND counted = 0 ORDER BY id", ids
         ) as cursor:
-            await count_receptions(conn, list(await cursor.fetchall()), own)
+            await count_receptions(conn, list(await cursor.fetchall()), own, unknown)
 
 
 # ── what our own radio has ──────────────────────────────────────────────
 
 
-async def not_own_since(since: int) -> list[bytes]:
-    """Counted packets reported since then that our own radio did not have so far."""
+async def not_own_since(since: int) -> list[tuple[bytes, int]]:
+    """Counted packets our own radio did not have so far, that were reported since then:
+    ``(hash, last report)``, oldest first."""
     async with db.readonly() as conn:
         async with conn.execute(
-            "SELECT DISTINCT r.hash FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
-            "WHERE r.received_at >= ? AND p.own_radio = 0 AND p.heard_by != ''",
-            (since,),
+            "SELECT r.hash, MAX(r.received_at) AS last FROM lan_receptions r "
+            "JOIN lan_packets p ON p.hash = r.hash "
+            "WHERE r.received_at >= ? AND p.own_radio = ? AND p.heard_by != '' "
+            "GROUP BY r.hash ORDER BY last",
+            (since, NOT_OWN),
         ) as cursor:
-            return [bytes(row["hash"]) for row in await cursor.fetchall()]
+            return [(bytes(row["hash"]), row["last"]) for row in await cursor.fetchall()]
 
 
-async def mark_own(hashes: set[bytes]) -> None:
+async def mark(own: set[bytes], unknown: set[bytes]) -> None:
+    """Our own radio has these after all, or it can no longer be told for them."""
     async with db.tx() as conn:
-        await _move_packets(conn, {packet_hash: set() for packet_hash in hashes}, {}, hashes)
+        heard: dict[bytes, set[str]] = {packet_hash: set() for packet_hash in own | unknown}
+        await _move_packets(conn, heard, {}, own, unknown)
 
 
 # ── reading ─────────────────────────────────────────────────────────────
@@ -204,7 +233,7 @@ async def cells(
     ``extra``: only those our own radio does not have.
     """
     heard = " OR ".join("instr(heard_by, ?) > 0" for _ in observers)
-    not_own = " AND own_radio = 0" if extra else ""
+    not_own = f" AND own_radio = {NOT_OWN}" if extra else ""
     async with db.readonly() as conn:
         async with conn.execute(
             "SELECT (hour - ?) / ? AS bucket, kind, route, hash_size, "
@@ -225,6 +254,34 @@ async def cells(
         )
         for row in rows
     ]
+
+
+async def unknown(observers: list[str], *, start: int, end: int) -> tuple[int, int | None]:
+    """How many packets ``extra`` leaves out as ``UNKNOWN``, and the end of their last hour."""
+    heard = " OR ".join("instr(heard_by, ?) > 0" for _ in observers)
+    async with db.readonly() as conn:
+        async with conn.execute(
+            "SELECT COALESCE(SUM(packets), 0) AS packets, MAX(hour) AS last "
+            f"FROM lan_hourly_packets WHERE hour >= ? AND hour < ? AND ({heard}) "
+            "AND own_radio = ?",
+            [start, end, *(token(key) for key in observers), UNKNOWN],
+        ) as cursor:
+            row = await cursor.fetchone()
+    if row is None or row["last"] is None:
+        return 0, None
+    return row["packets"], row["last"] + HOUR
+
+
+async def counted_from(observers: list[str]) -> int | None:
+    """The first hour that is counted for any of these observers."""
+    marks = ",".join("?" * len(observers))
+    async with db.readonly() as conn:
+        async with conn.execute(
+            f"SELECT MIN(hour) AS hour FROM lan_hourly_receptions WHERE public_key IN ({marks})",
+            observers,
+        ) as cursor:
+            row = await cursor.fetchone()
+    return row["hour"] if row else None
 
 
 async def receptions(observers: list[str], *, start: int, end: int) -> dict[str, int]:

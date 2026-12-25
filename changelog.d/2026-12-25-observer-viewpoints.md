@@ -11,6 +11,8 @@ Off by default. After the update every page looks and counts as before.
 - **Packets** (Live feed and History), and the tabs **Packet types** and **Trends** of Mesh Health, work in a viewpoint. On Packets the switch takes the place of **Source**.
 - **Trends** of an observer also has battery, noise floor and airtime from its status messages.
 - Counts are kept per hour. What an observer sent itself does not count as heard. Packets already stored are counted when you turn the setting on.
+- **Merged** leaves out observers' packets from hours of which some of your own packets are deleted, since they could count twice, and says how many.
+- The optional report button in the top bar is away while anything of a LAN observer is on the screen.
 - Nothing seen this way can be selected, copied, shared or exported, and nothing that acts (Spam Guard, host repeater, watches, alerts, integrations) looks at it.
 
 ### LAN Observers

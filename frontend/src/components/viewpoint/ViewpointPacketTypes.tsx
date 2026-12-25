@@ -25,6 +25,7 @@ import { Button } from '../ui/button';
 import { Loading } from '../ui/loading';
 import { useViewpointTraffic } from './useViewpointTraffic';
 import { ViewpointTrafficChart } from './ViewpointTrafficChart';
+import { ViewpointTrafficNotes } from './ViewpointTrafficNotes';
 
 const whole = new Intl.NumberFormat();
 
@@ -81,11 +82,7 @@ export function ViewpointPacketTypes({
   return (
     <>
       <p className="text-xs text-muted-foreground">{t('viewpoint_traffic_caption')}</p>
-      {traffic.filling && (
-        <p className="text-xs text-muted-foreground" role="status">
-          {t('viewpoint_filling')}
-        </p>
-      )}
+      <ViewpointTrafficNotes traffic={traffic} />
       {traffic.total_packets === 0 ? (
         <p className="text-xs text-muted-foreground">{t('viewpoint_traffic_empty')}</p>
       ) : (
