@@ -6,6 +6,7 @@ its source cannot add it again; a manual event is really deleted. Reads leave
 tombstones out.
 """
 
+import builtins
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -106,6 +107,29 @@ async def _read_category(conn: aiosqlite.Connection, category_id: int) -> EventC
     return _category(row) if row else None
 
 
+_INSERT = """
+    INSERT INTO event_marks (category_id, title, note, starts_at, ends_at,
+        subject_type, subject_key, hidden, source, created_at, updated_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+"""
+
+
+def _values(event: EventMarkInput, now: int) -> tuple:
+    return (
+        event.category_id,
+        event.title,
+        event.note,
+        event.starts_at,
+        event.ends_at,
+        event.subject_type,
+        event.subject_key,
+        int(event.hidden),
+        MANUAL,
+        now,
+        now,
+    )
+
+
 def _changes(current: BaseModel, wanted: BaseModel) -> dict[str, Any]:
     """Fields of ``wanted`` that differ from the stored ones: the columns to write."""
     return {
@@ -161,6 +185,42 @@ class EventMarkRepository:
         return EventMarkPage(items=items, total=total)
 
     @staticmethod
+    async def all() -> builtins.list[EventMark]:
+        """Every event, the oldest first (for the export)."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"{_SELECT} WHERE e.deleted = 0 ORDER BY e.starts_at, e.id"
+            ) as cursor:
+                return [_event(row) for row in await cursor.fetchall()]
+
+    @staticmethod
+    async def create_new(events: Sequence[EventMarkInput]) -> int:
+        """Store the events that are not there yet, in one transaction; how many."""
+        now = int(time.time())
+        added = 0
+        async with db.tx() as conn:
+            async with conn.execute(
+                "SELECT category_id, title, starts_at, ends_at, subject_type, subject_key "
+                "FROM event_marks WHERE deleted = 0"
+            ) as cursor:
+                known = {tuple(row) for row in await cursor.fetchall()}
+            for event in events:
+                key = (
+                    event.category_id,
+                    event.title,
+                    event.starts_at,
+                    event.ends_at,
+                    event.subject_type,
+                    event.subject_key,
+                )
+                if key in known:
+                    continue
+                known.add(key)
+                async with conn.execute(_INSERT, _values(event, now)):
+                    added += 1
+        return added
+
+    @staticmethod
     async def get(event_id: int) -> EventMark | None:
         async with db.readonly() as conn:
             return await _read_event(conn, event_id)
@@ -170,26 +230,7 @@ class EventMarkRepository:
         """Store an event of the user. IntegrityError when the category does not exist."""
         now = int(time.time())
         async with db.tx() as conn:
-            async with conn.execute(
-                """
-                INSERT INTO event_marks (category_id, title, note, starts_at, ends_at,
-                    subject_type, subject_key, hidden, source, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                """,
-                (
-                    event.category_id,
-                    event.title,
-                    event.note,
-                    event.starts_at,
-                    event.ends_at,
-                    event.subject_type,
-                    event.subject_key,
-                    int(event.hidden),
-                    MANUAL,
-                    now,
-                    now,
-                ),
-            ) as cursor:
+            async with conn.execute(_INSERT, _values(event, now)) as cursor:
                 event_id = cursor.lastrowid
         stored = await EventMarkRepository.get(int(event_id or 0))
         assert stored is not None

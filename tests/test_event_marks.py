@@ -401,3 +401,116 @@ class TestViewChoices:
     async def test_bad_values_are_refused(self, test_db, client, graphs):
         body = {"interface_settings": {"event_marks": {"graphs": graphs}}}
         assert (await client.patch("/api/settings", json=body)).status_code == 422
+
+
+async def _import(client, content, format="json") -> dict:
+    response = await client.post(f"{URL}/import", json={"format": format, "content": content})
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+class TestExportImport:
+    async def _wipe(self, client):
+        for item in (await client.get(URL, params={"limit": 1000})).json()["items"]:
+            await client.delete(f"{URL}/{item['id']}")
+        for category in (await client.get(f"{URL}/categories")).json():
+            if category["builtin"] is None:
+                await client.delete(f"{URL}/categories/{category['id']}")
+
+    async def _seed(self, client, ids):
+        storm = (
+            await client.post(
+                f"{URL}/categories",
+                json={"name": "Storm", "colour": "#112233", "shape": "star"},
+            )
+        ).json()
+        await _create(client, ids, title="Antenna", note="10 m, higher", ends_at=T0 + HOUR)
+        await _create(
+            client,
+            ids,
+            category_id=storm["id"],
+            title='=HYPERLINK("x")',
+            starts_at=T0 + 2 * HOUR,
+            subject_type="contact",
+            subject_key=NODE,
+            hidden=True,
+        )
+
+    async def test_json_round_trip_restores_events_and_categories(self, client, ids):
+        await self._seed(client, ids)
+        response = await client.get(f"{URL}/export", params={"format": "json"})
+        assert response.status_code == 200
+        assert "attachment" in response.headers["content-disposition"]
+        content = response.text
+        await self._wipe(client)
+
+        result = await _import(client, content)
+
+        assert result == {"added": 2, "skipped": 0, "categories_added": 1, "errors": []}
+        items = (await client.get(URL)).json()["items"]
+        storm, antenna = items
+        assert storm["title"] == '=HYPERLINK("x")'
+        assert (storm["subject_type"], storm["subject_key"], storm["hidden"]) == (
+            "contact",
+            NODE,
+            True,
+        )
+        assert (antenna["note"], antenna["ends_at"]) == ("10 m, higher", T0 + HOUR)
+        assert antenna["category_id"] == ids["note"]
+        categories = (await client.get(f"{URL}/categories")).json()
+        new = next(c for c in categories if c["id"] == storm["category_id"])
+        assert (new["name"], new["colour"], new["shape"]) == ("Storm", "#112233", "star")
+
+    async def test_csv_round_trip_defuses_formulas(self, client, ids):
+        await self._seed(client, ids)
+        response = await client.get(f"{URL}/export", params={"format": "csv"})
+        content = response.text
+        assert content.splitlines()[0] == (
+            "category,title,note,starts_at,ends_at,subject_type,subject_key,hidden"
+        )
+        assert "'=HYPERLINK" in content
+        assert "2025-10-09T08:53:20Z" in content
+        await self._wipe(client)
+
+        result = await _import(client, content, "csv")
+
+        assert (result["added"], result["errors"]) == (2, [])
+        assert await _titles(client) == ['=HYPERLINK("x")', "Antenna"]
+
+    async def test_importing_again_adds_nothing(self, client, ids):
+        await self._seed(client, ids)
+        content = (await client.get(f"{URL}/export", params={"format": "json"})).text
+        result = await _import(client, content)
+        assert result == {"added": 0, "skipped": 2, "categories_added": 0, "errors": []}
+
+    async def test_semicolon_csv_with_bom_and_a_bad_row(self, client, ids):
+        content = (
+            "\ufeffcategory;title;starts_at\n"
+            "Outage;Power cut;2026-01-02T10:00:00+01:00\n"
+            "Outage;;2026-01-02T10:00:00Z\n"
+            "Outage;Bad time;yesterday\n"
+        )
+        result = await _import(client, content, "csv")
+        assert result["added"] == 1
+        assert [e.split(":")[0] for e in result["errors"]] == ["row 2", "row 3"]
+        event = (await client.get(URL)).json()["items"][0]
+        assert (event["category_id"], event["starts_at"]) == (ids["outage"], 1767344400)
+
+    @pytest.mark.parametrize(
+        ("format", "content"),
+        [
+            ("json", "not json"),
+            ("json", '{"format": "something-else", "version": 1, "events": []}'),
+            ("json", '{"format": "rtfm-ev-events", "version": 2, "events": []}'),
+            ("json", "[" * 100000),
+            ("csv", "a,b\n1,2\n"),
+        ],
+    )
+    async def test_a_file_that_is_not_ours_is_refused(self, test_db, client, format, content):
+        response = await client.post(f"{URL}/import", json={"format": format, "content": content})
+        assert response.status_code == 422, response.text
+
+    async def test_too_many_events_is_refused(self, test_db, client):
+        rows = "category,title,starts_at\n" + "Note,x,1760000000\n" * 5001
+        response = await client.post(f"{URL}/import", json={"format": "csv", "content": rows})
+        assert response.status_code == 422

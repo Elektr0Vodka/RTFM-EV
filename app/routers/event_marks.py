@@ -8,13 +8,17 @@ from typing import Annotated, Any, TypeVar
 
 import aiosqlite
 from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, ValidationError
 
+from app import event_transfer as transfer
 from app.models import (
     EVENT_CATEGORY_MAX,
     EventCategory,
     EventCategoryInput,
     EventCategoryUpdate,
+    EventImportRequest,
+    EventImportResult,
     EventMark,
     EventMarkInput,
     EventMarkPage,
@@ -105,6 +109,75 @@ async def create_event(body: EventMarkInput) -> EventMark:
         raise _no_category() from exc
     _changed()
     return event
+
+
+# Export, import and categories come before ``/{event_id}``.
+@router.get("/export")
+async def export_events(format: Annotated[transfer.FileFormat, Query()] = "json") -> Response:
+    """Download every event as JSON (with the categories) or CSV."""
+    categories = await EventCategoryRepository.list()
+    events = await EventMarkRepository.all()
+    if format == "csv":
+        body, media_type = transfer.export_csv(categories, events), "text/csv; charset=utf-8"
+    else:
+        body, media_type = transfer.export_json(categories, events), "application/json"
+    return Response(
+        content=body,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="rtfm-ev-events.{format}"'},
+    )
+
+
+@router.post("/import", response_model=EventImportResult)
+async def import_events(body: EventImportRequest) -> EventImportResult:
+    """Add the events of an export. Ones already there are left out; a row that
+    cannot be read is reported and the rest goes in."""
+    try:
+        definitions, rows = transfer.read_file(body.format, body.content)
+    except transfer.ImportRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    categories = await EventCategoryRepository.list()
+    ids = {c.name.casefold(): c.id for c in categories}
+    for category in categories:
+        if category.builtin is not None:
+            ids.setdefault(category.builtin.casefold(), category.id)
+    note = next(c.id for c in categories if c.builtin == "note")
+    events: list[EventMarkInput] = []
+    errors: list[str] = []
+    categories_added = 0
+    for number, row in enumerate(rows, start=1):
+        name = transfer.category_name(row)
+        category_id = ids.get(name.casefold()) if name else note
+        try:
+            # Checked first, so a bad row adds no category.
+            event = transfer.event_of(row, category_id or note)
+        except ValueError as exc:
+            if len(errors) < transfer.MAX_ERRORS:
+                errors.append(f"row {number}: {exc}")
+            continue
+        if category_id is None:
+            if len(categories) + categories_added < EVENT_CATEGORY_MAX:
+                try:
+                    wanted = transfer.new_category(name, definitions)
+                except ValueError:
+                    category_id = note
+                else:
+                    category_id = await EventCategoryRepository.create(wanted)
+                    categories_added += 1
+            else:
+                category_id = note
+            ids[name.casefold()] = category_id
+            event.category_id = category_id
+        events.append(event)
+    added = await EventMarkRepository.create_new(events)
+    if added or categories_added:
+        _changed()
+    return EventImportResult(
+        added=added,
+        skipped=len(events) - added,
+        categories_added=categories_added,
+        errors=errors,
+    )
 
 
 # The category routes come before ``/{event_id}`` so "categories" is not read as an id.

@@ -1451,6 +1451,20 @@ class EventMarkPage(BaseModel):
     total: int = Field(description="Events that match, also the ones not on this page")
 
 
+class EventImportRequest(BaseModel):
+    """A file of the event log export, as text."""
+
+    format: Literal["json", "csv"]
+    content: str = Field(max_length=16_000_000)
+
+
+class EventImportResult(BaseModel):
+    added: int
+    skipped: int = Field(description="Events that were already there")
+    categories_added: int
+    errors: list[str] = Field(description="Rows that were not imported, at most 20")
+
+
 class EventCategoryInput(BaseModel):
     """A category of the user."""
 
