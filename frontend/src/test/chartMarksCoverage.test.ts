@@ -32,6 +32,7 @@ const WITHOUT_MARKS: Record<string, [count: number, reason: string]> = {
 /** Charts outside a wrapper: file, why. */
 const OUTSIDE: Record<string, string> = {
   'los/LineOfSightPanel.tsx': 'Height over distance, no time axis',
+  'components/lanObservers/LanSignal.tsx': 'RSSI against SNR, no time axis',
   'components/charts/ResponsiveContainer.tsx': 'The shared container itself',
 };
 

@@ -5,6 +5,8 @@ what an observer reported never leaves the app again (``app/lan_observer/``).
 Observers answer to their full public key, 64 lowercase hex characters.
 """
 
+from typing import Annotated
+
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 
@@ -18,12 +20,20 @@ from app.lan_observer.models import (
     LanPacketLookup,
     LanPacketPage,
     LanStatusSample,
+    LanTraffic,
+    PublicKey,
 )
 from app.lan_observer.service import ObserverRefused, lan_observer_service
 
 router = APIRouter(prefix="/lan-observers", tags=["lan-observers"])
 
 NOT_LISTED = "This observer is not on the list"
+
+# As long as our own radio's ``GET /packets/type-traffic`` allows.
+MAX_TRAFFIC_SECONDS = 31 * 86400
+HOUR = 3600
+
+Observers = Annotated[list[PublicKey], Query(min_length=1, max_length=50)]
 
 
 @router.get("", response_model=LanObserverOverview)
@@ -90,10 +100,39 @@ async def get_lan_packets(
     before_id: int | None = Query(default=None, description="Cursor: rows older than this one"),
     after_ts: int | None = None,
     before_ts: int | None = None,
+    observer: Annotated[Observers | None, Query(description="Only these; repeat it")] = None,
 ) -> LanPacketPage:
     """Packets reported by the observers, newest first, by the time the report came in."""
     return await lan_observer_service.packets(
-        limit=limit, before_id=before_id, after_ts=after_ts, before_ts=before_ts
+        limit=limit,
+        before_id=before_id,
+        after_ts=after_ts,
+        before_ts=before_ts,
+        observers=observer,
+    )
+
+
+@router.get("/traffic", response_model=LanTraffic)
+async def get_lan_traffic(
+    observer: Observers,
+    start_ts: Annotated[int, Query(ge=0)],
+    end_ts: int,
+    bucket_seconds: Annotated[int, Query(ge=HOUR, le=MAX_TRAFFIC_SECONDS, multiple_of=HOUR)] = HOUR,
+    extra: Annotated[
+        bool, Query(description="Only packets our own radio does not have, for a merged view")
+    ] = False,
+) -> LanTraffic:
+    """Packets these observers heard, by kind, route and path hash size, per hour.
+
+    The kinds are those of ``GET /packets/type-traffic``; the two are only ever put
+    together in the browser. Counted while viewpoints are on.
+    """
+    if not 0 < end_ts - start_ts <= MAX_TRAFFIC_SECONDS:
+        raise HTTPException(
+            status_code=422, detail="end_ts must be after start_ts, by 31 days at most"
+        )
+    return await lan_observer_service.traffic(
+        observer, start_ts=start_ts, end_ts=end_ts, bucket_seconds=bucket_seconds, extra=extra
     )
 
 

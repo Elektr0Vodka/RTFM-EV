@@ -57,7 +57,7 @@ interface Props {
 
 export type ChartStyle = 'lines' | 'stacked';
 
-const DIMENSION_LABEL_KEYS: Record<TrafficDimension, string> = {
+export const DIMENSION_LABEL_KEYS: Record<TrafficDimension, string> = {
   type: 'mesh_ptypes_split_type',
   route: 'mesh_ptypes_split_route',
   hash: 'mesh_ptypes_split_hash',
@@ -109,7 +109,7 @@ export function valueColor(dimension: TrafficDimension, value: string): string {
 const compact = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat();
 
-function bucketSizeText(seconds: number, t: TFn): string {
+export function bucketSizeText(seconds: number, t: TFn): string {
   if (seconds < 3600) return t('mesh_ptypes_bucket_minutes', { count: Math.round(seconds / 60) });
   if (seconds < 86400) return t('mesh_ptypes_bucket_hours', { count: Math.round(seconds / 3600) });
   return t('mesh_ptypes_bucket_days', { count: Math.round(seconds / 86400) });
@@ -122,7 +122,7 @@ function trafficUrl(selectedWindow: TimeWindow): string {
 }
 
 /** Chart padding in pixels; the left gutter holds the y labels. */
-const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 36 };
+export const CHART_PAD = { top: 10, right: 8, bottom: 22, left: 36 };
 
 export interface Series {
   value: string;
@@ -280,7 +280,7 @@ export function TrafficChart({
 
 // ─── Small pieces ─────────────────────────────────────────────────────────────
 
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   label,
   options,
   value,
@@ -304,7 +304,7 @@ function Segmented<T extends string>({
 }
 
 /** A value that can be switched on or off, with its colour and total. */
-function ToggleChip({
+export function ToggleChip({
   label,
   color,
   total,

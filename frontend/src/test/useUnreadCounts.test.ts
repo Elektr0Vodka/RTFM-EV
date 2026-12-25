@@ -147,6 +147,25 @@ describe('useUnreadCounts', () => {
     );
   }
 
+  it('counts a message as unread when its open chat is hidden behind another viewpoint', async () => {
+    const mocks = await getMockedApi();
+    const channels = [makeChannel(CHANNEL_KEY, 'Test')];
+    const open: Conversation = { type: 'channel', id: CHANNEL_KEY, name: 'Test' };
+    const { result } = renderHook(() => useUnreadCounts(channels, [], open, true));
+    await act(async () => {
+      await vi.waitFor(() => expect(mocks.getUnreads).toHaveBeenCalled());
+    });
+    act(() =>
+      result.current.recordMessageEvent({
+        msg: makeMessage({ id: 9, type: 'CHAN', conversation_key: CHANNEL_KEY }),
+        activeConversation: true,
+        isNewMessage: true,
+      })
+    );
+    expect(result.current.unreadCounts[`channel-${CHANNEL_KEY}`]).toBe(1);
+    expect(mocks.markChannelRead).not.toHaveBeenCalled();
+  });
+
   it('filters out active channel conversation from server unreads', async () => {
     const mocks = await getMockedApi();
     const channels = [makeChannel(CHANNEL_KEY, 'Test')];

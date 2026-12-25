@@ -276,6 +276,8 @@ def test_refused_in_the_package(line):
         "importlib.import_module('app.lan_observer.repository')",
         "db.execute('SELECT * FROM lan_packets')",
         "db.execute('SELECT 1 FROM messages JOIN lan_messages USING (hash)')",
+        "db.execute('SELECT SUM(packets) FROM lan_hourly_packets')",
+        "from app.lan_observer.counts import cells",
     ],
 )
 def test_refused_outside_the_package(line):

@@ -1,4 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '../i18n/I18nProvider';
@@ -10,7 +18,10 @@ import {
   setupHints,
 } from '../components/lanObservers/lanObserverShared';
 import { needsPasswordAgain } from '../components/lanObservers/LanBrokerForm';
+import { ReportButton } from '../components/report/ReportButton';
+import { resetViewpointStore, useViewpoint } from '../stores/viewpointStore';
 import { emitLanObserverEvent } from '../utils/lanObserverEvents';
+import { setSavedReportButton } from '../utils/reportButtonPreference';
 import type { LanConfig, LanObserver, LanObserverOverview, LanStatus } from '../types';
 
 const mocks = vi.hoisted(() => ({
@@ -72,6 +83,7 @@ const CONFIG: LanConfig = {
 
 function observer(overrides: Partial<LanObserver> = {}): LanObserver {
   return {
+    data_source: 'lan_observer',
     public_key: KEY,
     name: 'Attic',
     color: null,
@@ -115,6 +127,7 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
       read_packets: false,
       packet_days: 3,
       packet_max_rows: 100_000,
+      viewpoints: false,
       password_set: true,
     },
     link: {
@@ -132,12 +145,12 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
   };
 }
 
-function show(data: LanObserverOverview = overview()) {
+function show(data: LanObserverOverview = overview(), observerKey: string | null = null) {
   mocks.lanObservers.mockResolvedValue(data);
   return render(
     <I18nProvider>
       <ConfirmProvider>
-        <LanObserversView />
+        <LanObserversView observerKey={observerKey} onOpen={() => {}} />
       </ConfirmProvider>
     </I18nProvider>
   );
@@ -145,6 +158,7 @@ function show(data: LanObserverOverview = overview()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.lanObserverHistory.mockResolvedValue([]);
 });
 
 describe('observerState', () => {
@@ -219,7 +233,7 @@ describe('LanObserversView', () => {
   });
 
   it('shows status, settings and hints of an observer', async () => {
-    show();
+    show(overview(), KEY);
     const card = await screen.findByTestId(`lan-obs-${KEY}`);
     expect(card).toHaveTextContent('Reporting');
     expect(card).toHaveTextContent('4.10 V');
@@ -227,7 +241,6 @@ describe('LanObserversView', () => {
     expect(card).toHaveTextContent('2 / 3');
     expect(within(card).getByTestId('lan-obs-hints')).toHaveTextContent('set mqtt.tx on');
 
-    fireEvent.click(within(card).getByRole('button', { name: 'Settings of the observer' }));
     expect(card).toHaveTextContent('869.618 MHz, 62.5 kHz, SF8, CR8');
     expect(card).toHaveTextContent('only its own adverts');
     expect(card).toHaveTextContent('2: custom');
@@ -250,6 +263,27 @@ describe('LanObserversView', () => {
       packet_days: 5,
       packet_max_rows: 20000,
     });
+  });
+
+  it('switches viewpoints on once packets are read, and the app follows at once', async () => {
+    const viewpoint = renderHook(() => useViewpoint()).result;
+    show();
+    const base = overview();
+    const saved = {
+      ...base,
+      settings: { ...base.settings, read_packets: true, viewpoints: true },
+    };
+    mocks.saveLanObserverSettings.mockResolvedValue(saved);
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    expect(screen.queryByRole('switch', { name: 'Viewpoints' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Read packets' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Viewpoints' }));
+    expect(viewpoint.current.available).toBe(false);
+    mocks.lanObservers.mockResolvedValue(saved);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(viewpoint.current.available).toBe(true));
+    expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({ viewpoints: true });
+    act(resetViewpointStore);
   });
 
   it('leaves the password out unless it was typed, and never shows a stored one', async () => {
@@ -301,13 +335,19 @@ describe('LanObserversView', () => {
         observers: [
           observer({ status: { received_at: now(), reported_at: reported, data: STATUS } }),
         ],
-      })
+      }),
+      KEY
     );
     expect(await screen.findByText(/Time on the observer/)).toHaveTextContent(/:37/);
   });
 
   it('adds a node that is already on the broker', async () => {
-    show(overview({ observers: [], unlisted: [{ public_key: OTHER, last_seen: now() - 5 }] }));
+    show(
+      overview({
+        observers: [],
+        unlisted: [{ data_source: 'lan_observer', public_key: OTHER, last_seen: now() - 5 }],
+      })
+    );
     mocks.addLanObserver.mockResolvedValue(
       observer({ public_key: OTHER, name: 'Shed', status: null, config: null, last_seen: null })
     );
@@ -341,7 +381,7 @@ describe('LanObserversView', () => {
   });
 
   it('works in live events, and drops one for an observer that is not listed', async () => {
-    show();
+    show(overview(), KEY);
     const card = await screen.findByTestId(`lan-obs-${KEY}`);
     act(() => {
       emitLanObserverEvent({
@@ -368,7 +408,7 @@ describe('LanObserversView', () => {
   });
 
   it('removes an observer after a confirmation', async () => {
-    show();
+    show(overview(), KEY);
     mocks.deleteLanObserver.mockResolvedValue({ status: 'ok' });
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Attic' }));
     expect(mocks.deleteLanObserver).not.toHaveBeenCalled();
@@ -380,5 +420,18 @@ describe('LanObserversView', () => {
   it('tells when the send guard had to stop something', async () => {
     show(overview({ refusals: { mqtt: 2 } }));
     expect(await screen.findByRole('alert')).toHaveTextContent('stopped 2 attempts');
+  });
+});
+
+describe('the report button in the top bar', () => {
+  it('is away while the page is open: its screenshot is meant for a public issue', async () => {
+    setSavedReportButton(true);
+    render(<ReportButton />);
+    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeInTheDocument();
+    const { unmount } = show();
+    await screen.findByText('Attic');
+    expect(screen.queryByRole('button', { name: 'Report a bug' })).not.toBeInTheDocument();
+    unmount();
+    expect(screen.getByRole('button', { name: 'Report a bug' })).toBeInTheDocument();
   });
 });

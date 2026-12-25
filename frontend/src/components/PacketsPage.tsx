@@ -1,10 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef } from 'react';
+import { Logs } from 'lucide-react';
 
 import type { AnalyzerSite, AppSettingsUpdate, Channel, Contact } from '../types';
 import { useT } from '../i18n';
 import { packetsTab, type PacketsTab } from '../navigation/pageTabs';
-import type { PacketSource } from '../utils/lanPackets';
+import { usePacketSource } from './lanPackets/usePacketSource';
+import { OwnRadioOnly } from './viewpoint/OwnRadioOnly';
 import { RawPacketFeedView } from './RawPacketFeedView';
+import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
 import { PageTabs } from './ui/tabs';
 
@@ -49,8 +52,7 @@ export function PacketsPage({
 }: PacketsPageProps) {
   const t = useT();
   const current = packetsTab(tab);
-  // Not remembered: the page always opens with the packets of our own radio.
-  const [source, setSource] = useState<PacketSource>('radio');
+  const packetSource = usePacketSource();
   // Each tab's view brings its own header, so the strip is a new element after
   // a switch: move focus to the new active tab when it was on the strip, so
   // arrow keys keep working.
@@ -85,8 +87,7 @@ export function PacketsPage({
       <Suspense fallback={<PaneSkeleton label={t('common_loading_packet_history')} />}>
         <PacketHistoryView
           tabs={tabs}
-          source={source}
-          onSource={setSource}
+          {...packetSource}
           contacts={contacts}
           channels={channels}
           packetHistorySort={packetHistorySort}
@@ -94,6 +95,17 @@ export function PacketsPage({
           onSaveAppSettings={onSaveAppSettings}
         />
       </Suspense>
+    );
+  }
+  if (current === 'analyze' && packetSource.viewOnly) {
+    // It copies a packet and looks it up on outside sites.
+    return (
+      <PageShell>
+        <PageHeader icon={Logs} title={t('nav_packets')} tabs={tabs} />
+        <PageBody className="flex flex-col">
+          <OwnRadioOnly>{null}</OwnRadioOnly>
+        </PageBody>
+      </PageShell>
     );
   }
   if (current === 'analyze') {
@@ -106,8 +118,7 @@ export function PacketsPage({
   return (
     <RawPacketFeedView
       tabs={tabs}
-      source={source}
-      onSource={setSource}
+      {...packetSource}
       channels={channels}
       contacts={contacts}
       analyzerSites={analyzerSites}

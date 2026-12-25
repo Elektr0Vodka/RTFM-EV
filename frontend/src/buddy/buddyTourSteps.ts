@@ -50,7 +50,8 @@ export type BuddyTourNeed =
   | 'sensor'
   | 'repeater'
   | 'meshcomodContact'
-  | 'apprise';
+  | 'apprise'
+  | 'lanObservers';
 
 export interface BuddyTourStep {
   /** Also the middle part of its i18n keys: `buddy_tour_<id>_title` / `_text`. Unique over all tours. */
@@ -93,6 +94,8 @@ export interface BuddyTourContext {
   meshcomodContactKey: string | null;
   /** An Apprise integration is running. */
   apprise: boolean;
+  /** "Read observers" is on. */
+  lanObservers: boolean;
 }
 
 export const NO_BUDDY_TOUR_CONTEXT: BuddyTourContext = {
@@ -105,6 +108,7 @@ export const NO_BUDDY_TOUR_CONTEXT: BuddyTourContext = {
   repeaterKey: null,
   meshcomodContactKey: null,
   apprise: false,
+  lanObservers: false,
 };
 
 /**
@@ -283,6 +287,8 @@ function hasNeed(need: BuddyTourNeed, context: BuddyTourContext): boolean {
       return context.meshcomodContactKey !== null;
     case 'apprise':
       return context.apprise;
+    case 'lanObservers':
+      return context.lanObservers;
   }
 }
 

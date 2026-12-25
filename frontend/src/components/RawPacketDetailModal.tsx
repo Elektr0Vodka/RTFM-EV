@@ -64,6 +64,8 @@ interface RawPacketInspectorDialogProps {
   contacts?: Contact[];
   /** External analyzers the packet's sender can be looked up on. */
   analyzerSites?: AnalyzerSite[];
+  /** Seen through another viewpoint, next to LAN data: no copy and no lookup. */
+  viewOnly?: boolean;
   /** Portal target; see `DialogContent`. Needed when a host pane uses `requestFullscreen()`. */
   container?: HTMLElement | null;
 }
@@ -74,6 +76,7 @@ interface RawPacketInspectionPanelProps {
   channels: Channel[];
   contacts?: Contact[];
   analyzerSites?: AnalyzerSite[];
+  viewOnly?: boolean;
 }
 
 interface FieldPaletteEntry {
@@ -706,10 +709,11 @@ export function RawPacketInspectionPanel({
   signalOverride,
   contacts,
   analyzerSites = [],
+  viewOnly = false,
 }: RawPacketInspectionPanelProps) {
   const t = useT();
   // Only a packet that resolved to a full sender key can be looked up.
-  const senderKey = packet.decrypted_info?.contact_key ?? null;
+  const senderKey = viewOnly ? null : (packet.decrypted_info?.contact_key ?? null);
   const senderLookups = senderKey
     ? analyzerSites.flatMap((site) => {
         const url = buildNodeLookupUrl(site, senderKey);
@@ -868,24 +872,26 @@ export function RawPacketInspectionPanel({
         inspection={inspection}
         contacts={contacts}
         action={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              void copyText(packet.data).then(
-                () => {
-                  toast.success(t('toast_packet_hex_copied'));
-                },
-                () => {}
-              );
-            }}
-          >
-            {t('packet_copy_button')}
-          </Button>
+          !viewOnly && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void copyText(packet.data).then(
+                  () => {
+                    toast.success(t('toast_packet_hex_copied'));
+                  },
+                  () => {}
+                );
+              }}
+            >
+              {t('packet_copy_button')}
+            </Button>
+          )
         }
       >
-        {!isDamaged(packet) && <PacketWhoHeard packetHex={packet.data} />}
+        {!isDamaged(packet) && !viewOnly && <PacketWhoHeard packetHex={packet.data} />}
         {!isDamaged(packet) && packet.id > 0 && (
           <LanReports packetHex={packet.data} title={t('lan_pkt_also_reported_by')} />
         )}
@@ -958,6 +964,7 @@ export function RawPacketInspectorDialog({
   signalOverride,
   contacts,
   analyzerSites,
+  viewOnly,
   container,
 }: RawPacketInspectorDialogProps) {
   let body: ReactNode;
@@ -969,6 +976,7 @@ export function RawPacketInspectorDialog({
         signalOverride={signalOverride}
         contacts={contacts}
         analyzerSites={analyzerSites}
+        viewOnly={viewOnly}
       />
     );
   } else if (source.kind === 'paste') {

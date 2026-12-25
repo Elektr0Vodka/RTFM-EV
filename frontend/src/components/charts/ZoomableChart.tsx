@@ -67,6 +67,8 @@ interface ZoomableChartProps {
   marks: ZoomableChartMarks | null;
   /** Unix seconds covered by the visible domain, for an index (non-time) X axis. */
   timeRange?: (domain: ChartWindow) => [number, number] | null;
+  /** False: no "+", so nothing to share from. For data that may not leave the app. */
+  panel?: boolean;
   /** Start zoomed here (the large panel opens at the inline chart's zoom). */
   initialView?: ChartWindow;
   children: (props: ZoomableChartRenderProps) => React.ReactNode;
@@ -89,6 +91,7 @@ export function ZoomableChart({
   ariaLabel,
   marks: marksInfo,
   timeRange,
+  panel = true,
   initialView,
   children,
 }: ZoomableChartProps) {
@@ -140,7 +143,9 @@ export function ZoomableChart({
         ) : (
           chart
         )}
-        {!expanded && <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />}
+        {panel && !expanded && (
+          <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
+        )}
         {marksInfo && marks.offered && (
           <ChartMarksOverlay info={marksInfo} marks={marks} scale={markScale()} />
         )}

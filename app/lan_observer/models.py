@@ -11,6 +11,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator
 
+from app.outbound_guard import DataSource
+
 Text = Annotated[str, Field(max_length=100)]
 Count = Annotated[int, Field(ge=0, le=2**32)]
 Byte = Annotated[int, Field(ge=0, le=255)]
@@ -87,6 +89,15 @@ class LanConfig(_Reported):
 # ── API ─────────────────────────────────────────────────────────────────
 
 
+class LanItem(BaseModel):
+    """Anything that comes from an observer names its source, also in the browser.
+
+    The field is the one ``app.outbound_guard`` checks at every way out.
+    """
+
+    data_source: Literal[DataSource.LAN_OBSERVER] = DataSource.LAN_OBSERVER
+
+
 class _BrokerFields(BaseModel):
     enabled: bool = False
     broker_host: Annotated[str, Field(max_length=253)] = ""
@@ -101,6 +112,8 @@ class _BrokerFields(BaseModel):
     read_packets: bool = False
     packet_days: Annotated[int, Field(ge=1, le=30)] = 3
     packet_max_rows: Annotated[int, Field(ge=1000, le=1_000_000)] = 100_000
+    # Pages can look through an observer; needs ``read_packets``.
+    viewpoints: bool = False
 
 
 class LanObserverSettings(_BrokerFields):
@@ -194,7 +207,7 @@ class LanConfigSnapshot(BaseModel):
     data: LanConfig
 
 
-class LanObserver(BaseModel):
+class LanObserver(LanItem):
     public_key: str
     name: str
     color: str | None = None
@@ -213,7 +226,7 @@ class LanObserver(BaseModel):
     rejected: dict[str, int] = {}
 
 
-class LanUnlistedNode(BaseModel):
+class LanUnlistedNode(LanItem):
     """A node seen on the broker that is not on the list; only its key is read."""
 
     public_key: str
@@ -240,7 +253,7 @@ class LanObserverOverview(BaseModel):
     refusals: dict[str, int]
 
 
-class LanStatusSample(BaseModel):
+class LanStatusSample(LanItem):
     received_at: int
     battery_mv: int | None = None
     noise_floor: int | None = None
@@ -248,7 +261,7 @@ class LanStatusSample(BaseModel):
     rx_air_secs: int | None = None
 
 
-class LanPacket(BaseModel):
+class LanPacket(LanItem):
     """One packet as one observer reported it: heard (``rx``) or sent (``tx``)."""
 
     id: int
@@ -272,3 +285,37 @@ class LanPacketPage(BaseModel):
 
 class LanPacketLookup(BaseModel):
     data: str = Field(pattern=r"^([0-9a-fA-F]{2}){1,255}$", description="A frame, hex")
+
+
+class LanTrafficCell(LanItem):
+    """Packets of one kind in one bucket; names as in ``GET /packets/type-traffic``."""
+
+    bucket: int
+    payload_type: str
+    route_type: str
+    hash_size: int
+    # Not `count`, as in our own report: the two must not fit in each other's place.
+    packets: int
+
+
+class LanTraffic(LanItem):
+    """Packets that observers heard, counted per hour. What they sent is not in it."""
+
+    start_ts: int = Field(description="Start of the hour that holds the asked start")
+    end_ts: int
+    bucket_seconds: int
+    bucket_count: int
+    total_packets: int = Field(description="Different packets, however many observers heard them")
+    receptions: dict[str, int] = Field(
+        description="Reports per observer, repeats over another path included. Empty for ``extra``"
+    )
+    filling: bool = Field(description="Packets stored earlier are still being counted")
+    counted_from: int | None = Field(
+        description="The first hour these observers have counts for, also when before the start"
+    )
+    unknown: int = Field(
+        description="Packets left out of ``extra``, because our own radio may have had them: "
+        "its packets of those hours are no longer all stored"
+    )
+    known_from: int | None = Field(description="From here on ``extra`` leaves out none of those")
+    cells: list[LanTrafficCell]

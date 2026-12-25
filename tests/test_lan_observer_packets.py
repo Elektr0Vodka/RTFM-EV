@@ -369,9 +369,9 @@ async def test_a_burst_is_written_in_pieces_with_one_event(service, events, monk
     sizes = []
     save = repository.LanObserverRepository.save_packets
 
-    async def spy(batch):
+    async def spy(batch, own):
         sizes.append(len(batch))
-        return await save(batch)
+        return await save(batch, own)
 
     monkeypatch.setattr(repository.LanObserverRepository, "save_packets", staticmethod(spy))
     async with service._storing:  # the writer waits while the burst comes in

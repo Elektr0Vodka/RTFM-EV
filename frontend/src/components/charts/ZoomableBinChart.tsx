@@ -55,6 +55,8 @@ interface ZoomableBinChartProps<T> {
   timeOf?: (item: T) => number;
   /** Legend drawn outside the chart; repeated in the panel and on the image. */
   legend?: ChartLegendItem[];
+  /** False: no "+", so nothing to share from. For data that may not leave the app. */
+  panel?: boolean;
   initialView?: ChartWindow | null;
   /** Null for a chart without a time axis (test/chartMarksCoverage.test.ts lists them). */
   marks: ZoomableBinChartMarks | null;
@@ -69,6 +71,7 @@ export function ZoomableBinChart<T>({
   title,
   timeOf,
   legend,
+  panel = true,
   initialView = null,
   marks: marksInfo,
   children,
@@ -125,7 +128,9 @@ export function ZoomableBinChart<T>({
         >
           {children(visible)}
         </SvgZoomFrame>
-        {!expanded && <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />}
+        {panel && !expanded && (
+          <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
+        )}
         {marksInfo && timeOf && marks.offered && (
           <ChartMarksOverlay
             info={marksInfo}

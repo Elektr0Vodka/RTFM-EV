@@ -23,7 +23,7 @@ export const NODE_ROLE_TYPES: readonly number[] = [
 export const DEFAULT_NODE_ROLE_COLORS: NodeRoleColors = { ...NODE_TYPE_STROKE };
 
 /** Contact type of a node whose role is not known. */
-const UNKNOWN_TYPE = 0;
+export const UNKNOWN_TYPE = 0;
 
 /** The EU MeshCore Analyzer's role colours (its `--r-*` tokens), for the MCEU
  *  themes. Every value reaches 3:1 on its theme's ground and cards; none is

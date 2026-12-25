@@ -5,7 +5,8 @@
 keeps the connection is started outside that block and is never marked itself.
 
 Packets are checked one by one but stored in batches by a second task, also not
-marked: it enters the block for each batch.
+marked: it enters the block for each batch. So does the task that counts the packets
+that were stored before viewpoints were turned on (``counts.py``).
 """
 
 import asyncio
@@ -17,7 +18,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.background_tasks import run_in_background
-from app.lan_observer import messages
+from app.lan_observer import counts, messages
 from app.lan_observer.broker import CountingQueue, SubscribeOnlyClient
 from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
@@ -28,6 +29,7 @@ from app.lan_observer.models import (
     LanPacket,
     LanPacketPage,
     LanStatusSample,
+    LanTraffic,
     LanUnlistedNode,
 )
 from app.lan_observer.repository import LanObserverRepository, PendingPacket, StoredSettings
@@ -73,9 +75,18 @@ OWN_KEYS_SECONDS = 10
 BACKOFF_MIN = 5
 BACKOFF_MAX = 300
 
+# Counting what was stored before, and asking again after a start, can be thousands of
+# batches: after each one it rests this many times as long as the batch took.
+REST_FACTOR = 4
+REST_MIN_SECONDS = 0.02
+
 ACCEPTED = "accepted"
 
 OwnKeys = Callable[[], Awaitable[set[str]]]
+# Which of these packet hashes our own radio has.
+OwnPackets = Callable[[list[bytes]], Awaitable[set[bytes]]]
+# In which of these hours our own radio received more packets than are still stored.
+OwnGaps = Callable[[list[int]], Awaitable[set[int]]]
 
 
 class ObserverRefused(ValueError):
@@ -127,10 +138,20 @@ async def _no_own_keys() -> set[str]:
     return set()
 
 
+async def _no_own_packets(hashes: list[bytes]) -> set[bytes]:
+    return set()
+
+
+async def _no_own_gaps(hours: list[int]) -> set[int]:
+    return set()
+
+
 class LanObserverService:
     def __init__(self, clock: Callable[[], float] = time.time) -> None:
         self._clock = clock
         self._own_keys: OwnKeys = _no_own_keys
+        self._own_packets: OwnPackets = _no_own_packets
+        self._own_gaps: OwnGaps = _no_own_gaps
         self._known_own: tuple[float, set[str]] | None = None
         self._settings = StoredSettings()
         self._listed: dict[str, bool] = {}  # public key -> enabled
@@ -146,19 +167,34 @@ class LanObserverService:
         self._enough = asyncio.Event()  # WRITE_ROWS of them do
         self._storing = asyncio.Lock()  # one batch, or one removal, at a time
         self._changing = asyncio.Lock()
+        self._filling: asyncio.Task[None] | None = None
+        self._rechecking = asyncio.Lock()
+        self._rechecked_at = 0
         self.last_message_at: int | None = None
 
     # ── lifecycle ───────────────────────────────────────────────────────
 
-    async def start(self, own_keys: OwnKeys) -> None:
+    async def start(
+        self,
+        own_keys: OwnKeys,
+        own_packets: OwnPackets = _no_own_packets,
+        own_gaps: OwnGaps = _no_own_gaps,
+    ) -> None:
         """Load the settings and connect when turned on.
 
         ``own_keys`` gives the keys of our own radio, which is never an observer.
+        ``own_packets`` says yes or no per packet hash: does our own radio have it.
+        ``own_gaps`` says yes or no per hour: are some of its packets deleted, so that a
+        "no" of ``own_packets`` proves nothing.
+        They only read, and they are all this package learns about our own data.
         """
-        self._own_keys = own_keys
+        self._own_keys, self._own_packets, self._own_gaps = own_keys, own_packets, own_gaps
         async with self._changing:
+            # Not after now, for a clock that was ahead.
+            self._rechecked_at = min(await counts.rechecked_at(), self._now())
             self._settings = await LanObserverRepository.get_settings()
             await self._load_list()
+            self._start_filling()
             await self.prune()
             self._writer = asyncio.create_task(self._write())
             await self._restart_reader()
@@ -170,6 +206,7 @@ class LanObserverService:
             if writer is not None:
                 writer.cancel()
                 await asyncio.gather(writer, return_exceptions=True)
+            await self._stop_filling()
             await self.flush()
 
     async def _load_list(self) -> None:
@@ -363,7 +400,8 @@ class LanObserverService:
                 for start in range(0, len(batch), WRITE_ROWS):
                     part = batch[start : start + WRITE_ROWS]
                     try:
-                        new += await LanObserverRepository.save_packets(part)
+                        own = await self._own_of(part) if self.viewpoints_on else None
+                        new += await LanObserverRepository.save_packets(part, own)
                     except Exception as e:
                         # Only the type: the text could hold a piece of a packet.
                         logger.error(
@@ -383,6 +421,135 @@ class LanObserverService:
         before = now - settings.packet_days * 86400
         while await LanObserverRepository.prune_packets(before, settings.packet_max_rows):
             pass
+        await counts.prune(now - settings.history_days * 86400)
+        if self.viewpoints_on and not self.filling:
+            await self.recheck()
+
+    # ── counting, for viewpoints ────────────────────────────────────────
+
+    @property
+    def viewpoints_on(self) -> bool:
+        return self._settings.viewpoints and self._settings.read_packets
+
+    async def _own_of(self, packets: list[PendingPacket]) -> set[bytes]:
+        return await self._own_packets(list({p.report.packet_hash for p in packets}))
+
+    @property
+    def filling(self) -> bool:
+        """The counts are behind: packets from before are still being counted or asked for."""
+        return self._filling is not None and not self._filling.done()
+
+    async def _own_or_unknown(
+        self, reports: list[tuple[bytes, int]]
+    ) -> tuple[set[bytes], set[bytes]]:
+        """Which of these packets, ``(hash, time)``, our own radio has, and for which of the
+        others that cannot be told."""
+        own = await self._own_packets(list({packet_hash for packet_hash, _ in reports}))
+        # After the question above: what was deleted before it shows in the gaps.
+        around = {
+            (packet_hash, near // counts.HOUR * counts.HOUR)
+            for packet_hash, at in reports
+            if packet_hash not in own
+            for near in (at - counts.LATE_SECONDS, at + counts.LATE_SECONDS)
+        }
+        gaps = await self._own_gaps(sorted({hour for _, hour in around})) if around else set()
+        return own, {packet_hash for packet_hash, hour in around if hour in gaps}
+
+    async def recheck(self, *, rest: bool = False) -> None:
+        """Ask again for recent packets our own radio did not have: it may be later."""
+        async with self._rechecking:
+            now = self._now()
+            waiting = await counts.not_own_since(self._rechecked_at - counts.LATE_SECONDS)
+            for start in range(0, len(waiting), WRITE_ROWS):
+                began = time.monotonic()
+                async with self._storing:
+                    with handling_lan_data():
+                        own, unknown = await self._own_or_unknown(
+                            waiting[start : start + WRITE_ROWS]
+                        )
+                        if own or unknown:
+                            await counts.mark(own, unknown)
+                if rest:
+                    await _rest_after(began)
+            await counts.set_rechecked_at(now)
+            self._rechecked_at = now
+
+    def _start_filling(self) -> None:
+        if self.viewpoints_on and not self.filling:
+            self._filling = asyncio.create_task(self._fill())
+
+    async def _stop_filling(self) -> None:
+        task, self._filling = self._filling, None
+        if task is not None:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    async def _fill(self) -> None:
+        """Catch up with the counts, a piece at a time: packets stored while nothing was
+        counted, and what our own radio stored since. Goes on until it is done."""
+        after = 0
+        backoff = BACKOFF_MIN
+        while True:
+            try:
+                await self.recheck(rest=True)
+                while (done := await self._fill_some(after)) is not None:
+                    after, backoff = done, BACKOFF_MIN
+                return
+            except Exception as e:
+                logger.error(
+                    "LAN observers: could not count packets (%s), trying again in %ss",
+                    type(e).__name__,
+                    backoff,
+                )
+            await asyncio.sleep(backoff)
+            backoff = min(backoff * 2, BACKOFF_MAX)
+
+    async def _fill_some(self, after: int) -> int | None:
+        """Count one batch of the reports above this id. Returns the last one, or None
+        when nothing was left."""
+        began = time.monotonic()
+        async with self._storing:
+            with handling_lan_data():
+                waiting = await counts.uncounted(after, WRITE_ROWS)
+                if not waiting:
+                    return None
+                own, unknown = await self._own_or_unknown([(h, at) for _, h, at in waiting])
+                await counts.count_stored([number for number, _, _ in waiting], own, unknown)
+        await _rest_after(began)
+        return waiting[-1][0]
+
+    async def traffic(
+        self,
+        observers: list[str],
+        *,
+        start_ts: int,
+        end_ts: int,
+        bucket_seconds: int,
+        extra: bool,
+    ) -> LanTraffic:
+        """Packets these observers heard; ``extra``: those our own radio does not have."""
+        if extra and self.viewpoints_on and not self.filling:
+            await self.recheck()
+        start = start_ts // counts.HOUR * counts.HOUR
+        found = await counts.cells(
+            observers, start=start, end=end_ts, bucket_seconds=bucket_seconds, extra=extra
+        )
+        unknown, known_from = (
+            await counts.unknown(observers, start=start, end=end_ts) if extra else (0, None)
+        )
+        return LanTraffic(
+            start_ts=start,
+            end_ts=end_ts,
+            bucket_seconds=bucket_seconds,
+            bucket_count=-(-(end_ts - start) // bucket_seconds),
+            total_packets=sum(cell.packets for cell in found),
+            receptions={} if extra else await counts.receptions(observers, start=start, end=end_ts),
+            filling=self.filling,
+            counted_from=await counts.counted_from(observers),
+            unknown=unknown,
+            known_from=known_from,
+            cells=found,
+        )
 
     def _tally(self, key: str) -> _Tally:
         return self._tallies.setdefault(key, _Tally())
@@ -451,9 +618,14 @@ class LanObserverService:
         before_id: int | None = None,
         after_ts: int | None = None,
         before_ts: int | None = None,
+        observers: list[str] | None = None,
     ) -> LanPacketPage:
         rows = await LanObserverRepository.list_packets(
-            limit=limit, before_id=before_id, after_ts=after_ts, before_ts=before_ts
+            limit=limit,
+            before_id=before_id,
+            after_ts=after_ts,
+            before_ts=before_ts,
+            observers=observers,
         )
         return LanPacketPage(packets=rows, next_cursor=rows[-1].id if len(rows) == limit else None)
 
@@ -480,9 +652,14 @@ class LanObserverService:
                 history_days=after.history_days,
                 packet_days=after.packet_days,
                 packet_max_rows=after.packet_max_rows,
+                viewpoints=after.viewpoints,
             )
             if same_reader != after:
                 await self._restart_reader()
+            if self.viewpoints_on:
+                self._start_filling()
+            else:
+                await self._stop_filling()
             await self.prune()
         return await self.overview()
 
@@ -534,6 +711,10 @@ class LanObserverService:
         if observer is None:
             raise KeyError(public_key)
         return observer
+
+
+async def _rest_after(began: float) -> None:
+    await asyncio.sleep(max(REST_MIN_SECONDS, (time.monotonic() - began) * REST_FACTOR))
 
 
 async def _set_within(event: asyncio.Event, seconds: float) -> bool:

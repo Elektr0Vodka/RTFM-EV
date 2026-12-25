@@ -179,6 +179,13 @@ export interface PageDef {
   /** User Guide section id behind the buddy's "Help for this page". */
   helpSection?: string;
   /**
+   * The page may show while the viewpoint is an observer or Merged: it takes the
+   * viewpoint into account itself (its own tabs may still wrap themselves in
+   * OwnRadioOnly), or it has nothing of our own radio to show. Without it a notice
+   * takes the place of the page then.
+   */
+  viewpoints?: true;
+  /**
    * The page's main view, lazy-loaded. ConversationPane renders it (and any
    * sub-views it has). Packets and Trace are left out: they load with the app.
    */
@@ -490,6 +497,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_mesh_health',
     helpSection: 'tools',
     component: MeshHealthView,
+    viewpoints: true,
   },
   {
     type: 'watches',
@@ -579,6 +587,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     restoreOnReload: true,
     tipKey: 'buddy_tip_raw',
     helpSection: 'tools',
+    viewpoints: true,
   },
   {
     type: 'trace',
@@ -652,14 +661,20 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'lan-observers',
     navKey: 'lan-observers',
+    // #lan-observers is the list; #lan-observers/<public key> is one observer.
     defaultId: 'lan-observers',
     hash: 'lan-observers',
+    subRoutes: [idRoute('lan-observers/', 'lan-observers', (id) => /^[0-9a-f]{64}$/.test(id))],
+    toHash: (conv) =>
+      conv.id === 'lan-observers' ? '#lan-observers' : `#lan-observers/${conv.id}`,
+    activeOnAnyId: true,
     titleKey: 'nav_lan_observers',
     icon: Antenna,
     group: 'network',
     tipKey: 'buddy_tip_lan_observers',
     helpSection: 'tools',
     component: LanObserversView,
+    viewpoints: true,
   },
   // Protect
   {
@@ -709,6 +724,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_knowledge_base',
     helpSection: 'tools',
     component: KnowledgeBaseView,
+    viewpoints: true,
   },
   {
     type: 'manual',
@@ -720,6 +736,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     group: 'library',
     tipKey: 'buddy_tip_manual',
     component: ManualView,
+    viewpoints: true,
   },
   // No menu entry: reached from links inside other pages.
   {
@@ -849,6 +866,11 @@ export function pageConversation(
   id: string = PAGES[type].defaultId
 ): Conversation {
   return { type, id, name: t(PAGES[type].titleKey) };
+}
+
+/** The page may show while the viewpoint is not our own radio; see PageDef.viewpoints. */
+export function supportsViewpoints(type: string | null | undefined): boolean {
+  return type != null && isPageType(type) && PAGES[type].viewpoints === true;
 }
 
 /** True when `conv` is the page (or a sub-page of it) a menu entry opens. */

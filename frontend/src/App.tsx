@@ -19,6 +19,7 @@ import {
   useUnreadTitle,
   useReloadAfterUpdate,
 } from './hooks';
+import { loadViewpoints, useViewpoint } from './stores/viewpointStore';
 import { useAutoFocusMessageInput } from './hooks/useAutoFocusMessageInput';
 import { useBlockToggles } from './hooks/useBlockToggles';
 import { useCadToggle } from './hooks/useCadToggle';
@@ -331,6 +332,8 @@ export function App() {
   useAutoFocusMessageInput(activeConversation, contacts, messageInputRef);
 
   const room = useRoomOrderedMessages(activeConversation, contacts, messages);
+  const viewpoint = useViewpoint();
+  useEffect(() => void loadViewpoints(), []);
 
   const {
     unreadCounts,
@@ -346,7 +349,7 @@ export function App() {
     markConversationUnreadFromMessage,
     refreshUnreads,
     applyRemoteReadState,
-  } = useUnreadCounts(channels, contacts, activeConversation);
+  } = useUnreadCounts(channels, contacts, activeConversation, !viewpoint.isOwn);
   useFaviconBadge(unreadCounts, mentions, channels, appSettings?.brand_icon || undefined);
   useUnreadTitle(unreadCounts, contacts, channels, appSettings?.brand_name || undefined);
   useAppBadge(unreadCounts, mentions, contacts, channels);

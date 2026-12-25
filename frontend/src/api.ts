@@ -4,6 +4,7 @@ import type {
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
+import type { PacketTypeTrafficReport } from './utils/packetTypeTraffic';
 import type { ClockReport } from './components/MeshClocksPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
@@ -258,6 +259,7 @@ import type {
   LanPacket,
   LanPacketPage,
   LanStatusSample,
+  LanTraffic,
   LanScanRequest,
   LanScanStatus,
   LanScanSuggestions,
@@ -1657,6 +1659,11 @@ export const api = {
   // lookup=false only hashes the packet locally; lookup=true also sends that
   // hash to the external analyzer to ask which of its observers heard it.
   /** Which of at most 200 packet hashes our own radio received, with the packet id. */
+  packetTypeTraffic: (startTs: number, endTs: number, signal?: AbortSignal) =>
+    fetchJson<PacketTypeTrafficReport>(
+      `/packets/type-traffic?start_ts=${startTs}&end_ts=${endTs}`,
+      { signal }
+    ),
   knownPackets: (hashes: string[]) =>
     fetchJson<{ known: Record<string, number> }>('/packets/known', {
       method: 'POST',
@@ -2372,12 +2379,33 @@ export const api = {
     beforeId?: number | null;
     startTs?: number;
     endTs?: number;
+    /** Only what these reported. */
+    observers?: string[];
   }) => {
     const params = new URLSearchParams({ limit: String(page.limit) });
+    for (const key of page.observers ?? []) params.append('observer', key);
     if (page.beforeId != null) params.set('before_id', String(page.beforeId));
     if (page.startTs !== undefined) params.set('after_ts', String(Math.floor(page.startTs)));
     if (page.endTs !== undefined) params.set('before_ts', String(Math.floor(page.endTs)));
     return fetchJson<LanPacketPage>(`/lan-observers/packets?${params}`);
+  },
+  lanTraffic: (
+    question: {
+      observers: string[];
+      startTs: number;
+      endTs: number;
+      bucketSeconds: number;
+      /** Only packets our own radio does not have. */
+      extra: boolean;
+    },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('start_ts', String(question.startTs));
+    params.set('end_ts', String(question.endTs));
+    params.set('bucket_seconds', String(question.bucketSeconds));
+    params.set('extra', String(question.extra));
+    return fetchJson<LanTraffic>(`/lan-observers/traffic?${params}`, { signal });
   },
   lookupLanPacket: (data: string) =>
     fetchJson<LanPacket[]>('/lan-observers/lookup', {

@@ -13,6 +13,8 @@ import { useSwipeable } from 'react-swipeable';
 import { TempRadioBanner } from './TempRadioBanner';
 import { DatabaseUpdateBanner } from './DatabaseUpdateBanner';
 import { HaImportBanner } from './HaImportBanner';
+import { OwnRadioOnly } from './viewpoint/OwnRadioOnly';
+import { ViewpointBanner } from './viewpoint/ViewpointBanner';
 
 import { StatusBar } from './StatusBar';
 import { Sidebar } from './Sidebar';
@@ -58,7 +60,7 @@ import { ThemeSettingsDialog } from './shell/ThemeSettingsDialog';
 import type { CrackerPanelProps } from './CrackerPanel';
 import type { SearchViewProps } from './SearchView';
 import type { SettingsModalProps } from './SettingsModal';
-import { pageConversation } from '../navigation/pageRegistry';
+import { pageConversation, supportsViewpoints } from '../navigation/pageRegistry';
 import { closeSettingsThen } from '../utils/closeSettingsThen';
 import type { Contact, Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
@@ -516,6 +518,7 @@ function AppShellInner({
         haAddon={statusProps.health?.ha_addon === true}
         onOpen={() => handleOpenSettings('data')}
       />
+      <ViewpointBanner />
       <div data-toast-anchor="statusbar" aria-hidden="true" />
     </>
   );
@@ -750,11 +753,13 @@ function AppShellInner({
             <MessageLayoutProvider value={themeLayout === 'atlas' ? 'cards' : 'bubbles'}>
               <PageErrorBoundary resetKey={`${activeType ?? ''}:${activeId ?? ''}`}>
                 <PageLeadingContext.Provider value={headLeading}>
-                  <ConversationPane
-                    {...conversationPaneProps}
-                    sidebarOpen={sidebarOpen}
-                    chatHeaderLeading={headLeading}
-                  />
+                  <OwnRadioOnly supported={supportsViewpoints(activeType)}>
+                    <ConversationPane
+                      {...conversationPaneProps}
+                      sidebarOpen={sidebarOpen}
+                      chatHeaderLeading={headLeading}
+                    />
+                  </OwnRadioOnly>
                 </PageLeadingContext.Provider>
               </PageErrorBoundary>
             </MessageLayoutProvider>
@@ -770,7 +775,9 @@ function AppShellInner({
             >
               <PageErrorBoundary resetKey="search">
                 <Suspense fallback={<PaneSkeleton label={t('common_loading_search')} />}>
-                  <SearchView {...searchProps} />
+                  <OwnRadioOnly>
+                    <SearchView {...searchProps} />
+                  </OwnRadioOnly>
                 </Suspense>
               </PageErrorBoundary>
             </div>
@@ -781,20 +788,22 @@ function AppShellInner({
               <div className="flex-1 min-h-0 overflow-hidden">
                 <PageErrorBoundary resetKey="settings">
                   <Suspense fallback={<PaneSkeleton label={t('common_loading_settings')} />}>
-                    <SettingsModal
-                      {...settingsProps}
-                      open={showSettings}
-                      pageMode
-                      externalSidebarNav
-                      desktopSection={settingsSection}
-                      onSectionChange={onSettingsSectionChange}
-                      onClose={onCloseSettingsView}
-                      onLocalLabelChange={onLocalLabelChange}
-                      onOpenBotLists={openBotLists}
-                      onOpenContactInfo={openContactInfo}
-                      onOpenWatches={openWatches}
-                      onOpenContactsPage={openContactsPage}
-                    />
+                    <OwnRadioOnly>
+                      <SettingsModal
+                        {...settingsProps}
+                        open={showSettings}
+                        pageMode
+                        externalSidebarNav
+                        desktopSection={settingsSection}
+                        onSectionChange={onSettingsSectionChange}
+                        onClose={onCloseSettingsView}
+                        onLocalLabelChange={onLocalLabelChange}
+                        onOpenBotLists={openBotLists}
+                        onOpenContactInfo={openContactInfo}
+                        onOpenWatches={openWatches}
+                        onOpenContactsPage={openContactsPage}
+                      />
+                    </OwnRadioOnly>
                   </Suspense>
                 </PageErrorBoundary>
               </div>

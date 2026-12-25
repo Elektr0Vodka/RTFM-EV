@@ -2,16 +2,24 @@ import { useState } from 'react';
 import { MessageSquareWarning } from 'lucide-react';
 
 import { useT } from '../../i18n';
+import { useLanOnScreen } from '../../stores/lanOnScreen';
+import { useViewpoint } from '../../stores/viewpointStore';
 import { useReportButton } from '../../utils/reportButtonPreference';
 import { Button } from '../ui/button';
 import { ReportDialog } from './ReportDialog';
 
-/** The optional top bar button. Renders nothing while switched off. */
+/**
+ * The optional top bar button. Renders nothing while switched off, nor in a viewpoint or
+ * while LAN data is on the screen: a report can carry a screenshot of the page, and LAN
+ * data may not leave the app.
+ */
 export function ReportButton() {
   const t = useT();
   const enabled = useReportButton();
+  const { isOwn } = useViewpoint();
+  const lanOnScreen = useLanOnScreen();
   const [open, setOpen] = useState(false);
-  if (!enabled) return null;
+  if (!enabled || !isOwn || lanOnScreen) return null;
   return (
     <>
       <Button
