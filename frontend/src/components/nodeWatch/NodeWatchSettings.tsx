@@ -117,7 +117,10 @@ export function NodeWatchSettings({
         {t(compact ? 'settings_node_watch_intro' : 'watches_node_intro')}
       </p>
 
-      <div className="flex items-start gap-3 rounded-md border border-border/60 p-3">
+      <div
+        data-slot="watch-card"
+        className="flex items-start gap-3 rounded-md border border-border/60 p-3"
+      >
         <Checkbox
           id="node-watch-push"
           checked={settings?.push ?? false}
@@ -149,7 +152,7 @@ export function NodeWatchSettings({
         </div>
       ) : (
         <>
-          <div className="rounded-md border border-border/60 p-3 space-y-2">
+          <div data-slot="watch-card" className="rounded-md border border-border/60 p-3 space-y-2">
             <p className="text-sm font-medium">{t('settings_node_watch_list_title')}</p>
             {watches !== null && watches.length === 0 && (
               <p className="text-compact text-muted-foreground">{t('settings_node_watch_empty')}</p>
@@ -159,6 +162,7 @@ export function NodeWatchSettings({
               return (
                 <div
                   key={watch.public_key}
+                  data-slot="watch-row"
                   className="space-y-1 border-t border-border/40 pt-2 first:border-t-0 first:pt-0"
                   data-testid="node-watch-row"
                 >
@@ -168,13 +172,16 @@ export function NodeWatchSettings({
                         variant="link"
                         size="inline"
                         type="button"
+                        data-slot="list-name"
                         className="text-sm font-medium hover:text-primary text-current"
                         onClick={() => onOpenContactInfo(watch.public_key, name)}
                       >
                         {name}
                       </Button>
                     ) : (
-                      <span className="text-sm font-medium">{name}</span>
+                      <span data-slot="list-name" className="text-sm font-medium">
+                        {name}
+                      </span>
                     )}
                     <OpenEventBadges watch={watch} t={t} />
                     <Button
@@ -199,7 +206,7 @@ export function NodeWatchSettings({
                       <ContactNodeWatchSection publicKey={watch.public_key} />
                     </div>
                   ) : (
-                    <p className="text-xs text-muted-foreground">
+                    <p data-slot="list-meta" className="text-xs text-muted-foreground">
                       {statusLines(watch, t).join(' · ')}
                     </p>
                   )}
@@ -209,7 +216,10 @@ export function NodeWatchSettings({
           </div>
 
           {contacts && (
-            <div className="rounded-md border border-border/60 p-3 space-y-2">
+            <div
+              data-slot="watch-card"
+              className="rounded-md border border-border/60 p-3 space-y-2"
+            >
               <Label htmlFor={`${pickerId}-input`} className="text-sm font-medium">
                 {t('watches_node_add_label')}
               </Label>
@@ -241,11 +251,14 @@ export function NodeWatchSettings({
           )}
 
           {history.length > 0 && (
-            <div className="rounded-md border border-border/60 p-3 space-y-1">
+            <div
+              data-slot="watch-card"
+              className="rounded-md border border-border/60 p-3 space-y-1"
+            >
               <p className="text-sm font-medium">{t('settings_node_watch_history_title')}</p>
               <ul className="space-y-0.5 text-xs text-muted-foreground">
                 {history.map((event) => (
-                  <li key={event.id}>
+                  <li key={event.id} data-slot="watch-event">
                     {t('settings_node_watch_history_row', {
                       time: formatTime(event.fired_at),
                       name: nameOf(event.public_key, event.name),
