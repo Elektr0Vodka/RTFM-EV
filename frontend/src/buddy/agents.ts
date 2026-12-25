@@ -241,13 +241,22 @@ export interface SpriteBuddyAssets {
 /**
  * The data and pictures of a sprite-sheet buddy, without putting it on the
  * page: for a host that draws it somewhere else (the Cockpit's cabin screen).
- * Null for a buddy that is not a sprite sheet.
+ * Null for a buddy that is not a sprite sheet, and for an id that names no
+ * buddy at all (the id comes from stored settings, so it is looked up as an
+ * own key and never trusted to be one).
  */
 export async function loadSpriteBuddyAssets(id: BuddyAgentId): Promise<SpriteBuddyAssets | null> {
   if (isEvCharacterId(id) || isMadeBuddy(id)) return null;
-  const custom: AgentModuleLoaders | undefined = CUSTOM_AGENTS[id];
-  const loaders =
-    custom ?? (await AGENT_MODULES[id as ClippyjsAgentId]().then((module) => module.default));
+  const own = (table: object) => Object.prototype.hasOwnProperty.call(table, id);
+  let loaders: AgentModuleLoaders;
+  if (own(CUSTOM_AGENTS)) {
+    loaders = CUSTOM_AGENTS[id];
+  } else {
+    const load = own(AGENT_MODULES) ? AGENT_MODULES[id as ClippyjsAgentId] : undefined;
+    if (typeof load !== 'function') return null;
+    loaders = (await load()).default;
+  }
+  if (typeof loaders.agent !== 'function' || typeof loaders.map !== 'function') return null;
   const [data, map] = await Promise.all([loaders.agent(), loaders.map()]);
   const [sheet, mouthSheet] = await Promise.all([loadSheet(map.default), loadMouths(loaders)]);
   return { data: data.default as SpriteData, sheet, mouthSheet };
