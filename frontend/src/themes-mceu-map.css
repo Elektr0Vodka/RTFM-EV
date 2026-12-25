@@ -203,8 +203,10 @@
 [data-theme^='mceu-'] [data-slot='node-sheet-body'] {
   padding-right: 0.25rem;
 }
+/* The first limit is the card's own (map/controls/MapLayerCard): it ends above the
+   playback bar, also with no sheet on the map. */
 [data-theme^='mceu-'] [data-map-chips] [data-slot='map-card'] {
-  max-height: max(8rem, min(100% - 5rem, 100% - 2.875rem - var(--node-sheet-top, 0px)));
+  max-height: max(8rem, min(100% - 6.5rem, 100% - 2.875rem - var(--node-sheet-top, 0px)));
 }
 @media (pointer: coarse) {
   [data-theme^='mceu-'] [data-slot='node-sheet-actions'] button {

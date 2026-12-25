@@ -34,9 +34,11 @@ export interface NodeSheetProps extends NodeMapPopupProps {
   onClose: () => void;
   /** The playback bar while it is shown; the sheet stands above it. */
   playbackBar: HTMLElement | null;
+  /** True while an Escape is meant for something else (it woke the screensaver). */
+  ignoreEscape?: () => boolean;
 }
 
-export function NodeSheet({ onClose, playbackBar, ...node }: NodeSheetProps) {
+export function NodeSheet({ onClose, playbackBar, ignoreEscape, ...node }: NodeSheetProps) {
   const { t, contact, roleColor, onOpenDetails } = node;
   const [open, setOpen] = usePersistedMapSetting('node-sheet-open', false, isBool);
   const phone = useIsMobile();
@@ -99,7 +101,7 @@ export function NodeSheet({ onClose, playbackBar, ...node }: NodeSheetProps) {
   // the focus.
   const menuOpen = () => !!sheetRef.current?.querySelector('[aria-haspopup][aria-expanded="true"]');
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || menuOpen()) return;
+    if (e.key !== 'Escape' || e.defaultPrevented || menuOpen() || ignoreEscape?.()) return;
     e.preventDefault();
     onClose();
   };
@@ -110,7 +112,7 @@ export function NodeSheet({ onClose, playbackBar, ...node }: NodeSheetProps) {
     skipHandledEscape: true,
     onDismiss: () => {
       const card = sheetRef.current?.parentElement?.querySelector('[data-slot="map-card"]');
-      if (!card && !menuOpen()) onClose();
+      if (!card && !menuOpen() && !ignoreEscape?.()) onClose();
     },
   });
 
