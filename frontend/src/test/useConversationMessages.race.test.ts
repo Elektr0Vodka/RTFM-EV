@@ -951,6 +951,8 @@ describe('useConversationMessages on pages that are not a chat', () => {
     ['mesh-health', 'mesh-health'],
     ['mesh-health', 'trends'],
     ['watches', 'watches'],
+    ['event-log', 'event-log'],
+    ['event-log', 'categories'],
     ['mesh-discovery', 'mesh-discovery'],
     ['snmp', 'snmp'],
     // The page of one SNMP node: its id is a public key, but it is not a chat.

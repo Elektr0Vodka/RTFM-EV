@@ -54,6 +54,7 @@ import { Select } from './ui/select';
 import { Table, TableBody, TableHeader, TableRow } from './ui/table';
 import { SegmentedControl } from './ui/segmented';
 import { Checkbox } from './ui/checkbox';
+import { INSTALL } from '../eventMarks/subject';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -544,7 +545,11 @@ export function MeshFilterStatsPanel({
       )}
 
       {report && totals && hasData && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5" data-testid="filter-stats-tiles">
+        <div
+          data-slot="stat-strip"
+          className="grid grid-cols-2 gap-2 md:grid-cols-5"
+          data-testid="filter-stats-tiles"
+        >
           <StatTile label={t('mesh_filter_tile_messages')} value={totals.messages} />
           <StatTile
             label={t('mesh_filter_tile_spam')}
@@ -622,6 +627,12 @@ export function MeshFilterStatsPanel({
             plotLeftPx={CHART_PAD.left}
             title={t('mesh_filter_trend_heading')}
             timeOf={(b) => b.bucket_ts}
+            marks={{
+              graph: 'mesh-filter',
+              subject: INSTALL,
+              align: 'point',
+              pads: CHART_PAD,
+            }}
           >
             {(visible) => (
               <TrendChart

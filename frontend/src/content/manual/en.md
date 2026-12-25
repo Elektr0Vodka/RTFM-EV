@@ -73,7 +73,7 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 ### The same on all your devices
 
-The theme, the CRT effects, the map tint, **Winter**, the sounds and the buddy are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
+The theme, the CRT effects, the map tint, **Winter**, the sounds, the buddy and the event marks on graphs are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
 
 - Tick **This device only** beside one of these settings to keep a different choice in this browser. Untick it to follow the shared one again.
 - **Settings > Appearance and accessibility > The same on all your devices** lists what this browser keeps to itself. **Use these settings on all my devices** makes this browser's choices the shared ones. **Follow the shared settings here** drops its own choices.
@@ -253,7 +253,7 @@ Hover a message for **React**, **Reply** (not on your own messages), **Mark unre
 
 - Reactions and replies use the plain text format other MeshCore clients understand. A received reaction shows which message it belongs to.
 - **Delete** removes the message from your local history only. Nothing is sent, and other clients keep their copy.
-- **Share how this message traveled** (on messages with a path, and as **Share** in the path view) makes an image of the routes the message took to your radio: a map with the sender, the hops and your radio, the message text and up to four figures (routes, hops, straight-line distance, best SNR at your radio). An animation (GIF) that draws the routes hop by hop follows. **Share** opens your device's share sheet, **Copy image** copies the picture; both need HTTPS or localhost. **Download image** and **Download animation** always work. **Hide my position** draws the routes as a diagram instead of on a map, without node names or real directions, and is remembered in this browser; the title, text and figures (including the straight-line distance) stay on the card. Nothing is sent over the radio.
+- **Share how this message traveled** (on messages with a path, and as **Share** in the path view) makes an image of the routes the message took to your radio: a map with the sender, the hops and your radio, the message text and up to four figures (routes, hops, straight-line distance, best SNR at your radio). An animation (GIF) that draws the routes hop by hop follows. **Share** opens your device's share sheet, **Copy image** copies the picture; both need HTTPS or localhost. **Download image** and **Download animation** always work. **Hide my position** draws the routes as a diagram instead of on a map, without node names or real directions, and is remembered in this browser; the title, text and figures (including the straight-line distance) stay on the card. Nothing is sent over the radio. With an MCEU theme the image has the look of the EU MeshCore Analyzer: the map fills the whole picture, and the time is in UTC at the top right.
 - The same kind of image is behind **Share** on a trace result (each hop with the SNR heard there, the route out and back), on the **Directly heard radar** in My Node (the nodes your radio hears directly), in the Mesh Health header on tabs with a time window (the nodes heard and the packets per hour), in the filter sections of an SNMP node page, in the companion receive filter history, as **Share as image** on the Spam & bots tab (with **Show top sources**, off by default) and next to the host repeater lifetime totals (an image only). **Hide my position** is offered on the message, trace and radar images.
 
 ### Translate
@@ -492,6 +492,7 @@ With **MCEU Light** or **MCEU Dark** the same controls sit elsewhere. A row of *
 - The round **gear** at the end of the row opens the map settings: base map, labels, node size and colors, line widths, 3D buildings, screensaver and the full **Legend**.
 - The buttons at the bottom right are **Share map** (copy the map link, export GPX), the compass (only while the map is turned), **3D view**, **Home view**, **Fullscreen** and zoom. On a phone the zoom buttons are left out.
 - On a phone there is no bar at the bottom: the cards open over the map under the row.
+- A click on a node opens a **sheet** at the bottom left instead of a popup at the node, on a phone along the bottom of the map. Folded it is one row: the color of the node type, the name, when it was heard, **Details** and close. Click the row to open it: it then shows the same facts and buttons as the popup in the other themes, with **Open conversation** for a repeater or sensor. The map remembers whether you left it open or folded. Click another node to switch to it; Escape, the cross or a click on the empty map closes the sheet. Links, shared locations and the other markers keep their popup.
 
 Your choices are the same ones the other themes use, so a layer or filter stays set when you change theme.
 
@@ -609,6 +610,16 @@ The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Netwo
 ### Watches
 
 The home of **Node watch** (see above), in the Monitor group: the Web Push switch, the watched nodes with their state, and the recent alerts. **Edit rules** on a node opens its rules in place, with **Stop watching**. **Watch another node** takes a node's name (pick it from the list) or its full public key. **Route watch** stays a tab of Mesh Health; the page has a button that opens it. Nothing here is sent over the radio.
+
+### Event log
+
+Write down what you changed or noticed, such as a firmware update, a new antenna or an outage, and see it as a mark on the graphs. Nothing is recorded by itself, and nothing is sent.
+
+- **Add event** asks for a title, a category, a time (or a start and an end), what it is about (the whole install, one node, one channel or one own radio) and a note. Filter the list by category, subject and time.
+- As soon as there is an event, graphs with a time axis get a flag button beside the **+**. Switch **Show marks on this graph** on and tick the categories you want. The choice counts for that kind of graph.
+- A moment is a thin line with a flag above the graph, a period a shaded band. Marks close together become one with a count. Hover or tap a flag for the details, click it to open the event. With the keyboard, the marks follow each graph as a list.
+- An event about one node shows on the graphs of that node and on graphs of the whole install, not on those of other nodes.
+- **Categories and marks** holds the master switch, **Show marks on every graph** and the categories with their colour and shape. Built-in categories can be recoloured and hidden, not deleted. The same settings are under **Settings > Appearance and accessibility**.
 
 ### Mesh Discovery
 

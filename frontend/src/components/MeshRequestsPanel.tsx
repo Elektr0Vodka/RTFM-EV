@@ -40,6 +40,7 @@ import {
   TableRow,
   TableScroll,
 } from './ui/table';
+import { INSTALL } from '../eventMarks/subject';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -333,7 +334,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
       )}
 
       {totals && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <StatTile
             label={t('mesh_health_req_stat_total')}
             value={totals.requests}
@@ -383,6 +384,11 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
             plotLeftPx={CHART_PAD.left}
             title={t('mesh_health_req_volume_heading')}
             timeOf={(b) => b.bucket_ts}
+            marks={{
+              graph: 'mesh-requests',
+              subject: INSTALL,
+              pads: CHART_PAD,
+            }}
             legend={[
               { label: t('mesh_health_col_flood'), color: FLOOD_COLOR },
               { label: t('mesh_health_col_direct'), color: DIRECT_COLOR },

@@ -6,6 +6,7 @@ import { formatDateTime } from '../../utils/dateTimeFormat';
 import type { ChartWindow } from '../../lib/chartZoom';
 import { ZoomableChart } from '../charts/ZoomableChart';
 import type { SnmpChartPoint } from './snmpSeries';
+import type { ChartMarksInfo } from '../charts/ChartMarks';
 
 const TIME_MIN_SPAN = 30; // smallest zoom window, in seconds
 const DEFAULT_HEIGHT = 120;
@@ -38,6 +39,7 @@ export function mergeSeries(series: SnmpChartSeries[]): Record<string, number>[]
  */
 export function SnmpSeriesChart({
   series,
+  marks,
   format,
   ariaLabel,
   full,
@@ -45,6 +47,7 @@ export function SnmpSeriesChart({
   height = DEFAULT_HEIGHT,
 }: {
   series: SnmpChartSeries[];
+  marks: ChartMarksInfo;
   format: (value: number) => string;
   ariaLabel: string;
   full?: ChartWindow;
@@ -58,12 +61,14 @@ export function SnmpSeriesChart({
   const labels = new Map(series.map((s) => [s.key, s.label]));
 
   return (
-    <div role="img" aria-label={ariaLabel}>
+    <div>
       <ZoomableChart
         full={extent}
         minSpan={TIME_MIN_SPAN}
         inset={{ left: 48, right: 4 }}
         title={ariaLabel}
+        ariaLabel={ariaLabel}
+        marks={marks}
       >
         {({ domain, isPanning }) => (
           <ResponsiveContainer width="100%" height={height}>

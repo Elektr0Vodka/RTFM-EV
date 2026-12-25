@@ -194,7 +194,7 @@ export function MeshClocksPanel({ refreshKey, onLoadingChange, onOpenNode }: Pro
     <div className="space-y-4" data-testid="mesh-clocks-panel">
       <p className="text-compact text-muted-foreground">{t('clocks_intro')}</p>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div data-testid="clock-tile-total">
           <StatTile
             label={t('clocks_tile_total')}

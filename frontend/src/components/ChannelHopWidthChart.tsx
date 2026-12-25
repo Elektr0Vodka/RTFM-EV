@@ -49,6 +49,7 @@ export function HopWidthChart({
           <ExpandableChart
             title={t('channel_hop_byte_widths_24h')}
             className="h-full w-full"
+            marks={null}
             legend={data.map((d) => ({ label: d.name, color: d.color }))}
           >
             <ResponsiveContainer width="100%" height="100%">

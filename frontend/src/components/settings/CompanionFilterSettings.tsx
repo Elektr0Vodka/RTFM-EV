@@ -25,6 +25,7 @@ import { ShareCardDialog } from '../../share/ShareCardDialog';
 import { ExpandableChart } from '../charts/ChartExpand';
 import { useCompanionFilterBuild } from '../../share/cards/useFilterShare';
 import { ToggleChip } from '../ui/toggle-chip';
+import { INSTALL } from '../../eventMarks/subject';
 
 // meshcomod companion receive filter. Every read and change runs `filter ...` on
 // the radio's own command line, which never transmits.
@@ -538,6 +539,12 @@ export function CompanionFilterSettings({ health }: Props) {
                       : null
                   }
                   plot={HISTORY_PLOT_FRAC}
+                  marks={{
+                    graph: 'companion-filter',
+                    subject: INSTALL,
+                    align: 'band',
+                    bins: () => ({ starts: history.bins.map((b) => b.timestamp) }),
+                  }}
                   legend={COUNTERS.map((c) => ({ label: t(c.labelKey), color: c.color }))}
                 >
                   <HistoryChart bins={history.bins} label={t('cfilter_history_heading')} />

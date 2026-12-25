@@ -7,9 +7,10 @@ import { PageLeadingContext } from './page-leading';
 // The scaffold every full-page view uses: a PageShell root, a PageHeader bar and
 // a PageBody scroll area. See "Page scaffold" in frontend/AGENTS.md.
 //
-// The header keeps the classes the MCEU theme hooks onto (`themes.css`, "MCEU:
-// page head"): a `border-b border-border px-4` bar holding an
-// `h2.font-semibold.text-base` title. Do not rename them.
+// The header keeps the classes the MCEU theme hooks onto (`themes-mceu.css`,
+// "MCEU: page head"): a `border-b border-border px-4` bar holding an
+// `h2.font-semibold.text-base` title. Do not rename them. Hand-written heads are
+// matched on the same classes; the `data-slot` hooks are for this component only.
 
 /** Page root: a column that fills the pane. */
 function PageShell({ className, ...props }: React.ComponentProps<'div'>) {
@@ -22,7 +23,11 @@ interface PageHeaderProps {
   /** The page title, rendered as the page's h2. */
   title: React.ReactNode;
   /** The page's navigation icon (the one the sidebar shows for it). */
-  icon?: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+  icon?: React.ComponentType<{
+    className?: string;
+    'aria-hidden'?: boolean | 'true' | 'false';
+    'data-slot'?: string;
+  }>;
   /** One line under the title. */
   subtitle?: React.ReactNode;
   /** Hide the subtitle below the md breakpoint, where space is short. */
@@ -87,10 +92,17 @@ function PageHeader({
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               </button>
             )}
-            {Icon && <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+            {Icon && (
+              <Icon
+                data-slot="page-icon"
+                className="h-4 w-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            )}
             {/* The addons wrap below a long title rather than pushing it out of view. */}
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               <h2
+                data-slot="page-title"
                 className={cn(
                   'min-w-0 max-w-full truncate font-semibold text-base text-foreground',
                   titleClassName
@@ -103,6 +115,7 @@ function PageHeader({
           </div>
           {subtitle && (
             <p
+              data-slot="page-subtitle"
               className={cn(
                 'text-xs text-muted-foreground',
                 Icon && 'pl-6',

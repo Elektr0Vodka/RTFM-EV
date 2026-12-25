@@ -211,7 +211,10 @@ export function PerfTiles({ snap, points }: { snap: PerfSnapshot; points: PerfPo
   const [radioN, radioU] = splitMs(radio.hold.p95);
   const latestCpu = snap.latest?.cpu ?? process.cpu_percent;
   return (
-    <div className="grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 xl:grid-cols-4">
+    <div
+      data-slot="stat-strip"
+      className="grid grid-cols-1 gap-2 min-[440px]:grid-cols-2 xl:grid-cols-4"
+    >
       <Tile
         label={t('perf_tile_cpu')}
         value={latestCpu == null ? NA : latestCpu.toFixed(1)}

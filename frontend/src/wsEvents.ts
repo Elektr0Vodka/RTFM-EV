@@ -116,6 +116,7 @@ export type KnownWsEvent =
   | { type: 'distress'; data: DistressEventPayload }
   | { type: 'distress_ack'; data: { ids: number[] } }
   | { type: 'node_watch'; data: NodeWatchEventPayload }
+  | { type: 'event_marks'; data: Record<string, never> }
   | { type: 'dm_outbox'; data: { items: DmOutboxItem[] } }
   | { type: 'route_watch'; data: RouteWatchEventPayload }
   | { type: 'lan_observer'; data: LanObserverEventPayload }
@@ -181,6 +182,7 @@ export function parseWsEvent(raw: string): ParsedWsEvent {
     case 'distress':
     case 'distress_ack':
     case 'node_watch':
+    case 'event_marks':
     case 'dm_outbox':
     case 'route_watch':
     case 'lan_observer':

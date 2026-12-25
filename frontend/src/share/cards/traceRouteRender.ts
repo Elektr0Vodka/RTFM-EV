@@ -1,9 +1,11 @@
 import type { CvdMode } from '../../utils/accessibility';
 import { getDataColors } from '../../utils/cvd/palettes';
 import { formatSNR } from '../../utils/traceMapUtils';
+import { loadAtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
-import { VISUAL_RECT, drawCardChrome, type CardText } from '../cardChrome';
-import { drawCardBackground, prepareMapView, type MapView } from '../cardView';
+import { drawCardChrome, type CardText } from '../cardChrome';
+import { drawCardBackground, prepareMapView, visualArea, type MapView } from '../cardView';
+import type { PxRect } from '../geo';
 import { drawLabel, drawMarker, drawSegment, snrColor, type Box, type Px } from '../marks';
 import { renderCard, type RenderedCard } from '../renderCard';
 import type { ShareBuildOptions } from '../ShareCardDialog';
@@ -11,10 +13,10 @@ import type { TraceModel } from './traceRoute';
 
 /** Diagram position of stop `i` of `count`: a loop that starts at the bottom
  *  and comes back to the same spot (the trace returns to my radio). */
-function loopPoint(i: number, count: number): Px {
-  const cx = VISUAL_RECT.x + VISUAL_RECT.w / 2;
-  const cy = VISUAL_RECT.y + VISUAL_RECT.h / 2;
-  const r = Math.min(VISUAL_RECT.w, VISUAL_RECT.h) / 2 - 80;
+function loopPoint(area: PxRect, i: number, count: number): Px {
+  const cx = area.x + area.w / 2;
+  const cy = area.y + area.h / 2;
+  const r = Math.min(area.w, area.h) / 2 - 80;
   const t = count > 1 ? i / (count - 1) : 0;
   const a = Math.PI / 2 - 2 * Math.PI * t;
   return { x: cx + r * Math.cos(a) * 1.15, y: cy + r * Math.sin(a) };
@@ -32,13 +34,13 @@ export function drawTraceFrame(
 ): void {
   const colors = getDataColors(view.cvd, view.tone);
   ctx.save();
-  drawCardBackground(ctx, view.tone, view.mapImage);
+  drawCardBackground(ctx, view.tone, view.mapImage, view.atlas);
   if (view.project || view.diagram) {
     const count = model.stops.length;
     const place = (i: number): Px | null => {
       const pt = model.stops[i].point;
       if (!pt) return null;
-      return view.diagram ? loopPoint(i, count) : view.project!(pt);
+      return view.diagram ? loopPoint(visualArea(view), i, count) : view.project!(pt);
     };
     const segs: { from: Px; to: Px; gap: boolean; toStop: number }[] = [];
     let last: { px: Px; i: number } | null = null;
@@ -77,10 +79,10 @@ export function drawTraceFrame(
       if (label) labels.push({ at, text: label });
     }
     const taken: Box[] = [];
-    for (const l of labels) drawLabel(ctx, l.at, l.text, view.tone, taken);
+    for (const l of labels) drawLabel(ctx, l.at, l.text, view.tone, taken, view.atlas);
   }
   ctx.restore();
-  drawCardChrome(ctx, text, brand, view.tone);
+  drawCardChrome(ctx, text, brand, view.tone, view.atlas);
 }
 
 export async function renderTraceCard(
@@ -91,7 +93,7 @@ export async function renderTraceCard(
 ): Promise<RenderedCard> {
   // A map around my radio alone would show home and no route: only with a located hop.
   const hopLocated = model.stops.some((s) => s.role !== 'local' && s.point);
-  const map = await prepareMapView(hopLocated ? model.located : [], opts);
+  const map = await prepareMapView(hopLocated ? model.located : [], opts, await loadAtlasLook());
   const view = { ...map, cvd: opts.cvd };
   const cardText: CardText = { ...text, credit: map.credit };
   return renderCard((ctx, p) => drawTraceFrame(ctx, model, view, cardText, brand, p), {

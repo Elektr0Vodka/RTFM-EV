@@ -10,6 +10,9 @@ import {
 import { clampWindow, type ChartWindow } from '../../lib/chartZoom';
 import type { ChartLegendItem } from '../../share/cards/chartCapture';
 import { useChartWidth } from './useChartSize';
+import { ChartMarksOverlay, useChartMarks, type ChartMarksInfo } from './ChartMarks';
+import type { PlotPads } from './markPlot';
+import { binScale, type BinAlign } from './markScale';
 
 // ZoomableBinChart gives one custom (non-Recharts) SVG chart its OWN wheel-zoom /
 // drag-pan / dblclick-reset window, independent of every other chart. It holds
@@ -26,6 +29,18 @@ import { useChartWidth } from './useChartSize';
 // The "+" opens the chart in a large panel (ChartExpand) as a second instance
 // that starts at the current zoom. `timeOf` gives an item's unix seconds, so the
 // shared image can run a clock over the visible slice.
+//
+// `marks` draws the events of the Event log over the chart (ChartMarks), each on
+// the bin that holds it. Needs `timeOf`.
+
+export interface ZoomableBinChartMarks extends ChartMarksInfo {
+  /** How the chart places its items; default `band` (bars). */
+  align?: BinAlign;
+  /** Length of a bin; without it the usual distance between two items. */
+  binSeconds?: number;
+  /** Room right of and under the plot, in units of the chart's viewBox. */
+  pads?: PlotPads;
+}
 
 interface ZoomableBinChartProps<T> {
   items: T[];
@@ -41,6 +56,8 @@ interface ZoomableBinChartProps<T> {
   /** Legend drawn outside the chart; repeated in the panel and on the image. */
   legend?: ChartLegendItem[];
   initialView?: ChartWindow | null;
+  /** Null for a chart without a time axis (test/chartMarksCoverage.test.ts lists them). */
+  marks: ZoomableBinChartMarks | null;
   children: (visible: T[]) => React.ReactNode;
 }
 
@@ -53,6 +70,7 @@ export function ZoomableBinChart<T>({
   timeOf,
   legend,
   initialView = null,
+  marks: marksInfo,
   children,
 }: ZoomableBinChartProps<T>) {
   const t = useT();
@@ -88,9 +106,15 @@ export function ZoomableBinChart<T>({
       : null
   );
 
+  const marks = useChartMarks(timeOf ? marksInfo : null);
+
   return (
     <>
-      <div ref={boxRef} className="relative">
+      <div
+        ref={boxRef}
+        className="relative"
+        style={marks.strip ? { paddingTop: marks.strip } : undefined}
+      >
         <SvgZoomFrame
           full={full}
           view={win}
@@ -101,7 +125,23 @@ export function ZoomableBinChart<T>({
         >
           {children(visible)}
         </SvgZoomFrame>
-        {!expanded && <ChartExpandButton onOpen={() => setOpen(true)} />}
+        {!expanded && <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />}
+        {marksInfo && timeOf && marks.offered && (
+          <ChartMarksOverlay
+            info={marksInfo}
+            marks={marks}
+            scale={
+              marks.on
+                ? binScale(
+                    { starts: visible.map(timeOf), seconds: marksInfo.binSeconds },
+                    marksInfo.align ?? 'band'
+                  )
+                : null
+            }
+            plotLeft={plotLeftFrac}
+            pads={marksInfo.pads}
+          />
+        )}
       </div>
       {open && (
         <ChartPanelDialog
@@ -118,6 +158,7 @@ export function ZoomableBinChart<T>({
             plotLeftPx={plotLeftPx}
             timeOf={timeOf}
             initialView={view}
+            marks={null}
           >
             {children}
           </ZoomableBinChart>

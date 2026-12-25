@@ -45,6 +45,7 @@ import {
 } from '../utils/packetTypeTraffic';
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { SegmentedControl } from './ui/segmented';
+import { INSTALL } from '../eventMarks/subject';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -474,7 +475,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
       )}
 
       {report && hasData && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatTile
             label={t('mesh_ptypes_tile_packets')}
             value={whole.format(shownTotal)}
@@ -561,6 +562,12 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
               plotLeftPx={CHART_PAD.left}
               title={heading}
               timeOf={(b) => b.ts}
+              marks={{
+                graph: 'mesh-packet-types',
+                subject: INSTALL,
+                align: 'point',
+                pads: CHART_PAD,
+              }}
               legend={shownSeries.map((s) => ({ label: s.label, color: s.color }))}
             >
               {(visible) => (

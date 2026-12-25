@@ -38,6 +38,7 @@ Grouped like the Tools section of the app's sidebar.
 | [Map](features/map.md) | Node Map with overlays, line of sight and antenna register, Mesh Visualizer |
 | [Monitor](features/monitor.md) | My Node, Dashboards, Mesh Health (with Trends and Route watch), Watches, Performance, Soundscape |
 | [Cockpit](features/cockpit.md) | The full-window cockpit scene with live mesh data, as a page and as the app's screensaver; chat privacy levels, motion and quality |
+| [Event log and marks on graphs](features/event-log.md) | Write down what changed and see it as marks on the graphs |
 | [Packet tools](features/packet-tools.md) | Packets (Live feed, History, Analyze), Trace with antenna test and records, Mesh Discovery |
 | [Network and assets](features/network-and-assets.md) | Fleet register with configs and key vault, SNMP polling, Network Scan, LAN Observers |
 | [Protection](features/protection.md) | Host repeater, Spam Guard, bot lists, hiding by name pattern and malformed messages |

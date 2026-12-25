@@ -38,11 +38,14 @@ import type { ChartWindow } from '../lib/chartZoom';
 import { DistBars, StatTile } from './meshHealthShared';
 import type { RelayDetailResponse } from './MeshRelayReceptionPanel';
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableScroll } from './ui/table';
+import { contactSubject } from '../eventMarks/subject';
 
 interface Props {
   startTs: number;
   endTs: number;
   relayHexes: string[];
+  /** The contact behind the relay, when exactly one matches. */
+  publicKey: string | null;
 }
 
 const TYPE_COLORS = CHART_SERIES_TYPES;
@@ -60,7 +63,7 @@ function fmtTs(ts: number, span: number): string {
   );
 }
 
-export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
+export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props) {
   const t = useT();
   // Series and payload types are told apart by colour.
   const seriesColor = useSeriesColor();
@@ -94,6 +97,11 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
     return <div className="text-xs text-muted-foreground">{t('relay_detail_empty')}</div>;
   }
   const span = data.end_ts - data.start_ts;
+  const subject = contactSubject(publicKey);
+  const bins = () => ({
+    starts: data.series.map((p) => p.ts),
+    seconds: data.bucket_seconds,
+  });
   const tick = (ts: number) => fmtTs(ts, span);
   const labelFull = (ts: unknown) =>
     formatDateTime(new Date(Number(ts) * 1000), {
@@ -105,7 +113,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
 
   return (
     <div className="space-y-3" data-testid="relay-detail">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile label={t('relay_detail_tile_copies')} value={totals.receptions} />
         <StatTile
           label={t('relay_detail_tile_packets')}
@@ -156,6 +164,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
             minSpan={data.bucket_seconds}
             inset={{ left: 40, right: 8 }}
             title={t('relay_detail_activity_title')}
+            marks={{ graph: 'relay-activity', subject, bins }}
           >
             {({ domain, isPanning }) => (
               <ResponsiveContainer width="100%" height={160}>
@@ -206,6 +215,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
             minSpan={data.bucket_seconds}
             inset={{ left: 22, right: 8 }}
             title={t('relay_detail_signal_title')}
+            marks={{ graph: 'relay-signal', subject, bins }}
           >
             {({ domain, isPanning }) => (
               <ResponsiveContainer width="100%" height={160}>
@@ -269,7 +279,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes }: Props) {
         <section>
           <h4 className="mb-1 text-xs font-medium">{t('relay_detail_hops_title')}</h4>
           {/* Hop counts run up to 60+, so a compact column chart instead of one bar per row. */}
-          <ExpandableChart title={t('relay_detail_hops_title')}>
+          <ExpandableChart title={t('relay_detail_hops_title')} marks={null}>
             <ResponsiveContainer width="100%" height={140}>
               <BarChart data={data.hop_counts} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
                 <CartesianGrid {...CHART_GRID_PROPS} />

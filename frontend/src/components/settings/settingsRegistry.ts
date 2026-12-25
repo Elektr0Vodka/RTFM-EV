@@ -790,6 +790,19 @@ export const SETTINGS_BLOCKS: SettingsBlockDef[] = [
     ],
   },
   {
+    id: 'event-marks',
+    section: 'appearance',
+    host: 'local',
+    titleKey: 'event_marks_heading',
+    scopes: ['server'],
+    searchKeys: [
+      'event_marks_enabled',
+      'event_marks_all_graphs',
+      'event_categories',
+      'event_categories_intro',
+    ],
+  },
+  {
     id: 'branding',
     section: 'appearance',
     host: 'local',

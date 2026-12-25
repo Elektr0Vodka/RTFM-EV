@@ -53,6 +53,10 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 
 The home of **Node watch**: watch any contact from its contact page or from here, and get a Web Push and a desktop buddy line when it has not been heard for a set time (default 24 h for repeaters and room servers, 72 h for others), when its stored battery reading is at or under 20 % or 3.5 V, or when the SNR of the packets it relays to you drops 6 dB under its 7-day median (at least 20 receptions). A note follows when a silent node is back. The page shows the watched nodes with their state and rules, recent alerts, the push switch and a button to Route watch. Passive: it only checks data already heard.
 
+## Event log
+
+Write down what you changed or noticed and see it as marks on the graphs. Nothing is recorded by itself. See [Event log and marks on graphs](event-log.md).
+
 ## Performance
 
 RTFM-EV watching itself: CPU, memory, event-loop lag (with the stack of what was running during a stall), every background task with overdue ones flagged, the packet pipeline step by step, database and radio timing, outputs, API routes and recent warnings. Live every 5 seconds, history for 30 days, no extra dependency.

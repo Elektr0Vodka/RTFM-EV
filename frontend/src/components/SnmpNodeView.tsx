@@ -46,6 +46,7 @@ import { listReboots, ratePoints, toChartPoints, type SnmpReboot } from './snmp/
 import { setVisibleInterval } from '../utils/visibleInterval';
 import { Loading } from './ui/loading';
 import { ToggleChip } from './ui/toggle-chip';
+import { contactSubject } from '../eventMarks/subject';
 
 const WINDOW_STORAGE_KEY = 'rtfm-snmp-node-window';
 const DEFAULT_WINDOW_ID = '24h';
@@ -325,7 +326,15 @@ function buildChart(
   return { def, title, series, format, tickFormat: asRate ? undefined : axisTickFormat(fields[0]) };
 }
 
-function ChartCard({ chart, full }: { chart: BuiltChart; full: ChartWindow }) {
+function ChartCard({
+  publicKey,
+  chart,
+  full,
+}: {
+  publicKey: string;
+  chart: BuiltChart;
+  full: ChartWindow;
+}) {
   const t = useT();
   const enough = chart.series.some((s) => s.points.length >= 2);
   const single = chart.series.length === 1;
@@ -363,6 +372,7 @@ function ChartCard({ chart, full }: { chart: BuiltChart; full: ChartWindow }) {
         {enough ? (
           <SnmpSeriesChart
             series={chart.series}
+            marks={{ graph: 'snmp', subject: contactSubject(publicKey) }}
             format={chart.format}
             ariaLabel={t('snmp_history_chart_label', { value: chart.title })}
             full={full}
@@ -715,6 +725,7 @@ export function SnmpNodeView({
         {node && (
           <>
             <div
+              data-slot="stat-strip"
               className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7"
               data-testid="snmp-node-tiles"
             >
@@ -772,7 +783,12 @@ export function SnmpNodeView({
                     </div>
                     <div className="grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
                       {groupCharts.map((chart) => (
-                        <ChartCard key={chart.def.id} chart={chart} full={full} />
+                        <ChartCard
+                          key={chart.def.id}
+                          publicKey={publicKey}
+                          chart={chart}
+                          full={full}
+                        />
                       ))}
                     </div>
                   </section>

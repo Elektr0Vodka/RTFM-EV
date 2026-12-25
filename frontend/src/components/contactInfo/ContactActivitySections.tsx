@@ -21,6 +21,8 @@ import type {
   ContactAnalyticsWeeklyBucket,
 } from '../../types';
 import { InfoItem, SectionLabel } from './ContactInfoParts';
+import { contactSubject } from '../../eventMarks/subject';
+import type { ChartMarksInfo } from '../charts/ChartMarks';
 
 export function ChannelAttributionWarning({
   t,
@@ -145,6 +147,9 @@ export function ActivityChartsSection({
     return null;
   }
 
+  // Without a key only the name is known: then only events about the install fit.
+  const subject = contactSubject(analytics.contact?.public_key);
+
   return (
     <div className="px-5 py-3 border-b border-border space-y-4">
       {hasHourlyActivity && (
@@ -152,6 +157,7 @@ export function ActivityChartsSection({
           <SectionLabel>{t('contact_messages_per_hour')}</SectionLabel>
           <ActivityLineChart
             ready={ready}
+            marks={{ graph: 'contact-messages-hour', subject }}
             ariaLabel={t('a11y_messages_per_hour')}
             points={analytics.hourly_activity}
             series={[
@@ -188,6 +194,7 @@ export function ActivityChartsSection({
           <SectionLabel>{t('contact_messages_per_week')}</SectionLabel>
           <ActivityLineChart
             ready={ready}
+            marks={{ graph: 'contact-messages-week', subject }}
             ariaLabel={t('a11y_messages_per_week')}
             points={analytics.weekly_activity}
             series={[
@@ -218,6 +225,7 @@ export const TIME_MIN_SPAN = 30; // smallest zoom window, in seconds
 
 function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnalyticsWeeklyBucket>({
   ready,
+  marks,
   ariaLabel,
   points,
   series,
@@ -226,6 +234,7 @@ function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnaly
   valueFormatter,
 }: {
   ready: boolean;
+  marks: ChartMarksInfo;
   ariaLabel: string;
   points: T[];
   series: Array<{ key: keyof T; color: string; label?: string }>;
@@ -256,13 +265,19 @@ function ActivityLineChart<T extends ContactAnalyticsHourlyBucket | ContactAnaly
   }
 
   return (
-    <div role="img" aria-label={ariaLabel}>
+    <div>
       <ZoomableChart
         full={[0, Math.max(1, points.length - 1)]}
         minSpan={INDEX_MIN_SPAN}
         disabled={points.length < 2}
         inset={{ left: 24, right: 4 }}
         title={ariaLabel}
+        ariaLabel={ariaLabel}
+        marks={{
+          ...marks,
+          index: true,
+          bins: () => ({ starts: points.map((p) => p.bucket_start) }),
+        }}
         timeRange={(d) => {
           const a = points[Math.max(0, Math.round(d[0]))];
           const b = points[Math.min(points.length - 1, Math.round(d[1]))];

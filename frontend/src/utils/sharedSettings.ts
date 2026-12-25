@@ -24,11 +24,14 @@ export const SHARED_SETTING_IDS = [
   'winter',
   'sounds',
   'buddy',
+  'event_marks',
 ] as const;
 export type SharedSettingId = (typeof SHARED_SETTING_IDS)[number];
 /** Sounds live in app settings of their own; the rest is `interface_settings`. */
 type LookId = Exclude<SharedSettingId, 'sounds'>;
-const LOOK_IDS: readonly LookId[] = ['theme', 'crt', 'map_tint', 'winter', 'buddy'];
+const LOOK_IDS: readonly LookId[] = ['theme', 'crt', 'map_tint', 'winter', 'buddy', 'event_marks'];
+/** The ones that existed before sharing did: only these can be left from that time. */
+const LOOK_IDS_BEFORE_SHARING: readonly LookId[] = ['theme', 'crt', 'map_tint', 'winter', 'buddy'];
 
 /** Values as localStorage holds them; `null` is "not chosen". */
 export type RawValues = Record<string, string | null>;
@@ -62,10 +65,20 @@ export const OWN_KEYS: Record<SharedSettingId, Record<string, string>> = {
   },
   sounds: { events: 'rtfm-own-sound-events', volume: 'rtfm-own-sound-volume' },
   buddy: { buddy: 'rtfm-buddy-agent' },
+  event_marks: {
+    enabled: 'rtfm-event-marks',
+    all_graphs: 'rtfm-event-marks-all-graphs',
+    graphs: 'rtfm-event-marks-graphs',
+  },
 };
 
 /** Fields the server holds as text; the others are switches ('1'/'0' here). */
 const TEXT_FIELDS = new Set(['theme', 'buddy', 'intensity', 'buildup', 'frost', 'pace']);
+
+/** Fields that are an object, kept as JSON here. */
+const JSON_FIELDS = new Set(['graphs']);
+/** Settings whose fields sit in an object of their own on the server. */
+const GROUPS = ['crt', 'winter', 'event_marks'] as const;
 
 /** Which settings this browser keeps to itself. */
 export const OWN_LIST_KEY = 'rtfm-own-settings';
@@ -146,9 +159,11 @@ function readChoice(): Choice {
   // No list yet. Used before sharing existed: everything stays as it is here.
   // (That version stored the theme on every start, so its browsers always match.)
   // Otherwise a fresh browser, which follows; nothing needs to be written for that.
-  const used = LOOK_IDS.some((id) => Object.values(OWN_KEYS[id]).some((k) => getItem(k) !== null));
+  const used = LOOK_IDS_BEFORE_SHARING.some((id) =>
+    Object.values(OWN_KEYS[id]).some((k) => getItem(k) !== null)
+  );
   if (!used) return { own: [], ask: false };
-  const choice: Choice = { own: [...LOOK_IDS], ask: true };
+  const choice: Choice = { own: [...LOOK_IDS_BEFORE_SHARING], ask: true };
   writeChoice(choice);
   return choice;
 }
@@ -194,24 +209,27 @@ function rawShared(look: InterfaceSettings, id: LookId, field: string): string |
   const value: unknown =
     group && typeof group === 'object' ? (group as Record<string, unknown>)[field] : group;
   if (typeof value === 'boolean') return value ? '1' : '0';
+  if (JSON_FIELDS.has(field)) return value ? JSON.stringify(value) : null;
   return typeof value === 'string' ? value : null;
 }
 
 /** `values` of one setting as the server takes them. */
 function toLook(id: LookId, values: RawValues): InterfaceSettings {
   const wire = Object.fromEntries(
-    Object.entries(values).map(([field, value]) => [
-      field,
-      value === null || TEXT_FIELDS.has(field) ? value : value === '1',
-    ])
+    Object.entries(values).map(([field, value]) => {
+      if (value === null || TEXT_FIELDS.has(field)) return [field, value];
+      return [field, JSON_FIELDS.has(field) ? parseLook(value) : value === '1'];
+    })
   );
-  return (id === 'crt' || id === 'winter' ? { [id]: wire } : wire) as InterfaceSettings;
+  const grouped = (GROUPS as readonly string[]).includes(id);
+  return (grouped ? { [id]: wire } : wire) as InterfaceSettings;
 }
 
 function mergeLook(into: InterfaceSettings, patch: InterfaceSettings): InterfaceSettings {
   const next = { ...into, ...patch };
-  if (patch.crt) next.crt = { ...into.crt, ...patch.crt };
-  if (patch.winter) next.winter = { ...into.winter, ...patch.winter };
+  for (const id of GROUPS) {
+    if (patch[id]) Object.assign(next, { [id]: { ...into[id], ...patch[id] } });
+  }
   return next;
 }
 
@@ -292,7 +310,8 @@ export function writeSetting(id: LookId, values: RawValues): void {
       writeShared({ ...readShared(), [id]: before[id] })
     );
   }
-  noteUserChange(id);
+  // The question is about the look that was here before sharing.
+  if (LOOK_IDS_BEFORE_SHARING.includes(id)) noteUserChange(id);
 }
 
 /** The own sound settings of this browser changed. */

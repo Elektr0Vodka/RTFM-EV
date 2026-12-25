@@ -16,6 +16,7 @@ import { formatCoordinates, useCoordinateFormat } from '../../utils/coordinateFo
 import type { Contact, LppSensor, TelemetryHistoryEntry, TelemetryLppSensor } from '../../types';
 import { TIME_MIN_SPAN } from './ContactActivitySections';
 import { Button } from '../ui/button';
+import { contactSubject } from '../../eventMarks/subject';
 
 /** GPS mini-map for a contact: a single blue marker over a MapSurface with the
  *  Layers FAB. A DOM Marker survives basemap switches, so no re-attach needed. */
@@ -275,6 +276,10 @@ export function ContactTelemetrySection({
                       minSpan={TIME_MIN_SPAN}
                       inset={{ left: 40, right: 4 }}
                       title={activeSeries.label}
+                      marks={{
+                        graph: 'contact-telemetry',
+                        subject: contactSubject(contact.public_key),
+                      }}
                     >
                       {({ domain, isPanning }) => (
                         <ResponsiveContainer width="100%" height={120}>

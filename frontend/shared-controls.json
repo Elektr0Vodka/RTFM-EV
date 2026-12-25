@@ -58,6 +58,8 @@
     "src/components/WardriveMapPage.tsx": "1 text buttons with an inherited or 10-11px font or a 20px/32px height: no shared size within 2px",
     "src/components/channelRegistry/RegistryRows.tsx": "1 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px",
     "src/components/charts/ChartExpand.tsx": "1 controls placed over content or inside a field",
+    "src/components/charts/ChartMarks.tsx": "1 controls placed over content or inside a field",
+    "src/components/charts/EventMarksLayer.tsx": "1 controls placed over content or inside a field; 1 screen-reader list entries without a look; 1 list rows or full-width option tiles",
     "src/components/chatlist/ChatListColumn.tsx": "1 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px",
     "src/components/chatlist/ChatListRow.tsx": "1 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px",
     "src/components/contactInfo/ContactTelemetrySection.tsx": "2 icon-and-label action rows (hover:text-primary, not a link look); 2 state-styled controls (page numbers, selection tiles, row action strips, 10-11px chips) that no shared size fits within 2px; 1 own-size controls (20px or 32px boxes, glyph buttons, avatars, inherited font size) that would move more than 2px",

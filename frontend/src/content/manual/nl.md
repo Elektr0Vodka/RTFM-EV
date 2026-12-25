@@ -73,7 +73,7 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 ### Hetzelfde op al je apparaten
 
-Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden en het maatje worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
+Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden, het maatje en de markeringen op grafieken worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
 
 - Vink **Alleen dit apparaat** aan naast een van deze instellingen om in deze browser een andere keuze te houden. Vink het uit om de gedeelde weer te volgen.
 - **Instellingen > Weergave en toegankelijkheid > Hetzelfde op al je apparaten** laat zien wat deze browser voor zichzelf houdt. **Deze instellingen op al mijn apparaten gebruiken** maakt de keuzes van deze browser de gedeelde. **Hier de gedeelde instellingen volgen** laat de eigen keuzes vallen.
@@ -253,7 +253,7 @@ Beweeg over een bericht voor **Reageren**, **Antwoorden** (niet bij je eigen ber
 
 - Reacties en antwoorden gebruiken de platte-tekstnotatie die andere MeshCore-clients begrijpen. Een ontvangen reactie laat zien bij welk bericht hij hoort.
 - **Verwijderen** haalt het bericht alleen uit je lokale geschiedenis. Er wordt niets verstuurd en andere clients houden hun kopie.
-- **Deel hoe dit bericht reisde** (bij berichten met een pad, en als **Delen** in de padweergave) maakt een afbeelding van de routes waarlangs het bericht je radio bereikte: een kaart met de afzender, de hops en je radio, de berichttekst en tot vier cijfers (routes, hops, hemelsbrede afstand, beste SNR bij je radio). Daarna volgt een animatie (GIF) die de routes hop voor hop tekent. **Delen** opent het deelmenu van je apparaat, **Afbeelding kopiëren** kopieert de afbeelding; beide werken alleen via HTTPS of localhost. **Afbeelding downloaden** en **Animatie downloaden** werken altijd. **Mijn positie verbergen** tekent de routes als schema in plaats van op een kaart, zonder nodenamen of echte richtingen, en wordt in deze browser onthouden; de titel, de tekst en de cijfers (ook de hemelsbrede afstand) blijven op de afbeelding. Er wordt niets via de radio verstuurd.
+- **Deel hoe dit bericht reisde** (bij berichten met een pad, en als **Delen** in de padweergave) maakt een afbeelding van de routes waarlangs het bericht je radio bereikte: een kaart met de afzender, de hops en je radio, de berichttekst en tot vier cijfers (routes, hops, hemelsbrede afstand, beste SNR bij je radio). Daarna volgt een animatie (GIF) die de routes hop voor hop tekent. **Delen** opent het deelmenu van je apparaat, **Afbeelding kopiëren** kopieert de afbeelding; beide werken alleen via HTTPS of localhost. **Afbeelding downloaden** en **Animatie downloaden** werken altijd. **Mijn positie verbergen** tekent de routes als schema in plaats van op een kaart, zonder nodenamen of echte richtingen, en wordt in deze browser onthouden; de titel, de tekst en de cijfers (ook de hemelsbrede afstand) blijven op de afbeelding. Er wordt niets via de radio verstuurd. Met een MCEU-thema heeft de afbeelding de stijl van de EU MeshCore Analyzer: de kaart vult de hele afbeelding en de tijd staat rechtsboven in UTC.
 - Hetzelfde soort afbeelding zit achter **Delen** bij een traceresultaat (elke hop met de SNR die daar gehoord is, de route heen en terug), bij de **Radar direct gehoord** in Mijn node (de nodes die je radio direct hoort), in de kop van Mesh Health op tabbladen met een tijdvenster (de gehoorde nodes en de pakketten per uur), in de filtersecties van een SNMP-nodepagina, in de geschiedenis van het ontvangstfilter van de companion, als **Delen als afbeelding** op het tabblad Spam & bots (met **Grootste bronnen tonen**, standaard uit) en naast de totalen van de hostrepeater (alleen een afbeelding). **Mijn positie verbergen** is er bij de afbeeldingen van berichten, traces en de radar.
 
 ### Vertalen
@@ -492,6 +492,7 @@ Met **MCEU Light** of **MCEU Dark** staan dezelfde knoppen op een andere plek. B
 - Het ronde **tandwiel** aan het eind van de rij opent de kaartinstellingen: achtergrondkaart, labels, grootte en kleuren van nodes, lijndiktes, 3D-gebouwen, screensaver en de hele **Legenda**.
 - De knoppen rechtsonder zijn **Kaart delen** (kaartlink kopiëren, GPX exporteren), het kompas (alleen als de kaart gedraaid is), **3D-weergave**, **Startweergave**, **Volledig scherm** en zoomen. Op een telefoon ontbreken de zoomknoppen.
 - Op een telefoon is er geen balk onderaan: de opties openen over de kaart, onder de rij.
+- Een klik op een node opent linksonder een **paneel** in plaats van een pop-up bij de node, op een telefoon langs de onderrand van de kaart. Ingeklapt is het één rij: de kleur van het nodetype, de naam, wanneer hij gehoord is, **Details** en sluiten. Klik op de rij om het uit te klappen: je ziet dan dezelfde gegevens en knoppen als in de pop-up van de andere thema's, met **Gesprek openen** voor een repeater of sensor. De kaart onthoudt of je het open of ingeklapt liet. Klik op een andere node om te wisselen; Escape, het kruisje of een klik op de lege kaart sluit het paneel. Verbindingen, gedeelde locaties en de andere markeringen houden hun pop-up.
 
 Je keuzes zijn dezelfde als in de andere thema's, dus een laag of filter blijft staan als je van thema wisselt.
 
@@ -609,6 +610,16 @@ Het tabblad **Trends** van Meshgezondheid. **Historisch** toont opgeslagen overz
 ### Volglijst
 
 De plek van **Node watch** (zie hierboven), in de groep Bewaking: de Web Push-schakelaar, de gevolgde nodes met hun toestand en de recente meldingen. **Regels bewerken** bij een node opent de regels ter plekke, met **Niet meer volgen**. **Nog een node volgen** neemt de naam van een node (kies hem uit de lijst) of de volledige publieke sleutel. **Route watch** blijft een tabblad van Meshgezondheid; de pagina heeft een knop die het opent. Hier wordt niets via de radio verzonden.
+
+### Gebeurtenissen
+
+Schrijf op wat je hebt veranderd of gemerkt, zoals een firmware-update, een nieuwe antenne of een storing, en zie het als markering op de grafieken. Er wordt niets vanzelf vastgelegd en niets verstuurd.
+
+- **Gebeurtenis toevoegen** vraagt om een titel, een categorie, een tijd (of een begin en een einde), waar het over gaat (de hele installatie, één node, één kanaal of één eigen radio) en een notitie. Filter de lijst op categorie, onderwerp en tijd.
+- Zodra er een gebeurtenis is, krijgen grafieken met een tijdas een vlagknop naast de **+**. Zet **Markeringen op deze grafiek** aan en vink de categorieën aan die je wilt zien. De keuze geldt voor dat soort grafiek.
+- Een moment is een dunne lijn met een vlag boven de grafiek, een periode een gekleurde band. Markeringen dicht bij elkaar worden er één met een aantal. Wijs een vlag aan of tik erop voor de details, klik erop om de gebeurtenis te openen. Met het toetsenbord volgen de markeringen als lijst na elke grafiek.
+- Een gebeurtenis over één node staat op de grafieken van die node en op grafieken van de hele installatie, niet op die van andere nodes.
+- **Categorieën en markeringen** bevat de hoofdschakelaar, **Markeringen op elke grafiek tonen** en de categorieën met hun kleur en vorm. Ingebouwde categorieën kun je een andere kleur geven en verbergen, niet verwijderen. Dezelfde instellingen staan onder **Instellingen > Weergave en toegankelijkheid**.
 
 ### Mesh-detectie
 

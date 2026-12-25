@@ -1,0 +1,403 @@
+"""Event log: events, categories, their API, and the view choices in the shared settings."""
+
+import asyncio
+
+import pytest
+
+from app.repository.event_marks import (
+    EventCategoryRepository,
+    time_range_filter,
+)
+
+URL = "/api/event-marks"
+T0 = 1_760_000_000
+HOUR = 3600
+NODE = "ab" * 32
+OTHER = "cd" * 32
+CHANNEL = "AB" * 16
+
+
+@pytest.fixture
+async def ids(test_db) -> dict[str, int]:
+    """Category ids by built-in key."""
+    return {c.builtin: c.id for c in await EventCategoryRepository.list() if c.builtin}
+
+
+async def _create(client, ids, **fields) -> dict:
+    body = {"category_id": ids["note"], "title": "Event", "starts_at": T0, **fields}
+    response = await client.post(URL, json=body)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+async def _titles(client, **params) -> list[str]:
+    response = await client.get(URL, params=params)
+    assert response.status_code == 200, response.text
+    return [item["title"] for item in response.json()["items"]]
+
+
+async def _automatic(db, category_id: int, ref: str) -> int:
+    """An event as a later source of the app would store it."""
+    async with db.tx() as conn:
+        async with conn.execute(
+            "INSERT INTO event_marks (category_id, title, note, starts_at, ends_at, subject_type, "
+            "subject_key, kind, source, source_ref, created_at, updated_at) "
+            "VALUES (?, 'Found', 'text', ?, ?, 'contact', ?, 'k', 'auto:test', ?, 1, 1)",
+            (category_id, T0, T0 + 60, NODE, ref),
+        ) as cursor:
+            return cursor.lastrowid
+
+
+class TestFreshInstall:
+    async def test_no_event_and_the_built_in_categories(self, test_db, client):
+        assert (await client.get(URL)).json() == {"items": [], "total": 0}
+        categories = (await client.get(f"{URL}/categories")).json()
+        assert [c["name"] for c in categories] == [
+            "Firmware",
+            "Radio settings",
+            "Hardware",
+            "Spam",
+            "Outage",
+            "App update",
+            "Note",
+        ]
+        assert len({c["shape"] for c in categories}) == 7
+        assert all(c["event_count"] == 0 and not c["hidden"] for c in categories)
+
+    async def test_nothing_is_chosen_for_the_graphs(self, test_db, client):
+        look = (await client.get("/api/settings")).json()["interface_settings"]
+        assert look["event_marks"] == {"enabled": None, "all_graphs": None, "graphs": None}
+
+
+class TestEvents:
+    async def test_create_read_edit_delete(self, client, ids):
+        event = await _create(
+            client, ids, title="  New\n antenna ", note="  higher  ", ends_at=T0 + HOUR
+        )
+        assert (event["title"], event["note"]) == ("New antenna", "higher")
+        assert (event["source"], event["edited"], event["hidden"]) == ("manual", False, False)
+        assert (await client.get(f"{URL}/{event['id']}")).json() == event
+
+        changed = await client.patch(
+            f"{URL}/{event['id']}", json={"title": "Antenna", "ends_at": None, "note": ""}
+        )
+        assert changed.status_code == 200
+        assert changed.json()["title"] == "Antenna"
+        assert changed.json()["note"] is None
+        assert changed.json()["ends_at"] is None
+        assert changed.json()["starts_at"] == T0
+
+        assert (await client.delete(f"{URL}/{event['id']}")).json() == {"deleted": True}
+        assert (await client.delete(f"{URL}/{event['id']}")).status_code == 404
+        assert (await client.get(f"{URL}/{event['id']}")).status_code == 404
+        assert (await client.patch(f"{URL}/{event['id']}", json={})).status_code == 404
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"title": "   "},
+            {"title": "x" * 121},
+            {"note": "x" * 2001},
+            {"ends_at": T0},
+            {"ends_at": T0 - 1},
+            {"starts_at": T0 * 1000},
+            {"starts_at": 5},
+            {"starts_at": None},
+            {"subject_type": "contact"},
+            {"subject_type": "contact", "subject_key": "ab"},
+            {"subject_type": "contact", "subject_key": "zz" * 32},
+            {"subject_type": "channel", "subject_key": NODE},
+            {"subject_type": "region", "subject_key": "nl"},
+            {"subject_type": "group", "subject_key": NODE},
+        ],
+    )
+    async def test_bad_values_are_refused(self, client, ids, fields):
+        body = {"category_id": ids["note"], "title": "Event", "starts_at": T0, **fields}
+        assert (await client.post(URL, json=body)).status_code == 422
+        event = await _create(client, ids)
+        response = await client.patch(f"{URL}/{event['id']}", json=fields)
+        assert response.status_code == 422
+        assert (await client.get(f"{URL}/{event['id']}")).json() == event
+
+    async def test_unknown_category(self, client, ids):
+        body = {"category_id": 999, "title": "Event", "starts_at": T0}
+        assert (await client.post(URL, json=body)).status_code == 404
+        event = await _create(client, ids)
+        response = await client.patch(f"{URL}/{event['id']}", json={"category_id": 999})
+        assert response.status_code == 404
+
+    @pytest.mark.parametrize("number", [2**63, -(2**63) - 1, 10**20])
+    async def test_numbers_the_database_cannot_hold_are_refused(self, client, ids, number):
+        for name in ("start_ts", "end_ts", "category_id", "offset"):
+            response = await client.get(URL, params={name: number})
+            assert response.status_code == 422, name
+        for path in (f"{URL}/{number}", f"{URL}/categories/{number}"):
+            assert (await client.patch(path, json={"hidden": True})).status_code == 422
+            assert (await client.delete(path)).status_code == 422
+        assert (await client.get(f"{URL}/{number}")).status_code == 422
+        body = {"category_id": number, "title": "Event", "starts_at": T0}
+        assert (await client.post(URL, json=body)).status_code == 422
+        event = await _create(client, ids)
+        response = await client.patch(f"{URL}/{event['id']}", json={"category_id": number})
+        assert response.status_code == 422
+        # The largest that fits is an answer, not an error.
+        assert (await client.get(URL, params={"end_ts": 2**63 - 1})).json()["total"] == 1
+
+    async def test_changes_at_the_same_time_all_stay(self, client, ids):
+        event = await _create(client, ids)
+        url = f"{URL}/{event['id']}"
+        fields = {"title": "New", "note": "why", "hidden": True, "ends_at": T0 + HOUR}
+        await asyncio.gather(*(client.patch(url, json={k: v}) for k, v in fields.items()))
+        stored = (await client.get(url)).json()
+        assert {name: stored[name] for name in fields} == fields
+
+    async def test_a_change_writes_only_what_was_sent(self, test_db, client, ids):
+        """A value written in between by something else is not put back."""
+        event = await _create(client, ids, note="old")
+        written: list[str] = []
+        await test_db.conn.set_trace_callback(written.append)
+        await client.patch(f"{URL}/{event['id']}", json={"title": "New"})
+        await test_db.conn.set_trace_callback(None)
+        update = next(sql for sql in written if sql.startswith("UPDATE event_marks"))
+        assert "title" in update and "note" not in update and "category_id" not in update
+
+    async def test_texts_come_back_as_they_were_typed(self, client, ids):
+        text = '<img src=x onerror="alert(1)">'
+        event = await _create(client, ids, title=text, note=text)
+        assert (event["title"], event["note"]) == (text, text)
+
+    async def test_subject_names_are_looked_up_when_read(self, test_db, client, ids):
+        async with test_db.tx() as conn:
+            await conn.execute(
+                "INSERT INTO contacts (public_key, name, type) VALUES (?, 'Roof', 2)", (NODE,)
+            )
+            await conn.execute("INSERT INTO channels (key, name) VALUES (?, '#test')", (CHANNEL,))
+        node = await _create(client, ids, subject_type="contact", subject_key=NODE.upper())
+        assert (node["subject_key"], node["subject_name"]) == (NODE, "Roof")
+        channel = await _create(client, ids, subject_type="channel", subject_key=CHANNEL.lower())
+        assert (channel["subject_key"], channel["subject_name"]) == (CHANNEL, "#test")
+        radio = await _create(client, ids, subject_type="radio", subject_key=OTHER)
+        assert radio["subject_name"] is None
+
+        async with test_db.tx() as conn:
+            await conn.execute("UPDATE contacts SET nickname = 'My roof'")
+        stored = (await client.get(f"{URL}/{node['id']}")).json()
+        assert stored["subject_name"] == "My roof"
+
+        # The event outlives the contact.
+        async with test_db.tx() as conn:
+            await conn.execute("DELETE FROM contacts")
+        stored = (await client.get(f"{URL}/{node['id']}")).json()
+        assert (stored["subject_key"], stored["subject_name"]) == (NODE, None)
+
+        # A key left behind by another subject is dropped.
+        response = await client.patch(f"{URL}/{node['id']}", json={"subject_type": "install"})
+        assert response.json()["subject_key"] is None
+
+    async def test_open_browsers_are_told(self, client, ids, monkeypatch):
+        events: list[str] = []
+        monkeypatch.setattr(
+            "app.routers.event_marks.broadcast_event", lambda kind, data: events.append(kind)
+        )
+        event = await _create(client, ids)
+        await client.patch(f"{URL}/{event['id']}", json={"hidden": True})
+        await client.delete(f"{URL}/{event['id']}")
+        await client.get(URL)
+        assert events == ["event_marks"] * 3
+
+
+class TestList:
+    async def test_range_takes_every_event_that_touches_it(self, client, ids):
+        await _create(client, ids, title="before", starts_at=T0 - 10)
+        await _create(client, ids, title="over", starts_at=T0 - 10, ends_at=T0 + 5000)
+        await _create(client, ids, title="into", starts_at=T0 - 9, ends_at=T0)
+        await _create(client, ids, title="ended", starts_at=T0 - 8, ends_at=T0 - 1)
+        await _create(client, ids, title="first", starts_at=T0)
+        await _create(client, ids, title="last", starts_at=T0 + 100, ends_at=T0 + 900)
+        await _create(client, ids, title="after", starts_at=T0 + 101)
+        assert await _titles(client, start_ts=T0, end_ts=T0 + 100) == [
+            "last",
+            "first",
+            "into",
+            "over",
+        ]
+        assert await _titles(client, start_ts=T0 + 100) == ["after", "last", "over"]
+        assert await _titles(client, end_ts=T0 - 9) == ["into", "over", "before"]
+        assert len(await _titles(client)) == 7
+
+    async def test_filters_and_pages(self, client, ids):
+        for i in range(5):
+            await _create(
+                client, ids, title=f"fw{i}", category_id=ids["firmware"], starts_at=T0 + i
+            )
+        await _create(client, ids, title="node", subject_type="contact", subject_key=NODE)
+        await _create(client, ids, title="other", subject_type="contact", subject_key=OTHER)
+        await _create(client, ids, title="hidden", hidden=True, starts_at=T0 + 50)
+
+        assert await _titles(client, subject_type="contact") == ["other", "node"]
+        assert await _titles(client, subject_type="contact", subject_key=NODE.upper()) == ["node"]
+        assert len(await _titles(client, category_id=[ids["firmware"], ids["spam"]])) == 5
+        assert "hidden" in await _titles(client)
+        assert "hidden" not in await _titles(client, include_hidden=False)
+
+        page = (await client.get(URL, params={"limit": 2, "category_id": ids["firmware"]})).json()
+        assert ([e["title"] for e in page["items"]], page["total"]) == (["fw4", "fw3"], 5)
+        page = (
+            await client.get(URL, params={"limit": 2, "offset": 4, "category_id": ids["firmware"]})
+        ).json()
+        assert ([e["title"] for e in page["items"]], page["total"]) == (["fw0"], 5)
+        page = (await client.get(URL, params={"limit": 2, "offset": 40})).json()
+        assert (page["items"], page["total"]) == ([], 8)
+        assert (await client.get(URL, params={"limit": 1001})).status_code == 422
+
+    async def test_the_range_query_uses_the_indexes(self, test_db):
+        condition, values = time_range_filter(T0, T0 + HOUR)
+        async with test_db.readonly() as conn:
+            async with conn.execute(
+                f"EXPLAIN QUERY PLAN SELECT * FROM event_marks e WHERE {condition}", values
+            ) as cursor:
+                plan = [row["detail"] for row in await cursor.fetchall()]
+        assert not any(step.startswith("SCAN") for step in plan), plan
+        assert any("idx_event_marks_starts_at" in step for step in plan), plan
+        assert any("idx_event_marks_ends_at" in step for step in plan), plan
+
+
+class TestAutomaticEvents:
+    """No source exists yet; the rows are what a later one would store."""
+
+    async def test_a_deleted_one_cannot_come_back(self, test_db, client, ids):
+        event_id = await _automatic(test_db, ids["spam"], "wave-1")
+        assert await _titles(client) == ["Found"]
+        assert (await client.delete(f"{URL}/{event_id}")).status_code == 200
+        assert (await client.get(URL)).json() == {"items": [], "total": 0}
+        assert (await client.delete(f"{URL}/{event_id}")).status_code == 404
+        assert (await client.patch(f"{URL}/{event_id}", json={"title": "x"})).status_code == 404
+        counts = {c.id: c.event_count for c in await EventCategoryRepository.list()}
+        assert counts[ids["spam"]] == 0
+
+        async with test_db.readonly() as conn:
+            async with conn.execute("SELECT * FROM event_marks") as cursor:
+                row = dict(await cursor.fetchone())
+        assert (row["source"], row["source_ref"], row["deleted"]) == ("auto:test", "wave-1", 1)
+        assert (row["title"], row["note"], row["subject_key"], row["kind"]) == (
+            "",
+            None,
+            None,
+            None,
+        )
+        async with test_db.tx() as conn:
+            async with conn.execute(
+                "INSERT OR IGNORE INTO event_marks (category_id, title, starts_at, source, "
+                "source_ref, created_at, updated_at) VALUES (?, 'x', 1, 'auto:test', 'wave-1', 1, 1)",
+                (ids["spam"],),
+            ) as cursor:
+                assert cursor.rowcount == 0
+
+    async def test_only_a_real_change_marks_it_as_edited(self, test_db, client, ids):
+        event_id = await _automatic(test_db, ids["spam"], "wave-1")
+        hidden = (await client.patch(f"{URL}/{event_id}", json={"hidden": True})).json()
+        assert (hidden["hidden"], hidden["edited"]) == (True, False)
+        renamed = (await client.patch(f"{URL}/{event_id}", json={"note": "mine"})).json()
+        assert (renamed["edited"], renamed["source"], renamed["kind"]) == (True, "auto:test", "k")
+        shown = (await client.patch(f"{URL}/{event_id}", json={"hidden": False})).json()
+        assert (shown["hidden"], shown["edited"]) == (False, True)
+
+    async def test_an_event_of_a_region_can_be_hidden(self, test_db, client, ids):
+        event_id = await _automatic(test_db, ids["spam"], "r")
+        async with test_db.tx() as conn:
+            await conn.execute("UPDATE event_marks SET subject_type = 'region', subject_key = 'nl'")
+        hidden = await client.patch(f"{URL}/{event_id}", json={"hidden": True})
+        assert hidden.status_code == 200
+        assert (hidden.json()["subject_type"], hidden.json()["edited"]) == ("region", False)
+
+
+class TestCategories:
+    async def test_own_category(self, client, ids):
+        body = {"name": " Weather ", "colour": "#A1B2C3", "shape": "circle"}
+        created = await client.post(f"{URL}/categories", json=body)
+        assert created.status_code == 200
+        category = created.json()
+        assert (category["name"], category["colour"]) == ("Weather", "#a1b2c3")
+        assert (category["builtin"], category["shown_by_default"]) == (None, True)
+        assert (await client.get(f"{URL}/categories")).json()[-1] == category
+
+        url = f"{URL}/categories/{category['id']}"
+        patched = await client.patch(url, json={"name": "Storm", "colour": "sky"})
+        assert (patched.json()["name"], patched.json()["shape"]) == ("Storm", "circle")
+
+        event = await _create(client, ids, category_id=category["id"])
+        assert (await client.delete(url)).json() == {"deleted": True}
+        moved = (await client.get(f"{URL}/{event['id']}")).json()
+        assert moved["category_id"] == ids["note"]
+        assert (await client.delete(url)).status_code == 404
+
+    async def test_built_in_can_be_recoloured_and_hidden_only(self, client, ids):
+        url = f"{URL}/categories/{ids['spam']}"
+        changed = await client.patch(
+            url, json={"colour": "pink", "shape": "hexagon", "hidden": True}
+        )
+        assert changed.status_code == 200
+        assert (changed.json()["colour"], changed.json()["hidden"]) == ("pink", True)
+        assert (await client.patch(url, json={"name": "Other"})).status_code == 409
+        assert (await client.delete(url)).status_code == 409
+        event = await _create(client, ids, category_id=ids["spam"])
+        await client.delete(url)
+        assert (await client.get(f"{URL}/{event['id']}")).json()["category_id"] == ids["spam"]
+
+    @pytest.mark.parametrize(
+        "fields",
+        [
+            {"name": " "},
+            {"name": "x" * 41},
+            {"colour": "red;background:url(x)"},
+            {"colour": "#12345"},
+            {"colour": "mauve"},
+            {"shape": "skull"},
+            {"shape": None},
+        ],
+    )
+    async def test_bad_values_are_refused(self, client, ids, fields):
+        good = {"name": "Weather", "colour": "sky", "shape": "circle"}
+        assert (await client.post(f"{URL}/categories", json=good | fields)).status_code == 422
+        category = (await client.post(f"{URL}/categories", json=good)).json()
+        response = await client.patch(f"{URL}/categories/{category['id']}", json=fields)
+        assert response.status_code == 422
+
+    async def test_limit(self, client, ids, monkeypatch):
+        monkeypatch.setattr("app.routers.event_marks.EVENT_CATEGORY_MAX", 8)
+        body = {"name": "Weather", "colour": "sky", "shape": "circle"}
+        assert (await client.post(f"{URL}/categories", json=body)).status_code == 200
+        assert (await client.post(f"{URL}/categories", json=body)).status_code == 409
+
+
+class TestViewChoices:
+    async def test_stored_with_the_shared_settings(self, test_db, client):
+        async def patch(marks):
+            response = await client.patch(
+                "/api/settings", json={"interface_settings": {"event_marks": marks}}
+            )
+            assert response.status_code == 200, response.text
+            return response.json()["interface_settings"]["event_marks"]
+
+        await patch({"graphs": {"node-rssi": {"on": True}}})
+        marks = await patch({"all_graphs": True})
+        assert marks["graphs"] == {"node-rssi": {"on": True, "show": None, "hide": None}}
+        marks = await patch({"graphs": {"node-rssi": {"on": False, "show": [1], "hide": [2]}}})
+        assert marks["graphs"]["node-rssi"] == {"on": False, "show": [1], "hide": [2]}
+        assert marks["all_graphs"] is True
+        assert (await patch({"enabled": False}))["graphs"] is not None
+
+    @pytest.mark.parametrize(
+        "graphs",
+        [
+            {"Node RSSI": {"on": True}},
+            {"a" * 41: {"on": True}},
+            {"x": {"on": "maybe"}},
+            {"x": {"show": list(range(51))}},
+            {"x": {"hide": list(range(51))}},
+            {f"g{i}": {"on": True} for i in range(101)},
+        ],
+    )
+    async def test_bad_values_are_refused(self, test_db, client, graphs):
+        body = {"interface_settings": {"event_marks": {"graphs": graphs}}}
+        assert (await client.patch("/api/settings", json=body)).status_code == 422

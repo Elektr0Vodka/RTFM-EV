@@ -1,14 +1,23 @@
 import { Map as MlMap } from 'maplibre-gl';
 import {
+  AUTO_BASEMAP_ID,
   VECTOR_LOAD_TIMEOUT_MS,
   applyBasemap,
   getSavedBasemapId,
   markBasemapApplied,
   rasterFallbackFor,
+  type BasemapEntry,
 } from '../map/engine/basemaps';
 import { transformTileRequest } from '../map/engine/tileProxy';
 import { initialStyleFor, resolveBasemapEntry } from '../map/MapSurface';
-import { attributionText, mercatorProjector, type LatLon, type Projector } from './geo';
+import {
+  attributionText,
+  centerToShowAt,
+  mercatorProjector,
+  type LatLon,
+  type Projector,
+  type PxRect,
+} from './geo';
 import { BasemapLoadError } from './basemapLoadError';
 
 export { BasemapLoadError };
@@ -21,11 +30,23 @@ export interface BasemapCapture {
   tone: 'dark' | 'light';
 }
 
+/** What the MCEU look asks of a map that lies under the whole card. */
+export interface CardMapPlacement {
+  /** The points are fitted in here, and a framed view is centred on it. */
+  area: PxRect;
+  /** Where a single point goes. */
+  anchor: { x: number; y: number };
+  /** The theme's tone. A saved basemap of the other tone makes way for the
+   *  one Auto picks, or dark glass would lie on a light map. */
+  tone: 'dark' | 'light';
+}
+
 /**
  * Renders the user's saved basemap in a hidden, non-interactive map sized like
  * the card's visual area, fitted to `points`, and copies the pixels out.
  * Routes and markers are not on this map: the card paints them itself, since
- * the app's markers are DOM.
+ * the app's markers are DOM. With a `placement` the map also leaves out its
+ * place names (a raster map has them baked in).
  *
  * The copy is taken inside the `render` of a frame drawn after the map
  * settled, while that frame's pixels are certain to be in the buffer, and the
@@ -40,15 +61,16 @@ export async function captureBasemap(
   paddingPx: number,
   timeoutMs = VECTOR_LOAD_TIMEOUT_MS,
   /** A view the user framed; without it the map fits the points. */
-  view?: { center: LatLon; zoom: number } | null
+  view?: { center: LatLon; zoom: number } | null,
+  placement?: CardMapPlacement
 ): Promise<BasemapCapture> {
   try {
-    return await captureOnce(points, size, paddingPx, timeoutMs, view ?? null);
+    return await captureOnce(points, size, paddingPx, timeoutMs, view ?? null, placement);
   } catch (err) {
     if (!(err instanceof EmptyCopyError)) throw err;
   }
   try {
-    return await captureOnce(points, size, paddingPx, timeoutMs, view ?? null);
+    return await captureOnce(points, size, paddingPx, timeoutMs, view ?? null, placement);
   } catch (err) {
     if (!(err instanceof EmptyCopyError)) throw err;
     console.warn('Share card: the base map copy came out empty twice', err.details);
@@ -75,14 +97,27 @@ function mostlyTransparent(ctx: CanvasRenderingContext2D, w: number, h: number):
   return seen > 0 && clear / seen > 0.9;
 }
 
+function entryFor(placement: CardMapPlacement | undefined): BasemapEntry {
+  const saved = resolveBasemapEntry(getSavedBasemapId());
+  if (!placement || (saved.tone ?? 'dark') === placement.tone) return saved;
+  return resolveBasemapEntry(AUTO_BASEMAP_ID, placement.tone);
+}
+
+function hidePlaceNames(map: MlMap): void {
+  for (const layer of map.getStyle()?.layers ?? []) {
+    if (layer.type === 'symbol') map.setLayoutProperty(layer.id, 'visibility', 'none');
+  }
+}
+
 function captureOnce(
   points: LatLon[],
   size: { w: number; h: number },
   paddingPx: number,
   timeoutMs: number,
-  view: { center: LatLon; zoom: number } | null
+  view: { center: LatLon; zoom: number } | null,
+  placement: CardMapPlacement | undefined
 ): Promise<BasemapCapture> {
-  const entry = resolveBasemapEntry(getSavedBasemapId());
+  const entry = entryFor(placement);
   const container = document.createElement('div');
   container.setAttribute('aria-hidden', 'true');
   Object.assign(container.style, {
@@ -176,21 +211,38 @@ function captureOnce(
       map.triggerRepaint();
     };
 
-    const frame = () => {
+    const frameIn = ({ area, anchor }: CardMapPlacement) => {
+      const show = (point: LatLon, at: { x: number; y: number }, zoom: number) => {
+        const c = centerToShowAt(point, at, zoom, size);
+        map.jumpTo({ center: [c.lon, c.lat], zoom });
+      };
       if (view) {
+        show(view.center, { x: area.x + area.w / 2, y: area.y + area.h / 2 }, view.zoom);
+      } else if (samePoint(points)) {
+        show(points[0], anchor, 11);
+      } else {
+        map.fitBounds(boundsOf(points), {
+          padding: {
+            left: area.x + paddingPx,
+            right: size.w - area.x - area.w + paddingPx,
+            top: area.y + paddingPx,
+            bottom: size.h - area.y - area.h + paddingPx,
+          },
+          duration: 0,
+        });
+      }
+    };
+
+    const frame = () => {
+      if (placement) {
+        hidePlaceNames(map);
+        frameIn(placement);
+      } else if (view) {
         map.jumpTo({ center: [view.center.lon, view.center.lat], zoom: view.zoom });
       } else if (points.length === 1 || samePoint(points)) {
         map.jumpTo({ center: [points[0].lon, points[0].lat], zoom: 11 });
       } else {
-        const lons = points.map((p) => p.lon);
-        const lats = points.map((p) => p.lat);
-        map.fitBounds(
-          [
-            [Math.min(...lons), Math.min(...lats)],
-            [Math.max(...lons), Math.max(...lats)],
-          ],
-          { padding: paddingPx, duration: 0 }
-        );
+        map.fitBounds(boundsOf(points), { padding: paddingPx, duration: 0 });
       }
     };
 
@@ -216,6 +268,15 @@ function captureOnce(
       }
     });
   });
+}
+
+function boundsOf(points: LatLon[]): [[number, number], [number, number]] {
+  const lons = points.map((p) => p.lon);
+  const lats = points.map((p) => p.lat);
+  return [
+    [Math.min(...lons), Math.min(...lats)],
+    [Math.max(...lons), Math.max(...lats)],
+  ];
 }
 
 function samePoint(points: LatLon[]): boolean {

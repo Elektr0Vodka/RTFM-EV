@@ -265,7 +265,7 @@ export function StatsCard({ timeRange }: Props) {
 
       {statsSource === 'session' &&
         (snapshot.packetCount > 0 ? (
-          <div className="grid grid-cols-2 gap-2 p-3 md:grid-cols-4">
+          <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 p-3 md:grid-cols-4">
             <StatTile
               label={t('packet_stat_packets_per_min')}
               value={snapshot.packetsPerMinute.toFixed(1)}
@@ -305,7 +305,7 @@ export function StatsCard({ timeRange }: Props) {
 
       {statsSource === 'db' && historicalStats && (
         <div className="p-3 space-y-3">
-          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+          <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
             <StatTile
               label={t('repeater_packets_label')}
               value={historicalStats.total_packets.toLocaleString()}

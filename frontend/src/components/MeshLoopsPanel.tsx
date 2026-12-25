@@ -341,7 +341,7 @@ export function MeshLoopsPanel({
 
   return (
     <div className="space-y-6" data-testid="mesh-loops-panel">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label={t('loop_finder_tile_scanned')} value={data.scanned_copies} />
         <StatTile label={t('loop_finder_tile_looped')} value={looped} />
         <StatTile label={t('loop_finder_kind_loop')} value={data.kinds.loop} />
