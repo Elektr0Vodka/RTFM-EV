@@ -8074,6 +8074,8 @@
   "lan_pkt_no_clock": "not set",
   "lan_obs_read_packets": "Read packets",
   "lan_obs_read_packets_help": "Also store the packets your observers hear and send. They show on the Packets page when you choose LAN observers there, and with your own packets as \"Also reported by\".",
+  "lan_obs_viewpoints": "Viewpoints",
+  "lan_obs_viewpoints_help": "Puts a switch in the top bar to look through one observer, or through several and your own radio together, on the pages that can. RTFM-EV counts packets per hour for it. What you see that way stays in RTFM-EV: it cannot be shared or exported.",
   "lan_obs_packet_days": "Keep packets (days)",
   "lan_obs_packet_max_rows": "Keep at most (reports)",
   "lan_obs_packets_read": {

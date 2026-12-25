@@ -269,26 +269,39 @@ export function LanBrokerForm({
           />
         </div>
         {draft.read_packets && (
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="lan-obs-packet-days">{t('lan_obs_packet_days')}</Label>
-              <Input
-                id="lan-obs-packet-days"
-                inputMode="numeric"
-                value={draft.packet_days}
-                onChange={(e) => set('packet_days', e.target.value.replace(/\D/g, ''))}
+          <>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="lan-obs-packet-days">{t('lan_obs_packet_days')}</Label>
+                <Input
+                  id="lan-obs-packet-days"
+                  inputMode="numeric"
+                  value={draft.packet_days}
+                  onChange={(e) => set('packet_days', e.target.value.replace(/\D/g, ''))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="lan-obs-packet-rows">{t('lan_obs_packet_max_rows')}</Label>
+                <Input
+                  id="lan-obs-packet-rows"
+                  inputMode="numeric"
+                  value={draft.packet_max_rows}
+                  onChange={(e) => set('packet_max_rows', e.target.value.replace(/\D/g, ''))}
+                />
+              </div>
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Label htmlFor="lan-obs-viewpoints">{t('lan_obs_viewpoints')}</Label>
+                <p className="text-xs text-muted-foreground">{t('lan_obs_viewpoints_help')}</p>
+              </div>
+              <Switch
+                id="lan-obs-viewpoints"
+                checked={draft.viewpoints}
+                onCheckedChange={(value) => set('viewpoints', value)}
               />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="lan-obs-packet-rows">{t('lan_obs_packet_max_rows')}</Label>
-              <Input
-                id="lan-obs-packet-rows"
-                inputMode="numeric"
-                value={draft.packet_max_rows}
-                onChange={(e) => set('packet_max_rows', e.target.value.replace(/\D/g, ''))}
-              />
-            </div>
-          </div>
+          </>
         )}
       </div>
 

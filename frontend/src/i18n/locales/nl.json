@@ -8076,6 +8076,8 @@
   "lan_pkt_no_clock": "niet ingesteld",
   "lan_obs_read_packets": "Pakketten lezen",
   "lan_obs_read_packets_help": "Bewaar ook de pakketten die je observers horen en verzenden. Je ziet ze op de pagina Pakketten als je daar LAN-observers kiest, en bij je eigen pakketten als \"Ook gemeld door\".",
+  "lan_obs_viewpoints": "Kijkpunten",
+  "lan_obs_viewpoints_help": "Zet een schakelaar in de bovenbalk om door één observer te kijken, of door meerdere samen met je eigen radio, op de pagina's die dat kunnen. RTFM-EV telt daarvoor pakketten per uur. Wat je zo ziet blijft in RTFM-EV: je kunt het niet delen of exporteren.",
   "lan_obs_packet_days": "Pakketten bewaren (dagen)",
   "lan_obs_packet_max_rows": "Hoogstens bewaren (meldingen)",
   "lan_obs_packets_read": {

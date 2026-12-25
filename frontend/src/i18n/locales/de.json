@@ -8076,6 +8076,8 @@
   "lan_pkt_no_clock": "nicht gestellt",
   "lan_obs_read_packets": "Pakete lesen",
   "lan_obs_read_packets_help": "Auch die Pakete speichern, die deine Observer hören und senden. Du siehst sie auf der Seite Pakete, wenn du dort LAN-Observer wählst, und bei deinen eigenen Paketen als \"Auch gemeldet von\".",
+  "lan_obs_viewpoints": "Blickpunkte",
+  "lan_obs_viewpoints_help": "Zeigt in der oberen Leiste einen Schalter, um durch einen Observer zu schauen, oder durch mehrere zusammen mit deinem eigenen Funkgerät, auf den Seiten, die das können. RTFM-EV zählt dafür Pakete pro Stunde. Was du so siehst, bleibt in RTFM-EV: Es lässt sich nicht teilen oder exportieren.",
   "lan_obs_packet_days": "Pakete behalten (Tage)",
   "lan_obs_packet_max_rows": "Höchstens behalten (Meldungen)",
   "lan_obs_packets_read": {

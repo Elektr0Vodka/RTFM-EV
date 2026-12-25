@@ -1,4 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '../i18n/I18nProvider';
@@ -10,6 +18,7 @@ import {
   setupHints,
 } from '../components/lanObservers/lanObserverShared';
 import { needsPasswordAgain } from '../components/lanObservers/LanBrokerForm';
+import { resetViewpointStore, useViewpoint } from '../stores/viewpointStore';
 import { emitLanObserverEvent } from '../utils/lanObserverEvents';
 import type { LanConfig, LanObserver, LanObserverOverview, LanStatus } from '../types';
 
@@ -252,6 +261,27 @@ describe('LanObserversView', () => {
       packet_days: 5,
       packet_max_rows: 20000,
     });
+  });
+
+  it('switches viewpoints on once packets are read, and the app follows at once', async () => {
+    const viewpoint = renderHook(() => useViewpoint()).result;
+    show();
+    const base = overview();
+    const saved = {
+      ...base,
+      settings: { ...base.settings, read_packets: true, viewpoints: true },
+    };
+    mocks.saveLanObserverSettings.mockResolvedValue(saved);
+    fireEvent.click(await screen.findByRole('button', { name: 'Broker' }));
+    expect(screen.queryByRole('switch', { name: 'Viewpoints' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('switch', { name: 'Read packets' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Viewpoints' }));
+    expect(viewpoint.current.available).toBe(false);
+    mocks.lanObservers.mockResolvedValue(saved);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(viewpoint.current.available).toBe(true));
+    expect(mocks.saveLanObserverSettings.mock.calls[0][0]).toMatchObject({ viewpoints: true });
+    act(resetViewpointStore);
   });
 
   it('leaves the password out unless it was typed, and never shows a stored one', async () => {

@@ -11,6 +11,7 @@ import { Antenna, Plus, Settings2 } from 'lucide-react';
 import { api, isAbortError } from '../../api';
 import { useT } from '../../i18n';
 import type { LanObserver, LanObserverOverview } from '../../types';
+import { applyViewpointOverview } from '../../stores/viewpointStore';
 import { subscribeLanObserverEvents } from '../../utils/lanObserverEvents';
 import { errorText } from '../../utils/localizedError';
 import { setVisibleInterval } from '../../utils/visibleInterval';
@@ -88,6 +89,11 @@ export function LanObserversView() {
       }),
     []
   );
+
+  // What is saved here decides whether there is a viewpoint switch, and what is on it.
+  useEffect(() => {
+    if (overview) applyViewpointOverview(overview);
+  }, [overview]);
 
   const change = (update: (current: LanObserverOverview) => LanObserverOverview) => {
     changes.current += 1;
