@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanObserversView } from '../components/lanObservers/LanObserversView';
 import { MeshHealthView } from '../components/MeshHealthView';
+import { ViewpointMap } from '../components/viewpoint/ViewpointMap';
+import { ViewpointNodes } from '../components/viewpoint/ViewpointNodes';
 import { PacketsPage } from '../components/PacketsPage';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
@@ -19,9 +21,16 @@ import {
   setViewpoint,
   type Viewpoint,
 } from '../stores/viewpointStore';
-import type { LanPacket, LanTraffic, LanTrafficCell, RawPacket } from '../types';
+import type {
+  Contact,
+  LanPacket,
+  LanTraffic,
+  LanTrafficCell,
+  RadioConfig,
+  RawPacket,
+} from '../types';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
-import { ATTIC, SHED, lanOverview, lanTraffic } from './viewpointFixtures';
+import { ATTIC, SHED, lanLink, lanNode, lanOverview, lanTraffic } from './viewpointFixtures';
 
 const NOW = Math.floor(Date.now() / 1000);
 // One acknowledgement over two paths, and one only the observers heard.
@@ -54,6 +63,21 @@ const ownPacket: RawPacket = {
   decrypted: true,
   decrypted_info: { contact_key: 'cd'.repeat(32), sender: 'Bob' } as never,
 };
+
+// Two relays: ours and theirs both know the first, only the shed heard the second.
+const HILL = 'b1'.repeat(32);
+const LAKE = 'c4'.repeat(32);
+const SELF = 'e5'.repeat(32);
+const contact = {
+  public_key: HILL,
+  name: 'Hill (contact)',
+  type: 2,
+  lat: 52.1,
+  lon: 5.2,
+  last_seen: NOW - 30,
+  last_advert: NOW - 30,
+} as Contact;
+const config = { public_key: SELF, name: 'Home', lat: 52, lon: 5 } as RadioConfig;
 
 const kind = { payload_type: 'ACK', route_type: 'Flood', hash_size: 1 };
 const lanCell = (packets: number): LanTrafficCell => ({
@@ -99,6 +123,32 @@ function answer(path: string, params: URLSearchParams): unknown {
       ...trafficSays(start),
     });
   }
+  if (path === '/lan-observers/nodes') {
+    const all = [
+      lanNode(HILL),
+      lanNode(HILL, { observer: SHED, hops: 0 }),
+      lanNode(LAKE, { observer: SHED, name: 'Lake <b>side</b>' }),
+    ];
+    const wanted = params.getAll('observer');
+    return {
+      data_source: 'lan_observer',
+      nodes: all.filter(({ observer }) => wanted.includes(observer)),
+      more: false,
+      filling: false,
+    };
+  }
+  if (path === '/lan-observers/links') {
+    const all = [
+      lanLink('b1', 'c4', { observer: SHED }),
+      lanLink('c4', SHED, { observer: SHED, kind: 'heard', snr: 6.5 }),
+      lanLink('77', 'c4', { observer: SHED }),
+    ];
+    return { data_source: 'lan_observer', links: all, more: false, filling: false };
+  }
+  if (path === '/packets/traffic-links') {
+    return [{ a: { pubkey: HILL }, b: { pubkey: SELF }, last_seen: NOW - 30 }];
+  }
+  if (path === `/links/${SELF}`) return { node: { pubkey: SELF }, days: 7, links: [] };
   if (path.startsWith('/lan-observers/observers/')) {
     return [0, 300].map((at) => ({
       data_source: 'lan_observer',
@@ -134,7 +184,9 @@ const READS = [
   /^GET \/event-marks\/categories$/,
   /^GET \/lan-observers$/,
   /^GET \/lan-observers\/packets$/,
-  /^GET \/lan-observers\/traffic$/,
+  /^GET \/lan-observers\/(traffic|nodes|links)$/,
+  /^GET \/packets\/traffic-links$/,
+  /^GET \/links\/(e5){32}$/, // our own radio's links
   /^GET \/lan-observers\/observers\/[0-9a-f]{64}\/history$/,
   /^POST \/lan-observers\/lookup$/,
   /^POST \/packets\/known$/,
@@ -159,6 +211,10 @@ const VIEW_ONLY = new Set([
   // Draws our own events on the chart; nothing of the chart goes along.
   'Event marks (off)',
   'Back to My radio',
+  // The map, the node list and Link walk: what is shown, and which node is in the middle.
+  ...['Links', 'Show links', 'Search name or key', 'Type', 'Which nodes', 'Sort by'],
+  ...['Back', 'Find a node...', 'Hill', 'Hill (contact)', 'Lake <b>side</b>', 'Shed', 'Home'],
+  ...['Walk to Hill', 'Walk to Hill (contact)', 'Walk to Lake <b>side</b>', 'Walk to Shed'],
 ]);
 
 function controls(root: HTMLElement): string[] {
@@ -185,6 +241,16 @@ const pages = {
   analyze: () => <PacketsPage tab="analyze" onTab={() => {}} channels={[]} contacts={[]} />,
   'packet-types': () => <MeshHealthView config={null} tab="packet-types" />,
   trends: () => <MeshHealthView config={null} tab="trends" />,
+  map: () => (
+    <ViewpointMap
+      contacts={[contact]}
+      config={config}
+      home={{ mode: 'auto', lat: null, lon: null, zoom: null }}
+      onWalk={() => {}}
+    />
+  ),
+  nodes: () => <ViewpointNodes contacts={[contact]} config={config} onWalk={() => {}} />,
+  'link-walk': () => <MeshHealthView config={config} contacts={[contact]} tab="link-walk" />,
 };
 type PageName = keyof typeof pages;
 
@@ -192,7 +258,10 @@ const views: [string, Viewpoint][] = [
   ['one observer', { kind: 'observer', key: SHED }],
   ['Merged', { kind: 'merged' }],
 ];
-const supported: PageName[] = ['feed', 'history', 'packet-types', 'trends'];
+const supported: PageName[] = [
+  ...(['feed', 'history', 'packet-types', 'trends'] as const),
+  ...(['map', 'nodes', 'link-walk'] as const),
+];
 
 /** Something of the viewpoint is on the page. */
 const drawn: Record<PageName, () => Promise<unknown>> = {
@@ -204,6 +273,9 @@ const drawn: Record<PageName, () => Promise<unknown>> = {
     await screen.findByTestId('packet-types-chart');
     await screen.findAllByRole('img', { name: 'Noise floor' });
   },
+  map: () => screen.findByText(/Links drawn: [12]/),
+  nodes: () => screen.findAllByTestId('viewpoint-node'),
+  'link-walk': () => screen.findByTestId('viewpoint-walk-list'),
 };
 
 beforeEach(() => {
@@ -464,5 +536,61 @@ describe('Mesh Health', () => {
     expect(screen.getByTestId('own-radio-only')).toBeInTheDocument();
     expect(calls).toEqual([]);
     expect(screen.queryByRole('button', { name: /Share/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('the mesh as seen', () => {
+  const rows = () => screen.getAllByTestId('viewpoint-node').map((row) => row.textContent);
+  const asked = (path: string) => calls.filter((call) => call.path === path);
+
+  it('lists only what the observer heard, and asks nothing of our own radio', async () => {
+    setViewpoint({ kind: 'observer', key: ATTIC });
+    render(pages.nodes());
+    await drawn.nodes();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatch(/^HillRepeater/);
+    expect(asked('/lan-observers/nodes')[0].params.getAll('observer')).toEqual([ATTIC]);
+    expect(calls.every(({ path }) => path.startsWith('/lan-observers'))).toBe(true);
+  });
+
+  it('puts our own nodes next to theirs in Merged, each once', async () => {
+    setViewpoint({ kind: 'merged' });
+    const { container } = render(pages.nodes());
+    await drawn.nodes();
+    expect(rows()).toHaveLength(3); // Hill of all three, Lake of the shed, our own radio
+    const hill = rows().find((text) => text?.includes('Hill (contact)'))!;
+    expect(hill).toMatch(/My radio.*Attic.*Shed/);
+    expect(hill).not.toMatch(/Not heard by my radio/);
+    expect(rows().find((text) => text?.includes('Lake'))).toMatch(/Not heard by my radio/);
+    expect(container.querySelector('b')).toBeNull(); // a name is only text
+    fireEvent.change(screen.getByLabelText('Which nodes'), { target: { value: 'extra' } });
+    expect(rows()).toHaveLength(1);
+  });
+
+  it('leaves our own out of Merged when it does not take part', async () => {
+    act(() => setMergedSource(OWN_SOURCE, false));
+    setViewpoint({ kind: 'merged' });
+    render(pages.map());
+    await drawn.map();
+    expect(screen.getByTestId('viewpoint-map-counts')).toHaveTextContent('Nodes: 2');
+    expect(asked('/packets/traffic-links')).toEqual([]);
+  });
+
+  it('draws a link only between nodes it knows for sure', async () => {
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages.map());
+    // b1 to c4. The shed has no position, and 77 is nobody known.
+    expect(await screen.findByText(/Links drawn: 1$/)).toBeInTheDocument();
+    expect(screen.getByText(/fits no relay or more than one: 1$/)).toBeInTheDocument();
+  });
+
+  it('starts Link walk at the observer', async () => {
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages['link-walk']());
+    const list = await screen.findByTestId('viewpoint-walk-list');
+    expect(within(list).getAllByRole('listitem')).toHaveLength(1);
+    expect(list).toHaveTextContent('Lake <b>side</b>+6.5 dB');
+    expect(asked('/lan-observers/links')[0].params.get('node')).toBe(SHED);
+    expect(calls.some(({ path }) => path.startsWith('/links/'))).toBe(false);
   });
 });

@@ -3,7 +3,7 @@
 from dataclasses import dataclass, field
 
 from app.database import db
-from app.lan_observer import counts
+from app.lan_observer import counts, mesh
 from app.lan_observer.messages import PacketReport
 from app.lan_observer.models import (
     LanConfig,
@@ -223,6 +223,7 @@ class LanObserverRepository:
             if len(rows) < PRUNE_CHUNK:
                 break
         await counts.forget_observer(public_key)
+        await mesh.forget_observer(public_key)
         async with db.tx() as conn:
             await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
             await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))
@@ -326,8 +327,8 @@ class LanObserverRepository:
     ) -> list[LanPacket]:
         """Store a batch; returns what is new, oldest first. A repeated report is not.
 
-        ``own``: which of these packets our own radio has, to count them as well;
-        None when nothing is counted.
+        ``own``: which of these packets our own radio has, to count them as well and
+        take in their nodes and links; None when viewpoints are off.
         """
         last_seen: dict[str, int] = {}
         for item in batch:

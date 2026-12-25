@@ -18,7 +18,7 @@ const LAN_FOLDER = /^components\/(lanObservers|lanPackets)\//;
 const SOURCES =
   /^(components\/viewpoint\/|hooks\/useLan|stores\/viewpointStore|utils\/lanObserverEv)/;
 const LAN_DATA =
-  /\bapi\s*\.(lanObserver\w*|lanTraffic|lanPackets|lookupLanPacket)\b|\bsubscribeLan(Observer|Packets)Events\b|\buseLan(Packets|ObserverNames)\b/;
+  /\bapi\s*\.(lan(?!Scan)[A-Z]\w*|lookupLanPacket)\b|\bsubscribeLan(Observer|Packets)Events\b|\buseLan(Packets|ObserverNames)\b/;
 /** Used from outside the folders without showing what an observer reported. */
 const NO_DATA = [
   // Which source to show: words, and a value.

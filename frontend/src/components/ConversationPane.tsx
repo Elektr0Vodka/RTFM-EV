@@ -60,8 +60,16 @@ import type { SearchNavigateTarget } from './SearchView';
 import { PageBody, PageHeader, PageShell } from './ui/page';
 import { PaneSkeleton } from './ui/skeleton';
 import { PAGE_VIEWS } from '../navigation/pageRegistry';
+import { useViewpoint } from '../stores/viewpointStore';
 import type { ContactsViewProps } from './contacts/ContactsView';
 
+// The map and the node list of a viewpoint: their own components, see ViewpointMap.
+const ViewpointMap = lazy(() =>
+  import('./viewpoint/ViewpointMap').then((m) => ({ default: m.ViewpointMap }))
+);
+const ViewpointNodes = lazy(() =>
+  import('./viewpoint/ViewpointNodes').then((m) => ({ default: m.ViewpointNodes }))
+);
 const RepeaterDashboard = lazy(() =>
   import('./RepeaterDashboard').then((m) => ({ default: m.RepeaterDashboard }))
 );
@@ -497,11 +505,44 @@ export function ConversationPane({
     [onSelectConversation, t]
   );
 
+  const { isOwn: isOwnViewpoint } = useViewpoint();
+
   if (!activeConversation) {
     return (
       <div className="flex-1 flex items-center justify-center text-muted-foreground">
         {t('chat_select_conversation')}
       </div>
+    );
+  }
+
+  const walkLinks = (nodeKey: string) =>
+    onSelectConversation({
+      type: 'mesh-health',
+      id: `link-walk/${nodeKey}`,
+      name: t('nav_mesh_health'),
+    });
+  if (!isOwnViewpoint && activeConversation.type === 'map') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_map')} />}>
+        <ViewpointMap
+          contacts={contacts}
+          config={config}
+          home={{
+            mode: mapHomeMode ?? 'auto',
+            lat: mapHomeLat ?? null,
+            lon: mapHomeLon ?? null,
+            zoom: mapHomeZoom ?? null,
+          }}
+          onWalk={walkLinks}
+        />
+      </Suspense>
+    );
+  }
+  if (!isOwnViewpoint && activeConversation.type === 'contacts') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
+        <ViewpointNodes contacts={contacts} config={config} onWalk={walkLinks} />
+      </Suspense>
     );
   }
 

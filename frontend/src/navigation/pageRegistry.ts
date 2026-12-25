@@ -410,6 +410,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_map',
     helpSection: 'map',
     component: MapView,
+    viewpoints: true,
   },
   {
     type: 'visualizer',
@@ -685,6 +686,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_contacts',
     helpSection: 'contacts-nodes',
     component: ContactsView,
+    viewpoints: true,
   },
   {
     type: 'channel-registry',
