@@ -112,3 +112,38 @@ describe('PathModal details', () => {
     expect(details.queryByText('Region:')).toBeNull();
   });
 });
+
+describe('sender line in Details', () => {
+  const chan = (extra: Partial<MessageDetailsFields>): MessageDetailsFields => ({
+    ...incoming,
+    type: 'CHAN',
+    sender_name: 'Alice',
+    sender_key: 'ab'.repeat(32),
+    ...extra,
+  });
+
+  it('says a channel sender tied to a contact is a name match', () => {
+    const details = renderModal(chan({}), []);
+    expect(details.getByTestId('message-details-sender')).toHaveTextContent(/Alice, by name only/);
+    cleanup();
+  });
+
+  it("says so when the message is signed with that contact's key", () => {
+    const details = renderModal(chan({ signature_status: 'valid' }), []);
+    expect(details.getByTestId('message-details-sender')).toHaveTextContent(/Alice, signed/);
+    cleanup();
+  });
+
+  it('has no sender line without a contact, for a direct message or for our own', () => {
+    for (const message of [
+      chan({ sender_key: null }),
+      chan({ type: 'PRIV' }),
+      chan({ outgoing: true }),
+      incoming,
+    ]) {
+      const details = renderModal(message, []);
+      expect(details.queryByTestId('message-details-sender')).toBeNull();
+      cleanup();
+    }
+  });
+});

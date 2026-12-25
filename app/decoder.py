@@ -16,6 +16,7 @@ from nacl.exceptions import BadSignatureError
 from nacl.signing import VerifyKey
 
 from app.log_throttle import ThrottledLog
+from app.mesh_names import clean_mesh_name
 
 logger = logging.getLogger(__name__)
 
@@ -526,8 +527,9 @@ def parse_advertisement(
             null_idx = name.find("\x00")
             if null_idx >= 0:
                 name = name[:null_idx]
-            # Strip control characters and whitespace
-            name = "".join(c for c in name if c >= " " or c in "\t").strip()
+            # Without control, direction and zero-width characters: the name
+            # that is stored is the name a person reads.
+            name = clean_mesh_name(name)
             if not name or not any(c.isalnum() for c in name):
                 name = None
         except Exception:

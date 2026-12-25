@@ -17,6 +17,7 @@ from pydantic import (
 )
 
 from app import mcoimg
+from app.mesh_names import clean_mesh_name
 from app.path_utils import normalize_contact_route, normalize_route_override
 from app.snmp.address import normalize_host
 
@@ -270,9 +271,11 @@ class ContactUpsert(BaseModel):
         if lon is not None and not (-180 <= lon <= 180):
             lon = None
 
+        radio_name = radio_data.get("adv_name")
+
         return cls(
             public_key=public_key,
-            name=radio_data.get("adv_name"),
+            name=clean_mesh_name(radio_name) or None if isinstance(radio_name, str) else None,
             type=contact_type,
             flags=radio_data.get("flags", 0),
             direct_path=direct_path,

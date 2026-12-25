@@ -13,6 +13,7 @@ from app.malformed import (
     malformed_reason,
 )
 from app.mcotxt import McoTextMessage
+from app.mesh_names import clean_mesh_name
 from app.message_codec import decode_message, parse_mco_datagram
 from app.models import Message, MessagePath, RadioStamp
 from app.name_filter import name_matches, shown_sender
@@ -23,6 +24,7 @@ from app.repository import (
     RawPacketRepository,
 )
 from app.services import send_pacer
+from app.services.radio_sightings import record_contact_sighting
 from app.signed_posts import SignatureStatus, Verification, verify_channel
 
 if TYPE_CHECKING:
@@ -259,7 +261,10 @@ async def reconcile_duplicate_message(
         paths = existing_msg.paths or []
 
     # A route already stored is the same echo heard again: it is not counted twice.
-    if existing_msg.outgoing and existing_msg.type == "CHAN" and new_route:
+    # A copy that came through no repeater is no echo: a repeater always adds
+    # itself to the route, so nothing that repeats our message arrives without one.
+    through_repeater = path_len is None or path_len > 0
+    if existing_msg.outgoing and existing_msg.type == "CHAN" and new_route and through_repeater:
         send_pacer.note_echo(existing_msg.id)
         ack_count = await MessageRepository.increment_ack_count(existing_msg.id)
     else:
@@ -324,6 +329,27 @@ async def handle_duplicate_message(
         snr=snr,
         broadcast_fn=broadcast_fn,
     )
+
+
+def stored_sender_name(sender: str | None) -> str | None:
+    """A channel sender's name as it is stored, shown and compared, or None.
+
+    The text of the row keeps the name as it was sent, so a repeat of the
+    packet still finds the row; this is the name without what cannot be seen.
+    """
+    return clean_mesh_name(sender) or None
+
+
+async def contact_key_by_name(name: str | None) -> str | None:
+    """The key of the one contact with this name, else None.
+
+    A match on a name: channel text carries no proof of its sender, so this
+    says which contact has that name, not that the contact sent the message.
+    """
+    if not name:
+        return None
+    candidates = await ContactRepository.get_by_name(name)
+    return candidates[0].public_key if len(candidates) == 1 else None
 
 
 async def clock_ahead_minutes() -> int:
@@ -468,13 +494,9 @@ async def create_message_from_decrypted(
     ahead = await clock_ahead_minutes()
     malformed = is_malformed_channel_message(message_text, timestamp, received, ahead)
     reason = malformed_reason(message_text, timestamp, received, ahead) if malformed else None
-    name_filtered = await is_name_filtered(sender, text)
-
-    resolved_sender_key: str | None = None
-    if sender:
-        candidates = await ContactRepository.get_by_name(sender)
-        if len(candidates) == 1:
-            resolved_sender_key = candidates[0].public_key
+    sender_name = stored_sender_name(sender)
+    name_filtered = await is_name_filtered(sender_name, text)
+    resolved_sender_key = await contact_key_by_name(sender_name)
 
     msg_id = await MessageRepository.create(
         msg_type="CHAN",
@@ -486,7 +508,7 @@ async def create_message_from_decrypted(
         path_len=path_len,
         rssi=rssi,
         snr=snr,
-        sender_name=sender,
+        sender_name=sender_name,
         sender_key=resolved_sender_key,
         transport_code=transport_code,
         region=region,
@@ -494,7 +516,7 @@ async def create_message_from_decrypted(
         malformed_reason=reason,
         name_filtered=name_filtered,
         smaz=was_smaz,
-        bot=await _is_listed_bot(sender, resolved_sender_key),
+        bot=await _is_listed_bot(sender_name, resolved_sender_key),
         reply_to_id=reply_target[0] if reply_target else None,
         signature_status=verification.status if verification else None,
         signer_key=verification.signer_key if verification else None,
@@ -517,10 +539,10 @@ async def create_message_from_decrypted(
         )
         return None
 
-    if resolved_sender_key:
-        from app.services.radio_sightings import record_contact_sighting
-
-        await record_contact_sighting(resolved_sender_key, received)
+    # A name match says nothing about who was on the air, so it is no sighting
+    # of that contact. A valid signature is: only the holder of the key makes one.
+    if verification is not None and verification.status == "valid" and verification.signer_key:
+        await record_contact_sighting(verification.signer_key, received)
 
     logger.info(
         "Stored channel message (%d characters) for %r (msg ID %d)",
@@ -558,7 +580,7 @@ async def create_message_from_decrypted(
             sender_timestamp=timestamp,
             received_at=received,
             paths=build_message_paths(path, received, path_len, rssi=rssi, snr=snr),
-            sender_name=sender,
+            sender_name=sender_name,
             sender_key=resolved_sender_key,
             channel_name=channel_name,
             packet_id=packet_id,
@@ -789,14 +811,11 @@ async def create_group_data_message(
         app_payload = mco.app_payload
         subtype_version = mco.subtype_version
         sender_label = mco.sender_name
-        if sender_label:
-            candidates = await ContactRepository.get_by_name(sender_label)
-            if len(candidates) == 1:
-                resolved_sender_key = candidates[0].public_key
+        resolved_sender_key = await contact_key_by_name(stored_sender_name(sender_label))
 
     text = format_group_data_placeholder(decrypted, sender_label, app_payload, subtype_version)
     if mco is not None:
-        sender_name = sender_label
+        sender_name = stored_sender_name(sender_label)
     else:
         sender_name = sender_label if resolved_sender_key else None
     name_filtered = await is_name_filtered(sender_name, text)
@@ -1013,13 +1032,11 @@ async def create_fallback_channel_message(
     reason = (
         malformed_reason(message_text, sender_timestamp, received_at, ahead) if malformed else None
     )
+    # From here on the name as it reads; the text above keeps it as it was sent.
+    wire_sender = sender_name
+    sender_name = stored_sender_name(sender_name)
     name_filtered = await is_name_filtered(sender_name, text)
-
-    resolved_sender_key: str | None = None
-    if sender_name:
-        candidates = await ContactRepository.get_by_name(sender_name)
-        if len(candidates) == 1:
-            resolved_sender_key = candidates[0].public_key
+    resolved_sender_key = await contact_key_by_name(sender_name)
 
     msg_id = await message_repository.create(
         msg_type="CHAN",
@@ -1063,7 +1080,7 @@ async def create_fallback_channel_message(
     verdict = await spam_guard.on_channel_message(
         message_id=msg_id,
         channel_key=conversation_key_normalized,
-        sender=sender_name,
+        sender=wire_sender,
         text=wire_text,
         path=path,
         path_len=path_len,
