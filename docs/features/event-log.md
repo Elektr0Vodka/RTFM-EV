@@ -61,8 +61,11 @@ Make an event straight from a graph: choose **Mark this moment** in the flag but
 
 Under the list on the Event log page:
 
-- **Export JSON** saves every event, also hidden ones, with the categories and their colours and shapes. **Export CSV** saves the events only, for a spreadsheet: times are UTC, and a text that a spreadsheet would read as a formula gets a leading `'`.
-- **Import** adds the events of either file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too). A category that does not exist yet is created. An event with the same category, title, time and subject as one you have is left out, so importing a file twice adds nothing. Rows that cannot be read are listed; the others are imported. One file holds at most 5,000 events.
+- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, and the subject's type and key. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`.
+- **Export JSON** saves the events with the categories and their colours and shapes; it is the fullest form for moving a log to another install.
+- **Export Markdown** saves a log to read, with each note in a code block so it stays as typed. It cannot be imported.
+- While the list is filtered, a choice next to the buttons picks **All events** or **What the filter shows**. Hidden events are included either way, and the file follows the list's order.
+- **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too; a time without an offset counts as UTC). A category that does not exist yet is created. An event with the same category, title, time and subject as one you have is left out, so importing a file twice adds nothing. Rows that cannot be read are listed; the others are imported. One file holds at most 5,000 events.
 
 A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 

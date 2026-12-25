@@ -1,6 +1,8 @@
 """Event log: events, categories, their API, and the view choices in the shared settings."""
 
 import asyncio
+import csv
+import io
 
 import pytest
 
@@ -479,16 +481,55 @@ class TestExportImport:
         response = await client.get(f"{URL}/export", params={"format": "csv"})
         content = response.text
         assert content.splitlines()[0] == (
-            "category,title,note,starts_at,ends_at,subject_type,subject_key,hidden"
+            "\ufeffcategory,title,starts_at,ends_at,time_zone,about,note,shown_on_graphs,"
+            "subject_type,subject_key"
         )
         assert "'=HYPERLINK" in content
-        assert "2025-10-09T08:53:20Z" in content
+        assert "2025-10-09T08:53:20+00:00" in content
         await self._wipe(client)
 
         result = await _import(client, content, "csv")
 
         assert (result["added"], result["errors"]) == (2, [])
         assert await _titles(client) == ['=HYPERLINK("x")', "Antenna"]
+        items = (await client.get(URL)).json()["items"]
+        assert [i["hidden"] for i in items] == [True, False]
+
+    async def test_csv_gives_local_times_about_and_keeps_lines(self, client, ids):
+        note = "a, b\n  c   d"
+        await _create(client, ids, title="Antenna", note=note, ends_at=T0 + HOUR)
+        response = await client.get(
+            f"{URL}/export", params={"format": "csv", "tz": "Europe/Amsterdam"}
+        )
+        (row,) = csv.DictReader(io.StringIO(response.text.removeprefix("\ufeff")))
+        assert (row["starts_at"], row["ends_at"], row["time_zone"]) == (
+            "2025-10-09T10:53:20+02:00",
+            "2025-10-09T11:53:20+02:00",
+            "Europe/Amsterdam",
+        )
+        assert (row["about"], row["note"], row["shown_on_graphs"]) == ("Whole install", note, "yes")
+
+    async def test_export_takes_the_filter_and_order_of_the_list(self, client, ids):
+        for i, category in enumerate(["note", "firmware", "note"]):
+            await _create(client, ids, title=f"e{i}", category_id=ids[category], starts_at=T0 + i)
+
+        async def titles(**params):
+            response = await client.get(f"{URL}/export", params=params)
+            return [e["title"] for e in response.json()["events"]]
+
+        assert await titles() == ["e0", "e1", "e2"]
+        assert await titles(category_id=ids["note"], order="desc") == ["e2", "e0"]
+        assert await titles(start_ts=T0 + 1, end_ts=T0 + 1) == ["e1"]
+
+    async def test_markdown_shows_the_text_as_written(self, client, ids):
+        await _create(client, ids, title="<b>x</b> *y*", note="```\n  SG1   : 1")
+        response = await client.get(f"{URL}/export", params={"format": "md"})
+        assert response.headers["content-type"].startswith("text/markdown")
+        assert response.headers["content-disposition"].endswith('rtfm-ev-events.md"')
+        assert "## \\<b\\>x\\</b\\> \\*y\\*" in response.text
+        assert "About: Whole install" in response.text
+        # The fence is longer than any run of backticks in the note.
+        assert "````\n```\n  SG1   : 1\n````" in response.text
 
     async def test_importing_again_adds_nothing(self, client, ids):
         await self._seed(client, ids)

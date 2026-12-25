@@ -6,7 +6,6 @@ its source cannot add it again; a manual event is really deleted. Reads leave
 tombstones out.
 """
 
-import builtins
 import time
 from collections.abc import Callable, Sequence
 from typing import Any
@@ -185,15 +184,6 @@ class EventMarkRepository:
                     row = await cursor.fetchone()
                 total = int(row[0]) if row else 0
         return EventMarkPage(items=items, total=total)
-
-    @staticmethod
-    async def all() -> builtins.list[EventMark]:
-        """Every event, the oldest first (for the export)."""
-        async with db.readonly() as conn:
-            async with conn.execute(
-                f"{_SELECT} WHERE e.deleted = 0 ORDER BY e.starts_at, e.id"
-            ) as cursor:
-                return [_event(row) for row in await cursor.fetchall()]
 
     @staticmethod
     async def create_new(events: Sequence[EventMarkInput]) -> int:

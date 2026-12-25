@@ -330,3 +330,26 @@ describe('the lines of an event', () => {
     expect(note.parentElement!.parentElement).toBe(row);
   });
 });
+
+describe('the export', () => {
+  const hrefs = () =>
+    ['Export CSV', 'Export JSON', 'Export Markdown'].map(
+      (name) => new URL(screen.getByRole('link', { name }).getAttribute('href')!, 'http://x')
+    );
+
+  it('takes every event, or what the filter shows', async () => {
+    events = [mark(1)];
+    render(<Page />);
+    await screen.findByTestId('event-row');
+    expect(screen.queryByLabelText('Export which events')).toBeNull();
+    for (const url of hrefs()) {
+      expect(url.searchParams.get('tz')).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
+      expect(url.searchParams.get('order')).toBe('desc');
+    }
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: '1' } });
+    const scope = await screen.findByLabelText('Export which events');
+    expect(hrefs()[0].searchParams.get('category_id')).toBeNull();
+    fireEvent.change(scope, { target: { value: 'filtered' } });
+    for (const url of hrefs()) expect(url.searchParams.get('category_id')).toBe('1');
+  });
+});

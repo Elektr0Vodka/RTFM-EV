@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
 
-import { api, isAbortError } from '../../api';
+import { api, isAbortError, type EventQuery } from '../../api';
 import { categoryName, eventSubject, eventWhen } from '../../eventMarks/labels';
 import { MarkShape, useMarkColour } from '../../eventMarks/MarkShape';
 import { useT } from '../../i18n';
@@ -226,11 +226,41 @@ function EventRow({
   );
 }
 
-function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: EventMark) => void }) {
+/** The filter as the server takes it. */
+function filterQuery(filter: Filter): EventQuery {
+  const until = nextDayStart(filter.to);
+  return {
+    startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
+    endTs: until === null ? undefined : until - 1,
+    categoryId: filter.categoryId ?? undefined,
+    subjectType: filter.subjectType ?? undefined,
+    subjectKey: filter.subject?.key,
+  };
+}
+
+/** What the list shows now, for its export. */
+interface ListView {
+  order: Order;
+  /** Null while nothing is filtered. */
+  filtered: EventQuery | null;
+}
+
+function EventList({
+  onAdd,
+  onEdit,
+  onView,
+}: {
+  onAdd: () => void;
+  onEdit: (event: EventMark) => void;
+  onView: (view: ListView) => void;
+}) {
   const t = useT();
   const categories = useEventCategories();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
   const [order, setOrder] = useState<Order>(readOrder);
+  useEffect(() => {
+    onView({ order, filtered: isFiltered(filter) ? filterQuery(filter) : null });
+  }, [filter, order, onView]);
   const [events, setEvents] = useState<EventMark[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -246,15 +276,10 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
       const controller = new AbortController();
       request.current = controller;
       setLoading(true);
-      const until = nextDayStart(filter.to);
       try {
         const page = await api.getEventMarks(
           {
-            startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
-            endTs: until === null ? undefined : until - 1,
-            categoryId: filter.categoryId ?? undefined,
-            subjectType: filter.subjectType ?? undefined,
-            subjectKey: filter.subject?.key,
+            ...filterQuery(filter),
             order,
             limit,
             offset: more ? shownRef.current : 0,
@@ -458,6 +483,7 @@ export function EventLogView({
 }) {
   const t = useT();
   const [dialog, setDialog] = useState<{ event: EventMark | null } | null>(null);
+  const [view, setView] = useState<ListView>(() => ({ order: readOrder(), filtered: null }));
   return (
     <PageShell>
       <PageHeader
@@ -493,8 +519,9 @@ export function EventLogView({
             <EventList
               onAdd={() => setDialog({ event: null })}
               onEdit={(event) => setDialog({ event })}
+              onView={setView}
             />
-            <EventTransfer />
+            <EventTransfer {...view} />
           </>
         )}
       </PageBody>

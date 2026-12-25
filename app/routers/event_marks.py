@@ -27,6 +27,7 @@ from app.models import (
     SqliteInt,
 )
 from app.repository.event_marks import EventCategoryRepository, EventMarkRepository
+from app.services.new_nodes import resolve_zone
 from app.websocket import broadcast_event
 
 router = APIRouter(prefix="/event-marks", tags=["event-marks"])
@@ -117,14 +118,41 @@ async def create_event(body: EventMarkInput) -> EventMark:
 
 # Export, import and categories come before ``/{event_id}``.
 @router.get("/export")
-async def export_events(format: Annotated[transfer.FileFormat, Query()] = "json") -> Response:
-    """Download every event as JSON (with the categories) or CSV."""
+async def export_events(
+    format: Annotated[transfer.ExportFormat, Query()] = "json",
+    start_ts: SqliteInt | None = None,
+    end_ts: SqliteInt | None = None,
+    category_id: Annotated[list[SqliteInt] | None, Query(max_length=EVENT_CATEGORY_MAX)] = None,
+    subject_type: EventSubjectType | None = None,
+    subject_key: str | None = Query(default=None, max_length=64),
+    order: Literal["asc", "desc"] = "asc",
+    tz: Annotated[
+        str | None, Query(max_length=64, description="IANA zone of the times; else UTC")
+    ] = None,
+) -> Response:
+    """Download events as JSON (with the categories), CSV or Markdown. The
+    filters are those of the list; without any, every event."""
+    if subject_key is not None:
+        subject_key = subject_key.upper() if subject_type == "channel" else subject_key.lower()
     categories = await EventCategoryRepository.list()
-    events = await EventMarkRepository.all()
+    page = await EventMarkRepository.list(
+        start_ts=start_ts,
+        end_ts=end_ts,
+        category_ids=category_id or (),
+        subject_type=subject_type,
+        subject_key=subject_key,
+        oldest_first=order == "asc",
+        limit=-1,  # SQLite: no limit
+    )
+    zone_name, zone = resolve_zone(tz)
     if format == "csv":
-        body, media_type = transfer.export_csv(categories, events), "text/csv; charset=utf-8"
+        body = transfer.export_csv(categories, page.items, zone_name, zone)
+        media_type = "text/csv; charset=utf-8"
+    elif format == "md":
+        body = transfer.export_markdown(categories, page.items, zone_name, zone)
+        media_type = "text/markdown; charset=utf-8"
     else:
-        body, media_type = transfer.export_json(categories, events), "application/json"
+        body, media_type = transfer.export_json(categories, page.items), "application/json"
     return Response(
         content=body,
         media_type=media_type,

@@ -625,7 +625,7 @@ Schrijf op wat je hebt veranderd of gemerkt, zoals een firmware-update, een nieu
 - **Dit moment markeren**, in de vlagknop en in de grote **+**-grafiek, maakt een gebeurtenis vanuit de grafiek: klik op een moment of sleep een periode, en de tijd en de node zijn al ingevuld. Esc annuleert.
 - In de grote **+**-grafiek staan de titels bij de markeringen, en een gedeelde afbeelding of animatie bevat ze met een regel die ze benoemt.
 - Een dashboardkaart met een grafiek heeft bij de instellingen **Gebeurtenismarkeringen op deze kaart** (zoals bij de grafiek ingesteld, tonen, verbergen). De kaart **Recente gebeurtenissen** toont de laatste vermeldingen.
-- **Exporteren als JSON** en **Exporteren als CSV** onder de lijst bewaren alle gebeurtenissen; **Importeren** voegt de gebeurtenissen uit zo'n bestand toe. Wat er al staat wordt overgeslagen, dus twee keer importeren voegt niets toe.
+- **Exporteren als CSV** (één regel per gebeurtenis, voor Excel: tijden in je eigen tijdzone, notities met hun regeleinden), **Exporteren als JSON** en **Exporteren als Markdown** (om te lezen) staan onder de lijst; is er gefilterd, dan kies je **Alle gebeurtenissen** of **Wat het filter toont**. **Importeren** voegt de gebeurtenissen uit een CSV- of JSON-bestand toe. Wat er al staat wordt overgeslagen, dus twee keer importeren voegt niets toe.
 - **Categorieën en markeringen** bevat de hoofdschakelaar, **Markeringen op elke grafiek tonen** en de categorieën met hun kleur en vorm. Ingebouwde categorieën kun je een andere kleur geven en verbergen, niet verwijderen. Dezelfde instellingen staan onder **Instellingen > Weergave en toegankelijkheid**.
 
 ### Mesh-detectie

@@ -625,7 +625,7 @@ Schreib auf, was du geändert oder bemerkt hast, etwa ein Firmware-Update, eine 
 - **Diesen Moment markieren**, in der Fahnen-Schaltfläche und im großen **+**-Diagramm, legt ein Ereignis aus dem Diagramm an: Klicke auf einen Moment oder ziehe einen Zeitraum, Zeit und Knoten sind dann schon ausgefüllt. Esc bricht ab.
 - Im großen **+**-Diagramm stehen die Titel an den Markierungen, und ein geteiltes Bild oder eine Animation enthält sie mit einer Zeile, die sie benennt.
 - Eine Dashboard-Karte mit Diagramm hat in ihren Einstellungen **Ereignismarkierungen auf dieser Karte** (wie am Diagramm eingestellt, anzeigen, ausblenden). Die Karte **Letzte Ereignisse** zeigt die neuesten Einträge.
-- **Als JSON exportieren** und **Als CSV exportieren** unter der Liste speichern alle Ereignisse; **Importieren** fügt die Ereignisse einer solchen Datei hinzu. Vorhandenes wird ausgelassen, zweimal importieren fügt also nichts hinzu.
+- **Als CSV exportieren** (eine Zeile pro Ereignis, für Excel: Zeiten in deiner Zeitzone, Notizen mit Zeilenumbrüchen), **Als JSON exportieren** und **Als Markdown exportieren** (zum Lesen) stehen unter der Liste; ist sie gefiltert, wählst du **Alle Ereignisse** oder **Was der Filter zeigt**. **Importieren** fügt die Ereignisse einer CSV- oder JSON-Datei hinzu. Vorhandenes wird ausgelassen, zweimal importieren fügt also nichts hinzu.
 - **Kategorien und Markierungen** enthält den Hauptschalter, **Markierungen in jedem Diagramm zeigen** und die Kategorien mit Farbe und Form. Eingebaute Kategorien lassen sich umfärben und ausblenden, nicht löschen. Dieselben Einstellungen stehen unter **Einstellungen > Darstellung und Barrierefreiheit**.
 
 ### Mesh-Erkennung
