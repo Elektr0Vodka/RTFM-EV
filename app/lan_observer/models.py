@@ -310,4 +310,12 @@ class LanTraffic(LanItem):
         description="Reports per observer, repeats over another path included. Empty for ``extra``"
     )
     filling: bool = Field(description="Packets stored earlier are still being counted")
+    counted_from: int | None = Field(
+        description="The first hour these observers have counts for, also when before the start"
+    )
+    unknown: int = Field(
+        description="Packets left out of ``extra``, because our own radio may have had them: "
+        "its packets of those hours are no longer all stored"
+    )
+    known_from: int | None = Field(description="From here on ``extra`` leaves out none of those")
     cells: list[LanTrafficCell]

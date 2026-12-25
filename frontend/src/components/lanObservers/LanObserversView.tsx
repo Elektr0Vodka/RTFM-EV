@@ -11,6 +11,7 @@ import { Antenna, Plus, Settings2 } from 'lucide-react';
 import { api, isAbortError } from '../../api';
 import { useT } from '../../i18n';
 import type { LanObserver, LanObserverOverview } from '../../types';
+import { useMarkLanOnScreen } from '../../stores/lanOnScreen';
 import { applyViewpointOverview } from '../../stores/viewpointStore';
 import { subscribeLanObserverEvents } from '../../utils/lanObserverEvents';
 import { errorText } from '../../utils/localizedError';
@@ -45,6 +46,7 @@ const SETUP_COMMANDS = [
 
 export function LanObserversView() {
   const t = useT();
+  useMarkLanOnScreen();
   const confirm = useConfirm();
   const [overview, setOverview] = useState<LanObserverOverview | null>(null);
   const [error, setError] = useState<string | null>(null);

@@ -17,7 +17,7 @@ import {
   setViewpoint,
   type Viewpoint,
 } from '../stores/viewpointStore';
-import type { LanPacket, LanTrafficCell, RawPacket } from '../types';
+import type { LanPacket, LanTraffic, LanTrafficCell, RawPacket } from '../types';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
 import { ATTIC, SHED, lanOverview, lanTraffic } from './viewpointFixtures';
 
@@ -67,6 +67,7 @@ interface Call {
   params: URLSearchParams;
 }
 let calls: Call[] = [];
+let trafficSays: Partial<LanTraffic> = {};
 
 function answer(path: string, params: URLSearchParams): unknown {
   if (path === '/lan-observers') return lanOverview();
@@ -93,6 +94,7 @@ function answer(path: string, params: URLSearchParams): unknown {
       total_packets: packets,
       receptions: extra ? {} : { [ATTIC]: 1, [SHED]: 2 },
       cells: [lanCell(packets)],
+      ...trafficSays,
     });
   }
   if (path.startsWith('/lan-observers/observers/')) {
@@ -208,6 +210,7 @@ beforeEach(() => {
   resetViewpointStore();
   applyViewpointOverview(lanOverview());
   calls = [];
+  trafficSays = {};
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init?: RequestInit) => {
@@ -380,6 +383,45 @@ describe('Mesh Health', () => {
       .map(({ params }) => Number(params.get('start_ts')));
     expect(new Set(starts).size).toBe(1);
     expect(starts[0] % 3600).toBe(0);
+  });
+
+  it('offers no longer window than the counts of observers are kept', async () => {
+    const windows = () =>
+      within(screen.getByRole('group', { name: 'Time window' }))
+        .getAllByRole('button')
+        .map((option) => option.textContent);
+    setViewpoint({ kind: 'merged' });
+    render(pages['packet-types']());
+    await drawn['packet-types']();
+    expect(windows()).toEqual(['6h', '12h', '24h', '48h', '3d', '7d']);
+    fireEvent.click(screen.getByRole('button', { name: '7d' }));
+    // Shorter than the chosen window now: the longest that is left.
+    act(() => applyViewpointOverview(lanOverview({ history_days: 2 })));
+    expect(windows()).toEqual(['6h', '12h', '24h', '48h']);
+    expect(screen.getByRole('button', { name: '48h' })).toHaveAttribute('aria-pressed', 'true');
+    const lastHours = () => {
+      const { params } = calls.filter(({ path }) => path === '/lan-observers/traffic').pop()!;
+      return Math.floor((Number(params.get('end_ts')) - Number(params.get('start_ts'))) / 3600);
+    };
+    await waitFor(() => expect(lastHours()).toBe(48));
+  });
+
+  it.each(['packet-types', 'trends'] as const)('%s says what the numbers miss', async (page) => {
+    const notes = () => screen.queryAllByRole('status').map((note) => note.textContent);
+    trafficSays = { counted_from: NOW - 90 * 86400 };
+    setViewpoint({ kind: 'merged' });
+    const { unmount } = render(pages[page]());
+    await drawn[page]();
+    expect(notes()).toEqual([]);
+    unmount();
+    trafficSays = { filling: true, counted_from: NOW, unknown: 1234, known_from: NOW };
+    render(pages[page]());
+    await drawn[page]();
+    expect(notes()).toEqual([
+      expect.stringMatching(/still being counted/),
+      expect.stringMatching(/^The counts of these observers start at/),
+      expect.stringMatching(/^1.234 packets from before .* are left out/),
+    ]);
   });
 
   it('shows the notice on every other tab', async () => {

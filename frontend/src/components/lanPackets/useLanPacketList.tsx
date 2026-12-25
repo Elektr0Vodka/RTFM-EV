@@ -5,6 +5,7 @@ import { useKnownPackets } from '../../hooks/useKnownPackets';
 import { useLanObserverNames } from '../../hooks/useLanObserverNames';
 import { useLanPackets, type LanPackets } from '../../hooks/useLanPackets';
 import type { PacketFilters } from '../../hooks/usePacketFilters';
+import { useMarkLanOnScreen } from '../../stores/lanOnScreen';
 import type { Contact, LanPacket, RawPacket } from '../../types';
 import {
   filterLanPackets,
@@ -52,6 +53,7 @@ export function useLanPacketList({
   refreshToken?: number;
 }): LanPacketList {
   const enabled = source !== 'radio';
+  useMarkLanOnScreen(enabled);
   const packets = useLanPackets({ enabled, observers, startTs, endTs, refreshToken });
   const nameOf = useLanObserverNames(enabled);
   const [open, setOpen] = useState<LanPacket | null>(null);

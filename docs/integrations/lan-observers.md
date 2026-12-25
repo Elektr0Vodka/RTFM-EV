@@ -97,9 +97,11 @@ While you look through an observer or Merged, a bar on every page says whose dat
 
 The top bar, the chat list, alerts and the panels you open from them always belong to your own radio. A chat behind the notice is not marked as read.
 
-- Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either. Nor is the optional report button in the top bar, which can take a screenshot.
+- Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either. The optional report button in the top bar can take a screenshot, so it is away in a viewpoint, on the LAN Observers page, and wherever else something of an observer is on the screen.
 - What an observer sent itself shows on the Packets page and does not count as heard.
-- Counts are kept per hour, for as long as **Keep history**, also after the packets themselves are gone. Packets that were already stored when you turn Viewpoints on are counted then. Turned off, nothing is counted.
+- Counts are kept per hour, for as long as **Keep history**, also after the packets themselves are gone. Turned off, nothing is counted. No longer window than that can be chosen on Mesh Health, and the page says so when the counts of the chosen observers start later than the window.
+- Packets that were already stored when you turn Viewpoints on are counted then, in the background and in small pieces, also after a restart. If the database refuses for a while, RTFM-EV tries again until it is done. Until then the page says that the numbers still change.
+- **Merged** needs to know whether your own radio heard a packet too, and looks for it among your own stored packets. For packets from before you turned Viewpoints on, some of your own may be deleted by then: by the raw packet retention, by maintenance, or with a message you deleted. Observers' packets from such an hour that are not found are left out of Merged, because they could count twice. The page says how many, and from when on nothing is left out. An observer on its own shows them all. The same goes for a packet of your own that is deleted before RTFM-EV asked for the last time, about a quarter of an hour after the observer's report.
 - Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
 - If you change the setting in one browser, another one that is open shows it after a reload.
 

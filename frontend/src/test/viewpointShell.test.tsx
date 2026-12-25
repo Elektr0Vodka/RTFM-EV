@@ -5,6 +5,7 @@ import { ReportButton } from '../components/report/ReportButton';
 import { OwnRadioOnly } from '../components/viewpoint/OwnRadioOnly';
 import { ViewpointBanner } from '../components/viewpoint/ViewpointBanner';
 import { ViewpointSwitch } from '../components/viewpoint/ViewpointSwitch';
+import { useMarkLanOnScreen } from '../stores/lanOnScreen';
 import {
   applyViewpointOverview,
   resetViewpointStore,
@@ -86,6 +87,29 @@ describe('the viewpoint in the app shell', () => {
     expect(screen.getByRole('button')).toBeTruthy();
     act(() => setViewpoint({ kind: 'merged' }));
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('has no report button while something of an observer is on the screen', () => {
+    const Lan = ({ active }: { active: boolean }) => {
+      useMarkLanOnScreen(active);
+      return null;
+    };
+    setSavedReportButton(true);
+    const page = (first: boolean, second: boolean) => (
+      <>
+        <ReportButton />
+        <Lan active={first} />
+        <Lan active={second} />
+      </>
+    );
+    const { rerender } = render(page(false, false));
+    expect(screen.getByRole('button')).toBeTruthy();
+    rerender(page(true, true));
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(page(false, true));
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(page(false, false));
+    expect(screen.getByRole('button')).toBeTruthy();
   });
 
   it('falls back to our own radio when the observer is switched off', () => {

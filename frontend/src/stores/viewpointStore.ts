@@ -22,6 +22,8 @@ export interface ViewpointObserver {
 interface State {
   available: boolean;
   observers: ViewpointObserver[];
+  /** How long the counts of observers are kept ("Keep history"). */
+  historyDays: number;
   view: Viewpoint;
   /** Sources left out of Merged: observer keys, or OWN_SOURCE. */
   leftOut: ReadonlySet<string>;
@@ -46,6 +48,7 @@ function loadLeftOut(): ReadonlySet<string> {
 const initial = (): State => ({
   available: false,
   observers: [],
+  historyDays: 1,
   view: OWN,
   leftOut: loadLeftOut(),
 });
@@ -79,6 +82,7 @@ export function applyViewpointOverview({ settings, observers }: LanObserverOverv
   const next: Partial<State> = {
     available,
     observers: available ? usable : [],
+    historyDays: settings.history_days,
     view: gone ? OWN : view,
   };
   // This runs with every refresh of the LAN Observers page; mostly nothing changed.
@@ -124,6 +128,8 @@ export interface ViewpointInfo {
   /** Viewpoints are on and there is an observer to look through. */
   available: boolean;
   observers: ViewpointObserver[];
+  /** How many days back the counts of observers go. */
+  historyDays: number;
   view: Viewpoint;
   /** The pages show our own radio, as they do without viewpoints. */
   isOwn: boolean;
@@ -133,7 +139,7 @@ export interface ViewpointInfo {
   shown: ViewpointObserver[];
 }
 
-function describe({ available, observers, view, leftOut }: State): ViewpointInfo {
+function describe({ available, observers, historyDays, view, leftOut }: State): ViewpointInfo {
   const shown =
     view.kind === 'own'
       ? []
@@ -141,7 +147,15 @@ function describe({ available, observers, view, leftOut }: State): ViewpointInfo
           view.kind === 'observer' ? public_key === view.key : !leftOut.has(public_key)
         );
   const ownRadio = view.kind === 'own' || (view.kind === 'merged' && !leftOut.has(OWN_SOURCE));
-  return { available, observers, view, isOwn: view.kind === 'own', ownRadio, shown };
+  return {
+    available,
+    observers,
+    historyDays,
+    view,
+    isOwn: view.kind === 'own',
+    ownRadio,
+    shown,
+  };
 }
 
 export function useViewpoint(): ViewpointInfo {

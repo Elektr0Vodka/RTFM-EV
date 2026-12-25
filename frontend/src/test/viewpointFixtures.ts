@@ -66,6 +66,9 @@ export function lanTraffic(changes: Partial<LanTraffic> = {}): LanTraffic {
     total_packets: 0,
     receptions: {},
     filling: false,
+    counted_from: null,
+    unknown: 0,
+    known_from: null,
     cells: [],
     ...changes,
   };

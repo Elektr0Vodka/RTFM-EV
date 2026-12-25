@@ -27,6 +27,9 @@ function noObservers(startTs: number, endTs: number, bucketSeconds: number): Lan
     total_packets: 0,
     receptions: {},
     filling: false,
+    counted_from: null,
+    unknown: 0,
+    known_from: null,
     cells: [],
   };
 }

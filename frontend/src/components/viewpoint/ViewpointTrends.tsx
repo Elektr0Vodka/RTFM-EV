@@ -15,6 +15,7 @@ import { bucketSizeText, valueColor, valueLabel } from '../MeshPacketTypesPanel'
 import { Loading } from '../ui/loading';
 import { useViewpointTraffic } from './useViewpointTraffic';
 import { ViewpointTrafficChart } from './ViewpointTrafficChart';
+import { ViewpointTrafficNotes } from './ViewpointTrafficNotes';
 
 const HOURS = 72;
 const whole = new Intl.NumberFormat();
@@ -55,11 +56,9 @@ export function ViewpointTrends() {
         <>
           <section>
             <h3 className={HEADING}>{t('viewpoint_trends_packets')}</h3>
-            {traffic.filling && (
-              <p className="mb-2 text-xs text-muted-foreground" role="status">
-                {t('viewpoint_filling')}
-              </p>
-            )}
+            <div className="mb-2 space-y-1 empty:hidden">
+              <ViewpointTrafficNotes traffic={traffic} />
+            </div>
             <div
               className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
               data-slot="stat-strip"
