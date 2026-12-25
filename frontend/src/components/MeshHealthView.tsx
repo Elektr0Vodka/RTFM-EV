@@ -47,6 +47,8 @@ import { RouteWatchPanel } from './routeWatch/RouteWatchPanel';
 import { ShareCardDialog } from '../share/ShareCardDialog';
 import { useMeshSummaryBuild } from '../share/cards/useMeshSummaryShare';
 import { LinkWalkView } from './linkWalk/LinkWalkView';
+import { ViewpointMeshHealth } from './viewpoint/ViewpointMeshHealth';
+import { useViewpoint } from '../stores/viewpointStore';
 import { isMeshHealthTab, meshHealthRoute, type MeshHealthTab } from '../navigation/pageTabs';
 import { Button } from './ui/button';
 
@@ -201,7 +203,9 @@ export function MeshHealthView({
     { hours: selectedWindow.hours, label: selectedWindow.label },
     config?.name ?? ''
   );
+  const { isOwn } = useViewpoint();
   const canShareSummary =
+    isOwn &&
     activeTab !== 'trends' &&
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
@@ -213,6 +217,7 @@ export function MeshHealthView({
   // These tabs have their own time controls (or none), so the shared time-range
   // selector and its refresh note do not apply to them.
   const usesTimeWindow =
+    isOwn &&
     activeTab !== 'trends' &&
     activeTab !== 'prefix-collisions' &&
     activeTab !== 'power-outage' &&
@@ -277,7 +282,15 @@ export function MeshHealthView({
         }
       />
 
-      {activeTab === 'trends' ? (
+      {!isOwn ? (
+        <ViewpointMeshHealth
+          tab={activeTab}
+          windowId={selectedWindowId}
+          onWindow={setSelectedWindowId}
+          refreshKey={refreshKey}
+          onLoadingChange={handleLoadingChange}
+        />
+      ) : activeTab === 'trends' ? (
         <PageBody padded={false} scroll={false}>
           <Suspense
             fallback={

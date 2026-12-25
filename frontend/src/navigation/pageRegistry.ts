@@ -487,6 +487,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_mesh_health',
     helpSection: 'tools',
     component: MeshHealthView,
+    viewpoints: true,
   },
   {
     type: 'watches',
@@ -549,6 +550,7 @@ export const PAGE_LIST: readonly PageDef[] = [
     restoreOnReload: true,
     tipKey: 'buddy_tip_raw',
     helpSection: 'tools',
+    viewpoints: true,
   },
   {
     type: 'trace',

@@ -4,6 +4,7 @@ import type {
 } from './components/MeshRelayReceptionPanel';
 import type { LoopFinderResponse, LoopKind, NodeLoopsResponse } from './components/MeshLoopsPanel';
 import type { NodeScopeAuditResponse, ScopeAuditResponse } from './components/MeshScopeAuditPanel';
+import type { PacketTypeTrafficReport } from './utils/packetTypeTraffic';
 import type { ClockReport } from './components/MeshClocksPanel';
 import type { PerfHistory, PerfRange, PerfSnapshot } from './components/performance/perfTypes';
 import type {
@@ -1608,6 +1609,11 @@ export const api = {
   // lookup=false only hashes the packet locally; lookup=true also sends that
   // hash to the external analyzer to ask which of its observers heard it.
   /** Which of at most 200 packet hashes our own radio received, with the packet id. */
+  packetTypeTraffic: (startTs: number, endTs: number, signal?: AbortSignal) =>
+    fetchJson<PacketTypeTrafficReport>(
+      `/packets/type-traffic?start_ts=${startTs}&end_ts=${endTs}`,
+      { signal }
+    ),
   knownPackets: (hashes: string[]) =>
     fetchJson<{ known: Record<string, number> }>('/packets/known', {
       method: 'POST',

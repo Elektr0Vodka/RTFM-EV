@@ -55,6 +55,10 @@ interface PacketHistoryViewProps {
   /** Whose packets show; without it only those of our own radio, and no choice. */
   source?: PacketSource;
   onSource?: (source: PacketSource) => void;
+  /** Of the LAN observers only these; without it all of them. */
+  observers?: string[];
+  /** Another viewpoint than our own radio: no selection, export, copy or lookup. */
+  viewOnly?: boolean;
 }
 
 export function PacketHistoryView({
@@ -66,6 +70,8 @@ export function PacketHistoryView({
   tabs,
   source = 'radio',
   onSource,
+  observers,
+  viewOnly = false,
 }: PacketHistoryViewProps) {
   const t = useT();
   const filters = usePacketFilters({
@@ -121,9 +127,12 @@ export function PacketHistoryView({
     enabled: enabled && source !== 'lan',
     refreshToken: refreshKey,
   });
+  const canExport = source !== 'lan' && !viewOnly;
   // Never part of `rows`: what is selected and exported comes from there alone.
   const lan = useLanPacketList({
     source: enabled ? source : 'radio',
+    observers,
+    ownPackets: viewOnly ? rows : undefined,
     filters,
     contacts,
     startTs,
@@ -224,7 +233,7 @@ export function PacketHistoryView({
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="touch-controls flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
           <div className="flex flex-wrap items-center gap-2">
-            {source !== 'lan' && (
+            {canExport && (
               <>
                 <Button type="button" variant="outline" size="sm" onClick={toggleSelectAll}>
                   {allSelected ? t('packet_deselect_all') : t('packet_select_all')}
@@ -263,7 +272,7 @@ export function PacketHistoryView({
                 {t('packet_history_load_older')}
               </Button>
             )}
-            {source !== 'lan' && (
+            {canExport && (
               <>
                 <Button
                   type="button"
@@ -297,12 +306,12 @@ export function PacketHistoryView({
             channels={channels}
             contacts={contacts}
             onPacketClick={setSelectedPacket}
-            selectable
+            selectable={!viewOnly}
             selectedKeys={selectedKeys}
             onToggleSelect={toggleSelect}
             autoScroll={autoScroll}
             newestFirst={packetHistorySort === 'newest'}
-            groupByContent={filters.groupByHash}
+            groupByContent={filters.groupByHash || viewOnly}
             showScrollToEnds
             showDate
           />
@@ -447,6 +456,7 @@ export function PacketHistoryView({
         onOpenChange={(isOpen) => !isOpen && setSelectedPacket(null)}
         channels={channels}
         contacts={contacts}
+        viewOnly={viewOnly}
         source={
           selectedPacket
             ? { kind: 'packet', packet: selectedPacket }

@@ -5,13 +5,14 @@ import { useKnownPackets } from '../../hooks/useKnownPackets';
 import { useLanObserverNames } from '../../hooks/useLanObserverNames';
 import { useLanPackets, type LanPackets } from '../../hooks/useLanPackets';
 import type { PacketFilters } from '../../hooks/usePacketFilters';
-import type { Contact, LanPacket } from '../../types';
+import type { Contact, LanPacket, RawPacket } from '../../types';
 import {
   filterLanPackets,
   groupLanPackets,
   type LanPacketGroup,
   type PacketSource,
 } from '../../utils/lanPackets';
+import { packetIdentity } from '../../utils/packetIdentity';
 import type { ExtraPacketRow } from '../RawPacketList';
 import { LanPacketDialog } from './LanPacketDialog';
 import { LanPacketRow } from './LanPacketRow';
@@ -27,6 +28,8 @@ export interface LanPacketList extends LanPackets {
 
 export function useLanPacketList({
   source,
+  observers,
+  ownPackets,
   filters,
   contacts,
   startTs,
@@ -34,6 +37,13 @@ export function useLanPacketList({
   refreshToken,
 }: {
   source: PacketSource;
+  /** Only what these reported; without it all observers. */
+  observers?: string[];
+  /**
+   * In a viewpoint: our own packets on the page. Each packet shows once then, and ours
+   * stands for one the observers heard too.
+   */
+  ownPackets?: RawPacket[];
   filters: PacketFilters;
   contacts: Contact[];
   /** Left out: the newest packets, live. */
@@ -42,7 +52,7 @@ export function useLanPacketList({
   refreshToken?: number;
 }): LanPacketList {
   const enabled = source !== 'radio';
-  const packets = useLanPackets({ enabled, startTs, endTs, refreshToken });
+  const packets = useLanPackets({ enabled, observers, startTs, endTs, refreshToken });
   const nameOf = useLanObserverNames(enabled);
   const [open, setOpen] = useState<LanPacket | null>(null);
 
@@ -62,7 +72,17 @@ export function useLanPacketList({
     policyOnly,
     groupByHash,
   } = filters;
-  const groups = useMemo(() => {
+  const oncePerPacket = ownPackets !== undefined;
+  const ownIdentities = useMemo(
+    () =>
+      new Set(
+        (enabled ? (ownPackets ?? []) : [])
+          .map((packet) => packetIdentity(packet.data))
+          .filter((identity) => identity !== null)
+      ),
+    [enabled, ownPackets]
+  );
+  const all = useMemo(() => {
     if (!enabled) return NONE;
     const kept = filterLanPackets(
       packets.rows,
@@ -82,7 +102,7 @@ export function useLanPacketList({
       },
       nameOf
     );
-    return groupLanPackets(kept, groupByHash);
+    return groupLanPackets(kept, groupByHash || oncePerPacket);
   }, [
     enabled,
     packets.rows,
@@ -100,7 +120,18 @@ export function useLanPacketList({
     searchTerm,
     policyOnly,
     groupByHash,
+    oncePerPacket,
   ]);
+  const groups = useMemo(
+    () =>
+      ownIdentities.size === 0
+        ? all
+        : all.filter(({ packet }) => {
+            const identity = packetIdentity(packet.data);
+            return identity === null || !ownIdentities.has(identity);
+          }),
+    [all, ownIdentities]
+  );
   const known = useKnownPackets(useMemo(() => groups.map((g) => g.packet.hash), [groups]));
 
   const rowsOf = useCallback(
