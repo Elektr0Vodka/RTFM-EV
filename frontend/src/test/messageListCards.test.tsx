@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { MessageList } from '../components/MessageList';
 import { MessageLayoutProvider } from '../contexts/MessageLayoutContext';
 import { formatTime } from '../utils/messageParser';
-import type { Message } from '../types';
+import type { Contact, Message } from '../types';
 
 function createMessage(overrides: Partial<Message> = {}): Message {
   return {
@@ -93,5 +93,31 @@ describe('MessageList cards layout', () => {
 
     expect(container.querySelector('.msg-card')).toBeNull();
     expect(container.querySelector('.bg-msg-incoming')).not.toBeNull();
+  });
+});
+
+describe('MessageList avatar role', () => {
+  const repeater = {
+    public_key: 'ab'.repeat(32),
+    name: 'Alice',
+    type: 2,
+  } as unknown as Contact;
+
+  const avatar = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('[data-slot="contact-avatar"]')!;
+
+  it.each([
+    ['its key', { sender_key: 'ab'.repeat(32) }],
+    ['its name', {}],
+  ])('marks a channel sender known by %s with its role', (_by, over) => {
+    const { container } = renderCards([createMessage(over)], { contacts: [repeater] });
+    expect(avatar(container).dataset.role).toBe('repeater');
+    // Only the ring: the avatar keeps its initials under the other themes.
+    expect(avatar(container).textContent).toBe('A');
+  });
+
+  it('marks a sender who is not a contact as unknown', () => {
+    const { container } = renderCards([createMessage()]);
+    expect(avatar(container).dataset.role).toBe('unknown');
   });
 });

@@ -150,8 +150,10 @@ class LanObserverRepository:
                 "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
                 "broker_port, transport, websocket_path, username, password, use_tls, "
                 "tls_insecure, topic_prefix, history_days, read_packets, packet_days, "
-                "packet_max_rows, viewpoints) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "packet_max_rows, viewpoints, rechecked_at) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, "
+                # No setting, so it stays as it is.
+                "COALESCE((SELECT rechecked_at FROM lan_observer_settings WHERE id = 1), 0))",
                 (
                     settings.enabled,
                     settings.broker_host,

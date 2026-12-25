@@ -244,13 +244,43 @@ async def test_an_old_packet_is_not_asked_for_again_and_again(service):
     assert service.test_asked == []
 
 
-async def test_after_a_restart_the_last_day_is_asked_for(service):
-    await heard(service, raw_packet(1))
+async def restart(service, *, later: int) -> None:
     await service.stop()
-    await RawPacketRepository.create(raw_packet(1), NOW)
-    service.test_clock.now += 12 * HOUR
+    service.test_clock.now += later
     await service.test_start()
     await filled(service)
+
+
+async def test_after_a_restart_it_asks_on_from_where_it_was(service):
+    await heard(service, raw_packet(1))
+    await RawPacketRepository.create(raw_packet(1), NOW)
+    await restart(service, later=12 * HOUR)
+    assert await merged(service) == 1
+
+
+async def test_a_restart_does_not_reopen_settled_answers(service):
+    """One of our own packets of that hour is deleted after the last question."""
+    await RawPacketRepository.create(raw_packet(9), NOW)
+    await heard(service, raw_packet(1))
+    service.test_clock.now += HOUR
+    await service.prune()
+    await RawPacketRepository.prune_older_than(NOW + 1)
+    # Changing a setting keeps where it was, too.
+    await configure(service, viewpoints=True, packet_days=2)
+    await restart(service, later=60)
+    answer = await traffic(service, extra=True)
+    assert (answer.total_packets, answer.unknown) == (1, 0)
+    await restart(service, later=12 * HOUR)
+    answer = await traffic(service, extra=True)
+    assert (answer.total_packets, answer.unknown) == (1, 0)
+
+
+async def test_a_clock_that_was_ahead_does_not_stop_the_asking(service):
+    service.test_clock.now += 30 * 86400
+    await service.recheck()
+    await restart(service, later=-30 * 86400)
+    await heard(service, raw_packet(1))
+    await RawPacketRepository.create(raw_packet(1), NOW)
     assert await merged(service) == 1
 
 
@@ -485,6 +515,20 @@ async def test_counts_go_with_the_status_history_not_with_the_packets(service, t
     await service.prune()
     assert await count(test_db, "lan_hourly_packets") == 0
     assert await count(test_db, "lan_hourly_receptions") == 0
+
+
+async def test_the_longest_window_is_counted_from_its_first_hour(service):
+    """The page opens it at the whole hour; what is kept starts there too."""
+    await configure(service, viewpoints=True, history_days=1)
+    service.test_clock.now += HOUR // 3
+    for n in range(27):
+        await heard(service, raw_packet(n))
+        service.test_clock.now += HOUR
+    await service.prune()
+    start = (service.test_clock.now - 86400) // HOUR * HOUR
+    answer = await traffic(service, start=start)
+    assert answer.counted_from == start
+    assert answer.total_packets == 24
 
 
 async def test_at_most_so_many_count_rows(service, test_db, monkeypatch):

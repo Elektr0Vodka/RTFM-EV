@@ -23,9 +23,9 @@ async def test_viewpoints_are_off_and_stored_packets_wait_to_be_counted():
         await _before(conn)
         await migrate(conn)
         cursor = await conn.execute(
-            "SELECT enabled, broker_host, viewpoints FROM lan_observer_settings"
+            "SELECT enabled, broker_host, viewpoints, rechecked_at FROM lan_observer_settings"
         )
-        assert await cursor.fetchall() == [(1, "broker.lan", 0)]
+        assert await cursor.fetchall() == [(1, "broker.lan", 0, 0)]
         cursor = await conn.execute(
             "SELECT payload, own_radio, heard_by, counted_kind, counted_route, counted_hash_size FROM lan_packets"
         )

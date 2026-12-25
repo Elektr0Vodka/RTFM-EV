@@ -463,6 +463,7 @@ export function FleetView({
               </p>
             ) : (
               <TableScroll
+                data-slot="fleet-list"
                 className="table-scroll-cue rounded-lg border border-border bg-card"
                 shadow={false}
               >
@@ -549,6 +550,7 @@ export function FleetView({
                           <TableCell className={cn('px-2 py-1.5', !phone && 'min-w-[14rem]')}>
                             <button
                               type="button"
+                              data-slot="list-name"
                               title={t('fleet_open_asset', { name })}
                               onClick={(e) => {
                                 e.stopPropagation();
@@ -561,6 +563,7 @@ export function FleetView({
                             {asset.contact && asset.public_key && (
                               <button
                                 type="button"
+                                data-slot="list-meta"
                                 data-testid={`fleet-contact-${asset.id}`}
                                 title={t('fleet_open_contact')}
                                 onClick={(e) => {
@@ -577,7 +580,7 @@ export function FleetView({
                               </button>
                             )}
                             {phone && (asset.org_serial || asset.site_name) && (
-                              <span className="block text-muted-foreground">
+                              <span data-slot="list-meta" className="block text-muted-foreground">
                                 {[asset.org_serial, asset.site_name].filter(Boolean).join(' · ')}
                               </span>
                             )}
@@ -615,6 +618,7 @@ export function FleetView({
                           {!phone && (
                             <>
                               <td
+                                data-slot="table-cell"
                                 className={cn(
                                   'whitespace-nowrap px-2 py-1.5',
                                   firmwareOff && 'text-warning'
