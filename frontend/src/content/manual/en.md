@@ -641,6 +641,21 @@ Every packet type is a voice with a loop of its own: adverts, channel messages, 
 
 The page shows a light field: every sound is a light in the colour of its packet type, and a count per voice. **Full screen** puts the field on the whole screen for a wall display; its controls fade after a few seconds without a move. Everything is made in the browser and nothing is sent over the radio.
 
+### Cockpit
+
+A full-window scene for a screen nobody is using: your buddy flies a small ship, and everything that moves or lights up is what your own radio hears. Open **Cockpit** under Tools; leave with Escape, **Leave the cockpit** or the browser's back. It only shows: nothing here sends anything over the radio, and nothing is asked of the mesh.
+
+- **Outside the window:** one streak for every packet, in the colour of its kind and brighter for a stronger signal. A quiet mesh drifts, a busy one is full warp. A flood fills the tunnel slowly; it never flashes.
+- **Scope:** every node heard in the last 24 hours, by its real direction from your own position (north is up) and on a ring for its hop count. A hollow dashed mark is a guessed position, a halo is a node first seen just now. A node whose direction is unknown sits on the dashed arc under the rings; without an own position all of them do.
+- **Radio, Speed, Node facts:** noise floor, last signal, airtime and battery; packets a minute by kind; and the node the ship is heading for. Now and then the ship jumps to a node that was heard lately, stops there and shows what is stored about it.
+- **Chat:** you choose what it shows: **Off**, **Counts only** (the default) or **Names and text**. With names and text a direct message still shows its sender and a count only, unless you switch on **Also show the text of direct messages**. Flagged messages, blocked contacts and muted channels never show.
+- **Your buddy:** an own 3D buddy sits in the seat with his back to you. He looks at an instrument that changes, turns round on a mention or a direct message, braces on an alert and nods off when the mesh is quiet. Any other buddy shows on a small cabin screen. With the buddy off the seat is empty.
+- **When something is wrong:** a lost radio connection stops the engines and dims the cabin. A Spam Guard lockdown, a node watch condition and a distress call show as a steady colour on the matching screen.
+
+**As a screensaver:** Settings > Appearance and accessibility > **Cockpit and screensaver** (or **Cockpit settings** on the page) has one choice for the app: **Off**, **Map camera** (the Node Map moves its camera) or **Cockpit** (over any page), and the minutes without input before it starts. Any key, click, touch or mouse move ends it, and the page is exactly as you left it, a half-written message included. It is off until you switch it on.
+
+The same settings hold **Motion** (Full or Calm: calm has no flying streaks and no camera movement), **Quality** (Normal or Low), **Instruments** (Auto gives a phone held upright fewer and larger ones) and **Warp intensity**. They all belong to this browser. When your system asks for less motion the cockpit starts calm, and the screensaver waits until you have chosen a motion yourself. The colours follow your theme. Without WebGL the page says so and the screensaver does not start.
+
 ### Spam Guard
 
 Spam Guard stops channel spam at your repeater. It looks at behaviour, never at people or opinions: the same text sent under several made-up names, floods of copies, and repeaters that spam enters the mesh through. Switch it on in **Settings > Protection > Spam Guard**; the page then appears under Tools.

@@ -29,6 +29,7 @@ import {
   Network,
   Package,
   Radar,
+  Rocket,
   Router,
   Search,
   Server,
@@ -132,6 +133,7 @@ export type SidebarToolKey =
   | 'wardrive'
   | 'performance'
   | 'soundscape'
+  | 'cockpit'
   | 'raw'
   | 'map'
   | 'visualizer'
@@ -248,6 +250,7 @@ const PerformanceView = lazy(() =>
 const SoundscapeView = lazy(() =>
   import('../components/SoundscapeView').then((m) => ({ default: m.SoundscapeView }))
 );
+const CockpitPage = lazy(() => import('../cockpit/CockpitPage'));
 const MeshDiscoveryView = lazy(() =>
   import('../components/MeshDiscoveryView').then((m) => ({ default: m.MeshDiscoveryView }))
 );
@@ -287,6 +290,7 @@ export const PAGE_VIEWS = {
   WardrivePage,
   PerformanceView,
   SoundscapeView,
+  CockpitPage,
   MeshDiscoveryView,
   SnmpView,
   FleetView,
@@ -514,6 +518,17 @@ export const PAGE_LIST: readonly PageDef[] = [
     icon: AudioLines,
     group: 'monitor',
     component: SoundscapeView,
+  },
+  {
+    type: 'cockpit',
+    navKey: 'cockpit',
+    defaultId: 'cockpit',
+    hash: 'cockpit',
+    titleKey: 'nav_cockpit',
+    icon: Rocket,
+    group: 'monitor',
+    helpSection: 'tools',
+    component: CockpitPage,
   },
   // Packets
   {

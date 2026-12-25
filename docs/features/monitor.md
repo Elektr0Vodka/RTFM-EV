@@ -1,6 +1,6 @@
 # Monitor
 
-The **Monitor** group in the sidebar: My Node, Dashboards, Mesh Health, Watches, Performance and Soundscape. Everything here works from data RTFM-EV already stored or measured; none of these pages transmits, unless a card runs a command on your own radio.
+The **Monitor** group in the sidebar: My Node, Dashboards, Mesh Health, Watches, Performance, Soundscape and Cockpit. Everything here works from data RTFM-EV already stored or measured; none of these pages transmits, unless a card runs a command on your own radio.
 
 Per-screen detail: User Guide section Tools ([English source](../../frontend/src/content/manual/en.md#tools)).
 
@@ -60,3 +60,7 @@ RTFM-EV watching itself: CPU, memory, event-loop lag (with the stack of what was
 ## Soundscape
 
 Generative music made from the packets the radio hears, from the sound button in the header or as its own page with a light field for a wall screen. Every packet type is a voice whose loop plays when that type was heard; a clearer signal plays a higher note, more hops a longer echo. Several moods, a volume and a switch for the music bed. All sound is synthesised in the browser; nothing is sent over the radio.
+
+## Cockpit
+
+A full-window scene in which your buddy flies a small ship through the traffic your radio hears, with instruments for the scope, radio, chat, speed and node facts. It is also the app's screensaver when you switch that on. See [Cockpit](cockpit.md).

@@ -641,6 +641,21 @@ Jeder Pakettyp ist eine Stimme mit einer eigenen Schleife: Adverts, Kanalnachric
 
 Die Seite zeigt ein Lichtfeld: Jeder Klang ist ein Licht in der Farbe seines Pakettyps, dazu eine Zählung pro Stimme. **Vollbild** legt das Feld für eine Wandanzeige auf den ganzen Bildschirm; die Bedienung blendet nach einigen Sekunden ohne Bewegung aus. Alles entsteht im Browser, und über Funk wird nichts gesendet.
 
+### Cockpit
+
+Eine fensterfüllende Szene für einen Bildschirm, den gerade niemand benutzt: dein Buddy fliegt ein kleines Schiff, und alles, was sich bewegt oder aufleuchtet, ist das, was dein eigenes Funkgerät hört. Öffne **Cockpit** unter Tools; verlasse es mit Escape, **Cockpit verlassen** oder Zurück im Browser. Es zeigt nur: nichts hier sendet etwas über Funk, und das Mesh wird nichts gefragt.
+
+- **Vor dem Fenster:** ein Streifen für jedes Paket, in der Farbe seiner Art und heller bei stärkerem Signal. Ein ruhiges Mesh treibt, ein volles ist voller Warp. Eine Flut füllt den Tunnel langsam; es blitzt nie.
+- **Scope:** jeder Knoten, der in den letzten 24 Stunden gehört wurde, in seiner echten Richtung von deiner eigenen Position aus (Norden ist oben) und auf einem Ring für seine Hop-Zahl. Ein hohles gestricheltes Zeichen ist eine geschätzte Position, ein Hof ist ein Knoten, der gerade zum ersten Mal gesehen wurde. Ein Knoten mit unbekannter Richtung steht auf dem gestrichelten Bogen unter den Ringen; ohne eigene Position stehen alle dort.
+- **Funkgerät, Tempo, Knotendaten:** Rauschpegel, letztes Signal, Sendezeit und Akku; Pakete pro Minute nach Art; und der Knoten, auf den das Schiff zufliegt. Ab und zu springt das Schiff zu einem Knoten, der kürzlich gehört wurde, hält dort und zeigt, was über ihn gespeichert ist.
+- **Chat:** du wählst, was er zeigt: **Aus**, **Nur Anzahl** (der Standard) oder **Namen und Text**. Mit Namen und Text zeigt eine Direktnachricht weiterhin nur den Absender und eine Anzahl, außer du schaltest **Auch den Text von Direktnachrichten zeigen** ein. Markierte Nachrichten, blockierte Kontakte und stummgeschaltete Kanäle erscheinen nie.
+- **Dein Buddy:** ein eigener 3D-Buddy sitzt im Sitz, mit dem Rücken zu dir. Er schaut auf ein Instrument, das sich ändert, dreht sich bei einer Erwähnung oder Direktnachricht um, stemmt sich bei einem Alarm fest und nickt ein, wenn das Mesh still ist. Jeder andere Buddy erscheint auf einem kleinen Kabinenbildschirm. Ist der Buddy aus, bleibt der Sitz leer.
+- **Wenn etwas nicht stimmt:** eine verlorene Funkverbindung stoppt die Triebwerke und dimmt die Kabine. Ein Spam Guard Lockdown, eine Meldung der Knotenwache und ein Notruf erscheinen als ruhige Farbe auf dem passenden Bildschirm.
+
+**Als Bildschirmschoner:** Einstellungen > Darstellung und Barrierefreiheit > **Cockpit und Bildschirmschoner** (oder **Cockpit-Einstellungen** auf der Seite) hat eine Wahl für die App: **Aus**, **Kartenkamera** (die Node Map bewegt ihre Kamera) oder **Cockpit** (über jeder Seite), und die Minuten ohne Eingabe bis zum Start. Jede Taste, jeder Klick, jede Berührung oder Mausbewegung beendet ihn, und die Seite ist genau so, wie du sie verlassen hast, eine halb geschriebene Nachricht eingeschlossen. Er ist aus, bis du ihn einschaltest.
+
+Dieselben Einstellungen enthalten **Bewegung** (Voll oder Ruhig: ruhig hat keine fliegenden Streifen und keine Kamerabewegung), **Qualität** (Normal oder Niedrig), **Instrumente** (Automatisch gibt einem hochkant gehaltenen Telefon weniger und größere) und **Warp-Intensität**. Sie gehören alle zu diesem Browser. Wenn dein System weniger Bewegung wünscht, startet das Cockpit ruhig, und der Bildschirmschoner wartet, bis du selbst eine Bewegung gewählt hast. Die Farben folgen deinem Theme. Ohne WebGL sagt die Seite das, und der Bildschirmschoner startet nicht.
+
 ### Spam Guard
 
 Spam Guard stoppt Kanalspam an deinem Repeater. Bewertet wird Verhalten, nie Personen oder Meinungen: derselbe Text unter mehreren erfundenen Namen, Fluten von Kopien und Repeater, über die Spam ins Mesh kommt. Schalte es unter **Einstellungen > Schutz > Spam Guard** ein; die Seite erscheint dann unter Tools.

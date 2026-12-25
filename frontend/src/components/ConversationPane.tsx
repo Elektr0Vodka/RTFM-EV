@@ -83,6 +83,7 @@ const {
   WardrivePage,
   PerformanceView,
   SoundscapeView,
+  CockpitPage,
   MeshDiscoveryView,
   SnmpView,
   FleetView,
@@ -589,6 +590,14 @@ export function ConversationPane({
             })
           }
         />
+      </Suspense>
+    );
+  }
+
+  if (activeConversation.type === 'cockpit') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_cockpit')} />}>
+        <CockpitPage />
       </Suspense>
     );
   }

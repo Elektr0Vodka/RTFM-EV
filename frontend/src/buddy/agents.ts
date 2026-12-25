@@ -230,6 +230,29 @@ async function loadMouths({ mouth }: AgentModuleLoaders): Promise<HTMLImageEleme
   }
 }
 
+/** The data and pictures of a sprite-sheet buddy. */
+export interface SpriteBuddyAssets {
+  data: SpriteData;
+  sheet: HTMLImageElement;
+  /** The patches of its mouth, for one that can talk. */
+  mouthSheet: HTMLImageElement | null;
+}
+
+/**
+ * The data and pictures of a sprite-sheet buddy, without putting it on the
+ * page: for a host that draws it somewhere else (the Cockpit's cabin screen).
+ * Null for a buddy that is not a sprite sheet.
+ */
+export async function loadSpriteBuddyAssets(id: BuddyAgentId): Promise<SpriteBuddyAssets | null> {
+  if (isEvCharacterId(id) || isMadeBuddy(id)) return null;
+  const custom: AgentModuleLoaders | undefined = CUSTOM_AGENTS[id];
+  const loaders =
+    custom ?? (await AGENT_MODULES[id as ClippyjsAgentId]().then((module) => module.default));
+  const [data, map] = await Promise.all([loaders.agent(), loaders.map()]);
+  const [sheet, mouthSheet] = await Promise.all([loadSheet(map.default), loadMouths(loaders)]);
+  return { data: data.default as SpriteData, sheet, mouthSheet };
+}
+
 /**
  * Load the character's data + sprite sheet and create it (hidden, appended to
  * body). `look` is for good: another size or motion means loading it again.

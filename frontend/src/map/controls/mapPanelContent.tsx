@@ -11,6 +11,7 @@ import {
   SCREENSAVER_MODES,
   type ScreensaverMode,
 } from '../screensaver';
+import { claimMapScreensaver, getScreensaverChoice } from '../../cockpit/cockpitSettings';
 import { prefersReducedMotion } from '../../utils/a11y';
 import { BUFFER_MAX_MS } from '../packets/packetAnimMath';
 import { type HeardFilterMode } from '../heardFilter';
@@ -662,6 +663,8 @@ export function buildMapPanelContent({
   ];
 
   // --- Map settings ----------------------------------------------------------
+  // Read at each render: the choice is made here or on the Cockpit's settings.
+  const screensaverChoice = getScreensaverChoice();
   const settings: MapSettingsSection[] = [
     {
       id: 'screensaver',
@@ -670,9 +673,14 @@ export function buildMapPanelContent({
         <div className="flex flex-col gap-2">
           <SettingRow
             label={t('map_screensaver_enable')}
-            checked={screensaverOn}
-            onCheckedChange={setScreensaverOn}
+            checked={screensaverOn && screensaverChoice !== 'cockpit'}
+            onCheckedChange={(on) => {
+              setScreensaverOn(on);
+              // The app has one screensaver: switching this on makes it the map camera.
+              if (on) claimMapScreensaver();
+            }}
             hint={t('map_screensaver_help')}
+            status={screensaverChoice === 'cockpit' ? t('map_screensaver_cockpit_note') : undefined}
           />
           <SegmentedControl
             aria-label={t('map_screensaver_mode')}

@@ -641,6 +641,21 @@ Elk pakkettype is een stem met een eigen lus: adverts, kanaalberichten, directe 
 
 De pagina toont een lichtveld: elk geluid is een licht in de kleur van zijn pakkettype, met een teller per stem. **Volledig scherm** zet het veld op het hele scherm voor een wandscherm; de bediening vervaagt na een paar seconden zonder beweging. Alles wordt in de browser gemaakt en er wordt niets via de radio verzonden.
 
+### Cockpit
+
+Een schermvullende scène voor een scherm dat niemand gebruikt: je buddy vliegt een klein schip, en alles wat beweegt of oplicht is wat je eigen radio hoort. Open **Cockpit** onder Tools; verlaat hem met Escape, **Cockpit verlaten** of terug in de browser. Hij laat alleen zien: niets hier verstuurt iets over de radio, en er wordt niets aan de mesh gevraagd.
+
+- **Buiten het raam:** één streep voor elk pakket, in de kleur van zijn soort en feller bij een sterker signaal. Een rustige mesh drijft, een drukke is volle warp. Een vloed vult de tunnel langzaam; het flitst nooit.
+- **Scope:** elke node die in de laatste 24 uur is gehoord, op zijn echte richting vanaf je eigen positie (noord is boven) en op een ring voor zijn aantal hops. Een hol gestreept teken is een geschatte positie, een halo is een node die zojuist voor het eerst is gezien. Een node waarvan de richting onbekend is staat op de gestreepte boog onder de ringen; zonder eigen positie staan ze daar allemaal.
+- **Radio, Snelheid, Nodegegevens:** ruisvloer, laatste signaal, zendtijd en accu; pakketten per minuut per soort; en de node waar het schip heen gaat. Af en toe springt het schip naar een node die kort geleden is gehoord, stopt daar en toont wat erover is opgeslagen.
+- **Chat:** jij kiest wat hij toont: **Uit**, **Alleen aantallen** (de standaard) of **Namen en tekst**. Met namen en tekst toont een direct bericht nog steeds alleen de afzender en een aantal, tenzij je **Toon ook de tekst van directe berichten** aanzet. Gemarkeerde berichten, geblokkeerde contacten en gedempte kanalen verschijnen nooit.
+- **Je buddy:** een eigen 3D-buddy zit in de stoel met zijn rug naar je toe. Hij kijkt naar een instrument dat verandert, draait zich om bij een vermelding of een direct bericht, zet zich schrap bij een alarm en dommelt in als de mesh stil is. Elke andere buddy verschijnt op een klein cabinescherm. Met de buddy uit is de stoel leeg.
+- **Als er iets mis is:** een verbroken radioverbinding stopt de motoren en dimt de cabine. Een Spam Guard lockdown, een melding van node-bewaking en een noodoproep verschijnen als een vaste kleur op het bijbehorende scherm.
+
+**Als schermbeveiliging:** Instellingen > Weergave en toegankelijkheid > **Cockpit en schermbeveiliging** (of **Cockpit-instellingen** op de pagina) heeft één keuze voor de app: **Uit**, **Kaartcamera** (de Node Map beweegt zijn camera) of **Cockpit** (over elke pagina), en de minuten zonder invoer voordat hij start. Elke toets, klik, aanraking of muisbeweging stopt hem, en de pagina is precies zoals je hem achterliet, een half geschreven bericht inbegrepen. Hij staat uit tot je hem aanzet.
+
+Dezelfde instellingen bevatten **Beweging** (Volledig of Rustig: rustig heeft geen vliegende strepen en geen camerabeweging), **Kwaliteit** (Normaal of Laag), **Instrumenten** (Automatisch geeft een rechtop gehouden telefoon er minder en grotere) en **Warp-intensiteit**. Ze horen allemaal bij deze browser. Als je systeem om minder beweging vraagt start de cockpit rustig, en wacht de schermbeveiliging tot je zelf een beweging hebt gekozen. De kleuren volgen je thema. Zonder WebGL zegt de pagina dat en start de schermbeveiliging niet.
+
 ### Spam Guard
 
 Spam Guard stopt kanaalspam bij je repeater. Het kijkt naar gedrag, nooit naar mensen of meningen: dezelfde tekst onder meerdere verzonnen namen, stortvloeden van kopieën en repeaters waarlangs spam het mesh binnenkomt. Zet het aan in **Instellingen > Bescherming > Spam Guard**; de pagina verschijnt dan onder Tools.
