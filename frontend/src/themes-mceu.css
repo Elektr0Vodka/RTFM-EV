@@ -526,6 +526,83 @@
   font-size: 0.75rem;
 }
 
+/* MCEU: lists (Contact Manager, Fleet, Watches). One card, a quiet head, light
+   lines between the rows, a row that answers the pointer. The name is 15 px and
+   what stands under it 13 px. Avatars are not styled here. */
+[data-theme^='mceu-'] [data-slot='list-name'] {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+[data-theme^='mceu-'] [data-slot='list-meta'] {
+  font-size: 0.8125rem;
+}
+
+[data-theme^='mceu-'] [data-slot='contact-list'] {
+  margin: 0.75rem 1rem;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background-color: hsl(var(--card));
+}
+@media (max-width: 768px) {
+  [data-theme^='mceu-'] [data-slot='contact-list'] {
+    margin: 0.5rem;
+  }
+}
+[data-theme^='mceu-'] [data-slot='contact-head'] {
+  background-color: hsl(var(--card));
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+[data-theme^='mceu-'] [data-slot='contact-row'] {
+  border-bottom-color: hsl(var(--mceu-line-2));
+}
+[data-theme^='mceu-'] [data-slot='contact-row'][aria-selected='false']:hover {
+  background-color: hsl(var(--mceu-surface-2));
+}
+[data-theme^='mceu-'] [data-slot='contact-row'] .text-xs {
+  font-size: 0.8125rem;
+}
+
+/* The fleet register uses the shared table; here only the taller row and a
+   head in sentence case. */
+[data-theme^='mceu-'] [data-slot='fleet-list'] tbody td {
+  height: 3.75rem;
+  font-size: 0.8125rem;
+}
+[data-theme^='mceu-'] [data-slot='fleet-list'] thead :is(th, button) {
+  font-size: 0.8125rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Watches: the boxes are cards, and a watched node is a row of its list. */
+[data-theme^='mceu-'] [data-slot='watches-page'] [data-slot='watch-card'] {
+  border-color: hsl(var(--border));
+  border-radius: 0.75rem;
+  background-color: hsl(var(--card));
+}
+[data-theme^='mceu-'] [data-slot='watches-page'] [data-slot='watch-row'] {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 3.75rem;
+  margin: 0 -0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-top-color: hsl(var(--mceu-line-2));
+}
+[data-theme^='mceu-']
+  [data-slot='watches-page']
+  [data-slot='watch-row']:not(:has([aria-expanded='true'])):hover {
+  background-color: hsl(var(--mceu-surface-2));
+}
+[data-theme^='mceu-']
+  [data-slot='watches-page']
+  [data-slot='watch-event']
+  + [data-slot='watch-event'] {
+  border-top: 1px solid hsl(var(--mceu-line-2));
+  padding-top: 0.25rem;
+}
+
 /* MCEU: the page behind a dialog or side sheet stays readable */
 [data-theme^='mceu-'] [data-slot='scrim'] {
   background-color: var(--mceu-scrim);
