@@ -154,7 +154,7 @@ async def test_a_packet_stays_in_the_hour_it_was_first_reported(service):
     service.test_clock.now += HOUR
     await heard(service, raw_packet(1, ["b1"]), key=OTHER)
     answer = await traffic(service)
-    assert [cell.count for cell in answer.cells] == [1]
+    assert [cell.packets for cell in answer.cells] == [1]
     assert answer.start_ts + answer.cells[0].bucket * HOUR == NOW - NOW % HOUR
 
 
@@ -176,6 +176,8 @@ async def test_the_same_answer_as_our_own_radio_gives(service):
     ours = await PacketTypeMinutesRepository.window(theirs.start_ts, NOW + 1, HOUR)
     assert theirs.total_packets == (len(kinds) + 1) * 4 * 3
     cells = [cell.model_dump(exclude={"data_source"}) for cell in theirs.cells]
+    for cell in cells:
+        cell["count"] = cell.pop("packets")
 
     def key(cell):
         return tuple(str(value) for value in cell.values())
@@ -198,7 +200,7 @@ async def test_wider_buckets(service):
     service.test_clock.now += HOUR
     await heard(service, raw_packet(2))
     answer = await traffic(service, bucket=6 * HOUR, start=NOW - NOW % HOUR)
-    assert [(cell.bucket, cell.count) for cell in answer.cells] == [(0, 2)]
+    assert [(cell.bucket, cell.packets) for cell in answer.cells] == [(0, 2)]
 
 
 # ── merged: what our own radio does not have ────────────────────────────
@@ -409,7 +411,7 @@ async def test_the_traffic_answer(api, service):
         "payload_type": "GROUP_TEXT",
         "route_type": "Flood",
         "hash_size": 1,
-        "count": 2,
+        "packets": 2,
     }
     extra = (await api.get(TRAFFIC, params=window | {"extra": True})).json()
     # Reports are about packets our own radio has too, so they are not in the extra.

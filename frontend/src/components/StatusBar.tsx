@@ -25,6 +25,7 @@ import { HeaderLanguageMenu } from './HeaderLanguageMenu';
 import { HeaderRadioMenu } from '../gateway/HeaderRadioMenu';
 import { getGatewayContext } from '../gateway/context';
 import { SoundscapeMenu } from './SoundscapeMenu';
+import { ViewpointSwitch } from './viewpoint/ViewpointSwitch';
 import { ReportButton } from './report/ReportButton';
 import { useReportButton } from '../utils/reportButtonPreference';
 import { LivePacketSparkline } from './LivePacketSparkline';
@@ -418,6 +419,7 @@ export const StatusBar = memo(function StatusBar({
         <div className="flex items-center gap-3">
           {radioStatus}
           <HeaderRadioMenu align="left" />
+          <ViewpointSwitch align="left" />
           {battery}
           {reconnectButton}
         </div>
@@ -521,6 +523,7 @@ export const StatusBar = memo(function StatusBar({
           </PopoverContent>
         </Popover>
         <HeaderRadioMenu align="left" compact />
+        <ViewpointSwitch align="left" compact />
         {repeaterBadge && (
           <div
             className={cn(
@@ -586,6 +589,7 @@ export const StatusBar = memo(function StatusBar({
       {reconnectButton}
       {/* Multi-radio mode only. */}
       <HeaderRadioMenu />
+      <ViewpointSwitch />
       <SoundscapeMenu />
       {/* Renders nothing unless switched on in Settings > About. */}
       <ReportButton />

@@ -2744,7 +2744,12 @@ export interface LanSnapshot<Data> {
   data: Data;
 }
 
-export interface LanObserver {
+/** What came from an observer says so, in the API and here. */
+export interface LanItem {
+  data_source: 'lan_observer';
+}
+
+export interface LanObserver extends LanItem {
   public_key: string;
   name: string;
   color: string | null;
@@ -2779,6 +2784,8 @@ export interface LanObserverSettings {
   read_packets: boolean;
   packet_days: number;
   packet_max_rows: number;
+  /** Off by default: look through an observer on the pages that can. */
+  viewpoints: boolean;
   password_set: boolean;
 }
 
@@ -2799,17 +2806,40 @@ export interface LanObserverOverview {
   settings: LanObserverSettings;
   link: LanObserverLink;
   observers: LanObserver[];
-  unlisted: { public_key: string; last_seen: number }[];
+  unlisted: (LanItem & { public_key: string; last_seen: number })[];
   ignored: Record<string, number>;
   refusals: Record<string, number>;
 }
 
-export interface LanStatusSample {
+export interface LanStatusSample extends LanItem {
   received_at: number;
   battery_mv: number | null;
   noise_floor: number | null;
   tx_air_secs: number | null;
   rx_air_secs: number | null;
+}
+
+/** Packets of one kind in one bucket. Not the shape of our own report, on purpose. */
+export interface LanTrafficCell extends LanItem {
+  bucket: number;
+  payload_type: string;
+  route_type: string;
+  hash_size: number;
+  packets: number;
+}
+
+/** What observers heard, per kind and time; each packet once. */
+export interface LanTraffic extends LanItem {
+  start_ts: number;
+  end_ts: number;
+  bucket_seconds: number;
+  bucket_count: number;
+  total_packets: number;
+  /** Reports per observer; empty in the extra of a merged view. */
+  receptions: Record<string, number>;
+  /** Packets stored earlier are still being counted. */
+  filling: boolean;
+  cells: LanTrafficCell[];
 }
 
 /** WS `lan_observer`: the link changed, or an observer reported. */
@@ -2822,7 +2852,7 @@ export interface LanObserverEventPayload {
  * A packet as one LAN observer reported it. Not a `RawPacket`, on purpose: only the views
  * in `components/lanPackets` take it, so it cannot be exported, shared or looked up.
  */
-export interface LanPacket {
+export interface LanPacket extends LanItem {
   id: number;
   public_key: string;
   /** Hash of the packet's identity, the same as for our own packets. */

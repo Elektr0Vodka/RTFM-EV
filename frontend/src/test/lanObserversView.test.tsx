@@ -72,6 +72,7 @@ const CONFIG: LanConfig = {
 
 function observer(overrides: Partial<LanObserver> = {}): LanObserver {
   return {
+    data_source: 'lan_observer',
     public_key: KEY,
     name: 'Attic',
     color: null,
@@ -115,6 +116,7 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
       read_packets: false,
       packet_days: 3,
       packet_max_rows: 100_000,
+      viewpoints: false,
       password_set: true,
     },
     link: {
@@ -307,7 +309,12 @@ describe('LanObserversView', () => {
   });
 
   it('adds a node that is already on the broker', async () => {
-    show(overview({ observers: [], unlisted: [{ public_key: OTHER, last_seen: now() - 5 }] }));
+    show(
+      overview({
+        observers: [],
+        unlisted: [{ data_source: 'lan_observer', public_key: OTHER, last_seen: now() - 5 }],
+      })
+    );
     mocks.addLanObserver.mockResolvedValue(
       observer({ public_key: OTHER, name: 'Shed', status: null, config: null, last_seen: null })
     );

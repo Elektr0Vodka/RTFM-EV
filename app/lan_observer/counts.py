@@ -221,7 +221,7 @@ async def cells(
             payload_type=KINDS.get(row["kind"], "Unknown"),
             route_type=ROUTES[row["route"]],
             hash_size=row["hash_size"],
-            count=row["packets"],
+            packets=row["packets"],
         )
         for row in rows
     ]

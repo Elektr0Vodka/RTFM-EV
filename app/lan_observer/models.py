@@ -294,7 +294,8 @@ class LanTrafficCell(LanItem):
     payload_type: str
     route_type: str
     hash_size: int
-    count: int
+    # Not `count`, as in our own report: the two must not fit in each other's place.
+    packets: int
 
 
 class LanTraffic(LanItem):

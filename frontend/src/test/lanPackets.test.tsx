@@ -54,6 +54,7 @@ const HASHES: Record<string, string> = { [SAME_VIA_TWO]: '11'.repeat(32) };
 
 function lanPacket(id: number, data = ONLY_THEIRS, changes: Partial<LanPacket> = {}): LanPacket {
   return {
+    data_source: 'lan_observer',
     id,
     public_key: KEY,
     hash: HASHES[data] ?? '22'.repeat(32),

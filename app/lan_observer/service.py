@@ -473,7 +473,7 @@ class LanObserverService:
             end_ts=end_ts,
             bucket_seconds=bucket_seconds,
             bucket_count=-(-(end_ts - start) // bucket_seconds),
-            total_packets=sum(cell.count for cell in found),
+            total_packets=sum(cell.packets for cell in found),
             receptions={} if extra else await counts.receptions(observers, start=start, end=end_ts),
             filling=self._filling is not None and not self._filling.done(),
             cells=found,
