@@ -8189,6 +8189,7 @@
   "share_message_title": "Deel hoe dit bericht reisde",
   "share_msg_kicker_channel": "{channel}, {time}",
   "share_msg_kicker_dm": "Privébericht met {name}, {time}",
+  "share_msg_label_dm": "Privébericht met {name}",
   "share_msg_title": "Hoe het bericht van {name} mij bereikte",
   "share_msg_title_outgoing": "Hoe mijn bericht terugkwam",
   "share_msg_alt": "Kaart van hoe het bericht van {name} mijn radio bereikte",

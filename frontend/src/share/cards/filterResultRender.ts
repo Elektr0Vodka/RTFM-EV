@@ -1,11 +1,14 @@
 import type { CvdMode } from '../../utils/accessibility';
 import { getDataColors } from '../../utils/cvd/palettes';
 import { drawBarList, drawSparkline } from '../bars';
+import { ATLAS_AREA, AtlasCard, FLOOR, endHeading, headingFont } from '../atlasCard';
+import { loadAtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
 import {
   VISUAL_RECT,
   cardPalette,
   drawCardChrome,
+  wrapLines,
   type CardText,
   type CardTone,
 } from '../cardChrome';
@@ -18,10 +21,14 @@ export interface FilterView {
   heroLabel: string;
   tone: CardTone;
   cvd: CvdMode;
+  /** The MCEU look; absent under every other theme. */
+  atlas?: AtlasCard;
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const PAD = 40;
+/** The MCEU look has no map here: the numbers get a panel in its place. */
+const ATLAS_PANEL = { ...ATLAS_AREA, h: FLOOR - ATLAS_AREA.y };
 
 /**
  * One frame: the total counts up, the reason bars grow, and the per-bin line
@@ -36,27 +43,38 @@ export function drawFilterFrame(
   progress: number,
   formatValue: (n: number) => string
 ): void {
-  const pal = cardPalette(view.tone);
+  const look = view.atlas?.look;
+  const pal = look?.palette ?? cardPalette(view.tone);
+  const area = view.atlas ? ATLAS_PANEL : VISUAL_RECT;
+  const pad = view.atlas ? 28 : PAD;
   const colors = getDataColors(view.cvd, view.tone);
   const p = Math.max(0, Math.min(1, progress));
   ctx.save();
-  drawCardBackground(ctx, view.tone, null);
-  const left = VISUAL_RECT.x + PAD;
-  const width = VISUAL_RECT.w - 2 * PAD;
+  drawCardBackground(ctx, view.tone, null, view.atlas);
+  if (view.atlas) drawCardChrome(ctx, text, brand, view.tone, view.atlas);
+  const left = area.x + pad;
+  const top = area.y + pad;
+  const bottom = area.y + area.h;
+  const width = area.w - 2 * pad;
 
   ctx.textBaseline = 'alphabetic';
-  ctx.font = `800 64px ${FONT}`;
-  ctx.fillStyle = colors.series[2] ?? pal.accent;
-  ctx.fillText(formatValue(Math.round(model.total * p)), left, PAD + 60);
-  ctx.font = `500 20px ${FONT}`;
+  if (look) headingFont(ctx, look, 60);
+  else ctx.font = `800 64px ${FONT}`;
+  const hero = look && view.cvd === 'off' ? pal.accent : (colors.series[2] ?? pal.accent);
+  ctx.fillStyle = hero;
+  ctx.fillText(formatValue(Math.round(model.total * p)), left, top + 60);
+  if (look) endHeading(ctx);
+  ctx.font = `500 20px ${look?.sans ?? FONT}`;
   ctx.fillStyle = pal.muted;
-  ctx.fillText(view.heroLabel, left, PAD + 92);
+  const measure = (s: string) => ctx.measureText(s).width;
+  const heroLabel = look ? wrapLines(measure, view.heroLabel, width, 1)[0] : view.heroLabel;
+  if (heroLabel) ctx.fillText(heroLabel, left, top + 92);
 
   const hasLine = model.bins.length > 1;
-  const barsBottom = hasLine ? VISUAL_RECT.h - 150 : VISUAL_RECT.h - PAD;
+  const barsBottom = hasLine ? bottom - 150 : bottom - pad;
   drawBarList(
     ctx,
-    { x: left, y: PAD + 124, w: width, h: barsBottom - (PAD + 124) },
+    { x: left, y: top + 124, w: width, h: barsBottom - (top + 124) },
     model.reasons.slice(0, 7).map((r, i) => ({
       label: r.label,
       value: r.value,
@@ -64,19 +82,20 @@ export function drawFilterFrame(
     })),
     p,
     view.tone,
-    formatValue
+    formatValue,
+    look
   );
   if (hasLine) {
     drawSparkline(
       ctx,
-      { x: left, y: VISUAL_RECT.h - 120, w: width, h: 80 },
+      { x: left, y: bottom - 120, w: width, h: look ? 92 : 80 },
       model.bins,
       p,
-      colors.series[2] ?? pal.accent
+      hero
     );
   }
   ctx.restore();
-  drawCardChrome(ctx, text, brand, view.tone);
+  if (!view.atlas) drawCardChrome(ctx, text, brand, view.tone);
 }
 
 /** No map and no position on these cards; animated only when there is history. */
@@ -87,7 +106,11 @@ export async function renderFilterCard(
   view: FilterView,
   formatValue: (n: number) => string = (n) => String(n)
 ): Promise<RenderedCard> {
-  return renderCard((ctx, p) => drawFilterFrame(ctx, model, view, text, brand, p, formatValue), {
+  const look = await loadAtlasLook();
+  const styled: FilterView = look
+    ? { ...view, tone: look.tone, atlas: new AtlasCard(look, ATLAS_AREA, null, [ATLAS_PANEL]) }
+    : view;
+  return renderCard((ctx, p) => drawFilterFrame(ctx, model, styled, text, brand, p, formatValue), {
     animate: model.bins.length > 1,
   });
 }

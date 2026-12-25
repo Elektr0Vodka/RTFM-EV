@@ -8187,6 +8187,7 @@
   "share_message_title": "Share how this message traveled",
   "share_msg_kicker_channel": "{channel}, {time}",
   "share_msg_kicker_dm": "Direct message with {name}, {time}",
+  "share_msg_label_dm": "Direct message with {name}",
   "share_msg_title": "How {name}'s message reached me",
   "share_msg_title_outgoing": "How my message came back",
   "share_msg_alt": "Map of how the message from {name} reached my radio",

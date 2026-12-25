@@ -4,6 +4,7 @@
 // evidence; a picture only).
 import type { CvdMode } from '../../utils/accessibility';
 import { getDataColors } from '../../utils/cvd/palettes';
+import { loadAtlasLook } from '../../share/atlasLook';
 import type { CardBrand } from '../../share/brand';
 import { drawCardChrome, type CardText } from '../../share/cardChrome';
 import { drawCardBackground, prepareMapView, type MapView } from '../../share/cardView';
@@ -132,7 +133,7 @@ export function drawReportFrame(
   const colors = getDataColors(view.cvd, view.tone);
   const p = Math.max(0, Math.min(1, progress));
   ctx.save();
-  drawCardBackground(ctx, view.tone, view.mapImage);
+  drawCardBackground(ctx, view.tone, view.mapImage, view.atlas);
   if (view.project) {
     if (card.kind === 'drive') {
       const m = card.model;
@@ -188,7 +189,7 @@ export function drawReportFrame(
     }
   }
   ctx.restore();
-  drawCardChrome(ctx, text, brand, view.tone);
+  drawCardChrome(ctx, text, brand, view.tone, view.atlas);
 }
 
 function modelFor(kind: ReportCardKind, report: WardriveReport): CardModel {
@@ -207,14 +208,23 @@ export async function renderReportCard(
   opts: ShareBuildOptions & { cvd: CvdMode }
 ): Promise<RenderedCard> {
   const card = modelFor(kind, report);
-  const map = await prepareMapView(card.model.located, {
-    hidePosition: false,
-    noMap: opts.noMap || opts.hidePosition,
-    // The view framed by hand in the dialog, for the picture and the GIF.
-    view: opts.hidePosition ? null : (opts.view ?? null),
-  });
+  const map = await prepareMapView(
+    card.model.located,
+    {
+      hidePosition: false,
+      noMap: opts.noMap || opts.hidePosition,
+      // The view framed by hand in the dialog, for the picture and the GIF.
+      view: opts.hidePosition ? null : (opts.view ?? null),
+    },
+    await loadAtlasLook()
+  );
   const view: View = { ...map, hideNames: opts.hidePosition, cvd: opts.cvd };
-  const cardText: CardText = { ...text, credit: map.credit };
+  const last = report.summary.last_ts;
+  const cardText: CardText = {
+    ...text,
+    credit: map.credit,
+    at: last === null ? undefined : last * 1000,
+  };
   return renderCard((ctx, p) => drawReportFrame(ctx, card, view, cardText, brand, p), {
     animate: kind !== 'weak',
   });

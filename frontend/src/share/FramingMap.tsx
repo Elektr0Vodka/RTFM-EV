@@ -7,6 +7,8 @@ import type { Map as MlMap } from 'maplibre-gl';
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
 import { MiniMap } from '../map/MiniMap';
+import { ATLAS_AREA } from './atlasCard';
+import { isAtlasTheme } from './atlasLook';
 import { VISUAL_RECT } from './cardChrome';
 import type { LatLon } from './geo';
 import type { CardFrame } from './ShareCardDialog';
@@ -21,6 +23,8 @@ export default function FramingMap({
   onCancel: () => void;
 }) {
   const t = useT();
+  // The part of the card the subject lies in; the MCEU look has another one.
+  const area = isAtlasTheme() ? ATLAS_AREA : VISUAL_RECT;
   const mapRef = useRef<MlMap | null>(null);
   const locatedRef = useRef(located);
   locatedRef.current = located;
@@ -64,9 +68,9 @@ export default function FramingMap({
     const map = mapRef.current;
     if (!map) return;
     const c = map.getCenter();
-    const width = map.getContainer().clientWidth || VISUAL_RECT.w;
+    const width = map.getContainer().clientWidth || area.w;
     // Same ground on the card: its map is wider than this one, so it zooms in.
-    const zoom = map.getZoom() + Math.log2(VISUAL_RECT.w / width);
+    const zoom = map.getZoom() + Math.log2(area.w / width);
     onUse({ center: { lat: c.lat, lon: c.lng }, zoom: Math.round(zoom * 100) / 100 });
   };
 
@@ -74,7 +78,7 @@ export default function FramingMap({
     <div className="space-y-2">
       <div
         className="w-full overflow-hidden rounded border border-border"
-        style={{ aspectRatio: `${VISUAL_RECT.w} / ${VISUAL_RECT.h}` }}
+        style={{ aspectRatio: `${area.w} / ${area.h}` }}
       >
         <MiniMap
           fitPoints={located.map((p) => [p.lon, p.lat] as [number, number])}

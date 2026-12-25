@@ -94,6 +94,7 @@ export function useMeshSummaryBuild(
         kicker: t('share_summary_kicker', { window: window.label }),
         title,
         figures,
+        at: end * 1000,
       };
       const brand = await loadShareBrand();
       const { png, gif } = await renderMeshSummaryCard(model, text, brand, { ...opts, cvd });
