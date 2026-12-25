@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
@@ -60,6 +60,17 @@ describe('MCEU stylesheets', () => {
     }
   });
 
+  it('restyle popups on the Node Map only, not on the small maps', () => {
+    const css = read('map/maplibreTheme.css').replace(/@media[^{]*\{/g, '');
+    const own = [...css.matchAll(/([^{}]+)\{/g)]
+      .flatMap(([, selectors]) => selectors.split(/,(?![^(]*\))/))
+      .filter((selector) => selector.includes('mceu'));
+    expect(own.length).toBeGreaterThan(0);
+    for (const selector of own) {
+      expect(selector.trim()).toMatch(/^\[data-theme\^='mceu-'\]\s+\[data-map-chips\]/);
+    }
+  });
+
   it.each([
     ['msg-ack', '--success'],
     ['msg-ack-none', '--warning'],
@@ -93,5 +104,47 @@ describe('MCEU stylesheets', () => {
     expect(contrast(t('--primary-foreground'), t('--mceu-accent-hover'))).toBeGreaterThanOrEqual(
       4.5
     );
+  });
+
+  it.each(['mceu-light', 'mceu-dark'])('%s: status text reaches 4.5:1 on its own tint', (theme) => {
+    const t = tokens(theme);
+    const tint = (colour: Rgb, ground: Rgb, alpha: number) =>
+      colour.map((v, i) => v * alpha + ground[i] * (1 - alpha)) as Rgb;
+    for (const ground of ['--background', '--card', '--secondary']) {
+      // The "Direct" chip (/15) and error lines (/10).
+      const ok = tint(t('--status-connected'), t(ground), 0.15);
+      const bad = tint(t('--destructive'), t(ground), 0.1);
+      expect(contrast(t('--mceu-ok-ink'), ok)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(t('--mceu-bad-ink'), bad)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it.each(['mceu-light', 'mceu-dark'])('%s: shared controls reach their contrast', (theme) => {
+    const t = tokens(theme);
+    // Accent text on ground-2: light takes the ink there, dark keeps the accent.
+    const accent = theme === 'mceu-light' ? '--mceu-accent-ink' : '--primary';
+    expect(contrast(t(accent), t('--secondary'))).toBeGreaterThanOrEqual(4.5);
+    // A disabled button, and a segment on its track.
+    expect(contrast(t('--muted-foreground'), t('--mceu-surface-2'))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(t('--secondary-foreground'), t('--muted'))).toBeGreaterThanOrEqual(4.5);
+    // The off track of a switch and the white knob on it: 3:1 for a control.
+    for (const ground of ['--background', '--card', '--secondary']) {
+      const track = t('--muted-foreground').map((v, i) => v * 0.85 + t(ground)[i] * 0.15) as Rgb;
+      expect(contrast(track, t(ground))).toBeGreaterThanOrEqual(3);
+      expect(contrast([1, 1, 1], track)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('name only data-slot hooks that a component renders', () => {
+    const src = resolve(__dirname, '..');
+    const rendered = readdirSync(src, { recursive: true, encoding: 'utf8' })
+      .filter((f) => f.endsWith('.tsx') && !/^test[\\/]/.test(f))
+      .map((f) => readFileSync(resolve(src, f), 'utf8'))
+      .join('\n');
+    const slots = new Set(
+      MCEU_FILES.flatMap((f) => [...read(f).matchAll(/\[data-slot='([\w-]+)'\]/g)].map((m) => m[1]))
+    );
+    expect(slots.size).toBeGreaterThan(10);
+    for (const slot of slots) expect(rendered, slot).toContain(`data-slot="${slot}"`);
   });
 });

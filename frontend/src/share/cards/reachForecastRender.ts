@@ -1,12 +1,17 @@
+import { ATLAS_AREA, FLOOR, drawLines } from '../atlasCard';
+import { loadAtlasLook, type AtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
 import {
+  CARD_W,
   VISUAL_RECT,
   cardPalette,
   drawCardChrome,
+  wrapLines,
   type CardText,
   type CardTone,
 } from '../cardChrome';
-import { drawCardBackground, prepareMapView } from '../cardView';
+import { drawCardBackground, prepareMapView, visualArea } from '../cardView';
+import type { PxRect } from '../geo';
 import { drawMarker, type Px } from '../marks';
 import { renderCard, type RenderedCard } from '../renderCard';
 import type { ShareBuildOptions } from '../ShareCardDialog';
@@ -57,6 +62,41 @@ function drawLegend(ctx: CanvasRenderingContext2D, input: ReachCardInput, tone: 
   ctx.restore();
 }
 
+/** The legend's glass panel under the MCEU look, bottom right. */
+function atlasLegendRect(input: ReachCardInput): PxRect {
+  const h = 26 + input.bands.length * 25 + 38;
+  return { x: CARD_W - 32 - 250, y: FLOOR - h, w: 250, h };
+}
+
+/** The forecast goes left of that legend. */
+const ATLAS_MAP_AREA: PxRect = { ...ATLAS_AREA, x: 584, w: 436 };
+
+function drawAtlasLegend(
+  ctx: CanvasRenderingContext2D,
+  input: ReachCardInput,
+  look: AtlasLook
+): void {
+  const { x, y, w } = atlasLegendRect(input);
+  const measure = (s: string) => ctx.measureText(s).width;
+  ctx.save();
+  ctx.textBaseline = 'alphabetic';
+  input.bands.forEach((b, i) => {
+    const base = y + 30 + i * 25;
+    ctx.globalAlpha = Math.max(0.5, b.alpha);
+    ctx.fillStyle = b.color;
+    ctx.fillRect(x + 18, base - 12, 22, 14);
+    ctx.globalAlpha = 1;
+    ctx.font = `500 15px ${look.sans}`;
+    ctx.fillStyle = look.palette.text;
+    for (const l of wrapLines(measure, b.label, w - 68, 1)) ctx.fillText(l, x + 50, base);
+  });
+  ctx.font = `400 13px ${look.sans}`;
+  ctx.fillStyle = look.palette.muted;
+  const note = wrapLines(measure, input.note, w - 36, 2);
+  drawLines(ctx, note, x + 18, y + 28 + input.bands.length * 25, 16);
+  ctx.restore();
+}
+
 /** PNG only: the raster on the base map, or on a plain background with the position hidden. */
 export async function renderReachForecastCard(
   input: ReachCardInput,
@@ -66,7 +106,12 @@ export async function renderReachForecastCard(
 ): Promise<RenderedCard> {
   const model = buildReachCardModel(input, opts.hidePosition, labels.hiddenTitle);
   const located = model.box ? [model.box.nw, model.box.se] : [];
-  const view = await prepareMapView(located, opts);
+  const look = await loadAtlasLook();
+  const view = await prepareMapView(located, opts, look, {
+    area: ATLAS_MAP_AREA,
+    panels: [atlasLegendRect(input)],
+  });
+  const area = visualArea(view);
   const raster = rasterCanvas(input);
   const credit = [view.credit, input.terrainCredit].filter(Boolean).join(' · ');
   const text: CardText = {
@@ -75,10 +120,11 @@ export async function renderReachForecastCard(
     quote: model.quote,
     figures: model.figures,
     credit,
+    at: input.at,
   };
   return renderCard(
     (ctx) => {
-      drawCardBackground(ctx, view.tone, view.mapImage);
+      drawCardBackground(ctx, view.tone, view.mapImage, view.atlas);
       let site: Px;
       if (view.project && model.box) {
         const a = view.project(model.box.nw);
@@ -88,19 +134,20 @@ export async function renderReachForecastCard(
         site = view.project(model.site!);
       } else {
         // Hidden position: the shape alone, centred, no scale or place.
-        const size = Math.min(VISUAL_RECT.w, VISUAL_RECT.h) - 2 * PLAIN_PAD;
+        const size = Math.min(area.w, area.h) - 2 * (view.atlas ? 16 : PLAIN_PAD);
         const scale = size / Math.max(input.width, input.height);
         const w = input.width * scale;
         const h = input.height * scale;
-        const x = VISUAL_RECT.x + (VISUAL_RECT.w - w) / 2;
-        const y = VISUAL_RECT.y + (VISUAL_RECT.h - h) / 2;
+        const x = area.x + (area.w - w) / 2;
+        const y = area.y + (area.h - h) / 2;
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(raster, x, y, w, h);
         site = { x: x + input.siteFrac.x * w, y: y + input.siteFrac.y * h };
       }
       drawMarker(ctx, site, 9, '#0284c7');
-      drawLegend(ctx, input, view.tone);
-      drawCardChrome(ctx, text, brand, view.tone);
+      if (!look) drawLegend(ctx, input, view.tone);
+      drawCardChrome(ctx, text, brand, view.tone, view.atlas);
+      if (look) drawAtlasLegend(ctx, input, look);
     },
     { animate: false }
   );

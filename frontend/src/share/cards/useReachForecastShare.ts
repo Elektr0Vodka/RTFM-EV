@@ -16,7 +16,7 @@ export function useReachForecastShareBuild(
       if (!input) throw new Error('no reach forecast');
       const brand = await loadShareBrand();
       const { png } = await renderReachForecastCard(
-        input,
+        { ...input, at: Date.now() },
         { kicker: t('reach_title'), hiddenTitle: t('reach_card_hidden_title') },
         brand,
         opts

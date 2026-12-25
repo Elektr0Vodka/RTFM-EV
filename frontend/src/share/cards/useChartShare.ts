@@ -61,6 +61,7 @@ export function useChartShareBuild(
           })
         : null,
       clock: fmt,
+      at: timed ? range[1] * 1000 : Date.now(),
     };
     const brand = await loadShareBrand();
     const { png, gif } = await renderChartCard(snap, { full, base }, text, brand);

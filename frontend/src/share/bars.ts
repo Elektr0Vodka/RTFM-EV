@@ -1,4 +1,5 @@
 import { cardPalette, wrapLines, type CardTone } from './cardChrome';
+import type { AtlasLook } from './atlasLook';
 import type { PxRect } from './geo';
 
 export interface BarItem {
@@ -19,9 +20,11 @@ export function drawBarList(
   items: BarItem[],
   progress: number,
   tone: CardTone,
-  formatValue: (n: number) => string
+  formatValue: (n: number) => string,
+  look?: AtlasLook
 ): void {
-  const pal = cardPalette(tone);
+  const pal = look?.palette ?? cardPalette(tone);
+  const font = look?.sans ?? FONT;
   const shown = items.filter((i) => i.value > 0);
   if (shown.length === 0) return;
   const max = Math.max(...shown.map((i) => i.value));
@@ -33,11 +36,11 @@ export function drawBarList(
   shown.forEach((item, i) => {
     const y = rect.y + i * rowH;
     const value = formatValue(Math.round(item.value * p));
-    ctx.font = `700 20px ${FONT}`;
+    ctx.font = `700 20px ${font}`;
     const valueW = measure(value);
     ctx.fillStyle = pal.text;
     ctx.fillText(value, rect.x + rect.w - valueW, y + 22);
-    ctx.font = `500 18px ${FONT}`;
+    ctx.font = `500 18px ${font}`;
     ctx.fillStyle = pal.muted;
     for (const l of wrapLines(measure, item.label, rect.w - valueW - 16, 1))
       ctx.fillText(l, rect.x, y + 22);

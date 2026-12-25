@@ -1,3 +1,4 @@
+import { loadAtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
 import {
   CARD_H,
@@ -9,6 +10,7 @@ import {
 } from '../cardChrome';
 import { renderCard, type RenderedCard } from '../renderCard';
 import type { PxBox } from './chartCapture';
+import { drawAtlasLosCard } from './lineOfSightAtlas';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const PAD = 36;
@@ -43,6 +45,8 @@ export interface LosCardText {
   legend: LosLegendItem[];
   /** Footnotes: the assumptions and the elevation source. */
   notes: string[];
+  /** When the result was made (Unix ms), for the MCEU look. */
+  at?: number;
 }
 
 export interface LosChart {
@@ -195,23 +199,23 @@ function drawSide(
   });
 }
 
-function drawLegend(
+export function drawLosLegend(
   ctx: CanvasRenderingContext2D,
   items: LosLegendItem[],
-  tone: CardTone,
-  top: number
+  color: string,
+  font: string,
+  box: PxBox
 ) {
-  const pal = cardPalette(tone);
   const measure = (s: string) => ctx.measureText(s).width;
-  ctx.font = `400 15px ${FONT}`;
-  let x = CHART_X;
-  let y = top + 14;
+  ctx.font = `400 15px ${font}`;
+  let x = box.x;
+  let y = box.y + 14;
   for (const item of items) {
     const w = 28 + 8 + measure(item.label);
-    if (x + w > CHART_X + CHART_W && x > CHART_X) {
-      x = CHART_X;
+    if (x + w > box.x + box.w && x > box.x) {
+      x = box.x;
       y += 26;
-      if (y > top + LEGEND_H) break;
+      if (y > box.y + box.h) break;
     }
     ctx.save();
     if (item.area) {
@@ -228,7 +232,7 @@ function drawLegend(
       ctx.stroke();
     }
     ctx.restore();
-    ctx.fillStyle = pal.muted;
+    ctx.fillStyle = color;
     ctx.fillText(item.label, x + 36, y);
     x += w + 20;
   }
@@ -257,7 +261,12 @@ export function drawLosCard(
 
   const at = fitLosChart(chart, notes.length);
   ctx.drawImage(image, at.x, at.y, at.w, at.h);
-  drawLegend(ctx, text.legend, chart.tone, at.y + at.h + 8);
+  drawLosLegend(ctx, text.legend, pal.muted, FONT, {
+    x: CHART_X,
+    y: at.y + at.h + 8,
+    w: CHART_W,
+    h: LEGEND_H,
+  });
 
   ctx.fillStyle = pal.muted;
   ctx.globalAlpha = 0.5;
@@ -271,11 +280,18 @@ export function drawLosCard(
 }
 
 /** A still picture: the profile has no time axis to play along. */
-export function renderLosCard(
+export async function renderLosCard(
   chart: LosChart,
   image: CanvasImageSource,
   text: LosCardText,
   brand: CardBrand
 ): Promise<RenderedCard> {
-  return renderCard((ctx) => drawLosCard(ctx, chart, image, text, brand), { animate: false });
+  const look = await loadAtlasLook();
+  return renderCard(
+    (ctx) =>
+      look
+        ? drawAtlasLosCard(ctx, look, chart, image, text, brand)
+        : drawLosCard(ctx, chart, image, text, brand),
+    { animate: false }
+  );
 }

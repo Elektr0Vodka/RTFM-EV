@@ -8,5 +8,11 @@ const BADGE_BASE = 'inline-block rounded px-1.5 py-0.5 text-micro font-medium';
  * classes as given.
  */
 export function Badge({ className, ...props }: HTMLAttributes<HTMLSpanElement>) {
-  return <span className={className ? `${BADGE_BASE} ${className}` : BADGE_BASE} {...props} />;
+  return (
+    <span
+      data-slot="badge"
+      className={className ? `${BADGE_BASE} ${className}` : BADGE_BASE}
+      {...props}
+    />
+  );
 }

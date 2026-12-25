@@ -7,6 +7,7 @@ vi.mock('maplibre-gl', async () => {
 
 import * as maplibre from 'maplibre-gl';
 import { BasemapLoadError, captureBasemap } from '../../share/basemapCapture';
+import { mercatorProjector } from '../../share/geo';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 const mapMock = maplibre.Map as unknown as ReturnType<typeof vi.fn>;
@@ -81,6 +82,85 @@ describe('captureBasemap', () => {
     expect(cap.image.width).toBe(690);
     expect(cap.image.height).toBe(630);
     expect(drawImage).toHaveBeenCalled();
+  });
+
+  describe('under the whole card (MCEU look)', () => {
+    const size = { w: 1200, h: 630 };
+    const placement = {
+      area: { x: 600, y: 112, w: 568, h: 474 },
+      anchor: { x: 720, y: 330 },
+      tone: 'light' as const,
+    };
+
+    it('fits the points in the free area', async () => {
+      const points = [
+        { lat: 52, lon: 5 },
+        { lat: 52.5, lon: 5.5 },
+      ];
+      const p = captureBasemap(points, size, 24, undefined, null, placement);
+      rendered();
+      await p;
+      // The stub replays earlier maps' listeners too; the last call is this map's.
+      expect(stub.fitBounds.mock.lastCall![1]).toEqual({
+        padding: { left: 624, right: 56, top: 136, bottom: 68 },
+        duration: 0,
+      });
+    });
+
+    it('puts a single point at the anchor and a framed view in the middle of the area', async () => {
+      const point = { lat: 52, lon: 5 };
+      const centreOf = async (view: { center: typeof point; zoom: number } | null) => {
+        stub.jumpTo.mockClear();
+        const p = captureBasemap([point], size, 24, undefined, view, placement);
+        rendered();
+        await p;
+        return stub.jumpTo.mock.lastCall![0] as { center: [number, number]; zoom: number };
+      };
+      const pixelOf = ({ center: [lon, lat], zoom }: { center: [number, number]; zoom: number }) =>
+        mercatorProjector({ lat, lon }, zoom, size)(point);
+      const single = pixelOf(await centreOf(null));
+      expect(single.x).toBeCloseTo(720, 3);
+      expect(single.y).toBeCloseTo(330, 3);
+      const framed = pixelOf(await centreOf({ center: point, zoom: 9 }));
+      expect(framed.x).toBeCloseTo(884, 3);
+      expect(framed.y).toBeCloseTo(349, 3);
+    });
+
+    it('hides the place names and nothing else', async () => {
+      const { getStyle, setLayoutProperty } = stub as any;
+      getStyle.mockReturnValue({
+        layers: [
+          { id: 'roads', type: 'line' },
+          { id: 'towns', type: 'symbol' },
+        ],
+      });
+      const p = captureBasemap([{ lat: 52, lon: 5 }], size, 24, undefined, null, placement);
+      rendered();
+      await p;
+      expect(setLayoutProperty).toHaveBeenCalled();
+      for (const call of setLayoutProperty.mock.calls)
+        expect(call).toEqual(['towns', 'visibility', 'none']);
+      getStyle.mockReturnValue({ layers: [] });
+    });
+
+    it("uses the saved basemap only when its tone is the theme's", async () => {
+      const styleFor = async (tone: 'light' | 'dark') => {
+        mapMock.mockClear();
+        const p = captureBasemap([{ lat: 52, lon: 5 }], size, 24, undefined, null, {
+          ...placement,
+          tone,
+        });
+        stub.fire('load');
+        stub.fire('style.load');
+        stub.fire('idle');
+        stub.fire('render');
+        await p;
+        return JSON.stringify((mapMock.mock.calls[0][0] as Record<string, any>).style);
+      };
+      const light = await styleFor('light');
+      expect(light).toContain('openstreetmap');
+      expect(await styleFor('dark')).not.toBe(light);
+    });
   });
 
   it('copies the map in the frame drawn after it settled, not at idle', async () => {
