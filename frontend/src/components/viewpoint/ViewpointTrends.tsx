@@ -93,6 +93,7 @@ export function ViewpointTrends() {
               buckets={buckets}
               series={[{ value: 'packets', label: packetsLabel, color: 'var(--cat-sky)' }]}
               label={t('viewpoint_trends_packets')}
+              graph="trends-packets"
             />
           </section>
           <section>

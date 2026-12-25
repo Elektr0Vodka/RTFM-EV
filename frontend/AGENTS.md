@@ -223,6 +223,7 @@ frontend/src/
 │   ├── RawPacketDetailModal.tsx # On-demand packet inspector dialog + RawPacketPasteInspector (shared paste-hex body)
 │   ├── PacketWhoHeard.tsx       # Inspector section: packet hash + analyzer packet links (local), and the analyzer's observers of the packet on request (`POST /packets/who-heard`)
 │   ├── MeshTrendsView.tsx      # MeshTrendsPanel: Mesh Health > Trends (lazy), inner Live / Historical tabs (#mesh-trends opens it)
+│   ├── eventLog/               # Monitor > Event log (#event-log, tab #event-log/categories): EventLogView (list), EventDialog (add/edit, also opened from a mark), EventMarksSettings (also a Settings block)
 │   ├── WatchesView.tsx         # Monitor > Watches (#watches): NodeWatchSettings in full + a button to Mesh Health > Route watch
 │   ├── PerformanceView.tsx     # Tools view "Performance" (#performance): backend self-monitoring, panels in performance/
 │   ├── SoundscapeView.tsx      # Tools view "Soundscape" (#soundscape): light field canvas + controls, see "Soundscape"
@@ -489,12 +490,13 @@ Snow, settled snow, frost, a snowman and a small game over the whole app. `Winte
 
 ### Shared interface settings (`utils/sharedSettings.ts`)
 
-Theme, CRT effects, map tint, Winter, sounds and the chosen buddy are the same in every browser, unless a browser keeps its own. Font size, colourblind mode, reading font and the size and motion of the buddy are not part of this: they stay in the browser.
+Theme, CRT effects, map tint, Winter, sounds, the chosen buddy and the event marks on graphs are the same in every browser, unless a browser keeps its own. Font size, colourblind mode, reading font and the size and motion of the buddy are not part of this: they stay in the browser.
 
 - **One resolution:** this browser's own value, else the shared value, else the app's default. `readSetting(id, field)` answers with the first two or `null`; the default is the caller's business. `DEFAULT_THEME_ID` in `utils/theme.ts` is the only place that names the default theme.
 - **Callers do not change.** `utils/theme.ts`, `utils/crt.ts`, `winter/prefs.ts` and `buddy/buddyPrefs.ts` read and write through this module, so `getSavedTheme()`, `applyTheme()` and the rest work as before. `applyTheme(id)` stores only when `id` differs from `getSavedTheme()`: painting at page start never saves. Sounds: `useSoundSettings(appSettings)`.
 - **Own** means on the list in `rtfm-own-settings` (`{own, ask}`). The value is then in the localStorage key it always had (`OWN_KEYS`). A value in such a key counts only while the setting is on the list.
 - **Upgrade rule.** A browser with one of the look keys in localStorage and no `rtfm-own-settings` was used before sharing existed: all five look settings become its own, so nothing on screen changes, also not for what was never chosen there. The older version stored the theme at every start, so such a browser always matches. The first change of a shared setting there asks once whether to follow from now on. Yes: what was just changed becomes the shared value, a setting nobody shared yet takes this browser's value, the rest takes over the shared one. No: everything stays its own. A browser with nothing stored follows and is not asked. Sounds were on the server before, so they are followed everywhere. Never add a key to `OWN_KEYS` that a fresh browser gets without the user's doing: it would look used.
+- **Settings added later** (`event_marks`) are not in `LOOK_IDS_BEFORE_SHARING`: no browser had a value of its own before sharing, so they are followed everywhere and never raise the question.
 - **First paint.** The server writes the shared look into `<meta name="rtfm-shared-settings">` as it serves `index.html` and `wardrive.html` (`app/shared_look.py`), and a small inline script in the head of both pages sets `data-theme` from it before the first paint (the bundle runs after that). That script repeats the resolution for the theme alone; change it together with `getSavedTheme()` and in both pages (`firstPaintTheme.test.ts` compares them). The browser keeps a copy (`rtfm-shared-settings`) for a page without it.
 - **Live.** The WS event `shared_settings` goes through `useRealtimeAppState` into `useAppSettings.applySharedSettings`, which hands it to `receiveSharedSettings`; a reconnect fetches the settings again. `onSharedChange` tells what to repaint (`followSharedLook` for theme and CRT, `mountWinter`, `useSharedSettings`). While a save is on its way the server's older copy of that setting is ignored; a failed save goes back and shows a toast.
 - **Saving** needs `setSharedSaver`, which `SharedSettingsHost` (mounted by `main.tsx` beside `App`) does with `api.updateSettings`. It also shows the question. The chat popup and the wardrive page only read, and follow through `storage` events.
@@ -787,6 +789,27 @@ type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
 - Wheel is bound with a native non-passive listener so it can `preventDefault`
   (React `onWheel` is passive). New charts opting in should set
   `isAnimationActive={false}` so zoom/pan re-renders don't animate.
+- **Event marks.** The events of the Event log on a chart. `ZoomableChart`, `ZoomableBinChart` and
+  `ExpandableChart` have a required `marks` prop: `{ graph, subject }`, or `null` for a chart without a
+  time axis. `graph` is the kind of graph (lower case, digits, hyphens; the on/off choice is per kind),
+  `subject` is what its data is of (`INSTALL` or `contactSubject(...keys)` from `eventMarks/subject.ts`).
+  - Placing: a numeric time axis needs nothing more; an index or category axis passes `bins`
+    (`{ starts, seconds? }` in unix seconds); a hand-drawn chart passes `align` (`band`, `point`, `time`)
+    and `pads`. Maths in `charts/markScale.ts`, joining of close marks in `charts/markLayout.ts`.
+  - `ChartMarks.tsx` holds the flag button and menu, `EventMarksLayer.tsx` draws. It is HTML over the
+    chart, so it cannot change data, scale or zoom. A recharts plot area comes from `PlotProbe`, which
+    `charts/ResponsiveContainer` adds only while marks are offered; it stays out of React state so the
+    chart does not render again. The strip above the plot is a top padding, only while marks are on.
+  - Data: `useEventMarks` over the module store `eventMarks/store.ts`: one request per page for the
+    widest range asked, no polling, read again on the WS event `event_marks`. Without any event no
+    button is shown and no events are asked for.
+  - Off by default. Choices are the shared setting `event_marks` (`eventMarks/choices.ts`).
+  - Looks are tokens in `index.css` (`--mark-*`, classes `event-mark-*`) with the category palette
+    `--cat-*`, so a theme restyles them. The layer is hidden from screen readers and followed by the
+    same marks as a list of buttons.
+  - `chartMarksCoverage.test.ts` fails when a chart is drawn outside the wrappers or passes
+    `marks={null}` without a listed reason. Other tests: `eventMarksPure`, `eventMarksCharts`
+    (with a render count), `eventLog`.
 - **Large panel (`components/charts/ChartExpand.tsx`).** Every chart has a "+"
   in its top-right corner that opens it in `ChartPanelDialog` with the same
   controls and a Share button (share card 6). `ZoomableChart` and

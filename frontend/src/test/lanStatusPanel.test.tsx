@@ -5,7 +5,10 @@ import { LanStatusPanel, airtimePoints } from '../components/lanObservers/LanSta
 import type { LanStatusSample } from '../types';
 import { ATTIC } from './viewpointFixtures';
 
-const mocks = vi.hoisted(() => ({ lanObserverHistory: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  lanObserverHistory: vi.fn(),
+  getEventCategories: async () => [{ id: 1, name: 'Hardware', hidden: false, event_count: 1 }],
+}));
 vi.mock('../api', async (load) => ({ ...(await load<object>()), api: mocks }));
 
 const sample = (at: number, changes: Partial<LanStatusSample> = {}): LanStatusSample => ({
@@ -31,7 +34,8 @@ describe('LanStatusPanel', () => {
     }
     expect(mocks.lanObserverHistory.mock.calls[0].slice(0, 2)).toEqual([ATTIC, 24]);
     // The usual chart opens a panel with a Share button; these are LAN data and may not leave.
-    expect(screen.queryAllByRole('button')).toEqual([]);
+    const buttons = (await screen.findAllByRole('button')).map((b) => b.getAttribute('aria-label'));
+    expect(new Set(buttons)).toEqual(new Set(['Event marks (off)']));
   });
 
   it('leaves out what the observer does not report', async () => {

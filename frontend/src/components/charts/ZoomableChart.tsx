@@ -2,12 +2,15 @@ import { useState } from 'react';
 import { useT } from '../../i18n';
 import { useChartZoom, type PlotInset } from '../../hooks/useChartZoom';
 import type { ChartWindow } from '../../lib/chartZoom';
+import { ChartMarksOverlay, useChartMarks, type ChartMarksInfo } from './ChartMarks';
 import {
   ChartExpandButton,
   ChartPanelDialog,
   useChartExpanded,
   useChartPanelReport,
 } from './ChartExpand';
+import { PlotStoreContext } from './markPlot';
+import { indexScale, timeScale, type MarkBins } from './markScale';
 
 // ZoomableChart wraps a Recharts chart with the reference wheel-zoom / drag-pan /
 // double-click-reset interaction. It owns the interaction; the child renders the
@@ -32,6 +35,17 @@ import {
 // second ZoomableChart that starts at the current zoom and then zooms on its own.
 // `title` names the panel and the shared image. `timeRange` gives the share
 // clock for an index chart; a time chart's domain is used as is.
+//
+// `marks` draws the events of the Event log over the chart (ChartMarks): which
+// kind of graph this is and what it shows data of. A chart of bins gives their
+// start times, so that an event sits on the bin that holds it.
+
+export interface ZoomableChartMarks extends ChartMarksInfo {
+  /** Start times of the bars or points, when each stands for a stretch of time. */
+  bins?: () => MarkBins;
+  /** The X axis counts `bins` (0, 1, 2, ...) instead of running over time. */
+  index?: boolean;
+}
 
 export interface ZoomableChartRenderProps {
   domain: ChartWindow;
@@ -47,8 +61,14 @@ interface ZoomableChartProps {
   disabled?: boolean;
   className?: string;
   title?: string;
+  /** The chart is one image to a screen reader, with this name. */
+  ariaLabel?: string;
+  /** Null for a chart without a time axis (test/chartMarksCoverage.test.ts lists them). */
+  marks: ZoomableChartMarks | null;
   /** Unix seconds covered by the visible domain, for an index (non-time) X axis. */
   timeRange?: (domain: ChartWindow) => [number, number] | null;
+  /** False: no "+", so nothing to share from. For data that may not leave the app. */
+  panel?: boolean;
   /** Start zoomed here (the large panel opens at the inline chart's zoom). */
   initialView?: ChartWindow;
   children: (props: ZoomableChartRenderProps) => React.ReactNode;
@@ -68,7 +88,10 @@ export function ZoomableChart({
   disabled,
   className,
   title,
+  ariaLabel,
+  marks: marksInfo,
   timeRange,
+  panel = true,
   initialView,
   children,
 }: ZoomableChartProps) {
@@ -86,16 +109,46 @@ export function ZoomableChart({
     expanded ? { timeRange: timeRange ? timeRange(domain) : timeRangeOfDomain(domain) } : null
   );
 
+  const marks = useChartMarks(marksInfo);
+  const markScale = () => {
+    if (!marksInfo || !marks.on) return null;
+    const bins = marksInfo.bins?.();
+    if (marksInfo.index) return bins ? indexScale(domain, bins) : null;
+    const range = timeRangeOfDomain(domain);
+    return range && timeScale(range, bins);
+  };
+
+  const chart = (
+    <PlotStoreContext.Provider value={marks.offered ? marks.plot : null}>
+      {children({ domain, isPanning, isZoomed, reset })}
+    </PlotStoreContext.Provider>
+  );
+
   return (
     <>
       <div
         {...containerProps}
-        style={{ ...containerProps.style, position: 'relative' }}
+        style={{
+          ...containerProps.style,
+          position: 'relative',
+          ...(marks.strip ? { paddingTop: marks.strip } : null),
+        }}
         className={className}
         title={off ? undefined : t('chart_zoom_hint')}
       >
-        {children({ domain, isPanning, isZoomed, reset })}
-        {!expanded && <ChartExpandButton onOpen={() => setOpen(true)} />}
+        {ariaLabel ? (
+          <div role="img" aria-label={ariaLabel} className="h-full">
+            {chart}
+          </div>
+        ) : (
+          chart
+        )}
+        {panel && !expanded && (
+          <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
+        )}
+        {marksInfo && marks.offered && (
+          <ChartMarksOverlay info={marksInfo} marks={marks} scale={markScale()} />
+        )}
       </div>
       {open && (
         <ChartPanelDialog
@@ -109,6 +162,8 @@ export function ZoomableChart({
             minSpan={minSpan}
             inset={inset}
             disabled={disabled}
+            ariaLabel={ariaLabel}
+            marks={null}
             timeRange={timeRange}
             initialView={domain}
           >

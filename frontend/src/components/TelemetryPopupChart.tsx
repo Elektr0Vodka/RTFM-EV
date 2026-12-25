@@ -9,6 +9,7 @@ import { useT } from '../i18n';
 import { formatLppLabel } from './repeater/repeaterPaneShared';
 import { formatTime } from '../utils/messageParser';
 import type { TelemetryHistoryEntry, TelemetryLppSensor } from '../types';
+import { contactSubject } from '../eventMarks/subject';
 
 // Kept in step with the ContactInfoPane telemetry chart palette so the two read
 // as one system.
@@ -110,6 +111,7 @@ export function TelemetryPopupChart({ publicKey }: { publicKey: string }) {
       <ExpandableChart
         title={activeSeries?.label ?? t('chart_panel_untitled')}
         timeRange={[data[0].time, data[data.length - 1].time]}
+        marks={{ graph: 'contact-telemetry', subject: contactSubject(publicKey) }}
       >
         <ResponsiveContainer width="100%" height={110}>
           <AreaChart data={data} margin={{ top: 4, right: 6, bottom: 0, left: 0 }}>

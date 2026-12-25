@@ -13,6 +13,7 @@ import {
   LineChart,
   NoiseFloorLineChart,
   StackedBarChart,
+  BIN_CHART_PADS,
   binPlotLeftFrac,
   binTime,
   estimatedNoiseFloorPerBin,
@@ -27,6 +28,20 @@ import { ChartCard } from '../../../mynode/parts';
 import type { CardRenderProps } from '../../cardTypes';
 import { chartRange, type ChartConfig } from './common';
 import { useAirtime, useBattery, useBins, useNoiseFloor, useResolvedRange } from './data/queries';
+import type { ZoomableBinChartMarks } from '../../../charts/ZoomableBinChart';
+import { INSTALL } from '../../../../eventMarks/subject';
+import type { BinAlign } from '../../../charts/markScale';
+
+/**
+ * Event marks of a My Node chart: its data is of the whole install. The line
+ * charts place samples by time, the others give every bin its own strip.
+ */
+const nodeMarks = (graph: string, align?: BinAlign): ZoomableBinChartMarks => ({
+  graph,
+  subject: INSTALL,
+  align,
+  pads: BIN_CHART_PADS,
+});
 
 type Props = CardRenderProps<ChartConfig>;
 
@@ -61,6 +76,7 @@ export function BytesChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('node_chart_bytes_received')}
         timeOf={binTime}
+        marks={nodeMarks('node-bytes')}
       >
         {(b) => (
           <BarChart
@@ -96,6 +112,7 @@ export function PacketsChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('settings_radio_stat_packets_received')}
         timeOf={binTime}
+        marks={nodeMarks('node-packets')}
       >
         {(b) => (
           <BarChart
@@ -124,6 +141,7 @@ export function PacketTypesChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('node_chart_packets_by_type')}
         timeOf={binTime}
+        marks={nodeMarks('node-types')}
         legend={types.map((pt) => ({ label: pt, color: typeColor(pt) }))}
       >
         {(b) => <StackedBarChart bins={b} windowSeconds={r.windowSeconds} t={t} />}
@@ -165,6 +183,7 @@ export function SnrChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('node_chart_snr_title')}
         timeOf={binTime}
+        marks={nodeMarks('node-snr')}
       >
         {(b) => (
           <LineChart
@@ -200,6 +219,7 @@ export function RssiChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('node_chart_rssi_title')}
         timeOf={binTime}
+        marks={nodeMarks('node-rssi')}
       >
         {(b) => (
           <LineChart
@@ -247,6 +267,7 @@ export function NoiseFloorChartCard(props: Props) {
         plotLeftFrac={binPlotLeftFrac}
         title={t('settings_radio_stat_noise_floor')}
         timeOf={sampleTime}
+        marks={nodeMarks('node-noise-floor', 'time')}
       >
         {(s) => <NoiseFloorLineChart samples={s} windowSeconds={r.windowSeconds} t={t} />}
       </ZoomableBinChart>
@@ -279,6 +300,7 @@ export function AirtimeChartCard(props: Props) {
             plotLeftFrac={binPlotLeftFrac}
             title={t('node_chart_airtime_title')}
             timeOf={sampleTime}
+            marks={nodeMarks('node-airtime', 'time')}
             legend={[
               { label: t('node_chart_airtime_rx'), color: 'hsl(var(--info))' },
               { label: t('node_chart_airtime_tx'), color: 'hsl(var(--destructive))' },
@@ -338,6 +360,7 @@ export function RxErrorsChartCard(props: Props) {
             plotLeftFrac={binPlotLeftFrac}
             title={t('node_chart_rx_errors_title')}
             timeOf={binTime}
+            marks={nodeMarks('node-rx-errors')}
           >
             {(b) => (
               <BarChart
@@ -386,6 +409,7 @@ export function BatteryChartCard(props: Props) {
           plotLeftFrac={binPlotLeftFrac}
           title={t('settings_radio_stat_battery')}
           timeOf={sampleTime}
+          marks={nodeMarks('node-battery', 'time')}
         >
           {(s) => <BatteryLineChart samples={s} windowSeconds={r.windowSeconds} t={t} />}
         </ZoomableBinChart>

@@ -105,6 +105,9 @@ function answer(path: string, params: URLSearchParams): unknown {
       rx_air_secs: at / 5,
     }));
   }
+  if (path === '/event-marks/categories') {
+    return [{ id: 1, name: 'Hardware', hidden: false, event_count: 1 }];
+  }
   if (path === '/lan-observers/lookup') return [lanPacket(1, SAME_VIA_TWO, ATTIC)];
   if (path === '/packets/known') return { known: {} };
   if (path === '/packets/history') return { packets: [ownPacket], next_cursor: 1 };
@@ -124,6 +127,7 @@ function answer(path: string, params: URLSearchParams): unknown {
 
 /** Everything these pages may ask. Two of them read with a body. */
 const READS = [
+  /^GET \/event-marks\/categories$/,
   /^GET \/lan-observers$/,
   /^GET \/lan-observers\/packets$/,
   /^GET \/lan-observers\/traffic$/,
@@ -148,6 +152,8 @@ const VIEW_ONLY = new Set([
   ...['Spam & bots', 'Packet types', 'Trends', 'Firmware updates', 'Loops', 'Scope audit'],
   ...['Route watch', 'Link walk', 'Clocks'],
   ...['Payload type', 'Route', 'Hash size', 'Lines', 'Stacked', 'Show all'],
+  // Draws our own events on the chart; nothing of the chart goes along.
+  'Event marks (off)',
   'Back to My radio',
 ]);
 

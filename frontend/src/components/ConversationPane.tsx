@@ -72,6 +72,7 @@ const {
   ContactsView,
   MeshHealthView,
   WatchesView,
+  EventLogView,
   SpamGuardView,
   MeshDeckView,
   DashboardsListView,
@@ -572,6 +573,19 @@ export function ConversationPane({
         packetGroupByContent={packetGroupByContent}
         onSaveAppSettings={onSaveAppSettings}
       />
+    );
+  }
+
+  if (activeConversation.type === 'event-log') {
+    return (
+      <Suspense fallback={<LoadingPane label={t('common_loading_event_log')} />}>
+        <EventLogView
+          tab={activeConversation.id === 'categories' ? 'categories' : 'event-log'}
+          onTabChange={(tab) =>
+            onSelectConversation({ type: 'event-log', id: tab, name: t('nav_event_log') })
+          }
+        />
+      </Suspense>
     );
   }
 

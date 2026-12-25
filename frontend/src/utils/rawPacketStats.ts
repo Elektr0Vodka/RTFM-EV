@@ -128,6 +128,8 @@ export interface NeighborStat {
 }
 
 export interface PacketTimelineBin {
+  /** Unix seconds. */
+  start: number;
   label: string;
   total: number;
   countsByType: Record<string, number>;
@@ -469,6 +471,7 @@ export function buildSnapshotFromHistorical(
     windowFullyCovered: true,
     oldestStoredTimestamp: startSec,
     timeline: db.timeline.map((bin) => ({
+      start: bin.start_ts,
       label: formatHistoricalBinLabel(bin.start_ts, coverageSeconds),
       total: bin.total,
       countsByType: bin.counts_by_type,
@@ -648,6 +651,7 @@ export function buildRawPacketStatsSnapshot(
   const timeline = Array.from({ length: timelineBinCount }, (_, index) => {
     const start = Math.floor(windowStart + index * binWidth);
     return {
+      start,
       label: formatTimelineLabel(start),
       total: 0,
       countsByType: {} as Record<string, number>,

@@ -174,6 +174,7 @@ export function ViewpointPacketTypes({
                 series={shown}
                 style={style}
                 label={heading}
+                graph="mesh-packet-types"
               />
             ) : (
               <p className="py-6 text-center text-xs text-muted-foreground">

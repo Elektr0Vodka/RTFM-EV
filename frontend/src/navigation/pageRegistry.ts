@@ -16,6 +16,7 @@ import {
   Columns3,
   Cpu,
   Eye,
+  Flag,
   Gauge,
   LayoutDashboard,
   Library,
@@ -123,6 +124,7 @@ export type SidebarToolKey =
   | 'my-node'
   | 'mesh-health'
   | 'watches'
+  | 'event-log'
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
@@ -218,6 +220,9 @@ const MeshHealthView = lazy(() =>
 const WatchesView = lazy(() =>
   import('../components/WatchesView').then((m) => ({ default: m.WatchesView }))
 );
+const EventLogView = lazy(() =>
+  import('../components/eventLog/EventLogView').then((m) => ({ default: m.EventLogView }))
+);
 const SpamGuardView = lazy(() =>
   import('../components/SpamGuardView').then((m) => ({ default: m.SpamGuardView }))
 );
@@ -283,6 +288,7 @@ export const PAGE_VIEWS = {
   ContactsView,
   MeshHealthView,
   WatchesView,
+  EventLogView,
   SpamGuardView,
   MeshDeckView,
   DashboardsListView,
@@ -500,6 +506,22 @@ export const PAGE_LIST: readonly PageDef[] = [
     tipKey: 'buddy_tip_watches',
     helpSection: 'tools',
     component: WatchesView,
+  },
+  {
+    type: 'event-log',
+    navKey: 'event-log',
+    // Tabs: the events (#event-log) and the categories; the tab is the id.
+    defaultId: 'event-log',
+    hash: 'event-log',
+    aliases: { 'event-log/categories': 'categories' },
+    toHash: (conv) => (conv.id === 'categories' ? '#event-log/categories' : '#event-log'),
+    titleKey: 'nav_event_log',
+    icon: Flag,
+    group: 'monitor',
+    activeOnAnyId: true,
+    tipKey: 'buddy_tip_event_log',
+    helpSection: 'tools',
+    component: EventLogView,
   },
   {
     type: 'performance',

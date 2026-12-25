@@ -16,6 +16,7 @@ export const SHARED_SETTING_LABELS: Record<SharedSettingId, string> = {
   winter: 'winter_heading',
   sounds: 'shared_settings_name_sounds',
   buddy: 'shared_settings_name_buddy',
+  event_marks: 'shared_settings_name_event_marks',
 };
 
 /**

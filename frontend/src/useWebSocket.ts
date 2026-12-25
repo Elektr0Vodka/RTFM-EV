@@ -11,6 +11,7 @@ import type {
 import { parseWsEvent, type NewNodePayload, type ReadStatePayload } from './wsEvents';
 import { emitHostRepeaterEvent } from './utils/hostRepeaterEvents';
 import { emitBookmarkEvent } from './utils/bookmarkEvents';
+import { eventMarksChanged } from './utils/eventMarkEvents';
 import { emitNodeWatchEvent } from './utils/nodeWatchEvents';
 import { emitRouteWatchEvent } from './utils/routeWatchEvents';
 import { emitLanObserverEvent, emitLanPacketsEvent } from './utils/lanObserverEvents';
@@ -122,6 +123,8 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
         reconnectTimeoutRef.current = null;
       }
       if (hasConnectedRef.current) {
+        // Changes made while the socket was down are not sent again.
+        eventMarksChanged();
         optionsRef.current.onReconnect?.();
       }
       hasConnectedRef.current = true;
@@ -266,6 +269,9 @@ export function useWebSocket(options: UseWebSocketOptions, events?: 'chat') {
                 clearValue: msg.data.event.clear_value,
               });
             }
+            break;
+          case 'event_marks':
+            eventMarksChanged();
             break;
           case 'lan_observer':
             emitLanObserverEvent(msg.data);

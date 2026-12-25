@@ -1397,3 +1397,6 @@ export const sampleTime = (s: { timestamp: number }) => s.timestamp;
 
 /** Left gutter of the bin charts as a fraction of their width, to anchor the zoom cursor. */
 export const binPlotLeftFrac = PAD_L / CW;
+
+/** Room under their plot, for event marks. */
+export const BIN_CHART_PADS = { bottom: PAD_B };

@@ -73,7 +73,7 @@ Zum Design **Windows 95** gehört ein **Desktop-Assistent**: Clippy erscheint, s
 
 ### Auf allen Geräten gleich
 
-Das Theme, die CRT-Effekte, die Kartenfarbe, **Winter**, die Töne und der Assistent gelten für jeden Browser, der die App öffnet. Änderst du etwas davon, folgen die anderen: sofort, wenn sie offen sind, sonst beim nächsten Öffnen. Es gibt keine Benutzerkonten, also gilt das für alle, die diese Installation benutzen.
+Das Theme, die CRT-Effekte, die Kartenfarbe, **Winter**, die Töne, der Assistent und die Markierungen in Diagrammen gelten für jeden Browser, der die App öffnet. Änderst du etwas davon, folgen die anderen: sofort, wenn sie offen sind, sonst beim nächsten Öffnen. Es gibt keine Benutzerkonten, also gilt das für alle, die diese Installation benutzen.
 
 - Setze neben einer dieser Einstellungen den Haken bei **Nur dieses Gerät**, um in diesem Browser eine andere Wahl zu behalten. Entferne ihn, um wieder der gemeinsamen zu folgen.
 - **Einstellungen > Darstellung und Barrierefreiheit > Auf allen Geräten gleich** zeigt, was dieser Browser für sich behält. **Diese Einstellungen auf allen meinen Geräten verwenden** macht die Wahl dieses Browsers zur gemeinsamen. **Hier den gemeinsamen Einstellungen folgen** lässt die eigene Wahl fallen.
@@ -610,6 +610,16 @@ Der Tab **Trends** von Mesh-Zustand. **Historisch** zeigt gespeicherte Auswertun
 ### Beobachtung
 
 Der Ort von **Node watch** (siehe oben), in der Gruppe Überwachung: der Web-Push-Schalter, die beobachteten Knoten mit ihrem Zustand und die letzten Meldungen. **Regeln bearbeiten** bei einem Knoten öffnet seine Regeln an Ort und Stelle, mit **Nicht mehr beobachten**. **Weiteren Knoten beobachten** nimmt den Namen eines Knotens (aus der Liste wählen) oder seinen vollständigen öffentlichen Schlüssel. **Route watch** bleibt ein Tab von Mesh-Zustand; die Seite hat eine Schaltfläche, die ihn öffnet. Hier wird nichts über Funk gesendet.
+
+### Ereignisse
+
+Schreib auf, was du geändert oder bemerkt hast, etwa ein Firmware-Update, eine neue Antenne oder einen Ausfall, und sieh es als Markierung in den Diagrammen. Nichts wird von selbst festgehalten und nichts gesendet.
+
+- **Ereignis hinzufügen** fragt nach Titel, Kategorie, Zeit (oder Beginn und Ende), worum es geht (gesamte Installation, ein Knoten, ein Kanal oder ein eigenes Funkgerät) und einer Notiz. Filtere die Liste nach Kategorie, Thema und Zeit.
+- Sobald es ein Ereignis gibt, bekommen Diagramme mit Zeitachse eine Fahnen-Schaltfläche neben dem **+**. Schalte **Markierungen in diesem Diagramm** ein und setze Haken bei den gewünschten Kategorien. Die Wahl gilt für diese Art von Diagramm.
+- Ein Zeitpunkt ist eine dünne Linie mit einer Fahne über dem Diagramm, ein Zeitraum ein farbiges Band. Markierungen dicht beieinander werden zu einer mit Anzahl. Zeige oder tippe auf eine Fahne für die Einzelheiten, klicke darauf, um das Ereignis zu öffnen. Mit der Tastatur folgen die Markierungen als Liste nach jedem Diagramm.
+- Ein Ereignis zu einem Knoten steht in den Diagrammen dieses Knotens und in denen der gesamten Installation, nicht in denen anderer Knoten.
+- **Kategorien und Markierungen** enthält den Hauptschalter, **Markierungen in jedem Diagramm zeigen** und die Kategorien mit Farbe und Form. Eingebaute Kategorien lassen sich umfärben und ausblenden, nicht löschen. Dieselben Einstellungen stehen unter **Einstellungen > Darstellung und Barrierefreiheit**.
 
 ### Mesh-Erkennung
 

@@ -104,6 +104,7 @@ export function LanStatusPanel({ publicKey, hours }: { publicKey: string; hours:
             {t(title)} ({unit})
           </h4>
           <LanTimeChart
+            publicKey={publicKey}
             points={points}
             label={t(title)}
             color={color}
