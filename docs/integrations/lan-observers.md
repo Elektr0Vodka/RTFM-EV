@@ -114,6 +114,15 @@ Storing packets shares the database with your own radio. Measured on a desktop P
 | 2 observers, 1 packet per second each | 2.5 ms | 30 ms | 39 ms |
 | The same without observers | 2.5 ms | 19 ms | 23 ms |
 
+Counting for [Viewpoints](#viewpoints) was measured apart, with it off and on in turn (4 runs of 10 seconds each, 20,000 reports stored, your own radio receiving 20 packets per second, other programs busy on the same PC):
+
+| | Viewpoints | Median | 99% within | Slowest |
+|---|---|---|---|---|
+| 5 observers as fast as they may send (about 150 reports stored per second) | off | 2.8 ms | 95 ms | 293 ms |
+| | on | 3.0 ms | 89 ms | 473 ms |
+| 2 observers, 1 packet per second each | off | 2.6 ms | 17 ms | 33 ms |
+| | on | 2.8 ms | 29 ms | 57 ms |
+
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 
 ## What is stored
