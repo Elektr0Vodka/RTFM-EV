@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ContactsView } from '../components/contacts/ContactsView';
 import { api } from '../api';
 import { downloadBlob } from '../utils/download';
 import type { AppSettings, Contact } from '../types';
+import { applyTheme } from '../utils/theme';
 import { confirmMock } from './confirmMock';
 
 vi.mock('../components/ui/confirm-dialog', () => import('./confirmMock'));
@@ -106,6 +107,20 @@ beforeEach(() => {
 });
 
 describe('ContactsView', () => {
+  it('draws 60 px rows under an MCEU theme and follows a theme change', () => {
+    const rowHeights = () =>
+      screen
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.parentElement?.style.height);
+    setup();
+    expect(rowHeights()).toEqual(['40px', '40px', '40px']);
+    act(() => applyTheme('mceu-light'));
+    expect(rowHeights()).toEqual(['60px', '60px', '60px']);
+    act(() => applyTheme('original'));
+    expect(rowHeights()).toEqual(['40px', '40px', '40px']);
+  });
+
   it('lists contacts with the nickname first and the advertised name under it', () => {
     setup();
     expect(rowNames()).toEqual(['Mum', 'Bob', 'Carol']);

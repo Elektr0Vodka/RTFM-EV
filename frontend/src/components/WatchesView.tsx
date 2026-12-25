@@ -30,7 +30,7 @@ export function WatchesView({
         subtitleHiddenOnMobile
       />
       <PageBody>
-        <div className="max-w-3xl space-y-6">
+        <div data-slot="watches-page" className="max-w-3xl space-y-6">
           <NodeWatchSettings contacts={contacts} onOpenContactInfo={onOpenContactInfo} />
           <section className="space-y-2" data-testid="watches-route-watch">
             <div className="text-tiny font-medium uppercase tracking-wider text-muted-foreground">
