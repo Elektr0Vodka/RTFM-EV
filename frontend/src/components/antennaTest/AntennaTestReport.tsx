@@ -92,7 +92,7 @@ export function AntennaTestReportView({
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-4">
         <Tile
           label={t('antenna_test_tile_nodes')}
           value={`${summary.nodes_replied}/${summary.nodes}`}

@@ -334,7 +334,7 @@ export function MeshRequestsPanel({ selectedWindow, refreshKey, onLoadingChange 
       )}
 
       {totals && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <StatTile
             label={t('mesh_health_req_stat_total')}
             value={totals.requests}

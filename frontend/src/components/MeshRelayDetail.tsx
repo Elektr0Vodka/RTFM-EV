@@ -113,7 +113,7 @@ export function MeshRelayDetail({ startTs, endTs, relayHexes, publicKey }: Props
 
   return (
     <div className="space-y-3" data-testid="relay-detail">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         <StatTile label={t('relay_detail_tile_copies')} value={totals.receptions} />
         <StatTile
           label={t('relay_detail_tile_packets')}

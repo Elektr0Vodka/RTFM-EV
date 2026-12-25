@@ -230,8 +230,11 @@ export function PacketHistoryView({
       );
     }
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="touch-controls flex flex-wrap items-center justify-between gap-2 border-b border-border p-2">
+      <div data-slot="packet-area" className="flex min-h-0 flex-1 flex-col">
+        <div
+          data-slot="packet-list-head"
+          className="touch-controls flex flex-wrap items-center justify-between gap-2 border-b border-border p-2"
+        >
           <div className="flex flex-wrap items-center gap-2">
             {canExport && (
               <>
@@ -354,7 +357,10 @@ export function PacketHistoryView({
           />
         </div>
 
-        <div className="touch-controls mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div
+          data-slot="filter-bar"
+          className="touch-controls mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
           {onSource && <PacketSourceSelect value={source} onChange={onSource} />}
           <div className="relative">
             <Search className="pointer-events-none absolute left-2 top-1/2 h-3 w-3 -translate-y-1/2 text-muted-foreground" />

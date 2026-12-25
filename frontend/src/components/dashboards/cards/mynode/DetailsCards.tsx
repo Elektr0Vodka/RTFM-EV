@@ -175,7 +175,7 @@ export function NodesHeardCard(_props: Props) {
   ];
   return (
     <Section title={t('node_nodes_heard_heading')}>
-      <div className="grid grid-cols-3 gap-2 p-3">
+      <div data-slot="stat-strip" className="grid grid-cols-3 gap-2 p-3">
         {rows.map(({ label, c, r }) => (
           <div key={label} className="rounded border border-border bg-background p-2 text-center">
             <div className="mb-1 text-micro text-muted-foreground">{label}</div>

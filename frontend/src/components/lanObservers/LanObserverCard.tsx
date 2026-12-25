@@ -201,7 +201,10 @@ export function LanObserverCard({
       </p>
 
       {tiles.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+        <div
+          data-slot="stat-strip"
+          className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4"
+        >
           {tiles.map((tile) => (
             <StatTile key={tile.label} {...tile} />
           ))}

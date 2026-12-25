@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import {
   categoriesOnGraph,
   marksOnGraph,
+  setCategoryOnGraph,
   setGraphChoice,
   useMarksSettings,
 } from '../../eventMarks/choices';
@@ -154,14 +155,9 @@ function ChartMarksButton({
                       <Checkbox
                         size="sm"
                         checked={marks.shown.has(c.id)}
-                        onCheckedChange={(checked) => {
-                          const next = new Set(marks.shown);
-                          if (checked) next.add(c.id);
-                          else next.delete(c.id);
-                          setGraphChoice(info.graph, {
-                            categories: [...next].sort((a, b) => a - b),
-                          });
-                        }}
+                        onCheckedChange={(checked) =>
+                          setCategoryOnGraph(info.graph, c, checked === true)
+                        }
                       />
                       <MarkShape shape={c.shape} colour={markColour(c)} />
                       <span className="min-w-0 truncate">{categoryName(c, t)}</span>

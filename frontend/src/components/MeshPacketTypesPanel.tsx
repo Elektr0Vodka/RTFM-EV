@@ -475,7 +475,7 @@ export function MeshPacketTypesPanel({ selectedWindow, refreshKey, onLoadingChan
       )}
 
       {report && hasData && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           <StatTile
             label={t('mesh_ptypes_tile_packets')}
             value={whole.format(shownTotal)}

@@ -188,7 +188,7 @@ export function MeshFuotaPanel({
       )}
 
       {totals && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-6">
           <div data-testid="fuota-tile-offers">
             <StatTile label={t('fuota_tile_offers')} value={totals.offers} />
           </div>
