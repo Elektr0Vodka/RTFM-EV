@@ -22,6 +22,7 @@ import {
   isGroupSectionKey,
   isToolAvailable,
   type SidebarSectionKey,
+  type SidebarToolKey,
 } from '../utils/sidebarLayout';
 import { groupToolKeys } from '../navigation/pageRegistry';
 import { buildQuickConversations } from '../utils/quickConversations';
@@ -43,7 +44,12 @@ import { SidebarConversationRow } from './sidebar/SidebarConversationRow';
 import { SidebarRail } from './sidebar/SidebarRail';
 import { SidebarSectionHeader } from './sidebar/SidebarSectionHeader';
 import { DrawerToolsSection } from './sidebar/DrawerToolsSection';
-import { FavoriteToolRows, ToolGroupRows, type ToolRowShared } from './sidebar/ToolRows';
+import {
+  FavoriteToolRows,
+  ToolGroupRows,
+  favoriteName,
+  type ToolRowShared,
+} from './sidebar/ToolRows';
 import { nextSortOrder, type SectionSort } from './sidebar/sidebarSort';
 import { loadInitialSectionSortOrders } from './sidebar/sidebarStorage';
 import type { ConversationRow, SidebarProps } from './sidebar/sidebarTypes';
@@ -232,6 +238,17 @@ export const Sidebar = memo(function Sidebar({
     hidden.favorites.includes('tools') || (hidden.sections as string[]).includes('favorites')
       ? []
       : favoriteTools.filter((k) => isToolAvailable(k, { spamGuardEnabled, wardriveEnabled }));
+  // With the chats elsewhere the search box is for the tools; in the sidebar that
+  // also holds the chats they are left out of a search.
+  const toolsOnly = sectionFilter === 'tools';
+  const matchesQuery = (k: SidebarToolKey) =>
+    !isSearching || (toolsOnly && favoriteName(k, t).toLowerCase().includes(query));
+  const listedToolGroups = isSearching
+    ? visibleToolGroups
+        .map(({ group, keys }) => ({ group, keys: keys.filter(matchesQuery) }))
+        .filter(({ keys }) => keys.length > 0)
+    : visibleToolGroups;
+  const listedFavoriteTools = shownFavoriteTools.filter(matchesQuery);
   const toolRow: ToolRowShared = {
     activeConversation,
     onSelect: handleSelectConversation,
@@ -344,9 +361,10 @@ export const Sidebar = memo(function Sidebar({
 
   const toolGroupRows = (
     <ToolGroupRows
-      groups={visibleToolGroups}
+      groups={listedToolGroups}
       collapsedGroups={layout.toolGroupCollapsed}
       onToggleGroup={layout.toggleToolGroup}
+      isSearching={isSearching}
       shared={toolRow}
     />
   );
@@ -354,7 +372,7 @@ export const Sidebar = memo(function Sidebar({
   const renderSection = (key: SidebarSectionKey): ReactNode => {
     if ((hidden.sections as string[]).includes(key)) return null;
     // The chats are elsewhere; of the favorites only the tools are left.
-    if (sectionFilter === 'tools' && key !== 'tools' && key !== 'favorites') return null;
+    if (toolsOnly && key !== 'tools' && key !== 'favorites') return null;
     if (isGroupSectionKey(key)) {
       const group = contactGroups.find((g) => g.id === groupIdFromSectionKey(key));
       return group ? (
@@ -371,8 +389,8 @@ export const Sidebar = memo(function Sidebar({
     }
     switch (key) {
       case 'tools':
-        // Tools are shown under their group and are left out of a search.
-        if (query || visibleToolGroups.length === 0) return null;
+        // Tools are shown under their group.
+        if (listedToolGroups.length === 0) return null;
         if (toolsLast) {
           return (
             <DrawerToolsSection
@@ -390,19 +408,17 @@ export const Sidebar = memo(function Sidebar({
           <div key="sec-tools" data-buddy-anchor={BUDDY_ANCHORS.sidebarTools}>
             <SidebarSectionHeader
               title={t('nav_tools_heading')}
-              collapsed={sectionFilter !== 'tools' && collapsed.tools}
+              collapsed={!toolsOnly && collapsed.tools}
               onToggle={() => toggleCollapsed('tools')}
               isSearching={isSearching}
             />
             {/* The tools-only view has nothing else to show. */}
-            {(sectionFilter === 'tools' || !collapsed.tools) && toolGroupRows}
+            {(toolsOnly || !collapsed.tools) && toolGroupRows}
           </div>
         );
       case 'favorites': {
-        // Like the tools, favorite tools are left out of a search.
-        const toolCount = isSearching ? 0 : shownFavoriteTools.length;
-        const chatsElsewhere = sectionFilter === 'tools';
-        return toolCount > 0 || (!chatsElsewhere && lists.favoriteItems.length > 0) ? (
+        const toolCount = listedFavoriteTools.length;
+        return toolCount > 0 || (!toolsOnly && lists.favoriteItems.length > 0) ? (
           <FavoritesSection
             key="sec-favorites"
             rows={rows}
@@ -413,9 +429,9 @@ export const Sidebar = memo(function Sidebar({
             onToggleSort={layout.handleFavoriteGroupSortToggle}
             collapsed={collapsed}
             onToggle={toggleCollapsed}
-            chatsElsewhere={chatsElsewhere}
+            chatsElsewhere={toolsOnly}
             toolCount={toolCount}
-            renderTools={() => <FavoriteToolRows keys={shownFavoriteTools} shared={toolRow} />}
+            renderTools={() => <FavoriteToolRows keys={listedFavoriteTools} shared={toolRow} />}
           />
         ) : null;
       }
@@ -456,6 +472,14 @@ export const Sidebar = memo(function Sidebar({
         return null;
     }
   };
+
+  const showChatsEntry = !query || t('nav_tab_chats').toLowerCase().includes(query);
+  const noToolFound =
+    toolsOnly &&
+    isSearching &&
+    (listedToolGroups.length === 0 || (hidden.sections as string[]).includes('tools')) &&
+    listedFavoriteTools.length === 0 &&
+    !(chatsEntry && showChatsEntry);
 
   return (
     <nav
@@ -562,24 +586,22 @@ export const Sidebar = memo(function Sidebar({
               )}
 
               {/* Mark All Read */}
-              {sectionFilter !== 'tools' &&
-                !query &&
-                Object.values(unreadCounts).some((c) => c > 0) && (
-                  <div
-                    className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact"
-                    role="button"
-                    tabIndex={0}
-                    onKeyDown={handleKeyboardActivate}
-                    onClick={onMarkAllRead}
-                  >
-                    <CheckCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
-                    <span className="flex-1 truncate text-muted-foreground">
-                      {t('chat_mark_all_read')}
-                    </span>
-                  </div>
-                )}
+              {!toolsOnly && !query && Object.values(unreadCounts).some((c) => c > 0) && (
+                <div
+                  className="px-3 py-2 cursor-pointer flex items-center gap-2 border-l-2 border-transparent hover:bg-accent transition-colors text-compact"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={handleKeyboardActivate}
+                  onClick={onMarkAllRead}
+                >
+                  <CheckCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                  <span className="flex-1 truncate text-muted-foreground">
+                    {t('chat_mark_all_read')}
+                  </span>
+                </div>
+              )}
 
-              {(!query || t('nav_tab_chats').toLowerCase().includes(query)) && chatsEntry}
+              {showChatsEntry && chatsEntry}
 
               {/* Sections in user order */}
               {layout.sectionOrder.map((sectionKey) =>
@@ -587,7 +609,12 @@ export const Sidebar = memo(function Sidebar({
               )}
 
               {/* Empty state */}
-              {sectionFilter !== 'tools' &&
+              {noToolFound && (
+                <div className="p-5 text-center text-muted-foreground">
+                  {t('common_no_matches_found')}
+                </div>
+              )}
+              {!toolsOnly &&
                 lists.nonFavoriteContacts.length === 0 &&
                 lists.nonFavoriteRooms.length === 0 &&
                 lists.nonFavoriteChannels.length === 0 &&
