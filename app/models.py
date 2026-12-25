@@ -1344,6 +1344,8 @@ EventShape = Literal[
     "flag", "circle", "square", "diamond", "triangle", "arrow", "star", "cross", "hexagon"
 ]
 EventTime = Annotated[int, Field(ge=EVENT_TIME_MIN, le=EVENT_TIME_MAX)]
+# What an SQLite INTEGER holds; a larger number fails when it is bound to a query.
+SqliteInt = Annotated[int, Field(ge=-(2**63), le=2**63 - 1)]
 EventSubjectType = Literal["install", "contact", "channel", "radio", "region"]
 
 # ``region`` is stored for later; the API takes no new one yet.
@@ -1363,7 +1365,7 @@ def _event_text(value: str) -> str:
 class EventMarkInput(BaseModel):
     """An event as the user gives it: a moment, or a period when ``ends_at`` is set."""
 
-    category_id: int
+    category_id: SqliteInt
     title: str
     note: str | None = Field(default=None, max_length=EVENT_NOTE_MAX_LENGTH)
     starts_at: EventTime = Field(description="Unix seconds")
@@ -3481,8 +3483,11 @@ class GraphMarksChoice(BaseModel):
     """Event marks on one kind of graph; null = not chosen."""
 
     on: bool | None = None
-    categories: Annotated[list[int], Field(max_length=50)] | None = Field(
-        default=None, description="Category ids to draw; null: the ones shown by default"
+    show: Annotated[list[int], Field(max_length=50)] | None = Field(
+        default=None, description="Category ids drawn here although not shown by default"
+    )
+    hide: Annotated[list[int], Field(max_length=50)] | None = Field(
+        default=None, description="Category ids not drawn here although shown by default"
     )
 
 

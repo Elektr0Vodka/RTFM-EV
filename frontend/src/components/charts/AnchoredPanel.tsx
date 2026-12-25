@@ -108,9 +108,23 @@ export function AnchoredPanel({
     enabled: interactive,
     escape: false,
     outsideEvents: ['mousedown', 'touchstart'],
+    // The buttons on a chart keep their presses from it, so catch them earlier.
+    outsideCapture: true,
     inside: [ref, anchor],
     onDismiss,
   });
+
+  // It also closes when the focus goes elsewhere, as when a dialog opens: one
+  // panel is open at a time, and Escape is for what is on top.
+  useEffect(() => {
+    if (!interactive) return;
+    const onFocusIn = (e: FocusEvent) => {
+      const target = e.target as Node;
+      if (!ref.current?.contains(target) && !anchor.contains(target)) dismiss.current();
+    };
+    document.addEventListener('focusin', onFocusIn);
+    return () => document.removeEventListener('focusin', onFocusIn);
+  }, [interactive, anchor]);
 
   return createPortal(
     <div
