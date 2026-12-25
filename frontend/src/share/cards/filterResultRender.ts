@@ -29,6 +29,9 @@ const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const PAD = 40;
 /** The MCEU look has no map here: the numbers get a panel in its place. */
 const ATLAS_PANEL = { ...ATLAS_AREA, h: FLOOR - ATLAS_AREA.y };
+/** Height of the history line; lower in that panel, which leaves the bars more. */
+const LINE_H = 80;
+const ATLAS_LINE_H = 60;
 
 /**
  * One frame: the total counts up, the reason bars grow, and the per-bin line
@@ -71,7 +74,9 @@ export function drawFilterFrame(
   if (heroLabel) ctx.fillText(heroLabel, left, top + 92);
 
   const hasLine = model.bins.length > 1;
-  const barsBottom = hasLine ? bottom - 150 : bottom - pad;
+  const lineH = look ? ATLAS_LINE_H : LINE_H;
+  const lineTop = bottom - pad - lineH;
+  const barsBottom = hasLine ? lineTop - (look ? 20 : 30) : bottom - pad;
   drawBarList(
     ctx,
     { x: left, y: top + 124, w: width, h: barsBottom - (top + 124) },
@@ -86,13 +91,7 @@ export function drawFilterFrame(
     look
   );
   if (hasLine) {
-    drawSparkline(
-      ctx,
-      { x: left, y: bottom - 120, w: width, h: look ? 92 : 80 },
-      model.bins,
-      p,
-      hero
-    );
+    drawSparkline(ctx, { x: left, y: lineTop, w: width, h: lineH }, model.bins, p, hero);
   }
   ctx.restore();
   if (!view.atlas) drawCardChrome(ctx, text, brand, view.tone);
