@@ -66,6 +66,14 @@ export function LanObserversView({
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   // A change made here while a poll is under way wins over the poll's older answer.
   const changes = useRef(0);
+  // What is on the page now, for an answer that comes when the user has moved on.
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    shownKey.current = observerKey;
+    return () => {
+      shownKey.current = null;
+    };
+  }, [observerKey]);
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -135,7 +143,7 @@ export function LanObserversView({
         ...current,
         observers: current.observers.filter((o) => o.public_key !== observer.public_key),
       }));
-      if (observerKey !== null) onOpen(null);
+      if (shownKey.current === observer.public_key) onOpen(null);
     } catch (err) {
       setError(errorText(err, t));
     }
@@ -286,7 +294,7 @@ export function LanObserversView({
                     key={observer.public_key}
                     observer={observer}
                     nowSec={nowSec}
-                    counted={settings.read_packets && settings.viewpoints}
+                    counted={settings.enabled && settings.read_packets && settings.viewpoints}
                     onOpen={() => onOpen(observer.public_key)}
                     onChanged={saved}
                   />

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { api, isAbortError } from '../../api';
+import { useCallback, useMemo } from 'react';
+import { api } from '../../api';
 import { useT } from '../../i18n';
 import type { LanStatusSample } from '../../types';
 import { Loading } from '../ui/loading';
 import { LanNoiseByHour } from './LanNoiseByHour';
 import { LanTimeChart, type LanTimePoint } from './LanTimeChart';
+import { useRefreshed } from './useRefreshed';
 
 /** Airtime in percent of the time between two status messages, from the running totals. */
 export function airtimePoints(
@@ -70,22 +71,15 @@ export function LanStatusPanel({
 }: {
   publicKey: string;
   hours: number;
-  /** Also the noise floor per hour of the day, from two days on. */
+  /** Also the noise floor per hour of the day, for a period of two days or more. */
   noiseByHour?: boolean;
 }) {
   const t = useT();
-  const [samples, setSamples] = useState<LanStatusSample[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setSamples(null);
-    setFailed(false);
-    api.lanObserverHistory(publicKey, hours, controller.signal).then(setSamples, (err) => {
-      if (!isAbortError(err)) setFailed(true);
-    });
-    return () => controller.abort();
-  }, [publicKey, hours]);
+  const load = useCallback(
+    (signal: AbortSignal) => api.lanObserverHistory(publicKey, hours, signal),
+    [publicKey, hours]
+  );
+  const { value: samples, error } = useRefreshed(load);
 
   const charts = useMemo(
     () =>
@@ -95,7 +89,7 @@ export function LanStatusPanel({
     [samples]
   );
 
-  if (failed) {
+  if (error !== null) {
     return (
       <p className="text-xs text-destructive" role="alert">
         {t('lan_obs_history_failed')}
@@ -124,7 +118,7 @@ export function LanStatusPanel({
           </div>
         ))}
       </div>
-      {noiseByHour && <LanNoiseByHour samples={samples} />}
+      {noiseByHour && hours >= 48 && <LanNoiseByHour samples={samples} />}
     </>
   );
 }

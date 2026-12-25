@@ -4,6 +4,7 @@ import type { WhatsNewEntry } from './index';
 export default {
   page: null,
   anchors: [toolAnchor('tool-lan-observers'), railGroupAnchor('network'), BUDDY_ANCHORS.menu],
+  needs: ['lanObservers'],
   title: {
     en: 'A page for every observer',
     nl: 'Een pagina per observer',

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BUDDY_ANCHORS } from '../buddy/buddyAnchors';
+import { NO_BUDDY_TOUR_CONTEXT, canShowBuddyTourStep } from '../buddy/buddyTourSteps';
 import {
   buildWhatsNewStops,
   capWhatsNew,
@@ -61,6 +62,14 @@ describe("the what's-new stops of this build", () => {
         expect(isKnownAnchor(anchor), `${stop.id}: ${anchor}`).toBe(true);
       }
     }
+  });
+});
+
+describe('a stop about observers', () => {
+  it('waits until "Read observers" is on', () => {
+    const stop = whatsNewStops().find(({ id }) => id === '2026-12-25-observer-pages')!;
+    expect(canShowBuddyTourStep(stop, NO_BUDDY_TOUR_CONTEXT)).toBe(false);
+    expect(canShowBuddyTourStep(stop, { ...NO_BUDDY_TOUR_CONTEXT, lanObservers: true })).toBe(true);
   });
 });
 

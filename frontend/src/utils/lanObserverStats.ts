@@ -67,7 +67,8 @@ export function periodsFor(historyDays: number): number[] {
   return [...[1, 3, 7, 30].filter((days) => days < historyDays), historyDays];
 }
 
-// `Dispatcher.h` of the observer firmware: bits that stay set until a restart.
+// `ERR_EVENT_*` in `Dispatcher.h` of the observer firmware: 16 bits that stay set until a
+// restart or a reset of the statistics.
 const FAULTS = [
   [1, 'queue_full'],
   [2, 'cad'],
@@ -75,6 +76,18 @@ const FAULTS = [
   [8, 'watchdog'],
 ] as const;
 
-export function radioFaults(errors: number): string[] {
-  return FAULTS.filter(([bit]) => errors & bit).map(([, name]) => name);
+export interface RadioFaults {
+  known: (typeof FAULTS)[number][1][];
+  /** The bits another firmware set that have no name here. */
+  unknown: number;
+  /** How many there are, those included. */
+  count: number;
+}
+
+export function radioFaults(errors: number): RadioFaults {
+  const known = FAULTS.filter(([bit]) => errors & bit);
+  const unknown = known.reduce((rest, [bit]) => rest & ~bit, errors);
+  let count = known.length;
+  for (let rest = unknown; rest > 0; rest >>>= 1) count += rest & 1;
+  return { known: known.map(([, name]) => name), unknown, count };
 }

@@ -112,9 +112,10 @@ describe('periodsFor', () => {
 });
 
 describe('radioFaults', () => {
-  it('names the bits the firmware sets, and only those', () => {
-    expect(radioFaults(0)).toEqual([]);
-    expect(radioFaults(1 | 8)).toEqual(['queue_full', 'watchdog']);
-    expect(radioFaults(2 | 4 | 64)).toEqual(['cad', 'start_rx']);
+  it('names the bits the firmware sets, and keeps the others apart', () => {
+    expect(radioFaults(0)).toEqual({ known: [], unknown: 0, count: 0 });
+    expect(radioFaults(1 | 8)).toEqual({ known: ['queue_full', 'watchdog'], unknown: 0, count: 2 });
+    expect(radioFaults(2 | 4 | 64)).toEqual({ known: ['cad', 'start_rx'], unknown: 64, count: 3 });
+    expect(radioFaults(16)).toEqual({ known: [], unknown: 16, count: 1 });
   });
 });

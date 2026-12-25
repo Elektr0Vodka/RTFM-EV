@@ -9,6 +9,7 @@ import { bucketSizeText, valueColor, valueLabel } from '../MeshPacketTypesPanel'
 import { Loading } from '../ui/loading';
 import { StatTile } from '../ui/stat-tile';
 import { ViewpointTrafficChart } from '../viewpoint/ViewpointTrafficChart';
+import { ViewpointTrafficNotes } from '../viewpoint/ViewpointTrafficNotes';
 import { useObserverTraffic } from './useObserverTraffic';
 
 const whole = new Intl.NumberFormat();
@@ -50,11 +51,7 @@ export function LanHeardPackets({ publicKey, hours }: { publicKey: string; hours
   const span = traffic.bucket_count * traffic.bucket_seconds;
   return (
     <div className="space-y-3">
-      {traffic.filling && (
-        <p className="text-xs text-muted-foreground" role="status">
-          {t('viewpoint_filling')}
-        </p>
-      )}
+      <ViewpointTrafficNotes traffic={{ ...traffic, own_packets: null }} />
       <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         <StatTile
           label={t('mesh_ptypes_tile_packets')}

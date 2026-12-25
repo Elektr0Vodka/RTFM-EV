@@ -95,12 +95,15 @@ export function LanObserverPage({
       tiles.push({ label: t('lan_obs_recv_errors'), value: status.recv_errors });
     }
     if (status.errors !== null) {
-      const faults = radioFaults(status.errors);
+      const { known, unknown, count } = radioFaults(status.errors);
+      const faults = known.map((fault) => t(`lan_obs_fault_${fault}`));
+      if (unknown > 0) {
+        faults.push(t('lan_obs_fault_unknown', { bits: `0x${unknown.toString(16)}` }));
+      }
       tiles.push({
         label: t('lan_obs_faults'),
-        value: faults.length,
-        sub:
-          faults.map((fault) => t(`lan_obs_fault_${fault}`)).join(', ') || t('lan_obs_faults_none'),
+        value: count,
+        sub: faults.join(', ') || t('lan_obs_faults_none'),
       });
     }
     if (status.queue_len !== null) {
@@ -126,7 +129,9 @@ export function LanObserverPage({
             <span className="min-w-0 truncate">{observer.name}</span>
           </span>
         }
-        subtitle={about.join(' · ') || undefined}
+        subtitle={
+          about.length > 0 ? <span className="break-words">{about.join(' · ')}</span> : undefined
+        }
         titleAddon={<LanStateBadge state={observerState(observer, nowSec)} />}
         onBack={onBack}
         backLabel={t('lan_obs_back')}
@@ -237,7 +242,9 @@ export function LanObserverPage({
         )}
 
         <Section title={t('lan_obs_heard')}>
-          {!settings.read_packets ? (
+          {!settings.enabled ? (
+            <Note>{t('lan_obs_need_enabled')}</Note>
+          ) : !settings.read_packets ? (
             <Note>{t('lan_obs_need_read')}</Note>
           ) : settings.viewpoints ? (
             <LanHeardPackets publicKey={observer.public_key} hours={hours} />
@@ -245,7 +252,7 @@ export function LanObserverPage({
             <Note>{t('lan_obs_need_counts')}</Note>
           )}
         </Section>
-        {settings.read_packets && (
+        {settings.enabled && settings.read_packets && (
           <Section title={t('lan_obs_signal')}>
             <LanSignal publicKey={observer.public_key} />
           </Section>

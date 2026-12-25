@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback } from 'react';
 import {
   CartesianGrid,
   Scatter,
@@ -10,12 +10,13 @@ import {
 
 import { api } from '../../api';
 import { useT } from '../../i18n';
-import { heardSignals, median, type HeardSignal } from '../../utils/lanObserverStats';
+import { heardSignals, median } from '../../utils/lanObserverStats';
 import { errorText } from '../../utils/localizedError';
 import { CHART_AXIS_TICK, CHART_GRID_PROPS, CHART_TOOLTIP_STYLE } from '../charts/chartTheme';
 import { ResponsiveContainer } from '../charts/ResponsiveContainer';
 import { Loading } from '../ui/loading';
 import { StatTile } from '../ui/stat-tile';
+import { useRefreshed } from './useRefreshed';
 
 // One page of packets, the most the server gives at once.
 const NEWEST = 500;
@@ -23,26 +24,19 @@ const NEWEST = 500;
 /** RSSI against SNR of the newest packets one observer heard. No time axis, so no zoom. */
 export function LanSignal({ publicKey }: { publicKey: string }) {
   const t = useT();
-  const [signals, setSignals] = useState<HeardSignal[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(
+    () =>
+      api
+        .lanPackets({ limit: NEWEST, observers: [publicKey] })
+        .then(({ packets }) => heardSignals(packets)),
+    [publicKey]
+  );
+  const { value: signals, error } = useRefreshed(load);
 
-  useEffect(() => {
-    let current = true;
-    setSignals(null);
-    setError(null);
-    api.lanPackets({ limit: NEWEST, observers: [publicKey] }).then(
-      ({ packets }) => current && setSignals(heardSignals(packets)),
-      (err) => current && setError(errorText(err, t))
-    );
-    return () => {
-      current = false;
-    };
-  }, [publicKey, t]);
-
-  if (error) {
+  if (error !== null) {
     return (
       <p className="text-xs text-destructive" role="alert">
-        {t('lan_obs_packets_failed', { error })}
+        {t('lan_obs_packets_failed', { error: errorText(error, t) })}
       </p>
     );
   }
