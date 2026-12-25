@@ -50,6 +50,7 @@ import {
 import { downloadBlob } from '../../utils/download';
 import { formatTime } from '../../utils/messageParser';
 import { fileStamp } from '../../utils/timeStamp';
+import { useThemeLayout } from '../../hooks/useThemeLayout';
 import { useIsMobile } from '../../map/controls/breakpoints';
 import { cn } from '@/lib/utils';
 import { DEFAULT_DELETE_OPTIONS, DeleteScopeOptions } from '../DeleteScopeOptions';
@@ -70,6 +71,8 @@ const EMPTY_GROUPS: ContactGroup[] = [];
 const BULK_CHUNK = 100;
 const DELETE_CHUNK = 25;
 const ROW_HEIGHT = 40;
+/** Rows are windowed, so the MCEU themes' taller row cannot come from CSS. */
+const ATLAS_ROW_HEIGHT = 60;
 const CARD_HEIGHT = 84;
 const BLOCKED_CARD_HEIGHT = 124;
 // Fixed columns, so the virtual rows line up with the header.
@@ -165,6 +168,7 @@ export function ContactsView({
   const t = useT();
   const confirm = useConfirm();
   const isMobile = useIsMobile();
+  const rowHeight = useThemeLayout() === 'atlas' ? ATLAS_ROW_HEIGHT : ROW_HEIGHT;
   const blockedKeys = appSettings?.blocked_keys ?? EMPTY_LIST;
   const blockedNames = appSettings?.blocked_names ?? EMPTY_LIST;
   const groups = appSettings?.contact_groups ?? EMPTY_GROUPS;
@@ -480,12 +484,12 @@ export function ContactsView({
     count: rows.length,
     getScrollElement: () => scrollRef.current,
     estimateSize: () =>
-      isMobile ? (showingBlocked ? BLOCKED_CARD_HEIGHT : CARD_HEIGHT) : ROW_HEIGHT,
+      isMobile ? (showingBlocked ? BLOCKED_CARD_HEIGHT : CARD_HEIGHT) : rowHeight,
     overscan: 12,
   });
   useEffect(() => {
     virtualizer.measure();
-  }, [isMobile, showingBlocked, virtualizer]);
+  }, [isMobile, showingBlocked, rowHeight, virtualizer]);
 
   const sortHeader = (field: ContactSortField, label: string, className?: string) => {
     const active = sortField === field;
@@ -518,6 +522,7 @@ export function ContactsView({
       <div className="min-w-0">
         <button
           type="button"
+          data-slot="list-name"
           className="block max-w-full truncate text-left font-medium hover:underline"
           title={nick && row.advertisedName ? `${row.label} (${row.advertisedName})` : row.label}
           onClick={() => onOpenContact(row.contact.public_key)}
@@ -525,7 +530,7 @@ export function ContactsView({
           {row.label}
         </button>
         {nick && row.advertisedName && (
-          <span className="block truncate text-xs text-muted-foreground">
+          <span data-slot="list-meta" className="block truncate text-xs text-muted-foreground">
             {t('contacts_page_advertised_as', { name: row.advertisedName })}
           </span>
         )}
@@ -564,6 +569,7 @@ export function ContactsView({
     return (
       <div
         role="row"
+        data-slot="contact-row"
         aria-selected={selected.has(row.key)}
         className={cn(
           'grid h-full items-center gap-x-2 border-b border-border px-3 text-sm',
@@ -670,6 +676,7 @@ export function ContactsView({
     return (
       <div
         role="row"
+        data-slot="contact-row"
         aria-selected={selected.has(row.key)}
         className={cn(
           'flex h-full items-start gap-3 border-b border-border px-3 py-2',
@@ -688,6 +695,7 @@ export function ContactsView({
           <div className="flex min-w-0 items-center gap-1.5">
             <button
               type="button"
+              data-slot="list-name"
               className="min-w-0 truncate text-left font-medium hover:underline"
               onClick={() => onOpenContact(c.public_key)}
             >
@@ -706,14 +714,14 @@ export function ContactsView({
               />
             )}
           </div>
-          <div className="truncate text-xs text-muted-foreground">
+          <div data-slot="list-meta" className="truncate text-xs text-muted-foreground">
             {typeLabel(t, c.type)}
             {' · '}
             {nick && row.advertisedName
               ? t('contacts_page_advertised_as', { name: row.advertisedName })
               : c.public_key.slice(0, 12)}
           </div>
-          <div className="truncate text-xs text-muted-foreground">
+          <div data-slot="list-meta" className="truncate text-xs text-muted-foreground">
             {row.lastHeard ? formatTime(row.lastHeard) : t('contacts_page_never')}
             {' · '}
             {row.hops != null
@@ -1050,6 +1058,7 @@ export function ContactsView({
       <PageBody padded={false} scroll={false} className="flex min-h-0 flex-col">
         <div
           ref={scrollRef}
+          data-slot="contact-list"
           className="min-h-0 flex-1 overflow-auto"
           role="table"
           aria-label={t('nav_contact_manager')}
@@ -1059,6 +1068,7 @@ export function ContactsView({
             {isMobile ? (
               <div
                 role="row"
+                data-slot="contact-head"
                 className="touch-controls sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-background px-3 py-2 text-xs text-muted-foreground"
               >
                 <div role="columnheader">
@@ -1103,6 +1113,7 @@ export function ContactsView({
             ) : (
               <div
                 role="row"
+                data-slot="contact-head"
                 className="sticky top-0 z-10 grid h-9 items-center gap-x-2 border-b border-border bg-background px-3 text-xs font-medium text-muted-foreground"
                 style={{ gridTemplateColumns: gridColumns }}
               >

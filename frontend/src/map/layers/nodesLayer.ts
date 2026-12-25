@@ -116,7 +116,8 @@ export function strokeColorExpr(
 ): ExpressionSpecification {
   const out: unknown[] = ['match', ['get', 'type']];
   Object.entries(colors).forEach(([type, color]) => out.push(Number(type), color));
-  out.push('#0f172a');
+  // Key 0 is the set's colour for unknown roles (MCEU); else today's dark ring.
+  out.push(colors[0] ?? '#0f172a');
   return out as unknown as ExpressionSpecification;
 }
 

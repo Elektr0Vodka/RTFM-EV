@@ -196,7 +196,7 @@
   font-size: 0.9375rem;
   letter-spacing: -0.02em;
 }
-/* A ring, because a role colour may be close to the ground (white repeaters). */
+/* A ring, because a picked role colour may be close to the ground. */
 [data-theme^='mceu-'] [data-slot='node-sheet-role'] {
   box-shadow: 0 0 0 1px hsl(var(--muted-foreground));
 }
