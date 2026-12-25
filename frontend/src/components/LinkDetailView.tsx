@@ -40,6 +40,7 @@ import { handleRowKeyboardActivate } from '../utils/a11y';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
 import { ToggleChip } from './ui/toggle-chip';
 import { Button } from './ui/button';
+import { contactSubject } from '../eventMarks/subject';
 
 const PAGE = 50;
 // Windows up to this long default to hourly buckets, longer ones to daily.
@@ -333,6 +334,14 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
               minSpan={series?.bucket_seconds ?? 3600}
               inset={{ left: 22, right: 8 }}
               title={t('link_detail_traffic_title')}
+              marks={{
+                graph: 'link-traffic',
+                subject: contactSubject(a, b),
+                bins: () => ({
+                  starts: trafficRows.map((r) => r.bucket),
+                  seconds: series?.bucket_seconds,
+                }),
+              }}
             >
               {({ domain, isPanning }) => (
                 <ResponsiveContainer width="100%" height={200}>
@@ -384,6 +393,14 @@ export function LinkDetailView({ a, b, channels, onBack, onOpenContactInfo }: Li
               minSpan={series?.bucket_seconds ?? 3600}
               inset={{ left: 22, right: 8 }}
               title={t('link_detail_signal_title')}
+              marks={{
+                graph: 'link-signal',
+                subject: contactSubject(a, b),
+                bins: () => ({
+                  starts: signal.map((r) => r.bucket),
+                  seconds: series?.bucket_seconds,
+                }),
+              }}
             >
               {({ domain, isPanning }) => (
                 <ResponsiveContainer width="100%" height={180}>

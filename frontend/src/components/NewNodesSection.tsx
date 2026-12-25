@@ -226,7 +226,7 @@ export function NewNodesSection({
         <p className="text-sm text-muted-foreground">{t('new_nodes_empty')}</p>
       ) : (
         <>
-          <ExpandableChart title={heading}>
+          <ExpandableChart title={heading} marks={null}>
             <Bars data={data} selected={selected?.start ?? null} onSelect={setSelected} />
           </ExpandableChart>
           <p className="mt-2 text-sm text-muted-foreground [overflow-wrap:anywhere]">

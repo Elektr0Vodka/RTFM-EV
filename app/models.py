@@ -1319,6 +1319,187 @@ class MeshDeckState(BaseModel):
         return self
 
 
+# ---------------------------------------------------------------------------
+# Event log (migration _203)
+# ---------------------------------------------------------------------------
+
+EVENT_TITLE_MAX_LENGTH = 120
+EVENT_NOTE_MAX_LENGTH = 2000
+EVENT_CATEGORY_NAME_MAX_LENGTH = 40
+# The built-in categories count too.
+EVENT_CATEGORY_MAX = 50
+# 2000-01-01 and 2100-01-01: catches milliseconds and typing mistakes.
+EVENT_TIME_MIN = 946_684_800
+EVENT_TIME_MAX = 4_102_444_800
+
+# Names of the category colour tokens (``--cat-<name>`` in the frontend).
+EVENT_COLOUR_TOKENS = (
+    "red", "orange", "amber", "yellow", "lime", "green", "emerald", "teal", "cyan",
+    "sky", "blue", "indigo", "violet", "purple", "fuchsia", "pink", "rose", "slate",
+)  # fmt: skip
+EventColour = Annotated[
+    str, StringConstraints(pattern=rf"^(?:{'|'.join(EVENT_COLOUR_TOKENS)}|#[0-9a-f]{{6}})$")
+]
+EventShape = Literal[
+    "flag", "circle", "square", "diamond", "triangle", "arrow", "star", "cross", "hexagon"
+]
+EventTime = Annotated[int, Field(ge=EVENT_TIME_MIN, le=EVENT_TIME_MAX)]
+EventSubjectType = Literal["install", "contact", "channel", "radio", "region"]
+
+# ``region`` is stored for later; the API takes no new one yet.
+_EVENT_SUBJECT_KEYS = {
+    "contact": re.compile(r"[0-9a-f]{64}"),
+    "channel": re.compile(r"[0-9A-F]{32}"),
+    "radio": re.compile(r"[0-9a-f]{64}"),
+    "region": re.compile(r"[a-z0-9][a-z0-9-]{0,31}"),
+}
+
+
+def _event_text(value: str) -> str:
+    """One line of plain text: line breaks and runs of spaces become one space."""
+    return " ".join(value.split())
+
+
+class EventMarkInput(BaseModel):
+    """An event as the user gives it: a moment, or a period when ``ends_at`` is set."""
+
+    category_id: int
+    title: str
+    note: str | None = Field(default=None, max_length=EVENT_NOTE_MAX_LENGTH)
+    starts_at: EventTime = Field(description="Unix seconds")
+    ends_at: EventTime | None = Field(default=None, description="Unix seconds; null for a moment")
+    subject_type: EventSubjectType = Field(
+        default="install", description="'region' is reserved and refused"
+    )
+    subject_key: str | None = Field(
+        default=None,
+        description="Public key of the contact or radio, key of the channel; null for install",
+    )
+    hidden: bool = Field(default=False, description="Listed, but drawn on no graph")
+
+    @field_validator("title")
+    @classmethod
+    def _check_title(cls, value: str) -> str:
+        value = _event_text(value)
+        if not value:
+            raise ValueError("title must not be empty")
+        if len(value) > EVENT_TITLE_MAX_LENGTH:
+            raise ValueError(f"title must be at most {EVENT_TITLE_MAX_LENGTH} characters")
+        return value
+
+    @field_validator("note")
+    @classmethod
+    def _check_note(cls, value: str | None) -> str | None:
+        return (value or "").strip() or None
+
+    @model_validator(mode="after")
+    def _check_time_and_subject(self) -> EventMarkInput:
+        if self.ends_at is not None and self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be after starts_at")
+        if self.subject_type == "install":
+            self.subject_key = None
+            return self
+        key = self.subject_key or ""
+        key = key.upper() if self.subject_type == "channel" else key.lower()
+        if not _EVENT_SUBJECT_KEYS[self.subject_type].fullmatch(key):
+            raise ValueError(f"subject_key is not a {self.subject_type} key")
+        self.subject_key = key
+        return self
+
+
+class EventMarkUpdate(BaseModel):
+    """Only the fields given change; the result is checked like a new event."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    category_id: int | None = None
+    title: str | None = None
+    note: str | None = None
+    starts_at: int | None = None
+    ends_at: int | None = None
+    subject_type: str | None = None
+    subject_key: str | None = None
+    hidden: bool | None = None
+
+
+class EventMark(BaseModel):
+    """A stored event."""
+
+    id: int
+    category_id: int
+    title: str
+    note: str | None = None
+    starts_at: int
+    ends_at: int | None = None
+    subject_type: EventSubjectType
+    subject_key: str | None = None
+    subject_name: str | None = Field(
+        default=None, description="Name of the contact, channel or radio as known now"
+    )
+    kind: str | None = Field(default=None, description="Tag inside a category")
+    source: str = Field(description="'manual', or 'auto:<source>' for an event the app found")
+    edited: bool = Field(description="Found by the app and changed by the user since")
+    hidden: bool
+    created_at: int
+    updated_at: int
+
+
+class EventMarkPage(BaseModel):
+    items: list[EventMark]
+    total: int = Field(description="Events that match, also the ones not on this page")
+
+
+class EventCategoryInput(BaseModel):
+    """A category of the user."""
+
+    name: str
+    colour: EventColour = Field(description="A colour token name, or #rrggbb")
+    shape: EventShape
+    shown_by_default: bool = True
+    hidden: bool = Field(default=False, description="Drawn on no graph and not offered")
+
+    @field_validator("name")
+    @classmethod
+    def _check_name(cls, value: str) -> str:
+        value = _event_text(value)
+        if not value:
+            raise ValueError("name must not be empty")
+        if len(value) > EVENT_CATEGORY_NAME_MAX_LENGTH:
+            raise ValueError(f"name must be at most {EVENT_CATEGORY_NAME_MAX_LENGTH} characters")
+        return value
+
+    @field_validator("colour", mode="before")
+    @classmethod
+    def _lower_colour(cls, value: Any) -> Any:
+        return value.lower() if isinstance(value, str) else value
+
+
+class EventCategoryUpdate(BaseModel):
+    """Only the fields given change."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    name: str | None = None
+    colour: str | None = None
+    shape: str | None = None
+    shown_by_default: bool | None = None
+    hidden: bool | None = None
+
+
+class EventCategory(BaseModel):
+    id: int
+    builtin: str | None = Field(
+        default=None, description="Key of a built-in category; the UI translates its name"
+    )
+    name: str
+    colour: str
+    shape: str
+    shown_by_default: bool
+    hidden: bool
+    sort: int
+    event_count: int = 0
+
+
 DASHBOARD_FORMAT = "rtfm-ev-dashboard"
 DASHBOARD_FORMAT_VERSION = 1
 DASHBOARD_GRID_COLUMNS = 12
@@ -3292,6 +3473,29 @@ class InterfaceWinter(BaseModel):
     sound: bool | None = None
 
 
+# How a graph with event marks is named in the settings, for example "node-rssi".
+GraphKind = Annotated[str, StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{0,39}$")]
+
+
+class GraphMarksChoice(BaseModel):
+    """Event marks on one kind of graph; null = not chosen."""
+
+    on: bool | None = None
+    categories: Annotated[list[int], Field(max_length=50)] | None = Field(
+        default=None, description="Category ids to draw; null: the ones shown by default"
+    )
+
+
+class InterfaceEventMarks(BaseModel):
+    """Event marks on graphs; null = not chosen (offered, but off on every graph)."""
+
+    enabled: bool | None = Field(default=None, description="False: no marks and no switch on any")
+    all_graphs: bool | None = Field(
+        default=None, description="On for every graph without a choice of its own"
+    )
+    graphs: Annotated[dict[GraphKind, GraphMarksChoice], Field(max_length=100)] | None = None
+
+
 class InterfaceSettings(BaseModel):
     """Look settings that every browser of this install follows.
 
@@ -3306,6 +3510,7 @@ class InterfaceSettings(BaseModel):
     )
     winter: InterfaceWinter = Field(default_factory=InterfaceWinter)
     buddy: InterfaceId | None = Field(default=None, description="A buddy id, or 'off'")
+    event_marks: InterfaceEventMarks = Field(default_factory=InterfaceEventMarks)
 
 
 class SidebarHidden(BaseModel):

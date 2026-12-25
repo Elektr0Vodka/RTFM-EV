@@ -647,6 +647,7 @@ export function MeshRelayReceptionPanel({
                               startTs={data.start_ts}
                               endTs={data.end_ts}
                               relayHexes={r.relay_hexes}
+                              publicKey={r.resolved_pubkey}
                             />
                           </TableCell>
                         </TableRow>

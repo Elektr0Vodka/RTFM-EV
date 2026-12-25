@@ -880,6 +880,7 @@ export function MeshAdvertsPanel({
                   count: scatter.length,
                   n: scatter.length.toLocaleString(),
                 })}
+                marks={null}
               >
                 <ScatterPlot points={scatter} />
               </ExpandableChart>

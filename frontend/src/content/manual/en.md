@@ -73,7 +73,7 @@ The **Windows 95** theme comes with a **Desktop buddy**: Clippy shows up when yo
 
 ### The same on all your devices
 
-The theme, the CRT effects, the map tint, **Winter**, the sounds and the buddy are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
+The theme, the CRT effects, the map tint, **Winter**, the sounds, the buddy and the event marks on graphs are shared by every browser that opens the app. Change one and the others follow: at once when they are open, otherwise the next time they open. There are no user accounts, so this counts for everybody who uses this install.
 
 - Tick **This device only** beside one of these settings to keep a different choice in this browser. Untick it to follow the shared one again.
 - **Settings > Appearance and accessibility > The same on all your devices** lists what this browser keeps to itself. **Use these settings on all my devices** makes this browser's choices the shared ones. **Follow the shared settings here** drops its own choices.
@@ -610,6 +610,16 @@ The **Trends** tab of Mesh Health. **Historical** shows stored breakdowns: Netwo
 ### Watches
 
 The home of **Node watch** (see above), in the Monitor group: the Web Push switch, the watched nodes with their state, and the recent alerts. **Edit rules** on a node opens its rules in place, with **Stop watching**. **Watch another node** takes a node's name (pick it from the list) or its full public key. **Route watch** stays a tab of Mesh Health; the page has a button that opens it. Nothing here is sent over the radio.
+
+### Event log
+
+Write down what you changed or noticed, such as a firmware update, a new antenna or an outage, and see it as a mark on the graphs. Nothing is recorded by itself, and nothing is sent.
+
+- **Add event** asks for a title, a category, a time (or a start and an end), what it is about (the whole install, one node, one channel or one own radio) and a note. Filter the list by category, subject and time.
+- As soon as there is an event, graphs with a time axis get a flag button beside the **+**. Switch **Show marks on this graph** on and tick the categories you want. The choice counts for that kind of graph.
+- A moment is a thin line with a flag above the graph, a period a shaded band. Marks close together become one with a count. Hover or tap a flag for the details, click it to open the event. With the keyboard, the marks follow each graph as a list.
+- An event about one node shows on the graphs of that node and on graphs of the whole install, not on those of other nodes.
+- **Categories and marks** holds the master switch, **Show marks on every graph** and the categories with their colour and shape. Built-in categories can be recoloured and hidden, not deleted. The same settings are under **Settings > Appearance and accessibility**.
 
 ### Mesh Discovery
 

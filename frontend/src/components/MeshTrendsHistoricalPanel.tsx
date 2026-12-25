@@ -27,6 +27,7 @@ import { NewNodesSection } from './NewNodesSection';
 import { formatDateTime as formatDateTimePref } from '../utils/dateTimeFormat';
 import type { RegionScopeStats, StatisticsResponse } from '../types';
 import { Table, TableBody, TableHeader, TableRow, TableScroll } from './ui/table';
+import { INSTALL } from '../eventMarks/subject';
 
 const INDEX_MIN_SPAN = 2; // smallest zoom window, in buckets
 
@@ -173,6 +174,12 @@ function PacketsPerHourChart({ buckets }: { buckets: { timestamp: number; count:
       inset={{ left: 22, right: 4 }}
       title={t('settings_statistics_packets_per_hour_heading')}
       timeRange={(d) => indexRange(filled, d)}
+      marks={{
+        graph: 'trends-packets',
+        subject: INSTALL,
+        index: true,
+        bins: () => ({ starts: filled.map((p) => p.timestamp) }),
+      }}
     >
       {({ domain, isPanning }) => (
         <ResponsiveContainer width="100%" height={140}>
@@ -258,6 +265,12 @@ function NoiseFloorChart({
       inset={{ left: 22, right: 4 }}
       title={t('settings_statistics_noise_floor_heading')}
       timeRange={(d) => indexRange(samples, d)}
+      marks={{
+        graph: 'trends-noise-floor',
+        subject: INSTALL,
+        index: true,
+        bins: () => ({ starts: samples.map((p) => p.timestamp) }),
+      }}
     >
       {({ domain, isPanning }) => (
         <ResponsiveContainer width="100%" height={120}>
@@ -600,7 +613,10 @@ export function MeshTrendsHistoricalPanel({
               })}
             </div>
             {stats.path_hash_width_24h.total_packets > 0 ? (
-              <ExpandableChart title={t('settings_statistics_path_hash_width_heading')}>
+              <ExpandableChart
+                title={t('settings_statistics_path_hash_width_heading')}
+                marks={null}
+              >
                 <ResponsiveContainer width="100%" height={120}>
                   <BarChart
                     data={[
@@ -676,7 +692,10 @@ export function MeshTrendsHistoricalPanel({
                 <h3 className="text-base font-semibold tracking-tight mb-2">
                   {t('settings_statistics_busiest_channels_heading')}
                 </h3>
-                <ExpandableChart title={t('settings_statistics_busiest_channels_heading')}>
+                <ExpandableChart
+                  title={t('settings_statistics_busiest_channels_heading')}
+                  marks={null}
+                >
                   <ResponsiveContainer
                     width="100%"
                     height={stats.busiest_channels_24h.length * 28 + 8}

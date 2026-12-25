@@ -417,9 +417,15 @@ export function NeighborsPane({
             (() => {
               const h = historyByPrefix.get(selectedNeighbor);
               const nb = sorted.find((x) => x.pubkey_prefix === selectedNeighbor);
+              // Several contacts can share the prefix; then no contact's events are shown.
+              const matches = contacts.filter((c) => c.public_key.startsWith(selectedNeighbor));
               return (
                 <NeighborSignalDetailChart
                   name={nb?.name || selectedNeighbor}
+                  publicKeys={[
+                    repeaterKey,
+                    matches.length === 1 ? matches[0].public_key : undefined,
+                  ].filter((key): key is string => !!key)}
                   repeaterSamples={h?.repeater ?? []}
                   selfSamples={h?.self ?? []}
                 />

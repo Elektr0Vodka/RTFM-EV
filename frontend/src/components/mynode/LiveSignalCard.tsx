@@ -17,6 +17,7 @@ import { typeColor } from './packetTypeColors';
 import { ExpandableChart } from '../charts/ChartExpand';
 import { setVisibleInterval } from '../../utils/visibleInterval';
 import { ToggleChip } from '../ui/toggle-chip';
+import { INSTALL } from '../../eventMarks/subject';
 
 const WINDOW_MINUTES = [2, 5, 15] as const;
 const DEFAULT_WINDOW_MINUTES = 5;
@@ -234,6 +235,7 @@ export function LiveSignalCard({ packets }: { packets: RawPacket[] }) {
             title={t('node_signal_title')}
             timeRange={[start, start + windowSec]}
             plot={LIVE_PLOT_FRAC}
+            marks={{ graph: 'node-live-signal', subject: INSTALL }}
             legend={[
               ...types.map((type) => ({ label: type, color: typeColor(type) })),
               { label: t('node_signal_noise_legend'), color: 'hsl(var(--muted-foreground))' },
