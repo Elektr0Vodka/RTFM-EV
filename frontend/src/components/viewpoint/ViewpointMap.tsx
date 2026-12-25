@@ -22,7 +22,7 @@ import {
   VIEWPOINT_NODES,
   drawViewpoint,
 } from '../../map/layers/viewpointLayer';
-import { useViewpoint } from '../../stores/viewpointStore';
+import { setViewpointWalk, useViewpoint } from '../../stores/viewpointStore';
 import type { Contact, RadioConfig } from '../../types';
 import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { errorText } from '../../utils/localizedError';
@@ -46,10 +46,11 @@ export interface ViewpointMapProps {
   contacts: Contact[];
   config: RadioConfig | null;
   home: MapHomeSettings;
-  onWalk: (nodeKey: string) => void;
+  /** Opens Link walk; the node is in the viewpoint store. */
+  onOpenLinkWalk: () => void;
 }
 
-export function ViewpointMap({ contacts, config, home, onWalk }: ViewpointMapProps) {
+export function ViewpointMap({ contacts, config, home, onOpenLinkWalk }: ViewpointMapProps) {
   const t = useT();
   const { ownRadio, observers } = useViewpoint();
   const within = useHeardWithin();
@@ -252,7 +253,10 @@ export function ViewpointMap({ contacts, config, home, onWalk }: ViewpointMapPro
                     type="button"
                     size="xs"
                     variant="outline"
-                    onClick={() => onWalk(node.node_key)}
+                    onClick={() => {
+                      setViewpointWalk(node.node_key);
+                      onOpenLinkWalk();
+                    }}
                   >
                     {t('viewpoint_show_links')}
                   </Button>

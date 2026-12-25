@@ -18,6 +18,17 @@ async def test_two_empty_tables_and_nothing_else_changes():
         assert {row[0] for row in await cursor.fetchall()} == {"contacts", "lan_nodes", "lan_links"}
 
 
+async def test_the_oldest_are_found_with_an_index():
+    async with aiosqlite.connect(":memory:") as conn:
+        await migrate(conn)
+        for table in ("lan_nodes", "lan_links"):
+            cursor = await conn.execute(
+                f"EXPLAIN QUERY PLAN SELECT public_key FROM {table} ORDER BY last_seen LIMIT 5"
+            )
+            [step] = await cursor.fetchall()
+            assert step[3] == f"SCAN {table} USING COVERING INDEX idx_{table}_last_seen"
+
+
 async def test_idempotent():
     async with aiosqlite.connect(":memory:") as conn:
         await migrate(conn)

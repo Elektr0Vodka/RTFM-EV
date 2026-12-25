@@ -54,4 +54,9 @@ async def migrate(conn: aiosqlite.Connection) -> None:
         ) WITHOUT ROWID
         """
     )
+    # The oldest rows go every minute, while the write lock of the whole app is held.
+    for table in ("lan_nodes", "lan_links"):
+        await conn.execute(
+            f"CREATE INDEX IF NOT EXISTS idx_{table}_last_seen ON {table}(last_seen)"
+        )
     await conn.commit()

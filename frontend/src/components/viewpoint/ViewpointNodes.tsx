@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { BookUser } from 'lucide-react';
 
 import { useT } from '../../i18n';
-import { useViewpoint } from '../../stores/viewpointStore';
+import { setViewpointWalk, useViewpoint } from '../../stores/viewpointStore';
 import type { Contact, RadioConfig } from '../../types';
 import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { errorText } from '../../utils/localizedError';
@@ -30,11 +30,12 @@ const ROLES = [1, 2, 3, 4];
 export function ViewpointNodes({
   contacts,
   config,
-  onWalk,
+  onOpenLinkWalk,
 }: {
   contacts: Contact[];
   config: RadioConfig | null;
-  onWalk: (nodeKey: string) => void;
+  /** Opens Link walk; the node is in the viewpoint store. */
+  onOpenLinkWalk: () => void;
 }) {
   const t = useT();
   const { ownRadio } = useViewpoint();
@@ -165,7 +166,10 @@ export function ViewpointNodes({
                     size="xs"
                     variant="outline"
                     className="justify-self-start self-center"
-                    onClick={() => onWalk(node.node_key)}
+                    onClick={() => {
+                      setViewpointWalk(node.node_key);
+                      onOpenLinkWalk();
+                    }}
                   >
                     {t('viewpoint_show_links')}
                   </Button>

@@ -17,7 +17,10 @@ import { useRefreshed } from '../lanObservers/useRefreshed';
 const NO_NODES: LanNodes = { data_source: 'lan_observer', nodes: [], more: false, filling: false };
 const NO_LINKS: LanLinks = { data_source: 'lan_observer', links: [], more: false, filling: false };
 
-/** What our own radio knows, with only what the merge needs. */
+/**
+ * What is in our own data, with only what the merge needs. That is every contact, also one
+ * added by hand that our radio never heard, so what is left is "not in my own data".
+ */
 function ownNodes(contacts: Contact[], config: RadioConfig | null): OwnNode[] {
   const known = contacts
     .filter(({ public_key }) => public_key.length === 64)
@@ -54,7 +57,11 @@ export interface ViewpointNodes {
 }
 
 /** The nodes of the chosen viewpoint. */
-export function useViewpointNodes(contacts: Contact[], config: RadioConfig | null): ViewpointNodes {
+export function useViewpointNodes(
+  contacts: Contact[],
+  config: RadioConfig | null,
+  refreshKey = 0
+): ViewpointNodes {
   const { ownRadio, shown } = useViewpoint();
   const load = useCallback(
     async (signal: AbortSignal) =>
@@ -66,7 +73,7 @@ export function useViewpointNodes(contacts: Contact[], config: RadioConfig | nul
           ),
     [shown]
   );
-  const { value, error } = useRefreshed(load);
+  const { value, error } = useRefreshed(load, refreshKey);
   const nodes = useMemo(
     () => (value ? mergeNodes(value.nodes, ownRadio ? ownNodes(contacts, config) : []) : []),
     [value, ownRadio, contacts, config]

@@ -23,7 +23,6 @@ export function ViewpointMeshHealth({
   refreshKey,
   onLoadingChange,
   walkNode,
-  onWalk,
   contacts,
   config,
 }: {
@@ -33,7 +32,6 @@ export function ViewpointMeshHealth({
   refreshKey: number;
   onLoadingChange: (loading: boolean) => void;
   walkNode: string | null;
-  onWalk: (nodeKey: string) => void;
   contacts: Contact[];
   config: RadioConfig | null;
 }) {
@@ -50,9 +48,8 @@ export function ViewpointMeshHealth({
     return (
       <PageBody>
         <ViewpointLinkWalk
-          key={refreshKey}
           node={walkNode}
-          onNode={onWalk}
+          refreshKey={refreshKey}
           contacts={contacts}
           config={config}
         />

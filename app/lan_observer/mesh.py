@@ -30,6 +30,11 @@ PATH, HEARD, NEIGHBOUR = "path", "heard", "neighbour"
 # Rows that stay, the ones heard last. Anyone can send adverts with made-up keys.
 MAX_NODES = 50_000
 MAX_LINKS = 200_000
+PRUNE_CHUNK = 1000
+
+# Same as for our own radio (``packet_processor``): how far a clock may be off before its
+# time is not believed over a later advert with the right one.
+CLOCK_MARGIN = 86400
 
 # What ``read()`` needs of a report, on ``lan_receptions r JOIN lan_packets p``.
 REPORT_COLUMNS = (
@@ -161,11 +166,12 @@ async def _save_nodes(conn, heard: list[tuple[str, str, Heard]]) -> None:
 def merged(before: LanNode | None, observer: str, node: str, advert: Heard) -> LanNode:
     """What is known of a node after one more report of an advert of it.
 
-    A new advert replaces what the last one said. Of the copies of one advert the one
-    over the fewest hops says how far the node is, and the first one what its clock
-    said. An advert from before the last one (stored history is read later) only counts.
+    A newer advert, by its own time, replaces what the last one said. Of the copies of one
+    advert the one over the fewest hops says how far the node is, and the first one what
+    its clock said. An older one is a late copy, a replay, or from stored history that is
+    read later: it only counts, and does not make the node heard more recently.
     """
-    if before is None or (advert.at >= before.last_seen and advert.advert_at != before.advert_at):
+    if before is None or _is_newer(advert, before):
         return LanNode(
             observer=observer,
             node_key=node,
@@ -178,20 +184,32 @@ def merged(before: LanNode | None, observer: str, node: str, advert: Heard) -> L
             hops=advert.hops,
             snr=advert.snr,
             rssi=advert.rssi,
-            first_seen=before.first_seen if before else advert.at,
-            last_seen=advert.at,
+            first_seen=min(before.first_seen, advert.at) if before else advert.at,
+            last_seen=max(before.last_seen, advert.at) if before else advert.at,
             reports=before.reports + 1 if before else 1,
         )
     changes: dict = {
         "reports": before.reports + 1,
         "first_seen": min(before.first_seen, advert.at),
-        "last_seen": max(before.last_seen, advert.at),
     }
     if advert.advert_at == before.advert_at:
+        changes["last_seen"] = max(before.last_seen, advert.at)
         changes["clock_offset"] = max(before.clock_offset, advert.advert_at - advert.at)
         if advert.hops is not None and before.hops is not None and advert.hops < before.hops:
             changes |= {"hops": advert.hops, "snr": advert.snr, "rssi": advert.rssi}
     return before.model_copy(update=changes)
+
+
+def _is_newer(advert: Heard, before: LanNode) -> bool:
+    if advert.advert_at > before.advert_at:
+        return True
+    # The clock of the node was far ahead and is right again. Without this its adverts
+    # would be left out until that time comes. A replay carries a time long past.
+    return (
+        advert.at >= before.last_seen
+        and before.clock_offset > CLOCK_MARGIN
+        and abs(advert.advert_at - advert.at) <= CLOCK_MARGIN
+    )
 
 
 async def _save_links(conn, links: Iterable[tuple[str, Link]]) -> None:
@@ -297,20 +315,33 @@ async def links(
 
 
 async def prune(before: int) -> None:
-    """Remove what was last heard before then, and the oldest above the limits."""
-    async with db.tx() as conn:
-        await conn.execute("DELETE FROM lan_nodes WHERE last_seen < ?", (before,))
-        await conn.execute("DELETE FROM lan_links WHERE last_seen < ?", (before,))
-        await conn.execute(
-            "DELETE FROM lan_nodes WHERE last_seen < (SELECT last_seen FROM lan_nodes "
-            "ORDER BY last_seen DESC LIMIT 1 OFFSET ?)",
-            (MAX_NODES - 1,),
-        )
-        await conn.execute(
-            "DELETE FROM lan_links WHERE last_seen < (SELECT last_seen FROM lan_links "
-            "ORDER BY last_seen DESC LIMIT 1 OFFSET ?)",
-            (MAX_LINKS - 1,),
-        )
+    """Remove what was last heard before then, and the oldest above the limits.
+
+    A piece at a time, so others can write in between. The limits hold after each run and
+    not at every insert: how much can come in between two runs is bounded by the rate limit
+    of the observers, and a page never gets more than its own limit.
+    """
+    for table, key, limit in (
+        ("lan_nodes", "public_key, node_key", MAX_NODES),
+        ("lan_links", "public_key, kind, from_id, to_id", MAX_LINKS),
+    ):
+        async with db.readonly() as conn:
+            async with conn.execute(
+                f"SELECT COUNT(*), (SELECT COUNT(*) FROM {table} WHERE last_seen < ?) FROM {table}",
+                (before,),
+            ) as cursor:
+                row = await cursor.fetchone()
+        rows, old = tuple(row) if row else (0, 0)
+        # The oldest first, so what is too old goes before what is only too much.
+        left = max(old, rows - limit)
+        while left > 0:
+            async with db.tx() as conn:
+                await conn.execute(
+                    f"DELETE FROM {table} WHERE ({key}) IN "
+                    f"(SELECT {key} FROM {table} ORDER BY last_seen LIMIT ?)",
+                    (min(left, PRUNE_CHUNK),),
+                )
+            left -= PRUNE_CHUNK
 
 
 async def forget_observer(public_key: str) -> None:

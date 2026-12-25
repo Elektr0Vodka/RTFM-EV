@@ -3,10 +3,12 @@
  * not leave the app, so on each of them: no share, export, copy or lookup control, no
  * control nobody decided about, and no request but the ones that read.
  */
+import { useState, type ComponentProps } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanObserversView } from '../components/lanObservers/LanObserversView';
+import { ConversationPane } from '../components/ConversationPane';
 import { MeshHealthView } from '../components/MeshHealthView';
 import { ViewpointMap } from '../components/viewpoint/ViewpointMap';
 import { ViewpointNodes } from '../components/viewpoint/ViewpointNodes';
@@ -23,6 +25,7 @@ import {
 } from '../stores/viewpointStore';
 import type {
   Contact,
+  Conversation,
   LanPacket,
   LanTraffic,
   LanTrafficCell,
@@ -93,6 +96,8 @@ interface Call {
   params: URLSearchParams;
 }
 let calls: Call[] = [];
+/** The answers about links are cut off. */
+let moreLinks = false;
 let trafficSays: (start: number) => Partial<LanTraffic> = () => ({});
 
 function answer(path: string, params: URLSearchParams): unknown {
@@ -143,7 +148,7 @@ function answer(path: string, params: URLSearchParams): unknown {
       lanLink('c4', SHED, { observer: SHED, kind: 'heard', snr: 6.5 }),
       lanLink('77', 'c4', { observer: SHED }),
     ];
-    return { data_source: 'lan_observer', links: all, more: false, filling: false };
+    return { data_source: 'lan_observer', links: all, more: moreLinks, filling: false };
   }
   if (path === '/packets/traffic-links') {
     return [{ a: { pubkey: HILL }, b: { pubkey: SELF }, last_seen: NOW - 30 }];
@@ -246,10 +251,10 @@ const pages = {
       contacts={[contact]}
       config={config}
       home={{ mode: 'auto', lat: null, lon: null, zoom: null }}
-      onWalk={() => {}}
+      onOpenLinkWalk={() => {}}
     />
   ),
-  nodes: () => <ViewpointNodes contacts={[contact]} config={config} onWalk={() => {}} />,
+  nodes: () => <ViewpointNodes contacts={[contact]} config={config} onOpenLinkWalk={() => {}} />,
   'link-walk': () => <MeshHealthView config={config} contacts={[contact]} tab="link-walk" />,
 };
 type PageName = keyof typeof pages;
@@ -285,6 +290,7 @@ beforeEach(() => {
   applyViewpointOverview(lanOverview());
   calls = [];
   trafficSays = () => ({});
+  moreLinks = false;
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init?: RequestInit) => {
@@ -560,8 +566,8 @@ describe('the mesh as seen', () => {
     expect(rows()).toHaveLength(3); // Hill of all three, Lake of the shed, our own radio
     const hill = rows().find((text) => text?.includes('Hill (contact)'))!;
     expect(hill).toMatch(/My radio.*Attic.*Shed/);
-    expect(hill).not.toMatch(/Not heard by my radio/);
-    expect(rows().find((text) => text?.includes('Lake'))).toMatch(/Not heard by my radio/);
+    expect(hill).not.toMatch(/Not in my own data/);
+    expect(rows().find((text) => text?.includes('Lake'))).toMatch(/Not in my own data/);
     expect(container.querySelector('b')).toBeNull(); // a name is only text
     fireEvent.change(screen.getByLabelText('Which nodes'), { target: { value: 'extra' } });
     expect(rows()).toHaveLength(1);
@@ -592,5 +598,89 @@ describe('the mesh as seen', () => {
     expect(list).toHaveTextContent('Lake <b>side</b>+6.5 dB');
     expect(asked('/lan-observers/links')[0].params.get('node')).toBe(SHED);
     expect(calls.some(({ path }) => path.startsWith('/links/'))).toBe(false);
+  });
+
+  it('says when there are more links than one answer has', async () => {
+    moreLinks = true;
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages['link-walk']());
+    expect(await screen.findByText(/There is more than fits here/)).toBeInTheDocument();
+  });
+
+  it('keeps the way back over a refresh, and asks again', async () => {
+    setViewpoint({ kind: 'observer', key: SHED });
+    render(pages['link-walk']());
+    fireEvent.click(await screen.findByRole('button', { name: 'Lake <b>side</b>' }));
+    await screen.findByText(/Observed links of Lake/);
+    const before = asked('/lan-observers/links').length;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(asked('/lan-observers/links').length).toBeGreaterThan(before));
+    expect(screen.getByText(/Observed links of Lake/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(await screen.findByText(/Observed links of Shed/)).toBeInTheDocument();
+  });
+
+  it('does not ask our own radio about an observer while its own key is not known', async () => {
+    setViewpoint({ kind: 'merged' });
+    render(<MeshHealthView config={null} contacts={[contact]} tab="link-walk" />);
+    await screen.findByTestId('viewpoint-walk-list');
+    expect(asked('/lan-observers/links')[0].params.get('node')).toBe(ATTIC);
+    expect(calls.some(({ path }) => path.startsWith('/links/'))).toBe(false);
+  });
+});
+
+describe('a node only an observer heard, after "Back to My radio"', () => {
+  // Every conversation the page asked to open: what the address and a reload get.
+  let opened: Conversation[];
+
+  function App({ start }: { start: Conversation }) {
+    const [active, setActive] = useState(start);
+    const props = {
+      activeConversation: active,
+      contacts: [contact],
+      channels: [],
+      config,
+      onSelectConversation: (next: Conversation) => {
+        opened.push(next);
+        setActive(next);
+      },
+    } as unknown as ComponentProps<typeof ConversationPane>;
+    return <ConversationPane {...props} />;
+  }
+
+  beforeEach(() => {
+    opened = [];
+    setViewpoint({ kind: 'merged' });
+  });
+
+  async function backToOwn() {
+    await screen.findByText(/Observed links of Lake/);
+    act(() => setViewpoint({ kind: 'own' }));
+    await screen.findByTestId('link-walk');
+    await waitFor(() => expect(calls[calls.length - 1]?.path).toMatch(/^\/links\//));
+    // Our own page starts at our own radio and never hears of the other one.
+    expect(calls.filter(({ path }) => path.includes(LAKE))).toEqual([]);
+    expect(JSON.stringify(opened)).not.toContain(LAKE);
+    expect(JSON.stringify({ ...localStorage })).not.toContain(LAKE);
+    expect(document.body.textContent).not.toMatch(/Lake|c4c4c4/);
+    // Nor does the next look through an observer start there.
+    act(() => setViewpoint({ kind: 'observer', key: SHED }));
+    expect(await screen.findByText(/Observed links of Shed/)).toBeInTheDocument();
+  }
+
+  it('is gone when it was walked to', async () => {
+    render(<App start={{ type: 'mesh-health', id: 'link-walk', name: 'Mesh Health' }} />);
+    const find = await screen.findByLabelText('Find a node...', {}, { timeout: 5000 });
+    fireEvent.change(find, { target: { value: 'Lake' } });
+    fireEvent.click(await screen.findByRole('button', { name: /^Lake/ }));
+    await backToOwn();
+  });
+
+  it('is gone when it was opened from the node list', async () => {
+    render(<App start={{ type: 'contacts', id: 'contacts', name: 'Contacts' }} />);
+    await screen.findAllByTestId('viewpoint-node', {}, { timeout: 5000 });
+    const lake = screen.getAllByTestId('viewpoint-node').find((r) => /Lake/.test(r.textContent!))!;
+    fireEvent.click(within(lake).getByRole('button', { name: 'Show links' }));
+    await backToOwn();
   });
 });

@@ -157,6 +157,26 @@ async def test_stored_history_read_later_does_not_replace_news(service):  # noqa
     assert (node.first_seen, node.reports) == (NOW - DAY, 2)
 
 
+async def test_an_older_advert_only_counts(service):  # noqa: F811
+    old = advert(at=NOW - 600, name="Old", position=(51, 4))
+    await heard(service, advert(at=NOW, path=("b1",)))
+    [before] = await nodes(service)
+    service.test_clock.now += 3600
+    await heard(service, old)
+    [after] = await nodes(service)
+    assert after == before.model_copy(update={"reports": 2})
+
+
+async def test_a_clock_that_was_ahead_and_is_right_again(service):  # noqa: F811
+    await heard(service, advert(at=NOW + 90 * DAY, name="Ahead"))
+    service.test_clock.now += 600
+    await heard(service, advert(at=NOW - 30 * DAY, name="Replay"))
+    assert [node.name for node in await nodes(service)] == ["Ahead"]
+    await heard(service, advert(at=NOW + 600, name="Right"))
+    [node] = await nodes(service)
+    assert (node.name, node.advert_at, node.clock_offset) == ("Right", NOW + 600, 0)
+
+
 async def test_each_observer_has_its_own_row(service):  # noqa: F811
     await heard(service, advert(path=("b1",)))
     await heard(service, advert(), key=OTHER)
@@ -373,6 +393,21 @@ async def test_the_oldest_go_above_the_limit(service, monkeypatch):  # noqa: F81
     await service.prune()
     assert [node.name for node in await nodes(service)] == ["3", "2"]
     assert len(await links(service)) == 2
+
+
+async def test_the_old_and_the_too_many_go_in_pieces(service, test_db, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(mesh, "MAX_LINKS", 6)
+    monkeypatch.setattr(mesh, "PRUNE_CHUNK", 2)
+    async with test_db.tx() as conn:
+        await conn.executemany(
+            "INSERT INTO lan_links (public_key, kind, from_id, to_id, first_seen, last_seen, "
+            "reports) VALUES (?, 'path', ?, 'ff', 0, ?, 1)",
+            [(KEY, f"{n:02x}", n) for n in range(12)],
+        )
+    await mesh.prune(3)  # three too old, three more too many
+    assert {link[1] for link in await links(service)} == {f"{n:02x}" for n in range(6, 12)}
+    await mesh.prune(11)
+    assert {link[1] for link in await links(service)} == {"0b"}
 
 
 async def test_a_deleted_observer_takes_its_nodes_and_links(service):  # noqa: F811

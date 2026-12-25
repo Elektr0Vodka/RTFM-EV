@@ -9,7 +9,7 @@ Only with **Viewpoints** on, which is off by default. Without it nothing is read
 - **Node Map**: the nodes that an observer, or several sources together, heard, and the links in what they reported. Press a node or a line to see who heard it, when and with what signal.
 - **Contact manager**: the same nodes as a list to read, with search, type and period.
 - **Mesh Health, Link walk**: one node with the links that were reported around it.
-- In **Merged**, what your own radio does not have is marked **Not heard by my radio**.
+- In **Merged**, what your own radio does not have is marked **Not in my own data**.
 - A link is drawn only when the start of the key in a path fits exactly one known repeater or room server. The page says how many reports are left out.
 - The map never moves to a node by itself, because the servers with the map pictures see which area is asked for.
 - These nodes cannot be messaged, added to your contacts, copied, shared or exported.

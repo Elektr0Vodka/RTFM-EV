@@ -515,10 +515,11 @@ export function ConversationPane({
     );
   }
 
-  const walkLinks = (nodeKey: string) =>
+  // Without the node: a key that only an observer heard stays out of the address.
+  const openLinkWalk = () =>
     onSelectConversation({
       type: 'mesh-health',
-      id: `link-walk/${nodeKey}`,
+      id: 'link-walk',
       name: t('nav_mesh_health'),
     });
   if (!isOwnViewpoint && activeConversation.type === 'map') {
@@ -533,7 +534,7 @@ export function ConversationPane({
             lon: mapHomeLon ?? null,
             zoom: mapHomeZoom ?? null,
           }}
-          onWalk={walkLinks}
+          onOpenLinkWalk={openLinkWalk}
         />
       </Suspense>
     );
@@ -541,7 +542,7 @@ export function ConversationPane({
   if (!isOwnViewpoint && activeConversation.type === 'contacts') {
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading')} />}>
-        <ViewpointNodes contacts={contacts} config={config} onWalk={walkLinks} />
+        <ViewpointNodes contacts={contacts} config={config} onOpenLinkWalk={openLinkWalk} />
       </Suspense>
     );
   }

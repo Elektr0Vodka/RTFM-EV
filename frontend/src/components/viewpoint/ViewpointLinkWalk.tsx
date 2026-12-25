@@ -7,7 +7,7 @@ import { ArrowLeft } from 'lucide-react';
 
 import { api } from '../../api';
 import { useT } from '../../i18n';
-import { useViewpoint } from '../../stores/viewpointStore';
+import { setViewpointWalk, useViewpoint } from '../../stores/viewpointStore';
 import type { Contact, RadioConfig } from '../../types';
 import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { errorText } from '../../utils/localizedError';
@@ -26,22 +26,31 @@ const MAX_MATCHES = 8;
 
 export function ViewpointLinkWalk({
   node,
-  onNode,
+  refreshKey,
   contacts,
   config,
 }: {
-  /** The node in the middle; null starts at the observer, or our own radio in Merged. */
+  /** The node in the address, where to start; null starts at our own radio in Merged, else at
+   * the first observer. The nodes walked to from there are in the viewpoint store. */
   node: string | null;
-  onNode: (nodeKey: string) => void;
+  /** Another number asks for everything again. */
+  refreshKey: number;
   contacts: Contact[];
   config: RadioConfig | null;
 }) {
   const t = useT();
-  const { ownRadio, shown, observers, historyDays } = useViewpoint();
-  const { nodes, resolve, loaded, error, filling } = useViewpointNodes(contacts, config);
+  const { ownRadio, shown, observers, historyDays, walkNode } = useViewpoint();
+  const {
+    nodes,
+    resolve,
+    loaded,
+    error,
+    filling,
+    more: moreNodes,
+  } = useViewpointNodes(contacts, config, refreshKey);
   const days = Math.min(DAYS, historyDays);
-  const start = (ownRadio && config?.public_key?.toLowerCase()) || shown[0]?.public_key || null;
-  const centre = node ?? start;
+  const self = (ownRadio && config?.public_key?.toLowerCase()) || null;
+  const centre = walkNode ?? node ?? self ?? shown[0]?.public_key ?? null;
   const [trail, setTrail] = useState<string[]>([]);
   const [text, setText] = useState('');
   useEffect(() => {
@@ -51,7 +60,7 @@ export function ViewpointLinkWalk({
 
   const byKey = useMemo(() => new Map(nodes.map((known) => [known.node_key, known])), [nodes]);
   // Our own part only for a node our own radio knows: the rest is not its business.
-  const askOwn = ownRadio && (centre === start || byKey.get(centre ?? '')?.own === true);
+  const askOwn = ownRadio && (centre === self || byKey.get(centre ?? '')?.own === true);
   const load = useCallback(
     async (signal: AbortSignal) => {
       if (!centre) return null;
@@ -65,11 +74,11 @@ export function ViewpointLinkWalk({
               signal
             ),
       ]);
-      return { centre, own, lan: lan?.links ?? [] };
+      return { centre, own, lan: lan?.links ?? [], more: lan?.more ?? false };
     },
     [centre, askOwn, shown, days]
   );
-  const { value, error: linksError } = useRefreshed(load);
+  const { value, error: linksError } = useRefreshed(load, refreshKey);
   const answer = value?.centre === centre ? value : null;
 
   const { links, unsure } = useMemo(() => {
@@ -131,7 +140,7 @@ export function ViewpointLinkWalk({
           variant="outline"
           size="sm"
           disabled={walked.length < 2}
-          onClick={() => onNode(walked[walked.length - 2])}
+          onClick={() => setViewpointWalk(walked[walked.length - 2])}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           {t('link_walk_back')}
@@ -156,7 +165,7 @@ export function ViewpointLinkWalk({
                     className="flex w-full justify-start gap-2 px-2 font-normal pointer-coarse:min-h-10"
                     onClick={() => {
                       setText('');
-                      onNode(key);
+                      setViewpointWalk(key);
                     }}
                   >
                     <span className="min-w-0 flex-1 truncate text-left">{nameOf(key)}</span>
@@ -183,6 +192,11 @@ export function ViewpointLinkWalk({
           {t('viewpoint_mesh_filling')}
         </p>
       )}
+      {(moreNodes || answer?.more) && (
+        <p className="text-xs text-muted-foreground" role="status">
+          {t('viewpoint_mesh_more')}
+        </p>
+      )}
       {!centre && <p className="text-compact text-muted-foreground">{t('link_walk_pick_start')}</p>}
       {centre && failed == null && (!loaded || !answer) && <Loading />}
       {centre && loaded && answer && (
@@ -197,7 +211,7 @@ export function ViewpointLinkWalk({
               <LinkWalkGraph
                 centre={{ name: nameOf(centre), letter: letterOf(centre) }}
                 links={graph}
-                onWalk={onNode}
+                onWalk={setViewpointWalk}
               />
             )}
             {unsure > 0 && (
@@ -227,7 +241,7 @@ export function ViewpointLinkWalk({
                         size="inline"
                         className="min-w-0 flex-1 justify-start text-foreground pointer-coarse:min-h-10"
                         title={t('link_walk_walk_to', { name: nameOf(link.id) })}
-                        onClick={() => onNode(link.id)}
+                        onClick={() => setViewpointWalk(link.id)}
                       >
                         <span className="truncate">{nameOf(link.id)}</span>
                       </Button>
