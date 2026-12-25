@@ -20,6 +20,8 @@ const NO_EVENTS: EventMark[] = [];
 
 let events: EventMark[] = NO_EVENTS;
 let categories: EventCategory[] | null = null;
+/** `categories` is from before a change; the next graph reads them again. */
+let categoriesOld = false;
 /** Everything from this time on is in `events`. */
 let loadedFrom = Infinity;
 /** The earliest time a graph asked for. */
@@ -63,33 +65,34 @@ async function loadEvents(): Promise<void> {
     loadedFrom = from;
     announce();
   } catch (err) {
-    // The graphs keep what they had; the next graph or change tries again.
+    // The graphs keep what they had; the next graph, zoom or change tries again.
     failed = true;
+    loadedFrom = Infinity;
     console.error('event marks: failed to load events', err);
   } finally {
     loadingEvents = false;
   }
-  if (!failed && (wantedFrom < loadedFrom || started !== generation)) void loadEvents();
+  if (started !== generation || (!failed && wantedFrom < loadedFrom)) void loadEvents();
 }
 
 async function loadCategories(): Promise<void> {
   if (loadingCategories) return;
   loadingCategories = true;
   const started = generation;
-  let failed = false;
   try {
     const found = await api.getEventCategories();
     // Every graph reads this list: a wrong answer must not reach them.
     if (!Array.isArray(found)) throw new Error('not a list of categories');
     categories = found;
+    categoriesOld = false;
     announce();
   } catch (err) {
-    failed = true;
+    categoriesOld = true;
     console.error('event marks: failed to load categories', err);
   } finally {
     loadingCategories = false;
   }
-  if (!failed && started !== generation) void loadCategories();
+  if (started !== generation) void loadCategories();
 }
 
 function onChanged(): void {
@@ -133,7 +136,7 @@ export function ensureEventsFrom(from: number): void {
 }
 
 export function ensureCategories(): void {
-  if (categories === null) void loadCategories();
+  if (categories === null || categoriesOld) void loadCategories();
 }
 
 /** For tests: as on a fresh page load. */
@@ -144,6 +147,7 @@ export function resetEventStoreForTests(): void {
   startTimer = null;
   events = NO_EVENTS;
   categories = null;
+  categoriesOld = false;
   loadedFrom = Infinity;
   wantedFrom = Infinity;
   loadingEvents = false;

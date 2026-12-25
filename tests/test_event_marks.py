@@ -1,5 +1,7 @@
 """Event log: events, categories, their API, and the view choices in the shared settings."""
 
+import asyncio
+
 import pytest
 
 from app.repository.event_marks import (
@@ -123,6 +125,41 @@ class TestEvents:
         event = await _create(client, ids)
         response = await client.patch(f"{URL}/{event['id']}", json={"category_id": 999})
         assert response.status_code == 404
+
+    @pytest.mark.parametrize("number", [2**63, -(2**63) - 1, 10**20])
+    async def test_numbers_the_database_cannot_hold_are_refused(self, client, ids, number):
+        for name in ("start_ts", "end_ts", "category_id", "offset"):
+            response = await client.get(URL, params={name: number})
+            assert response.status_code == 422, name
+        for path in (f"{URL}/{number}", f"{URL}/categories/{number}"):
+            assert (await client.patch(path, json={"hidden": True})).status_code == 422
+            assert (await client.delete(path)).status_code == 422
+        assert (await client.get(f"{URL}/{number}")).status_code == 422
+        body = {"category_id": number, "title": "Event", "starts_at": T0}
+        assert (await client.post(URL, json=body)).status_code == 422
+        event = await _create(client, ids)
+        response = await client.patch(f"{URL}/{event['id']}", json={"category_id": number})
+        assert response.status_code == 422
+        # The largest that fits is an answer, not an error.
+        assert (await client.get(URL, params={"end_ts": 2**63 - 1})).json()["total"] == 1
+
+    async def test_changes_at_the_same_time_all_stay(self, client, ids):
+        event = await _create(client, ids)
+        url = f"{URL}/{event['id']}"
+        fields = {"title": "New", "note": "why", "hidden": True, "ends_at": T0 + HOUR}
+        await asyncio.gather(*(client.patch(url, json={k: v}) for k, v in fields.items()))
+        stored = (await client.get(url)).json()
+        assert {name: stored[name] for name in fields} == fields
+
+    async def test_a_change_writes_only_what_was_sent(self, test_db, client, ids):
+        """A value written in between by something else is not put back."""
+        event = await _create(client, ids, note="old")
+        written: list[str] = []
+        await test_db.conn.set_trace_callback(written.append)
+        await client.patch(f"{URL}/{event['id']}", json={"title": "New"})
+        await test_db.conn.set_trace_callback(None)
+        update = next(sql for sql in written if sql.startswith("UPDATE event_marks"))
+        assert "title" in update and "note" not in update and "category_id" not in update
 
     async def test_texts_come_back_as_they_were_typed(self, client, ids):
         text = '<img src=x onerror="alert(1)">'
@@ -344,9 +381,9 @@ class TestViewChoices:
 
         await patch({"graphs": {"node-rssi": {"on": True}}})
         marks = await patch({"all_graphs": True})
-        assert marks["graphs"] == {"node-rssi": {"on": True, "categories": None}}
-        marks = await patch({"graphs": {"node-rssi": {"on": False, "categories": [1, 2]}}})
-        assert marks["graphs"]["node-rssi"] == {"on": False, "categories": [1, 2]}
+        assert marks["graphs"] == {"node-rssi": {"on": True, "show": None, "hide": None}}
+        marks = await patch({"graphs": {"node-rssi": {"on": False, "show": [1], "hide": [2]}}})
+        assert marks["graphs"]["node-rssi"] == {"on": False, "show": [1], "hide": [2]}
         assert marks["all_graphs"] is True
         assert (await patch({"enabled": False}))["graphs"] is not None
 
@@ -356,7 +393,8 @@ class TestViewChoices:
             {"Node RSSI": {"on": True}},
             {"a" * 41: {"on": True}},
             {"x": {"on": "maybe"}},
-            {"x": {"categories": list(range(51))}},
+            {"x": {"show": list(range(51))}},
+            {"x": {"hide": list(range(51))}},
             {f"g{i}": {"on": True} for i in range(101)},
         ],
     )

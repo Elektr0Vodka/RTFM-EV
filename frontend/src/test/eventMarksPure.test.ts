@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { layoutMarks, FLAG_WIDTH } from '../components/charts/markLayout';
 import { binScale, binSeconds, indexScale, timeScale } from '../components/charts/markScale';
-import { categoriesOnGraph, marksOnGraph, type MarksSettings } from '../eventMarks/choices';
+import {
+  categoriesOnGraph,
+  marksOnGraph,
+  setCategoryOnGraph,
+  type MarksSettings,
+} from '../eventMarks/choices';
+import { readSetting } from '../utils/sharedSettings';
 import { contactSubject, eventFitsSubject, INSTALL } from '../eventMarks/subject';
 import type { EventCategory, EventMark } from '../types';
 
@@ -149,7 +155,29 @@ describe('which graph draws which categories', () => {
       category(3, { hidden: true }),
     ];
     expect([...categoriesOnGraph(settings(), 'snmp', all)]).toEqual([1]);
-    const own = settings({ graphs: { snmp: { on: true, categories: [2, 3] } } });
+    const own = settings({ graphs: { snmp: { on: true, show: [2, 3], hide: [1] } } });
     expect([...categoriesOnGraph(own, 'snmp', all)]).toEqual([2]);
+  });
+
+  it('keeps following the defaults of the categories nobody touched on the graph', () => {
+    localStorage.clear();
+    const choice = () => JSON.parse(readSetting('event_marks', 'graphs')!).snmp;
+    const drawn = (all: EventCategory[]) => [
+      ...categoriesOnGraph(settings({ graphs: { snmp: choice() } }), 'snmp', all),
+    ];
+    const note = category(1);
+    const spam = category(2);
+    // Note goes off on this graph while Spam is hidden everywhere.
+    setCategoryOnGraph('snmp', note, false);
+    expect(drawn([note, { ...spam, hidden: true }])).toEqual([]);
+    // Spam comes back, and a new category is made.
+    expect(drawn([note, spam, category(3)])).toEqual([2, 3]);
+    expect(drawn([note, spam, category(4, { shown_by_default: false })])).toEqual([2]);
+    // Back to the default is no choice any more.
+    setCategoryOnGraph('snmp', note, true);
+    expect(choice()).toEqual({ show: null, hide: null });
+    // One that is off by default and picked here.
+    setCategoryOnGraph('snmp', category(4, { shown_by_default: false }), true);
+    expect(choice()).toEqual({ show: [4], hide: null });
   });
 });
