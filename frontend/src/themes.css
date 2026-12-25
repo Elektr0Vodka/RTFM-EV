@@ -15,6 +15,8 @@
   --popover-foreground: 220 20% 14%;
   --primary: 153 65% 30%;
   --primary-foreground: 0 0% 100%;
+  /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
+  --badge-unread: 153 65% 28%;
   --secondary: 36 12% 92%;
   --secondary-foreground: 220 15% 28%;
   --muted: 40 10% 94%;
@@ -269,6 +271,8 @@
   --popover-foreground: 220 18% 14%;
   --primary: 211 100% 50%;
   --primary-foreground: 0 0% 100%;
+  /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
+  --badge-unread: 211 100% 41%;
   --secondary: 240 10% 92%;
   --secondary-foreground: 220 10% 26%;
   --muted: 240 10% 94%;
@@ -546,6 +550,8 @@
   --popover-foreground: 38 18% 92%;
   --primary: 338 100% 50%;
   --primary-foreground: 0 0% 100%;
+  /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
+  --badge-unread: 338 100% 47%;
   --secondary: 346 18% 12%;
   --secondary-foreground: 38 14% 78%;
   --muted: 346 16% 10%;
@@ -890,6 +896,8 @@
   --popover-foreground: 148 16% 18%;
   --primary: 157 54% 40%;
   --primary-foreground: 45 60% 98%;
+  /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
+  --badge-unread: 157 54% 29%;
   --secondary: 42 26% 87%;
   --secondary-foreground: 148 14% 26%;
   --muted: 42 22% 89%;
@@ -1093,6 +1101,8 @@
   --popover-foreground: 218 33% 94%;
   --primary: 213 82% 50%;
   --primary-foreground: 0 0% 100%;
+  /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
+  --badge-unread: 213 82% 49%;
   --secondary: 224 12% 15%;
   --secondary-foreground: 218 19% 82%;
   --muted: 224 12% 13%;

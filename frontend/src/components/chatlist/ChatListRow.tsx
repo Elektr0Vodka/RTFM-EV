@@ -2,6 +2,7 @@ import { memo } from 'react';
 import { Bell, BellOff, Star } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { MentionAt } from '../MentionAt';
 import { conversationAnchor } from '../../buddy/buddyAnchors';
 import { useMinuteNow } from '../../hooks/useMinuteNow';
 import { useT } from '../../i18n';
@@ -181,6 +182,7 @@ export const ChatListRow = memo(function ChatListRow({
               )}
               aria-label={t('a11y_unread_messages', { count: entry.unreadCount })}
             >
+              {entry.highlight && <MentionAt />}
               {entry.unreadCount > 99 ? '99+' : entry.unreadCount}
             </span>
           )}

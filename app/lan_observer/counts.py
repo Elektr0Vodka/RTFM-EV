@@ -5,7 +5,8 @@ that heard it (``lan_packets.heard_by``). When another observer reports it, or o
 own radio turns out to have it, it moves to another row: one off the old, one on
 the new. So any choice of observers adds up without counting a packet twice, and
 the packets our own radio lacks can be told apart. ``lan_receptions.counted`` says
-which reports are in, so counting can stop, start and be repeated at any time.
+which reports are in, so counting can stop, start and be repeated at any time. The nodes
+and links of a report (``mesh.py``) are stored in the same transaction as its counts.
 
 A report in direction ``tx`` is a packet the observer sent itself: marked as
 counted, and in no count.
@@ -19,6 +20,7 @@ from collections import Counter
 from collections.abc import Collection
 
 from app.database import db
+from app.lan_observer import mesh
 from app.lan_observer.models import LanTrafficCell
 
 HOUR = 3600
@@ -30,6 +32,9 @@ LATE_SECONDS = 15 * 60
 # ``own_radio`` of a packet: as last asked, our own radio lacks it, has it, or it is not
 # known, because some of our own packets of that time were deleted before the question.
 NOT_OWN, OWN, UNKNOWN = 0, 1, 2
+# ``lan_receptions.counted``: not yet, in the counts alone (before ``mesh.py`` existed), or
+# in the counts and in the nodes and links.
+WAITING, COUNTED, DONE = 0, 1, 2
 # Packets changed per transaction when an observer goes.
 CHUNK = 500
 
@@ -57,7 +62,10 @@ KINDS = {
 }
 ROUTES = {0: "TransportFlood", 1: "Flood", 2: "Direct", 3: "TransportDirect"}
 
-_RECEPTION = "SELECT id, hash, public_key, direction, head, received_at FROM lan_receptions "
+_RECEPTION = (
+    f"SELECT r.id, r.counted, {mesh.REPORT_COLUMNS} "
+    "FROM lan_receptions r JOIN lan_packets p ON p.hash = r.hash "
+)
 
 
 def token(public_key: str) -> str:
@@ -77,11 +85,18 @@ def _kind_route_size(head: bytes) -> tuple[int, int, int]:
 async def count_receptions(
     conn, receptions: list, own: set[bytes], unknown: Collection[bytes] = ()
 ) -> None:
-    """Count these reports, inside the caller's transaction.
+    """Count these reports and take their nodes and links in, inside the caller's
+    transaction. One that is in the counts already is only read for its nodes and links.
 
     ``own``: which of their packets our own radio has. ``unknown``: for which of the
     others that cannot be told.
     """
+    await mesh.add_reports(conn, receptions)
+    await conn.executemany(
+        f"UPDATE lan_receptions SET counted = {DONE} WHERE id = ?",
+        [(row["id"],) for row in receptions],
+    )
+    receptions = [row for row in receptions if row["counted"] == WAITING]
     if not receptions:
         return
     reports: Counter[tuple[str, int]] = Counter()
@@ -99,9 +114,6 @@ async def count_receptions(
         "INSERT INTO lan_hourly_receptions (public_key, hour, receptions) VALUES (?, ?, ?) "
         "ON CONFLICT DO UPDATE SET receptions = receptions + excluded.receptions",
         [(key, hour, number) for (key, hour), number in reports.items()],
-    )
-    await conn.executemany(
-        "UPDATE lan_receptions SET counted = 1 WHERE id = ?", [(row["id"],) for row in receptions]
     )
 
 
@@ -167,23 +179,24 @@ async def _move_packets(
 
 async def count_new(conn, after_id: int, own: set[bytes]) -> None:
     """Count what this transaction stored."""
-    async with conn.execute(f"{_RECEPTION} WHERE id > ? ORDER BY id", (after_id,)) as cursor:
+    async with conn.execute(f"{_RECEPTION} WHERE r.id > ? ORDER BY r.id", (after_id,)) as cursor:
         await count_receptions(conn, list(await cursor.fetchall()), own)
 
 
 # ── the packets that were stored before ─────────────────────────────────
 
 
-async def uncounted(after_id: int, limit: int) -> list[tuple[int, bytes, int]]:
-    """Stored reports that are not counted yet: ``(id, hash, time)``, oldest first."""
+async def unfinished(after_id: int, limit: int) -> list[tuple[int, bytes, int, bool]]:
+    """Stored reports that are not in everything yet, oldest first: ``(id, hash, time,
+    counted)``, the last one for those that only miss the nodes and links."""
     async with db.readonly() as conn:
         async with conn.execute(
-            "SELECT id, hash, received_at FROM lan_receptions "
-            "WHERE id > ? AND counted = 0 ORDER BY id LIMIT ?",
-            (after_id, limit),
+            "SELECT id, hash, received_at, counted FROM lan_receptions "
+            "WHERE id > ? AND counted < ? ORDER BY id LIMIT ?",
+            (after_id, DONE, limit),
         ) as cursor:
             return [
-                (row["id"], bytes(row["hash"]), row["received_at"])
+                (row["id"], bytes(row["hash"]), row["received_at"], row["counted"] == COUNTED)
                 for row in await cursor.fetchall()
             ]
 
@@ -192,7 +205,7 @@ async def count_stored(ids: list[int], own: set[bytes], unknown: Collection[byte
     marks = ",".join("?" * len(ids))
     async with db.tx() as conn:
         async with conn.execute(
-            f"{_RECEPTION} WHERE id IN ({marks}) AND counted = 0 ORDER BY id", ids
+            f"{_RECEPTION} WHERE r.id IN ({marks}) AND r.counted < {DONE} ORDER BY r.id", ids
         ) as cursor:
             await count_receptions(conn, list(await cursor.fetchall()), own, unknown)
 
