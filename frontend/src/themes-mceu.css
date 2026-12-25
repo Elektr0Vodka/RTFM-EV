@@ -715,3 +715,61 @@
 [data-theme^='mceu-'] :is(.msg-ack, .msg-ack-none)[role='button']:hover {
   color: hsl(var(--primary));
 }
+
+/* Contact avatars: a rounded square with a ring in the role colour, as the
+   Atlas list rows, filled from the Atlas avatar set (--av-0..7, white text).
+   The ring comes from the --role-* tokens (utils/roleTokens.ts). The second,
+   inner shadow keeps the ring apart from the fill; small avatars drop it.
+   !important beats the fill and text colour the component sets inline. */
+[data-theme^='mceu-'] [data-slot='contact-avatar'] {
+  --avatar-ring: var(--role-unknown);
+  border-radius: min(30%, 0.625rem);
+  background: var(--av-fill) !important;
+  color: #fff !important;
+  box-shadow:
+    inset 0 0 0 2px var(--avatar-ring),
+    inset 0 0 0 3px hsl(var(--card));
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-size='small'] {
+  box-shadow: inset 0 0 0 1.5px var(--avatar-ring);
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-role='client'] {
+  --avatar-ring: var(--role-client);
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-role='repeater'] {
+  --avatar-ring: var(--role-repeater);
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-role='room'] {
+  --avatar-ring: var(--role-room);
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-role='sensor'] {
+  --avatar-ring: var(--role-sensor);
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='0'] {
+  --av-fill: #b82e2e;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='1'] {
+  --av-fill: #9f5a28;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='2'] {
+  --av-fill: #4a761e;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='3'] {
+  --av-fill: #1e766f;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='4'] {
+  --av-fill: #267197;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='5'] {
+  --av-fill: #2e50b8;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='6'] {
+  --av-fill: #a12eb8;
+}
+[data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-slot='7'] {
+  --av-fill: #b82e8a;
+}
+/* The button around a clickable avatar, so its focus ring is square too. */
+[data-theme^='mceu-'] .avatar-action-button {
+  border-radius: min(30%, 0.625rem);
+}

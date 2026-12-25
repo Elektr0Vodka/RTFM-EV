@@ -23,6 +23,7 @@ import {
   getSavedCvdMode,
   getSavedReadingFont,
 } from './utils/accessibility';
+import { followRoleTokens } from './utils/roleTokens';
 import { PushSubscriptionProvider } from './contexts/PushSubscriptionContext';
 import { I18nProvider } from './i18n';
 import { setCountryFlagFontActive } from './utils/countryFlagFont';
@@ -55,6 +56,8 @@ applyFontScale(getSavedFontScale());
 applyReadingFont(getSavedReadingFont());
 applyCvdMode(getSavedCvdMode());
 followAccessibilityFromOtherWindows();
+// Role colours for CSS marks (MCEU avatar rings), before any popup skin is painted.
+followRoleTokens();
 // Multi-radio mode: the gateway serves this same build at /gateway/ as the
 // radios page. No radio API exists there, so the app itself is not started.
 const onRadiosPage = getGatewayContext()?.page === 'radios';

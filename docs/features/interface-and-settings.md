@@ -39,6 +39,8 @@ On phones (up to 768 px) they have one top bar and one drawer:
 - **Drawer:** your chats, then the tools, then the same foot as on desktop. The **Tools** heading stays at the bottom edge of a long chat list and leads to the tools. **Add Channel/Contact** and **Customize sidebar** are at the top. A swipe from the left edge opens it.
 - **Page head:** scrolls away with the page. A chat, the map and pages with a list that scrolls by itself keep theirs.
 
+Contact avatars are rounded squares with a ring in the color of the node type (companion, repeater, room server, sensor or unknown), filled from eight colors of the analyzer. They follow the node type colors of the [map](map.md), including a color you picked and a colorblind mode. Other themes keep round avatars, and channel tiles do not change.
+
 Shared controls look like the analyzer's on every screen width: page tabs are underlined text, the lit choice in a row of segments is a raised surface, chips have small square-ish corners, tables have a quiet head with light lines, figures are large, and the page behind a dialog stays readable. On a wide screen the page title is a large heading.
 
 On the Node Map they replace the buttons on the left and the bar at the bottom (on every screen width) with a row of chips along the top, one card with the options of a layer, and buttons at the bottom right. See [Map](map.md).

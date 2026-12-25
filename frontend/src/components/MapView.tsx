@@ -11,7 +11,6 @@ import type {
   RadioConfig,
   TrafficLinkEdge,
 } from '../types';
-import { CONTACT_TYPE_CLIENT } from '../types';
 import { api, isAbortError } from '../api';
 import { formatTime } from '../utils/messageParser';
 import { contactMatchesQuery } from '../utils/pubkey';
@@ -48,6 +47,7 @@ import {
   getSavedNodeRoleColors,
   saveNodeRoleColors,
   DEFAULT_NODE_ROLE_COLORS,
+  roleColorFor,
   type NodeRoleColors,
 } from '../map/layers/nodeRoleColors';
 import { createPacketDeckOverlay, type PacketDeckOverlay } from '../map/layers/packetDeckOverlay';
@@ -136,6 +136,7 @@ import type { MapLinkMode, MapSearchResult } from '../map/controls/MapControls';
 import { buildNodesGpx, gpxExportFilename } from '../utils/gpxExport';
 import { contactTypeLabel } from './ContactInfoBody';
 import { useCvdColors, useCvdMode } from '../hooks/useCvdColors';
+import { useThemeRoleColors } from '../hooks/useThemeRoleColors';
 import type { LosEndpoint, LosWorstPoint } from '../los/LineOfSightPanel';
 import { LineOfSightMapPanel, nextLosPoints } from '../los/LineOfSightMapPanel';
 import { useLineOfSightMap } from '../los/useLineOfSightMap';
@@ -367,9 +368,11 @@ export function MapView({
   const mapColors = useCvdColors(basemapTone);
   const mapColorsRef = useRef(mapColors);
   mapColorsRef.current = mapColors;
+  // The theme's stock colours (MCEU has its own), under the palette and the picks.
+  const themeColors = useThemeRoleColors();
   const drawnRoleColors = useMemo(
-    () => effectiveRoleColors(roleColors, cvdMode, basemapTone),
-    [roleColors, cvdMode, basemapTone]
+    () => effectiveRoleColors(roleColors, cvdMode, basemapTone, themeColors),
+    [roleColors, cvdMode, basemapTone, themeColors]
   );
   const [labelMode, setLabelMode] = useState<NodeLabelMode>(getSavedLabelMode);
   const [telemetryOn, setTelemetryOn] = useState<boolean>(
@@ -1461,7 +1464,7 @@ export function MapView({
             t={t}
             contact={contact}
             nowSec={Date.now() / 1000}
-            roleColor={env.roleColors[contact.type] ?? env.roleColors[CONTACT_TYPE_CLIENT]}
+            roleColor={roleColorFor(env.roleColors, contact.type)}
             recencyColors={env.recencyColors}
             selfLatLon={env.myLatLon}
             distanceUnit={env.distanceUnit}
@@ -2503,7 +2506,7 @@ export function MapView({
         onLinkWidthScale={setLinkWidthScale}
         neonNodes={neonNodes}
         onToggleNeon={setNeonNodes}
-        roleColors={roleColors}
+        roleColors={themeColors === DEFAULT_NODE_ROLE_COLORS ? roleColors : drawnRoleColors}
         onRoleColorChange={handleRoleColorChange}
         onResetRoleColors={handleResetRoleColors}
         labelMode={labelMode}
@@ -2658,7 +2661,7 @@ export function MapView({
             t={t}
             contact={sheetContact}
             nowSec={Date.now() / 1000}
-            roleColor={drawnRoleColors[sheetContact.type] ?? drawnRoleColors[CONTACT_TYPE_CLIENT]}
+            roleColor={roleColorFor(drawnRoleColors, sheetContact.type)}
             recencyColors={mapColors.recency}
             selfLatLon={myLatLon}
             distanceUnit={distanceUnit}

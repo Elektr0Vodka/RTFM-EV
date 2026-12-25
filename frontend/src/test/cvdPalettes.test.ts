@@ -9,6 +9,7 @@ import {
   type DataColors,
   type SemanticColors,
 } from '../utils/cvd/palettes';
+import { MCEU_ROLE_COLORS } from '../map/layers/nodeRoleColors';
 import { NODE_RECENCY_COLORS, NODE_TYPE_STROKE } from '../map/layers/nodesLayer';
 import { HOP_COLORS, RECEIVER_COLOR, SENDER_COLOR } from '../map/routeMapVisuals';
 import { FOLLOW_OS_THEME_ID, THEMES } from '../utils/theme';
@@ -153,4 +154,22 @@ describe('cvd palettes', () => {
       expect(failures).toEqual([]);
     });
   }
+});
+
+// MCEU role colours are rings and dots (3:1), never text, on the theme's ground
+// and cards and on the matching basemap. A colourblind mode replaces them with
+// the palettes above.
+describe('MCEU role colours', () => {
+  it.each([
+    ['mceu-light', 'light'],
+    ['mceu-dark', 'dark'],
+  ] as const)('%s: every role reaches 3:1 as a graphic', (id, tone) => {
+    const [ground, card] = THEMES.find((t) => t.id === id)!.swatches;
+    const failures = Object.values(MCEU_ROLE_COLORS[tone]).flatMap((c) =>
+      [ground, card, BASEMAP_REF[tone]]
+        .filter((bg) => contrastRatio(c, bg) < 3)
+        .map((bg) => `${c} on ${bg}: ${contrastRatio(c, bg).toFixed(2)}`)
+    );
+    expect(failures).toEqual([]);
+  });
 });

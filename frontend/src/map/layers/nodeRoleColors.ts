@@ -22,7 +22,47 @@ export const NODE_ROLE_TYPES: readonly number[] = [
 
 export const DEFAULT_NODE_ROLE_COLORS: NodeRoleColors = { ...NODE_TYPE_STROKE };
 
+/** Contact type of a node whose role is not known. */
+const UNKNOWN_TYPE = 0;
+
+/** The EU MeshCore Analyzer's role colours (its `--r-*` tokens), for the MCEU
+ *  themes. Every value reaches 3:1 on its theme's ground and cards; none is
+ *  used as text. */
+export const MCEU_ROLE_COLORS: Readonly<Record<Tone, NodeRoleColors>> = {
+  light: {
+    [UNKNOWN_TYPE]: '#6b7080',
+    [CONTACT_TYPE_CLIENT]: '#338e62',
+    [CONTACT_TYPE_REPEATER]: '#4d71de',
+    [CONTACT_TYPE_ROOM]: '#7a4e8f',
+    [CONTACT_TYPE_SENSOR]: '#966c13',
+  },
+  dark: {
+    [UNKNOWN_TYPE]: '#8e93a0',
+    [CONTACT_TYPE_CLIENT]: '#68c091',
+    [CONTACT_TYPE_REPEATER]: '#6087f6',
+    [CONTACT_TYPE_ROOM]: '#ce9fe5',
+    [CONTACT_TYPE_SENSOR]: '#b58a3a',
+  },
+};
+
+/** The stock role colours of a theme: the MCEU themes have their own, every
+ *  other theme draws the app's. The one place role colour asks for the theme. */
+export function themeRoleColors(themeId: string): NodeRoleColors {
+  if (themeId === 'mceu-light') return MCEU_ROLE_COLORS.light;
+  if (themeId === 'mceu-dark') return MCEU_ROLE_COLORS.dark;
+  return DEFAULT_NODE_ROLE_COLORS;
+}
+
+/** The colour of one node. A set without an unknown colour (every theme but
+ *  MCEU) shows such a node as a companion. */
+export function roleColorFor(colors: NodeRoleColors, type: number): string {
+  return colors[type] ?? colors[UNKNOWN_TYPE] ?? colors[CONTACT_TYPE_CLIENT];
+}
+
 export const NODE_ROLE_COLORS_STORAGE_KEY = 'remoteterm-node-role-colors';
+
+/** Fired on `window` after the picked colours are saved. */
+export const ROLE_COLORS_CHANGE_EVENT = 'remoteterm-role-colors-change';
 
 const HEX6 = /^#[0-9a-fA-F]{6}$/;
 
@@ -67,21 +107,25 @@ export function saveNodeRoleColors(colors: NodeRoleColors): void {
   } catch {
     /* ignore */
   }
+  window.dispatchEvent(new Event(ROLE_COLORS_CHANGE_EVENT));
 }
 
 /**
- * Role colours to draw. Under a colourblind mode, every role still on its stock
- * colour takes the mode's palette colour; a colour the user picked is kept.
- * A saved value equal to the stock default counts as not customised.
+ * Role colours to draw. A role still on its stock colour takes the colourblind
+ * mode's palette colour, else the theme's (`stock`, see themeRoleColors); a
+ * colour the user picked is kept. A saved value equal to the app's default
+ * counts as not customised.
  */
 export function effectiveRoleColors(
   saved: NodeRoleColors,
   mode: CvdMode,
-  tone: Tone
+  tone: Tone,
+  stock: NodeRoleColors = DEFAULT_NODE_ROLE_COLORS
 ): NodeRoleColors {
-  if (mode === 'off') return saved;
-  const palette = getDataColors(mode, tone).roles;
-  const out: NodeRoleColors = { ...saved };
+  if (mode === 'off' && stock === DEFAULT_NODE_ROLE_COLORS) return saved;
+  const palette = mode === 'off' ? stock : getDataColors(mode, tone).roles;
+  // `stock` first: it may hold a colour for unknown roles, which nobody picks.
+  const out: NodeRoleColors = { ...stock, ...saved };
   for (const type of NODE_ROLE_TYPES) {
     const c = saved[type];
     if (!c || c.toLowerCase() === DEFAULT_NODE_ROLE_COLORS[type].toLowerCase()) {
