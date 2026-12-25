@@ -49,6 +49,18 @@ describe('trackersLayer features', () => {
     expect(fc.features.every((f) => f.properties.latest)).toBe(true);
   });
 
+  it('keeps a keyed and a keyless tracker with one id apart, and marks the keyless one', () => {
+    const keyed = pos('1a2b3c4d', 2, { source: 'meshcoreng', channel_key: 'AB' });
+    const keyless = pos('1a2b3c4d', 3, { source: 'meshcoreng', display_name: 'Other' });
+    const fc = buildTrackerFeatures([keyless, keyed]);
+    expect(fc.features.map((f) => f.properties)).toMatchObject([
+      { key: 'meshcoreng:1a2b3c4d:keyless', latest: true, keyless: true, title: 'Other ?' },
+      { key: 'meshcoreng:1a2b3c4d', latest: true, keyless: false, title: '1a2b3c4d' },
+    ]);
+    // Two fixes, one of each kind: no trail joins them.
+    expect(buildTrackerTrailFeatures([keyless, keyed]).features).toHaveLength(0);
+  });
+
   it('draws one trail per tracker with two or more fixes, oldest first', () => {
     const fc = buildTrackerTrailFeatures([pos('A', 3), pos('B', 2), pos('A', 1)]);
     expect(fc.features).toHaveLength(1);
@@ -71,7 +83,9 @@ describe('trackersLayer features', () => {
     const ng = trackerColor(pos('1a2b3c4d', 1, { source: 'meshcoreng' }));
     expect(ng).not.toBe(trackerColor(pos('A', 1)));
     expect(ng).not.toBe(trackerColor(pos('A', 1, { source: 'sar_fast_gps' })));
-    expect(trackerId(pos('1a2b3c4d', 1, { source: 'meshcoreng' }))).toBe('meshcoreng:1a2b3c4d');
+    expect(trackerId(pos('1a2b3c4d', 1, { source: 'meshcoreng', channel_key: 'AB' }))).toBe(
+      'meshcoreng:1a2b3c4d'
+    );
   });
 
   it('builds object pins with their uid', () => {

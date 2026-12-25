@@ -151,8 +151,8 @@ def test_tracker_event_keyless_report_is_not_streamed():
 
 @pytest.mark.parametrize(
     "uid",
-    ["RTFM-EV-a1b2c3d4e5f6", "rtfm-ev-atak-other", "ANDROID-" + "X" * 200, "two words", ""],
-    ids=["own-node", "own-lower-case", "too-long", "space", "empty"],
+    ["RTFM-EV-a1b2c3d4e5f6", "rtfm-ev-atak-other", "ANDROID-" + "X" * 200, "two\twords", ""],
+    ids=["own-node", "own-lower-case", "too-long", "tab", "empty"],
 )
 def test_tracker_event_does_not_take_an_unusable_uid(uid):
     root = _parse(tracker_event(_position(cot_uid=uid), NOW))
@@ -213,8 +213,8 @@ def _object(**fields) -> TrackerObject:
 
 @pytest.mark.parametrize(
     "uid",
-    ["RTFM-EV-a1b2c3d4e5f6", "RTFM-EV-SAR-a1b2c3d4e5f6", "x" * 200, "two words"],
-    ids=["own-node", "own-tracker", "too-long", "space"],
+    ["RTFM-EV-a1b2c3d4e5f6", "RTFM-EV-SAR-a1b2c3d4e5f6", "x" * 200, "two\twords"],
+    ids=["own-node", "own-tracker", "too-long", "tab"],
 )
 def test_object_event_gives_an_unusable_uid_one_of_its_own(uid):
     first = _parse(object_event(_object(uid=uid), NOW)).get("uid")

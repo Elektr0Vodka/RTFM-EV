@@ -65,7 +65,12 @@ _KEYLESS_WINDOW_SECONDS = 3600
 
 @dataclass
 class KeylessLimiter:
-    """Which keyless reports are stored. Kept in memory: a restart starts anew."""
+    """Which keyless reports are stored. Kept in memory: a restart starts anew.
+
+    A tracker keeps its place for an hour after its last stored fix, so
+    ``KEYLESS_TRACKERS_PER_HOUR`` ids that keep reporting hold every place and
+    a further id waits until one of them has been quiet for an hour.
+    """
 
     last_fix: dict[str, int] = field(default_factory=dict)
 

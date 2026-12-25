@@ -9,8 +9,11 @@ Branch: `fix/tracker-reports`. Migration `_206`.
 
 ### TAK Stream
 
-- Tracker reports sent without a key are not passed on.
-- A tracker or map object keeps the id it was shared with unless that id is one RTFM-EV uses for its own markers, is longer than 128 characters or holds a space; it then gets an id of RTFM-EV's own. A map object whose type is not a Cursor-on-Target type goes out as an unknown ground item.
+- Tracker reports sent without a key are not passed on, and they do not stand in for a tracker on a channel that uses the same node id.
+- On the map a tracker without a key is a tracker of its own: an open ring whose name ends in a question mark, with its own legend row. With the switch off, ones stored earlier are left off the map too.
+- A tracker or map object keeps the id it was shared with unless that id is one RTFM-EV uses for its own markers, is longer than 128 characters or holds white space other than a plain space; it then gets an id of RTFM-EV's own, at most 128 characters long.
+- Cursor-on-Target tasking types (`t-...`) are not passed on; they are messages to a client, not items on a map.
+- A stale time of a map object is kept within a year. Speed and course must be finite numbers. An item that cannot be written is left out, and the rest of the picture still goes out. A map object whose type is not a Cursor-on-Target type goes out as an unknown ground item.
 
 ### Docs
 

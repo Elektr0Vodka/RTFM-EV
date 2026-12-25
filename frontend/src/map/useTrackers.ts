@@ -15,7 +15,12 @@ import { useT, type TFn } from '../i18n';
 import { formatTime } from '../utils/messageParser';
 import { formatCoordinates, type CoordinateFormat } from '../utils/coordinateFormat';
 import { subscribeTrackerEvents } from '../utils/trackerEvents';
-import { countTrackers, createTrackersLayer, trackerId } from './layers/trackersLayer';
+import {
+  countTrackers,
+  createTrackersLayer,
+  isKeylessTracker,
+  trackerId,
+} from './layers/trackersLayer';
 import { appendPopupLine } from './locationPopup';
 
 const FETCH_DEBOUNCE_MS = 300;
@@ -38,10 +43,7 @@ const TRACKER_SOURCE_KEYS: Record<TrackerPosition['source'], string> = {
   meshcoreng: 'tracker_popup_source_meshcoreng',
 };
 
-/** A report that came without a channel key: nothing says who sent it. */
-export function isKeylessTracker(p: TrackerPosition): boolean {
-  return p.source === 'meshcoreng' && p.channel_key == null;
-}
+export { isKeylessTracker };
 
 /** DOM body of a tracker popup. `trailCount` is that tracker's fixes on the map. */
 export function buildTrackerPopup(
