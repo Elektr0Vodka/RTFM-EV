@@ -547,6 +547,16 @@ class AppSettingsUpdate(BaseModel):
         default=None,
         description="Use a contact's hand-set location instead of the advertised one",
     )
+    channels_put_back: bool | None = Field(
+        default=None,
+        description="Put channels back on the radio before a planned disconnect",
+    )
+    channels_put_back_what: Literal["original", "loadout", "both"] | None = Field(
+        default=None, description="What goes on the radio at a planned disconnect"
+    )
+    channels_put_back_set: str | None = Field(
+        default=None, max_length=64, description="Id of the default loadout ('' = none)"
+    )
     los_elevation_source: (
         Literal["global", "ahn_dtm", "ahn_dsm", "ahn_dtm_3dbag", "custom"] | None
     ) = Field(
@@ -1313,6 +1323,12 @@ async def update_settings(update: AppSettingsUpdate) -> AppSettings:
     # three tile placeholders, so the browser can build tile addresses from it.
     if update.manual_location_first is not None:
         kwargs["manual_location_first"] = update.manual_location_first
+    if update.channels_put_back is not None:
+        kwargs["channels_put_back"] = update.channels_put_back
+    if update.channels_put_back_what is not None:
+        kwargs["channels_put_back_what"] = update.channels_put_back_what
+    if update.channels_put_back_set is not None:
+        kwargs["channels_put_back_set"] = update.channels_put_back_set
 
     if update.los_elevation_source is not None:
         kwargs["los_elevation_source"] = update.los_elevation_source

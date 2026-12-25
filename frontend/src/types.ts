@@ -960,6 +960,18 @@ export interface ChannelSetApplyResult {
   failed: number;
 }
 
+/** What putting channels back on the radio before a disconnect did. */
+export interface ChannelPutBackResult {
+  restored: number;
+  failed: {
+    name: string;
+    reason: 'no_free_slot' | 'radio_error' | 'no_answer' | 'no_time';
+  }[];
+  timed_out: boolean;
+}
+
+export type ChannelsPutBackWhat = 'original' | 'loadout' | 'both';
+
 export interface Community {
   id: string;
   short_id: string;
@@ -1937,6 +1949,12 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
+  /** Put channels back on the radio at a planned disconnect (migration _207).
+   *  Optional: older servers lack these three. */
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  /** Id of the default loadout ('' = none). */
+  channels_put_back_set?: string;
   /** Where Line of sight reads elevation (migration _186). Optional: older servers lack it. */
   los_elevation_source?: LosElevationSource;
   /** Own elevation tile URL with {z}, {x}, {y} for los_elevation_source 'custom'. */
@@ -2443,6 +2461,9 @@ export interface AppSettingsUpdate {
   map_home_lon?: number | null;
   map_home_zoom?: number | null;
   manual_location_first?: boolean;
+  channels_put_back?: boolean;
+  channels_put_back_what?: ChannelsPutBackWhat;
+  channels_put_back_set?: string;
   los_elevation_source?: LosElevationSource;
   los_custom_tiles_url?: string;
   los_custom_tiles_encoding?: 'terrarium' | 'mapbox';

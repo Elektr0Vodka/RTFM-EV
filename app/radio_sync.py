@@ -44,6 +44,7 @@ from app.repository import (
 from app.repository.contact_snmp import ContactSnmpRepository
 from app.repository.contact_telemetry import ContactTelemetryRepository
 from app.repository.link_signal import LinkSignalRepository
+from app.services import channel_put_back
 from app.services.clock_drift import (
     CONSENSUS_WINDOW_SECONDS,
     clock_set_confirmed,
@@ -340,9 +341,13 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
         radio_manager.reset_channel_send_cache()
         channel_limit = get_radio_channel_limit(max_channels)
 
+        # With "put channels back" on: read and store every slot before clearing any.
+        already_read = await channel_put_back.read_and_save(mc, channel_limit)
+        emptied: list[int] = []
+
         # Check all available channel slots for this firmware variant
         for idx in range(channel_limit):
-            result = await mc.commands.get_channel(idx)
+            result = already_read.get(idx) or await mc.commands.get_channel(idx)
 
             if result.type != EventType.CHANNEL_INFO:
                 continue
@@ -352,6 +357,7 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 on_radio=False,  # We're about to clear it
             )
             if key_hex is None:
+                emptied.append(idx)
                 continue
 
             radio_manager.remember_pending_message_channel_slot(key_hex, idx)
@@ -367,11 +373,13 @@ async def sync_and_offload_channels(mc: MeshCore, max_channels: int | None = Non
                 )
                 if clear_result.type == EventType.OK:
                     cleared += 1
+                    emptied.append(idx)
                 else:
                     logger.warning("Failed to clear channel %d: %s", idx, clear_result.payload)
             except Exception as e:
                 logger.warning("Error clearing channel %d: %s", idx, e)
 
+        await channel_put_back.note_cleared(mc, emptied)
         logger.debug("Synced %d channels, cleared %d from radio", synced, cleared)
 
     except Exception as e:

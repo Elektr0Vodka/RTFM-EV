@@ -27,7 +27,7 @@ from app.repository import (
     ContactRepository,
     MessageRepository,
 )
-from app.services import dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
+from app.services import channel_put_back, dm_ack_tracker, dm_path_outcomes, kept_route, send_pacer
 from app.services.flood_scope import set_radio_flood_scope, temporary_flood_scope
 from app.services.messages import (
     BroadcastFn,
@@ -386,6 +386,7 @@ async def send_channel_message_with_effective_scope(
                     detail=f"Failed to configure channel on radio before {action_label}",
                 )
             radio_manager.note_channel_slot_loaded(channel_key, channel_slot)
+            await channel_put_back.note_filled(mc, channel_key, channel_slot)
         else:
             logger.debug(
                 "Reusing cached radio slot %d for channel %s before %s",

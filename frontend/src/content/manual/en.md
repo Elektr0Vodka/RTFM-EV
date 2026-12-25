@@ -904,7 +904,7 @@ Open Settings with the button in the top bar (with an MCEU theme: at the bottom 
 
 ### Connection
 
-- **Connection:** Reconnect, and **Disconnect**, which pauses automatic reconnects so another device can use the radio. If you have loadouts, Disconnect offers to load one first.
+- **Connection:** Reconnect, and **Disconnect**, which pauses automatic reconnects so another device can use the radio. If you have loadouts, Disconnect offers to load one first. With **Put channels back when disconnecting** on, it also says how many channels are back on the radio, and names the ones that are not.
 - **Radios:** every radio that has fed this install, with first and last connect times, also when no radio is connected. The most recently connected one is marked **Current**. A radio marked **Needs an answer** can be answered here (see Swapping radios). For a replaced radio you can change what the newer radio inherits or **Remove replacement link**. Each radio has its own note (**Save note**). Every radio except the current one can be removed with **Remove radio**. You are asked to confirm, and you can tick a box to also delete that radio's battery, noise floor and airtime history. Left unticked, the history is kept without a radio and shows as "Before radio tracking" on My Node. Contacts, messages and packets are not affected.
 
 **Sign-in redirect** (this browser) is for an instance behind a reverse proxy that handles sign-in: when the session has run out, the app goes to the address you enter, or reloads the page when the field is empty.
@@ -943,7 +943,7 @@ Only shown when the connected node is an OpenHop node. Set the OpenHop API addre
 
 ### Contacts and channels
 
-**Tracked repeater telemetry** and **Tracked contact telemetry**, **Contact management** (block new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page, linked from here), **Loadouts**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
+**Tracked repeater telemetry** and **Tracked contact telemetry**, **Contact management** (block new node types; the blocked list, bulk delete and name lookup are on the Contact Manager page, linked from here), **Loadouts** with **Put channels back when disconnecting**, and **Partial node sync**, which matches nodes you only know by prefix against the analyzer directory. You review each match before it is saved as a reversible soft link. Telemetry is collected once per hour, at the **Minute of the hour** set under Tracked Repeater Telemetry. **Automatic** takes a minute from your radio's key; give nodes that are near each other different minutes so their requests are not on air at the same time.
 
 ### Protection
 
@@ -1039,6 +1039,7 @@ Choose a file, or press **Restore** next to a file under **Backups on the server
 
 - **Map tile cache** (Settings > Map and location, off by default) lets the server cache map tiles you have viewed, so those areas work offline. Esri tiles are never cached.
 - **Loadouts** (Contacts and channels) are named groups of channels and contacts. **Load onto radio** only adds, never removes, and reports the result per item. Nothing is transmitted. The app reorganizes the radio again at the next reconnect or full sync, so load a loadout right before you disconnect.
+- **Put channels back when disconnecting** (below the loadouts, off by default): RTFM-EV clears the channel slots of your radio while it is connected, so other apps on the same radio do not see those channels during that time. With this on, it remembers from the next connect what was on the radio, and puts it back in the same slots when you press **Disconnect** or when RTFM-EV shuts down normally. Under **What goes on the radio** you choose the channels that were on it, a **default loadout** (its channels only), or both. A loadout you load yourself just before disconnecting stays too. Channels that another app put on the radio are left alone, and a channel you deleted in RTFM-EV does not go back. It cannot work when the Wi-Fi drops, the radio restarts or RTFM-EV crashes: the channels are then kept for the next planned disconnect. Nothing is transmitted.
 
 <!-- id: troubleshooting -->
 

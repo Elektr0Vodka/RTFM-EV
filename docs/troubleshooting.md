@@ -52,6 +52,21 @@ While RTFM-EV is not connected the radio keeps only a few messages (16 on most b
 
 If channel sends seem to use the wrong channel slot, or another client changes the radio's channel slots underneath the app, start the server with `MESHCORE_FORCE_CHANNEL_SLOT_RECONFIGURE=true`. The app then writes the channel to the radio before every send. This adds about half a second per channel send.
 
+## My channels are gone from the radio
+
+RTFM-EV copies the channels it finds on the radio to its own database when it connects, and then clears the radio's channel slots. It loads a channel only when it sends. Another app on the same radio (a phone, or a second client on a radio that takes several connections) therefore does not see those channels while RTFM-EV is connected.
+
+Turn on **Put channels back when disconnecting** in Settings > Contacts and channels to get them back afterwards. RTFM-EV then remembers what was on the radio from its next connect on, and puts it back in the same slots before a planned disconnect.
+
+- It works when you press **Disconnect** and when RTFM-EV shuts down normally. It cannot work when the Wi-Fi drops, the radio restarts or RTFM-EV crashes. The channels are then kept, and go back at the next planned disconnect.
+- A channel that another client put on the radio in the meantime is never overwritten. If a slot is taken, your channel goes to a free slot; without a free slot it stays saved.
+- A channel you delete in RTFM-EV does not go back.
+- A radio that does not answer cannot hold up the disconnect: the step takes at most 15 seconds, and 6 seconds at a shutdown.
+
+A container gets 10 seconds to stop by default, which leaves room for those 6 seconds. If the log says channels were not put back because time ran out, disconnect with the button first, which has more time.
+
+The list belongs to the radio's public key. After importing another private key the radio counts as a new one, so disconnect first if you want its channels back.
+
 ## Contact loading issues
 
 RTFM-EV loads favorite and recently active contacts onto the radio, so the radio can acknowledge incoming direct messages by itself. It first reads the radio's contact table, then adds and removes contacts to match.

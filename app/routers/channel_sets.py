@@ -27,6 +27,7 @@ from app.models import (
 )
 from app.radio_sync import get_radio_channel_limit, protect_loadout_contacts
 from app.repository import AppSettingsRepository, ChannelRepository, ContactRepository
+from app.services import channel_put_back
 from app.services.channel_set_apply import apply_channel_set, apply_contacts
 from app.services.radio_runtime import radio_runtime as radio_manager
 
@@ -219,6 +220,12 @@ async def apply_channel_set_to_radio(set_id: str) -> ChannelSetApplyResult:
         for item in items:
             if item.slot is not None:
                 radio_manager.note_channel_slot_loaded(item.key, item.slot)
+            if item.slot is not None and item.status == "loaded":
+                await channel_put_back.note_filled(mc, item.key, item.slot)
+        # Loaded by hand: stays on the radio at a disconnect that puts channels back.
+        await channel_put_back.note_loadout(
+            mc, [(item.name, item.key) for item in items if item.slot is not None]
+        )
         contact_items = await apply_contacts(mc, contact_entries) if contact_entries else []
 
     protect_loadout_contacts(
