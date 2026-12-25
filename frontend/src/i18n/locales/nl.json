@@ -9255,6 +9255,8 @@
   },
   "nav_collapse_sidebar_shortcut": "Zijbalk inklappen ([)",
   "nav_expand_sidebar_shortcut": "Zijbalk uitklappen ([)",
+  "nav_sidebar_width": "Breedte zijbalk",
+  "nav_sidebar_width_hint": "Breedte zijbalk: sleep om te wijzigen, dubbelklik voor standaard",
   "nav_rail_chats": "Chats",
   "nav_rail_recent": "Recent",
   "nav_quick_item_unread": "{name}, {unread}",

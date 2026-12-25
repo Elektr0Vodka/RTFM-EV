@@ -9255,6 +9255,8 @@
   },
   "nav_collapse_sidebar_shortcut": "Seitenleiste einklappen ([)",
   "nav_expand_sidebar_shortcut": "Seitenleiste ausklappen ([)",
+  "nav_sidebar_width": "Breite der Seitenleiste",
+  "nav_sidebar_width_hint": "Breite der Seitenleiste: zum Ändern ziehen, Doppelklick für Standard",
   "nav_rail_chats": "Chats",
   "nav_rail_recent": "Zuletzt",
   "nav_quick_item_unread": "{name}, {unread}",
