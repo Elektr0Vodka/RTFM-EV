@@ -429,7 +429,7 @@ def get_packet_payload_type(raw_packet: bytes) -> PayloadType | None:
 
 
 def parse_advertisement(
-    payload: bytes, raw_packet: bytes | None = None
+    payload: bytes, raw_packet: bytes | None = None, *, warn: bool = True
 ) -> ParsedAdvertisement | None:
     """
     Parse an advertisement payload.
@@ -448,6 +448,8 @@ def parse_advertisement(
     - If HasFeature1: 2 bytes (skipped)
     - If HasFeature2: 2 bytes (skipped)
     - If HasName: remaining bytes = name (UTF-8)
+
+    ``warn=False`` writes nothing to the log: for an advert that is not our own to log.
     """
     # Minimum: pubkey(32) + timestamp(4) + sig(64) + flags(1) = 101 bytes
     if len(payload) < 101:
@@ -495,14 +497,15 @@ def parse_advertisement(
         lat = lat_raw / 1_000_000
         lon = lon_raw / 1_000_000
         if not _is_valid_advert_location(lat, lon):
-            _location_warning.log(
-                "Dropping location data for nonsensical packet -- advert from %s (%d bytes) "
-                "implies lat/lon %s/%s. Outta this world!",
-                public_key[:12],
-                len(raw_packet if raw_packet is not None else payload),
-                lat,
-                lon,
-            )
+            if warn:
+                _location_warning.log(
+                    "Dropping location data for nonsensical packet -- advert from %s (%d bytes) "
+                    "implies lat/lon %s/%s. Outta this world!",
+                    public_key[:12],
+                    len(raw_packet if raw_packet is not None else payload),
+                    lat,
+                    lon,
+                )
             lat = None
             lon = None
         offset += 8

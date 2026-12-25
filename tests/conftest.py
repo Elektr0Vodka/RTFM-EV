@@ -139,6 +139,7 @@ def _no_send_spacing():
 async def test_db():
     """Create an in-memory test database with schema + migrations."""
     from app.lan_observer import counts as lan_counts
+    from app.lan_observer import mesh as lan_mesh
     from app.lan_observer import repository as lan_observer
     from app.mcp_server import queries as mcp_queries
     from app.perf import sampler as perf_sampler
@@ -268,6 +269,7 @@ async def test_db():
         host_repeater,
         lan_counts,
         lan_observer,
+        lan_mesh,
         wordlists,
         request_traffic,
         fuota_traffic,

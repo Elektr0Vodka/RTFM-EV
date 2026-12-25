@@ -1,11 +1,13 @@
 import type { MeshHealthTab } from '../../navigation/pageTabs';
 import { useT } from '../../i18n';
+import type { Contact, RadioConfig } from '../../types';
 import { useViewpoint } from '../../stores/viewpointStore';
 import { BASE_TIME_RANGES } from '../../utils/timeRanges';
 import { HOUR } from '../../utils/viewpointTraffic';
 import { PageBody } from '../ui/page';
 import { SegmentedControl } from '../ui/segmented';
 import { OwnRadioOnly } from './OwnRadioOnly';
+import { ViewpointLinkWalk } from './ViewpointLinkWalk';
 import { ViewpointPacketTypes } from './ViewpointPacketTypes';
 import { ViewpointTrends } from './ViewpointTrends';
 
@@ -20,12 +22,18 @@ export function ViewpointMeshHealth({
   onWindow,
   refreshKey,
   onLoadingChange,
+  walkNode,
+  contacts,
+  config,
 }: {
   tab: MeshHealthTab;
   windowId: string;
   onWindow: (id: string) => void;
   refreshKey: number;
   onLoadingChange: (loading: boolean) => void;
+  walkNode: string | null;
+  contacts: Contact[];
+  config: RadioConfig | null;
 }) {
   const t = useT();
   const { historyDays } = useViewpoint();
@@ -33,6 +41,18 @@ export function ViewpointMeshHealth({
     return (
       <PageBody padded={false} scroll={false}>
         <ViewpointTrends />
+      </PageBody>
+    );
+  }
+  if (tab === 'link-walk') {
+    return (
+      <PageBody>
+        <ViewpointLinkWalk
+          node={walkNode}
+          refreshKey={refreshKey}
+          contacts={contacts}
+          config={config}
+        />
       </PageBody>
     );
   }

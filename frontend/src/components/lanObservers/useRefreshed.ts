@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { isAbortError } from '../../api';
 import { setVisibleInterval } from '../../utils/visibleInterval';
@@ -7,10 +7,14 @@ import { setVisibleInterval } from '../../utils/visibleInterval';
 export const LAN_REFRESH_MS = 5 * 60_000;
 
 /**
- * What `load` gives, now and again every few minutes. Another `load` starts over; a later
- * failure keeps what is there. `error` is that of the first answer.
+ * What `load` gives, now and again every few minutes. Another `load` starts over, another
+ * `refreshKey` only asks again; a later failure keeps what is there. `error` is that of
+ * the first answer.
  */
-export function useRefreshed<T>(load: (signal: AbortSignal) => Promise<T>): {
+export function useRefreshed<T>(
+  load: (signal: AbortSignal) => Promise<T>,
+  refreshKey = 0
+): {
   value: T | null;
   error: unknown;
 } {
@@ -18,6 +22,8 @@ export function useRefreshed<T>(load: (signal: AbortSignal) => Promise<T>): {
     value: null,
     error: null,
   });
+
+  const shownOf = useRef<typeof load | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -31,14 +37,15 @@ export function useRefreshed<T>(load: (signal: AbortSignal) => Promise<T>): {
         setState((current) => (current.value === null ? { value: null, error } : current));
       }
     };
-    setState({ value: null, error: null });
+    if (shownOf.current !== load) setState({ value: null, error: null });
+    shownOf.current = load;
     void run();
     const stop = setVisibleInterval(() => void run(), LAN_REFRESH_MS);
     return () => {
       stop();
       controller.abort();
     };
-  }, [load]);
+  }, [load, refreshKey]);
 
   return state;
 }

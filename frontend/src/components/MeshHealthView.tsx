@@ -289,6 +289,9 @@ export function MeshHealthView({
           onWindow={setSelectedWindowId}
           refreshKey={refreshKey}
           onLoadingChange={handleLoadingChange}
+          walkNode={walkNode}
+          contacts={contacts}
+          config={config}
         />
       ) : activeTab === 'trends' ? (
         <PageBody padded={false} scroll={false}>

@@ -2930,6 +2930,56 @@ export interface LanTraffic extends LanItem {
   cells: LanTrafficCell[];
 }
 
+/** A node as one observer heard it, from its adverts. Not a `Contact`, on purpose. */
+export interface LanNode extends LanItem {
+  observer: string;
+  node_key: string;
+  name: string | null;
+  role: number;
+  lat: number | null;
+  lon: number | null;
+  /** The node's own clock in its last advert, and how far it was off when it came in. */
+  advert_at: number;
+  clock_offset: number;
+  /** Fewest relays of its last advert; null for the observer itself. */
+  hops: number | null;
+  snr: number | null;
+  rssi: number | null;
+  first_seen: number;
+  last_seen: number;
+  reports: number;
+}
+
+export interface LanNodes extends LanItem {
+  /** The last heard first; a row per observer. */
+  nodes: LanNode[];
+  more: boolean;
+  /** Packets stored earlier are still being read. */
+  filling: boolean;
+}
+
+/** One link in what one observer reported, in the direction it was used. */
+export interface LanLink extends LanItem {
+  observer: string;
+  /** Two hops in a path, the last hop to the observer, or its neighbour report. */
+  kind: 'path' | 'heard' | 'neighbour';
+  /** A whole key, or the first 1 to 3 bytes of one. */
+  from_id: string;
+  to_id: string;
+  snr: number | null;
+  rssi: number | null;
+  first_seen: number;
+  last_seen: number;
+  reports: number;
+}
+
+export interface LanLinks extends LanItem {
+  /** The most reported first. */
+  links: LanLink[];
+  more: boolean;
+  filling: boolean;
+}
+
 /** WS `lan_observer`: the link changed, or an observer reported. */
 export interface LanObserverEventPayload {
   link?: LanObserverLink;

@@ -40,7 +40,7 @@ One page with tabs; each tab has its own address (`#mesh-health/<tab>`).
 - **Prefix collisions:** contacts that share a 1, 2 or 3 byte public key prefix, which makes hops ambiguous.
 - **Power outage:** which nodes would stay online when the grid goes down, from each node's power source, and the islands the survivors form.
 - **Spam & bots:** spam, malformed and duplicate channel messages, listed bots, and how Spam Guard handled them, with CSV, JSON and text export.
-- **Packet types** over time: received packets split by payload type, route or path hash size, as lines or stacked. This tab and Trends can also show what [a LAN observer heard](../integrations/lan-observers.md#viewpoints).
+- **Packet types** over time: received packets split by payload type, route or path hash size, as lines or stacked. This tab, Trends and Link walk can also show what [a LAN observer heard](../integrations/lan-observers.md#viewpoints).
 - **Trends:** stored network, message and packet breakdowns plus live session statistics. **New nodes per day** (under Historical) charts the nodes heard for the first time over 24 hours, 7 days, 30 days or everything stored, optionally for one node type; click a bar to list them. This was the separate Mesh Trends page; `#mesh-trends` still opens it.
 - **Firmware updates:** meshcore_fuota traffic from direct neighbours, grouped by update campaign.
 - **Loops:** stored paths that pass the same relay twice, as Loop, Probable or Possible, per packet and per node (also on the contact page).
