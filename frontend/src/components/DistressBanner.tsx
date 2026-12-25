@@ -102,9 +102,10 @@ export function DistressBanner({ onOpenMessage, onShowOnMap }: Props) {
   );
 
   if (open.length === 0) return null;
-  const [latest] = open;
   // Kept without siren or push: over a limit when they came in.
   const held = open.filter((event) => event.throttled);
+  // The newest alarm that sounded goes first: a held one must not hide it.
+  const latest = open.find((event) => !event.throttled) ?? open[0];
   const headline = distressHeadline(t, latest);
   const label = `${headline} ${who(latest)}`;
 

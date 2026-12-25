@@ -1734,10 +1734,11 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     2. Non-repeaters we wrote a direct message to, by the most recent message
        (up to the 80% refill target, like the next two)
     3. Non-repeaters that wrote to us without an answer: at most half of the
-       places left, the longest known first
-    4. Advertised non-repeaters, the longest known first
-    Contacts of 3 and 4 first heard in the last day share at most a quarter of
-    the places after 1. Whoever was passed over fills places that stay free.
+       places left, the best known first (``contacts._KNOWN_RANK``)
+    4. Advertised non-repeaters, the best known first
+    Contacts of 3 and 4 first heard in the last day, or held by the radio and
+    not heard by the app yet, share at most a quarter of the places after 1.
+    Whoever was passed over fills places that stay free.
 
     Contacts with ``radio_policy == 'excluded'`` are never selected, even when
     favorited or recently active (exclude wins over favorite). ``reason`` is one
@@ -1805,7 +1806,9 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     passed_over: list[tuple[Contact, ResidencyReason]] = []
 
     def is_new(contact: Contact) -> bool:
-        return contact.first_seen is not None and contact.first_seen > day_cut
+        # No first_seen: read from the radio's own list, which also holds
+        # every node the radio added by itself. It shares the places of new ones.
+        return contact.first_seen is None or contact.first_seen > day_cut
 
     def fits(contact: Contact) -> bool:
         key = contact.public_key.lower()

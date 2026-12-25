@@ -155,22 +155,31 @@ class DistressService:
     async def _known_contact(self, msg_type: str, conversation_key: str) -> bool:
         """A direct message from a contact the user marked favourite or wrote to.
 
-        Matched on the key the message was decrypted with, never on a name.
+        Matched on the key the message was decrypted with, never on a name. A
+        post in a room is stored under the room's key and can be from anybody
+        in it, so a room is never one. False when it cannot be looked up: the
+        alarm is then counted like any other.
         """
         if msg_type != "PRIV":
             return False
+        from app.models import CONTACT_TYPE_ROOM
         from app.repository.contacts import ContactRepository
         from app.repository.distress import DistressRepository
 
-        contact = await ContactRepository.get_by_key(conversation_key)
-        if contact is None:
+        try:
+            contact = await ContactRepository.get_by_key(conversation_key)
+            if contact is None or contact.type == CONTACT_TYPE_ROOM:
+                return False
+            return bool(contact.favorite) or await DistressRepository.wrote_to(contact.public_key)
+        except Exception:
+            logger.warning("Could not look up the sender of a distress alert", exc_info=True)
             return False
-        return bool(contact.favorite) or await DistressRepository.wrote_to(contact.public_key)
 
     async def _seed(self) -> None:
         """Once after a start: count the alarms that sounded in the last hour.
 
-        Open ones only: acknowledging gives the hour back, also over a restart.
+        Open ones received after the last acknowledge, so an acknowledge holds
+        over a restart, and none dated after now (a clock that started behind).
         """
         if self._seeded:
             return
@@ -181,7 +190,7 @@ class DistressService:
             wall, mono = time.time(), time.monotonic()
             sounded = []
             for msg_type, key, received_at in await DistressRepository.sounded_since(
-                int(wall) - HOUR_WINDOW
+                int(wall) - HOUR_WINDOW, int(wall)
             ):
                 if not await self._known_contact(msg_type, key):
                     sounded.append(mono - (wall - received_at))
@@ -208,6 +217,11 @@ class DistressService:
             url_hash="",
             tag="meshcore-distress-held",
             require_interaction=True,
+            i18n={
+                "title": "push_distress_held_title",
+                "body": "push_distress_held_body",
+                "params": {"count": HOUR_MAX},
+            },
         )
 
     async def settings(self) -> DistressSettingsModel:

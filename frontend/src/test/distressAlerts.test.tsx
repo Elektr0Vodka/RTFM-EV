@@ -164,7 +164,7 @@ describe('DistressBanner', () => {
 });
 
 describe('DistressBanner, alarms held without siren', () => {
-  it('lists them and marks a held alarm that is the newest', async () => {
+  it('lists them and keeps the newest alarm that sounded in front', async () => {
     mockGetDistressEvents.mockResolvedValue([
       alert({ id: 3, throttled: true, sender_name: 'Carol', received_at: 3000 }),
       alert({ id: 2, throttled: true, sender_name: 'Bob', received_at: 2000 }),
@@ -177,7 +177,19 @@ describe('DistressBanner, alarms held without siren', () => {
     expect(held).toHaveTextContent('Carol');
     expect(held).toHaveTextContent('Bob');
     expect(held).not.toHaveTextContent('Alice');
-    expect(screen.getByTestId('distress-held-mark')).toHaveTextContent('held, no siren');
+    // The headline is the alarm that sounded, not the newer held ones.
+    expect(screen.getByTestId('distress-banner')).toHaveTextContent('Alice');
+    expect(screen.queryByTestId('distress-held-mark')).toBeNull();
+  });
+
+  it('marks the headline when every open alarm was held', async () => {
+    mockGetDistressEvents.mockResolvedValue([
+      alert({ id: 3, throttled: true, sender_name: 'Carol', received_at: 3000 }),
+      alert({ id: 2, throttled: true, sender_name: 'Bob', received_at: 2000 }),
+    ]);
+    render(<DistressBanner onOpenMessage={vi.fn()} onShowOnMap={vi.fn()} />);
+
+    expect(await screen.findByTestId('distress-held-mark')).toHaveTextContent('held, no siren');
   });
 
   it('shows nothing of the kind while every alarm sounded', async () => {

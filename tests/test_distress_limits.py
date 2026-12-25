@@ -7,6 +7,7 @@ import pytest
 
 from app.repository import ContactRepository, MessageRepository
 from app.repository.distress import DistressRepository
+from app.routers.distress import acknowledge as acknowledge_one
 from app.routers.distress import acknowledge_all
 from app.services import distress as distress_module
 from app.services.distress import HOUR_MAX, distress_service
@@ -99,9 +100,10 @@ async def test_a_favourite_contact_still_sounds_after_a_run_of_alarms(test_db, c
 @pytest.mark.asyncio
 async def test_a_contact_we_wrote_to_still_sounds_too(test_db, clock, push):
     await _friend(favorite=False)
-    await MessageRepository.create(
+    msg_id = await MessageRepository.create(
         msg_type="PRIV", text="hi", received_at=1, conversation_key=FRIEND, outgoing=True
     )
+    await MessageRepository.increment_ack_count(msg_id)
     await _run_of_alarms(clock, HOUR_MAX + 5)
 
     clock.now += 30
@@ -170,3 +172,84 @@ async def test_a_restart_does_not_forget_the_alarms_of_the_last_hour(test_db, cl
 
     assert event is not None and event.throttled
     assert len(await DistressRepository.list_events(open_only=True)) == HOUR_MAX + 1
+
+
+@pytest.mark.asyncio
+async def test_an_alarm_still_sounds_when_the_contact_cannot_be_looked_up(
+    test_db, clock, push, monkeypatch
+):
+    await _friend(favorite=False)
+
+    async def broken(_key):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(DistressRepository, "wrote_to", broken)
+
+    event = await _alarm(sender="Friend", key=FRIEND, msg_type="PRIV")
+
+    assert event is not None and not event.throttled
+    assert push.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_alarms_dated_ahead_of_the_clock_are_not_counted_after_a_start(test_db, clock, push):
+    # Stored while the clock was right; the server then starts with its clock behind.
+    await _run_of_alarms(clock, HOUR_MAX)
+    await test_db.conn.execute("UPDATE distress_events SET received_at = received_at + 5 * 86400")
+    await test_db.conn.commit()
+    distress_service.reset()
+
+    clock.now += 13
+    event = await _alarm(sender="AfterStart")
+
+    assert event is not None and not event.throttled
+
+
+@pytest.mark.asyncio
+async def test_one_acknowledge_still_counts_after_a_restart(test_db, clock, push):
+    events = await _run_of_alarms(clock, HOUR_MAX)
+    await acknowledge_one(events[0].id)
+    distress_service.reset()
+
+    later = await _run_of_alarms(clock, 5, gap=61.0)
+
+    assert [e.throttled for e in later] == [False] * 5
+
+
+@pytest.mark.asyncio
+async def test_posts_in_a_favourite_room_are_held_like_any_other(test_db, clock, push):
+    room = "e3" * 32
+    await ContactRepository.upsert({"public_key": room, "name": "Room", "type": 3})
+    await ContactRepository.set_favorite(room, True)
+    await _run_of_alarms(clock, HOUR_MAX + 2)
+
+    clock.now += 30
+    event = await _alarm(sender="Author", key=room, msg_type="PRIV")
+
+    assert event is not None and event.throttled
+
+
+@pytest.mark.asyncio
+async def test_the_held_push_can_be_shown_in_the_users_language(test_db, clock, push):
+    await _run_of_alarms(clock, HOUR_MAX + 1)
+
+    held = [c for c in push.await_args_list if c.kwargs.get("tag") == "meshcore-distress-held"]
+    assert held[0].kwargs["i18n"] == {
+        "title": "push_distress_held_title",
+        "body": "push_distress_held_body",
+        "params": {"count": HOUR_MAX},
+    }
+
+
+@pytest.mark.asyncio
+async def test_a_sent_row_nobody_acknowledged_gives_no_place_of_its_own(test_db, clock, push):
+    await _friend(favorite=False)
+    await MessageRepository.create(
+        msg_type="PRIV", text="hi", received_at=1, conversation_key=FRIEND, outgoing=True
+    )
+    await _run_of_alarms(clock, HOUR_MAX + 5)
+
+    clock.now += 30
+    event = await _alarm(sender="Friend", key=FRIEND, msg_type="PRIV")
+
+    assert event is not None and event.throttled

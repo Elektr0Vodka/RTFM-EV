@@ -29,8 +29,9 @@ async def _contact(n: int, name: str, *, first_seen: int, last_advert: int | Non
     return key
 
 
-async def _dm(key: str, *, at: int, outgoing: bool) -> None:
-    await MessageRepository.create(
+async def _dm(key: str, *, at: int, outgoing: bool, acked: bool | None = None) -> None:
+    """A direct message; one of ours is acknowledged unless ``acked`` is False."""
+    msg_id = await MessageRepository.create(
         msg_type="PRIV",
         text=f"hello {at}",
         conversation_key=key,
@@ -38,6 +39,8 @@ async def _dm(key: str, *, at: int, outgoing: bool) -> None:
         received_at=at,
         outgoing=outgoing,
     )
+    if outgoing and acked is not False:
+        await MessageRepository.increment_ack_count(msg_id)
 
 
 async def _residency() -> list[tuple[str, str]]:
@@ -126,8 +129,8 @@ async def test_new_keys_with_a_message_do_not_take_every_place(radio_of_100):
 async def test_keys_a_day_old_do_not_push_out_long_known_people(radio_of_100):
     now = radio_of_100
     for n in range(50):
-        key = await _contact(n, f"Old {n}", first_seen=now - 90 * DAY, last_advert=None)
-        await _dm(key, at=now - 30 * DAY - n, outgoing=False)
+        key = await _contact(n, f"Old {n}", first_seen=now - 90 * DAY, last_advert=now - 5 * DAY)
+        await _dm(key, at=now - 5 * DAY - n, outgoing=False)
     for n in range(50, 150):
         key = await _contact(n, f"Day-old {n}", first_seen=now - 25 * 3600, last_advert=None)
         await _dm(key, at=now - 200 + n, outgoing=False)
@@ -158,3 +161,47 @@ async def test_places_are_not_left_empty_by_the_shares(radio_of_100):
         await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=now - 100 + n)
 
     assert len(await _residency()) == 80
+
+
+@pytest.mark.asyncio
+async def test_contacts_the_radio_added_itself_do_not_push_out_known_people(radio_of_100):
+    now = radio_of_100
+    for n in range(50):
+        await _contact(n, f"Known {n}", first_seen=now - 90 * DAY, last_advert=now - 3600 - n)
+    for n in range(50, 150):
+        # As read from the radio's own list: never heard by the app, no first_seen.
+        await ContactRepository.upsert(
+            {"public_key": _key(n), "name": f"Radio {n}", "type": 1, "last_advert": now - n}
+        )
+
+    residency = await _residency()
+
+    assert {f"Known {n}" for n in range(50)} <= _names(residency)
+    # They share the places of new contacts: a quarter of 80.
+    assert len([name for name in _names(residency) if name.startswith("Radio")]) == 30
+
+
+@pytest.mark.asyncio
+async def test_long_silent_contacts_do_not_block_active_ones(radio_of_100):
+    now = radio_of_100
+    for n in range(80):
+        await _contact(n, f"Silent {n}", first_seen=now - 400 * DAY, last_advert=now - 300 * DAY)
+    for n in range(80, 110):
+        await _contact(n, f"Active {n}", first_seen=now - 20 * DAY, last_advert=now - 60)
+
+    assert {f"Active {n}" for n in range(80, 110)} <= _names(await _residency())
+
+
+@pytest.mark.asyncio
+async def test_a_sent_row_nobody_acknowledged_is_not_a_contact_we_wrote_to(radio_of_100):
+    now = radio_of_100
+    for n in range(80):
+        await _contact(n, f"Known {n}", first_seen=now - 90 * DAY, last_advert=now - 3600 - n)
+    for n in range(80, 240):
+        key = await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=None)
+        await _dm(key, at=now - 500 + n, outgoing=True, acked=False)
+
+    residency = await _residency()
+
+    assert len([name for name in _names(residency) if name.startswith("Known")]) == 60
+    assert len([name for name in _names(residency) if name.startswith("Fresh")]) == 20

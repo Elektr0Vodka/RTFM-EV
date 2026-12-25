@@ -25,19 +25,24 @@ logger = logging.getLogger(__name__)
 KNOWN_AFTER_SECONDS = 86400
 LONG_KNOWN_AFTER_SECONDS = 30 * 86400
 
-# How long a contact has been known, as a sort key: 2 long, 1 a while, 0 new.
-# A contact without ``first_seen`` came from the radio's own list and was not
-# heard by the app yet: somebody put it there, so it counts as long known.
+# How well a contact is known, as a sort key:
+# 2: first heard long ago and heard again lately,
+# 1: known for more than a day, or long known but silent since, or read from
+#    the radio's own list and not heard by the app yet (no ``first_seen``),
+# 0: first heard in the last day.
+# Parameters: long cutoff, heard-lately cutoff, day cutoff.
 _KNOWN_RANK = (
-    "CASE WHEN {c}first_seen IS NULL OR {c}first_seen <= ? THEN 2 "
+    "CASE WHEN {c}first_seen IS NULL THEN 1 "
+    "WHEN {c}first_seen <= ? AND COALESCE({c}last_seen, {c}last_advert, 0) >= ? THEN 2 "
     "WHEN {c}first_seen <= ? THEN 1 ELSE 0 END"
 )
 
 
-def _known_cutoffs(now: int | None) -> tuple[int, int]:
-    """``first_seen`` at or before these is long known / known for a while."""
+def _known_cutoffs(now: int | None) -> tuple[int, int, int]:
+    """Parameters of ``_KNOWN_RANK``: long known before, heard since, known before."""
     at = now if now is not None else int(time.time())
-    return at - LONG_KNOWN_AFTER_SECONDS, at - KNOWN_AFTER_SECONDS
+    long_cut = at - LONG_KNOWN_AFTER_SECONDS
+    return long_cut, long_cut, at - KNOWN_AFTER_SECONDS
 
 
 class AmbiguousPublicKeyPrefixError(ValueError):
@@ -660,13 +665,14 @@ class ContactRepository:
     ) -> list[Contact]:
         """Non-repeater contacts with direct messages.
 
-        ``we_wrote`` True: only contacts the user sent a message to, the most
-        recent conversation first. False: only contacts that wrote to us and
-        never got an answer, the longest known first (long known, known for
-        more than a day, new), each by the most recent message. None: both,
+        ``we_wrote`` True: only contacts that acknowledged a message the user
+        sent (an ``outgoing`` row alone can come from a received packet), the
+        most recent conversation first. False: only contacts that wrote to us and
+        never got an answer, the best known first (``_KNOWN_RANK``), each by
+        the most recent message. None: both,
         the first group before the second.
         """
-        long_cut, day_cut = _known_cutoffs(now)
+        cutoffs = _known_cutoffs(now)
         rank = _KNOWN_RANK.format(c="c.")
         wrote = "" if we_wrote is None else f"AND m.we_wrote = {1 if we_wrote else 0}"
         async with db.readonly() as conn:
@@ -676,7 +682,7 @@ class ContactRepository:
                 FROM contacts c
                 INNER JOIN (
                     SELECT conversation_key, MAX(received_at) AS last_dm,
-                           MAX(outgoing) AS we_wrote
+                           MAX(outgoing = 1 AND acked > 0) AS we_wrote
                     FROM messages
                     WHERE type = 'PRIV'
                     GROUP BY conversation_key
@@ -687,7 +693,7 @@ class ContactRepository:
                          m.last_dm DESC
                 LIMIT ?
                 """,
-                (long_cut, day_cut, limit),
+                (*cutoffs, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
@@ -696,12 +702,11 @@ class ContactRepository:
     async def get_recently_advertised_non_repeaters(
         limit: int = 200, *, now: int | None = None
     ) -> list[Contact]:
-        """Advert-heard non-repeater contacts, the longest known first.
+        """Advert-heard non-repeater contacts, the best known first.
 
-        Order: long known, known for more than a day, new; within each group
-        the most recent advert first.
+        Order: ``_KNOWN_RANK``, within each group the most recent advert first.
         """
-        long_cut, day_cut = _known_cutoffs(now)
+        cutoffs = _known_cutoffs(now)
         rank = _KNOWN_RANK.format(c="")
         async with db.readonly() as conn:
             async with conn.execute(
@@ -711,7 +716,7 @@ class ContactRepository:
                 ORDER BY {rank} DESC, last_advert DESC
                 LIMIT ?
                 """,
-                (long_cut, day_cut, limit),
+                (*cutoffs, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
