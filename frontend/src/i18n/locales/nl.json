@@ -9098,6 +9098,8 @@
   "distress_battery": "batterij {pct}%",
   "distress_open_message": "Bericht openen",
   "distress_show_on_map": "Op kaart tonen",
+  "distress_held_mark": "vastgehouden, geen sirene",
+  "distress_held_summary": "Zonder sirene of push bewaard: {count}. Er waren meer alarmen dan de limieten toelaten. Bevestig om nieuwe alarmen weer te laten klinken.",
   "distress_acknowledge": "Bevestigen",
   "distress_acknowledge_all": "Alles bevestigen ({count})",
   "distress_ack_failed": "Kon de melding niet bevestigen",

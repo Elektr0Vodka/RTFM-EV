@@ -9096,6 +9096,8 @@
   "distress_battery": "battery {pct}%",
   "distress_open_message": "Open message",
   "distress_show_on_map": "Show on map",
+  "distress_held_mark": "held, no siren",
+  "distress_held_summary": "Kept without siren or push: {count}. There were more alarms than the limits allow. Acknowledge to let new alarms sound again.",
   "distress_acknowledge": "Acknowledge",
   "distress_acknowledge_all": "Acknowledge all ({count})",
   "distress_ack_failed": "Could not acknowledge the alert",

@@ -137,6 +137,31 @@ class DistressRepository:
         return ids
 
     @staticmethod
+    async def sounded_since(since: int) -> list[tuple[str, str, int]]:
+        """``(msg_type, conversation_key, received_at)`` of the open alarms that
+        sounded and were received after ``since``."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT msg_type, conversation_key, received_at FROM distress_events "
+                "WHERE alarm = 1 AND throttled = 0 AND acknowledged_at IS NULL "
+                "AND received_at > ? ORDER BY received_at",
+                (since,),
+            ) as cursor:
+                rows = await cursor.fetchall()
+        return [(r["msg_type"], r["conversation_key"], int(r["received_at"])) for r in rows]
+
+    @staticmethod
+    async def wrote_to(public_key: str) -> bool:
+        """Whether the user ever sent this contact a direct message."""
+        async with db.readonly() as conn:
+            async with conn.execute(
+                "SELECT 1 FROM messages WHERE type = 'PRIV' AND conversation_key = ? "
+                "AND outgoing = 1 LIMIT 1",
+                (public_key.lower(),),
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    @staticmethod
     async def mark_throttled(event_id: int) -> None:
         """Flag a just-stored alert as throttled (stored without siren or push)."""
         async with db.tx() as conn:

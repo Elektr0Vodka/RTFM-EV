@@ -91,3 +91,70 @@ async def test_order_within_a_group_is_still_by_recency(small_radio):
         await _contact(n, f"Known {n}", first_seen=now - 30 * DAY, last_advert=now - age * 3600)
 
     assert [name for name, _ in await _residency()] == ["Known 2", "Known 1", "Known 3"]
+
+
+@pytest.fixture
+async def radio_of_100(test_db):
+    # Capacity 100: the automatic tiers fill up to 80 places.
+    await AppSettingsRepository.update(max_radio_contacts=100)
+    return int(time.time())
+
+
+def _names(residency: list[tuple[str, str]]) -> set[str]:
+    return {name for name, _ in residency}
+
+
+@pytest.mark.asyncio
+async def test_new_keys_with_a_message_do_not_take_every_place(radio_of_100):
+    now = radio_of_100
+    for n in range(50):
+        await _contact(n, f"Known {n}", first_seen=now - 90 * DAY, last_advert=now - 3600 - n)
+    for n in range(50, 150):
+        key = await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=None)
+        await _dm(key, at=now - 200 + n, outgoing=False)
+
+    residency = await _residency()
+
+    assert len(residency) == 80
+    known = {f"Known {n}" for n in range(50)}
+    assert known <= _names(residency)
+    # What is left over still goes to the newest of the others.
+    assert len(_names(residency) - known) == 30
+
+
+@pytest.mark.asyncio
+async def test_keys_a_day_old_do_not_push_out_long_known_people(radio_of_100):
+    now = radio_of_100
+    for n in range(50):
+        key = await _contact(n, f"Old {n}", first_seen=now - 90 * DAY, last_advert=None)
+        await _dm(key, at=now - 30 * DAY - n, outgoing=False)
+    for n in range(50, 150):
+        key = await _contact(n, f"Day-old {n}", first_seen=now - 25 * 3600, last_advert=None)
+        await _dm(key, at=now - 200 + n, outgoing=False)
+
+    residency = await _residency()
+
+    assert len(residency) == 80
+    assert {f"Old {n}" for n in range(50)} <= _names(residency)
+
+
+@pytest.mark.asyncio
+async def test_a_contact_from_the_radio_that_was_never_heard_counts_as_known(radio_of_100):
+    now = radio_of_100
+    # Read from the radio's own list: no first_seen yet.
+    await ContactRepository.upsert(
+        {"public_key": _key(200), "name": "From radio", "type": 1, "last_advert": now - 7200}
+    )
+    for n in range(100):
+        await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=now - 100 + n)
+
+    assert "From radio" in _names(await _residency())
+
+
+@pytest.mark.asyncio
+async def test_places_are_not_left_empty_by_the_shares(radio_of_100):
+    now = radio_of_100
+    for n in range(100):
+        await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=now - 100 + n)
+
+    assert len(await _residency()) == 80

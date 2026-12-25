@@ -9098,6 +9098,8 @@
   "distress_battery": "Akku {pct}%",
   "distress_open_message": "Nachricht öffnen",
   "distress_show_on_map": "Auf Karte zeigen",
+  "distress_held_mark": "zurückgehalten, keine Sirene",
+  "distress_held_summary": "Ohne Sirene und Push behalten: {count}. Es gab mehr Alarme, als die Limits zulassen. Bestätige, damit neue Alarme wieder ertönen.",
   "distress_acknowledge": "Bestätigen",
   "distress_acknowledge_all": "Alle bestätigen ({count})",
   "distress_ack_failed": "Die Meldung konnte nicht bestätigt werden",
