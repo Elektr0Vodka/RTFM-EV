@@ -125,6 +125,14 @@ Counting for [Viewpoints](#viewpoints) was measured apart, with it off and on in
 | 2 observers, 1 packet per second each | off | 2.6 ms | 17 ms | 33 ms |
 | | on | 2.8 ms | 29 ms | 57 ms |
 
+Counting packets that were already stored when you turn Viewpoints on, measured with the most that can be kept: 1,000,000 reports of 500,000 packets, your own radio receiving about 17 packets per second, a Docker build busy on the same PC for part of the time. It took 5 minutes and 27 seconds; between two pieces it rests four times as long as the piece took.
+
+| | Median | 99% within | Slowest |
+|---|---|---|---|
+| Before (2 runs of 20 seconds) | 1.2 and 1.3 ms | 15 and 5 ms | 93 and 20 ms |
+| While counting | 1.3 ms | 25 ms | 181 ms |
+| After a restart, asking again about the last 24 hours (16 seconds) | 1.4 ms | 56 ms | 111 ms |
+
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 
 ## What is stored
