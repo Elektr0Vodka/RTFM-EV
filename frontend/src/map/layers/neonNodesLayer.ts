@@ -92,7 +92,7 @@ export function buildNeonNodeLayers(
   // Core ring encodes node TYPE via the per-role colour (same source as the flat
   // layer's stroke and the legend), so neon honours the node-colour picker.
   const ringColor = (d: NeonNodeDatum): [number, number, number, number] => {
-    const hex = roleColors[d.type] ?? NODE_TYPE_STROKE[d.type];
+    const hex = roleColors[d.type] ?? NODE_TYPE_STROKE[d.type] ?? roleColors[0];
     const [r, g, b] = hex ? hexToRgb(hex) : [8, 14, 22];
     return [r, g, b, 220];
   };

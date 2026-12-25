@@ -157,4 +157,27 @@ describe('MCEU stylesheets', () => {
     expect(slots.size).toBeGreaterThan(10);
     for (const slot of slots) expect(rendered, slot).toContain(`data-slot="${slot}"`);
   });
+
+  it('give contact avatars eight fills that white text is readable on', () => {
+    const css = read('themes-mceu.css');
+    const fills = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const m = new RegExp(`\\[data-av-slot='${i}'\\]\\s*\\{\\s*--av-fill:\\s*(#[0-9a-f]{6})`).exec(
+        css
+      );
+      expect(m, `slot ${i}`).not.toBeNull();
+      return m![1];
+    });
+    expect(new Set(fills).size).toBe(8);
+    for (const fill of fills) {
+      const rgb = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) / 255) as Rgb;
+      expect(contrast(rgb, [1, 1, 1])).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('take the avatar ring from the role tokens, with no role colour of their own', () => {
+    const css = read('themes-mceu.css');
+    for (const role of ['client', 'repeater', 'room', 'sensor', 'unknown']) {
+      expect(css).toContain(`var(--role-${role})`);
+    }
+  });
 });

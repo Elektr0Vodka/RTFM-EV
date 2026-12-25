@@ -1853,6 +1853,8 @@ export const MessageList = memo(function MessageList({
                   (avatarName ? `name:${avatarName}` : `message:${msg.id}`);
               }
             }
+            // For the MCEU ring only: the sender's role, where we know the node.
+            const avatarRole = getContact(avatarKey)?.type ?? channelSenderContact?.type;
             const avatarActionLabel =
               avatarName && avatarName !== t('common_unknown')
                 ? t('a11y_view_info_for', { name: avatarName })
@@ -2413,6 +2415,7 @@ export const MessageList = memo(function MessageList({
                           publicKey={avatarKey}
                           size={14}
                           clickable
+                          roleType={avatarRole}
                           variant={avatarVariant}
                         />
                       </button>
@@ -2480,6 +2483,7 @@ export const MessageList = memo(function MessageList({
                               publicKey={avatarKey}
                               size={20}
                               clickable
+                              roleType={avatarRole}
                               variant={avatarVariant}
                             />
                           </button>
@@ -2489,6 +2493,7 @@ export const MessageList = memo(function MessageList({
                               name={avatarName}
                               publicKey={avatarKey}
                               size={20}
+                              roleType={avatarRole}
                               variant={avatarVariant}
                             />
                           </span>
@@ -2553,6 +2558,7 @@ export const MessageList = memo(function MessageList({
                                 publicKey={avatarKey}
                                 size={32}
                                 clickable
+                                roleType={avatarRole}
                                 variant={avatarVariant}
                               />
                             </button>
@@ -2562,6 +2568,7 @@ export const MessageList = memo(function MessageList({
                                 name={avatarName}
                                 publicKey={avatarKey}
                                 size={32}
+                                roleType={avatarRole}
                                 variant={avatarVariant}
                               />
                             </span>
