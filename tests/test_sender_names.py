@@ -95,6 +95,21 @@ async def test_a_name_match_is_no_sighting_of_the_contact(test_db, alice, sighti
 
 
 @pytest.mark.asyncio
+async def test_a_message_with_a_valid_signature_is_a_sighting(
+    test_db, alice, sightings, monkeypatch
+):
+    from types import SimpleNamespace
+
+    async def valid(*_args, **_kwargs):
+        return SimpleNamespace(status="valid", signer_key=ALICE)
+
+    monkeypatch.setattr(messages_service, "verify_channel_signature", valid)
+
+    assert await _channel_message("Alice") is not None
+    assert sightings == [ALICE]
+
+
+@pytest.mark.asyncio
 async def test_fallback_message_is_no_sighting_either(test_db, alice, sightings):
     message = await create_fallback_channel_message(
         conversation_key=CHAN,
