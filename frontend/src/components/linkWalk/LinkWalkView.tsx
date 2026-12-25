@@ -13,6 +13,7 @@ import { api, isAbortError } from '../../api';
 import { useDistanceUnit } from '../../contexts/DistanceUnitContext';
 import { useT } from '../../i18n';
 import type { Contact, LinkWalk, LinkWalkLink, LinkWalkNode, RadioConfig } from '../../types';
+import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { formatTime } from '../../utils/messageParser';
 import { formatDistance } from '../../utils/pathUtils';
 import { contactMatchesQuery, getContactDisplayName } from '../../utils/pubkey';
@@ -25,6 +26,7 @@ import {
   SNR_GOOD,
   SNR_STRONG,
   TIER_COLOR,
+  lineStyle,
   nextTrail,
   packetCount,
   snrText,
@@ -115,6 +117,8 @@ export function LinkWalkView({
     [self, config?.name, contactByKey, metNames]
   );
   const nameOf = useCallback((n: LinkWalkNode) => nameOfKey(n.pubkey), [nameOfKey]);
+  const letterOf = (n: LinkWalkNode) =>
+    n.kind === 'contact' && n.type ? contactTypeLabel(n.type, t).charAt(0) : '';
 
   const back = shownTrail.length > 1 ? shownTrail[shownTrail.length - 2] : null;
   // A result of the previous centre is not shown under the new one's name.
@@ -184,9 +188,15 @@ export function LinkWalkView({
             ) : (
               <>
                 <LinkWalkGraph
-                  centre={shown.node}
-                  links={shown.links}
-                  nameOf={nameOf}
+                  centre={{ name: nameOf(shown.node), letter: letterOf(shown.node) }}
+                  links={shown.links.map((link) => ({
+                    key: link.peer.pubkey,
+                    name: nameOf(link.peer),
+                    letter: letterOf(link.peer),
+                    snr: link.snr,
+                    style: lineStyle(link),
+                    walkable: !link.peer.is_prefix,
+                  }))}
                   onWalk={onNode}
                 />
                 <Legend />

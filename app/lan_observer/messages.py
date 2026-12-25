@@ -12,16 +12,18 @@ from typing import Any, Generic, NoReturn, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
-from app.lan_observer.models import LanConfig, LanStatus
+from app.lan_observer.models import LanConfig, LanNeighbours, LanStatus
 from app.path_utils import packet_identity_digest, parse_packet_envelope
 
 STATUS = "status"
 CONFIG = "config"
 PACKETS = "packets"
+NEIGHBOURS = "neighbors"
 
 # Largest message read, per topic. The firmware's config buffer goes up to 12 KB. A
-# packet is at most 510 hex characters, with its path once more as a list.
-MAX_BYTES = {STATUS: 4096, CONFIG: 16384, PACKETS: 4096}
+# packet is at most 510 hex characters, with its path once more as a list. A neighbour
+# table is cut off by the firmware at its buffer of 10,240 bytes.
+MAX_BYTES = {STATUS: 4096, CONFIG: 16384, PACKETS: 4096, NEIGHBOURS: 16384}
 
 MAX_FRAME_BYTES = 255  # MAX_TRANS_UNIT
 _FRAME = re.compile(rf"(?:[0-9a-fA-F]{{2}}){{1,{MAX_FRAME_BYTES}}}")
@@ -65,9 +67,9 @@ class PacketReport:
     reported_at: int | None
 
 
-def subscriptions(prefix: str, *, packets: bool) -> list[str]:
+def subscriptions(prefix: str, *, packets: bool, neighbours: bool = False) -> list[str]:
     """``<prefix>/<key>/<type>`` and ``<prefix>/<region>/<key>/<type>``."""
-    kinds = (STATUS, CONFIG, PACKETS) if packets else (STATUS, CONFIG)
+    kinds = [STATUS, CONFIG, *([PACKETS] if packets else []), *([NEIGHBOURS] if neighbours else [])]
     return [f"{prefix}/{middle}/{kind}" for kind in kinds for middle in ("+", "+/+")]
 
 
@@ -95,6 +97,13 @@ def read_status(payload: bytes, key: str) -> Report[LanStatus]:
 def read_config(payload: bytes, key: str) -> Report[LanConfig]:
     message = _read_object(payload, key, CONFIG)
     return _report(message, _checked(LanConfig, message))
+
+
+def read_neighbours(payload: bytes, key: str) -> Report[LanNeighbours]:
+    message = _read_object(payload, key, NEIGHBOURS)
+    if "subject_id" in message:  # the table of another node, passed on by the sender
+        raise Rejected("other_subject")
+    return _report(message, _checked(LanNeighbours, message))
 
 
 def read_packet(payload: bytes, key: str) -> PacketReport:

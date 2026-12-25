@@ -29,6 +29,8 @@ interface State {
   view: Viewpoint;
   /** Sources left out of Merged: observer keys, or OWN_SOURCE. */
   leftOut: ReadonlySet<string>;
+  /** The node Link walk is at while the view is not our own radio, else null. */
+  walkNode: string | null;
 }
 
 /** Our own radio in the list of sources of Merged. */
@@ -54,6 +56,7 @@ const initial = (): State => ({
   historyDays: 1,
   view: OWN,
   leftOut: loadLeftOut(),
+  walkNode: null,
 });
 
 let state = initial();
@@ -61,6 +64,7 @@ const listeners = new Set<() => void>();
 
 function update(changes: Partial<State>): void {
   state = { ...state, ...changes };
+  if (state.view.kind === 'own') state.walkNode = null;
   for (const listener of listeners) listener();
 }
 
@@ -108,6 +112,15 @@ export function setViewpoint(view: Viewpoint): void {
   if (state.available) update({ view });
 }
 
+/**
+ * Walk to a node in a viewpoint. Our own Link walk keeps its node in the address. Not
+ * here: the key of a node that only an observer heard would then reach our own page, and
+ * its request and the log, after "Back to My radio" or a reload.
+ */
+export function setViewpointWalk(nodeKey: string): void {
+  update({ walkNode: nodeKey });
+}
+
 /** Let a source take part in Merged or not. The last one stays in. */
 export function setMergedSource(source: string, on: boolean): void {
   const leftOut = new Set(state.leftOut);
@@ -143,6 +156,8 @@ export interface ViewpointInfo {
   ownRadio: boolean;
   /** The observers whose data is shown. */
   shown: ViewpointObserver[];
+  /** Where Link walk is in this viewpoint; null is its start. */
+  walkNode: string | null;
 }
 
 function describe({
@@ -152,6 +167,7 @@ function describe({
   historyDays,
   view,
   leftOut,
+  walkNode,
 }: State): ViewpointInfo {
   const shown =
     view.kind === 'own'
@@ -169,6 +185,7 @@ function describe({
     isOwn: view.kind === 'own',
     ownRadio,
     shown,
+    walkNode,
   };
 }
 

@@ -18,10 +18,12 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from app.background_tasks import run_in_background
-from app.lan_observer import counts, messages
+from app.lan_observer import counts, mesh, messages
 from app.lan_observer.broker import CountingQueue, SubscribeOnlyClient
 from app.lan_observer.messages import Rejected
 from app.lan_observer.models import (
+    LanLinks,
+    LanNodes,
     LanObserver,
     LanObserverLink,
     LanObserverOverview,
@@ -64,6 +66,10 @@ MAX_PENDING = 2000
 MAX_EVENT_ROWS = 100
 # Most reports of one packet that are returned.
 MAX_REPORTS = 200
+
+# Most nodes in one answer, the last heard first, and links, the most reported first.
+MAX_NODES = 5_000
+MAX_LINKS = 5_000
 
 # Old rows go this often while packets come in, and when nothing does.
 PRUNE_SECONDS = 60.0
@@ -239,7 +245,11 @@ class LanObserverService:
             try:
                 async with SubscribeOnlyClient(settings, self._new_queue) as client:
                     await client.subscribe(
-                        messages.subscriptions(settings.topic_prefix, packets=settings.read_packets)
+                        messages.subscriptions(
+                            settings.topic_prefix,
+                            packets=settings.read_packets,
+                            neighbours=settings.read_packets and settings.viewpoints,
+                        )
                     )
                     self._set_link("connected")
                     logger.info("LAN observers: connected to the broker")
@@ -301,6 +311,8 @@ class LanObserverService:
                 key, kind = parsed
                 if kind == messages.PACKETS and not self._settings.read_packets:
                     raise Rejected("other_topic")
+                if kind == messages.NEIGHBOURS and not self.viewpoints_on:
+                    raise Rejected("other_topic")
                 await self._ingest(key, kind, payload, retained)
                 outcome = ACCEPTED
         except Rejected as rejected:
@@ -347,6 +359,9 @@ class LanObserverService:
                 now=now,
                 history_days=self._settings.history_days,
             )
+        elif kind == messages.NEIGHBOURS:
+            report = messages.read_neighbours(bytes(payload), key)
+            await mesh.save_neighbours(key, report.data.neighbors, now=now)
         else:
             config = messages.read_config(bytes(payload), key)
             await LanObserverRepository.save_config(
@@ -422,6 +437,7 @@ class LanObserverService:
         while await LanObserverRepository.prune_packets(before, settings.packet_max_rows):
             pass
         await counts.prune(now - settings.history_days * 86400)
+        await mesh.prune(now - settings.history_days * 86400)
         if self.viewpoints_on and not self.filling:
             await self.recheck()
 
@@ -510,11 +526,13 @@ class LanObserverService:
         began = time.monotonic()
         async with self._storing:
             with handling_lan_data():
-                waiting = await counts.uncounted(after, WRITE_ROWS)
+                waiting = await counts.unfinished(after, WRITE_ROWS)
                 if not waiting:
                     return None
-                own, unknown = await self._own_or_unknown([(h, at) for _, h, at in waiting])
-                await counts.count_stored([number for number, _, _ in waiting], own, unknown)
+                # Those that are counted already had their answer.
+                new = [(h, at) for _, h, at, counted in waiting if not counted]
+                own, unknown = await self._own_or_unknown(new) if new else (set(), set())
+                await counts.count_stored([number for number, *_ in waiting], own, unknown)
         await _rest_after(began)
         return waiting[-1][0]
 
@@ -550,6 +568,16 @@ class LanObserverService:
             known_from=known_from,
             cells=found,
         )
+
+    async def nodes(self, observers: list[str], *, since: int) -> LanNodes:
+        """The nodes these observers heard, a row per observer."""
+        found = await mesh.nodes(observers, since=since, limit=MAX_NODES + 1)
+        return LanNodes(nodes=found[:MAX_NODES], more=len(found) > MAX_NODES, filling=self.filling)
+
+    async def links(self, observers: list[str], *, since: int, node: str | None = None) -> LanLinks:
+        """The links in what these observers reported, or those of one node."""
+        found = await mesh.links(observers, since=since, limit=MAX_LINKS + 1, node=node)
+        return LanLinks(links=found[:MAX_LINKS], more=len(found) > MAX_LINKS, filling=self.filling)
 
     def _tally(self, key: str) -> _Tally:
         return self._tallies.setdefault(key, _Tally())
@@ -652,8 +680,8 @@ class LanObserverService:
                 history_days=after.history_days,
                 packet_days=after.packet_days,
                 packet_max_rows=after.packet_max_rows,
-                viewpoints=after.viewpoints,
             )
+            # With viewpoints another topic is read too.
             if same_reader != after:
                 await self._restart_reader()
             if self.viewpoints_on:

@@ -274,7 +274,8 @@ async def test_retained_messages_are_skipped(service):
 
 
 @pytest.mark.parametrize("name", ["packets_rx", "packets_tx", "neighbors", "filter"])
-async def test_other_topics_are_not_used_yet(service, name):
+async def test_other_topics_are_not_used(service, name):
+    """Packets and neighbours each have a switch, and both are off here."""
     kind = name.split("_")[0]
     outcome = await service.handle(f"meshcore/XYZ/{KEY}/{kind}", fixture(f"{name}.json"))
     assert outcome == "other_topic"

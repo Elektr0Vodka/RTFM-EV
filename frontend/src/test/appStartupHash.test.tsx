@@ -269,6 +269,16 @@ describe('App startup hash resolution', () => {
     });
   });
 
+  it('gives the settings menu the width of the sidebar', async () => {
+    localStorage.setItem('remoteterm-sidebar-width', '300');
+    window.location.hash = '#settings/local';
+    render(<App />);
+    // The sheet is mocked open: the desktop column and the drawer's own menu.
+    const menus = await screen.findAllByRole('navigation', { name: 'Settings' });
+    expect(menus.map((menu) => menu.style.width)).toEqual(['300px', '']);
+    expect(screen.getByRole('separator', { name: 'Sidebar width' })).toBeInTheDocument();
+  });
+
   it('restores the trace tool from the URL hash', async () => {
     setHash('#trace');
 
