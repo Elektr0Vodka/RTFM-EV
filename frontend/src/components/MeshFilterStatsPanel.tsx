@@ -545,7 +545,11 @@ export function MeshFilterStatsPanel({
       )}
 
       {report && totals && hasData && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-5" data-testid="filter-stats-tiles">
+        <div
+          data-slot="stat-strip"
+          className="grid grid-cols-2 gap-2 md:grid-cols-5"
+          data-testid="filter-stats-tiles"
+        >
           <StatTile label={t('mesh_filter_tile_messages')} value={totals.messages} />
           <StatTile
             label={t('mesh_filter_tile_spam')}
