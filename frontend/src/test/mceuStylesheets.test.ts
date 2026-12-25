@@ -3,6 +3,9 @@ import { resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
+import { MCEU_ROLE_COLORS } from '../map/layers/nodeRoleColors';
+import { getDataColors } from '../utils/cvd/palettes';
+
 // Vitest serves CSS imports empty, so read the files from disk.
 const read = (file: string) =>
   readFileSync(resolve(__dirname, '..', file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
@@ -11,6 +14,40 @@ const MCEU_FILES = ['themes-mceu.css', 'themes-mceu-shell.css', 'themes-mceu-map
 const LAYER_ORDER = ['themes.css', ...MCEU_FILES, 'styles.css', 'popout/popout.css'];
 
 type Rgb = [number, number, number];
+
+const hex = (value: string) =>
+  [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16) / 255) as Rgb;
+
+/** The eight MCEU avatar fills, by `data-av-slot`. */
+function avatarFills(): string[] {
+  const css = read('themes-mceu.css');
+  return [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+    const m = new RegExp(`\\[data-av-slot='${i}'\\]\\s*\\{\\s*--av-fill:\\s*(#[0-9a-f]{6})`).exec(
+      css
+    );
+    if (!m) throw new Error(`no fill for slot ${i}`);
+    return m[1];
+  });
+}
+
+/** The inset layers of each avatar `box-shadow`, outermost first. */
+function avatarShadows(): { selector: string; layers: { spread: number; colour: string }[] }[] {
+  return [...read('themes-mceu.css').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, selector]) => selector.includes("[data-slot='contact-avatar']"))
+    .flatMap(([, selector, body]) => {
+      const shadow = /box-shadow:\s*([^;]+);/.exec(body)?.[1];
+      if (!shadow) return [];
+      const layers = [
+        ...shadow.matchAll(/inset 0 0 0 ([\d.]+)px (hsl\(var\([^)]*\)\)|var\([^)]*\))/g),
+      ];
+      return [
+        {
+          selector: selector.trim(),
+          layers: layers.map((m) => ({ spread: Number(m[1]), colour: m[2] })),
+        },
+      ];
+    });
+}
 
 /** The `H S% L%` tokens of one theme block, as sRGB. */
 function tokens(theme: string): (name: string) => Rgb {
@@ -159,20 +196,41 @@ describe('MCEU stylesheets', () => {
   });
 
   it('give contact avatars eight fills that white text is readable on', () => {
-    const css = read('themes-mceu.css');
-    const fills = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
-      const m = new RegExp(`\\[data-av-slot='${i}'\\]\\s*\\{\\s*--av-fill:\\s*(#[0-9a-f]{6})`).exec(
-        css
-      );
-      expect(m, `slot ${i}`).not.toBeNull();
-      return m![1];
-    });
+    const fills = avatarFills();
     expect(new Set(fills).size).toBe(8);
-    for (const fill of fills) {
-      const rgb = [1, 3, 5].map((i) => parseInt(fill.slice(i, i + 2), 16) / 255) as Rgb;
-      expect(contrast(rgb, [1, 1, 1])).toBeGreaterThanOrEqual(4.5);
-    }
+    for (const fill of fills) expect(contrast(hex(fill), [1, 1, 1])).toBeGreaterThanOrEqual(4.5);
   });
+
+  // No ring reaches 3:1 against the fills (in light, none even 2:1), so at every
+  // size something the ring does stand out from has to lie between the two.
+  it.each(['light', 'dark'] as const)(
+    '%s: the avatar ring is told apart from whatever fill lies inside it, at every size',
+    (tone) => {
+      const card = tokens(`mceu-${tone}`)('--card');
+      const rings = [
+        ...Object.values(MCEU_ROLE_COLORS[tone]),
+        ...(['protan', 'deutan', 'tritan'] as const).flatMap((mode) =>
+          Object.values(getDataColors(mode, tone).roles)
+        ),
+      ];
+      const shadows = avatarShadows();
+      // The avatar and its small size.
+      expect(shadows).toHaveLength(2);
+      for (const { selector, layers } of shadows) {
+        const [ring, gap] = layers;
+        expect(ring.colour, selector).toBe('var(--avatar-ring)');
+        const separated = gap?.colour === 'hsl(var(--card))' && gap.spread - ring.spread >= 1;
+        for (const colour of rings) {
+          for (const fill of avatarFills()) {
+            expect(
+              contrast(hex(colour), separated ? card : hex(fill)),
+              `${selector}: ring ${colour} on fill ${fill}`
+            ).toBeGreaterThanOrEqual(3);
+          }
+        }
+      }
+    }
+  );
 
   it('take the avatar ring from the role tokens, with no role colour of their own', () => {
     const css = read('themes-mceu.css');

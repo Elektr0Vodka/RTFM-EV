@@ -719,7 +719,8 @@
 /* Contact avatars: a rounded square with a ring in the role colour, as the
    Atlas list rows, filled from the Atlas avatar set (--av-0..7, white text).
    The ring comes from the --role-* tokens (utils/roleTokens.ts). The second,
-   inner shadow keeps the ring apart from the fill; small avatars drop it.
+   inner shadow keeps the ring apart from the fill, at every size: no role
+   colour stands out from the fills themselves (in light, none reaches 2:1).
    !important beats the fill and text colour the component sets inline. */
 [data-theme^='mceu-'] [data-slot='contact-avatar'] {
   --avatar-ring: var(--role-unknown);
@@ -731,7 +732,9 @@
     inset 0 0 0 3px hsl(var(--card));
 }
 [data-theme^='mceu-'] [data-slot='contact-avatar'][data-av-size='small'] {
-  box-shadow: inset 0 0 0 1.5px var(--avatar-ring);
+  box-shadow:
+    inset 0 0 0 1.5px var(--avatar-ring),
+    inset 0 0 0 2.5px hsl(var(--card));
 }
 [data-theme^='mceu-'] [data-slot='contact-avatar'][data-role='client'] {
   --avatar-ring: var(--role-client);

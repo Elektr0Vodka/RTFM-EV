@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useT } from '../../../i18n';
+import { UNKNOWN_TYPE } from '../../layers/nodeRoleColors';
 import { NODE_RECENCY_COLORS, NODE_TYPE_STROKE, type RecencyTier } from '../../layers/nodesLayer';
 import { LINK_LINE_COLOR } from '../../layers/linksLayer';
 import { TELEMETRY_BATTERY_COLORS } from '../../layers/telemetryLayer';
@@ -98,6 +99,8 @@ function NodeRows({
     { type: CONTACT_TYPE_REPEATER, label: t('map_type_repeater') },
     { type: CONTACT_TYPE_ROOM, label: t('map_type_room') },
     { type: CONTACT_TYPE_SENSOR, label: t('map_type_sensor') },
+    // Only a set with its own colour for unknown nodes (MCEU) gets the row.
+    ...(roleColors[UNKNOWN_TYPE] ? [{ type: UNKNOWN_TYPE, label: t('common_unknown') }] : []),
   ];
   const recencyRows: { tier: RecencyTier; label: string }[] = [
     { tier: 'recent', label: t('map_lt_1h') },
