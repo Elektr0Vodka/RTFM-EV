@@ -6,6 +6,9 @@
 // Mounted imperatively into the MapLibre popup (MapView). It sits outside the
 // app's React tree, so `t` is passed in rather than read from context.
 //
+// The MCEU themes show the same node in a sheet (NodeSheet) with a head of its
+// own. What a node shows and offers is here once: `NodeFacts` and `NodeActions`.
+//
 // Everything is local data except the advert rate, which is one read-only
 // GET /contacts/analytics when the popup opens (aborted on close). No radio.
 
@@ -186,29 +189,59 @@ function ActionButton({ onClick, children }: { onClick: () => void; children: Re
   );
 }
 
-export function NodeMapPopup(props: NodeMapPopupProps) {
-  const {
-    t,
-    contact,
-    nowSec,
-    roleColor,
-    recencyColors,
-    selfLatLon,
-    distanceUnit,
-    coordinateFormat,
-    telemetry,
-    linkCount,
-    triangulateUrl,
-    onOpenChat,
-    onOpenDetails,
-    onOpenOwner,
-    onOrbit,
-    onFlyover,
-    onLineOfSight,
-    onReachForecast,
-    onLinkWalk,
-    loadAdvertRate,
-  } = props;
+/** The name a node goes by on the map. */
+export function nodeDisplayName(contact: Contact): string {
+  return contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12);
+}
+
+/** Its type and when it was heard, with the marker's own recency colour. */
+export function NodeStatusLine({
+  t,
+  contact,
+  nowSec,
+  recencyColors,
+}: Pick<NodeMapPopupProps, 't' | 'contact' | 'nowSec' | 'recencyColors'>) {
+  const heard =
+    contact.last_seen != null
+      ? t('map_popup_heard', { age: relativeAge(nowSec - contact.last_seen, t) })
+      : t('map_never_heard');
+  return (
+    <>
+      <span>{contactTypeLabel(contact.type, t)}</span>
+      <span aria-hidden="true">·</span>
+      <span
+        className="inline-block h-2 w-2 rounded-full"
+        // Same tier and colour as the marker fill, so dot and marker agree.
+        style={{
+          backgroundColor: (recencyColors ?? NODE_RECENCY_COLORS)[
+            recencyTier(contact.last_seen, nowSec)
+          ],
+        }}
+        aria-hidden="true"
+      />
+      <span>{heard}</span>
+    </>
+  );
+}
+
+function nodeKind(type: number) {
+  const isRepeater = type === CONTACT_TYPE_REPEATER;
+  const isRoom = type === CONTACT_TYPE_ROOM;
+  const isSensor = type === CONTACT_TYPE_SENSOR;
+  return { isRepeater, isRoom, isSensor, isCompanion: !isRepeater && !isRoom && !isSensor };
+}
+
+/** What is known about the node: chips, the rows of its type, its notes. */
+export function NodeFacts({
+  t,
+  contact,
+  nowSec,
+  selfLatLon,
+  distanceUnit,
+  telemetry,
+  linkCount,
+  loadAdvertRate,
+}: NodeMapPopupProps) {
   const [advertRate, setAdvertRate] = useState<number | null>(null);
   const [showHistory, setShowHistory] = useState(false);
 
@@ -225,22 +258,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
     return () => controller.abort();
   }, [loadAdvertRate]);
 
-  const type = contact.type;
-  const isRepeater = type === CONTACT_TYPE_REPEATER;
-  const isRoom = type === CONTACT_TYPE_ROOM;
-  const isSensor = type === CONTACT_TYPE_SENSOR;
-  const isCompanion = !isRepeater && !isRoom && !isSensor;
-  const TypeIcon = TYPE_ICON[type] ?? Smartphone;
-  const displayName = contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12);
-
-  // Same tier and colour as the marker fill, so dot and marker agree.
-  const recencyColor = (recencyColors ?? NODE_RECENCY_COLORS)[
-    recencyTier(contact.last_seen, nowSec)
-  ];
-  const heard =
-    contact.last_seen != null
-      ? t('map_popup_heard', { age: relativeAge(nowSec - contact.last_seen, t) })
-      : t('map_never_heard');
+  const { isRepeater, isRoom, isSensor, isCompanion } = nodeKind(contact.type);
 
   const route = getEffectiveContactRoute(contact);
   const routeChip =
@@ -365,46 +383,7 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
       : 'map_popup_route_source_direct';
 
   return (
-    <div className="text-sm min-w-[230px]" data-node-popup={isCompanion ? 'companion' : type}>
-      <div className="flex items-center gap-2.5 pr-4">
-        <div
-          className="flex h-8 w-8 flex-none items-center justify-center rounded-full border-2 bg-muted text-foreground"
-          style={{ borderColor: roleColor }}
-        >
-          <TypeIcon className="h-4 w-4" aria-hidden="true" />
-        </div>
-        <div className="min-w-0 flex-1">
-          {onOpenChat ? (
-            <button
-              type="button"
-              className="block max-w-full truncate bg-transparent border-0 p-0 text-left font-medium text-primary underline cursor-pointer"
-              title={t('map_open_conversation_title', { name: displayName })}
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenChat();
-              }}
-            >
-              {displayName}
-            </button>
-          ) : (
-            <div className="truncate font-medium">{displayName}</div>
-          )}
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{contactTypeLabel(type, t)}</span>
-            <span aria-hidden="true">·</span>
-            <span
-              className="inline-block h-2 w-2 rounded-full"
-              style={{ backgroundColor: recencyColor }}
-              aria-hidden="true"
-            />
-            <span>{heard}</span>
-          </div>
-        </div>
-        {contact.favorite && (
-          <Star className="h-4 w-4 flex-none text-favorite" aria-label={t('map_popup_favorite')} />
-        )}
-      </div>
-
+    <>
       <div className="mt-2.5 mb-2 flex flex-wrap gap-1">
         <Chip>{routeChip}</Chip>
         {distanceChip && <Chip>{distanceChip}</Chip>}
@@ -491,81 +470,160 @@ export function NodeMapPopup(props: NodeMapPopupProps) {
           {contact.notes.length > 140 ? contact.notes.slice(0, 140) + '…' : contact.notes}
         </div>
       )}
+    </>
+  );
+}
 
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
-        {onOpenChat && (isCompanion || isRoom) && (
-          <ActionButton onClick={onOpenChat}>
-            {isRoom ? t('map_popup_open_room') : t('map_popup_message')}
-          </ActionButton>
-        )}
-        {onOpenDetails && (
-          <ActionButton onClick={onOpenDetails}>{t('map_node_details')}</ActionButton>
-        )}
-        {onOpenOwner && <ActionButton onClick={onOpenOwner}>{t('map_owner_link')}</ActionButton>}
-        {(onLinkWalk ||
-          onLineOfSight ||
-          onReachForecast ||
-          onOrbit ||
-          onFlyover ||
-          triangulateUrl) && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="xs"
-                aria-label={t('map_popup_more_label')}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {t('map_popup_more')}
-                <ChevronDown className="h-3 w-3" aria-hidden />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="left-0 top-full mt-1 w-52">
-              {onLinkWalk && (
-                <DropdownMenuItem onClick={onLinkWalk}>{t('link_walk_from_here')}</DropdownMenuItem>
-              )}
-              {onLineOfSight && (
-                <DropdownMenuItem onClick={onLineOfSight}>
-                  {t('los_popup_from_here')}
-                </DropdownMenuItem>
-              )}
-              {onReachForecast && (
-                <DropdownMenuItem onClick={onReachForecast}>
-                  {t('reach_popup_from_here')}
-                </DropdownMenuItem>
-              )}
-              {onOrbit && (
-                <DropdownMenuItem onClick={onOrbit}>
-                  {t('map_screensaver_mode_orbit')}
-                </DropdownMenuItem>
-              )}
-              {onFlyover && (
-                <DropdownMenuItem onClick={onFlyover}>
-                  {t('map_screensaver_mode_flyover')}
-                </DropdownMenuItem>
-              )}
-              {triangulateUrl && (
-                <DropdownMenuItem asChild>
-                  <a
-                    href={triangulateUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={t('contact_triangulate_title')}
-                    className="text-foreground no-underline"
-                  >
-                    {t('map_triangulate_link')}
-                  </a>
-                </DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {loc && (
-          <span className="ml-auto font-mono text-tiny text-muted-foreground">
-            {formatCoordinates(loc.lat, loc.lon, coordinateFormat, 5)}
-          </span>
+/** What can be done with the node. */
+export function NodeActions({
+  t,
+  contact,
+  coordinateFormat,
+  triangulateUrl,
+  onOpenChat,
+  onOpenDetails,
+  onOpenOwner,
+  onOrbit,
+  onFlyover,
+  onLineOfSight,
+  onReachForecast,
+  onLinkWalk,
+  inSheet = false,
+}: NodeMapPopupProps & {
+  /** In the sheet Details stands in the head, the name does not open the chat,
+   *  and the menu opens upwards. */
+  inSheet?: boolean;
+}) {
+  const { isRoom, isCompanion } = nodeKind(contact.type);
+  const loc = getEffectiveLocation(contact);
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-border pt-2">
+      {onOpenChat && (isCompanion || isRoom) && (
+        <ActionButton onClick={onOpenChat}>
+          {isRoom ? t('map_popup_open_room') : t('map_popup_message')}
+        </ActionButton>
+      )}
+      {onOpenChat && inSheet && !isCompanion && !isRoom && (
+        <ActionButton onClick={onOpenChat}>{t('map_sheet_conversation')}</ActionButton>
+      )}
+      {onOpenDetails && !inSheet && (
+        <ActionButton onClick={onOpenDetails}>{t('map_node_details')}</ActionButton>
+      )}
+      {onOpenOwner && <ActionButton onClick={onOpenOwner}>{t('map_owner_link')}</ActionButton>}
+      {(onLinkWalk ||
+        onLineOfSight ||
+        onReachForecast ||
+        onOrbit ||
+        onFlyover ||
+        triangulateUrl) && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="xs"
+              aria-label={t('map_popup_more_label')}
+              onClick={(e) => e.stopPropagation()}
+            >
+              {t('map_popup_more')}
+              <ChevronDown className="h-3 w-3" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            className={cn('left-0 w-52', inSheet ? 'bottom-full mb-1' : 'top-full mt-1')}
+          >
+            {onLinkWalk && (
+              <DropdownMenuItem onClick={onLinkWalk}>{t('link_walk_from_here')}</DropdownMenuItem>
+            )}
+            {onLineOfSight && (
+              <DropdownMenuItem onClick={onLineOfSight}>
+                {t('los_popup_from_here')}
+              </DropdownMenuItem>
+            )}
+            {onReachForecast && (
+              <DropdownMenuItem onClick={onReachForecast}>
+                {t('reach_popup_from_here')}
+              </DropdownMenuItem>
+            )}
+            {onOrbit && (
+              <DropdownMenuItem onClick={onOrbit}>
+                {t('map_screensaver_mode_orbit')}
+              </DropdownMenuItem>
+            )}
+            {onFlyover && (
+              <DropdownMenuItem onClick={onFlyover}>
+                {t('map_screensaver_mode_flyover')}
+              </DropdownMenuItem>
+            )}
+            {triangulateUrl && (
+              <DropdownMenuItem asChild>
+                <a
+                  href={triangulateUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t('contact_triangulate_title')}
+                  className="text-foreground no-underline"
+                >
+                  {t('map_triangulate_link')}
+                </a>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {loc && (
+        <span className="ml-auto font-mono text-tiny text-muted-foreground">
+          {formatCoordinates(loc.lat, loc.lon, coordinateFormat, 5)}
+        </span>
+      )}
+    </div>
+  );
+}
+
+export function NodeMapPopup(props: NodeMapPopupProps) {
+  const { t, contact, roleColor, onOpenChat } = props;
+  const type = contact.type;
+  const TypeIcon = TYPE_ICON[type] ?? Smartphone;
+  const displayName = nodeDisplayName(contact);
+  return (
+    <div
+      className="text-sm min-w-[230px]"
+      data-node-popup={nodeKind(type).isCompanion ? 'companion' : type}
+    >
+      <div className="flex items-center gap-2.5 pr-4">
+        <div
+          className="flex h-8 w-8 flex-none items-center justify-center rounded-full border-2 bg-muted text-foreground"
+          style={{ borderColor: roleColor }}
+        >
+          <TypeIcon className="h-4 w-4" aria-hidden="true" />
+        </div>
+        <div className="min-w-0 flex-1">
+          {onOpenChat ? (
+            <button
+              type="button"
+              className="block max-w-full truncate bg-transparent border-0 p-0 text-left font-medium text-primary underline cursor-pointer"
+              title={t('map_open_conversation_title', { name: displayName })}
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenChat();
+              }}
+            >
+              {displayName}
+            </button>
+          ) : (
+            <div className="truncate font-medium">{displayName}</div>
+          )}
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <NodeStatusLine {...props} />
+          </div>
+        </div>
+        {contact.favorite && (
+          <Star className="h-4 w-4 flex-none text-favorite" aria-label={t('map_popup_favorite')} />
         )}
       </div>
+
+      <NodeFacts {...props} />
+
+      <NodeActions {...props} />
     </div>
   );
 }

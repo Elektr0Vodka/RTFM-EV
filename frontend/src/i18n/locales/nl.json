@@ -4363,6 +4363,7 @@
   "map_chip_positions_hint": "Posities die mensen en trackers over het mesh hebben gestuurd.",
   "map_chip_packets": "Live pakketten",
   "map_chip_options": "Opties voor {layer}",
+  "map_sheet_conversation": "Gesprek openen",
   "map_filters_on": {
     "one": "{count} filter aan",
     "other": "{count} filters aan"

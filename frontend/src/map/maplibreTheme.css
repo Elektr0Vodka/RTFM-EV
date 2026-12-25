@@ -36,3 +36,43 @@
 [data-map-bottom-bar] .maplibregl-ctrl-bottom-left {
   bottom: calc(3rem + var(--safe-area-bottom, 0px));
 }
+
+/* MCEU themes, Node Map only: popups get the card corner and the float shadow,
+   whose ring takes the place of the border. A popup held at a corner keeps that
+   corner square, because the tip stands there. */
+[data-theme^='mceu-'] [data-map-chips] .maplibregl-popup-content {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: var(--mceu-float);
+}
+[data-theme^='mceu-'] [data-map-chips] .maplibregl-popup-close-button {
+  border-top-right-radius: 12px;
+}
+[data-theme^='mceu-'] [data-map-chips] .maplibregl-popup-anchor-top-left .maplibregl-popup-content {
+  border-top-left-radius: 0;
+}
+[data-theme^='mceu-']
+  [data-map-chips]
+  .maplibregl-popup-anchor-top-right
+  :is(.maplibregl-popup-content, .maplibregl-popup-close-button) {
+  border-top-right-radius: 0;
+}
+[data-theme^='mceu-']
+  [data-map-chips]
+  .maplibregl-popup-anchor-bottom-left
+  .maplibregl-popup-content {
+  border-bottom-left-radius: 0;
+}
+[data-theme^='mceu-']
+  [data-map-chips]
+  .maplibregl-popup-anchor-bottom-right
+  .maplibregl-popup-content {
+  border-bottom-right-radius: 0;
+}
+
+/* The node sheet lies along the bottom of a phone: the attribution moves up. */
+@media (max-width: 768px) {
+  [data-theme^='mceu-'] [data-map-chips] .maplibregl-ctrl-bottom-right {
+    bottom: var(--node-sheet-top, 0px);
+  }
+}
