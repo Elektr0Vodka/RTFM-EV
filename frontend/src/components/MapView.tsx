@@ -41,7 +41,8 @@ import { createBuildingHeights, type BuildingHeights } from '../map/engine/build
 import { createNodesLayer } from '../map/layers/nodesLayer';
 import { createNeonNodesOverlay, type NeonNodesOverlay } from '../map/layers/neonNodesLayer';
 import { createTelemetryLayer } from '../map/layers/telemetryLayer';
-import { NodeMapPopup } from '../map/NodeMapPopup';
+import { NodeMapPopup, nodeDisplayName, type NodeMapPopupProps } from '../map/NodeMapPopup';
+import { NodeSheet } from '../map/NodeSheet';
 import {
   effectiveRoleColors,
   getSavedNodeRoleColors,
@@ -244,6 +245,10 @@ function fitContacts(map: MlMap, contacts: Contact[], duration?: number) {
     );
   }
 }
+
+/** Advert copies heard per hour, for a node's popup or sheet. */
+const fetchAdvertRate = (publicKey: string, signal: AbortSignal) =>
+  api.getContactAnalytics({ publicKey }, signal).then((a) => a.advert_frequency);
 
 export function MapView({
   contacts,
@@ -562,6 +567,17 @@ export function MapView({
   const linkStateRef = useRef(createPacketNetworkState(config?.name || 'Me'));
   const linkProcessedRef = useRef(new Set<string>());
   const popupRef = useRef<MlPopup | null>(null);
+  // A picked node shows in a popup at the node or, in the chip arrangement (MCEU
+  // themes), in a sheet at the bottom of the map. Only one of the two is in use.
+  const chipControls = useMapArrangement() === 'chips';
+  const [sheetKey, setSheetKey] = useState<string | null>(null);
+  const [playbackBar, setPlaybackBar] = useState<HTMLElement | null>(null);
+  // Set by a node click, so the map click it is part of leaves the sheet open.
+  const nodeHitRef = useRef(false);
+  const closeNode = useCallback(() => {
+    popupRef.current?.remove();
+    setSheetKey(null);
+  }, []);
   const onWalkRef = useRef(onWalk);
   onWalkRef.current = onWalk;
   // Line of sight tool (los/): two points from map or node clicks, local only.
@@ -585,12 +601,15 @@ export function MapView({
     onPick: pickLosPoint,
     onMove: (which, p) => setLosPoints((cur) => ({ ...cur, [which]: { ...p } })),
   });
-  const setLineOfSight = useCallback((on: boolean) => {
-    setLosOn(on);
-    setLosPoints({ a: null, b: null });
-    setLosWorst(null);
-    if (on) popupRef.current?.remove();
-  }, []);
+  const setLineOfSight = useCallback(
+    (on: boolean) => {
+      setLosOn(on);
+      setLosPoints({ a: null, b: null });
+      setLosWorst(null);
+      if (on) closeNode();
+    },
+    [closeNode]
+  );
   const externalRef = useRef<ReturnType<typeof createExternalNodesLayer> | null>(null);
   const externalPopupRef = useRef<MlPopup | null>(null);
   // Latest visible external nodes, so a basemap restyle can re-feed the layer.
@@ -1350,6 +1369,9 @@ export function MapView({
     idleMinutes: screensaverMinutes,
     tilt3D,
     getSelectedCenter: () => {
+      const inSheet = sheetKey ? contactByKey.get(sheetKey) : undefined;
+      const loc = inSheet ? getEffectiveLocation(inSheet) : null;
+      if (loc) return [loc.lon, loc.lat];
       const popup = popupRef.current;
       if (!popup || !popup.isOpen()) return null;
       const at = popup.getLngLat();
@@ -1362,6 +1384,67 @@ export function MapView({
 
   // Set once the Reach forecast hook below exists; the popup calls it on click.
   const reachOpenRef = useRef<((site: ReachSite) => void) | null>(null);
+  // What a node's popup or sheet can do.
+  const nodeActions = useCallback(
+    (contact: Contact) => {
+      const owner = contact.owner_key ? contactByKey.get(contact.owner_key) : undefined;
+      // Orbit/Flyover: close the popup so it does not sit over the view,
+      // then start the screensaver from this node.
+      const startFromNode = (mode: ScreensaverMode) => {
+        const loc = getEffectiveLocation(contact);
+        if (!loc) return;
+        closeNode();
+        startScreensaverAt(mode, [loc.lon, loc.lat]);
+      };
+      // "Line of sight from here": the tool starts with this node as A.
+      const startLosFromNode = () => {
+        const loc = getEffectiveLocation(contact);
+        if (!loc) return;
+        closeNode();
+        setLineOfSight(true);
+        setLosPoints({
+          a: {
+            ...loc,
+            label: nodeDisplayName(contact),
+          },
+          b: null,
+        });
+      };
+      // "Reach forecast from here": the tool opens with this node as the site.
+      const startReachFromNode = () => {
+        const loc = getEffectiveLocation(contact);
+        if (!loc) return;
+        closeNode();
+        reachOpenRef.current?.({
+          ...loc,
+          label: nodeDisplayName(contact),
+        });
+      };
+      return {
+        triangulateUrl: buildTriangulatorUrl(contact.public_key),
+        onOpenChat: onSelectContact ? () => onSelectContact(contact) : undefined,
+        onOpenDetails: onOpenContactInfo ? () => onOpenContactInfo(contact.public_key) : undefined,
+        onOpenOwner: owner && onSelectContact ? () => onSelectContact(owner) : undefined,
+        onOrbit: () => startFromNode('orbit'),
+        onFlyover: () => startFromNode('flyover'),
+        onLineOfSight: startLosFromNode,
+        onReachForecast: startReachFromNode,
+        onLinkWalk:
+          onWalkRef.current && contact.public_key.length === 64
+            ? () => onWalkRef.current?.(contact.public_key.toLowerCase())
+            : undefined,
+      } satisfies Partial<NodeMapPopupProps>;
+    },
+    [
+      onSelectContact,
+      onOpenContactInfo,
+      contactByKey,
+      startScreensaverAt,
+      setLineOfSight,
+      closeNode,
+    ]
+  );
+
   // Build the per-type popup (map/NodeMapPopup) for a contact. It renders
   // synchronously so MapLibre measures real content when it places the popup;
   // the root is unmounted when the popup closes (popupChartRootsRef).
@@ -1371,39 +1454,6 @@ export function MapView({
       const root = createRoot(host);
       popupChartRootsRef.current.push(root);
       const env = popupEnvRef.current;
-      const owner = contact.owner_key ? contactByKey.get(contact.owner_key) : undefined;
-      // Popup Orbit/Flyover: close the popup so it does not sit over the view,
-      // then start the screensaver from this node.
-      const startFromNode = (mode: ScreensaverMode) => {
-        const loc = getEffectiveLocation(contact);
-        if (!loc) return;
-        popupRef.current?.remove();
-        startScreensaverAt(mode, [loc.lon, loc.lat]);
-      };
-      // Popup "Line of sight from here": the tool starts with this node as A.
-      const startLosFromNode = () => {
-        const loc = getEffectiveLocation(contact);
-        if (!loc) return;
-        popupRef.current?.remove();
-        setLineOfSight(true);
-        setLosPoints({
-          a: {
-            ...loc,
-            label: contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12),
-          },
-          b: null,
-        });
-      };
-      // Popup "Reach forecast from here": the tool opens with this node as the site.
-      const startReachFromNode = () => {
-        const loc = getEffectiveLocation(contact);
-        if (!loc) return;
-        popupRef.current?.remove();
-        reachOpenRef.current?.({
-          ...loc,
-          label: contact.nickname?.trim() || contact.name || contact.public_key.slice(0, 12),
-        });
-      };
       flushSync(() =>
         root.render(
           <NodeMapPopup
@@ -1417,40 +1467,26 @@ export function MapView({
             coordinateFormat={coordinateFormatRef.current}
             telemetry={latestTelemetryRef.current[contact.public_key]}
             linkCount={linkCountsRef.current?.get(contact.public_key.toLowerCase()) ?? null}
-            triangulateUrl={buildTriangulatorUrl(contact.public_key)}
-            onOpenChat={onSelectContact ? () => onSelectContact(contact) : undefined}
-            onOpenDetails={
-              onOpenContactInfo ? () => onOpenContactInfo(contact.public_key) : undefined
-            }
-            onOpenOwner={owner && onSelectContact ? () => onSelectContact(owner) : undefined}
-            onOrbit={() => startFromNode('orbit')}
-            onFlyover={() => startFromNode('flyover')}
-            onLineOfSight={startLosFromNode}
-            onReachForecast={startReachFromNode}
-            onLinkWalk={
-              onWalkRef.current && contact.public_key.length === 64
-                ? () => onWalkRef.current?.(contact.public_key.toLowerCase())
-                : undefined
-            }
-            loadAdvertRate={(signal) =>
-              api
-                .getContactAnalytics({ publicKey: contact.public_key }, signal)
-                .then((a) => a.advert_frequency)
-            }
+            {...nodeActions(contact)}
+            loadAdvertRate={(signal) => fetchAdvertRate(contact.public_key, signal)}
           />
         )
       );
       return host;
     },
-    [onSelectContact, onOpenContactInfo, contactByKey, startScreensaverAt, setLineOfSight, t]
+    [nodeActions, t]
   );
 
   const openContactPopup = useCallback(
-    (id: string) => {
+    (id: string): boolean => {
       const map = mapRef.current;
       const contact = contactByKey.get(id);
       const loc = contact ? getEffectiveLocation(contact) : null;
-      if (!map || !contact || !loc) return;
+      if (!map || !contact || !loc) return false;
+      if (chipControls) {
+        setSheetKey(id);
+        return true;
+      }
       popupRef.current?.remove();
       const popup = new MlPopup({ closeButton: true, offset: 12, maxWidth: '300px' })
         .setLngLat([loc.lon, loc.lat])
@@ -1464,9 +1500,39 @@ export function MapView({
         roots.forEach((r) => setTimeout(() => r.unmount(), 0));
       });
       popupRef.current = popup;
+      return true;
     },
-    [contactByKey, buildContactPopup]
+    [contactByKey, buildContactPopup, chipControls]
   );
+
+  // The sheet follows its contact, so a node that is heard again says so.
+  const sheetContact = sheetKey ? contactByKey.get(sheetKey) : undefined;
+  const loadSheetAdvertRate = useCallback(
+    (signal: AbortSignal) => fetchAdvertRate(sheetKey ?? '', signal),
+    [sheetKey]
+  );
+  // A click on the map closes the sheet, as MapLibre does with a popup. A node
+  // click is a map click too; the timeout lets both arrive in either order.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!chipControls || !mapReady || !map) return;
+    const onMapClick = () =>
+      setTimeout(() => {
+        if (!nodeHitRef.current) setSheetKey(null);
+        nodeHitRef.current = false;
+      }, 0);
+    map.on('click', onMapClick);
+    return () => {
+      map.off('click', onMapClick);
+    };
+  }, [chipControls, mapReady]);
+  // Another theme can have the other arrangement: start clean.
+  const shownArrangementRef = useRef(chipControls);
+  useEffect(() => {
+    if (shownArrangementRef.current === chipControls) return;
+    shownArrangementRef.current = chipControls;
+    closeNode();
+  }, [chipControls, closeNode]);
 
   // Reach forecast tool (reach/): lazily loaded panel, local only, never transmits.
   const reachTool = useReachForecastTool({
@@ -1485,6 +1551,7 @@ export function MapView({
   nodeClickRef.current = (id: string) => {
     if (reachTool.pickContact(contactByKey.get(id))) return;
     if (!losOnRef.current) {
+      nodeHitRef.current = chipControls;
       openContactPopup(id);
       return;
     }
@@ -2017,12 +2084,21 @@ export function MapView({
     map.flyTo({ center: [loc.lon, loc.lat], zoom: 12, duration: 0 });
   }, [mapReady, focusedKey, focusedLatLon, contactByKey]);
 
-  // Focus popup open on focus change.
+  // Focus popup open on focus change. The sheet opens once per focused node: it
+  // follows its contact, so an update of the contacts must not bring it back.
+  const sheetFocusRef = useRef<string | null>(null);
+  const sheetReady = chipControls && mapReady;
   useEffect(() => {
-    if (!focusedKey) return;
-    const timer = setTimeout(() => openContactPopup(focusedKey), 150);
+    if (!focusedKey) {
+      sheetFocusRef.current = null;
+      return;
+    }
+    if (chipControls && sheetFocusRef.current === focusedKey) return;
+    const timer = setTimeout(() => {
+      if (openContactPopup(focusedKey)) sheetFocusRef.current = focusedKey;
+    }, 150);
     return () => clearTimeout(timer);
-  }, [focusedKey, openContactPopup]);
+  }, [focusedKey, openContactPopup, chipControls, sheetReady]);
 
   // Search every node with a location (blocked ones aside), not only the ones
   // the filters leave on the map, so a hidden match can be named and shown.
@@ -2366,7 +2442,6 @@ export function MapView({
 
   const theme: 'light' | 'dark' = dark ? 'dark' : 'light';
   const compactControls = useIsCompactMap();
-  const chipControls = useMapArrangement() === 'chips';
 
   return (
     <div className="h-full w-full">
@@ -2503,6 +2578,7 @@ export function MapView({
           // pr-12 keeps the bar clear of the map's (i) attribution button, bottom
           // right; on a phone it sits above the controls' bottom bar.
           <div
+            ref={setPlaybackBar}
             className={cn(
               'pointer-events-none absolute inset-x-0 z-map-overlay flex justify-center',
               chipControls
@@ -2570,6 +2646,24 @@ export function MapView({
           />
         )}
         {reachTool.panel}
+        {chipControls && sheetContact && (
+          <NodeSheet
+            t={t}
+            contact={sheetContact}
+            nowSec={Date.now() / 1000}
+            roleColor={drawnRoleColors[sheetContact.type] ?? drawnRoleColors[CONTACT_TYPE_CLIENT]}
+            recencyColors={mapColors.recency}
+            selfLatLon={myLatLon}
+            distanceUnit={distanceUnit}
+            coordinateFormat={coordinateFormat}
+            telemetry={latestTelemetry[sheetContact.public_key]}
+            linkCount={linkCounts?.get(sheetContact.public_key.toLowerCase()) ?? null}
+            {...nodeActions(sheetContact)}
+            loadAdvertRate={loadSheetAdvertRate}
+            playbackBar={playbackBar}
+            onClose={closeNode}
+          />
+        )}
         {walkKey && onWalk && (
           <Suspense fallback={null}>
             <LinkWalkDialog

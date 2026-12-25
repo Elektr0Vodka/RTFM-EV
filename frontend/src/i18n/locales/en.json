@@ -4361,6 +4361,7 @@
   "map_chip_positions_hint": "Positions that people and trackers sent over the mesh.",
   "map_chip_packets": "Live packets",
   "map_chip_options": "Options for {layer}",
+  "map_sheet_conversation": "Open conversation",
   "map_filters_on": {
     "one": "{count} filter on",
     "other": "{count} filters on"

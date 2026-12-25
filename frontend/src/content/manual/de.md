@@ -492,6 +492,7 @@ Mit **MCEU Light** oder **MCEU Dark** sitzen dieselben Bedienelemente an anderer
 - Das runde **Zahnrad** am Ende der Reihe öffnet die Karteneinstellungen: Grundkarte, Beschriftungen, Größe und Farben der Knoten, Linienbreiten, 3D-Gebäude, Bildschirmschoner und die ganze **Legende**.
 - Die Schaltflächen unten rechts sind **Karte teilen** (Kartenlink kopieren, GPX exportieren), der Kompass (nur wenn die Karte gedreht ist), **3D-Ansicht**, **Startansicht**, **Vollbild** und Zoom. Auf einem Telefon fehlen die Zoom-Schaltflächen.
 - Auf einem Telefon gibt es keine Leiste unten: Die Optionen öffnen sich über der Karte, unter der Reihe.
+- Ein Klick auf einen Knoten öffnet unten links ein **Infofeld** statt eines Pop-ups am Knoten, auf einem Telefon am unteren Rand der Karte. Eingeklappt ist es eine Zeile: die Farbe des Knotentyps, der Name, wann er gehört wurde, **Details** und Schließen. Klicke auf die Zeile, um es aufzuklappen: Dann zeigt es dieselben Angaben und Schaltflächen wie das Pop-up in den anderen Designs, mit **Unterhaltung öffnen** für einen Repeater oder Sensor. Die Karte merkt sich, ob du es offen oder eingeklappt gelassen hast. Klicke auf einen anderen Knoten, um zu wechseln; Escape, das Kreuz oder ein Klick auf die leere Karte schließt das Infofeld. Verbindungen, geteilte Standorte und die anderen Markierungen behalten ihr Pop-up.
 
 Deine Auswahl ist dieselbe wie in den anderen Themes, eine Ebene oder ein Filter bleibt also beim Themenwechsel gesetzt.
 

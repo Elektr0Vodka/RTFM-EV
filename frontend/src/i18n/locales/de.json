@@ -4363,6 +4363,7 @@
   "map_chip_positions_hint": "Positionen, die Personen und Tracker über das Mesh gesendet haben.",
   "map_chip_packets": "Live-Pakete",
   "map_chip_options": "Optionen für {layer}",
+  "map_sheet_conversation": "Unterhaltung öffnen",
   "map_filters_on": {
     "one": "{count} Filter aktiv",
     "other": "{count} Filter aktiv"
