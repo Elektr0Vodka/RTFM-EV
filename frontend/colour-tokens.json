@@ -180,6 +180,7 @@
     "src/utils/contactAvatar.ts": "Avatar colour generator: the colour is derived from the contact.",
     "src/components/ContactAvatar.tsx": "Avatar: generated colours and a fixed pixel-art sprite.",
     "src/utils/localLabel.ts": "The user picks the local label colour; this is its default.",
+    "src/components/eventLog/EventMarksSettings.tsx": "The user picks a category colour; this is where the colour field starts.",
     "src/utils/communityQr.ts": "QR code: black on white on every theme so scanners read it.",
     "src/utils/visualizerUtils.ts": "Packet visualizer canvas colours.",
     "src/utils/statusDotPulse.ts": "Status-dot pulse colours are drawn on a canvas.",

@@ -14,6 +14,7 @@ import { ZoomableChart } from '../charts/ZoomableChart';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import type { ChartWindow } from '../../lib/chartZoom';
 import type { PerfPoint } from './perfTypes';
+import { INSTALL } from '../../eventMarks/subject';
 
 const TIME_MIN_SPAN = 30;
 
@@ -63,12 +64,14 @@ export function PerfSeriesChart({
   const labels = useMemo(() => new Map(series.map((s) => [s.key, s.label])), [series]);
 
   return (
-    <div role="img" aria-label={ariaLabel}>
+    <div>
       <ZoomableChart
         full={extent}
         minSpan={TIME_MIN_SPAN}
         inset={{ left: 52, right: 4 }}
         title={ariaLabel}
+        ariaLabel={ariaLabel}
+        marks={{ graph: 'performance', subject: INSTALL }}
       >
         {({ domain, isPanning }) => (
           <ResponsiveContainer width="100%" height={height}>

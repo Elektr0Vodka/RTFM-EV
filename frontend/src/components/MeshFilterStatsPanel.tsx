@@ -54,6 +54,7 @@ import { Select } from './ui/select';
 import { Table, TableBody, TableHeader, TableRow } from './ui/table';
 import { SegmentedControl } from './ui/segmented';
 import { Checkbox } from './ui/checkbox';
+import { INSTALL } from '../eventMarks/subject';
 
 interface Props {
   selectedWindow: TimeWindow;
@@ -622,6 +623,12 @@ export function MeshFilterStatsPanel({
             plotLeftPx={CHART_PAD.left}
             title={t('mesh_filter_trend_heading')}
             timeOf={(b) => b.bucket_ts}
+            marks={{
+              graph: 'mesh-filter',
+              subject: INSTALL,
+              align: 'point',
+              pads: CHART_PAD,
+            }}
           >
             {(visible) => (
               <TrendChart

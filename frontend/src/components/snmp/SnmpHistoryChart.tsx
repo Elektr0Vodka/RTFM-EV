@@ -6,6 +6,7 @@ import { SnmpSeriesChart } from './SnmpSeriesChart';
 import { SNMP_FIELDS, formatSnmpValue, snmpValueServed, type SnmpField } from './snmpFields';
 import { toChartPoints } from './snmpSeries';
 import { Select } from '../ui/select';
+import { contactSubject } from '../../eventMarks/subject';
 
 export { toChartPoints, type SnmpChartPoint } from './snmpSeries';
 
@@ -121,6 +122,7 @@ export function SnmpHistoryChart({ publicKey, version }: { publicKey: string; ve
       {pointCount >= 2 && (
         <SnmpSeriesChart
           series={series}
+          marks={{ graph: 'snmp', subject: contactSubject(publicKey) }}
           format={(value) => formatSnmpValue(field, { [field.key]: value }, t)}
           ariaLabel={t('snmp_history_chart_label', { value: label })}
         />

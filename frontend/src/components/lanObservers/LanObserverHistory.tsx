@@ -4,6 +4,7 @@ import { useT } from '../../i18n';
 import type { LanStatusSample } from '../../types';
 import { SnmpSeriesChart } from '../snmp/SnmpSeriesChart';
 import { Loading } from '../ui/loading';
+import { contactSubject } from '../../eventMarks/subject';
 
 const CHARTS = [
   { key: 'battery_mv', title: 'lan_obs_battery', unit: 'mV', color: 'var(--cat-amber)' },
@@ -56,6 +57,7 @@ export function LanObserverHistory({ publicKey, days }: { publicKey: string; day
             series={[
               { key: chart.key, label: t(chart.title), color: chart.color, points: chart.points },
             ]}
+            marks={{ graph: 'lan-observer', subject: contactSubject(publicKey) }}
             format={(value) => `${value} ${chart.unit}`}
             ariaLabel={t(chart.title)}
           />

@@ -374,6 +374,7 @@ describe('page help', () => {
       'node',
       'mesh-health',
       'watches',
+      'event-log',
       'mesh-discovery',
       'snmp',
       'knowledge-base',

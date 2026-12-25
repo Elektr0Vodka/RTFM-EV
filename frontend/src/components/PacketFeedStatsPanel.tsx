@@ -44,6 +44,7 @@ import { getContactDisplayName } from '../utils/pubkey';
 import { formatDateTime } from '../utils/dateTimeFormat';
 import { cn } from '@/lib/utils';
 import { useT, type TFn } from '../i18n';
+import { INSTALL } from '../eventMarks/subject';
 
 // The raw-packet stats surface. Reads the app-wide packet observation store
 // (populated by useRealtimeAppState regardless of which view is mounted), so it
@@ -341,7 +342,7 @@ function RankedBars({
         <p className="mt-3 text-sm text-muted-foreground">{emptyLabel}</p>
       ) : (
         <div className="mt-2">
-          <ExpandableChart title={title}>
+          <ExpandableChart title={title} marks={null}>
             <ResponsiveContainer width="100%" height={items.length * 28 + 8}>
               <BarChart
                 data={data}
@@ -495,6 +496,13 @@ function TimelineChart({
       <div className="mt-2">
         <ExpandableChart
           title={t('packet_traffic_timeline')}
+          timeRange={bins.length > 1 ? [bins[0].start, bins[bins.length - 1].start] : null}
+          marks={{
+            graph: 'packet-timeline',
+            subject: INSTALL,
+            align: 'band',
+            bins: () => ({ starts: bins.map((bin) => bin.start) }),
+          }}
           legend={typeOrder.map((type) => ({
             label: type,
             color: colorMap.get(type) ?? TIMELINE_FILL_COLORS[0],

@@ -1,0 +1,416 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff, Flag, Pencil, Plus, Trash2 } from 'lucide-react';
+
+import { api, isAbortError } from '../../api';
+import { categoryName, eventSubject, eventWhen } from '../../eventMarks/labels';
+import { MarkShape, useMarkColour } from '../../eventMarks/MarkShape';
+import { useT } from '../../i18n';
+import { fromLocalInput } from '../../lib/dashboards/timeRange';
+import type { EventCategory, EventMark, EventSubjectType } from '../../types';
+import { eventMarksChanged, subscribeEventMarksChanged } from '../../utils/eventMarkEvents';
+import { useEventCategories } from '../charts/useEventMarks';
+import { DateTimeField } from '../DateTimeField';
+import { Badge } from '../ui/badge';
+import { Button } from '../ui/button';
+import { useConfirm } from '../ui/confirm-dialog';
+import { EmptyState } from '../ui/empty-state';
+import { FilterChip } from '../ui/filter-chip';
+import { Loading } from '../ui/loading';
+import { PageBody, PageHeader, PageShell } from '../ui/page';
+import { Select } from '../ui/select';
+import { toast } from '../ui/sonner';
+import { PageTabs } from '../ui/tabs';
+import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
+import { EventMarksSettings } from './EventMarksSettings';
+
+const PAGE_SIZE = 50;
+const DAY = 86400;
+
+export type EventLogTab = 'event-log' | 'categories';
+
+interface Filter {
+  categoryId: number | null;
+  subjectType: EventSubjectType | null;
+  /** Set by pressing the subject of an event. */
+  subject: { key: string; name: string } | null;
+  /** `YYYY-MM-DD`, or empty. */
+  from: string;
+  to: string;
+}
+
+const NO_FILTER: Filter = { categoryId: null, subjectType: null, subject: null, from: '', to: '' };
+
+const isFiltered = (f: Filter) =>
+  f.categoryId !== null || f.subjectType !== null || f.from !== '' || f.to !== '';
+
+function EventRow({
+  event,
+  category,
+  onEdit,
+  onSubject,
+}: {
+  event: EventMark;
+  category: EventCategory | undefined;
+  onEdit: () => void;
+  onSubject: () => void;
+}) {
+  const t = useT();
+  const confirm = useConfirm();
+  const markColour = useMarkColour();
+
+  const act = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+      eventMarksChanged();
+    } catch (err) {
+      toast.error(t('event_change_failed'), {
+        description: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+  const remove = async () => {
+    const ok = await confirm({
+      title: t('event_delete_title'),
+      description: t('event_delete_confirm', { title: event.title }),
+      confirmLabel: t('common_delete'),
+      destructive: true,
+    });
+    if (ok) await act(() => api.deleteEventMark(event.id));
+  };
+  const hideLabel = t(event.hidden ? 'event_action_show' : 'event_action_hide', {
+    title: event.title,
+  });
+  const editLabel = t('event_action_edit', { title: event.title });
+  const deleteLabel = t('event_action_delete', { title: event.title });
+
+  return (
+    <li className="flex items-start gap-3 py-2.5" data-testid="event-row">
+      <MarkShape
+        shape={category?.shape ?? 'flag'}
+        colour={category ? markColour(category) : 'var(--cat-slate)'}
+        className="mt-1 h-4 w-4"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="min-w-0 break-words text-sm font-medium">{event.title}</span>
+          {event.hidden && (
+            <Badge className="bg-muted text-muted-foreground">{t('event_hidden_badge')}</Badge>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
+          <span>{category ? categoryName(category, t) : ''}</span>
+          <span>{eventWhen(event, t)}</span>
+          {event.subject_type === 'install' ? (
+            <span>{eventSubject(event, t)}</span>
+          ) : (
+            <Button
+              type="button"
+              variant="link"
+              size="inline"
+              className="max-w-full truncate text-xs"
+              title={t('event_filter_subject', { name: eventSubject(event, t) })}
+              onClick={onSubject}
+            >
+              {eventSubject(event, t)}
+            </Button>
+          )}
+        </div>
+        {event.note && (
+          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">{event.note}</p>
+        )}
+      </div>
+      <div className="flex shrink-0">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={editLabel}
+          title={editLabel}
+          onClick={onEdit}
+        >
+          <Pencil className="h-3.5 w-3.5" aria-hidden />
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={hideLabel}
+          title={hideLabel}
+          onClick={() => void act(() => api.updateEventMark(event.id, { hidden: !event.hidden }))}
+        >
+          {event.hidden ? (
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <EyeOff className="h-3.5 w-3.5" aria-hidden />
+          )}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={deleteLabel}
+          title={deleteLabel}
+          onClick={() => void remove()}
+        >
+          <Trash2 className="h-3.5 w-3.5" aria-hidden />
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: EventMark) => void }) {
+  const t = useT();
+  const categories = useEventCategories();
+  const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [events, setEvents] = useState<EventMark[] | null>(null);
+  const [total, setTotal] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const request = useRef<AbortController | null>(null);
+  const shownRef = useRef(0);
+  shownRef.current = events?.length ?? 0;
+
+  /** `more`: the next page; otherwise as many as are shown now, from the top. */
+  const load = useCallback(
+    async (more: boolean, limit = PAGE_SIZE) => {
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
+      setLoading(true);
+      const until = filter.to ? fromLocalInput(`${filter.to}T00:00`) : null;
+      try {
+        const page = await api.getEventMarks(
+          {
+            startTs: (filter.from && fromLocalInput(`${filter.from}T00:00`)) || undefined,
+            endTs: until === null ? undefined : until + DAY - 1,
+            categoryId: filter.categoryId ?? undefined,
+            subjectType: filter.subjectType ?? undefined,
+            subjectKey: filter.subject?.key,
+            limit,
+            offset: more ? shownRef.current : 0,
+          },
+          controller.signal
+        );
+        setEvents((prev) => {
+          if (!more || !prev) return page.items;
+          const seen = new Set(prev.map((e) => e.id));
+          return [...prev, ...page.items.filter((e) => !seen.has(e.id))];
+        });
+        setTotal(page.total);
+        setError(null);
+      } catch (err) {
+        if (!isAbortError(err)) setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        if (request.current === controller) setLoading(false);
+      }
+    },
+    [filter]
+  );
+  useEffect(() => {
+    void load(false);
+    const stop = subscribeEventMarksChanged(
+      () => void load(false, Math.min(1000, Math.max(PAGE_SIZE, shownRef.current)))
+    );
+    return () => {
+      stop();
+      request.current?.abort();
+    };
+  }, [load]);
+
+  const byId = new Map(categories?.map((c) => [c.id, c]));
+  const filtered = isFiltered(filter);
+  const change = (patch: Partial<Filter>) => setFilter((f) => ({ ...f, ...patch }));
+
+  if (events === null) {
+    return error ? (
+      <p role="alert" className="text-sm text-destructive">
+        {error}
+      </p>
+    ) : (
+      <Loading />
+    );
+  }
+  if (events.length === 0 && !filtered) {
+    return (
+      <EmptyState
+        icon={Flag}
+        title={t('event_log_empty')}
+        description={t('event_log_empty_hint')}
+        textClassName="max-w-md"
+        action={
+          <Button type="button" size="sm" onClick={onAdd}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            {t('event_add')}
+          </Button>
+        }
+      />
+    );
+  }
+  return (
+    <div className="max-w-3xl space-y-3">
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_category')}</span>
+          <Select
+            fieldSize="xs"
+            className="w-40"
+            value={filter.categoryId ?? ''}
+            onChange={(e) => change({ categoryId: e.target.value ? Number(e.target.value) : null })}
+          >
+            <option value="">{t('event_filter_all')}</option>
+            {categories?.map((c) => (
+              <option key={c.id} value={c.id}>
+                {categoryName(c, t)}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <label className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_subject')}</span>
+          <Select
+            fieldSize="xs"
+            className="w-40"
+            value={filter.subjectType ?? ''}
+            onChange={(e) =>
+              change({
+                subjectType: (e.target.value || null) as EventSubjectType | null,
+                subject: null,
+              })
+            }
+          >
+            <option value="">{t('event_filter_all')}</option>
+            {EVENT_SUBJECT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t(`event_subject_${type}`)}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <div className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_filter_from')}</span>
+          <DateTimeField
+            aria-label={t('event_filter_from')}
+            value={filter.from}
+            onChange={(from) => change({ from })}
+            className="h-8 px-2 text-xs"
+          />
+        </div>
+        <div className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_filter_to')}</span>
+          <DateTimeField
+            aria-label={t('event_filter_to')}
+            value={filter.to}
+            onChange={(to) => change({ to })}
+            className="h-8 px-2 text-xs"
+          />
+        </div>
+        {filter.subject && (
+          <FilterChip label={filter.subject.name} onRemove={() => change({ subject: null })} />
+        )}
+        {filtered && (
+          <Button type="button" variant="ghost" size="sm" onClick={() => setFilter(NO_FILTER)}>
+            {t('event_filter_clear')}
+          </Button>
+        )}
+      </div>
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {events.length === 0 ? (
+        <p className="py-4 text-sm text-muted-foreground">{t('event_log_no_match')}</p>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            {t('event_count', { count: total })}
+          </p>
+          <ul className="divide-y divide-border">
+            {events.map((event) => (
+              <EventRow
+                key={event.id}
+                event={event}
+                category={byId.get(event.category_id)}
+                onEdit={() => onEdit(event)}
+                onSubject={() =>
+                  event.subject_key &&
+                  change({
+                    subjectType: event.subject_type,
+                    subject: { key: event.subject_key, name: eventSubject(event, t) },
+                  })
+                }
+              />
+            ))}
+          </ul>
+          {events.length < total && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={loading}
+              onClick={() => void load(true)}
+            >
+              {t('event_log_more')}
+            </Button>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Monitor > Event log: what the user wrote down (an update, a new antenna, an
+ * outage), shown as marks on the graphs. Nothing is recorded by the app itself.
+ */
+export function EventLogView({
+  tab,
+  onTabChange,
+}: {
+  tab: EventLogTab;
+  onTabChange: (tab: EventLogTab) => void;
+}) {
+  const t = useT();
+  const [dialog, setDialog] = useState<{ event: EventMark | null } | null>(null);
+  return (
+    <PageShell>
+      <PageHeader
+        icon={Flag}
+        title={t('nav_event_log')}
+        subtitle={t('event_log_subtitle')}
+        subtitleHiddenOnMobile
+        actions={
+          <Button type="button" size="sm" onClick={() => setDialog({ event: null })}>
+            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />
+            {t('event_add')}
+          </Button>
+        }
+        tabs={
+          <PageTabs
+            value={tab}
+            onValueChange={onTabChange}
+            aria-label={t('nav_event_log')}
+            items={[
+              { value: 'event-log', label: t('event_log_tab_events') },
+              { value: 'categories', label: t('event_log_tab_categories') },
+            ]}
+          />
+        }
+      />
+      <PageBody>
+        {tab === 'categories' ? (
+          <div className="max-w-3xl">
+            <EventMarksSettings />
+          </div>
+        ) : (
+          <EventList
+            onAdd={() => setDialog({ event: null })}
+            onEdit={(event) => setDialog({ event })}
+          />
+        )}
+      </PageBody>
+      {dialog && <EventDialog event={dialog.event} onClose={() => setDialog(null)} />}
+    </PageShell>
+  );
+}

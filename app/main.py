@@ -94,6 +94,7 @@ from app.routers import (
     display,
     distress,
     dm_outbox,
+    event_marks,
     external_map,
     fanout,
     filter_profiles,
@@ -603,6 +604,7 @@ app.include_router(bookmarks.router, prefix="/api")
 app.include_router(meshdeck.router, prefix="/api")
 app.include_router(dashboards.router, prefix="/api")
 app.include_router(made_buddies.router, prefix="/api")
+app.include_router(event_marks.router, prefix="/api")
 app.include_router(message_translations.router, prefix="/api")
 app.include_router(distress.router, prefix="/api")
 app.include_router(display.router, prefix="/api")

@@ -8,6 +8,7 @@ import { EntityCardBody } from './EntityCardBody';
 import { parseEntityConfig, type EntityGraphConfig } from './entityConfig';
 import { formatMetricValue, metricLabel } from './metrics';
 import { entityWindow, useNowSec } from './useEntityData';
+import { contactSubject } from '../../../../eventMarks/subject';
 
 const MIN_SPAN_SECONDS = 60;
 const TWO_DAYS = 2 * 86400;
@@ -45,6 +46,10 @@ export function EntityGraphCard({ card, timeRange }: CardRenderProps<Record<stri
               disabled={points.length < 2}
               inset={{ left: 40, right: 4 }}
               title={title}
+              marks={{
+                graph: 'dashboard-metric',
+                subject: config.node ? contactSubject(config.node.public_key) : { type: 'radio' },
+              }}
               className="h-full"
             >
               {({ domain, isPanning }) => (

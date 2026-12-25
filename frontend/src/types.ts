@@ -1408,6 +1408,7 @@ type ConversationType =
   | 'node'
   | 'mesh-health'
   | 'watches'
+  | 'event-log'
   | 'mesh-discovery'
   | 'snmp'
   | 'lan-scan'
@@ -1755,7 +1756,80 @@ export interface InterfaceSettings {
   >;
   /** A buddy id, or 'off'. */
   buddy?: string | null;
+  /** Event marks on graphs; `graphs` is keyed by graph kind. */
+  event_marks?: {
+    enabled?: boolean | null;
+    all_graphs?: boolean | null;
+    graphs?: Record<string, GraphMarksChoice> | null;
+  };
 }
+
+/** Event marks on one kind of graph; null = not chosen. */
+export interface GraphMarksChoice {
+  on?: boolean | null;
+  /** Category ids; null: the ones shown by default. */
+  categories?: number[] | null;
+}
+
+/** What an event is about. */
+export type EventSubjectType = 'install' | 'contact' | 'channel' | 'radio' | 'region';
+
+/** One entry of the Event log: a moment, or a period when `ends_at` is set. */
+export interface EventMark {
+  id: number;
+  category_id: number;
+  title: string;
+  note: string | null;
+  starts_at: number;
+  ends_at: number | null;
+  subject_type: EventSubjectType;
+  subject_key: string | null;
+  /** Name of the contact, channel or radio as known now. */
+  subject_name: string | null;
+  kind: string | null;
+  /** 'manual', or 'auto:<source>'. */
+  source: string;
+  edited: boolean;
+  hidden: boolean;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface EventMarkPage {
+  items: EventMark[];
+  total: number;
+}
+
+export interface EventMarkInput {
+  category_id: number;
+  title: string;
+  note: string | null;
+  starts_at: number;
+  ends_at: number | null;
+  subject_type: EventSubjectType;
+  subject_key: string | null;
+  hidden?: boolean;
+}
+
+export type EventShape =
+  'flag' | 'circle' | 'square' | 'diamond' | 'triangle' | 'arrow' | 'star' | 'cross' | 'hexagon';
+
+export interface EventCategory {
+  id: number;
+  /** Key of a built-in category, whose name the app translates; null for an own one. */
+  builtin: string | null;
+  name: string;
+  /** A colour token name (`--cat-<name>`) or `#rrggbb`. */
+  colour: string;
+  shape: EventShape;
+  shown_by_default: boolean;
+  hidden: boolean;
+  sort: number;
+  event_count: number;
+}
+
+export type EventCategoryInput = Pick<EventCategory, 'name' | 'colour' | 'shape'> &
+  Partial<Pick<EventCategory, 'shown_by_default' | 'hidden'>>;
 
 /** The `shared_settings` WebSocket event: what every open browser follows live. */
 export type SharedSettingsPayload = Pick<

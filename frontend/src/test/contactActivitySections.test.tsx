@@ -14,8 +14,8 @@ import type { ContactActiveRoom, ContactAnalytics } from '../types';
 
 // The zoomable recharts chart needs real layout; a stand-in shows what it is given.
 vi.mock('../components/charts/ZoomableChart', () => ({
-  ZoomableChart: ({ title }: { title: string }) => (
-    <div data-testid="zoomable-chart" data-title={title} />
+  ZoomableChart: ({ title, ariaLabel }: { title: string; ariaLabel: string }) => (
+    <div role="img" aria-label={ariaLabel} data-testid="zoomable-chart" data-title={title} />
   ),
 }));
 

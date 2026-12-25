@@ -20,16 +20,24 @@ import { formatShortDateTime } from '../../utils/dateTimeFormat';
 import { ZoomableChart } from '../charts/ZoomableChart';
 import type { ChartWindow } from '../../lib/chartZoom';
 import { mergeSignalSeries, type SnrPoint } from './neighborSignalUtils';
+import { contactSubject } from '../../eventMarks/subject';
 
 const TIME_MIN_SPAN = 30; // seconds
 
 interface Props {
   name: string;
+  /** The repeater and the neighbour, as far as they are known. */
+  publicKeys: string[];
   repeaterSamples: SnrPoint[];
   selfSamples: SnrPoint[];
 }
 
-export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }: Props) {
+export function NeighborSignalDetailChart({
+  name,
+  publicKeys,
+  repeaterSamples,
+  selfSamples,
+}: Props) {
   const t = useT();
   const seriesColor = useSeriesColor();
   const data = useMemo(
@@ -66,6 +74,7 @@ export function NeighborSignalDetailChart({ name, repeaterSamples, selfSamples }
           minSpan={TIME_MIN_SPAN}
           inset={{ left: 22, right: 8 }}
           title={t('neighbor_signal_history_title', { name })}
+          marks={{ graph: 'neighbor-signal', subject: contactSubject(...publicKeys) }}
         >
           {({ domain, isPanning }) => (
             <ResponsiveContainer width="100%" height={160}>
