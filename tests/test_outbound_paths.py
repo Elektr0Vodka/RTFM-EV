@@ -225,6 +225,7 @@ OTHER_PACKAGES = {
     "pydantic_settings",
     "starlette",
     "typing_extensions",
+    "uvicorn",
 }
 NETWORK_STDLIB = {
     "ftplib",
