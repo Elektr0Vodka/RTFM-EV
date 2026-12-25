@@ -717,6 +717,8 @@ Shows what the observers on your own network report: repeaters and room servers 
 
 **Broker**: the address, port and login of your broker, TLS, the topic prefix and how long the history is kept. **Read packets** also stores the packets the observers hear and send, for the Packets page, with a limit in days and in number. The saved password is never shown; when you change the address, the port or the protection you type it again. The broker is yours: if it is set up as a bridge that passes messages on to another broker, RTFM-EV cannot see or stop that.
 
+**Viewpoints**, under **Read packets**, puts a switch in the top bar with whose data you look at: **My radio** (every time you open RTFM-EV), one observer, or **Merged**: several sources together, each packet once. Tick which sources take part; this browser remembers that. A bar on every page says whose data shows, with **Back to My radio**. Packets (Live feed, History) and the tabs Packet types and Trends of Mesh Health can be looked at this way; every other page shows a notice that it only has your own radio. The top bar, the chat list and alerts always belong to your own radio. What you see through an observer cannot be selected, copied, shared or exported, and nothing in RTFM-EV acts on it. What an observer sent itself does not count as heard.
+
 **Add observer** takes the public key, a name and a colour. Only nodes on the list are read. Nodes that send to your broker but are not on the list appear under **Also on your broker**, with their key only. The radio RTFM-EV itself uses is refused.
 
 Each observer has a card with its state (**Silent** after 15 minutes without a message), battery, noise floor, uptime, airtime and packet counts, **Settings of the observer** (read only) and **History**. Hints name what is not set up on the observer, with the command to type there. Messages that were refused are counted at the bottom of the card. **Set up an observer** at the bottom of the page has the commands for the observer side.
@@ -787,7 +789,7 @@ With an OpenHop radio, packets received since the update that added this also sh
 
 ### Packets of LAN observers
 
-**Source** on the Live feed and History picks whose packets show: **My radio** (every time you open the page), **LAN observers** or **Both**. It needs **Read packets** on the LAN Observers page. Rows of an observer have a dashed border and the observer's name. **sent** means the observer transmitted the packet itself, **Also my radio** that your own radio received it too. The filters work on them as well; the search only looks at the name of the observer.
+**Source** on the Live feed and History picks whose packets show: **My radio** (every time you open the page), **LAN observers** or **Both**. It needs **Read packets** on the LAN Observers page. With **Viewpoints** on there, the switch in the top bar takes the place of **Source**. Rows of an observer have a dashed border and the observer's name. **sent** means the observer transmitted the packet itself, **Also my radio** that your own radio received it too. The filters work on them as well; the search only looks at the name of the observer.
 
 These packets stay in RTFM-EV. You cannot select or export them, and their details have no analyzer links and nothing that shares or sends. They do not count in statistics, Mesh Health, Spam Guard or on the map. A channel message that only an observer heard stays encrypted.
 
