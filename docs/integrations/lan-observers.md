@@ -105,6 +105,16 @@ The top bar, the chat list, alerts and the panels you open from them always belo
 - Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
 - If you change the setting in one browser, another one that is open shows it after a reload.
 
+### With Viewpoints off
+
+There is no switch in the top bar, nothing is counted, and every page shows your own radio as before. The LAN Observers page is the accepted exception. These changes came with Viewpoints, apply whether it is on or off, and are meant to be there:
+
+- The history of an observer shows the battery in volts, no longer in millivolts.
+- It has two more graphs: send and receive airtime.
+- Its graphs have no **+** with a large panel. The Share button there could save an image of data that may not leave the app.
+
+The optional report button in the top bar is also away wherever something of an observer is on the screen, with Viewpoints off too.
+
 ### Load
 
 Storing packets shares the database with your own radio. Measured on a desktop PC with an SSD, with 100,000 reports stored and your own radio receiving 10 packets per second. The numbers are the time from a received frame to it being stored:
