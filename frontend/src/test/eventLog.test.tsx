@@ -311,3 +311,22 @@ describe('categories from the event form', () => {
     expect(within(dialog).getByLabelText('Title')).toHaveValue('Counts');
   });
 });
+
+describe('the lines of an event', () => {
+  it('are category and time, then the title, then what it is about, then the note', async () => {
+    events = [mark(1, { title: 'Counts', note: 'Line', hidden: true })];
+    render(<Page />);
+    const row = await screen.findByTestId('event-row');
+    const [meta, title, about] = Array.from(within(row).getByTestId('event-lines').children);
+    const note = within(row).getByTestId('event-note');
+    expect(meta).toHaveTextContent(/Firmware.*2025/);
+    expect(meta).not.toHaveTextContent('Whole install');
+    expect(title).toHaveTextContent('Counts');
+    expect(title).toHaveTextContent('Hidden on graphs');
+    expect(about).toHaveTextContent('About: Whole install');
+    expect(note).toHaveTextContent('Line');
+    // Under the buttons, over the whole row: lined-up columns need the width on a phone.
+    expect(note.parentElement).toHaveClass('col-span-2');
+    expect(note.parentElement!.parentElement).toBe(row);
+  });
+});

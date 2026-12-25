@@ -53,7 +53,7 @@ function EventNote({ note }: { note: string }) {
   const [open, setOpen] = useState(false);
   const long = note.length > NOTE_CHARS || note.split('\n').length > NOTE_LINES;
   return (
-    <div className="mt-1">
+    <div className="col-span-2 mt-1 min-w-0">
       <p
         className={`whitespace-pre-wrap break-words font-mono text-xs ${
           long && !open ? 'line-clamp-6' : ''
@@ -145,22 +145,30 @@ function EventRow({
   const deleteLabel = t('event_action_delete', { title: event.title });
 
   return (
-    <li className="flex items-start gap-3 py-2.5" data-testid="event-row">
-      <MarkShape
-        shape={category?.shape ?? 'flag'}
-        colour={category ? markColour(category) : 'var(--cat-slate)'}
-        className="mt-1 h-4 w-4"
-      />
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+    <li
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2.5"
+      data-testid="event-row"
+    >
+      <div className="min-w-0" data-testid="event-lines">
+        <div className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <MarkShape
+            shape={category?.shape ?? 'flag'}
+            colour={category ? markColour(category) : 'var(--cat-slate)'}
+            className="mt-0.5 h-3 w-3"
+          />
+          <div className="flex min-w-0 flex-wrap gap-x-2">
+            <span>{category ? categoryName(category, t) : ''}</span>
+            <span>{eventWhen(event, t)}</span>
+          </div>
+        </div>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="min-w-0 break-words text-sm font-medium">{event.title}</span>
           {event.hidden && (
             <Badge className="bg-muted text-muted-foreground">{t('event_hidden_badge')}</Badge>
           )}
         </div>
-        <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-          <span>{category ? categoryName(category, t) : ''}</span>
-          <span>{eventWhen(event, t)}</span>
+        <div className="flex min-w-0 gap-x-1 text-xs text-muted-foreground">
+          <span className="shrink-0">{t('event_subject')}: </span>
           {event.subject_type === 'install' ? (
             <span>{eventSubject(event, t)}</span>
           ) : (
@@ -168,7 +176,7 @@ function EventRow({
               type="button"
               variant="link"
               size="inline"
-              className="max-w-full truncate text-xs"
+              className="min-w-0 truncate text-xs"
               title={t('event_filter_subject', { name: eventSubject(event, t) })}
               onClick={onSubject}
             >
@@ -176,7 +184,6 @@ function EventRow({
             </Button>
           )}
         </div>
-        {event.note && <EventNote note={event.note} />}
       </div>
       <div className="flex shrink-0">
         <Button
@@ -214,6 +221,7 @@ function EventRow({
           <Trash2 className="h-3.5 w-3.5" aria-hidden />
         </Button>
       </div>
+      {event.note && <EventNote note={event.note} />}
     </li>
   );
 }

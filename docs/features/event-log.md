@@ -8,7 +8,7 @@ Nothing is recorded by itself. A new or upgraded install has no events, shows no
 
 ## The Event log page
 
-**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
+**Monitor > Event log** (`#event-log`) lists the events by their start, the latest first. Each row reads: category and time, the title, what it is about, then the note. **Order** turns that round (**Oldest first**); it does not group by category, and each browser remembers its choice. **Add event** asks for:
 
 - a **title** (up to 120 characters) and an optional **note** (up to 10,000), shown as plain text in a fixed-width font with its line breaks and runs of spaces kept; a long note is folded in the list, with **Show the whole note**;
 - a **category**;
