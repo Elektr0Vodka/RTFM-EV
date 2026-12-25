@@ -1,12 +1,25 @@
 {
+  "timestamp": "2026-12-24T10:15:33.000000",
   "origin": "Attic Observer",
   "origin_id": "A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1A1",
-  "timestamp": "2026-12-24T10:15:33.000000+00:00",
+  "total_neighbors": 2,
+  "queried_neighbors": 2,
+  "truncated": false,
+  "self": { "scopes": "*", "default_scope": "*" },
   "neighbors": [
     {
-      "id": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
-      "snr": 6.0,
-      "last_heard": 40
+      "pubkey": "C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3C3",
+      "snr": 6.25,
+      "heard_secs_ago": 40,
+      "scopes": "*",
+      "status": "responded"
+    },
+    {
+      "pubkey": "B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2B2",
+      "snr": -4.5,
+      "heard_secs_ago": null,
+      "scopes": "",
+      "status": "timeout"
     }
   ]
 }

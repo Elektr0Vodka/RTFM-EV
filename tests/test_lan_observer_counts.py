@@ -112,11 +112,12 @@ async def test_no_counts_without_reading_packets(service):
     assert not service.viewpoints_on
 
 
-async def test_the_switch_does_not_connect_again(service):
+async def test_the_switch_reads_one_more_topic_and_so_connects_again(service):
     task = service._task
-    await configure(service)
     await configure(service, viewpoints=True)
     assert service._task is task
+    await configure(service)
+    assert service._task is not task
 
 
 # ── counting ────────────────────────────────────────────────────────────

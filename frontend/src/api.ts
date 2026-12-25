@@ -255,6 +255,8 @@ import type {
   WardriveVisibility,
   SnmpDiscoverAddressResponse,
   LanObserver,
+  LanLinks,
+  LanNodes,
   LanObserverOverview,
   LanObserverSettingsUpdate,
   LanPacket,
@@ -2428,6 +2430,20 @@ export const api = {
     params.set('bucket_seconds', String(question.bucketSeconds));
     params.set('extra', String(question.extra));
     return fetchJson<LanTraffic>(`/lan-observers/traffic?${params}`, { signal });
+  },
+  lanNodes: (observers: string[], signal?: AbortSignal) => {
+    const params = new URLSearchParams(observers.map((key) => ['observer', key]));
+    return fetchJson<LanNodes>(`/lan-observers/nodes?${params}`, { signal });
+  },
+  /** Links in what these observers reported; `node`: only those that can end in it. */
+  lanLinks: (
+    question: { observers: string[]; since: number; node?: string },
+    signal?: AbortSignal
+  ) => {
+    const params = new URLSearchParams(question.observers.map((key) => ['observer', key]));
+    params.set('since', String(question.since));
+    if (question.node) params.set('node', question.node);
+    return fetchJson<LanLinks>(`/lan-observers/links?${params}`, { signal });
   },
   lookupLanPacket: (data: string) =>
     fetchJson<LanPacket[]>('/lan-observers/lookup', {

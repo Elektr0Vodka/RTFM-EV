@@ -240,7 +240,7 @@ describe('one observer', () => {
   it('still has the signal while nothing is counted', async () => {
     show(ATTIC, { viewpoints: false });
     expect(await screen.findByText(/Turn on Viewpoints/)).toBeInTheDocument();
-    expect(mocks.lanPackets).toHaveBeenCalled();
+    await waitFor(() => expect(mocks.lanPackets).toHaveBeenCalled());
     expect(mocks.lanTraffic).not.toHaveBeenCalled();
   });
 

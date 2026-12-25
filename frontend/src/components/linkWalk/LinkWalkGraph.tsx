@@ -1,8 +1,6 @@
 /** The drawing of Link walk: the centre node and its links in a ring. */
 import type { KeyboardEvent } from 'react';
 import { useT } from '../../i18n';
-import type { LinkWalkLink, LinkWalkNode } from '../../types';
-import { contactTypeLabel } from '../../utils/contactTypeLabel';
 import { useChartWidth } from '../charts/useChartSize';
 import {
   LINE_DASH,
@@ -10,21 +8,32 @@ import {
   MAX_DRAWN_NARROW,
   NARROW_WIDTH,
   TIER_COLOR,
-  lineStyle,
   ringPoints,
   shortLabel,
   snrText,
   snrTier,
+  type LineStyle,
 } from './linkWalk';
 
+/** One link as it is drawn: words and numbers, whatever they came from. */
+export interface GraphLink {
+  /** The other end: a public key, or the first bytes of one. */
+  key: string;
+  name: string;
+  /** First letter of its role; empty when that is not known. */
+  letter: string;
+  snr: number | null;
+  style: LineStyle;
+  walkable: boolean;
+}
+
 interface Props {
-  centre: LinkWalkNode;
-  links: LinkWalkLink[];
-  nameOf: (node: LinkWalkNode) => string;
+  centre: { name: string; letter: string };
+  links: GraphLink[];
   onWalk: (publicKey: string) => void;
 }
 
-export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
+export function LinkWalkGraph({ centre, links, onWalk }: Props) {
   const t = useT();
   const [boxRef, width] = useChartWidth();
   const narrow = width < NARROW_WIDTH;
@@ -34,8 +43,6 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
   const cx = width / 2;
   const cy = height / 2;
   const maxChars = narrow ? 14 : 22;
-  const letter = (node: LinkWalkNode) =>
-    node.kind === 'contact' && node.type ? contactTypeLabel(node.type, t).charAt(0) : '';
 
   return (
     <div ref={boxRef} className="w-full">
@@ -44,22 +51,22 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="group"
-        aria-label={t('link_walk_graph_label', { name: nameOf(centre) })}
+        aria-label={t('link_walk_graph_label', { name: centre.name })}
         // Reduced motion gives everything a 0.01 ms transition, which would animate cx and x.
         className="block **:transition-none"
         data-testid="link-walk-graph"
       >
         {drawn.map((link, i) => (
           <line
-            key={link.peer.pubkey}
+            key={link.key}
             x1={cx}
             y1={cy}
             x2={points[i].x}
             y2={points[i].y}
             style={{ stroke: TIER_COLOR[snrTier(link.snr)] }}
             strokeWidth={2.5}
-            strokeDasharray={LINE_DASH[lineStyle(link)]}
-            data-line={lineStyle(link)}
+            strokeDasharray={LINE_DASH[link.style]}
+            data-line={link.style}
           />
         ))}
         {drawn.map((link, i) => {
@@ -68,7 +75,7 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
           const x = cx + (points[i].x - cx) * 0.58;
           const y = cy + (points[i].y - cy) * 0.58;
           return (
-            <g key={link.peer.pubkey} className="pointer-events-none">
+            <g key={link.key} className="pointer-events-none">
               <rect
                 x={x - 27}
                 y={y - 9}
@@ -85,12 +92,11 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
         })}
         {drawn.map((link, i) => {
           const { x, y } = points[i];
-          const name = nameOf(link.peer);
-          const walkable = !link.peer.is_prefix;
-          const walk = () => onWalk(link.peer.pubkey);
+          const { name, walkable } = link;
+          const walk = () => onWalk(link.key);
           return (
             <g
-              key={link.peer.pubkey}
+              key={link.key}
               {...(walkable && {
                 role: 'button',
                 tabIndex: 0,
@@ -117,7 +123,7 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
                 className="fill-muted stroke-muted-foreground group-hover:stroke-primary group-focus-visible:stroke-ring"
               />
               <text x={x} y={y + 4} textAnchor="middle" className="text-tiny fill-foreground">
-                {letter(link.peer)}
+                {link.letter}
               </text>
               <text
                 x={x}
@@ -137,7 +143,7 @@ export function LinkWalkGraph({ centre, links, nameOf, onWalk }: Props) {
           textAnchor="middle"
           className="text-sm font-semibold fill-primary-foreground"
         >
-          {letter(centre)}
+          {centre.letter}
         </text>
       </svg>
       {drawn.length < links.length && (

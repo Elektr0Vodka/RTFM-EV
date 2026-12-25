@@ -1,5 +1,12 @@
 /** Made-up LAN observers for the viewpoint tests. */
-import type { LanObserver, LanObserverOverview, LanObserverSettings, LanTraffic } from '../types';
+import type {
+  LanLink,
+  LanNode,
+  LanObserver,
+  LanObserverOverview,
+  LanObserverSettings,
+  LanTraffic,
+} from '../types';
 
 export const ATTIC = 'a1'.repeat(32);
 export const SHED = 'b2'.repeat(32);
@@ -53,6 +60,45 @@ export function lanOverview(settings: Partial<LanObserverSettings> = {}): LanObs
     unlisted: [],
     ignored: {},
     refusals: {},
+  };
+}
+
+export function lanNode(key: string, changes: Partial<LanNode> = {}): LanNode {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    data_source: 'lan_observer',
+    observer: ATTIC,
+    node_key: key,
+    name: 'Hill',
+    role: 2,
+    lat: 52.1,
+    lon: 5.2,
+    advert_at: now - 60,
+    clock_offset: 0,
+    hops: 1,
+    snr: 6.5,
+    rssi: -90,
+    first_seen: now - 600,
+    last_seen: now - 60,
+    reports: 1,
+    ...changes,
+  };
+}
+
+export function lanLink(from: string, to: string, changes: Partial<LanLink> = {}): LanLink {
+  const now = Math.floor(Date.now() / 1000);
+  return {
+    data_source: 'lan_observer',
+    observer: ATTIC,
+    kind: 'path',
+    from_id: from,
+    to_id: to,
+    snr: null,
+    rssi: null,
+    first_seen: now - 600,
+    last_seen: now - 60,
+    reports: 1,
+    ...changes,
   };
 }
 
