@@ -195,6 +195,11 @@ Geofence notes:
 - Requires the radio to have `ENABLE_PRIVATE_KEY_EXPORT=1` firmware to sign uploads.
 - Scope is always `{"messages": "none", "raw_packets": "all"}` - only raw RF packets are processed.
 
+What is sent on:
+- Only an advert whose own Ed25519 signature fits (`decoder.verify_advert_signature`): the raw packet feed also carries adverts the firmware drops.
+- Per node: an advert time that is newer than the last one handled, by at least an hour (`_seen`, the `_MAX_SEEN_NODES` most recent). A 4xx answer counts as handled, a 5xx or a failed request does not.
+- One upload per node at a time (`_in_flight`), and at most `_MAX_UPLOADS_PER_HOUR` uploads in an hour over all nodes.
+
 ### observer_poll (observer_poll.py)
 Receive-only MQTT subscriber for signed observer poll readings (DMC / agessaman poll
 firmware, draft standard CoreScope#2502). It publishes nothing and has its own small

@@ -21,6 +21,14 @@ from app.fanout.map_upload import (
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _signature_fits():
+    """These tests hand the module made-up adverts; the signature check has its
+    own tests in ``test_map_upload_checks.py``."""
+    with patch("app.fanout.map_upload.verify_advert_signature", return_value=True):
+        yield
+
+
 def _make_module(config: dict | None = None) -> MapUploadModule:
     cfg = {"dry_run": True, "api_url": ""}
     if config:

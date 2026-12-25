@@ -1004,7 +1004,7 @@ Version, Links zum Changelog und zum Melden von Fehlern, eine Update-Prüfung, *
 - **Webhook:** entschlüsselte Nachrichten an eine URL, optional signiert.
 - **Apprise:** leitet Nachrichten an Discord, Telegram, E-Mail und viele weitere Dienste weiter. Unter dem Nachrichtenumfang beschränkt **Nur Kanalnachrichten, die mich erwähnen** die Kanalmeldungen auf Nachrichten mit `@[Name deines Funkgeräts]`; Direktnachrichten sind davon nicht betroffen. Eine fehlgeschlagene URL wird einzeln erneut versucht, und eine URL, die Apprise ablehnt oder nicht beliefern kann, erscheint als Fehler bei der Integration.
 - **Amazon SQS:** rohe oder entschlüsselte Pakete an eine Warteschlange.
-- **Karten-Upload:** lädt gehörte Repeater und Room-Server zu map.meshcore.io oder einem kompatiblen Endpunkt hoch, mit Probelauf und optionalem Geofence.
+- **Karten-Upload:** lädt gehörte Repeater und Room-Server zu map.meshcore.io oder einem kompatiblen Endpunkt hoch, mit Probelauf und optionalem Geofence. Ein Advert wird nur weitergegeben, wenn seine eigene Signatur passt, jeder Knoten höchstens einmal pro Stunde, und höchstens 600 Uploads pro Stunde über alle Knoten.
 - **Observer-Abfragewerte:** nur Empfang. Liest die signierte Repeater-Telemetrie, die DMC-Observer-Poll-Firmware über MQTT veröffentlicht, prüft jede Signatur und fügt die Werte dem Telemetrieverlauf des Repeaters hinzu. Über das Funkgerät wird nichts gesendet.
 
 Jede Integration hat einen **Nachrichtenumfang**: alle Nachrichten, keine, nur die aufgeführten Kanäle und Kontakte oder alle außer den aufgeführten.

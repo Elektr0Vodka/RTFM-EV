@@ -1004,7 +1004,7 @@ Open **Instellingen > Koppelingen** en kies **Integratie toevoegen**. Soorten:
 - **Webhook:** ontsleutelde berichten naar een URL, optioneel ondertekend.
 - **Apprise:** stuurt berichten door naar Discord, Telegram, e-mail en vele andere diensten. Onder het berichtbereik beperkt **Alleen kanaalberichten die mij vermelden** de kanaalmeldingen tot berichten met `@[naam van je radio]`; directe berichten veranderen niet. Een URL die mislukt wordt apart opnieuw geprobeerd, en een URL die Apprise weigert of niet kan bereiken verschijnt als fout bij de integratie.
 - **Amazon SQS:** ruwe of ontsleutelde pakketten naar een wachtrij.
-- **Kaartupload:** uploadt gehoorde repeaters en roomservers naar map.meshcore.io of een vergelijkbaar eindpunt, met een proefmodus en een optionele geofence.
+- **Kaartupload:** uploadt gehoorde repeaters en roomservers naar map.meshcore.io of een vergelijkbaar eindpunt, met een proefmodus en een optionele geofence. Een advert gaat alleen door als zijn eigen handtekening klopt, elke node hooguit één keer per uur, en hooguit 600 uploads per uur over alle nodes samen.
 - **Observer-pollmetingen:** alleen ontvangen. Leest de ondertekende repeatertelemetrie die DMC-observer-pollfirmware via MQTT publiceert, controleert elke handtekening en voegt de metingen toe aan de telemetriegeschiedenis van de repeater. Er gaat niets over de radio.
 
 Elke integratie heeft een **Berichtbereik**: alle berichten, geen, alleen de opgegeven kanalen en contacten, of alles behalve de opgegeven.

@@ -1004,7 +1004,7 @@ Open **Settings > Integrations** and choose **Add integration**. Types:
 - **Webhook:** decrypted messages to a URL, optionally signed.
 - **Apprise:** forwards messages to Discord, Telegram, email and many other services. Under the message scope, **Only channel messages that mention me** limits channel alerts to messages with `@[your radio name]`; direct messages are not affected. A URL that fails is retried on its own, and a URL Apprise refuses or cannot deliver to shows as an error on the integration.
 - **Amazon SQS:** raw or decrypted packets to a queue.
-- **Map upload:** uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry run mode and an optional geofence.
+- **Map upload:** uploads heard repeaters and room servers to map.meshcore.io or a compatible endpoint, with a dry run mode and an optional geofence. An advert is only sent on when its own signature fits, each node at most once an hour, and at most 600 uploads in an hour over all nodes.
 - **Observer poll readings:** receive only. Reads the signed repeater telemetry that DMC observer poll firmware publishes over MQTT, checks each signature, and adds the readings to the repeater telemetry history. Nothing is sent over the radio.
 
 Every integration has a **Message scope**: all messages, none, only listed channels and contacts, or all except listed ones.
