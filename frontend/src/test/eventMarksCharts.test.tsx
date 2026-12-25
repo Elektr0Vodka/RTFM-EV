@@ -126,6 +126,36 @@ describe('the marks control', () => {
     });
   });
 
+  it('leaves the graph alone when the server answers with something else', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(api.getEventCategories).mockResolvedValue({} as never);
+    wrap(<Chart />);
+    await settle();
+    expect(screen.getByTestId('chart')).toBeInTheDocument();
+    expect(screen.queryByTestId('event-marks-button')).toBeNull();
+    error.mockRestore();
+  });
+
+  it('keeps the buttons outside a graph that is one image to a screen reader', async () => {
+    events = [mark(1, T0 + HOUR)];
+    setGraphChoice('snmp', { on: true });
+    wrap(
+      <ZoomableChart
+        full={[T0, T0 + 10 * HOUR]}
+        minSpan={60}
+        ariaLabel="Voltage"
+        marks={{ graph: 'snmp', subject: INSTALL }}
+      >
+        {() => <div data-testid="chart" />}
+      </ZoomableChart>
+    );
+    const buttons = within(await list()).getAllByRole('button');
+    const image = screen.getByRole('img', { name: 'Voltage' });
+    expect(image).toContainElement(screen.getByTestId('chart'));
+    expect(within(image).queryAllByRole('button')).toHaveLength(0);
+    expect(buttons).toHaveLength(1);
+  });
+
   it('goes away with the master switch', async () => {
     events = [mark(1, T0 + HOUR)];
     setGraphChoice('snmp', { on: true });

@@ -78,7 +78,10 @@ async function loadCategories(): Promise<void> {
   const started = generation;
   let failed = false;
   try {
-    categories = await api.getEventCategories();
+    const found = await api.getEventCategories();
+    // Every graph reads this list: a wrong answer must not reach them.
+    if (!Array.isArray(found)) throw new Error('not a list of categories');
+    categories = found;
     announce();
   } catch (err) {
     failed = true;
