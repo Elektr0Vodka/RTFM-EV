@@ -620,6 +620,10 @@ Write down what you changed or noticed, such as a firmware update, a new antenna
 - As soon as there is an event, graphs with a time axis get a flag button beside the **+**. Switch **Show marks on this graph** on and tick the categories you want. The choice counts for that kind of graph.
 - A moment is a thin line with a flag above the graph, a period a shaded band. Marks close together become one with a count. Hover or tap a flag for the details, click it to open the event. With the keyboard, the marks follow each graph as a list.
 - An event about one node shows on the graphs of that node and on graphs of the whole install, not on those of other nodes.
+- **Mark this moment**, in the flag button and in the large **+** graph, makes an event from the graph: click a moment or drag a period, and the time and the node are filled in. Esc cancels.
+- In the large **+** graph the marks carry their titles, and a shared image or animation includes them with a line that names them.
+- A dashboard card with a graph has **Event marks on this card** in its settings (as set on the graph, show, hide). The **Recent events** card lists the latest entries.
+- **Export JSON** and **Export CSV** under the list save every event; **Import** adds the events of such a file. Events that are already there are left out, so importing twice adds nothing.
 - **Categories and marks** holds the master switch, **Show marks on every graph** and the categories with their colour and shape. Built-in categories can be recoloured and hidden, not deleted. The same settings are under **Settings > Appearance and accessibility**.
 
 ### Mesh Discovery

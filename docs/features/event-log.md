@@ -42,7 +42,29 @@ An event is drawn when the graph covers its time. An event newer than the last s
 
 An event about one node is never drawn on the graphs of another node.
 
-Without marks for now: the advert scatter and **New nodes per day** in Mesh Health, the large panel behind the **+**, and shared images.
+The advert scatter in Mesh Health plots signal against noise, not time, so it has no marks.
+
+## The large graph and shared images
+
+The graph opened with **+** shows the same marks, with their titles. **Share** puts them on the image and the animation, with a line that names them.
+
+## Mark this moment
+
+Make an event straight from a graph: choose **Mark this moment** in the flag button, or in the large graph (there also before the first event). Then click a moment, or drag over a period. The new event has the time filled in, and the node or channel when the graph shows one. On a graph with bars it takes the whole bar. Esc cancels. With only a keyboard, use **Add event** on the page.
+
+## Dashboards
+
+- A card with a graph has **Event marks on this card** in its settings (edit the dashboard): **As set on the graph** (the default), **Show** or **Hide**. The master switch still wins.
+- The card **Recent events** lists the latest 5, 10 or 20 events.
+
+## Export and import
+
+Under the list on the Event log page:
+
+- **Export JSON** saves every event, also hidden ones, with the categories and their colours and shapes. **Export CSV** saves the events only, for a spreadsheet: times are UTC, and a text that a spreadsheet would read as a formula gets a leading `'`.
+- **Import** adds the events of either file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too). A category that does not exist yet is created. An event with the same category, title, time and subject as one you have is left out, so importing a file twice adds nothing. Rows that cannot be read are listed; the others are imported. One file holds at most 5,000 events.
+
+A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 
 ## Categories and settings
 

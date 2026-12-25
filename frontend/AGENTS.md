@@ -803,7 +803,12 @@ type="number">` and hides its tooltip while `isPanning`. `RepeaterTelemetry`-
   - Data: `useEventMarks` over the module store `eventMarks/store.ts`: one request per page for the
     widest range asked, no polling, read again on the WS event `event_marks`. Without any event no
     button is shown and no events are asked for.
-  - Off by default. Choices are the shared setting `event_marks` (`eventMarks/choices.ts`).
+  - Off by default. Choices are the shared setting `event_marks` (`eventMarks/choices.ts`). A dashboard
+    card can override them for its graphs (`CardDefinition.marks`, `config.marks` `show`/`hide`,
+    `charts/marksContext`).
+  - The large panel draws them with titles. `EventMarksLayer` reports their places to the panel
+    (`useChartPanelMarks`) so the share image can draw them (`share/cards/chartMarksDraw.ts`).
+  - "Mark this moment" is `charts/MarkPick` over the plot; `MarkScale.pick` turns a place into a time.
   - Looks are tokens in `index.css` (`--mark-*`, classes `event-mark-*`) with the category palette
     `--cat-*`, so a theme restyles them. The layer is hidden from screen readers and followed by the
     same marks as a list of buttons.

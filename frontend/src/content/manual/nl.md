@@ -620,6 +620,10 @@ Schrijf op wat je hebt veranderd of gemerkt, zoals een firmware-update, een nieu
 - Zodra er een gebeurtenis is, krijgen grafieken met een tijdas een vlagknop naast de **+**. Zet **Markeringen op deze grafiek** aan en vink de categorieën aan die je wilt zien. De keuze geldt voor dat soort grafiek.
 - Een moment is een dunne lijn met een vlag boven de grafiek, een periode een gekleurde band. Markeringen dicht bij elkaar worden er één met een aantal. Wijs een vlag aan of tik erop voor de details, klik erop om de gebeurtenis te openen. Met het toetsenbord volgen de markeringen als lijst na elke grafiek.
 - Een gebeurtenis over één node staat op de grafieken van die node en op grafieken van de hele installatie, niet op die van andere nodes.
+- **Dit moment markeren**, in de vlagknop en in de grote **+**-grafiek, maakt een gebeurtenis vanuit de grafiek: klik op een moment of sleep een periode, en de tijd en de node zijn al ingevuld. Esc annuleert.
+- In de grote **+**-grafiek staan de titels bij de markeringen, en een gedeelde afbeelding of animatie bevat ze met een regel die ze benoemt.
+- Een dashboardkaart met een grafiek heeft bij de instellingen **Gebeurtenismarkeringen op deze kaart** (zoals bij de grafiek ingesteld, tonen, verbergen). De kaart **Recente gebeurtenissen** toont de laatste vermeldingen.
+- **Exporteren als JSON** en **Exporteren als CSV** onder de lijst bewaren alle gebeurtenissen; **Importeren** voegt de gebeurtenissen uit zo'n bestand toe. Wat er al staat wordt overgeslagen, dus twee keer importeren voegt niets toe.
 - **Categorieën en markeringen** bevat de hoofdschakelaar, **Markeringen op elke grafiek tonen** en de categorieën met hun kleur en vorm. Ingebouwde categorieën kun je een andere kleur geven en verbergen, niet verwijderen. Dezelfde instellingen staan onder **Instellingen > Weergave en toegankelijkheid**.
 
 ### Mesh-detectie

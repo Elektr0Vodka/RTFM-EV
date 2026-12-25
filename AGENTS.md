@@ -460,6 +460,8 @@ This table is a representative subset, not the full route list (for example the 
 | GET/PUT | `/api/meshdeck` | MeshDeck column set (`{columns: [...]}`, `app_settings.meshdeck_columns`); local only |
 | GET/POST | `/api/event-marks` | Events of the Event log by time range, category and subject (latest first, paged) / add one; local only |
 | GET/PATCH/DELETE | `/api/event-marks/{id}` | One event / change or hide it / delete it |
+| GET | `/api/event-marks/export` | Every event as a JSON or CSV download (`format`) |
+| POST | `/api/event-marks/import` | Add the events of such a file (`{format, content}`); ones already there are left out |
 | GET/POST | `/api/event-marks/categories` | Event categories with their number of events / add one |
 | PATCH/DELETE | `/api/event-marks/categories/{id}` | Change a category (a built-in one keeps its name) / delete an own one, its events move to Note (409 for a built-in one) |
 | GET/POST | `/api/dashboards` | List dashboards (summaries, sidebar order) / create one (empty or from an imported document, 409 at 50); local only |
