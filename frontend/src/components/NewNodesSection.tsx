@@ -5,7 +5,7 @@ import { INSTALL } from '../eventMarks/subject';
 import { useT, type TFn } from '../i18n';
 import type { NewNode, NewNodeBucket, NewNodesResponse, NewNodesWindow } from '../types';
 import { formatDateTime } from '../utils/dateTimeFormat';
-import { ExpandableChart } from './charts/ChartExpand';
+import { ExpandableChart, useChartPanelReport } from './charts/ChartExpand';
 import { useChartHeight, useChartWidth } from './charts/useChartSize';
 import { Button } from './ui/button';
 import { SegmentedControl } from './ui/segmented';
@@ -64,6 +64,8 @@ function Bars({
   const slot = width / Math.max(1, buckets.length);
   const barWidth = Math.max(1, slot - Math.min(4, slot * 0.2));
   const baseline = height - BASELINE_PAD;
+  // A shared image draws event marks over this area: the bars, not the labels.
+  useChartPanelReport({ plot: { left: 0, top: 0, width: 1, height: baseline / height } });
   const ticks = [...new Set([0, Math.floor((buckets.length - 1) / 2), buckets.length - 1])];
 
   return (

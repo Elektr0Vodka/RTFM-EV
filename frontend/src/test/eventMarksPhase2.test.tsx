@@ -17,6 +17,12 @@ import { INSTALL, contactSubject, type MarkSubject } from '../eventMarks/subject
 import { I18nProvider } from '../i18n/I18nProvider';
 import type { EventCategory, EventMark } from '../types';
 
+const { captureChart } = vi.hoisted(() => ({ captureChart: vi.fn(() => null) }));
+vi.mock('../share/cards/chartCapture', async (load) => ({
+  ...(await load<typeof import('../share/cards/chartCapture')>()),
+  captureChart,
+}));
+
 const T0 = 1_760_000_000;
 const HOUR = 3600;
 const NODE = 'ab'.repeat(32);
@@ -263,6 +269,18 @@ describe('the new-nodes bars', () => {
     const flag = await screen.findByTestId('event-mark');
     // 10 bars on the fallback width of 360 px: the middle of the third.
     expect(flag.parentElement!.style.left).toBe('90px');
+
+    // A shared image draws the marks over this area: it stops at the bars' baseline.
+    fireEvent.click(screen.getByRole('button', { name: 'Open larger' }));
+    const panel = await screen.findByRole('dialog');
+    const height = Number(panel.querySelector('svg[viewBox]:not(.lucide)')!.getAttribute('height'));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Share' }));
+    expect(captureChart).toHaveBeenLastCalledWith(expect.anything(), {
+      left: 0,
+      top: 0,
+      width: 1,
+      height: (height - 16) / height,
+    });
   });
 });
 
