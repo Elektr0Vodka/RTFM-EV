@@ -17,7 +17,7 @@ const LEVELS = {
   1: {
     ariaLevel: 2,
     row: 'sidebar-heading-1 mt-1 min-h-9 bg-accent/60 hover:bg-accent pointer-coarse:min-h-12',
-    label: 'dd-section-label text-sm font-semibold',
+    label: 'dd-section-label text-compact font-bold',
   },
   2: {
     ariaLevel: 3,
@@ -71,8 +71,9 @@ export function SidebarSectionHeader({
         look.row
       )}
     >
-      {/* As wide as the longest word at least: with a large font the controls go
-          to a second line before a word is broken. */}
+      {/* As wide as the whole name at least: the controls go to a second line
+          before the name does. A name wider than the sidebar is cut off with an
+          ellipsis; the button's title has all of it. */}
       <div className="flex min-w-0 grow basis-[min-content] items-center">
         <div role="heading" aria-level={look.ariaLevel} className="flex min-w-0">
           {/* The button's ::before fills the row, so all of it folds the section. */}
@@ -96,7 +97,7 @@ export function SidebarSectionHeader({
             ) : (
               <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span className="min-w-0 break-words leading-tight">{title}</span>
+            <span className="min-w-0 truncate leading-tight">{title}</span>
           </button>
         </div>
         {totalCount > 0 && (
@@ -153,10 +154,10 @@ export function SidebarSectionHeader({
           {unreadCount > 0 && (
             <span
               className={cn(
-                'text-micro font-medium px-1.5 py-0.5 rounded-full',
+                'text-micro font-semibold px-1.5 py-0.5 rounded-full min-w-[18px] text-center',
                 highlightUnread
                   ? 'bg-badge-mention text-badge-mention-foreground'
-                  : 'bg-secondary text-muted-foreground'
+                  : 'bg-badge-unread/90 text-badge-unread-foreground'
               )}
               aria-label={t('a11y_unread_count', { count: unreadCount })}
             >

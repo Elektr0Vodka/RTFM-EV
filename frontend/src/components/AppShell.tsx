@@ -17,6 +17,7 @@ import { OwnRadioOnly } from './viewpoint/OwnRadioOnly';
 import { ViewpointBanner } from './viewpoint/ViewpointBanner';
 
 import { StatusBar } from './StatusBar';
+import { SidebarResizeHandle } from './sidebar/SidebarResizeHandle';
 import { Sidebar } from './Sidebar';
 import { ConversationPane } from './ConversationPane';
 import { NewMessageModal } from './NewMessageModal';
@@ -63,6 +64,7 @@ import { pageConversation, supportsViewpoints } from '../navigation/pageRegistry
 import { closeSettingsThen } from '../utils/closeSettingsThen';
 import type { Contact, Conversation } from '../types';
 import { requestSpamGuardTab } from '../utils/spamGuardNavigation';
+import { useSidebarWidth } from '../utils/sidebarWidth';
 import { cn } from '@/lib/utils';
 import { PageErrorBoundary } from './PageErrorBoundary';
 import { PaneSkeleton } from './ui/skeleton';
@@ -215,6 +217,7 @@ function AppShellInner({
     else toggleSettingsView();
   }, [onCloseSettingsView, showSettings, toggleSettingsView]);
   const t = useT();
+  const sidebarWidth = useSidebarWidth();
   // Themes with `layout: 'atlas'` get the analyzer's shell on desktop: the
   // brand and the app controls sit in a full-height sidebar and the top bar
   // shrinks to a radio-status bar inside the content column. On phones a bar
@@ -530,6 +533,8 @@ function AppShellInner({
   const settingsSidebarContent = (desktop: boolean) => (
     <nav
       className="sidebar w-60 h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col"
+      // The same width as the conversation sidebar, so opening settings moves nothing.
+      style={desktop ? { width: sidebarWidth, maxWidth: '45vw' } : undefined}
       aria-label={t('a11y_settings_nav')}
       data-buddy-anchor={BUDDY_ANCHORS.settingsNav}
     >
@@ -600,7 +605,14 @@ function AppShellInner({
       );
     }
     return showSettings ? (
-      settingsSidebarContent(desktop)
+      desktop ? (
+        <>
+          {settingsSidebarContent(true)}
+          <SidebarResizeHandle width={sidebarWidth} />
+        </>
+      ) : (
+        settingsSidebarContent(false)
+      )
     ) : (
       <Sidebar
         {...sidebarProps}
@@ -640,7 +652,7 @@ function AppShellInner({
       <div className="flex flex-1 overflow-hidden">
         {/* Not beside the Atlas phone bar, whose drawer it would repeat: at 768px
             that bar is on while `md` already applies. */}
-        <div className={cn('hidden min-h-0 overflow-hidden', !atlasPhone && 'md:block')}>
+        <div className={cn('hidden min-h-0 shrink-0 overflow-hidden', !atlasPhone && 'md:flex')}>
           {renderSidebar(false)}
         </div>
         {chatListColumn && (

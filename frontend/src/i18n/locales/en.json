@@ -9220,6 +9220,8 @@
   },
   "nav_collapse_sidebar_shortcut": "Collapse sidebar ([)",
   "nav_expand_sidebar_shortcut": "Expand sidebar ([)",
+  "nav_sidebar_width": "Sidebar width",
+  "nav_sidebar_width_hint": "Sidebar width: drag to resize, double-click to reset",
   "nav_rail_chats": "Chats",
   "nav_rail_recent": "Recent",
   "nav_quick_item_unread": "{name}, {unread}",

@@ -123,8 +123,33 @@ describe('sidebar heading levels', () => {
     const group = size(within(headingRow('Monitor')).getByRole('button', { name: 'Monitor' }));
     const entry = size(screen.getByRole('button', { name: 'My Node' }));
     expect(entry).toBeGreaterThan(0);
-    expect(section).toBeGreaterThan(group);
+    // Level 1 is as large as level 2 and set apart by its weight (#617).
+    expect(section).toBe(group);
+    expect(within(headingRow('Favorites')).getByRole('button', { name: 'Favorites' })).toHaveClass(
+      'font-bold'
+    );
+    expect(within(headingRow('Monitor')).getByRole('button', { name: 'Monitor' })).not.toHaveClass(
+      'font-bold'
+    );
     expect(group).toBeGreaterThanOrEqual(entry);
+  });
+
+  it('colours the unread count of a heading, and keeps red for mentions', () => {
+    renderSidebar({ unreadCounts: { [`channel-${'a'.repeat(32)}`]: 7 } });
+    const badge = () => within(headingRow('Channels')).getByLabelText('7 unread');
+    // The same token as the counts of the rows under it (#617).
+    expect(badge()).toHaveClass('bg-badge-unread/90', 'text-badge-unread-foreground');
+    expect(badge()).not.toHaveClass('bg-badge-mention');
+  });
+
+  it('keeps a long name on one line, cut off with an ellipsis', () => {
+    const name = 'A very long name of a contact group';
+    renderSidebar({
+      contactGroups: [{ id: 'g1', name, contact_keys: ['5'.repeat(64)], channel_keys: [] }],
+    });
+    const button = within(headingRow(name)).getByRole('button', { name });
+    expect(button.querySelector('span')).toHaveClass('truncate');
+    expect(button).toHaveAttribute('title', expect.stringContaining(name));
   });
 
   it('folds every heading with a button that says its state', () => {

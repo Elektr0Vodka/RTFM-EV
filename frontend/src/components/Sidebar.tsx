@@ -50,6 +50,7 @@ import {
   favoriteName,
   type ToolRowShared,
 } from './sidebar/ToolRows';
+import { SidebarResizeHandle } from './sidebar/SidebarResizeHandle';
 import { nextSortOrder, type SectionSort } from './sidebar/sidebarSort';
 import { loadInitialSectionSortOrders } from './sidebar/sidebarStorage';
 import type { ConversationRow, SidebarProps } from './sidebar/sidebarTypes';
@@ -62,6 +63,7 @@ import { identitiesOf, useSidebarRows } from './sidebar/useSidebarRows';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
+import { setSidebarWidth, useSidebarWidth } from '../utils/sidebarWidth';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -154,9 +156,11 @@ export const Sidebar = memo(function Sidebar({
   useRevealActiveRow(listScrollRef, `${activeConversation?.type}:${activeConversation?.id}`);
 
   const { isRail, railToolsMode, toggleRail, resetRail } = useSidebarRail(forceExpanded);
+  const sidebarWidth = useSidebarWidth();
   const handleResetLayout = () => {
     layout.handleResetLayout();
     resetRail();
+    setSidebarWidth(null);
   };
 
   // Track which sidebar items have been seen so newly discovered ones can be
@@ -481,12 +485,18 @@ export const Sidebar = memo(function Sidebar({
     listedFavoriteTools.length === 0 &&
     !(chatsEntry && showChatsEntry);
 
-  return (
+  // The phone drawer has its own width, the rail its fixed one.
+  const resizable = !isRail && !forceExpanded;
+
+  const sidebar = (
     <nav
       className={cn(
-        'sidebar h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col transition-[width] duration-200',
+        'sidebar h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col',
+        // No easing while expanded: the width has to keep up with the pointer.
+        !resizable && 'transition-[width] duration-200',
         isRail ? (shellHead ? 'w-14' : 'w-12') : 'w-60'
       )}
+      style={resizable ? { width: sidebarWidth, maxWidth: '45vw' } : undefined}
       aria-label={t('a11y_conversations_nav')}
     >
       {shellHead?.(isRail, railToggle)}
@@ -647,5 +657,13 @@ export const Sidebar = memo(function Sidebar({
 
       {shellFoot?.(isRail)}
     </nav>
+  );
+
+  if (forceExpanded) return sidebar;
+  return (
+    <>
+      {sidebar}
+      {resizable && <SidebarResizeHandle width={sidebarWidth} />}
+    </>
   );
 });
