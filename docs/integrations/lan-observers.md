@@ -128,6 +128,7 @@ There is no switch in the top bar, nothing is counted, and every page shows your
 - The history of an observer shows the battery in volts, no longer in millivolts.
 - It has two more graphs: send and receive airtime.
 - Its graphs have no **+** with a large panel. The Share button there could save an image of data that may not leave the app.
+- The page is [a list with a page per observer](#the-list-and-the-page-of-an-observer), where each observer had a card. The signal graph on that page needs only **Read packets**. The bars per hour and the packets by type do need Viewpoints.
 
 The optional report button in the top bar is also away wherever something of an observer is on the screen, with Viewpoints off too.
 
