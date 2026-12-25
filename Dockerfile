@@ -53,4 +53,5 @@ EXPOSE 8000
 ENV UV_NO_SYNC=1
 
 # Run the application (we retain root for max compatibility)
-CMD ["uv", "run", "--no-sync", "uvicorn", "app.asgi:app", "--host", "0.0.0.0", "--port", "8000"]
+# app.serve is uvicorn with exit code 0 after a clean stop in Home Assistant add-on mode.
+CMD ["uv", "run", "--no-sync", "python", "-m", "app.serve", "app.asgi:app", "--host", "0.0.0.0", "--port", "8000"]
