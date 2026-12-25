@@ -492,7 +492,7 @@ With **MCEU Light** or **MCEU Dark** the same controls sit elsewhere. A row of *
 - The round **gear** at the end of the row opens the map settings: base map, labels, node size and colors, line widths, 3D buildings, screensaver and the full **Legend**.
 - The buttons at the bottom right are **Share map** (copy the map link, export GPX), the compass (only while the map is turned), **3D view**, **Home view**, **Fullscreen** and zoom. On a phone the zoom buttons are left out.
 - On a phone there is no bar at the bottom: the cards open over the map under the row.
-- The ring around a node has the analyzer's color for its type, in a light and a dark set, with its own grey for unknown nodes. The fill still shows how recently it was heard. A color you picked and a colorblind mode go first.
+- The ring around a node has the analyzer's color for its type, in a light and a dark set, with its own grey for unknown nodes, which the legend lists as **Unknown**. The fill still shows how recently it was heard. A color you picked and a colorblind mode go first.
 - A click on a node opens a **sheet** at the bottom left instead of a popup at the node, on a phone along the bottom of the map. Folded it is one row: the color of the node type, the name, when it was heard, **Details** and close. Click the row to open it: it then shows the same facts and buttons as the popup in the other themes, with **Open conversation** for a repeater or sensor. The map remembers whether you left it open or folded. Click another node to switch to it; Escape, the cross or a click on the empty map closes the sheet. Links, shared locations and the other markers keep their popup.
 
 Your choices are the same ones the other themes use, so a layer or filter stays set when you change theme.

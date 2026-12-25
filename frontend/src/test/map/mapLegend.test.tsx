@@ -2,8 +2,10 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { I18nProvider } from '../../i18n/I18nProvider';
-import { MapLegend } from '../../map/controls/legend/MapLegend';
+import { MapLayerLegend, MapLegend } from '../../map/controls/legend/MapLegend';
 import { PacketLegend } from '../../map/controls/legend/PacketLegend';
+import { NODE_RECENCY_COLORS } from '../../map/layers/nodesLayer';
+import { DEFAULT_NODE_ROLE_COLORS, MCEU_ROLE_COLORS } from '../../map/layers/nodeRoleColors';
 
 function swatchFor(label: RegExp): HTMLElement {
   const row = screen.getByText(label).parentElement!;
@@ -85,5 +87,40 @@ describe('MapLegend layer rows', () => {
     expect(group).toHaveTextContent('Radio amateur mast');
     expect(group).toHaveTextContent('Relay ring (colour: average SNR)');
     expect(group).not.toHaveTextContent('TEAM beacon');
+  });
+});
+
+describe('MapLegend unknown nodes', () => {
+  it('has no row for them where the colour set has no colour of their own', () => {
+    render(
+      <I18nProvider>
+        <MapLegend roleColors={DEFAULT_NODE_ROLE_COLORS} />
+      </I18nProvider>
+    );
+    expect(screen.queryByText('Unknown')).not.toBeInTheDocument();
+  });
+
+  it('shows their ring where it has one', () => {
+    render(
+      <I18nProvider>
+        <MapLegend roleColors={MCEU_ROLE_COLORS.light} />
+      </I18nProvider>
+    );
+    expect(swatchFor(/^Unknown$/).style.boxShadow).toMatch(/#6b7080|107, 112, 128/);
+  });
+
+  it('shows it in the Nodes card too', () => {
+    render(
+      <I18nProvider>
+        <MapLayerLegend
+          layers={['nodes']}
+          roleColors={MCEU_ROLE_COLORS.dark}
+          recencyColors={NODE_RECENCY_COLORS}
+          signalColors={{ bad: '#010203', mid: '#040506', good: '#0a0b0c' }}
+          antennaBand="868"
+        />
+      </I18nProvider>
+    );
+    expect(swatchFor(/^Unknown$/).style.boxShadow).toMatch(/#8e93a0|142, 147, 160/);
   });
 });
