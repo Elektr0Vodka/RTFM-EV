@@ -38,6 +38,11 @@ const TRACKER_SOURCE_KEYS: Record<TrackerPosition['source'], string> = {
   meshcoreng: 'tracker_popup_source_meshcoreng',
 };
 
+/** A report that came without a channel key: nothing says who sent it. */
+export function isKeylessTracker(p: TrackerPosition): boolean {
+  return p.source === 'meshcoreng' && p.channel_key == null;
+}
+
 /** DOM body of a tracker popup. `trailCount` is that tracker's fixes on the map. */
 export function buildTrackerPopup(
   p: TrackerPosition,
@@ -48,6 +53,7 @@ export function buildTrackerPopup(
   el.className = 'text-sm space-y-0.5';
   appendPopupLine(el, p.display_name || p.identity, 'font-medium');
   appendPopupLine(el, t(TRACKER_SOURCE_KEYS[p.source]));
+  if (isKeylessTracker(p)) appendPopupLine(el, t('tracker_popup_keyless'), 'text-xs');
   if (p.team) appendPopupLine(el, t('tracker_popup_team', { team: p.team }));
   if (p.speed_mps != null) {
     appendPopupLine(el, t('tracker_popup_speed', { kmh: (p.speed_mps * 3.6).toFixed(1) }));

@@ -5,6 +5,7 @@ plain TCP "network input". Pure functions; ``None`` means "do not send" (no
 position, or already stale).
 """
 
+import hashlib
 import re
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
@@ -33,6 +34,15 @@ _NODE_TYPES = {
     CONTACT_TYPE_SENSOR: "a-f-G-E-S",  # ground equipment, sensor
 }
 _PERSON_TYPE = "a-f-G-U-C"  # friendly ground unit
+_UNKNOWN_TYPE = "a-u-G"  # unknown ground item
+
+# Every uid this stream makes up itself starts with this. A uid that came over
+# the mesh never may: it would take the place of one of our own markers.
+_OWN_UID_PREFIX = "RTFM-EV-"
+_MAX_UID_LENGTH = 128
+# A CoT type as ATAK writes them: "a-f-G-U-C", "b-m-p-s-m", "u-d-f".
+_COT_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9_]+){0,15}")
+_MAX_TYPE_LENGTH = 64
 
 
 def _stamp(epoch: int) -> str:
@@ -97,6 +107,21 @@ def cot_event_xml(
     return ET.tostring(event, encoding="utf-8", xml_declaration=False) + b"\n"
 
 
+def _sender_uid(uid: str | None) -> str | None:
+    """A uid that came over the mesh when it can go out as it is, else None."""
+    cleaned = _clean(uid or "")
+    if not cleaned or len(cleaned) > _MAX_UID_LENGTH or any(c.isspace() for c in cleaned):
+        return None
+    if cleaned.upper().startswith(_OWN_UID_PREFIX):
+        return None
+    return cleaned
+
+
+def is_keyless(p: TrackerPosition) -> bool:
+    """A report that came without a channel key: nothing says who sent it."""
+    return p.source == "meshcoreng" and p.channel_key is None
+
+
 def _valid(lat: float | None, lon: float | None) -> bool:
     if lat is None or lon is None:
         return False
@@ -130,10 +155,10 @@ def contact_event(c: Contact, now: int, manual_first: bool = False) -> bytes | N
 
 def tracker_event(p: TrackerPosition, now: int) -> bytes | None:
     stale = p.received_at + TRACKER_STALE_S
-    if stale < now:
+    if stale < now or is_keyless(p):
         return None
-    if p.cot_uid:
-        uid = p.cot_uid
+    if sender_uid := _sender_uid(p.cot_uid):
+        uid = sender_uid
     elif p.source == "atak":
         uid = f"RTFM-EV-ATAK-{p.identity}"
     elif p.source == "meshcoreng":
@@ -158,9 +183,17 @@ def object_event(o: TrackerObject, now: int) -> bytes | None:
     stale = o.stale_at if o.stale_at is not None else o.received_at + TRACKER_STALE_S
     if stale < now:
         return None
+    # An object keeps the uid it was shared with, so ATAK updates it in place.
+    # One that cannot go out as it is gets a steady uid of our own instead.
+    uid = _sender_uid(o.uid) or (
+        f"{_OWN_UID_PREFIX}OBJ-{hashlib.sha256(o.uid.encode()).hexdigest()[:12]}"
+    )
+    cot_type = o.cot_type
+    if len(cot_type) > _MAX_TYPE_LENGTH or not _COT_TYPE.fullmatch(cot_type):
+        cot_type = _UNKNOWN_TYPE
     return cot_event_xml(
-        uid=o.uid,
-        cot_type=o.cot_type,
+        uid=uid,
+        cot_type=cot_type,
         lat=o.lat,
         lon=o.lon,
         callsign=o.callsign or o.uid,

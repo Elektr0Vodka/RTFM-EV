@@ -121,4 +121,15 @@ describe('buildTrackerPopup', () => {
     expect(text({ source: 'sar_fast_gps' })).toContain('tracker_popup_source_sar');
     expect(text({ source: 'meshcoreng' })).toContain('tracker_popup_source_meshcoreng');
   });
+
+  it('says so when a report came without a key', () => {
+    const text = (extra: Partial<TrackerPosition>) =>
+      buildTrackerPopup(pos('A', 1, extra), { t, coordinateFormat: 'decimal', trailCount: 1 })
+        .textContent;
+    expect(text({ source: 'meshcoreng', channel_key: null })).toContain('tracker_popup_keyless');
+    expect(text({ source: 'meshcoreng', channel_key: 'AB'.repeat(16) })).not.toContain(
+      'tracker_popup_keyless'
+    );
+    expect(text({ source: 'atak', channel_key: null })).not.toContain('tracker_popup_keyless');
+  });
 });
