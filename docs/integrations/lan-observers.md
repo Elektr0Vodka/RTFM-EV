@@ -74,12 +74,12 @@ The list has a row per observer: state, last message, battery, noise floor and h
 | Part | Comes from | Needs |
 |---|---|---|
 | Battery, noise floor, uptime, airtime, packet counts, receive errors, radio faults, messages waiting for the broker | Its newest status | |
-| Packets heard, by type | The hourly counts | Viewpoints |
-| Signal: RSSI against SNR | Its newest 500 stored packets, whatever period you choose | Read packets |
-| History: battery, noise floor, airtime; from two days on also the noise floor per hour of the day | Its status messages | |
+| Packets heard, by type | The hourly counts | Read observers, Read packets and Viewpoints |
+| Signal: RSSI against SNR | Its newest 500 stored packets, whatever period you choose | Read observers and Read packets |
+| History: battery, noise floor, airtime; for a period of two days or more also the noise floor per hour of the day | Its status messages | |
 | Settings of the observer | Its settings report | A repeater |
 
-Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts show 31 days at most. **Radio faults** are the marks the firmware keeps until it restarts: send queue full, channel stayed busy, could not start receiving, radio watchdog.
+Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts show 31 days at most. **Radio faults** are the marks the firmware keeps until it restarts: send queue full, channel stayed busy, could not start receiving, radio watchdog. A mark RTFM-EV has no name for counts too and shows as unknown, with its value.
 
 These pages show LAN data like all others: no share, no export, no large panel behind a graph. Not on them, because RTFM-EV does not read it: which nodes the observer heard, its neighbours, its packet filter and its position.
 
