@@ -4,6 +4,8 @@ import { shareFilename } from '../filename';
 import { loadShareBrand } from '../shareBrand';
 import type { ShareBuildOptions, ShareCardResult } from '../ShareCardDialog';
 import { loadSvgImage, type ChartSnapshot } from './chartCapture';
+import { isAtlasTheme } from '../atlasLook';
+import { atlasLosChartSize } from './lineOfSightAtlas';
 import { fitLosChart, renderLosCard, type LosCardText } from './lineOfSightRender';
 
 /** One end of the path as the dialog shows it. */
@@ -65,12 +67,13 @@ export function useLosShareBuild(
     async (opts: ShareBuildOptions): Promise<ShareCardResult> => {
       if (!input) throw new Error('no line of sight result');
       const { snap } = input;
-      const at = fitLosChart(snap);
+      const at = isAtlasTheme() ? atlasLosChartSize(snap) : fitLosChart(snap);
       const image = await loadSvgImage(svgAtSize(snap.fullSvg, at.w, at.h));
       const text: LosCardText = {
         ...input.card,
         kicker: t('los_title'),
         title: t('los_dialog_description', { from: input.from, to: input.to }),
+        at: Date.now(),
         ends: input.ends.map((e) => ({ tag: e.tag, text: endText(e, opts.hidePosition) })),
       };
       const brand = await loadShareBrand();

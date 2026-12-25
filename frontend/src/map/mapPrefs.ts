@@ -87,6 +87,7 @@ const PREFS = {
   'chip-legend': 'json',
   'chip-nodes-hidden': 'json',
   'chip-positions': 'json',
+  'node-sheet-open': 'json',
 } as const satisfies Record<string, LegacyEncoding>;
 
 export type MapPrefName = keyof typeof PREFS;

@@ -60,6 +60,17 @@ describe('MCEU stylesheets', () => {
     }
   });
 
+  it('restyle popups on the Node Map only, not on the small maps', () => {
+    const css = read('map/maplibreTheme.css').replace(/@media[^{]*\{/g, '');
+    const own = [...css.matchAll(/([^{}]+)\{/g)]
+      .flatMap(([, selectors]) => selectors.split(/,(?![^(]*\))/))
+      .filter((selector) => selector.includes('mceu'));
+    expect(own.length).toBeGreaterThan(0);
+    for (const selector of own) {
+      expect(selector.trim()).toMatch(/^\[data-theme\^='mceu-'\]\s+\[data-map-chips\]/);
+    }
+  });
+
   it.each([
     ['msg-ack', '--success'],
     ['msg-ack-none', '--warning'],

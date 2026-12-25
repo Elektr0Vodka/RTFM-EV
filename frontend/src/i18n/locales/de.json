@@ -4363,6 +4363,7 @@
   "map_chip_positions_hint": "Positionen, die Personen und Tracker über das Mesh gesendet haben.",
   "map_chip_packets": "Live-Pakete",
   "map_chip_options": "Optionen für {layer}",
+  "map_sheet_conversation": "Unterhaltung öffnen",
   "map_filters_on": {
     "one": "{count} Filter aktiv",
     "other": "{count} Filter aktiv"
@@ -8189,6 +8190,7 @@
   "share_message_title": "Teilen, wie diese Nachricht gereist ist",
   "share_msg_kicker_channel": "{channel}, {time}",
   "share_msg_kicker_dm": "Direktnachricht mit {name}, {time}",
+  "share_msg_label_dm": "Direktnachricht mit {name}",
   "share_msg_title": "Wie die Nachricht von {name} mich erreichte",
   "share_msg_title_outgoing": "Wie meine Nachricht zurückkam",
   "share_msg_alt": "Karte, wie die Nachricht von {name} mein Funkgerät erreichte",

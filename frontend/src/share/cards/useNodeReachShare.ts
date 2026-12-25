@@ -57,6 +57,7 @@ export function useNodeReachBuild(
         kicker: t('share_reach_kicker', { window: windowLabel }),
         title,
         figures,
+        at: Date.now(),
       };
       const brand = await loadShareBrand();
       const { png, gif } = await renderNodeReachCard(model, text, brand, { ...opts, cvd });

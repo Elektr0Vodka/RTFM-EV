@@ -1,3 +1,4 @@
+import type { AtlasCard } from './atlasCard';
 import type { CardBrand } from './brand';
 import type { PxRect } from './geo';
 
@@ -50,6 +51,10 @@ export interface CardText {
   figures: CardFigure[];
   /** Base map credit; undefined when no map is drawn. */
   credit?: string;
+  /** When the data is from (Unix ms). Only the MCEU look has a place for it. */
+  at?: number;
+  /** The kicker without that time, for the look that shows `at` on its own. */
+  label?: string;
 }
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -133,13 +138,19 @@ export function wrapLines(
   return lines;
 }
 
-/** The side panel: kicker, title, quoted text, up to 6 figures, brand and credit. */
+/** The side panel: kicker, title, quoted text, up to 6 figures, brand and credit.
+ *  Under an MCEU theme (`atlas`) the same content on that look's own grid. */
 export function drawCardChrome(
   ctx: CanvasRenderingContext2D,
   text: CardText,
   brand: CardBrand,
-  tone: CardTone
+  tone: CardTone,
+  atlas?: AtlasCard | null
 ): void {
+  if (atlas) {
+    atlas.drawChrome(ctx, text, brand);
+    return;
+  }
   const pal = cardPalette(tone);
   const left = SIDE_RECT.x + PAD;
   const right = SIDE_RECT.x + SIDE_RECT.w - PAD;

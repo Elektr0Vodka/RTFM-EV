@@ -1,10 +1,12 @@
 import type { CvdMode } from '../../utils/accessibility';
 import { getDataColors } from '../../utils/cvd/palettes';
 import { getHopColor, getRouteColor } from '../../map/routeMapVisuals';
+import type { AtlasCard } from '../atlasCard';
+import { loadAtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
-import { VISUAL_RECT, drawCardChrome, type CardText, type CardTone } from '../cardChrome';
-import { drawCardBackground, prepareMapView } from '../cardView';
-import type { Projector } from '../geo';
+import { drawCardChrome, type CardText, type CardTone } from '../cardChrome';
+import { drawCardBackground, prepareMapView, visualArea } from '../cardView';
+import type { Projector, PxRect } from '../geo';
 import { drawLabel, drawMarker, drawSegment, type Box, type Px } from '../marks';
 import { renderCard, type RenderedCard } from '../renderCard';
 import type { ShareBuildOptions } from '../ShareCardDialog';
@@ -21,14 +23,16 @@ export interface MessageRouteView {
   /** Hidden position: stops evenly spaced from a fixed start to a fixed end,
    *  so no real direction or scale is on the card. */
   schematic?: boolean;
+  /** The MCEU look; absent under every other theme. */
+  atlas?: AtlasCard;
 }
 
 /** Diagram position of stop `i` of `count` on route `k` of `n`. Every route
  *  runs from the same start (bottom left) to the same end (top right); routes
  *  bow apart so they stay distinguishable. */
-function schematicPoint(k: number, n: number, i: number, count: number): Px {
-  const start = { x: VISUAL_RECT.x + 90, y: VISUAL_RECT.y + VISUAL_RECT.h - 90 };
-  const end = { x: VISUAL_RECT.x + VISUAL_RECT.w - 90, y: VISUAL_RECT.y + 90 };
+function schematicPoint(area: PxRect, k: number, n: number, i: number, count: number): Px {
+  const start = { x: area.x + 90, y: area.y + area.h - 90 };
+  const end = { x: area.x + area.w - 90, y: area.y + 90 };
   const t = count > 1 ? i / (count - 1) : 0;
   const dx = end.x - start.x;
   const dy = end.y - start.y;
@@ -73,7 +77,7 @@ export function drawMessageRouteFrame(
 ): void {
   const colors = getDataColors(view.cvd, view.tone);
   ctx.save();
-  drawCardBackground(ctx, view.tone, view.mapImage);
+  drawCardBackground(ctx, view.tone, view.mapImage, view.atlas);
 
   if (view.project || view.schematic) {
     const project = view.project;
@@ -84,7 +88,7 @@ export function drawMessageRouteFrame(
       const stops = model.routes[k].stops;
       const pt = stops[i]?.point;
       if (!pt) return null;
-      if (view.schematic) return schematicPoint(k, n, i, stops.length);
+      if (view.schematic) return schematicPoint(visualArea(view), k, n, i, stops.length);
       return project ? project(pt) : null;
     };
     const multi = model.routes.length > 1;
@@ -144,11 +148,12 @@ export function drawMessageRouteFrame(
     }
     if (!view.hideNames) {
       const taken: Box[] = [];
-      for (const l of [...labels, ...hopLabels]) drawLabel(ctx, l.at, l.name, view.tone, taken);
+      for (const l of [...labels, ...hopLabels])
+        drawLabel(ctx, l.at, l.name, view.tone, taken, view.atlas);
     }
   }
   ctx.restore();
-  drawCardChrome(ctx, text, brand, view.tone);
+  drawCardChrome(ctx, text, brand, view.tone, view.atlas);
 }
 
 /**
@@ -162,7 +167,7 @@ export async function renderMessageRouteCard(
   brand: CardBrand,
   opts: ShareBuildOptions & { cvd: CvdMode }
 ): Promise<RenderedCard> {
-  const map = await prepareMapView(model.located, opts);
+  const map = await prepareMapView(model.located, opts, await loadAtlasLook());
   const view: MessageRouteView = {
     project: map.project,
     mapImage: map.mapImage,
@@ -170,6 +175,7 @@ export async function renderMessageRouteCard(
     hideNames: map.hideNames,
     cvd: opts.cvd,
     schematic: map.diagram,
+    atlas: map.atlas,
   };
   const cardText: CardText = { ...text, credit: map.credit };
   return renderCard((ctx, p) => drawMessageRouteFrame(ctx, model, view, cardText, brand, p), {
