@@ -1387,12 +1387,18 @@ export const api = {
   // Node watch (passive: watching and checking never transmit)
   /** Events of the Event log, the latest first. A period counts when it touches the range. */
   getEventMarks: (
-    params: EventQuery & { limit?: number; offset?: number },
+    params: EventQuery & {
+      limit?: number;
+      offset?: number;
+      /** Cut longer notes to this length. */
+      noteMax?: number;
+    },
     signal?: AbortSignal
   ) => {
     const query = eventQuery(params);
     if (params.limit != null) query.set('limit', String(params.limit));
     if (params.offset) query.set('offset', String(params.offset));
+    if (params.noteMax != null) query.set('note_max', String(params.noteMax));
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });
   },
   getEventMark: (id: number) => fetchJson<EventMark>(`/event-marks/${id}`),
@@ -1403,9 +1409,14 @@ export const api = {
   deleteEventMark: (id: number) =>
     fetchJson<{ deleted: boolean }>(`/event-marks/${id}`, { method: 'DELETE' }),
   /** A download of the events `params` leaves; without any, of every one. */
-  eventExportUrl: (format: 'json' | 'csv' | 'md', params: EventQuery) => {
+  eventExportUrl: (
+    format: 'json' | 'csv' | 'md',
+    params: EventQuery,
+    separator: 'comma' | 'semicolon' = 'comma'
+  ) => {
     const query = eventQuery(params);
     query.set('format', format);
+    if (format === 'csv') query.set('sep', separator);
     query.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone);
     return `${API_BASE}/event-marks/export?${query}`;
   },

@@ -22,12 +22,12 @@ from app.models import (
     EventMark,
     EventMarkInput,
 )
-from app.wardrive.export import safe_cell
 
 FORMAT = "rtfm-ev-events"
 VERSION = 1
-MAX_EVENTS = 5000
-# Every event of the largest file, with its note at the limit, fits.
+MAX_EVENTS = 20_000
+# The one size limit of an import. 5,000 events with a note at its limit fit.
+# The browser checks the same number (EventTransfer.tsx).
 MAX_CHARS = 64_000_000
 MAX_ERRORS = 20
 CSV_COLUMNS = [
@@ -46,6 +46,21 @@ FileFormat = Literal["json", "csv"]
 ExportFormat = Literal["json", "csv", "md"]
 # What Markdown or the HTML in it would read as markup.
 _MD_SPECIAL = re.compile(r"([\\`*_\[\]<>#|])")
+
+
+# A sheet that splits on the other separator than the file uses starts a cell
+# after either one, or on a new line of a note. So each of those places is
+# guarded, not only the start of the text. A quote already there counts as part
+# of the text, so what was typed comes back.
+_BREAK = r"(^|[;,\t\r\n])"
+_GUARD = re.compile(_BREAK + r"(?='*[=+\-@\t])")
+_UNGUARD = re.compile(_BREAK + r"'(?='*[=+\-@\t])")
+Separator = Literal["comma", "semicolon"]
+_DELIMITERS: dict[str, str] = {"comma": ",", "semicolon": ";"}
+
+
+def _guard(value: str) -> str:
+    return _GUARD.sub(r"\1'", value)
 
 
 class ImportRefused(ValueError):
@@ -101,27 +116,31 @@ def export_json(categories: list[EventCategory], events: list[EventMark]) -> str
 
 
 def export_csv(
-    categories: list[EventCategory], events: list[EventMark], zone_name: str, zone: tzinfo
+    categories: list[EventCategory],
+    events: list[EventMark],
+    zone_name: str,
+    zone: tzinfo,
+    separator: Separator = "comma",
 ) -> str:
-    """For a spreadsheet: a BOM so Excel reads UTF-8, times in ``zone`` with
-    their offset, and every free text through ``safe_cell``."""
+    """For a spreadsheet: a BOM so Excel reads UTF-8, every field quoted, times
+    in ``zone`` with their offset, and no text that reads as a formula."""
     names = {c.id: c.name for c in categories}
     out = io.StringIO()
-    writer = csv.writer(out)
+    writer = csv.writer(out, delimiter=_DELIMITERS[separator], quoting=csv.QUOTE_ALL)
     writer.writerow(CSV_COLUMNS)
     for e in events:
         writer.writerow(
             [
-                safe_cell(names.get(e.category_id, "Note")),
-                safe_cell(e.title),
+                _guard(names.get(e.category_id, "Note")),
+                _guard(e.title),
                 _iso(e.starts_at, zone),
                 _iso(e.ends_at, zone) if e.ends_at is not None else "",
                 zone_name,
-                safe_cell(_about(e)),
-                safe_cell(e.note or ""),
+                _guard(_about(e)),
+                _guard(e.note or ""),
                 "no" if e.hidden else "yes",
                 e.subject_type,
-                e.subject_key or "",
+                _guard(e.subject_key or ""),
             ]
         )
     return "\ufeff" + out.getvalue()
@@ -157,13 +176,6 @@ def export_markdown(
     return "\n".join(lines) + "\n"
 
 
-def _unguard(value: str) -> str:
-    """Take off the quote ``safe_cell`` put in front of a formula."""
-    if len(value) > 1 and value[0] == "'" and value[1] in "=+-@\t\r":
-        return value[1:]
-    return value
-
-
 def _time(value: Any) -> int | None:
     """Unix seconds from a number or an ISO 8601 text (UTC when it names no zone)."""
     if value is None or value == "":
@@ -180,6 +192,14 @@ def _time(value: Any) -> int | None:
             raise ValueError(f"not a time: {text[:40]}") from None
         return int((when if when.tzinfo else when.replace(tzinfo=UTC)).timestamp())
     raise ValueError("not a time")
+
+
+def _clean(row: dict) -> dict:
+    """A JSON file can hold half a surrogate pair, which cannot be stored or sent."""
+    return {
+        k: v.encode("utf-8", "replace").decode() if isinstance(v, str) else v
+        for k, v in row.items()
+    }
 
 
 def read_file(format: FileFormat, content: str) -> tuple[list[dict], list[dict]]:
@@ -210,7 +230,9 @@ def read_file(format: FileFormat, content: str) -> tuple[list[dict], list[dict]]
             categories = []
             events = []
             for row in reader:
-                event = {k: _unguard(v or "") for k, v in row.items() if k in CSV_COLUMNS}
+                event = {
+                    k: _UNGUARD.sub(r"\1", v or "") for k, v in row.items() if k in CSV_COLUMNS
+                }
                 if "shown_on_graphs" in event:
                     event["hidden"] = str(event["shown_on_graphs"].strip().lower() == "no").lower()
                 events.append(event)
@@ -221,8 +243,8 @@ def read_file(format: FileFormat, content: str) -> tuple[list[dict], list[dict]]
     if len(events) > MAX_EVENTS:
         raise ImportRefused(f"At most {MAX_EVENTS} events in one file")
     return (
-        [c for c in categories[:EVENT_CATEGORY_MAX] if isinstance(c, dict)],
-        [e if isinstance(e, dict) else {} for e in events],
+        [_clean(c) for c in categories[:EVENT_CATEGORY_MAX] if isinstance(c, dict)],
+        [_clean(e) if isinstance(e, dict) else {} for e in events],
     )
 
 
@@ -269,3 +291,26 @@ def event_of(row: dict, category_id: int) -> EventMarkInput:
         where = ".".join(str(part) for part in error["loc"])
         message = error["msg"].removeprefix("Value error, ")
         raise ValueError(f"{where}: {message}".lstrip(": ")) from None
+
+
+def read_events(
+    format: FileFormat, content: str
+) -> tuple[list[dict], list[tuple[str, EventMarkInput]], list[str], int]:
+    """A file, parsed and checked: the category definitions, each good row with
+    the name of its category, and what was wrong with the others (the first
+    ``MAX_ERRORS`` and how many in all). Slow for a large file: run off the loop.
+
+    The events carry a placeholder category; the caller sets the real one.
+    """
+    definitions, rows = read_file(format, content)
+    events: list[tuple[str, EventMarkInput]] = []
+    errors: list[str] = []
+    failed = 0
+    for number, row in enumerate(rows, start=1):
+        try:
+            events.append((category_name(row), event_of(row, 1)))
+        except ValueError as exc:
+            failed += 1
+            if len(errors) < MAX_ERRORS:
+                errors.append(f"row {number}: {exc}")
+    return definitions, events, errors, failed

@@ -13,7 +13,9 @@ Nothing new is switched on: graphs still show marks only where you switched them
 - Dashboard cards with a graph have **Event marks on this card** in their settings: as set on the graph, show or hide.
 - New dashboard card **Recent events**.
 - **Export** the events as CSV, JSON or Markdown on the Event log page (all of them, or what the filter shows), and **import** a CSV or JSON file. Events that are already there are left out.
-- API: `GET /api/event-marks/export`, `POST /api/event-marks/import`.
+- CSV is written with a **comma or semicolon** (semicolon by default in Dutch and German), every field quoted, and no cell reads as a formula with either separator.
+- An import says what it created, what it moved to **Note** and how many rows it could not read. It takes files of up to 64 million characters and 20,000 events; a time without an offset counts as UTC.
+- API: `GET /api/event-marks/export` (`sep`), `POST /api/event-marks/import`, `GET /api/event-marks?note_max=`.
 
 ### Event log: long notes and order
 - A note can be 10,000 characters (was 2,000). The list shows it as typed, with line breaks and runs of spaces, in a fixed-width font; long notes fold, with **Show the whole note**. Blank lines around a note are removed, the indentation of its first line is kept.

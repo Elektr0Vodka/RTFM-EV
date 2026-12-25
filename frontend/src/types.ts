@@ -1792,6 +1792,8 @@ export interface EventMark {
   /** 'manual', or 'auto:<source>'. */
   source: string;
   edited: boolean;
+  /** `note` was cut short for a graph; read the event for the whole of it. */
+  note_truncated?: boolean;
   hidden: boolean;
   created_at: number;
   updated_at: number;
@@ -1821,8 +1823,12 @@ export interface EventImportResult {
   /** Events that were already there. */
   skipped: number;
   categories_added: number;
-  /** Rows that were not imported. */
+  /** Rows whose category could not be created, imported as Note. */
+  moved_to_note: number;
+  moved_categories: string[];
+  /** Rows that were not imported: the first of them, and how many in all. */
   errors: string[];
+  errors_total: number;
 }
 
 export interface EventCategory {

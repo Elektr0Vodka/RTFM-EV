@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../../api';
 import { ZoomableChart } from '../../components/charts/ZoomableChart';
+import { NewNodesSection } from '../../components/NewNodesSection';
 import { setGraphChoice } from '../../eventMarks/choices';
 import { resetEventStoreForTests } from '../../eventMarks/store';
 import { INSTALL } from '../../eventMarks/subject';
@@ -14,8 +15,8 @@ import { recordingCtx } from './recordingCtx';
 
 const { built } = vi.hoisted(() => ({ built: vi.fn() }));
 vi.mock('../../share/cards/useChartShare', () => ({
-  useChartShareBuild: (snap: unknown) => {
-    built(snap);
+  useChartShareBuild: (snap: unknown, _title: string, range: unknown) => {
+    built(snap, range);
     return async () => new Promise(() => {});
   },
 }));
@@ -159,5 +160,29 @@ describe('sharing from the large panel', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(built.mock.lastCall?.[0]).toBeTruthy());
     expect((built.mock.lastCall![0] as ChartSnapshot).marks).toBeUndefined();
+  });
+
+  it('gives the new nodes image no clock or time range, as before event marks', async () => {
+    vi.spyOn(api, 'getNewNodes').mockResolvedValue({
+      window: '30d',
+      bucket: 'day',
+      timezone: 'UTC',
+      total: 2,
+      buckets: [
+        { start: T0, end: T0 + 86400, count: 1 },
+        { start: T0 + 86400, end: T0 + 2 * 86400, count: 1 },
+      ],
+      peak: null,
+    });
+    render(
+      <I18nProvider>
+        <NewNodesSection />
+      </I18nProvider>
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Open larger' }));
+    const panel = await screen.findByRole('dialog');
+    fireEvent.click(within(panel).getByRole('button', { name: 'Share' }));
+    await waitFor(() => expect(built.mock.lastCall?.[0]).toBeTruthy());
+    expect(built.mock.lastCall![1]).toBeNull();
   });
 });

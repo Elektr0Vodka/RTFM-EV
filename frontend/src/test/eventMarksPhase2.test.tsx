@@ -235,8 +235,18 @@ describe('mark this moment', () => {
     expect(screen.queryByTestId('event-dialog')).toBeNull();
   });
 
-  it('is offered in the large panel before the first event, and Escape keeps the panel', async () => {
+  it('is not offered in the large panel before an event exists or marks are chosen', async () => {
     categories = [category(1, { builtin: 'note', event_count: 0 })];
+    wrap(<Chart />);
+    const panel = await openPanel();
+    await waitFor(() => expect(api.getEventCategories).toHaveBeenCalled());
+    await act(async () => {});
+    expect(within(panel).queryByRole('button', { name: 'Mark this moment' })).toBeNull();
+  });
+
+  it('is offered before the first event once marks are on for the graph', async () => {
+    categories = [category(1, { builtin: 'note', event_count: 0 })];
+    setGraphChoice('snmp', { on: true });
     wrap(<Chart />);
     const panel = await openPanel();
     fireEvent.click(await within(panel).findByRole('button', { name: 'Mark this moment' }));
@@ -244,6 +254,17 @@ describe('mark this moment', () => {
     fireEvent.keyDown(area, { key: 'Escape' });
     await waitFor(() => expect(screen.queryByTestId('event-mark-pick')).toBeNull());
     expect(screen.getByRole('dialog', { name: 'Signal' })).toBeInTheDocument();
+  });
+});
+
+describe('the notes on a graph', () => {
+  it('are asked for short', async () => {
+    setGraphChoice('snmp', { on: true });
+    events = [mark(1, T0 + HOUR)];
+    wrap(<Chart />);
+    await waitFor(() =>
+      expect(api.getEventMarks).toHaveBeenCalledWith(expect.objectContaining({ noteMax: 240 }))
+    );
   });
 });
 

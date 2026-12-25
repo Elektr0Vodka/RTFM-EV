@@ -304,6 +304,8 @@ export function ChartPanelDialog({
 
 export interface ExpandableChartMarks extends ChartMarksInfo {
   bins?: () => MarkBins;
+  /** The time the marks cover, for a chart that gives the shared image none. */
+  timeRange?: ChartTimeRange;
   /** For a hand-drawn chart of bins: how they are placed. Needs `bins`. */
   align?: BinAlign;
   /** Room right of and under the plot, for a chart that gives no `plot`. */
@@ -328,6 +330,7 @@ function MarksFrame({
   children: React.ReactNode;
 }) {
   const marks = useChartMarks(info);
+  const range = info?.timeRange ?? timeRange;
   const live = marks.offered || marks.picking;
   return (
     <div
@@ -343,10 +346,10 @@ function MarksFrame({
           info={info}
           marks={marks}
           scale={
-            (marks.on || marks.picking) && timeRange
+            (marks.on || marks.picking) && range
               ? info.align
                 ? binScale(info.bins?.() ?? { starts: [] }, info.align)
-                : timeScale(timeRange, info.bins?.())
+                : timeScale(range, info.bins?.())
               : null
           }
           plotLeft={plot?.left}

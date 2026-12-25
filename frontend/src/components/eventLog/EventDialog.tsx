@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { api } from '../../api';
 import { categoryName } from '../../eventMarks/labels';
@@ -92,7 +92,10 @@ export function EventDialog({
   const categories = useEventCategories();
   const markColour = useMarkColour();
   const [title, setTitle] = useState(event?.title ?? '');
-  const [note, setNote] = useState(event?.note ?? '');
+  // A graph hands over a short note; the whole one is read before it can change.
+  const cut = event?.note_truncated === true;
+  const [note, setNote] = useState(cut ? '' : (event?.note ?? ''));
+  const [noteMissing, setNoteMissing] = useState(cut);
   const [managing, setManaging] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
@@ -109,6 +112,23 @@ export function EventDialog({
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
+  const cutId = cut ? event.id : null;
+  useEffect(() => {
+    if (cutId === null) return;
+    let gone = false;
+    api.getEventMark(cutId).then(
+      (whole) => {
+        if (gone) return;
+        setNote(whole.note ?? '');
+        setNoteMissing(false);
+      },
+      (err) => !gone && setProblem(messageOf(err))
+    );
+    return () => {
+      gone = true;
+    };
+  }, [cutId]);
+
   const contacts = useList<Contact>(subjectType === 'contact', fetchAllContacts);
   const channels = useList<Channel>(subjectType === 'channel', readChannels);
   const radios = useList<RadioIdentity>(subjectType === 'radio', readRadios);
@@ -119,6 +139,13 @@ export function EventDialog({
     () => (categories ?? []).filter((c) => !c.hidden || c.id === categoryId),
     [categories, categoryId]
   );
+  // A category deleted from "Manage categories" leaves the form without one.
+  const listed = useRef(new Set<number>());
+  useEffect(() => {
+    if (!categories || categoryId === null) return;
+    if (categories.some((c) => c.id === categoryId)) listed.current.add(categoryId);
+    else if (listed.current.has(categoryId)) setCategoryId(null);
+  }, [categoryId, categories]);
   useEffect(() => {
     if (categoryId !== null || !categories) return;
     const note = categories.find((c) => c.builtin === 'note' && !c.hidden) ?? offered[0];
@@ -138,7 +165,7 @@ export function EventDialog({
       return setProblem(t('event_error_end'));
     }
     if (subjectType !== 'install' && !subjectKey) return setProblem(t('event_error_subject'));
-    if (categoryId === null) return;
+    if (categoryId === null || noteMissing) return;
     const fields: EventMarkInput = {
       category_id: categoryId,
       title,
@@ -340,6 +367,7 @@ export function EventDialog({
               // Monospace, so columns lined up with spaces stay lined up.
               className="resize-y font-mono text-xs"
               value={note}
+              disabled={noteMissing}
               maxLength={EVENT_NOTE_MAX_LENGTH}
               onChange={(e) => setNote(e.target.value)}
             />
@@ -368,7 +396,7 @@ export function EventDialog({
             <Button type="button" variant="outline" onClick={onClose}>
               {t('common_cancel')}
             </Button>
-            <Button type="submit" disabled={busy || categoryId === null}>
+            <Button type="submit" disabled={busy || noteMissing || categoryId === null}>
               {t('common_save')}
             </Button>
           </DialogFooter>

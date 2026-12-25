@@ -138,6 +138,13 @@ def _changes(current: BaseModel, wanted: BaseModel) -> dict[str, Any]:
     }
 
 
+def _same(*fields: Any) -> tuple:
+    """What makes two events one: every field a file carries, the note with plain
+    line ends (a spreadsheet may save them as CRLF)."""
+    *rest, note = fields
+    return (*rest, (note or "").replace("\r\n", "\n"))
+
+
 class EventMarkRepository:
     @staticmethod
     async def list(
@@ -192,18 +199,19 @@ class EventMarkRepository:
         added = 0
         async with db.tx() as conn:
             async with conn.execute(
-                "SELECT category_id, title, starts_at, ends_at, subject_type, subject_key "
+                "SELECT category_id, title, starts_at, ends_at, subject_type, subject_key, note "
                 "FROM event_marks WHERE deleted = 0"
             ) as cursor:
-                known = {tuple(row) for row in await cursor.fetchall()}
+                known = {_same(*row) for row in await cursor.fetchall()}
             for event in events:
-                key = (
+                key = _same(
                     event.category_id,
                     event.title,
                     event.starts_at,
                     event.ends_at,
                     event.subject_type,
                     event.subject_key,
+                    event.note,
                 )
                 if key in known:
                     continue

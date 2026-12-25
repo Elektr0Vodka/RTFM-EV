@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -6,6 +6,7 @@ import { api } from '../api';
 import { EventLogView, type EventLogTab } from '../components/eventLog/EventLogView';
 import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { resetEventStoreForTests } from '../eventMarks/store';
+import { eventMarksChanged } from '../utils/eventMarkEvents';
 import { I18nProvider } from '../i18n/I18nProvider';
 import type { EventCategory, EventMark } from '../types';
 import { readSetting } from '../utils/sharedSettings';
@@ -351,5 +352,71 @@ describe('the export', () => {
     expect(hrefs()[0].searchParams.get('category_id')).toBeNull();
     fireEvent.change(scope, { target: { value: 'filtered' } });
     for (const url of hrefs()) expect(url.searchParams.get('category_id')).toBe('1');
+  });
+});
+
+describe('the export separator and the import result', () => {
+  it('writes CSV with commas in English, or with semicolons on request', async () => {
+    render(<Page />);
+    const sep = async () =>
+      new URL(
+        (await screen.findByRole('link', { name: 'Export CSV' })).getAttribute('href')!,
+        'http://x'
+      ).searchParams.get('sep');
+    expect(await sep()).toBe('comma');
+    fireEvent.change(screen.getByLabelText('CSV separator'), { target: { value: 'semicolon' } });
+    expect(await sep()).toBe('semicolon');
+  });
+
+  it('starts with semicolons in Dutch', async () => {
+    localStorage.setItem('locale', 'nl');
+    render(<Page />);
+    const link = await screen.findByRole('link', { name: 'Exporteren als CSV' });
+    expect(link.getAttribute('href')).toContain('sep=semicolon');
+  });
+
+  it('says what was created, moved to Note and not read', async () => {
+    vi.spyOn(api, 'importEvents').mockResolvedValue({
+      added: 3,
+      skipped: 0,
+      categories_added: 2,
+      moved_to_note: 17,
+      moved_categories: ['Extra'],
+      errors: ['row 1: title: empty'],
+      errors_total: 25,
+    });
+    render(<Page />);
+    fireEvent.change(await screen.findByTestId('event-import-file'), {
+      target: { files: [new File(['x'], 'log.json')] },
+    });
+    const report = await screen.findByTestId('event-import-report');
+    expect(report).toHaveTextContent('Categories created: 2');
+    expect(report).toHaveTextContent('17');
+    expect(report).toHaveTextContent('Extra');
+    expect(report).toHaveTextContent('24 more');
+  });
+});
+
+describe('the event form', () => {
+  it('falls back to Note when the chosen category is deleted meanwhile', async () => {
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add event' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    const select = within(dialog).getByLabelText('Category') as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe('2'));
+    fireEvent.change(select, { target: { value: '3' } });
+    vi.mocked(api.getEventCategories).mockResolvedValue(CATEGORIES.slice(0, 2));
+    act(() => eventMarksChanged());
+    await waitFor(() => expect(select.value).toBe('2'));
+  });
+
+  it('reads the whole note before a cut one can be changed', async () => {
+    const whole = 'n'.repeat(500);
+    events = [mark(1, { note: 'nnn\u2026', note_truncated: true })];
+    vi.spyOn(api, 'getEventMark').mockResolvedValue(mark(1, { note: whole }));
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Edit.*Event 1/ }));
+    const dialog = await screen.findByTestId('event-dialog');
+    await waitFor(() => expect(within(dialog).getByLabelText('Note')).toHaveValue(whole));
   });
 });

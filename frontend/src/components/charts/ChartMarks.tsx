@@ -76,13 +76,15 @@ export function useChartMarks(marks: ChartMarksInfo | null | undefined): ChartMa
   const offered =
     wanted && categories !== null && categories.some((c) => !c.hidden && c.event_count > 0);
   const on = offered && (override ?? marksOnGraph(settings, graph));
-  // The panel shows "Mark this moment" for a graph that can take marks.
+  // The panel shows "Mark this moment" once there is an event, or marks were
+  // switched on for this graph: before that there is no extra button.
   const setCanMark = panel?.setCanMark;
+  const canMark = wanted && (offered || (override ?? marksOnGraph(settings, graph)));
   useEffect(() => {
-    if (!setCanMark || !wanted) return;
+    if (!setCanMark || !canMark) return;
     setCanMark(true);
     return () => setCanMark(false);
-  }, [setCanMark, wanted]);
+  }, [setCanMark, canMark]);
   const shown = useMemo(
     () => (on && categories ? categoriesOnGraph(settings, graph, categories) : NONE_SHOWN),
     [on, settings, graph, categories]

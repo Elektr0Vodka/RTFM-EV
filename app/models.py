@@ -1443,6 +1443,7 @@ class EventMark(BaseModel):
     kind: str | None = Field(default=None, description="Tag inside a category")
     source: str = Field(description="'manual', or 'auto:<source>' for an event the app found")
     edited: bool = Field(description="Found by the app and changed by the user since")
+    note_truncated: bool = Field(default=False, description="The note was cut (note_max)")
     hidden: bool
     created_at: int
     updated_at: int
@@ -1457,14 +1458,19 @@ class EventImportRequest(BaseModel):
     """A file of the event log export, as text."""
 
     format: Literal["json", "csv"]
-    content: str = Field(max_length=16_000_000)
+    content: str = Field(description="The file as text; its size is checked by the route")
 
 
 class EventImportResult(BaseModel):
     added: int
     skipped: int = Field(description="Events that were already there")
     categories_added: int
+    moved_to_note: int = Field(
+        description="Rows whose category could not be created, imported as Note"
+    )
+    moved_categories: list[str] = Field(description="Those category names, at most 20")
     errors: list[str] = Field(description="Rows that were not imported, at most 20")
+    errors_total: int = Field(description="Rows that were not imported, all of them")
 
 
 class EventCategoryInput(BaseModel):

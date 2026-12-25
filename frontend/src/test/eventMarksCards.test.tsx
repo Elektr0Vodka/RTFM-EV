@@ -125,6 +125,9 @@ describe('export and import on the Event log page', () => {
       added: 2,
       skipped: 1,
       categories_added: 0,
+      moved_to_note: 0,
+      moved_categories: [],
+      errors_total: 1,
       errors: ['row 3: title: <b>empty</b>'],
     });
     page();

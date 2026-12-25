@@ -50,7 +50,7 @@ The graph opened with **+** shows the same marks, with their titles. **Share** p
 
 ## Mark this moment
 
-Make an event straight from a graph: choose **Mark this moment** in the flag button, or in the large graph (there also before the first event). Then click a moment, or drag over a period. The new event has the time filled in, and the node or channel when the graph shows one. On a graph with bars it takes the whole bar. Esc cancels. With only a keyboard, use **Add event** on the page.
+Make an event straight from a graph: choose **Mark this moment** in the flag button, or in the large graph. In the large graph it is also there before your first event, but only for a graph you switched marks on for. Then click a moment, or drag over a period. The new event has the time filled in, and the node or channel when the graph shows one. On a graph with bars it takes the whole bar. Esc cancels. With only a keyboard, use **Add event** on the page.
 
 ## Dashboards
 
@@ -61,11 +61,11 @@ Make an event straight from a graph: choose **Mark this moment** in the flag but
 
 Under the list on the Event log page:
 
-- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, and the subject's type and key. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`.
+- **Export CSV** saves one row per event, for a spreadsheet: category, title, start, end, time zone, about, note, shown on graphs, and the subject's type and key. Times are in this browser's time zone with their offset (`2026-12-24T09:00:00+01:00`). The file starts with a UTF-8 byte order mark so Excel reads it right, notes keep their line breaks, and a text that a spreadsheet would read as a formula gets a leading `'`. Every field is quoted. **CSV separator** picks a comma or a semicolon; it starts on the semicolon when the app is in Dutch or German, which is what Excel expects there. The formula guard also covers text after a comma, semicolon or new line, so a spreadsheet that splits on the other separator finds no formula either; such a guard is taken off again on import.
 - **Export JSON** saves the events with the categories and their colours and shapes; it is the fullest form for moving a log to another install.
 - **Export Markdown** saves a log to read, with each note in a code block so it stays as typed. It cannot be imported.
 - While the list is filtered, a choice next to the buttons picks **All events** or **What the filter shows**. Hidden events are included either way, and the file follows the list's order.
-- **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too; a time without an offset counts as UTC). A category that does not exist yet is created. An event with the same category, title, time and subject as one you have is left out, so importing a file twice adds nothing. Rows that cannot be read are listed; the others are imported. One file holds at most 5,000 events.
+- **Import** adds the events of a CSV or JSON file (CSV needs the columns `category`, `title` and `starts_at`; semicolons work too; a time without an offset counts as UTC). A category that does not exist yet is created. An event with the same category, title, time, subject and note as one you have is left out, so importing a file twice adds nothing. Rows that cannot be read are listed; the others are imported. A category that cannot be created (a name over 40 characters, or more than 50 categories) has its events moved to **Note**; the page says how many rows and which names. It also says how many categories were created and how many rows were not read. One file holds at most 20,000 events and 64 million characters.
 
 A node or channel is stored by its key, so an event from another install shows on the graphs when that node or channel is known here.
 

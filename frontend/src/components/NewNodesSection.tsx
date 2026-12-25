@@ -231,8 +231,9 @@ export function NewNodesSection({
         <>
           <ExpandableChart
             title={heading}
-            timeRange={[data.buckets[0].start, data.buckets[data.buckets.length - 1].start]}
             marks={{
+              // Not the chart's `timeRange`: the shared image shows no clock.
+              timeRange: [data.buckets[0].start, data.buckets[data.buckets.length - 1].end],
               graph: 'new-nodes',
               subject: INSTALL,
               align: 'band',

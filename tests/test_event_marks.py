@@ -3,9 +3,11 @@
 import asyncio
 import csv
 import io
+import json
 
 import pytest
 
+from app import event_transfer
 from app.repository.event_marks import (
     EventCategoryRepository,
     time_range_filter,
@@ -461,7 +463,15 @@ class TestExportImport:
 
         result = await _import(client, content)
 
-        assert result == {"added": 2, "skipped": 0, "categories_added": 1, "errors": []}
+        assert result == {
+            "added": 2,
+            "skipped": 0,
+            "categories_added": 1,
+            "errors": [],
+            "moved_to_note": 0,
+            "moved_categories": [],
+            "errors_total": 0,
+        }
         items = (await client.get(URL)).json()["items"]
         storm, antenna = items
         assert storm["title"] == '=HYPERLINK("x")'
@@ -481,8 +491,8 @@ class TestExportImport:
         response = await client.get(f"{URL}/export", params={"format": "csv"})
         content = response.text
         assert content.splitlines()[0] == (
-            "\ufeffcategory,title,starts_at,ends_at,time_zone,about,note,shown_on_graphs,"
-            "subject_type,subject_key"
+            '\ufeff"category","title","starts_at","ends_at","time_zone","about","note",'
+            '"shown_on_graphs","subject_type","subject_key"'
         )
         assert "'=HYPERLINK" in content
         assert "2025-10-09T08:53:20+00:00" in content
@@ -535,7 +545,15 @@ class TestExportImport:
         await self._seed(client, ids)
         content = (await client.get(f"{URL}/export", params={"format": "json"})).text
         result = await _import(client, content)
-        assert result == {"added": 0, "skipped": 2, "categories_added": 0, "errors": []}
+        assert result == {
+            "added": 0,
+            "skipped": 2,
+            "categories_added": 0,
+            "errors": [],
+            "moved_to_note": 0,
+            "moved_categories": [],
+            "errors_total": 0,
+        }
 
     async def test_semicolon_csv_with_bom_and_a_bad_row(self, client, ids):
         content = (
@@ -568,6 +586,94 @@ class TestExportImport:
         assert response.status_code == 422, response.text
 
     async def test_too_many_events_is_refused(self, test_db, client):
-        rows = "category,title,starts_at\n" + "Note,x,1760000000\n" * 5001
+        rows = "category,title,starts_at\n" + "Note,x,1760000000\n" * (
+            event_transfer.MAX_EVENTS + 1
+        )
         response = await client.post(f"{URL}/import", json={"format": "csv", "content": rows})
         assert response.status_code == 422
+
+
+class TestExportImportReview:
+    """What a review of the export and import found."""
+
+    async def _wipe(self, client):
+        for item in (await client.get(URL, params={"limit": 1000})).json()["items"]:
+            await client.delete(f"{URL}/{item['id']}")
+
+    @pytest.mark.parametrize("sep", ["comma", "semicolon"])
+    async def test_no_formula_cell_whichever_separator_a_sheet_splits_on(self, client, ids, sep):
+        title = 'x;=HYPERLINK("a");y,+1'
+        note = "first\n=1+1;rest\n- item, -5;\t@x"
+        await _create(client, ids, title=title, note=note)
+        text = (await client.get(f"{URL}/export", params={"format": "csv", "sep": sep})).text
+        mark = ";" if sep == "semicolon" else ","
+        assert text.removeprefix("\ufeff").startswith(f'"category"{mark}"title"{mark}')
+        for split_on in ",;":
+            for row in csv.reader(io.StringIO(text.removeprefix("\ufeff")), delimiter=split_on):
+                for cell in row:
+                    assert not cell.startswith(("=", "+", "-", "@", "\t")), (split_on, cell)
+        # And it comes back as typed.
+        await self._wipe(client)
+        assert (await _import(client, text, "csv"))["added"] == 1
+        (item,) = (await client.get(URL)).json()["items"]
+        assert (item["title"], item["note"]) == (title, note)
+
+    async def test_a_text_that_looks_guarded_comes_back_as_typed(self, client, ids):
+        await _create(client, ids, title="'=already", note="'-dash\n''+two")
+        text = (await client.get(f"{URL}/export", params={"format": "csv"})).text
+        assert (await _import(client, text, "csv"))["added"] == 0
+
+    async def test_the_same_title_and_time_with_another_note_is_another_event(self, client, ids):
+        await _create(client, ids, title="Antenna", note="one")
+        await _create(client, ids, title="Antenna", note="two")
+        text = (await client.get(f"{URL}/export")).text
+        await self._wipe(client)
+        assert (await _import(client, text))["added"] == 2
+        assert (await _import(client, text))["added"] == 0
+
+    async def test_says_what_was_moved_to_note_and_how_many_rows_failed(self, client, ids):
+        rows = ["category,title,starts_at", f"{'L' * 41},Long name,{T0}"]
+        rows += [f"Note,,{T0}"] * 25
+        result = await _import(client, "\n".join(rows), "csv")
+        assert result["added"] == 1
+        assert (result["moved_to_note"], result["moved_categories"]) == (1, ["L" * 41])
+        assert (result["errors_total"], len(result["errors"])) == (25, 20)
+
+    async def test_a_lone_surrogate_in_the_file_does_not_break_the_answer(self, client, ids):
+        content = (
+            '{"format": "rtfm-ev-events", "version": 1, "events": ['
+            f'{{"category": "Note", "title": "ok", "starts_at": {T0}}},'
+            '{"category": "\\ud800", "title": "bad", "starts_at": "\\ud800"},'
+            f'{{"category": "Note", "title": "t\\udfff", "starts_at": {T0}}}]}}'
+        )
+        result = await _import(client, content)
+        assert result["added"] == 2
+        assert result["errors_total"] == 1
+
+    async def test_a_log_of_full_notes_imports_again(self, client, ids):
+        events = [
+            {"category": "Note", "title": f"e{i}", "starts_at": T0 + i, "note": "n" * 10_000}
+            for i in range(1700)
+        ]
+        content = json.dumps({"format": "rtfm-ev-events", "version": 1, "events": events})
+        assert len(content) > 16_000_000
+        assert (await _import(client, content))["added"] == 1700
+
+    async def test_a_file_too_large_is_refused_without_sending_it_back(self, client, monkeypatch):
+        monkeypatch.setattr(event_transfer, "MAX_CHARS", 1000)
+        response = await client.post(
+            f"{URL}/import", json={"format": "json", "content": "x" * 1001}
+        )
+        assert response.status_code == 422
+        assert "too large" in response.json()["detail"]
+        assert len(response.content) < 300
+
+    async def test_a_graph_asks_for_short_notes(self, client, ids):
+        await _create(client, ids, title="long", note="n" * 500)
+        await _create(client, ids, title="short", note="tiny")
+        items = (await client.get(URL, params={"note_max": 100, "order": "asc"})).json()["items"]
+        by_title = {e["title"]: e for e in items}
+        assert by_title["long"]["note"] == "n" * 100 + "\u2026"
+        assert by_title["long"]["note_truncated"] is True
+        assert by_title["short"]["note"] == "tiny"
+        assert by_title["short"]["note_truncated"] is False
