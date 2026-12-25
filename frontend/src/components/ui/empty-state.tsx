@@ -34,12 +34,19 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <div
+      data-slot="empty-state"
       className={cn(
         'flex flex-col items-center justify-center gap-3 p-8 text-center text-sm text-muted-foreground',
         className
       )}
     >
-      {Icon && <Icon className={cn('h-8 w-8 opacity-40', iconClassName)} aria-hidden="true" />}
+      {Icon && (
+        <Icon
+          data-slot="empty-state-icon"
+          className={cn('h-8 w-8 opacity-40', iconClassName)}
+          aria-hidden="true"
+        />
+      )}
       <p className={textClassName}>{title}</p>
       {description && <p className={cn('text-xs', textClassName)}>{description}</p>}
       {action}

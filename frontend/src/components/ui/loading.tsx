@@ -22,6 +22,7 @@ export function Loading({ label, spinner = false, className }: LoadingProps) {
   return (
     <p
       role="status"
+      data-slot="loading"
       className={cn(
         'text-sm text-muted-foreground',
         spinner && 'flex items-center justify-center gap-2',

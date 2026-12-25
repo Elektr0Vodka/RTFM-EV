@@ -66,6 +66,12 @@
   --mceu-accent-ink: 200 86% 26%; /* text on an accent tint */
   --mceu-accent-hover: 200 86% 30%; /* an accent fill under the pointer */
   --mceu-float: 0 8px 24px rgb(23 25 30 / 0.12), 0 0 0 1px rgb(23 25 30 / 0.06);
+  --mceu-raise: 0 1px 2px rgb(23 25 30 / 0.1); /* a lit segment, a switch knob */
+  --mceu-scrim: rgb(23 25 30 / 0.45); /* behind a dialog or side sheet */
+  --mceu-surface-2: 45 29% 97%; /* a disabled button, a table row under the pointer */
+  --mceu-line-2: 42 25% 92%; /* the divider between table rows */
+  --mceu-ok-ink: 146 65% 25%; /* status text on its own tint */
+  --mceu-bad-ink: 4 66% 39%;
   --mceu-selected: 0 0% 100%; /* surface: the lit tab or segment */
   --mceu-selected-foreground: 223 13% 10%;
 }
@@ -124,6 +130,12 @@
   --mceu-accent-ink: 200 90% 76%; /* text on an accent tint */
   --mceu-accent-hover: 200.4 87% 45%; /* an accent fill under the pointer */
   --mceu-float: 0 8px 24px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --mceu-raise: 0 1px 2px rgb(0 0 0 / 0.3);
+  --mceu-scrim: rgb(0 0 0 / 0.6);
+  --mceu-surface-2: 222 14% 15%;
+  --mceu-line-2: 222 12% 17%;
+  --mceu-ok-ink: 146 53% 63%;
+  --mceu-bad-ink: 5 80% 75%;
   --mceu-selected: 201 45% 16%; /* accent-soft, as the dark Atlas segment */
   --mceu-selected-foreground: var(--mceu-accent-ink);
 }
@@ -168,6 +180,33 @@
 [data-theme^='mceu-'] .text-info[class*='bg-info/'] {
   color: hsl(var(--mceu-accent-ink));
 }
+/* MCEU: status text on its own tint takes the ink too. In light the base colours
+   are 3.6:1 (ok) and 4.5:1 (bad) there; in dark the tokens already are the ink.
+   The tint may sit on the element itself or on the box around it. */
+[data-theme^='mceu-'] .text-status-connected[class*='bg-status-connected/'],
+[data-theme^='mceu-'] [class*='bg-status-connected/'] .text-status-connected {
+  color: hsl(var(--mceu-ok-ink));
+}
+[data-theme^='mceu-'] .text-destructive[class*='bg-destructive/'],
+[data-theme^='mceu-'] [class*='bg-destructive/'] .text-destructive {
+  color: hsl(var(--mceu-bad-ink));
+}
+/* MCEU Light: accent text on ground-2 is 4.27:1, so it takes the ink there:
+   muted boxes and rows, and anything that turns ground-2 under the pointer. The
+   open sidebar row has the class but is drawn as a surface. */
+[data-theme='mceu-light']
+  :is(.bg-muted, .bg-secondary, .bg-accent, [class*='bg-muted/']):not(.border-l-primary)
+  .text-primary,
+[data-theme='mceu-light']
+  .text-primary:is(.bg-muted, .bg-secondary, .bg-accent, [class*='bg-muted/']),
+[data-theme='mceu-light']
+  :is(.bg-muted, .bg-secondary, .bg-accent, [class*='bg-muted/'])
+  .hover\:text-primary:hover,
+[data-theme='mceu-light'] .hover\:text-primary:is(.bg-muted, .bg-secondary, .bg-accent):hover,
+[data-theme='mceu-light'] .text-primary:is([class*='hover:bg-accent'], .hover\:bg-muted):hover,
+[data-theme='mceu-light'] :is([class*='hover:bg-accent'], .hover\:bg-muted):hover .text-primary {
+  color: hsl(var(--mceu-accent-ink));
+}
 /* MCEU: `/90` would lighten the light accent under its white label to 4.2:1 */
 [data-theme^='mceu-'] .hover\:bg-primary\/90:hover {
   background-color: hsl(var(--mceu-accent-hover));
@@ -195,6 +234,206 @@
   color: hsl(var(--mceu-selected-foreground));
 }
 
+/* MCEU: page tabs are text on a hairline with an accent line under the open one.
+   Tabs in a dialog are not PageTabs and keep the pill above. The hairline is a
+   background, once per tab height, so wrapped rows each get theirs. */
+[data-theme^='mceu-'] [data-slot='page-tabs'] {
+  --mceu-tab-h: 2.25rem;
+  gap: 0;
+  width: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0 calc(var(--mceu-tab-h) - 1px),
+    hsl(var(--border)) calc(var(--mceu-tab-h) - 1px) var(--mceu-tab-h)
+  );
+  scrollbar-width: none;
+}
+[data-theme^='mceu-'] [data-slot='page-tabs'] > [role='tab'] {
+  height: var(--mceu-tab-h);
+  min-height: 0;
+  padding: 0 0.75rem;
+  border-radius: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: hsl(var(--secondary-foreground));
+}
+[data-theme^='mceu-'] [data-slot='page-tabs'] > [role='tab']:hover {
+  color: hsl(var(--foreground));
+}
+[data-theme^='mceu-'] [data-slot='page-tabs'] > [role='tab'][data-state='active'] {
+  background: transparent;
+  color: hsl(var(--foreground));
+  box-shadow: inset 0 -2px hsl(var(--primary));
+}
+/* The strip clips what sticks out, so the focus ring goes inside. */
+[data-theme^='mceu-'] [data-slot='page-tabs'] > [role='tab']:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+  box-shadow: none;
+}
+@media (pointer: coarse) {
+  [data-theme^='mceu-'] [data-slot='page-tabs'] {
+    --mceu-tab-h: 2.75rem;
+  }
+}
+
+/* MCEU: segments ("pick one"): the lit one is a surface on the track. The map's
+   layer card draws its own pills (themes-mceu-map.css). */
+[data-theme^='mceu-'] [data-slot='segmented']:not([data-slot='map-card'] *) {
+  gap: 2px;
+  border-radius: calc(var(--radius) - 2px);
+}
+[data-theme^='mceu-'] [data-slot='segmented']:not([data-slot='map-card'] *) > button {
+  border-radius: calc(var(--radius) - 4px);
+  font-weight: 600;
+  color: hsl(var(--secondary-foreground));
+}
+[data-theme^='mceu-'] [data-slot='segmented']:not([data-slot='map-card'] *) > button:hover {
+  color: hsl(var(--foreground));
+}
+[data-theme^='mceu-']
+  [data-slot='segmented']:not([data-slot='map-card'] *)
+  > button[aria-pressed='true'] {
+  background: hsl(var(--mceu-selected));
+  color: hsl(var(--mceu-selected-foreground));
+  box-shadow: var(--mceu-raise);
+}
+
+/* MCEU: chips and badges have a 6px corner. Plain `rounded` is a fixed 4px and
+   does not follow --radius. Pills with text become chips too; left round are
+   counters (`px-1.5`), buttons, toggles, dots and avatars. */
+[data-theme^='mceu-']
+  :is([data-slot='badge'], [data-slot='filter-chip'], [data-slot='toggle-chip']),
+[data-theme^='mceu-'] span.rounded:is(.px-1, .px-1\.5, .px-2, .px-2\.5)[class*='bg-'],
+[data-theme^='mceu-']
+  :is(span, div).rounded-full:is(.px-2, .px-2\.5, .px-3):is(.py-0\.5, .py-1):not(
+    [role='radio'],
+    [aria-pressed]
+  ) {
+  border-radius: calc(var(--radius) - 4px);
+}
+[data-theme^='mceu-'] [data-slot='button'].rounded {
+  border-radius: calc(var(--radius) - 4px);
+}
+
+/* MCEU: the off track of a switch is dark enough to see (3:1), the knob white */
+[data-theme^='mceu-'] .ui-switch[data-state='unchecked'] {
+  background-color: hsl(var(--muted-foreground) / 0.85);
+}
+[data-theme^='mceu-'] .ui-switch > span {
+  background-color: #fff;
+  box-shadow: var(--mceu-raise);
+}
+
+/* MCEU: a disabled button is ink-3 on surface-2, not faded. Buttons without a
+   fill of their own (ghost, link) only change their text. */
+[data-theme^='mceu-'] [data-slot='button']:disabled {
+  opacity: 1;
+  color: hsl(var(--muted-foreground));
+}
+[data-theme^='mceu-']
+  [data-slot='button']:disabled:not([data-variant='ghost'], [data-variant='link']) {
+  background-color: hsl(var(--mceu-surface-2));
+  box-shadow: inset 0 0 0 1px hsl(var(--border));
+}
+/* An outline button has a line of its own, in red on some. */
+[data-theme^='mceu-'] [data-slot='button'][data-variant='outline']:disabled {
+  border-color: hsl(var(--border));
+  box-shadow: none;
+}
+
+/* MCEU: tables. A quiet head, light dividers, a row that answers the pointer and
+   some air. The padding applies to cells with the usual classes; a table that
+   asks for another density keeps it. */
+[data-theme^='mceu-'] [data-slot='table-head'] {
+  font-weight: 600;
+  color: hsl(var(--muted-foreground));
+}
+[data-theme^='mceu-'] [data-slot='table'] > tbody > tr {
+  border-top: 1px solid hsl(var(--mceu-line-2));
+  border-bottom-color: hsl(var(--mceu-line-2));
+}
+[data-theme^='mceu-'] [data-slot='table'] > tbody > tr:not([class*='bg-']):hover {
+  background-color: hsl(var(--mceu-surface-2));
+}
+[data-theme^='mceu-'] :is([data-slot='table-head'], [data-slot='table-cell']):is(.py-1, .py-1\.5) {
+  padding-block: 0.5rem;
+}
+@media (min-width: 769px) {
+  [data-theme^='mceu-'] :is([data-slot='table-head'], [data-slot='table-cell']).px-2 {
+    padding-inline: 0.625rem;
+  }
+}
+
+/* MCEU: empty states. The icon stands in a box; the svg element is the box. */
+[data-theme^='mceu-'] [data-slot='empty-state-icon'] {
+  box-sizing: border-box;
+  width: 3rem;
+  height: 3rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background-color: hsl(var(--secondary));
+  color: hsl(var(--secondary-foreground));
+  opacity: 1;
+}
+[data-theme^='mceu-'] [data-slot='empty-state-icon'] + p {
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+
+/* MCEU: loading. The skeleton bars stand above the words; a line with a spinner
+   already moves and stays as it is. */
+[data-theme^='mceu-'] [data-slot='skeleton'] {
+  background-color: hsl(var(--border));
+}
+[data-theme^='mceu-'] [data-slot='loading']:not(:has(> svg))::before {
+  --bar: linear-gradient(hsl(var(--border)) 0 0);
+  content: '';
+  display: block;
+  width: min(100%, 24rem);
+  height: 2.5rem;
+  margin-bottom: 0.75rem;
+  background:
+    var(--bar) 0 0 / 100% 0.5rem no-repeat,
+    var(--bar) 0 1rem / 83% 0.5rem no-repeat,
+    var(--bar) 0 2rem / 60% 0.5rem no-repeat;
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+[data-theme^='mceu-'] [data-slot='loading'].text-center::before {
+  margin-inline: auto;
+}
+
+/* MCEU: number tiles. A large number in the display face under a plain label.
+   accessibility.css puts the reading font back on the number. */
+[data-theme^='mceu-'] [data-slot='stat-tile'] {
+  padding: 0.625rem 0.75rem;
+}
+[data-theme^='mceu-'] [data-slot='stat-tile-label'] {
+  font-size: 0.75rem;
+  letter-spacing: normal;
+  text-transform: none;
+  color: hsl(var(--secondary-foreground));
+}
+[data-theme^='mceu-'] [data-slot='stat-tile-value'] {
+  font-family: 'Bricolage Grotesque', var(--font-sans);
+  font-size: 1.375rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 769px) {
+  [data-theme^='mceu-'] [data-slot='stat-tile-value'] {
+    font-size: 1.625rem;
+  }
+}
+
+/* MCEU: the page behind a dialog or side sheet stays readable */
+[data-theme^='mceu-'] [data-slot='scrim'] {
+  background-color: var(--mceu-scrim);
+}
+
 /* MCEU: page head. Every page opens with a `border-b px-4` bar that holds an
    `h2.text-base.font-semibold` title (`PageHeader` in components/ui/page.tsx).
    Atlas sets the title in the display face at heading size and draws no rule
@@ -211,6 +450,32 @@
 @media (max-width: 768px) {
   [data-theme^='mceu-'] main h2.font-semibold.text-base {
     font-size: 1.1875rem;
+  }
+}
+/* On a wide screen the title of a PageHeader is a real heading, and the line
+   under it is text rather than a caption. A chat's or contact's head keeps the
+   size above: a name beside buttons, not a page title. */
+[data-theme^='mceu-'] [data-slot='page-subtitle'] {
+  margin-top: 0.125rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: hsl(var(--secondary-foreground));
+}
+@media (min-width: 1024px) {
+  [data-theme^='mceu-'] [data-slot='page-header'] [data-slot='page-title'].text-base {
+    font-size: 1.75rem;
+    line-height: 1.15;
+  }
+  [data-theme^='mceu-'] [data-slot='page-header'] [data-slot='page-icon'] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  [data-theme^='mceu-'] [data-slot='page-subtitle'] {
+    margin-top: 0.25rem;
+    font-size: 0.9375rem;
+  }
+  [data-theme^='mceu-'] [data-slot='page-subtitle'].pl-6 {
+    padding-left: 1.75rem;
   }
 }
 
