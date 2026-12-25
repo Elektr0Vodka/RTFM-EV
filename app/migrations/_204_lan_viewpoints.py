@@ -1,7 +1,11 @@
 import aiosqlite
 
 COLUMNS = {
-    "lan_observer_settings": (("viewpoints", "INTEGER NOT NULL DEFAULT 0"),),
+    "lan_observer_settings": (
+        ("viewpoints", "INTEGER NOT NULL DEFAULT 0"),
+        # When it was last asked which packets our own radio has.
+        ("rechecked_at", "INTEGER NOT NULL DEFAULT 0"),
+    ),
     "lan_packets": (
         # Whether our own radio has this packet too, as last asked.
         ("own_radio", "INTEGER NOT NULL DEFAULT 0"),

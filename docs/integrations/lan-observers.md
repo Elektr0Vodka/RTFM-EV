@@ -101,7 +101,9 @@ The top bar, the chat list, alerts and the panels you open from them always belo
 - What an observer sent itself shows on the Packets page and does not count as heard.
 - Counts are kept per hour, for as long as **Keep history**, also after the packets themselves are gone. Turned off, nothing is counted. No longer window than that can be chosen on Mesh Health, and the page says so when the counts of the chosen observers start later than the window.
 - Packets that were already stored when you turn Viewpoints on are counted then, in the background and in small pieces, also after a restart. If the database refuses for a while, RTFM-EV tries again until it is done. Until then the page says that the numbers still change.
-- **Merged** needs to know whether your own radio heard a packet too, and looks for it among your own stored packets. For packets from before you turned Viewpoints on, some of your own may be deleted by then: by the raw packet retention, by maintenance, or with a message you deleted. Observers' packets from such an hour that are not found are left out of Merged, because they could count twice. The page says how many, and from when on nothing is left out. An observer on its own shows them all. The same goes for a packet of your own that is deleted before RTFM-EV asked for the last time, about a quarter of an hour after the observer's report.
+- **Merged** needs to know whether your own radio heard a packet too, and looks for it among your own stored packets. For packets from before you turned Viewpoints on, some of your own may be deleted by then: by the raw packet retention, by maintenance, or with a message you deleted. Observers' packets from such an hour that are not found are left out of Merged, because they could count twice. The page says how many, and from when on nothing is left out. An observer on its own shows them all. The same goes for a packet of your own that is deleted before RTFM-EV has asked for the last time.
+- After an observer's report RTFM-EV keeps asking for a quarter of an hour whether your own radio has the packet: every minute while packets come in, else every hour and when you open a page. The first question after that quarter of an hour is the last one. A restart does not change that: it goes on from the last question, and what was settled stays settled.
+- A packet can still count twice in **Merged**, once in each hour, when the same packet goes around again much later: your own radio heard it more than a quarter of an hour after the observer's report, or hours before it and that packet of yours is deleted since.
 - Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
 - If you change the setting in one browser, another one that is open shows it after a reload.
 
@@ -141,7 +143,6 @@ Counting packets that were already stored when you turn Viewpoints on, measured 
 |---|---|---|---|
 | Before (2 runs of 20 seconds) | 1.2 and 1.3 ms | 15 and 5 ms | 93 and 20 ms |
 | While counting | 1.3 ms | 25 ms | 181 ms |
-| After a restart, asking again about the last 24 hours (16 seconds) | 1.4 ms | 56 ms | 111 ms |
 
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 

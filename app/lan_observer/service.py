@@ -189,8 +189,9 @@ class LanObserverService:
         They only read, and they are all this package learns about our own data.
         """
         self._own_keys, self._own_packets, self._own_gaps = own_keys, own_packets, own_gaps
-        self._rechecked_at = self._now() - counts.LATE_AFTER_START_SECONDS + counts.LATE_SECONDS
         async with self._changing:
+            # Not after now, for a clock that was ahead.
+            self._rechecked_at = min(await counts.rechecked_at(), self._now())
             self._settings = await LanObserverRepository.get_settings()
             await self._load_list()
             self._start_filling()
@@ -470,6 +471,7 @@ class LanObserverService:
                             await counts.mark(own, unknown)
                 if rest:
                     await _rest_after(began)
+            await counts.set_rechecked_at(now)
             self._rechecked_at = now
 
     def _start_filling(self) -> None:

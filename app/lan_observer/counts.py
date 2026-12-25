@@ -25,9 +25,8 @@ HOUR = 3600
 # Rows of ``lan_hourly_packets`` that stay, the newest hours first: about 40 bytes each.
 MAX_ROWS = 200_000
 # Our own radio may store a packet after an observer reported it: how long after the
-# report it is still asked for, and how far back after a start.
+# report it is still asked for.
 LATE_SECONDS = 15 * 60
-LATE_AFTER_START_SECONDS = 86400
 # ``own_radio`` of a packet: as last asked, our own radio lacks it, has it, or it is not
 # known, because some of our own packets of that time were deleted before the question.
 NOT_OWN, OWN, UNKNOWN = 0, 1, 2
@@ -215,6 +214,20 @@ async def not_own_since(since: int) -> list[tuple[bytes, int]]:
             return [(bytes(row["hash"]), row["last"]) for row in await cursor.fetchall()]
 
 
+async def rechecked_at() -> int:
+    """When it was last asked what our own radio has. Kept over a restart: asking again for
+    an answer that was settled could make it ``UNKNOWN``, once packets of ours are deleted."""
+    async with db.readonly() as conn:
+        async with conn.execute("SELECT rechecked_at FROM lan_observer_settings") as cursor:
+            row = await cursor.fetchone()
+    return row["rechecked_at"] if row else 0
+
+
+async def set_rechecked_at(at: int) -> None:
+    async with db.tx() as conn:
+        await conn.execute("UPDATE lan_observer_settings SET rechecked_at = ?", (at,))
+
+
 async def mark(own: set[bytes], unknown: set[bytes]) -> None:
     """Our own radio has these after all, or it can no longer be told for them."""
     async with db.tx() as conn:
@@ -301,7 +314,8 @@ async def receptions(observers: list[str], *, start: int, end: int) -> dict[str,
 
 
 async def prune(before: int) -> None:
-    """Remove hours before this time, and the oldest ones above ``MAX_ROWS``."""
+    """Remove hours before the hour of this time, and the oldest ones above ``MAX_ROWS``."""
+    before = before // HOUR * HOUR
     async with db.readonly() as conn:
         async with conn.execute(
             "SELECT hour, COUNT(*) AS rows FROM lan_hourly_packets GROUP BY hour ORDER BY hour"

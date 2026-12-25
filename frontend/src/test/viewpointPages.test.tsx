@@ -67,7 +67,7 @@ interface Call {
   params: URLSearchParams;
 }
 let calls: Call[] = [];
-let trafficSays: Partial<LanTraffic> = {};
+let trafficSays: (start: number) => Partial<LanTraffic> = () => ({});
 
 function answer(path: string, params: URLSearchParams): unknown {
   if (path === '/lan-observers') return lanOverview();
@@ -94,7 +94,7 @@ function answer(path: string, params: URLSearchParams): unknown {
       total_packets: packets,
       receptions: extra ? {} : { [ATTIC]: 1, [SHED]: 2 },
       cells: [lanCell(packets)],
-      ...trafficSays,
+      ...trafficSays(start),
     });
   }
   if (path.startsWith('/lan-observers/observers/')) {
@@ -210,7 +210,7 @@ beforeEach(() => {
   resetViewpointStore();
   applyViewpointOverview(lanOverview());
   calls = [];
-  trafficSays = {};
+  trafficSays = () => ({});
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: string, init?: RequestInit) => {
@@ -408,13 +408,14 @@ describe('Mesh Health', () => {
 
   it.each(['packet-types', 'trends'] as const)('%s says what the numbers miss', async (page) => {
     const notes = () => screen.queryAllByRole('status').map((note) => note.textContent);
-    trafficSays = { counted_from: NOW - 90 * 86400 };
+    // From the first hour of the window, as it is once the history is full.
+    trafficSays = (start) => ({ counted_from: start });
     setViewpoint({ kind: 'merged' });
     const { unmount } = render(pages[page]());
     await drawn[page]();
     expect(notes()).toEqual([]);
     unmount();
-    trafficSays = { filling: true, counted_from: NOW, unknown: 1234, known_from: NOW };
+    trafficSays = () => ({ filling: true, counted_from: NOW, unknown: 1234, known_from: NOW });
     render(pages[page]());
     await drawn[page]();
     expect(notes()).toEqual([
