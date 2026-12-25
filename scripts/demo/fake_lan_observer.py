@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish invented LAN observers to a broker, to try the LAN Observers and Packets pages.
+"""Publish invented LAN observers to a broker, to try the LAN pages and Viewpoints.
 
     python scripts/demo/fake_lan_observer.py 127.0.0.1 --port 21883
 
@@ -7,7 +7,9 @@ Development only: give it a scratch broker. Two listed-looking nodes report stat
 and settings, a third only shows up as "also on your broker", and a few broken
 messages show the counters. Each round has packets too: one that both observers heard,
 one that the shed sent itself, and in the first round one with a wrong hash. The hash
-comes from RTFM-EV's own code. Keys, names and packets are invented.
+comes from RTFM-EV's own code. Six invented relays advertise themselves over each other,
+and the attic sends its neighbour table, for the map, list and links of a viewpoint.
+Keys, names, places and packets are invented.
 
 `--also-own HEX` adds a packet you put into the scratch database yourself, to see
 "Also my radio".
@@ -21,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import paho.mqtt.client as mqtt
+from nacl.signing import SigningKey
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -103,6 +106,45 @@ def flood_ack(path: str, step: int) -> bytes:
     return bytes([0x0D, len(hops)]) + hops + (0xC0DE0000 + step).to_bytes(4, "big")
 
 
+RELAYS = [SigningKey(bytes([n]) * 32) for n in range(1, 7)]
+
+
+def relay_key(n: int) -> bytes:
+    return bytes(RELAYS[n].verify_key)
+
+
+def advert(n: int, path: tuple[int, ...] = ()) -> bytes:
+    """A signed flood advert of an invented relay, as heard over the relays in path."""
+    lat, lon = 52.0 + 0.05 * n, 5.0 + 0.09 * (n * 2 % 5)
+    data = bytes([0x92])  # repeater, with a position and a name
+    data += b"".join(int(v * 1e6).to_bytes(4, "little", signed=True) for v in (lat, lon))
+    data += f"Demo Relay {n + 1}".encode()
+    key, stamp = relay_key(n), int(time.time()).to_bytes(4, "little")
+    payload = key + stamp + RELAYS[n].sign(key + stamp + data).signature + data
+    hops = b"".join(relay_key(hop)[:2] for hop in path)
+    return bytes([0x11, 0x40 | len(path)]) + hops + payload
+
+
+def neighbours(key: str, name: str) -> dict:
+    rows = [
+        {
+            "pubkey": relay_key(n).hex().upper(),
+            "snr": 9.5 - 4 * n,
+            "heard_secs_ago": 60 * (n + 1),
+            "scopes": "*",
+            "status": "responded",
+        }
+        for n in range(3)
+    ]
+    return {
+        "timestamp": now(),
+        "origin": name,
+        "origin_id": key.upper(),
+        "total_neighbors": len(rows),
+        "neighbors": rows,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("host")
@@ -135,7 +177,13 @@ def main() -> None:
         send(SHED, "packets", packet(SHED, "Shed <b>Observer</b>", flood_ack("1122", step * 2)))
         sent = packet(SHED, "Shed <b>Observer</b>", flood_ack("33b2", step * 2 + 1), "tx")
         send(SHED, "packets", sent)
+        n = step % len(RELAYS)
+        over = tuple((n + 1 + hop) % len(RELAYS) for hop in range(step % 3))
+        send(ATTIC, "packets", packet(ATTIC, "Attic Observer", advert(n, over)))
+        if n % 2:
+            send(SHED, "packets", packet(SHED, "Shed <b>Observer</b>", advert(n)))
         if step == 0:
+            send(ATTIC, "neighbors", neighbours(ATTIC, "Attic Observer"))
             if args.also_own:
                 send(ATTIC, "packets", packet(ATTIC, "Attic Observer", args.also_own))
             send(ATTIC, "packets", packet(ATTIC, "Attic Observer", shared, hash="0" * 16))

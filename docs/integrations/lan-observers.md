@@ -8,8 +8,8 @@ It is off by default. Reading the packets they hear and send is a second switch,
 
 - **It only reads.** RTFM-EV subscribes to your broker and never publishes to it, not even a "client went away" message.
 - **Nothing goes out again.** What an observer reports is shown in this app only. It is never sent over the radio, and never to another broker, a webhook, push notifications, a phone app or another node. There is no setting to change that.
-- **Packets are not exported either.** You cannot select, export, share or look up a packet of a LAN observer, nor a count or a graph made from them.
-- **Your own numbers stay your own.** What an observer heard is never added to the counts, lists and graphs of your own radio. It only shows in a view you switch to yourself, with a bar that says so. Nothing that acts looks at it: Spam Guard, the host repeater, node watch, route watch, bot lists, alerts and integrations go by your own radio alone. It is not used for the map, the node lists or your chats either.
+- **Packets are not exported either.** You cannot select, export, share or look up a packet of a LAN observer, nor a node, a link, a count or a graph made from them.
+- **Your own numbers stay your own.** What an observer heard is never added to the counts, lists and graphs of your own radio. It only shows in a view you switch to yourself, with a bar that says so. Nothing that acts looks at it: Spam Guard, the host repeater, node watch, route watch, bot lists, alerts and integrations go by your own radio alone. Your own map, your contacts and your chats never contain anything of an observer.
 - **Your own radio is refused.** The key of the radio RTFM-EV itself uses cannot be added, and its messages are ignored, so nothing counts twice.
 
 > **The broker is yours.** If it is set up as a bridge that passes messages on to another broker, that happens outside RTFM-EV, which can neither see it nor stop it. The same goes for every other program that reads your broker.
@@ -49,7 +49,7 @@ Open **Tools > LAN Observers** and fill in your broker.
 | Connection | MQTT over TCP, or WebSocket with its path (`/mqtt`) |
 | Username, password | Leave empty for a broker without login |
 | Encrypted (TLS) | With **Accept any certificate** for a self-signed one |
-| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, and `packets` when that is on, with or without a region code before the key |
+| Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, `packets` when that is on, and `neighbors` with Viewpoints on, with or without a region code before the key |
 | Keep history (days) | 1 to 90, default 7. Battery, noise floor and airtime are kept every few minutes |
 | Read packets | Also store the packets the observers hear and send. Off by default |
 | Viewpoints | Look at some pages through an observer, see [Viewpoints](#viewpoints). Needs **Read packets**. Off by default |
@@ -81,7 +81,7 @@ The list has a row per observer: state, last message, battery, noise floor and h
 
 Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts show 31 days at most. **Radio faults** are the marks the firmware keeps until it restarts: send queue full, channel stayed busy, could not start receiving, radio watchdog. A mark RTFM-EV has no name for counts too and shows as unknown, with its value.
 
-These pages show LAN data like all others: no share, no export, no large panel behind a graph. Not on them, because RTFM-EV does not read it: which nodes the observer heard, its neighbours, its packet filter and its position.
+These pages show LAN data like all others: no share, no export, no large panel behind a graph. Which nodes and links the observer heard is on the map and the Contact manager, through [Viewpoints](#viewpoints). Not read at all: its packet filter and the position in its settings.
 
 ## Packets
 
@@ -108,6 +108,9 @@ While you look through an observer or Merged, a bar on every page says whose dat
 | Packets, Live feed and History | The packets of the viewpoint. It takes the place of **Source** |
 | Mesh Health, Packet types | Packets heard per hour, by type, route or path hash size |
 | Mesh Health, Trends | Packets heard and path hash size, and battery, noise floor and airtime from the status messages of each observer |
+| Node Map | The nodes the chosen sources heard and the links in what they reported, see [The mesh as seen](#the-mesh-as-seen) |
+| Contact manager | A list of those nodes, to read only |
+| Mesh Health, Link walk | One node with the links around it |
 | LAN Observers, User Guide, Knowledge base | The same as always |
 | Everything else | A notice that this part shows your own radio only |
 
@@ -122,6 +125,24 @@ The top bar, the chat list, alerts and the panels you open from them always belo
 - A packet can still count twice in **Merged**, once in each hour, when the same packet goes around again much later: your own radio heard it more than a quarter of an hour after the observer's report, or hours before it and that packet of yours is deleted since.
 - Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
 - If you change the setting in one browser, another one that is open shows it after a reload.
+
+### The mesh as seen
+
+RTFM-EV reads nodes and links out of the packets that observers report. It asks the mesh nothing.
+
+- **Nodes** come from adverts whose signature is right, as with your own radio: name, type, position, and per observer when it was last heard, over how few relays and with what signal. An observer is on the map itself when it reports its own advert (`mqtt.tx` on) or when another source heard it.
+- **Links** come from the path of flood packets: each relay to the next, and the last one to the observer, with its signal. A direct packet and a trace are not used, because their path does not say who was heard.
+- **Neighbour reports** (topic `neighbors`) add the repeaters an observer has in its own neighbour table. An observer sends them only with `set mqtt.neighbors on`, by default once a day, and not every build can. A newer report takes the place of the last.
+- A path names a relay by the first one to three bytes of its key. RTFM-EV draws a link only when exactly one repeater or room server in the view starts with them. The page says how many reports are left out for that. In a large mesh with one-byte paths that can be most of them.
+- In **Merged** each node and link shows once. Your own name and position of a node go first, and what your own radio does not have gets a purple ring or line and the words **Not in my own data**. That is not always the same as "my radio never heard it": a contact you added by hand counts as yours, and a link of your own radio is left out of your own links while one of its ends has no position there.
+- Of an older advert that arrives later (a late copy or a replay) nothing is taken over, as with your own radio. A node whose clock ran far ahead and is right again is taken.
+- Where you are in Link walk is not in the page address, unlike with your own radio, and is gone when you go back to it.
+- **The map does not move by itself.** It opens at your own start view (Settings > Map and location) or your own position. Map pictures and letters come from outside servers, and those see which area is asked for. If you drag the map to a node, they see that area, as on the Node Map. For the same reason a name on the map shows Latin letters only; the panel has the whole name.
+- Kept as long as **Keep history**, also after the packets are gone, with at most 50,000 nodes and 200,000 links; the ones heard longest ago go first. A page shows at most 5,000 of each and says so when there are more.
+- Packets that were stored before are read when you turn Viewpoints on, and once after the update that brought this, in the background.
+- You cannot message a node, add it to your contacts, or copy, share or export it. There is no GPX export, line of sight or map link.
+
+Not there yet in a viewpoint: the page of a single link, and the Mesh Health tabs Adverts, Clocks, Prefix collisions and Relay reception.
 
 ### With Viewpoints off
 
@@ -161,19 +182,21 @@ Counting packets that were already stored when you turn Viewpoints on, measured 
 | Before (2 runs of 20 seconds) | 1.2 and 1.3 ms | 15 and 5 ms | 93 and 20 ms |
 | While counting | 1.3 ms | 25 ms | 181 ms |
 
+Reading [nodes and links](#the-mesh-as-seen) out of the packets was measured on the same kind of PC with about 20,000 real packets from one observer, stored in batches of 200: about 25 ms per batch, 42 ms at most. Reading those packets again after the update took 18 seconds in the background. The pages of a viewpoint get at most 5,000 links at a time, about 1.2 MB before compression.
+
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 
 ## What is stored
 
 - The broker settings. The password is stored unencrypted in the database, like the other integration credentials, so a [backup](../backup-and-upgrade.md#backup) contains it. The page and the API only say whether one is set. It is only used for the address and port it was entered for; change those, or lower the protection, and you type it again.
-- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported; with viewpoints on, also how many packets it heard per hour. Removing an observer deletes all of it.
+- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported; with viewpoints on, also how many packets it heard per hour, and the nodes and links in them (tables `lan_nodes` and `lan_links`). Removing an observer deletes all of it.
 - Not stored: the owner text, the owner key and the position that an observer puts in its settings message.
 
 ## When something is missing
 
 The card gives hints from the observer's own settings, with the command to change them. `mqtt.tx is not on` means it does not report every packet it transmits itself.
 
-A message is refused, and counted under the card, when it is larger than 4 KB (status, packets) or 16 KB (settings), is not valid JSON, names another sender than its topic, holds an impossible value, holds no readable packet or a hash that does not fit it, comes too fast (a burst of 20, then one per 5 seconds; for packets a burst of 200, then 10 per second), or was kept by the broker from earlier.
+A message is refused, and counted under the card, when it is larger than 4 KB (status, packets) or 16 KB (settings, neighbours), is not valid JSON, names another sender than its topic, holds an impossible value, holds no readable packet or a hash that does not fit it, comes too fast (a burst of 20, then one per 5 seconds; for packets a burst of 200, then 10 per second), or was kept by the broker from earlier.
 
 | What you see | Check |
 |---|---|

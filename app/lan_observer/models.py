@@ -86,6 +86,23 @@ class LanConfig(_Reported):
     mqtt: LanConfigMqtt = LanConfigMqtt()
 
 
+class LanNeighbour(_Reported):
+    """A repeater the observer hears directly, as its own table has it."""
+
+    pubkey: PublicKey
+    snr: Annotated[float, Field(ge=-100, le=100)] | None = None
+    heard_secs_ago: Count | None = None  # None: the observer does not know
+
+    @field_validator("pubkey", mode="before")
+    @classmethod
+    def _lower(cls, value: object) -> object:
+        return value.lower() if isinstance(value, str) else value
+
+
+class LanNeighbours(_Reported):
+    neighbors: Annotated[list[LanNeighbour], Field(max_length=255)]
+
+
 # ── API ─────────────────────────────────────────────────────────────────
 
 
@@ -319,3 +336,52 @@ class LanTraffic(LanItem):
     )
     known_from: int | None = Field(description="From here on ``extra`` leaves out none of those")
     cells: list[LanTrafficCell]
+
+
+class LanNode(LanItem):
+    """A node as one observer heard it, from its adverts. Not a contact, on purpose."""
+
+    observer: str
+    node_key: str
+    name: str | None = None
+    role: int
+    lat: float | None = None
+    lon: float | None = None
+    advert_at: int = Field(description="The node's own clock in its last advert")
+    clock_offset: int = Field(description="That clock minus ours when the advert came in")
+    hops: int | None = Field(
+        default=None, description="Fewest relays of the last advert; null for the observer itself"
+    )
+    snr: float | None = Field(default=None, description="Of the last relay, or of the node itself")
+    rssi: int | None = None
+    first_seen: int
+    last_seen: int
+    reports: int
+
+
+class LanNodes(LanItem):
+    nodes: list[LanNode]
+    more: bool = Field(description="There are more than fit in one answer; the last heard are here")
+    filling: bool = Field(description="Packets stored earlier are still being read")
+
+
+class LanLink(LanItem):
+    """One link in what one observer reported, in the direction it was used."""
+
+    observer: str
+    kind: Literal["path", "heard", "neighbour"] = Field(
+        description="Two hops in a path, the last hop to the observer, or its neighbour report"
+    )
+    from_id: str = Field(description="A whole key, or the first 1 to 3 bytes of one")
+    to_id: str
+    snr: float | None = Field(default=None, description="As the observer measured it")
+    rssi: int | None = None
+    first_seen: int
+    last_seen: int
+    reports: int
+
+
+class LanLinks(LanItem):
+    links: list[LanLink]
+    more: bool = Field(description="More than fit in one answer; the most reported are here")
+    filling: bool

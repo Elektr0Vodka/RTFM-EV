@@ -11,6 +11,8 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from app.lan_observer.models import (
+    LanLinks,
+    LanNodes,
     LanObserver,
     LanObserverCreate,
     LanObserverOverview,
@@ -134,6 +136,34 @@ async def get_lan_traffic(
     return await lan_observer_service.traffic(
         observer, start_ts=start_ts, end_ts=end_ts, bucket_seconds=bucket_seconds, extra=extra
     )
+
+
+Since = Annotated[int, Query(ge=0, description="Only what was heard at or after this time")]
+
+
+@router.get("/nodes", response_model=LanNodes)
+async def get_lan_nodes(observer: Observers, since: Since = 0) -> LanNodes:
+    """Nodes these observers heard an advert of, one row per observer, last heard first.
+
+    Read while viewpoints are on. Which of them our own radio knows is not said here;
+    the browser puts the two next to each other.
+    """
+    return await lan_observer_service.nodes(observer, since=since)
+
+
+@router.get("/links", response_model=LanLinks)
+async def get_lan_links(
+    observer: Observers,
+    since: Since = 0,
+    node: Annotated[
+        str | None, Query(pattern=r"^[0-9a-f]{64}$", description="Only links that can end in it")
+    ] = None,
+) -> LanLinks:
+    """Links in the paths these observers reported, and their neighbour reports.
+
+    An end is a whole key or the first bytes of one, which more than one node can have.
+    """
+    return await lan_observer_service.links(observer, since=since, node=node)
 
 
 @router.post("/lookup", response_model=list[LanPacket])

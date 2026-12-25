@@ -6,6 +6,8 @@ Per-screen detail: User Guide section Map ([English source](../../frontend/src/c
 
 ## Node Map
 
+With [Viewpoints](../integrations/lan-observers.md#the-mesh-as-seen) on, the Node Map can also show the mesh as your LAN observers hear it. That is a plain map of nodes and links, without the layers, tools and exports below.
+
 ![The Node Map: repeaters, companions, room servers and sensors around a city, with the map tools on the left](../images/node-map.jpg)
 
 - A MapLibre GL map with Nova dark, OpenFreeMap, OpenStreetMap, OpenTopoMap and Esri basemaps, in 2D or 3D with buildings, labels and neon nodes. The default basemap, **Auto**, follows the theme (Nova dark or OpenFreeMap Positron). The small maps elsewhere in the app use the Node Map's basemap and have no Layers button of their own.
