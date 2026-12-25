@@ -492,7 +492,10 @@ class TestExportImport:
         )
         result = await _import(client, content, "csv")
         assert result["added"] == 1
-        assert [e.split(":")[0] for e in result["errors"]] == ["row 2", "row 3"]
+        assert result["errors"] == [
+            "row 2: title: title must not be empty",
+            "row 3: not a time: yesterday",
+        ]
         event = (await client.get(URL)).json()["items"][0]
         assert (event["category_id"], event["starts_at"]) == (ids["outage"], 1767344400)
 

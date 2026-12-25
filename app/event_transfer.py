@@ -216,4 +216,5 @@ def event_of(row: dict, category_id: int) -> EventMarkInput:
     except ValidationError as exc:
         error = exc.errors()[0]
         where = ".".join(str(part) for part in error["loc"])
-        raise ValueError(f"{where}: {error['msg']}".lstrip(": ")) from None
+        message = error["msg"].removeprefix("Value error, ")
+        raise ValueError(f"{where}: {message}".lstrip(": ")) from None
