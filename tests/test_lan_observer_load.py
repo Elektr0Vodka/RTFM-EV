@@ -17,6 +17,7 @@ from app.lan_observer import service as service_module
 from app.lan_observer.models import LanObserverSettingsUpdate
 from app.lan_observer.repository import LanObserverRepository, PendingPacket
 from app.lan_observer.service import LanObserverService
+from app.main import _own_radio_has
 from app.packet_processor import process_raw_packet
 from tests.test_lan_observer_packets import encoded, packet_message, raw_packet, topic
 
@@ -41,7 +42,7 @@ async def on_disk(db: Database, path) -> None:
     await db.connect()
 
 
-async def fill(rows: int, key: str) -> None:
+async def fill(rows: int, key: str, viewpoints: bool) -> None:
     from app.lan_observer.messages import read_packet
 
     now = int(time.time())
@@ -50,7 +51,9 @@ async def fill(rows: int, key: str) -> None:
             PendingPacket(key, now, read_packet(encoded(packet_message(raw_packet(n), key)), key))
             for n in range(10**9 + start, 10**9 + min(rows, start + 1000))
         ]
-        await LanObserverRepository.save_packets(batch)
+        for part in range(0, len(batch), 200):
+            own = set() if viewpoints else None
+            await LanObserverRepository.save_packets(batch[part : part + 200], own)
 
 
 async def own_reception(start: int, seconds: float, per_second: int) -> list[float]:
@@ -64,7 +67,17 @@ async def own_reception(start: int, seconds: float, per_second: int) -> list[flo
     return took
 
 
-async def run(db: Database, path, *, observers: int, seconds: float, rows: int, own: int) -> Result:
+async def run(
+    db: Database,
+    path,
+    *,
+    observers: int,
+    seconds: float,
+    rows: int,
+    own: int,
+    viewpoints: bool = False,
+) -> Result:
+    """``viewpoints``: hourly counts too, with our own radio asked per batch."""
     await on_disk(db, path)
 
     async def own_keys():
@@ -77,19 +90,24 @@ async def run(db: Database, path, *, observers: int, seconds: float, rows: int, 
         await asyncio.Event().wait()
 
     service._read = no_reader  # type: ignore[method-assign]
-    await service.start(own_keys)
+    await service.start(own_keys, _own_radio_has)
     for key in keys:
         await service.add_observer(key, name=key[-4:], color=None, enabled=True)
-    settings = {"enabled": True, "broker_host": "broker.lan", "read_packets": True}
+    settings = {
+        "enabled": True,
+        "broker_host": "broker.lan",
+        "read_packets": True,
+        "viewpoints": viewpoints,
+    }
     await service.save_settings(LanObserverSettingsUpdate(**settings, packet_max_rows=rows))
-    await fill(rows, keys[0])
+    await fill(rows, keys[0], viewpoints)
 
     result = Result(await own_reception(0, seconds, own), [], {}, 0, [], [])
     save = LanObserverRepository.save_packets
 
-    async def measured(batch):
+    async def measured(batch, own):
         began = time.perf_counter()
-        new = await save(batch)
+        new = await save(batch, own)
         result.lock_ms.append((time.perf_counter() - began) * 1000)
         result.batches.append(len(batch))
         result.written += len(new)
@@ -126,10 +144,17 @@ async def run(db: Database, path, *, observers: int, seconds: float, rows: int, 
 
 
 @pytest.mark.asyncio
-async def test_our_own_reception_does_not_wait_for_the_observers(test_db, tmp_path):
+@pytest.mark.parametrize("viewpoints", [False, True])
+async def test_our_own_reception_does_not_wait_for_the_observers(test_db, tmp_path, viewpoints):
     rows, seconds, observers = 1000, 3, 5
     result = await run(
-        test_db, tmp_path / "load.db", observers=observers, seconds=seconds, rows=rows, own=20
+        test_db,
+        tmp_path / "load.db",
+        observers=observers,
+        seconds=seconds,
+        rows=rows,
+        own=20,
+        viewpoints=viewpoints,
     )
     sent = observers * (BURST + seconds * RATE)
     assert sum(result.outcomes.values()) == sent
@@ -139,10 +164,13 @@ async def test_our_own_reception_does_not_wait_for_the_observers(test_db, tmp_pa
     async with test_db.readonly() as conn:
         async with conn.execute(
             "SELECT (SELECT COUNT(*) FROM lan_receptions), (SELECT COUNT(*) FROM lan_packets), "
-            "(SELECT COUNT(*) FROM raw_packets)"
+            "(SELECT COUNT(*) FROM raw_packets), "
+            "(SELECT COALESCE(SUM(packets), 0) FROM lan_hourly_packets)"
         ) as cursor:
-            counts = tuple(await cursor.fetchone())
-    assert counts == (rows, rows, len(result.alone) + len(result.loaded))
+            *counts, counted = await cursor.fetchone()
+    assert counts == [rows, rows, len(result.alone) + len(result.loaded)]
+    # Every packet that was stored, those that are gone again included.
+    assert counted == (rows + result.written if viewpoints else 0)
     assert max(result.batches) <= service_module.WRITE_ROWS
     # Far above what is measured (a few ms at the median). The slowest one is a commit
     # waiting for the disk, up to a second on a machine that is busy with other work.

@@ -11,7 +11,7 @@ import { Button } from '../ui/button';
 import { StatTile } from '../ui/stat-tile';
 import { Switch } from '../ui/switch';
 import { LanObserverEditor } from './LanObserverEditor';
-import { LanObserverHistory } from './LanObserverHistory';
+import { LanStatusPanel } from './LanStatusPanel';
 import {
   lanObserverErrorText,
   observerState,
@@ -252,7 +252,7 @@ export function LanObserverCard({
         onToggle={() => setShowHistory((open) => !open)}
         label={t('lan_obs_history')}
       >
-        <LanObserverHistory publicKey={observer.public_key} days={historyDays} />
+        <LanStatusPanel publicKey={observer.public_key} hours={historyDays * 24} />
       </Fold>
 
       {rejected && (

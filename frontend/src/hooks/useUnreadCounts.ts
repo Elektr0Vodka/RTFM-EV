@@ -67,8 +67,13 @@ interface UseUnreadCountsResult {
 export function useUnreadCounts(
   channels: Channel[],
   contacts: Contact[],
-  activeConversation: Conversation | null
+  openConversation: Conversation | null,
+  /** A notice hides the open chat (another viewpoint is chosen): nothing in it is read. */
+  chatHidden = false
 ): UseUnreadCountsResult {
+  const activeConversation = chatHidden ? null : openConversation;
+  const chatHiddenRef = useRef(chatHidden);
+  chatHiddenRef.current = chatHidden;
   const [unreadCounts, setUnreadCounts] = useState<Record<string, number>>({});
   const [mentions, setMentions] = useState<Record<string, boolean>>({});
   const [lastMessageTimes, setLastMessageTimes] = useState<ConversationTimes>(getLastMessageTimes);
@@ -374,7 +379,7 @@ export function useUnreadCounts(
   const recordMessageEvent = useCallback(
     ({
       msg,
-      activeConversation: isActiveConversation,
+      activeConversation: isOpenConversation,
       isNewMessage,
       hasMention,
     }: {
@@ -401,6 +406,7 @@ export function useUnreadCounts(
       const updated = setLastMessageTime(stateKey, Math.max(known, timestamp));
       setLastMessageTimes(updated);
 
+      const isActiveConversation = isOpenConversation && !chatHiddenRef.current;
       if (isActiveConversation && !msg.outgoing && isNewMessage) {
         // A conversation the user just "marked unread from here" stays unread
         // while it is open; do not advance its read state behind their back.

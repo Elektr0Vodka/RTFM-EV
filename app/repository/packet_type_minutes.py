@@ -14,6 +14,8 @@ hops yet, while the path byte still carries the hash mode the sender chose.
 
 from __future__ import annotations
 
+import json
+
 import aiosqlite
 
 from app.database import db
@@ -55,6 +57,28 @@ class PacketTypeMinutesRepository:
     async def add_packet(conn: aiosqlite.Connection, raw_packet_id: int) -> None:
         """Count a newly stored ``raw_packets`` row, inside the caller's transaction."""
         await conn.execute(_ADD_PACKET_SQL, (raw_packet_id,))
+
+    @staticmethod
+    async def hours_with_deleted_packets(hours: list[int]) -> set[int]:
+        """The hours (given by their start) that counted more packets than ``raw_packets``
+        still holds: retention, maintenance or a deleted message took some of them."""
+        if not hours:
+            return set()
+        async with db.readonly() as conn:
+            async with conn.execute(
+                """
+                SELECT hour.value AS hour FROM json_each(?) AS hour
+                WHERE (
+                    SELECT COALESCE(SUM(count), 0) FROM packet_type_minutes
+                    WHERE minute_ts >= hour.value AND minute_ts < hour.value + 3600
+                ) > (
+                    SELECT COUNT(*) FROM raw_packets
+                    WHERE timestamp >= hour.value AND timestamp < hour.value + 3600
+                )
+                """,
+                (json.dumps(hours),),
+            ) as cursor:
+                return {int(row["hour"]) for row in await cursor.fetchall()}
 
     @staticmethod
     async def window(start_ts: int, end_ts: int, bucket_seconds: int) -> dict:

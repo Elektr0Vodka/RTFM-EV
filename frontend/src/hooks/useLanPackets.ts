@@ -28,11 +28,14 @@ function merged(...lists: LanPacket[][]): LanPacket[] {
  */
 export function useLanPackets({
   enabled,
+  observers,
   startTs,
   endTs,
   refreshToken = 0,
 }: {
   enabled: boolean;
+  /** Only what these reported; keep the array the same between renders. */
+  observers?: string[];
   startTs?: number;
   endTs?: number;
   refreshToken?: number;
@@ -49,7 +52,13 @@ export function useLanPackets({
       const id = ++request.current;
       setLoading(true);
       try {
-        const page = await api.lanPackets({ limit: PAGE_LIMIT, beforeId, startTs, endTs });
+        const page = await api.lanPackets({
+          limit: PAGE_LIMIT,
+          beforeId,
+          startTs,
+          endTs,
+          observers,
+        });
         if (id !== request.current) return;
         setRows((current) => merged(keep ? current : [], page.packets));
         setNextCursor(page.next_cursor);
@@ -60,7 +69,7 @@ export function useLanPackets({
         if (id === request.current) setLoading(false);
       }
     },
-    [startTs, endTs]
+    [startTs, endTs, observers]
   );
 
   useEffect(() => {
@@ -76,10 +85,13 @@ export function useLanPackets({
   useEffect(() => {
     if (!enabled || !live) return;
     return subscribeLanPacketsEvents(({ receptions, more }) => {
-      setRows((current) => merged(current, receptions).slice(-MAX_LIVE));
+      const wanted = observers
+        ? receptions.filter((packet) => observers.includes(packet.public_key))
+        : receptions;
+      setRows((current) => merged(current, wanted).slice(-MAX_LIVE));
       if (more > 0) void load(null, true);
     });
-  }, [enabled, live, load]);
+  }, [enabled, live, load, observers]);
 
   const loadOlder = useCallback(async () => {
     if (nextCursor !== null) await load(nextCursor, true);

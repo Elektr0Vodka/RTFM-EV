@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Logs, Volume2, VolumeX, X } from 'lucide-react';
 
 import { MeshCoreDecoder, Utils } from '@michaelhart/meshcore-decoder';
@@ -90,6 +90,10 @@ interface RawPacketFeedViewProps {
   /** Whose packets show; without it only those of our own radio, and no choice. */
   source?: PacketSource;
   onSource?: (source: PacketSource) => void;
+  /** Of the LAN observers only these; without it all of them. */
+  observers?: string[];
+  /** Another viewpoint than our own radio: no selection, export, copy or lookup. */
+  viewOnly?: boolean;
 }
 
 export function RawPacketFeedView({
@@ -102,6 +106,8 @@ export function RawPacketFeedView({
   tabs,
   source = 'radio',
   onSource,
+  observers,
+  viewOnly = false,
 }: RawPacketFeedViewProps) {
   const t = useT();
   const livePackets = useRawPackets();
@@ -121,7 +127,6 @@ export function RawPacketFeedView({
         : withDamagedFrames(livePackets, damagedFrames, filters.showDamaged),
     [source, livePackets, damagedFrames, filters.showDamaged]
   );
-  const lan = useLanPacketList({ source, filters, contacts: contacts ?? NO_CONTACTS });
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   // Autoscroll defaults on; intentionally not persisted across refreshes.
   const [autoScroll, setAutoScroll] = useState(true);
@@ -135,8 +140,10 @@ export function RawPacketFeedView({
   const [soundOn, setSoundOn] = useState(getSavedSignalAudioOn);
   const [soundVolume, setSoundVolume] = useState(getSavedSignalAudioVolume);
   const [soundTheme, setSoundTheme] = useState<SignalAudioTheme>(getSavedSignalAudioTheme);
+  // It plays what our own radio hears, so not while only observers show.
+  const hasSound = !(viewOnly && source === 'lan');
   const { needsGesture, resume: resumeSignalAudio } = useSignalAudio({
-    enabled: soundOn,
+    enabled: soundOn && hasSound,
     volume: soundVolume,
     theme: soundTheme,
   });
@@ -232,6 +239,16 @@ export function RawPacketFeedView({
     filters.policyOnly,
   ]);
 
+  const lan = useLanPacketList({
+    source,
+    observers,
+    ownPackets: viewOnly ? filteredPackets : undefined,
+    filters,
+    contacts: contacts ?? NO_CONTACTS,
+  });
+  // What was paused belongs to the viewpoint it was seen from.
+  useEffect(() => setPausedSnapshot(null), [observers, viewOnly]);
+
   const paused = pausedSnapshot !== null;
   const displayedPackets = paused ? pausedSnapshot.own : filteredPackets;
   const { rowsOf } = lan;
@@ -260,58 +277,60 @@ export function RawPacketFeedView({
         title={t(tabs ? 'nav_packets' : 'nav_packet_feed')}
         tabs={tabs}
         actions={
-          <div className="touch-controls contents">
-            <Button
-              type="button"
-              variant={soundOn ? 'default' : 'outline'}
-              size="sm"
-              onClick={handleToggleSound}
-              aria-pressed={soundOn}
-              title={t('packet_sound_tip')}
-            >
-              {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-              <span className="hidden sm:inline">{t('packet_sound')}</span>
-            </Button>
-            {soundOn && (
-              <>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={soundVolume}
-                  onChange={(event) => handleSoundVolumeChange(Number(event.target.value))}
-                  aria-label={t('packet_sound_volume')}
-                  className="w-20 accent-primary"
-                />
-                <Select
-                  fieldSize="xs"
-                  value={soundTheme}
-                  onChange={(event) =>
-                    handleSoundThemeChange(event.target.value as SignalAudioTheme)
-                  }
-                  aria-label={t('packet_sound_theme')}
-                  className="text-foreground w-auto"
-                >
-                  <option value="geiger">{t('packet_sound_theme_geiger')}</option>
-                  <option value="sonar">{t('packet_sound_theme_sonar')}</option>
-                  <option value="waterdrip">{t('packet_sound_theme_waterdrip')}</option>
-                </Select>
-              </>
-            )}
-            {needsGesture && (
+          hasSound && (
+            <div className="touch-controls contents">
               <Button
-                variant="link"
-                size="inline"
                 type="button"
-                onClick={resumeSignalAudio}
-                className="text-tiny text-warning underline underline-offset-2 hover:text-warning/80"
-                title={t('packet_sound_needs_gesture_tip')}
+                variant={soundOn ? 'default' : 'outline'}
+                size="sm"
+                onClick={handleToggleSound}
+                aria-pressed={soundOn}
+                title={t('packet_sound_tip')}
               >
-                {t('packet_sound_needs_gesture')}
+                {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+                <span className="hidden sm:inline">{t('packet_sound')}</span>
               </Button>
-            )}
-          </div>
+              {soundOn && (
+                <>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={soundVolume}
+                    onChange={(event) => handleSoundVolumeChange(Number(event.target.value))}
+                    aria-label={t('packet_sound_volume')}
+                    className="w-20 accent-primary"
+                  />
+                  <Select
+                    fieldSize="xs"
+                    value={soundTheme}
+                    onChange={(event) =>
+                      handleSoundThemeChange(event.target.value as SignalAudioTheme)
+                    }
+                    aria-label={t('packet_sound_theme')}
+                    className="text-foreground w-auto"
+                  >
+                    <option value="geiger">{t('packet_sound_theme_geiger')}</option>
+                    <option value="sonar">{t('packet_sound_theme_sonar')}</option>
+                    <option value="waterdrip">{t('packet_sound_theme_waterdrip')}</option>
+                  </Select>
+                </>
+              )}
+              {needsGesture && (
+                <Button
+                  variant="link"
+                  size="inline"
+                  type="button"
+                  onClick={resumeSignalAudio}
+                  className="text-tiny text-warning underline underline-offset-2 hover:text-warning/80"
+                  title={t('packet_sound_needs_gesture_tip')}
+                >
+                  {t('packet_sound_needs_gesture')}
+                </Button>
+              )}
+            </div>
+          )
         }
       >
         <div
@@ -426,7 +445,7 @@ export function RawPacketFeedView({
             onPacketClick={setSelectedPacket}
             autoScroll={autoScroll && !paused}
             newestFirst={packetFeedSort === 'newest'}
-            groupByContent={filters.groupByHash}
+            groupByContent={filters.groupByHash || viewOnly}
             directPacketKeys={directPacketKeys}
           />
         </div>
@@ -438,6 +457,7 @@ export function RawPacketFeedView({
         channels={channels}
         contacts={contacts}
         analyzerSites={analyzerSites}
+        viewOnly={viewOnly}
         source={
           selectedPacket
             ? { kind: 'packet', packet: selectedPacket }

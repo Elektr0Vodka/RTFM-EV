@@ -12,7 +12,7 @@ One page with three tabs. Each has its own address: `#packets` (Live feed), `#pa
 - **History:** every stored packet, with search, CSV export and a pcapng export for Wireshark with the MeshCore dissector. How far back it reaches depends on raw packet retention ([Data retention](../backup-and-upgrade.md#data-retention)).
 - **Analyze:** paste a packet as hex to decode it.
 
-**Source** on the Live feed and History shows the packets of your own radio (always the start), of your [LAN observers](../integrations/lan-observers.md#packets), or both. Packets of LAN observers cannot be selected or exported, and their details offer nothing that sends, shares or looks up the packet.
+**Source** on the Live feed and History shows the packets of your own radio (always the start), of your [LAN observers](../integrations/lan-observers.md#packets), or both. Packets of LAN observers cannot be selected or exported, and their details offer nothing that sends, shares or looks up the packet. With [Viewpoints](../integrations/lan-observers.md#viewpoints) on, the switch in the top bar takes the place of **Source**.
 
 ![Packets, History tab: stored adverts and channel messages with their path, SNR, RSSI and raw bytes](../images/packets-history.png)
 

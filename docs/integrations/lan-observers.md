@@ -2,13 +2,14 @@
 
 An observer is a repeater or room server with MQTT observer firmware. If you have some on your own network and an MQTT broker of your own, RTFM-EV can read what they report from that broker and show it on **Tools > LAN Observers**: battery, noise floor, airtime, uptime, firmware and the settings each observer runs with.
 
-It is off by default. Reading the packets they hear and send is a second switch, also off by default; those show on the [Packets page](../features/packet-tools.md#packets).
+It is off by default. Reading the packets they hear and send is a second switch, also off by default; those show on the [Packets page](../features/packet-tools.md#packets). A third one, [Viewpoints](#viewpoints), lets you look at some pages through an observer.
 
 ## What it never does
 
 - **It only reads.** RTFM-EV subscribes to your broker and never publishes to it, not even a "client went away" message.
 - **Nothing goes out again.** What an observer reports is shown in this app only. It is never sent over the radio, and never to another broker, a webhook, push notifications, a phone app or another node. There is no setting to change that.
-- **Packets are not exported either.** You cannot select, export, share or look up a packet of a LAN observer, and it does not count in Mesh Health, Spam Guard, the map, the node lists or your statistics.
+- **Packets are not exported either.** You cannot select, export, share or look up a packet of a LAN observer, nor a count or a graph made from them.
+- **Your own numbers stay your own.** What an observer heard is never added to the counts, lists and graphs of your own radio. It only shows in a view you switch to yourself, with a bar that says so. Nothing that acts looks at it: Spam Guard, the host repeater, node watch, route watch, bot lists, alerts and integrations go by your own radio alone. It is not used for the map, the node lists or your chats either.
 - **Your own radio is refused.** The key of the radio RTFM-EV itself uses cannot be added, and its messages are ignored, so nothing counts twice.
 
 > **The broker is yours.** If it is set up as a bridge that passes messages on to another broker, that happens outside RTFM-EV, which can neither see it nor stop it. The same goes for every other program that reads your broker.
@@ -51,6 +52,7 @@ Open **Tools > LAN Observers** and fill in your broker.
 | Topic prefix | Default `meshcore`. Read are `<prefix>/<key>/status` and `config`, and `packets` when that is on, with or without a region code before the key |
 | Keep history (days) | 1 to 90, default 7. Battery, noise floor and airtime are kept every few minutes |
 | Read packets | Also store the packets the observers hear and send. Off by default |
+| Viewpoints | Look at some pages through an observer, see [Viewpoints](#viewpoints). Needs **Read packets**. Off by default |
 | Keep packets (days) | 1 to 30, default 3 |
 | Keep at most (reports) | 1,000 to 1,000,000, default 100,000. One packet heard by three observers is three reports. Whichever limit comes first removes the oldest |
 
@@ -67,13 +69,53 @@ On Windows, start the server with `--loop none`, or no MQTT connection works ([d
 
 ## Packets
 
-Pick **LAN observers** or **Both** under **Source** on the Live feed or History tab of Packets. The page always opens with **My radio**. Rows of an observer have a dashed border and the observer's name; **sent** marks what the observer transmitted itself, and **Also my radio** a packet your own radio received too, over whatever path. New ones show within a few seconds, because they are stored in batches.
+With [Viewpoints](#viewpoints) off, pick **LAN observers** or **Both** under **Source** on the Live feed or History tab of Packets. The page always opens with **My radio**. Rows of an observer have a dashed border and the observer's name; **sent** marks what the observer transmitted itself, and **Also my radio** a packet your own radio received too, over whatever path. New ones show within a few seconds, because they are stored in batches.
 
 The details of a packet of your own radio list the observers under **Also reported by**, with hops, RSSI and SNR.
 
 - RTFM-EV works out the hash that ties copies together itself. A message whose own hash differs is refused.
 - The text of a channel message only an observer heard is not decrypted.
 - The time shown is when the report came in. The observer's own clock is in the details.
+
+## Viewpoints
+
+Turn on **Viewpoints** under **Read packets** and the top bar gets a switch with whose data you look at:
+
+- **My radio**: RTFM-EV as always. Every time you open or reload it, you start here.
+- **One observer**: what that observer heard.
+- **Merged**: several sources together, each packet once however many of them heard it. Tick which sources take part, your own radio included; this browser remembers that.
+
+While you look through an observer or Merged, a bar on every page says whose data it is, with **Back to My radio**.
+
+| Page | What it shows |
+|---|---|
+| Packets, Live feed and History | The packets of the viewpoint. It takes the place of **Source** |
+| Mesh Health, Packet types | Packets heard per hour, by type, route or path hash size |
+| Mesh Health, Trends | Packets heard and path hash size, and battery, noise floor and airtime from the status messages of each observer |
+| LAN Observers, User Guide, Knowledge base | The same as always |
+| Everything else | A notice that this part shows your own radio only |
+
+The top bar, the chat list, alerts and the panels you open from them always belong to your own radio. A chat behind the notice is not marked as read.
+
+- Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either. The optional report button in the top bar can take a screenshot, so it is away in a viewpoint, on the LAN Observers page, and wherever else something of an observer is on the screen.
+- What an observer sent itself shows on the Packets page and does not count as heard.
+- Counts are kept per hour, for as long as **Keep history**, also after the packets themselves are gone. Turned off, nothing is counted. No longer window than that can be chosen on Mesh Health, and the page says so when the counts of the chosen observers start later than the window.
+- Packets that were already stored when you turn Viewpoints on are counted then, in the background and in small pieces, also after a restart. If the database refuses for a while, RTFM-EV tries again until it is done. Until then the page says that the numbers still change.
+- **Merged** needs to know whether your own radio heard a packet too, and looks for it among your own stored packets. For packets from before you turned Viewpoints on, some of your own may be deleted by then: by the raw packet retention, by maintenance, or with a message you deleted. Observers' packets from such an hour that are not found are left out of Merged, because they could count twice. The page says how many, and from when on nothing is left out. An observer on its own shows them all. The same goes for a packet of your own that is deleted before RTFM-EV has asked for the last time.
+- After an observer's report RTFM-EV keeps asking for a quarter of an hour whether your own radio has the packet: every minute while packets come in, else every hour and when you open a page. The first question after that quarter of an hour is the last one. A restart does not change that: it goes on from the last question, and what was settled stays settled.
+- A packet can still count twice in **Merged**, once in each hour, when the same packet goes around again much later: your own radio heard it more than a quarter of an hour after the observer's report, or hours before it and that packet of yours is deleted since.
+- Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
+- If you change the setting in one browser, another one that is open shows it after a reload.
+
+### With Viewpoints off
+
+There is no switch in the top bar, nothing is counted, and every page shows your own radio as before. The LAN Observers page is the accepted exception. These changes came with Viewpoints, apply whether it is on or off, and are meant to be there:
+
+- The history of an observer shows the battery in volts, no longer in millivolts.
+- It has two more graphs: send and receive airtime.
+- Its graphs have no **+** with a large panel. The Share button there could save an image of data that may not leave the app.
+
+The optional report button in the top bar is also away wherever something of an observer is on the screen, with Viewpoints off too.
 
 ### Load
 
@@ -86,12 +128,28 @@ Storing packets shares the database with your own radio. Measured on a desktop P
 | 2 observers, 1 packet per second each | 2.5 ms | 30 ms | 39 ms |
 | The same without observers | 2.5 ms | 19 ms | 23 ms |
 
+Counting for [Viewpoints](#viewpoints) was measured apart, with it off and on in turn (4 runs of 10 seconds each, 20,000 reports stored, your own radio receiving 20 packets per second, other programs busy on the same PC):
+
+| | Viewpoints | Median | 99% within | Slowest |
+|---|---|---|---|---|
+| 5 observers as fast as they may send (about 150 reports stored per second) | off | 2.8 ms | 95 ms | 293 ms |
+| | on | 3.0 ms | 89 ms | 473 ms |
+| 2 observers, 1 packet per second each | off | 2.6 ms | 17 ms | 33 ms |
+| | on | 2.8 ms | 29 ms | 57 ms |
+
+Counting packets that were already stored when you turn Viewpoints on, measured with the most that can be kept: 1,000,000 reports of 500,000 packets, your own radio receiving about 17 packets per second, a Docker build busy on the same PC for part of the time. It took 5 minutes and 27 seconds; between two pieces it rests four times as long as the piece took.
+
+| | Median | 99% within | Slowest |
+|---|---|---|---|
+| Before (2 runs of 20 seconds) | 1.2 and 1.3 ms | 15 and 5 ms | 93 and 20 ms |
+| While counting | 1.3 ms | 25 ms | 181 ms |
+
 So with several very busy observers about 1 packet in 100 waits longer. While other programs kept the disk busy, the slowest took about a second. It was not measured on a Raspberry Pi or an SD card, where the waits can be longer. On a small host, read fewer observers or lower **Keep at most**, or leave **Read packets** off.
 
 ## What is stored
 
 - The broker settings. The password is stored unencrypted in the database, like the other integration credentials, so a [backup](../backup-and-upgrade.md#backup) contains it. The page and the API only say whether one is set. It is only used for the address and port it was entered for; change those, or lower the protection, and you type it again.
-- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported. Removing an observer deletes all of it.
+- Per observer the newest status and settings, and the history above. With packets on, also the packets it reported; with viewpoints on, also how many packets it heard per hour. Removing an observer deletes all of it.
 - Not stored: the owner text, the owner key and the position that an observer puts in its settings message.
 
 ## When something is missing

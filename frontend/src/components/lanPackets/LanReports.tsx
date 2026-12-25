@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api';
 import { useLanObserverNames } from '../../hooks/useLanObserverNames';
 import { useT } from '../../i18n';
+import { useMarkLanOnScreen } from '../../stores/lanOnScreen';
 import type { LanPacket } from '../../types';
 import { formatDateTime } from '../../utils/dateTimeFormat';
 import { subscribeLanPacketsEvents } from '../../utils/lanObserverEvents';
@@ -21,6 +22,7 @@ export function LanReports({ packetHex, title }: { packetHex: string; title: str
   const t = useT();
   const [reports, setReports] = useState<LanPacket[]>([]);
   const nameOf = useLanObserverNames(reports.length > 0);
+  useMarkLanOnScreen(reports.length > 0);
 
   useEffect(() => {
     let cancelled = false;

@@ -31,10 +31,13 @@ vi.mock('../api', () => ({ api: mocks, isAbortError: () => false }));
 vi.mock('../utils/download', () => ({ downloadBlob: mocks.downloadBlob }));
 
 import { PacketsPage } from '../components/PacketsPage';
+import { LanReports } from '../components/lanPackets/LanReports';
 import { useLanPacketList } from '../components/lanPackets/useLanPacketList';
+import { ReportButton } from '../components/report/ReportButton';
 import { usePacketFilters } from '../hooks/usePacketFilters';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
 import { emitLanPacketsEvent } from '../utils/lanObserverEvents';
+import { setSavedReportButton } from '../utils/reportButtonPreference';
 
 // Read when the test runs, not imported: an image build from a tar stream
 // type-checks this file with only frontend/ present, where the shared fixtures
@@ -54,6 +57,7 @@ const HASHES: Record<string, string> = { [SAME_VIA_TWO]: '11'.repeat(32) };
 
 function lanPacket(id: number, data = ONLY_THEIRS, changes: Partial<LanPacket> = {}): LanPacket {
   return {
+    data_source: 'lan_observer',
     id,
     public_key: KEY,
     hash: HASHES[data] ?? '22'.repeat(32),
@@ -424,5 +428,36 @@ describe('a LAN packet does not leave the app', () => {
     for (const name of [/Select/, /Export/]) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument();
     }
+  });
+});
+
+describe('the report button in the top bar', () => {
+  const button = () => screen.queryByRole('button', { name: 'Report a bug' });
+  beforeEach(() => {
+    setSavedReportButton(true);
+    render(<ReportButton />);
+  });
+
+  it.each(['feed', 'history'] as const)('is away while the %s shows observers', async (tab) => {
+    page(tab);
+    expect(button()).toBeInTheDocument();
+    for (const source of ['LAN observers', 'Both'] as const) {
+      choose(source);
+      await waitFor(() => expect(button()).not.toBeInTheDocument());
+    }
+    choose('My radio');
+    expect(button()).toBeInTheDocument();
+  });
+
+  it('is away while the details of our own packet list observers', async () => {
+    mocks.lookupLanPacket.mockResolvedValue([]);
+    const { unmount } = render(<LanReports packetHex={OURS} title="Also reported by" />);
+    await act(async () => {});
+    expect(button()).toBeInTheDocument();
+    unmount();
+    mocks.lookupLanPacket.mockResolvedValue([lanPacket(1, OURS)]);
+    render(<LanReports packetHex={OURS} title="Also reported by" />);
+    await screen.findByText('Also reported by');
+    expect(button()).not.toBeInTheDocument();
   });
 });
