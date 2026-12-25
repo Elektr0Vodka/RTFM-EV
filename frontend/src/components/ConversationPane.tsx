@@ -682,7 +682,16 @@ export function ConversationPane({
   if (activeConversation.type === 'lan-observers') {
     return (
       <Suspense fallback={<LoadingPane label={t('common_loading_lan_observers')} />}>
-        <LanObserversView />
+        <LanObserversView
+          observerKey={activeConversation.id === 'lan-observers' ? null : activeConversation.id}
+          onOpen={(key) =>
+            onSelectConversation({
+              type: 'lan-observers',
+              id: key ?? 'lan-observers',
+              name: t('nav_lan_observers'),
+            })
+          }
+        />
       </Suspense>
     );
   }

@@ -67,6 +67,22 @@ topic read meshcore/#
 
 On Windows, start the server with `--loop none`, or no MQTT connection works ([details](../troubleshooting.md#mqtt-does-not-connect-on-windows)).
 
+## The list and the page of an observer
+
+The list has a row per observer: state, last message, battery, noise floor and how many settings there are to check. With [Viewpoints](#viewpoints) on it also has a bar per hour of what the observer heard in the last 24 hours. Press the name to open its page (`#lan-observers/<public key>`).
+
+| Part | Comes from | Needs |
+|---|---|---|
+| Battery, noise floor, uptime, airtime, packet counts, receive errors, radio faults, messages waiting for the broker | Its newest status | |
+| Packets heard, by type | The hourly counts | Viewpoints |
+| Signal: RSSI against SNR | Its newest 500 stored packets, whatever period you choose | Read packets |
+| History: battery, noise floor, airtime; from two days on also the noise floor per hour of the day | Its status messages | |
+| Settings of the observer | Its settings report | A repeater |
+
+Choose **24h**, **3d**, **7d** or longer, up to **Keep history**; packet counts show 31 days at most. **Radio faults** are the marks the firmware keeps until it restarts: send queue full, channel stayed busy, could not start receiving, radio watchdog.
+
+These pages show LAN data like all others: no share, no export, no large panel behind a graph. Not on them, because RTFM-EV does not read it: which nodes the observer heard, its neighbours, its packet filter and its position.
+
 ## Packets
 
 With [Viewpoints](#viewpoints) off, pick **LAN observers** or **Both** under **Source** on the Live feed or History tab of Packets. The page always opens with **My radio**. Rows of an observer have a dashed border and the observer's name; **sent** marks what the observer transmitted itself, and **Also my radio** a packet your own radio received too, over whatever path. New ones show within a few seconds, because they are stored in batches.

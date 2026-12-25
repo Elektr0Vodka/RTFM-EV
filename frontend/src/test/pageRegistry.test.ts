@@ -56,6 +56,8 @@ describe('page registry: hashes', () => {
     ['#soundscape', { type: 'soundscape', name: 'soundscape' }],
     ['#lan-scan', { type: 'lan-scan', name: 'lan-scan' }],
     ['#lan-observers', { type: 'lan-observers', name: 'lan-observers' }],
+    [`#lan-observers/${'ab'.repeat(32)}`, { type: 'lan-observers', name: 'ab'.repeat(32) }],
+    ['#lan-observers/bogus', { type: 'lan-observers', name: 'lan-observers' }],
     ['#wardrive', { type: 'wardrive', name: 'map' }],
     ['#wardrive-map', { type: 'wardrive', name: 'map' }],
     ['#wardrive/reports', { type: 'wardrive', name: 'reports' }],
@@ -231,6 +233,8 @@ describe('page registry: entries', () => {
     const snmpNode: Conversation = { type: 'snmp', id: 'aabb', name: 'x' };
     expect(isPageActive(PAGES.snmp, snmpNode)).toBe(true);
     const oneDashboard: Conversation = { type: 'dashboard', id: 'd1', name: 'x' };
+    const observer = { type: 'lan-observers', id: 'ab'.repeat(32), name: 'x' } as const;
+    expect(isPageActive(PAGES['lan-observers'], observer)).toBe(true);
     expect(isPageActive(PAGES.dashboard, oneDashboard)).toBe(false);
     expect(isPageActive(PAGES.map, { type: 'raw', id: 'raw', name: 'x' })).toBe(false);
   });
