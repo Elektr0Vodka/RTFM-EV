@@ -128,6 +128,7 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
         pilot: { type: 'none' },
         cabin: () => cabinRef.current?.picture() ?? null,
         onLost: () => onLostRef.current?.(),
+        onNews: () => cabinRef.current?.attention(),
       });
     } catch {
       // No WebGL context to be had.

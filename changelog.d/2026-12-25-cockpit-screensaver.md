@@ -19,6 +19,10 @@ Branch `feat/cockpit-screensaver`. No migration, no backend change.
 - It is off after an install and after an upgrade. The switch in the Node Map's own settings keeps working and stands for "Map camera".
 - Settings for motion (full or calm), quality (normal or low), the layout (auto, full, compact), a switch for each instrument and warp intensity, all per browser. Every size of screen has the same choices; a phone held upright only starts on the compact layout. When the system asks for less motion the cockpit starts calm and the screensaver waits until you chose a motion yourself. The colours follow the theme. Without WebGL the page says so and the screensaver does not start.
 
+### Chat
+
+- A held Enter in the message box sends one message: the repeats of the key send nothing.
+
 ### Docs
 
 - New `docs/features/cockpit.md`, a **Cockpit** section in the User Guide (EN, NL, DE), and a preview page for developers (`npm run cockpit`).

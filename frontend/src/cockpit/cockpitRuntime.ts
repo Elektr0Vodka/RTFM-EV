@@ -91,6 +91,11 @@ export interface CockpitRuntimeOptions {
   cabin?: () => CabinPicture | null;
   /** Called when the WebGL context is lost and the scene cannot go on. */
   onLost?: () => void;
+  /**
+   * Called when a direct message or a mention lands in the chat that is open
+   * under the screensaver: news the app tells nobody about.
+   */
+  onNews?: () => void;
 }
 
 /** With no packet for this long he nods off. */
@@ -136,6 +141,7 @@ export class CockpitRuntime {
   private label: LabelFn;
   private readonly cabin?: () => CabinPicture | null;
   private readonly onLost?: () => void;
+  private readonly onNews?: () => void;
   private readonly unsubscribe: (() => void)[] = [];
 
   private context: CockpitContext = {
@@ -205,6 +211,7 @@ export class CockpitRuntime {
     this.label = options.label;
     this.cabin = options.cabin;
     this.onLost = options.onLost;
+    this.onNews = options.onNews;
     this.pilotKind = options.pilot;
     this.style = instrumentStyle(options.palette, options.font);
     this.scene = new CockpitScene(options.canvas, options.prefs.quality);
@@ -341,6 +348,8 @@ export class CockpitRuntime {
         if (news.mention) unread.mention = true;
         if (news.kind === 'direct' || news.mention) {
           this.pilot?.turnRound({ expr: 'message', count: 1 }, 5);
+          // A buddy on the cabin screen has no seat to turn in: the host shows it there.
+          this.onNews?.();
         }
         break;
       }

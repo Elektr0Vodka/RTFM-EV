@@ -324,6 +324,8 @@ export const MessageInput = forwardRef<MessageInputHandle, MessageInputProps>(fu
       }
       if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
+        // A held Enter repeats: one press sends one message, never the next draft too.
+        if (e.repeat) return;
         handleSubmit(e as unknown as FormEvent);
       }
       // Shift+Enter falls through naturally and inserts a newline

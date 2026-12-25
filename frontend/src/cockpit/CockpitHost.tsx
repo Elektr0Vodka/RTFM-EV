@@ -55,8 +55,9 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const saverRef = useRef(saver);
   saverRef.current = saver;
-  /** What had the focus when the screensaver started. */
+  /** What had the focus when the screensaver started, and the draft in it. */
   const focusedRef = useRef<HTMLElement | null>(null);
+  const draftRef = useRef<{ value: string; start: number | null; end: number | null } | null>(null);
 
   const wanted = prefs.screensaver || pageOpen;
   useEffect(() => {
@@ -100,6 +101,10 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       const active = document.activeElement;
       focusedRef.current =
         active instanceof HTMLElement && active !== document.body ? active : null;
+      draftRef.current =
+        active instanceof HTMLTextAreaElement || active instanceof HTMLInputElement
+          ? { value: active.value, start: active.selectionStart, end: active.selectionEnd }
+          : null;
       setLost(false);
       setSaver('on');
     }, IDLE_CHECK_MS);
@@ -126,9 +131,33 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       onClear: () => {
         // The focus never moved; if something took it all the same, it goes back.
         const before = focusedRef.current;
+        const draft = draftRef.current;
         focusedRef.current = null;
+        draftRef.current = null;
         if (before?.isConnected && document.activeElement === document.body) {
           before.focus({ preventScroll: true });
+        }
+        // Text that came in without a key (an input method, a soft keyboard)
+        // cannot be stopped on its way; the draft is put back as it was.
+        if (
+          draft &&
+          before?.isConnected &&
+          (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement) &&
+          before.value !== draft.value
+        ) {
+          const proto =
+            before instanceof HTMLTextAreaElement
+              ? HTMLTextAreaElement.prototype
+              : HTMLInputElement.prototype;
+          Object.getOwnPropertyDescriptor(proto, 'value')?.set?.call(before, draft.value);
+          before.dispatchEvent(new Event('input', { bubbles: true }));
+          if (draft.start !== null && draft.end !== null) {
+            try {
+              before.setSelectionRange(draft.start, draft.end);
+            } catch {
+              /* an input type without a selection */
+            }
+          }
         }
         saverRef.current = 'off';
         setSaver('off');

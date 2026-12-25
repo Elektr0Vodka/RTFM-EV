@@ -132,8 +132,11 @@ class FakeSource implements CockpitSource {
   }
 }
 
+const onNews = vi.fn();
+
 function runtimeOf(source: CockpitSource, prefs: Partial<CockpitPrefs> = {}) {
   return new CockpitRuntime({
+    onNews,
     canvas: document.createElement('canvas'),
     source,
     prefs: { ...DEFAULT_COCKPIT_PREFS, ...prefs },
@@ -161,6 +164,7 @@ const countAt = (texts: string[], label: string) => {
 
 beforeEach(() => {
   drawn.texts = [];
+  onNews.mockClear();
 });
 
 describe('chat lines are filtered when they are shown, not when they are kept', () => {
@@ -242,6 +246,21 @@ describe('a message in the chat that is open under the screensaver', () => {
     source.live(channelMessage({ text: 'Ben: @[Skiff One] are you there' }));
     expect(runtime.pilotControl?.isTurned).toBe(true);
     expect(countAt(draw(runtime), 'cockpit_i_chat_channels')).toBe('2');
+    runtime.dispose();
+  });
+
+  it('tells the host, so a buddy on the cabin screen reacts too (he has no seat to turn in)', () => {
+    const source = new FakeSource();
+    // No pilot in the seat: a sprite buddy lives on the cabin screen.
+    const runtime = runtimeOf(source);
+    runtime.setContext(context({ openChat: { kind: 'channel', key: OPEN }, ownName: 'Skiff One' }));
+    source.live(channelMessage());
+    expect(onNews).not.toHaveBeenCalled();
+    source.live(channelMessage({ text: 'Ben: @[Skiff One] are you there' }));
+    expect(onNews).toHaveBeenCalledTimes(1);
+    runtime.setContext(context({ openChat: { kind: 'direct', key: ANN } }));
+    source.live(directMessage());
+    expect(onNews).toHaveBeenCalledTimes(2);
     runtime.dispose();
   });
 

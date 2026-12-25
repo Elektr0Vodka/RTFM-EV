@@ -6,6 +6,7 @@ import type { CockpitAppData } from '../cockpit/cockpitAppData';
 import { CockpitHost } from '../cockpit/CockpitHost';
 import { setCockpitPrefs, setIdleMinutes, setScreensaverChoice } from '../cockpit/cockpitSettings';
 import { setMapScreensaverRunning } from '../map/screensaverRunning';
+import { stopAllWakeGuards } from '../cockpit/wakeGuard';
 
 const webgl = vi.hoisted(() => ({ available: true }));
 vi.mock('../map/engine/webgl', () => ({ isWebglAvailable: () => webgl.available }));
@@ -100,6 +101,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.cockpitOn;
   setMapScreensaverRunning(false);
+  stopAllWakeGuards();
   document.body.style.pointerEvents = '';
   delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
 });
@@ -211,6 +213,23 @@ describe('cockpit screensaver: starting', () => {
     expect(saver()).not.toBeNull();
   });
 
+  it('a card that is not modal does not keep it from starting', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    // The buddy's tour card: a bar in the layout that stays until it is answered.
+    const card = document.createElement('div');
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-modal', 'false');
+    document.body.append(card);
+    try {
+      await pass(MINUTE + 2000);
+      expect(saver()).not.toBeNull();
+    } finally {
+      card.remove();
+    }
+  });
+
   it('does not start on top of a map screensaver that is running', async () => {
     setScreensaverChoice('cockpit');
     setIdleMinutes(1);
@@ -316,9 +335,10 @@ describe('cockpit screensaver: waking', () => {
       }
       expect(onKey).not.toHaveBeenCalled();
       expect(seenByPage).not.toHaveBeenCalled();
-      // The scene is gone, the layer still stands between the key and the page.
+      // The scene is gone, and so is the layer (it never stays longer than a second):
+      // the repeats are caught without it.
       expect(stage()).toBeNull();
-      expect(saver()).not.toBeNull();
+      expect(saver()).toBeNull();
       expect(key('keyup', 'Enter')).toBe(false);
       await pass(500);
       expect(saver()).toBeNull();
@@ -329,6 +349,65 @@ describe('cockpit screensaver: waking', () => {
     } finally {
       document.removeEventListener('keydown', seenByPage);
     }
+  });
+
+  it('Enter held with a modifier tapped meanwhile still never reaches the message box', async () => {
+    const onKey = vi.fn();
+    await started(onKey);
+    expect(key('keydown', 'Enter')).toBe(false);
+    await pass(60);
+    expect(key('keydown', 'ShiftRight')).toBe(false);
+    await pass(60);
+    expect(key('keyup', 'ShiftRight')).toBe(false);
+    // The first repeat comes late on some systems, after the layer has gone.
+    await pass(700);
+    for (let i = 0; i < 40; i++) {
+      expect(key('keydown', 'Enter', true)).toBe(false);
+      await pass(33);
+    }
+    expect(onKey).not.toHaveBeenCalled();
+    expect(key('keyup', 'Enter')).toBe(false);
+    await pass(300);
+    expect(saver()).toBeNull();
+    expect(key('keydown', 'Enter')).toBe(true);
+    expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('a key whose release is never reported does not leave the app covered', async () => {
+    const onKey = vi.fn();
+    await started(onKey);
+    // Cmd+V on a Mac: the letter's release is not reported while Cmd is down.
+    key('keydown', 'MetaLeft');
+    key('keydown', 'KeyV');
+    key('keyup', 'MetaLeft');
+    await pass(1200);
+    expect(saver()).toBeNull();
+    // A mouse-only user can go on: the click presses the button.
+    fireEvent.click(screen.getByText('send'));
+    expect(onKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('text that came in without a key is taken out of the draft again', async () => {
+    const { box } = await started();
+    // An input method or a soft keyboard: no key to swallow, and the text cannot be cancelled.
+    act(() => {
+      fireEvent.compositionStart(box);
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+        box,
+        'half a mess\u3042'
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+      fireEvent.compositionEnd(box);
+    });
+    // It woke the app.
+    expect(stage()).toBeNull();
+    await pass(1200);
+    expect(saver()).toBeNull();
+    expect(box.value).toBe('half a mess');
+    expect([box.selectionStart, box.selectionEnd]).toEqual([3, 7]);
+    // And typing works as before.
+    fireEvent.change(box, { target: { value: 'half a message' } });
+    expect(box.value).toBe('half a message');
   });
 
   it('a mouse click to wake leaves the focus in the message box', async () => {
