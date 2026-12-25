@@ -8,7 +8,7 @@ import { Button } from '../ui/button';
 import { toast } from '../ui/sonner';
 
 /** The server's limit (app/event_transfer.py). */
-const MAX_BYTES = 16_000_000;
+const MAX_BYTES = 64_000_000;
 
 /** Take the events to a file, or add the events of one. */
 export function EventTransfer() {

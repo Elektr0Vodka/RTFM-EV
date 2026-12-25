@@ -1324,7 +1324,7 @@ class MeshDeckState(BaseModel):
 # ---------------------------------------------------------------------------
 
 EVENT_TITLE_MAX_LENGTH = 120
-EVENT_NOTE_MAX_LENGTH = 2000
+EVENT_NOTE_MAX_LENGTH = 10_000
 EVENT_CATEGORY_NAME_MAX_LENGTH = 40
 # The built-in categories count too.
 EVENT_CATEGORY_MAX = 50
@@ -1392,7 +1392,9 @@ class EventMarkInput(BaseModel):
     @field_validator("note")
     @classmethod
     def _check_note(cls, value: str | None) -> str | None:
-        return (value or "").strip() or None
+        # Blank lines around the note go; the indentation of a table stays.
+        text = (value or "").rstrip()
+        return text.lstrip("\r\n") or None
 
     @model_validator(mode="after")
     def _check_time_and_subject(self) -> EventMarkInput:

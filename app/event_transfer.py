@@ -27,7 +27,7 @@ FORMAT = "rtfm-ev-events"
 VERSION = 1
 MAX_EVENTS = 5000
 # Every event of the largest file, with its note at the limit, fits.
-MAX_CHARS = 16_000_000
+MAX_CHARS = 64_000_000
 MAX_ERRORS = 20
 CSV_COLUMNS = [
     "category",

@@ -1368,6 +1368,8 @@ export const api = {
       subjectType?: string;
       subjectKey?: string;
       includeHidden?: boolean;
+      /** By start time; the server's default is newest first. */
+      order?: 'asc' | 'desc';
       limit?: number;
       offset?: number;
     },
@@ -1380,6 +1382,7 @@ export const api = {
     if (params.subjectType) query.set('subject_type', params.subjectType);
     if (params.subjectKey) query.set('subject_key', params.subjectKey);
     if (params.includeHidden === false) query.set('include_hidden', 'false');
+    if (params.order) query.set('order', params.order);
     if (params.limit != null) query.set('limit', String(params.limit));
     if (params.offset) query.set('offset', String(params.offset));
     return fetchJson<EventMarkPage>(`/event-marks?${query}`, { signal });

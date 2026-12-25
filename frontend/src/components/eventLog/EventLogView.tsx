@@ -25,6 +25,59 @@ import { EventMarksSettings } from './EventMarksSettings';
 import { EventTransfer } from './EventTransfer';
 
 const PAGE_SIZE = 50;
+type Order = 'desc' | 'asc';
+/** The chosen order of the list, per browser. */
+const ORDER_KEY = 'rtfm-ev-event-log-order';
+function readOrder(): Order {
+  try {
+    return localStorage.getItem(ORDER_KEY) === 'asc' ? 'asc' : 'desc';
+  } catch {
+    return 'desc';
+  }
+}
+function saveOrder(order: Order) {
+  try {
+    localStorage.setItem(ORDER_KEY, order);
+  } catch {
+    // Storage off: the choice holds until the page is left.
+  }
+}
+
+/** A note past this is folded: more lines, or enough text to wrap past them on a phone. */
+const NOTE_LINES = 6;
+const NOTE_CHARS = 200;
+
+/** The note as typed: plain text, with its line breaks and runs of spaces. */
+function EventNote({ note }: { note: string }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const long = note.length > NOTE_CHARS || note.split('\n').length > NOTE_LINES;
+  return (
+    <div className="mt-1">
+      <p
+        className={`whitespace-pre-wrap break-words font-mono text-xs ${
+          long && !open ? 'line-clamp-6' : ''
+        }`}
+        data-testid="event-note"
+      >
+        {note}
+      </p>
+      {long && (
+        <Button
+          type="button"
+          variant="link"
+          size="inline"
+          className="text-xs"
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {t(open ? 'event_note_less' : 'event_note_more')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** Start of the day after `date` (YYYY-MM-DD) here; not every day has 24 hours. */
 function nextDayStart(date: string): number | null {
   const start = fromLocalInput(`${date}T00:00`);
@@ -123,9 +176,7 @@ function EventRow({
             </Button>
           )}
         </div>
-        {event.note && (
-          <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-sm">{event.note}</p>
-        )}
+        {event.note && <EventNote note={event.note} />}
       </div>
       <div className="flex shrink-0">
         <Button
@@ -171,6 +222,7 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
   const t = useT();
   const categories = useEventCategories();
   const [filter, setFilter] = useState<Filter>(NO_FILTER);
+  const [order, setOrder] = useState<Order>(readOrder);
   const [events, setEvents] = useState<EventMark[] | null>(null);
   const [total, setTotal] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -195,6 +247,7 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
             categoryId: filter.categoryId ?? undefined,
             subjectType: filter.subjectType ?? undefined,
             subjectKey: filter.subject?.key,
+            order,
             limit,
             offset: more ? shownRef.current : 0,
           },
@@ -213,7 +266,7 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
         if (request.current === controller) setLoading(false);
       }
     },
-    [filter]
+    [filter, order]
   );
   useEffect(() => {
     void load(false);
@@ -313,6 +366,22 @@ function EventList({ onAdd, onEdit }: { onAdd: () => void; onEdit: (event: Event
             className="h-8 px-2 text-xs"
           />
         </div>
+        <label className="space-y-1 text-xs">
+          <span className="block text-muted-foreground">{t('event_order')}</span>
+          <Select
+            fieldSize="xs"
+            className="w-40"
+            value={order}
+            onChange={(e) => {
+              const next = e.target.value as Order;
+              saveOrder(next);
+              setOrder(next);
+            }}
+          >
+            <option value="desc">{t('event_order_newest')}</option>
+            <option value="asc">{t('event_order_oldest')}</option>
+          </Select>
+        </label>
         {filter.subject && (
           <FilterChip label={filter.subject.name} onRemove={() => change({ subject: null })} />
         )}

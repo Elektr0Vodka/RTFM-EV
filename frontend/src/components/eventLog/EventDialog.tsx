@@ -42,7 +42,7 @@ export type EventDraft = Pick<
 
 /** The server's limits (app/models.py). */
 export const EVENT_TITLE_MAX_LENGTH = 120;
-export const EVENT_NOTE_MAX_LENGTH = 2000;
+export const EVENT_NOTE_MAX_LENGTH = 10_000;
 
 /** What an event can be about today; the server also knows `region`. */
 export const EVENT_SUBJECT_TYPES = ['install', 'contact', 'channel', 'radio'] as const;
@@ -140,7 +140,8 @@ export function EventDialog({
     const fields: EventMarkInput = {
       category_id: categoryId,
       title,
-      note: note.trim() || null,
+      // Blank lines around the note go; the indentation of a table stays.
+      note: note.trim() ? note.trimEnd().replace(/^[\r\n]+/, '') : null,
       starts_at: startsAt,
       ends_at: endsAt,
       subject_type: subjectType,
@@ -324,7 +325,9 @@ export function EventDialog({
             <Label htmlFor={`${id}-note`}>{t('event_note')}</Label>
             <Textarea
               id={`${id}-note`}
-              rows={3}
+              rows={8}
+              // Monospace, so columns lined up with spaces stay lined up.
+              className="font-mono text-xs"
               value={note}
               maxLength={EVENT_NOTE_MAX_LENGTH}
               onChange={(e) => setNote(e.target.value)}

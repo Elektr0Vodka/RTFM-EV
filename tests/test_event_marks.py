@@ -74,7 +74,7 @@ class TestEvents:
         event = await _create(
             client, ids, title="  New\n antenna ", note="  higher  ", ends_at=T0 + HOUR
         )
-        assert (event["title"], event["note"]) == ("New antenna", "higher")
+        assert (event["title"], event["note"]) == ("New antenna", "  higher")
         assert (event["source"], event["edited"], event["hidden"]) == ("manual", False, False)
         assert (await client.get(f"{URL}/{event['id']}")).json() == event
 
@@ -97,7 +97,7 @@ class TestEvents:
         [
             {"title": "   "},
             {"title": "x" * 121},
-            {"note": "x" * 2001},
+            {"note": "x" * 10001},
             {"ends_at": T0},
             {"ends_at": T0 - 1},
             {"starts_at": T0 * 1000},
@@ -224,6 +224,19 @@ class TestList:
         assert await _titles(client, start_ts=T0 + 100) == ["after", "last", "over"]
         assert await _titles(client, end_ts=T0 - 9) == ["into", "over", "before"]
         assert len(await _titles(client)) == 7
+
+    async def test_oldest_first_across_categories_and_pages(self, client, ids):
+        for i, category in enumerate(["note", "firmware", "note", "firmware"]):
+            await _create(client, ids, title=f"e{i}", category_id=ids[category], starts_at=T0 + i)
+        assert await _titles(client) == ["e3", "e2", "e1", "e0"]
+        assert await _titles(client, order="asc") == ["e0", "e1", "e2", "e3"]
+        assert await _titles(client, order="asc", limit=2, offset=2) == ["e2", "e3"]
+
+    async def test_a_long_note_keeps_its_layout(self, client, ids):
+        table = "  SG1 - Channel messages               : 1448\n\nSG2 - DMs       :   12"
+        event = await _create(client, ids, note=f"\n{table}  \n\n")
+        assert event["note"] == table
+        assert len((await _create(client, ids, note="x" * 10000))["note"]) == 10000
 
     async def test_filters_and_pages(self, client, ids):
         for i in range(5):

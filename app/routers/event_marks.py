@@ -4,7 +4,7 @@ Reads and writes the database only. Nothing is collected by itself and nothing
 is sent, over RF or otherwise.
 """
 
-from typing import Annotated, Any, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 import aiosqlite
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -81,10 +81,13 @@ async def list_events(
     subject_type: EventSubjectType | None = None,
     subject_key: str | None = Query(default=None, max_length=64),
     include_hidden: bool = True,
+    order: Annotated[
+        Literal["asc", "desc"], Query(description="desc: newest first; asc: oldest first")
+    ] = "desc",
     limit: int = Query(default=100, ge=1, le=1000),
     offset: Annotated[int, Query(ge=0, le=2**63 - 1)] = 0,
 ) -> EventMarkPage:
-    """Events, the latest first. A period counts when any part of it is in the range."""
+    """Events by their start, the latest first. A period counts when any part of it is in the range."""
     if subject_key is not None:
         subject_key = subject_key.upper() if subject_type == "channel" else subject_key.lower()
     return await EventMarkRepository.list(
@@ -94,6 +97,7 @@ async def list_events(
         subject_type=subject_type,
         subject_key=subject_key,
         include_hidden=include_hidden,
+        oldest_first=order == "asc",
         limit=limit,
         offset=offset,
     )

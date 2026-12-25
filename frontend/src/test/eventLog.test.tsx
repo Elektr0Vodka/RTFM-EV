@@ -229,3 +229,59 @@ describe('categories and marks', () => {
     expect(readSetting('event_marks', 'all_graphs')).toBe('1');
   });
 });
+
+describe('a long note', () => {
+  const table = '  SG1 - Channel messages               : 1448\n'.repeat(12).trimEnd();
+
+  it('is shown whole on request, with its spaces and line breaks', async () => {
+    events = [mark(1, { note: table })];
+    render(<Page />);
+    const note = await screen.findByTestId('event-note');
+    expect(note.textContent).toBe(table);
+    expect(note).toHaveClass('whitespace-pre-wrap', 'font-mono', 'line-clamp-6');
+    fireEvent.click(screen.getByRole('button', { name: 'Show the whole note' }));
+    expect(note).not.toHaveClass('line-clamp-6');
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }));
+    expect(note).toHaveClass('line-clamp-6');
+  });
+
+  it('has no button when the note is short', async () => {
+    events = [mark(1, { note: 'Short <b>note</b>' })];
+    render(<Page />);
+    const note = await screen.findByTestId('event-note');
+    expect(note.textContent).toBe('Short <b>note</b>');
+    expect(note).not.toHaveClass('line-clamp-6');
+    expect(screen.queryByRole('button', { name: 'Show the whole note' })).toBeNull();
+  });
+
+  it('is saved as typed from the edit dialog', async () => {
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1));
+    vi.spyOn(api, 'getContacts').mockResolvedValue([]);
+    events = [mark(1)];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Event 1' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    const field = within(dialog).getByLabelText('Note');
+    expect(field).toHaveAttribute('maxlength', '10000');
+    fireEvent.change(field, { target: { value: '\n  a    b\n  c \n\n' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    expect(update.mock.lastCall![1]).toMatchObject({ note: '  a    b\n  c' });
+  });
+});
+
+describe('the order of the list', () => {
+  it('is newest first until another is chosen, and remembers the choice', async () => {
+    events = [mark(1)];
+    const first = render(<Page />);
+    const order = await screen.findByLabelText('Order');
+    expect(order).toHaveValue('desc');
+    fireEvent.change(order, { target: { value: 'asc' } });
+    await waitFor(() =>
+      expect(vi.mocked(api.getEventMarks).mock.lastCall![0]).toMatchObject({ order: 'asc' })
+    );
+    first.unmount();
+    render(<Page />);
+    expect(await screen.findByLabelText('Order')).toHaveValue('asc');
+  });
+});

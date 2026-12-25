@@ -149,10 +149,12 @@ class EventMarkRepository:
         subject_type: str | None = None,
         subject_key: str | None = None,
         include_hidden: bool = True,
+        oldest_first: bool = False,
         limit: int = 100,
         offset: int = 0,
     ) -> EventMarkPage:
-        """Events that match, the latest first, and how many match in all."""
+        """Events that match, the latest first unless asked, and how many match in all."""
+        direction = "ASC" if oldest_first else "DESC"
         condition, params = time_range_filter(start_ts, end_ts)
         where = ["e.deleted = 0", condition]
         values: list[Any] = list(params)
@@ -171,7 +173,7 @@ class EventMarkRepository:
         async with db.readonly() as conn:
             async with conn.execute(
                 f"{_SELECT} WHERE {filter_sql} "
-                "ORDER BY e.starts_at DESC, e.id DESC LIMIT ? OFFSET ?",
+                f"ORDER BY e.starts_at {direction}, e.id {direction} LIMIT ? OFFSET ?",
                 [*values, limit, offset],
             ) as cursor:
                 items = [_event(row) for row in await cursor.fetchall()]
