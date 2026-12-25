@@ -53,6 +53,7 @@ export function makeMapStub() {
     getCanvas: vi.fn(() => document.createElement('canvas')),
     queryRenderedFeatures: vi.fn(() => []),
     jumpTo: vi.fn(),
+    stop: vi.fn(),
     project: vi.fn(() => ({ x: 0, y: 0 })),
     resize: vi.fn(),
     remove: vi.fn(),
