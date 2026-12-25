@@ -63,7 +63,7 @@ import { identitiesOf, useSidebarRows } from './sidebar/useSidebarRows';
 import { Input } from './ui/input';
 import { Button } from './ui/button';
 import { cn } from '@/lib/utils';
-import { setSidebarWidth, useSidebarWidth } from '../utils/sidebarWidth';
+import { setSidebarWidth, useSidebarResizing, useSidebarWidth } from '../utils/sidebarWidth';
 
 // Rail: at most this many favourites (of tools and of chats) and recent conversations.
 const RAIL_MAX_FAVORITES = 12;
@@ -157,6 +157,7 @@ export const Sidebar = memo(function Sidebar({
 
   const { isRail, railToolsMode, toggleRail, resetRail } = useSidebarRail(forceExpanded);
   const sidebarWidth = useSidebarWidth();
+  const isResizing = useSidebarResizing();
   const handleResetLayout = () => {
     layout.handleResetLayout();
     resetRail();
@@ -492,11 +493,11 @@ export const Sidebar = memo(function Sidebar({
     <nav
       className={cn(
         'sidebar h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col',
-        // No easing while expanded: the width has to keep up with the pointer.
-        !resizable && 'transition-[width] duration-200',
+        // No easing during a drag: the width has to keep up with the pointer.
+        !isResizing && 'transition-[width] duration-200',
         isRail ? (shellHead ? 'w-14' : 'w-12') : 'w-60'
       )}
-      style={resizable ? { width: sidebarWidth, maxWidth: '45vw' } : undefined}
+      style={resizable ? { width: sidebarWidth } : undefined}
       aria-label={t('a11y_conversations_nav')}
     >
       {shellHead?.(isRail, railToggle)}

@@ -534,7 +534,7 @@ function AppShellInner({
     <nav
       className="sidebar w-60 h-full min-h-0 overflow-hidden bg-card border-r border-border flex flex-col"
       // The same width as the conversation sidebar, so opening settings moves nothing.
-      style={desktop ? { width: sidebarWidth, maxWidth: '45vw' } : undefined}
+      style={desktop ? { width: sidebarWidth } : undefined}
       aria-label={t('a11y_settings_nav')}
       data-buddy-anchor={BUDDY_ANCHORS.settingsNav}
     >

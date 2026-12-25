@@ -142,6 +142,21 @@ describe('sidebar heading levels', () => {
     expect(badge()).not.toHaveClass('bg-badge-mention');
   });
 
+  it('marks a mention count with more than its colour, for colourblind mode', () => {
+    renderSidebar({
+      unreadCounts: { [`channel-${'a'.repeat(32)}`]: 7 },
+      mentions: { [`channel-${'a'.repeat(32)}`]: true },
+    });
+    for (const badge of [
+      within(headingRow('Channels')).getByLabelText('7 unread'),
+      screen.getByLabelText('7 unread messages'),
+    ]) {
+      const at = within(badge).getByText('@');
+      expect(at).toHaveClass('hidden', 'cvd:inline');
+      expect(at).toHaveAttribute('aria-hidden', 'true');
+    }
+  });
+
   it('keeps a long name on one line, cut off with an ellipsis', () => {
     const name = 'A very long name of a contact group';
     renderSidebar({

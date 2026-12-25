@@ -272,7 +272,7 @@
   --primary: 211 100% 50%;
   --primary-foreground: 0 0% 100%;
   /* Darker than --primary: white counts are 4.5:1 on it (drawn at 90%). */
-  --badge-unread: 211 100% 42%;
+  --badge-unread: 211 100% 41%;
   --secondary: 240 10% 92%;
   --secondary-foreground: 220 10% 26%;
   --muted: 240 10% 94%;

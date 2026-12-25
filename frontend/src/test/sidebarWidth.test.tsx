@@ -33,7 +33,10 @@ const handle = () => screen.getByRole('separator', { name: 'Sidebar width' });
 const pointer = (type: string, clientX: number) =>
   fireEvent(handle(), new MouseEvent(type, { bubbles: true, clientX, button: 0 }));
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  window.innerWidth = 1280;
+});
 
 describe('sidebar width', () => {
   it('is 240px until it is changed', () => {
@@ -88,5 +91,60 @@ describe('sidebar width', () => {
     renderSidebar();
     expect(nav().style.width).toBe('');
     expect(screen.queryByRole('separator', { name: 'Sidebar width' })).toBeNull();
+  });
+
+  it('keeps to 45% of the window, for dragging and keys too', () => {
+    localStorage.setItem(KEY, '480');
+    window.innerWidth = 768;
+    renderSidebar();
+    expect(nav().style.width).toBe('345px');
+    expect(handle()).toHaveAttribute('aria-valuenow', '345');
+    expect(handle()).toHaveAttribute('aria-valuemax', '345');
+    // The first step already moves it: no dead travel from the saved 480.
+    fireEvent.keyDown(handle(), { key: 'ArrowLeft' });
+    expect(nav().style.width).toBe('329px');
+    pointer('pointerdown', 329);
+    pointer('pointermove', 900);
+    expect(localStorage.getItem(KEY)).toBe('345');
+    pointer('pointerup', 900);
+  });
+
+  it('keeps the saved width for when the window is wide again', () => {
+    localStorage.setItem(KEY, '480');
+    window.innerWidth = 768;
+    renderSidebar();
+    window.innerWidth = 1280;
+    fireEvent(window, new Event('resize'));
+    expect(nav().style.width).toBe('480px');
+  });
+
+  it('goes to the narrowest with Home and the widest with End', () => {
+    renderSidebar();
+    fireEvent.keyDown(handle(), { key: 'End' });
+    expect(nav().style.width).toBe('480px');
+    fireEvent.keyDown(handle(), { key: 'Home' });
+    expect(nav().style.width).toBe('200px');
+  });
+
+  it('is put back by Reset to defaults in Customize sidebar', () => {
+    localStorage.setItem(KEY, '400');
+    renderSidebar();
+    fireEvent.click(screen.getByRole('button', { name: 'Customize sidebar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset to defaults' }));
+    expect(localStorage.getItem(KEY)).toBeNull();
+  });
+
+  it('eases to a new width, except while the handle is dragged', () => {
+    renderSidebar();
+    expect(nav()).toHaveClass('transition-[width]');
+    pointer('pointerdown', 240);
+    expect(nav()).not.toHaveClass('transition-[width]');
+    pointer('pointerup', 240);
+    expect(nav()).toHaveClass('transition-[width]');
+  });
+
+  it('gives a finger a wider handle', () => {
+    renderSidebar();
+    expect(handle()).toHaveClass('pointer-coarse:w-4', 'pointer-coarse:-ml-3');
   });
 });

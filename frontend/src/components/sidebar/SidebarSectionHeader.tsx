@@ -3,6 +3,7 @@ import { CheckCheck, ChevronDown, ChevronRight } from 'lucide-react';
 
 import { useT } from '../../i18n';
 import { cn } from '@/lib/utils';
+import { MentionAt } from '../MentionAt';
 import { Button } from '../ui/button';
 import { sortOrderDescription, sortOrderLabel, type SectionSort } from './sidebarSort';
 
@@ -161,6 +162,7 @@ export function SidebarSectionHeader({
               )}
               aria-label={t('a11y_unread_count', { count: unreadCount })}
             >
+              {highlightUnread && <MentionAt />}
               {unreadCount}
             </span>
           )}

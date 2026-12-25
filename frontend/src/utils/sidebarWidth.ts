@@ -8,6 +8,8 @@ export const SIDEBAR_WIDTH_KEY = 'remoteterm-sidebar-width';
 export const SIDEBAR_WIDTH_DEFAULT = 240;
 export const SIDEBAR_WIDTH_MIN = 200;
 export const SIDEBAR_WIDTH_MAX = 480;
+/** The share of the window the sidebar may take at most. */
+const WINDOW_SHARE = 0.45;
 
 const CHANGE_EVENT = 'rtfm-sidebar-width-change';
 
@@ -34,11 +36,42 @@ export function setSidebarWidth(width: number | null): void {
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
-function subscribe(onChange: () => void): () => void {
-  window.addEventListener(CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(CHANGE_EVENT, onChange);
+const getMaxWidth = () => clamp(Math.floor(window.innerWidth * WINDOW_SHARE));
+
+// Whether the handle is being dragged: the sidebar must then follow at once.
+let resizing = false;
+
+export function setSidebarResizing(next: boolean): void {
+  resizing = next;
+  window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(CHANGE_EVENT, onChange);
+  window.addEventListener('resize', onChange);
+  return () => {
+    window.removeEventListener(CHANGE_EVENT, onChange);
+    window.removeEventListener('resize', onChange);
+  };
+}
+
+/** The width to draw: the saved one, within what this window allows. */
 export function useSidebarWidth(): number {
-  return useSyncExternalStore(subscribe, getSavedSidebarWidth, () => SIDEBAR_WIDTH_DEFAULT);
+  return useSyncExternalStore(
+    subscribe,
+    () => Math.min(getSavedSidebarWidth(), getMaxWidth()),
+    () => SIDEBAR_WIDTH_DEFAULT
+  );
+}
+
+export function useSidebarMaxWidth(): number {
+  return useSyncExternalStore(subscribe, getMaxWidth, () => SIDEBAR_WIDTH_MAX);
+}
+
+export function useSidebarResizing(): boolean {
+  return useSyncExternalStore(
+    subscribe,
+    () => resizing,
+    () => false
+  );
 }
