@@ -151,6 +151,26 @@ describe('Event log page', () => {
     expect(await screen.findByTestId('event-row')).toBeInTheDocument();
   });
 
+  // Only a time zone with summer time tells 24 hours from a day; elsewhere this
+  // checks the plain case. Run it with TZ=Europe/Amsterdam to see both.
+  it.each([
+    ['2026-10-25', new Date(2026, 9, 26)],
+    ['2026-03-29', new Date(2026, 2, 30)],
+    ['2026-12-31', new Date(2027, 0, 1)],
+  ])('filters up to the end of %s, also when the clock changes', async (day, next) => {
+    events = [mark(1)];
+    render(<Page />);
+    await screen.findByTestId('event-row');
+    // The calendar's own input sits beside the text field.
+    const picker = screen.getByLabelText('To').parentElement!.querySelector('input[type="date"]')!;
+    fireEvent.change(picker, { target: { value: day } });
+    await waitFor(() =>
+      expect(vi.mocked(api.getEventMarks).mock.lastCall![0]).toMatchObject({
+        endTs: next.getTime() / 1000 - 1,
+      })
+    );
+  });
+
   it('hides an event, and deletes one only after a question', async () => {
     events = [mark(1)];
     const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1, { hidden: true }));

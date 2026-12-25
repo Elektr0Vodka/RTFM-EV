@@ -7,10 +7,11 @@ tombstones out.
 """
 
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import aiosqlite
+from pydantic import BaseModel
 
 from app.database import db
 from app.models import (
@@ -91,6 +92,29 @@ def time_range_filter(start_ts: int | None, end_ts: int | None) -> tuple[str, li
     )
 
 
+async def _read_event(conn: aiosqlite.Connection, event_id: int) -> EventMark | None:
+    async with conn.execute(f"{_SELECT} WHERE e.id = ? AND e.deleted = 0", (event_id,)) as cursor:
+        row = await cursor.fetchone()
+    return _event(row) if row else None
+
+
+async def _read_category(conn: aiosqlite.Connection, category_id: int) -> EventCategory | None:
+    async with conn.execute(
+        f"SELECT {_CATEGORY_COLUMNS} FROM event_categories WHERE id = ?", (category_id,)
+    ) as cursor:
+        row = await cursor.fetchone()
+    return _category(row) if row else None
+
+
+def _changes(current: BaseModel, wanted: BaseModel) -> dict[str, Any]:
+    """Fields of ``wanted`` that differ from the stored ones: the columns to write."""
+    return {
+        name: getattr(wanted, name)
+        for name in type(wanted).model_fields
+        if getattr(wanted, name) != getattr(current, name)
+    }
+
+
 class EventMarkRepository:
     @staticmethod
     async def list(
@@ -139,15 +163,11 @@ class EventMarkRepository:
     @staticmethod
     async def get(event_id: int) -> EventMark | None:
         async with db.readonly() as conn:
-            async with conn.execute(
-                f"{_SELECT} WHERE e.id = ? AND e.deleted = 0", (event_id,)
-            ) as cursor:
-                row = await cursor.fetchone()
-        return _event(row) if row else None
+            return await _read_event(conn, event_id)
 
     @staticmethod
     async def create(event: EventMarkInput) -> EventMark:
-        """Store an event of the user."""
+        """Store an event of the user. IntegrityError when the category does not exist."""
         now = int(time.time())
         async with db.tx() as conn:
             async with conn.execute(
@@ -176,37 +196,32 @@ class EventMarkRepository:
         return stored
 
     @staticmethod
-    async def update(event_id: int, event: EventMarkInput) -> EventMark | None:
-        """Replace what the user can change.
+    async def update(
+        event_id: int, change: Callable[[EventMark], EventMarkInput]
+    ) -> EventMark | None:
+        """Store what ``change`` makes of the event; only the columns that differ.
+
+        Read and write are one transaction, so two changes at the same time
+        both stay. IntegrityError when the category does not exist.
 
         A change of an event the app found marks it as edited, so its source
         keeps the user's values. Hiding or showing it is not such a change.
         """
-        values = (
-            event.category_id,
-            event.title,
-            event.note,
-            event.starts_at,
-            event.ends_at,
-            event.subject_type,
-            event.subject_key,
-        )
         async with db.tx() as conn:
+            current = await _read_event(conn, event_id)
+            if current is None:
+                return None
+            values = _changes(current, change(current))
+            if current.source != MANUAL and values.keys() - {"hidden"}:
+                values["edited"] = True
+            values["updated_at"] = int(time.time())
             async with conn.execute(
-                """
-                UPDATE event_marks SET
-                    edited = CASE
-                        WHEN source <> ? AND (category_id, title, note, starts_at, ends_at,
-                            subject_type, subject_key) IS NOT (?, ?, ?, ?, ?, ?, ?)
-                        THEN 1 ELSE edited END,
-                    category_id = ?, title = ?, note = ?, starts_at = ?, ends_at = ?,
-                    subject_type = ?, subject_key = ?, hidden = ?, updated_at = ?
-                WHERE id = ? AND deleted = 0
-                """,
-                (MANUAL, *values, *values, int(event.hidden), int(time.time()), event_id),
-            ) as cursor:
-                changed = cursor.rowcount > 0
-        return await EventMarkRepository.get(event_id) if changed else None
+                f"UPDATE event_marks SET {', '.join(f'{name} = ?' for name in values)} "
+                "WHERE id = ?",
+                (*values.values(), event_id),
+            ):
+                pass
+            return await _read_event(conn, event_id)
 
     @staticmethod
     async def delete(event_id: int) -> bool:
@@ -248,11 +263,7 @@ class EventCategoryRepository:
     @staticmethod
     async def get(category_id: int) -> EventCategory | None:
         async with db.readonly() as conn:
-            async with conn.execute(
-                f"SELECT {_CATEGORY_COLUMNS} FROM event_categories WHERE id = ?", (category_id,)
-            ) as cursor:
-                row = await cursor.fetchone()
-        return _category(row) if row else None
+            return await _read_category(conn, category_id)
 
     @staticmethod
     async def create(category: EventCategoryInput) -> int:
@@ -274,21 +285,23 @@ class EventCategoryRepository:
                 return int(cursor.lastrowid or 0)
 
     @staticmethod
-    async def update(category_id: int, category: EventCategoryInput) -> None:
+    async def update(
+        category_id: int, change: Callable[[EventCategory], EventCategoryInput]
+    ) -> bool:
+        """As for an event. False when there is no such category."""
         async with db.tx() as conn:
-            async with conn.execute(
-                "UPDATE event_categories SET name = ?, colour = ?, shape = ?, "
-                "shown_by_default = ?, hidden = ? WHERE id = ?",
-                (
-                    category.name,
-                    category.colour,
-                    category.shape,
-                    int(category.shown_by_default),
-                    int(category.hidden),
-                    category_id,
-                ),
-            ):
-                pass
+            current = await _read_category(conn, category_id)
+            if current is None:
+                return False
+            values = _changes(current, change(current))
+            if values:
+                async with conn.execute(
+                    f"UPDATE event_categories SET {', '.join(f'{name} = ?' for name in values)} "
+                    "WHERE id = ?",
+                    (*values.values(), category_id),
+                ):
+                    pass
+            return True
 
     @staticmethod
     async def delete(category_id: int) -> bool:

@@ -122,7 +122,7 @@ describe('the marks control', () => {
     fireEvent.click(within(menu).getByRole('checkbox', { name: /Category 2/ }));
     await waitFor(() => expect(screen.getAllByTestId('event-mark')).toHaveLength(1));
     expect(JSON.parse(readSetting('event_marks', 'graphs')!)).toEqual({
-      snmp: { on: true, categories: [1] },
+      snmp: { on: true, show: null, hide: [2] },
     });
   });
 
@@ -228,6 +228,78 @@ describe('marks on a graph', () => {
     });
     await waitFor(() => expect(screen.getAllByTestId('event-mark')).toHaveLength(6));
     expect(getEventMarks).toHaveBeenCalledTimes(2);
+  });
+
+  it('reads again for the next graph when the request after a change failed', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    events = [mark(1, T0 + HOUR)];
+    const page = (more: boolean) => (
+      <I18nProvider>
+        <Chart />
+        {more && <Chart />}
+      </I18nProvider>
+    );
+    const { rerender } = render(page(false));
+    await screen.findByTestId('event-mark');
+    // Deleted, but neither of the two answers comes.
+    events = [];
+    getEventMarks.mockRejectedValueOnce(new Error('offline'));
+    vi.mocked(api.getEventCategories).mockRejectedValueOnce(new Error('offline'));
+    act(() => eventMarksChanged());
+    await waitFor(() => expect(error).toHaveBeenCalledTimes(2));
+    expect(screen.getAllByTestId('event-mark')).toHaveLength(1);
+    const calls = vi.mocked(api.getEventCategories).mock.calls.length;
+    rerender(page(true));
+    await waitFor(() => expect(screen.queryByTestId('event-mark')).toBeNull());
+    expect(vi.mocked(api.getEventCategories).mock.calls.length).toBe(calls + 1);
+    error.mockRestore();
+  });
+
+  it('has one menu or card open at a time', async () => {
+    events = [mark(1, T0 + HOUR), mark(2, T0 + 8 * HOUR)];
+    wrap(
+      <>
+        <Chart />
+        <Chart />
+      </>
+    );
+    const [first, second] = await screen.findAllByTestId('event-marks-button');
+    const press = (el: Element) => {
+      fireEvent.mouseDown(el);
+      fireEvent.click(el);
+    };
+    press(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    press(second);
+    expect(screen.getAllByTestId('event-marks-menu')).toHaveLength(1);
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    // A press inside keeps it, its own button closes it.
+    fireEvent.mouseDown(within(screen.getByTestId('event-marks-menu')).getByRole('switch'));
+    expect(screen.getByTestId('event-marks-menu')).toBeInTheDocument();
+    press(second);
+    expect(screen.queryByTestId('event-marks-menu')).toBeNull();
+    // A tap on another mark replaces the card.
+    press(first);
+    const [mark1] = await screen.findAllByTestId('event-mark');
+    fireEvent.mouseDown(mark1);
+    fireEvent(mark1, new PointerEvent('click', { bubbles: true, pointerType: 'touch' }));
+    expect(screen.queryByTestId('event-marks-menu')).toBeNull();
+    expect(await screen.findAllByTestId('event-mark-card')).toHaveLength(1);
+  });
+
+  it('closes the menu when an event opens, so Escape closes the event', async () => {
+    events = [mark(1, T0 + HOUR)];
+    wrap(<Chart />);
+    fireEvent.click(await screen.findByTestId('event-marks-button'));
+    expect(screen.getByTestId('event-marks-menu')).toBeInTheDocument();
+    // By keyboard: no press outside, only the focus moves.
+    const entry = within(await list()).getByRole('button');
+    act(() => entry.focus());
+    expect(screen.queryByTestId('event-marks-menu')).toBeNull();
+    fireEvent.click(entry);
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByTestId('event-dialog')).toBeNull());
   });
 
   it('shows title, note and time on hover, as text and never as HTML', async () => {
