@@ -70,7 +70,13 @@ export function useTraceShareBuild(
         hour: '2-digit',
         minute: '2-digit',
       });
-      const text: CardText = { kicker: t('share_trace_kicker', { time }), title, figures };
+      const text: CardText = {
+        kicker: t('share_trace_kicker', { time }),
+        label: t('share_trace_title_hidden'),
+        at: ranAt,
+        title,
+        figures,
+      };
       const brand = await loadShareBrand();
       const { png, gif } = await renderTraceCard(model, text, brand, { ...opts, cvd });
       return {

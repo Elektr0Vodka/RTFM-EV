@@ -170,8 +170,47 @@
   top: 3.75rem;
   left: 0.75rem;
   right: auto;
-  max-height: calc(100% - 8.5rem);
+  max-height: min(100% - 8.5rem, 100% - 4.25rem - var(--node-sheet-top, 0px));
   border-radius: 0.75rem;
+}
+
+/* The node sheet (map/NodeSheet), bottom left: glass, above the playback bar. It
+   says where it stands (--node-sheet-bottom, --node-sheet-top); the card and a
+   tool's panel above it end where it begins. */
+[data-theme^='mceu-'] [data-slot='node-sheet'] {
+  left: 0.75rem;
+  bottom: var(--node-sheet-bottom, 0.75rem);
+  width: 390px;
+  max-width: calc(100% - 5rem);
+  max-height: min(62%, 100% - 4.25rem - var(--node-sheet-bottom, 0px));
+  padding: 0.5rem 0.5rem 0.5rem 0.75rem;
+  border-radius: 1rem;
+  /* The map shows through: captions take ink-2 instead of ink-3. */
+  --muted-foreground: var(--secondary-foreground);
+  background: hsl(var(--card) / 0.86);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: var(--mceu-float);
+}
+[data-theme^='mceu-'] [data-slot='node-sheet-name'] {
+  font-family: 'Bricolage Grotesque', var(--font-sans);
+  font-size: 0.9375rem;
+  letter-spacing: -0.02em;
+}
+/* A ring, because a role colour may be close to the ground (white repeaters). */
+[data-theme^='mceu-'] [data-slot='node-sheet-role'] {
+  box-shadow: 0 0 0 1px hsl(var(--muted-foreground));
+}
+[data-theme^='mceu-'] [data-slot='node-sheet-body'] {
+  padding-right: 0.25rem;
+}
+[data-theme^='mceu-'] [data-map-chips] [data-slot='map-card'] {
+  max-height: max(8rem, min(100% - 5rem, 100% - 2.875rem - var(--node-sheet-top, 0px)));
+}
+@media (pointer: coarse) {
+  [data-theme^='mceu-'] [data-slot='node-sheet-actions'] button {
+    min-height: 40px;
+    padding-inline: 0.75rem;
+  }
 }
 
 @media (max-width: 768px) {
@@ -194,6 +233,26 @@
     left: 0.625rem;
     right: 0.625rem;
     width: auto;
-    max-height: 45%;
+    max-height: min(45%, 100% - 4.25rem - var(--node-sheet-top, 0px));
+  }
+  /* On a phone the sheet lies along the bottom, and the square buttons and the
+     attribution (maplibreTheme.css) move up above it. */
+  [data-theme^='mceu-'] [data-slot='node-sheet'] {
+    left: 0.625rem;
+    right: 0.625rem;
+    width: auto;
+    max-width: none;
+    max-height: min(45%, 100% - 4.25rem - var(--node-sheet-bottom, 0px));
+  }
+  [data-theme^='mceu-'] [data-slot='node-sheet'][data-flush] {
+    left: 0;
+    right: 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+  [data-theme^='mceu-'] [data-slot='map-buttons-area'] {
+    bottom: calc(2.75rem + var(--node-sheet-top, 0px));
+  }
+  [data-theme^='mceu-'] [data-map-chips] [data-slot='map-card'] {
+    max-height: max(8rem, min(60%, 100% - 3.125rem - var(--node-sheet-top, 0px)));
   }
 }

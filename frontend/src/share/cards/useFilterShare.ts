@@ -54,7 +54,7 @@ function useFilterCard(kind: string) {
       const brand = await loadShareBrand();
       const { png, gif } = await renderFilterCard(
         model,
-        text,
+        { at: Date.now(), ...text },
         brand,
         { heroLabel, tone: 'dark', cvd },
         fmt
@@ -237,6 +237,7 @@ export function useRtfmFilterBuild(args: {
           opts.flags.sources && names.length
             ? t('share_filter_top_sources', { names: names.join(', ') })
             : undefined,
+        at: report.window.end_ts * 1000,
       };
       return make({ ...model, total: flagged }, text, t('share_filter_hero_flagged'), title);
     },

@@ -76,6 +76,23 @@ export function mercatorProjector(
   };
 }
 
+/** The centre a map of `size` needs at `zoom` to show `point` at pixel `at`. */
+export function centerToShowAt(
+  point: LatLon,
+  at: { x: number; y: number },
+  zoom: number,
+  size: { w: number; h: number }
+): LatLon {
+  const world = 512 * 2 ** zoom;
+  const m = mercator(point);
+  const x = m.x + (size.w / 2 - at.x) / world;
+  const y = m.y + (size.h / 2 - at.y) / world;
+  return {
+    lat: (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI,
+    lon: x * 360 - 180,
+  };
+}
+
 const ENTITIES: Record<string, string> = {
   '&copy;': '©',
   '&mdash;': '—',

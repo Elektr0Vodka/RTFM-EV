@@ -3,11 +3,12 @@
 // was heard, over the drivers' routes and the cells they drove. A repeater
 // heard only farther than 30 km from its position is left off and named.
 import type { CvdMode } from '../../utils/accessibility';
+import { loadAtlasLook } from '../../share/atlasLook';
 import type { CardBrand } from '../../share/brand';
 import { drawCardChrome, type CardText } from '../../share/cardChrome';
 import { drawCardBackground, prepareMapView, type MapView } from '../../share/cardView';
 import type { LatLon } from '../../share/geo';
-import { drawMarker } from '../../share/marks';
+import { drawLabel, drawMarker, type Box } from '../../share/marks';
 import { renderCard, type RenderedCard } from '../../share/renderCard';
 import type { ShareBuildOptions } from '../../share/ShareCardDialog';
 import { cellAt, cellRing } from '../map/hexgrid';
@@ -141,17 +142,21 @@ export async function renderHeardCard(
   opts: ShareBuildOptions & { cvd: CvdMode }
 ): Promise<RenderedCard> {
   const located: LatLon[] = model.drawn.flatMap((s) => [s.origin, ...s.rays]);
-  const map = await prepareMapView(located, {
-    hidePosition: false,
-    noMap: opts.noMap || opts.hidePosition,
-    view: opts.hidePosition ? null : (opts.view ?? null),
-  });
+  const map = await prepareMapView(
+    located,
+    {
+      hidePosition: false,
+      noMap: opts.noMap || opts.hidePosition,
+      view: opts.hidePosition ? null : (opts.view ?? null),
+    },
+    await loadAtlasLook()
+  );
   const view: View = { ...map, hideNames: opts.hidePosition, cvd: opts.cvd };
   const cardText: CardText = { ...text, credit: map.credit };
   return renderCard(
     (ctx) => {
       ctx.save();
-      drawCardBackground(ctx, view.tone, view.mapImage);
+      drawCardBackground(ctx, view.tone, view.mapImage, view.atlas);
       if (view.project) {
         ctx.globalAlpha = 0.18;
         ctx.fillStyle = '#9ca3af';
@@ -183,7 +188,11 @@ export async function renderHeardCard(
           ctx.globalAlpha = 1;
           drawMarker(ctx, view.project(s.origin), 7, color);
         }
-        if (!view.hideNames) {
+        if (!view.hideNames && view.atlas) {
+          const taken: Box[] = [];
+          for (const s of model.drawn)
+            drawLabel(ctx, view.project(s.origin), s.name, view.tone, taken, view.atlas);
+        } else if (!view.hideNames) {
           ctx.globalAlpha = 1;
           ctx.font = '600 20px system-ui, sans-serif';
           ctx.textBaseline = 'middle';
@@ -198,7 +207,7 @@ export async function renderHeardCard(
         }
       }
       ctx.restore();
-      drawCardChrome(ctx, cardText, brand, view.tone);
+      drawCardChrome(ctx, cardText, brand, view.tone, view.atlas);
     },
     { animate: false }
   );
