@@ -12,11 +12,19 @@ export function StatTile({
   sub?: string;
 }) {
   return (
-    <div className="rounded border border-border bg-background p-2">
-      <div className="text-micro font-medium uppercase tracking-wide text-muted-foreground">
+    <div data-slot="stat-tile" className="rounded border border-border bg-background p-2">
+      <div
+        data-slot="stat-tile-label"
+        className="text-micro font-medium uppercase tracking-wide text-muted-foreground"
+      >
         {label}
       </div>
-      <div className="mt-0.5 text-lg font-semibold tabular-nums text-foreground">{value}</div>
+      <div
+        data-slot="stat-tile-value"
+        className="mt-0.5 text-lg font-semibold tabular-nums text-foreground"
+      >
+        {value}
+      </div>
       {sub && <div className="text-micro text-muted-foreground">{sub}</div>}
     </div>
   );
