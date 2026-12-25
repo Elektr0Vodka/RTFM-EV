@@ -8264,6 +8264,7 @@
   "share_window_range": "{from} tot {to}",
   "share_my_radio_name": "mijn radio",
   "share_trace_title_hidden": "Traceroute",
+  "share_trace_headline_hidden": "Vanaf mijn radio en terug",
   "share_trace_alt_hidden": "Schema van een traceroute vanaf mijn radio en terug",
   "share_reach_title_hidden": "Wie mijn radio direct hoort",
   "share_reach_alt_hidden": "Schema van de nodes die mijn radio direct hoort",

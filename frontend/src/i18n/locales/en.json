@@ -8262,6 +8262,7 @@
   "share_window_range": "{from} to {to}",
   "share_my_radio_name": "my radio",
   "share_trace_title_hidden": "Trace route",
+  "share_trace_headline_hidden": "From my radio and back",
   "share_trace_alt_hidden": "Diagram of a trace route from my radio and back",
   "share_reach_title_hidden": "Who my radio hears directly",
   "share_reach_alt_hidden": "Diagram of the nodes my radio hears directly",

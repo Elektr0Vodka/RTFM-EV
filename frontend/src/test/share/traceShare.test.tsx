@@ -156,6 +156,22 @@ describe('useTraceShareBuild', () => {
     expect(res.alt).not.toContain('AB');
   });
 
+  it('does not say "Trace route" twice in the MCEU look', async () => {
+    document.documentElement.dataset.theme = 'mceu-light';
+    try {
+      const { result } = renderHook(() =>
+        useTraceShareBuild(nodes, Date.UTC(2026, 9, 18, 19, 14), [alpha], config, 'Base Radio')
+      );
+      const res = await result.current!({ hidePosition: true, noMap: false, flags: {} });
+      const text = renderTraceCard.mock.lastCall![1] as CardText;
+      expect(text.label).toBe('Trace route');
+      expect(text.title).toBe('From my radio and back');
+      expect(res.shareTitle).toBe('Trace route');
+    } finally {
+      delete document.documentElement.dataset.theme;
+    }
+  });
+
   it('returns null without nodes', () => {
     const { result } = renderHook(() => useTraceShareBuild([], 0, [], config, 'Base Radio'));
     expect(result.current).toBeNull();
