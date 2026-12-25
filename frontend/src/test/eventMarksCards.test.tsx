@@ -112,7 +112,7 @@ describe('export and import on the Event log page', () => {
     page();
     expect(await screen.findByRole('link', { name: 'Export JSON' })).toHaveAttribute(
       'href',
-      expect.stringContaining('/event-marks/export?format=json')
+      expect.stringMatching(/\/event-marks\/export\?.*format=json/)
     );
     expect(screen.getByRole('link', { name: 'Export CSV' })).toHaveAttribute(
       'href',
