@@ -7,7 +7,7 @@ import type { MarkSubject } from '../../eventMarks/subject';
 import { useT } from '../../i18n';
 import type { EventCategory, EventMark } from '../../types';
 import { AnchoredPanel } from './AnchoredPanel';
-import { useChartExpanded } from './ChartExpand';
+import { useChartExpanded, useChartPanelMarks } from './ChartExpand';
 import { layoutMarks, type MarkFlag } from './markLayout';
 import { usePlotBox, type PlotPads, type PlotStore } from './markPlot';
 import type { MarkScale } from './markScale';
@@ -97,6 +97,24 @@ export function EventMarksLayer({
     const category = byId.get(event.category_id);
     return category ? markColour(category) : 'var(--cat-slate)';
   };
+
+  // The share image of the large panel draws the same marks.
+  useChartPanelMarks({
+    flags: flags.map((flag) => ({
+      x: flag.x / box.width,
+      colour: colourOf(flag.events[0]),
+      shape: byId.get(flag.events[0].category_id)?.shape ?? 'flag',
+      label:
+        flag.events.length === 1
+          ? flag.events[0].title
+          : `${flag.events[0].title} (+${flag.events.length - 1})`,
+    })),
+    bands: bands.map((band) => ({
+      x: band.x / box.width,
+      width: band.width / box.width,
+      colour: colourOf(band.event),
+    })),
+  });
 
   const flagRefs = useRef(new Map<number, HTMLElement>());
   const listRefs = useRef(new Map<number, HTMLElement>());

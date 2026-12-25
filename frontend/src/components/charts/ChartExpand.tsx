@@ -16,6 +16,7 @@ import { ShareCardDialog } from '../../share/ShareCardDialog';
 import {
   captureChart,
   type ChartLegendItem,
+  type ChartMarkSnapshot,
   type ChartSnapshot,
   type PlotFrac,
 } from '../../share/cards/chartCapture';
@@ -34,6 +35,14 @@ import { useChartShareBuild, type ChartTimeRange } from '../../share/cards/useCh
 export interface ChartPanelReport {
   timeRange?: ChartTimeRange | null;
   plot?: PlotFrac;
+  /** The event marks the chart shows now; null for none. */
+  marks?: PanelMarks | null;
+}
+
+/** Event marks as fractions (0..1) of the plot, with colours still as CSS. */
+export interface PanelMarks {
+  flags: { x: number; colour: string; shape: string; label: string }[];
+  bands: { x: number; width: number; colour: string }[];
 }
 
 interface PanelContextValue {
@@ -72,6 +81,42 @@ export function useChartPanelReport(r: ChartPanelReport | null): void {
     report(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [report, from, to, hasRange, plot?.left, plot?.top, plot?.width, plot?.height]);
+}
+
+/** Inside the panel, tells it the event marks on the chart, for a shared image. */
+export function useChartPanelMarks(marks: PanelMarks): void {
+  const report = useContext(ChartPanelContext)?.report;
+  const key = report ? JSON.stringify(marks) : '';
+  useEffect(() => {
+    if (!report) return;
+    report({ marks: JSON.parse(key) as PanelMarks });
+    return () => report({ marks: null });
+  }, [report, key]);
+}
+
+/** The marks of the panel as the canvas needs them: nothing left to look up. */
+function resolveMarks(el: HTMLElement, marks: PanelMarks): ChartMarkSnapshot {
+  const style = getComputedStyle(el);
+  const read = (name: string) => style.getPropertyValue(name).trim();
+  // Themes may tint every mark (--mark-theme-share), as index.css does on screen.
+  const share = parseFloat(read('--mark-theme-share')) || 0;
+  const colour = (css: string) =>
+    resolveColor(
+      el,
+      share
+        ? `color-mix(in oklab, var(--mark-theme-colour) var(--mark-theme-share), ${css})`
+        : css
+    );
+  return {
+    flags: marks.flags.map((f) => ({
+      x: f.x,
+      label: f.label,
+      colour: colour(f.colour),
+      clip: read(`--mark-shape-${f.shape}`),
+    })),
+    bands: marks.bands.map((b) => ({ x: b.x, width: b.width, colour: colour(b.colour) })),
+    opacity: parseFloat(read('--mark-band-opacity')) || 0.16,
+  };
 }
 
 /** Height a chart gets in the panel (a Recharts container keeps a taller one). */
@@ -192,6 +237,10 @@ export function ChartPanelDialog({
     }
     if (snap.legend.length === 0 && legend && el) {
       snap.legend = legend.map((it) => ({ ...it, color: resolveColor(el, it.color) }));
+    }
+    const marks = reportRef.current.marks;
+    if (el && marks && (marks.flags.length > 0 || marks.bands.length > 0)) {
+      snap.marks = resolveMarks(el, marks);
     }
     setShare({ snap, range: reportRef.current.timeRange ?? null });
   };
