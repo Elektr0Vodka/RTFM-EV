@@ -43,7 +43,8 @@ async def _msg(test_db, text, *, key=KEY_OPS, sender="Alice", kind="CHAN", outgo
     await test_db.conn.execute(
         "INSERT INTO messages (type, conversation_key, text, received_at, outgoing, sender_name) "
         "VALUES (?, ?, ?, ?, ?, ?)",
-        (kind, key, stored, at or int(time.time()), outgoing, sender),
+        # An hour old unless a test says otherwise: a live pass leaves young messages be.
+        (kind, key, stored, at or int(time.time()) - 3600, outgoing, sender),
     )
     await test_db.conn.commit()
 
@@ -300,3 +301,140 @@ class TestTargetList:
         assert added == ["beta"]
         named, _ = await chat_word_learner.add_words(["gamma"], None, "Other")
         assert named != first
+
+
+OLD = 3600  # seconds ago: long past the settle time
+
+
+async def _flagged(test_db, text, column):
+    await test_db.conn.execute(
+        f"INSERT INTO messages (type, conversation_key, text, received_at, outgoing, "
+        f"sender_name, {column}) VALUES ('CHAN', ?, ?, ?, 0, 'Mallory', 1)",
+        (KEY_OPS, f"Mallory: {text}", int(time.time()) - OLD),
+    )
+    await test_db.conn.commit()
+
+
+async def _pending_words() -> set[str]:
+    rows, _total = await ChatWordsRepository.pending(100000)
+    return {row["word"] for row in rows}
+
+
+class TestWhatIsRead:
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("column", ["spam", "duplicate", "malformed", "name_filtered", "bot"])
+    async def test_a_flagged_message_teaches_nothing(self, test_db, column):
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="review")
+        await _flagged(test_db, "zzjunkword join #zzjunkchannel", column)
+        await _msg(test_db, "realword here", at=int(time.time()) - OLD)
+
+        await chat_word_learner.learn_once()
+
+        assert "zzjunkword" not in await _pending_words()
+        assert "realword" in await _pending_words()
+        assert "zzjunkchannel" not in await ChatWordsRepository.mention_names()
+
+    @pytest.mark.asyncio
+    async def test_a_message_is_read_once_it_has_settled(self, test_db):
+        from app.services import chat_words
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="review")
+        now = int(time.time())
+        await _msg(test_db, "settledword", at=now - chat_words.SETTLE_SECONDS - 5)
+        await _msg(test_db, "youngword", at=now - 5)
+        await _msg(test_db, "laterword", at=now - chat_words.SETTLE_SECONDS - 5)
+
+        await chat_word_learner.learn_once()
+        # Stops at the young message: what comes after it waits too.
+        assert await _pending_words() == {"settledword"}
+
+        await test_db.conn.execute(
+            "UPDATE messages SET received_at = received_at - ?", (chat_words.SETTLE_SECONDS,)
+        )
+        await test_db.conn.commit()
+        await chat_word_learner.learn_once()
+        assert await _pending_words() == {"settledword", "youngword", "laterword"}
+
+
+class TestLimits:
+    @pytest.mark.asyncio
+    async def test_new_words_per_hour_keep_the_most_used(self, test_db):
+        from app.services import chat_words
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="review")
+        at = int(time.time()) - OLD
+        limit = chat_words.NEW_WORDS_PER_HOUR
+        for start in range(0, limit + 100, 20):
+            words = " ".join(f"junk{n:05d}x" for n in range(start, start + 20))
+            await _msg(test_db, words, at=at)
+        for sender in ("Anna", "Bram", "Cor"):
+            await _msg(test_db, "goedemorgen allemaal", at=at, sender=sender)
+
+        await chat_word_learner.learn_once()
+
+        pending = await _pending_words()
+        assert len(pending) == limit
+        assert {"goedemorgen", "allemaal"} <= pending
+
+        # The hour is used up: the next pass takes no new word, but counts a known one.
+        await _msg(test_db, "nogeenwoord goedemorgen", at=at, sender="Dirk")
+        await chat_word_learner.learn_once()
+        assert "nogeenwoord" not in await _pending_words()
+        rows, _ = await ChatWordsRepository.pending(100000)
+        assert next(r["mentions"] for r in rows if r["word"] == "goedemorgen") == 4
+
+    @pytest.mark.asyncio
+    async def test_auto_mode_has_the_same_hourly_limit(self, test_db):
+        from app.services import chat_words
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="auto")
+        at = int(time.time()) - OLD
+        limit = chat_words.NEW_WORDS_PER_HOUR
+        for start in range(0, limit + 100, 20):
+            words = " ".join(f"junk{n:05d}x" for n in range(start, start + 20))
+            await _msg(test_db, words, at=at)
+
+        assert await chat_word_learner.learn_once() == limit
+
+    @pytest.mark.asyncio
+    async def test_review_list_has_a_ceiling(self, test_db, monkeypatch):
+        from app.services import chat_words
+
+        monkeypatch.setattr(chat_words, "MAX_PENDING_WORDS", 5)
+        await _channels(test_db)
+        chat_word_learner.reset()
+        await chat_word_learner.update_config(enabled=True, mode="review")
+        at = int(time.time()) - OLD
+        await _msg(test_db, "een twee drie vier vijf zes zeven", at=at)
+
+        await chat_word_learner.learn_once()
+
+        assert len(await _pending_words()) == 5
+
+    @pytest.mark.asyncio
+    async def test_new_channel_names_per_hour(self, test_db):
+        from app.services import chat_words
+
+        await _channels(test_db)
+        chat_word_learner.reset()
+        at = int(time.time()) - OLD
+        limit = chat_words.NEW_MENTIONS_PER_HOUR
+        for start in range(0, limit + 60, 10):
+            names = " ".join(f"#chan{n:05d}" for n in range(start, start + 10))
+            await _msg(test_db, names, at=at)
+        for sender in ("Anna", "Bram"):
+            await _msg(test_db, "kom naar #echtkanaal", at=at, sender=sender)
+
+        await chat_word_learner.learn_once()
+
+        names = await ChatWordsRepository.mention_names()
+        assert len(names) == limit
+        assert "echtkanaal" in names

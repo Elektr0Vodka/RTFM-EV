@@ -109,11 +109,15 @@ class ChatWordsRepository:
         """Received channel messages after ``after_id``, oldest first.
 
         Own messages and rows with a decoded picture or app payload are left out.
+        So are messages a filter flagged (spam, repeats, malformed, a hidden
+        name, a listed bot): what is kept out of chat teaches no words either.
         """
         sql = (
             "SELECT m.id, m.text, m.sender_name, m.received_at, c.name AS channel_name "
             "FROM messages m LEFT JOIN channels c ON c.key = m.conversation_key "
-            "WHERE m.type = 'CHAN' AND m.outgoing = 0 AND m.app_payload IS NULL AND m.id > ?"
+            "WHERE m.type = 'CHAN' AND m.outgoing = 0 AND m.app_payload IS NULL AND m.id > ? "
+            "AND m.spam = 0 AND m.duplicate = 0 AND m.malformed = 0 "
+            "AND m.name_filtered = 0 AND m.bot = 0"
         )
         params: list[object] = [after_id]
         if since is not None:
@@ -188,6 +192,20 @@ class ChatWordsRepository:
             ) as cursor:
                 row = await cursor.fetchone()
         return int(row[0]) if row else 0
+
+    @staticmethod
+    async def known_mention_names(names: list[str]) -> set[str]:
+        """Which of these ``#channel`` names already have a row."""
+        known: set[str] = set()
+        async with db.readonly() as conn:
+            for start in range(0, len(names), 500):
+                chunk = names[start : start + 500]
+                marks = ", ".join("?" * len(chunk))
+                async with conn.execute(
+                    f"SELECT name FROM chat_channel_mentions WHERE name IN ({marks})", chunk
+                ) as cursor:
+                    known.update(r["name"] for r in await cursor.fetchall())
+        return known
 
     @staticmethod
     async def forget(words: list[str]) -> None:
