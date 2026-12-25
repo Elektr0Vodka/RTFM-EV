@@ -71,6 +71,7 @@ import {
 } from './buddyTour';
 import { BuddyTourOffer } from './BuddyTourOffer';
 import { pickBuddyTourContacts, type BuddyTourContext } from './buddyTourSteps';
+import { useViewpoint } from '../stores/viewpointStore';
 import { setVisibleInterval } from '../utils/visibleInterval';
 
 /** Speech waiting in the agent's queue beyond this many lines is dropped. */
@@ -227,6 +228,7 @@ export function BuddyHost(props: BuddyHostProps) {
   const apprise = Object.values(props.health?.fanout_statuses ?? {}).some(
     (entry) => entry.type === 'apprise'
   );
+  const { reading: lanObservers } = useViewpoint();
   const tourContext = useMemo<BuddyTourContext>(
     () => ({
       hasChannel,
@@ -238,8 +240,20 @@ export function BuddyHost(props: BuddyHostProps) {
       repeaterKey,
       meshcomodContactKey,
       apprise,
+      lanObservers,
     }),
-    [hasChannel, cli, cad, filter, contactKey, sensorKey, repeaterKey, meshcomodContactKey, apprise]
+    [
+      hasChannel,
+      cli,
+      cad,
+      filter,
+      contactKey,
+      sensorKey,
+      repeaterKey,
+      meshcomodContactKey,
+      apprise,
+      lanObservers,
+    ]
   );
   const contextKnown = props.dataLoaded === true && props.health !== null;
   useEffect(() => {

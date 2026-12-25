@@ -646,8 +646,13 @@ export const PAGE_LIST: readonly PageDef[] = [
   {
     type: 'lan-observers',
     navKey: 'lan-observers',
+    // #lan-observers is the list; #lan-observers/<public key> is one observer.
     defaultId: 'lan-observers',
     hash: 'lan-observers',
+    subRoutes: [idRoute('lan-observers/', 'lan-observers', (id) => /^[0-9a-f]{64}$/.test(id))],
+    toHash: (conv) =>
+      conv.id === 'lan-observers' ? '#lan-observers' : `#lan-observers/${conv.id}`,
+    activeOnAnyId: true,
     titleKey: 'nav_lan_observers',
     icon: Antenna,
     group: 'network',

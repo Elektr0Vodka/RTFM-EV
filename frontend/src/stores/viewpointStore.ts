@@ -20,6 +20,8 @@ export interface ViewpointObserver {
 }
 
 interface State {
+  /** "Read observers" is on, with or without viewpoints. */
+  reading: boolean;
   available: boolean;
   observers: ViewpointObserver[];
   /** How long the counts of observers are kept ("Keep history"). */
@@ -46,6 +48,7 @@ function loadLeftOut(): ReadonlySet<string> {
 }
 
 const initial = (): State => ({
+  reading: false,
   available: false,
   observers: [],
   historyDays: 1,
@@ -80,6 +83,7 @@ export function applyViewpointOverview({ settings, observers }: LanObserverOverv
     !available ||
     (view.kind === 'observer' && !usable.some((observer) => observer.public_key === view.key));
   const next: Partial<State> = {
+    reading: settings.enabled,
     available,
     observers: available ? usable : [],
     historyDays: settings.history_days,
@@ -125,6 +129,8 @@ export function resetViewpointStore(): void {
 }
 
 export interface ViewpointInfo {
+  /** The app reads LAN observers, with or without viewpoints. */
+  reading: boolean;
   /** Viewpoints are on and there is an observer to look through. */
   available: boolean;
   observers: ViewpointObserver[];
@@ -139,7 +145,14 @@ export interface ViewpointInfo {
   shown: ViewpointObserver[];
 }
 
-function describe({ available, observers, historyDays, view, leftOut }: State): ViewpointInfo {
+function describe({
+  reading,
+  available,
+  observers,
+  historyDays,
+  view,
+  leftOut,
+}: State): ViewpointInfo {
   const shown =
     view.kind === 'own'
       ? []
@@ -148,6 +161,7 @@ function describe({ available, observers, historyDays, view, leftOut }: State): 
         );
   const ownRadio = view.kind === 'own' || (view.kind === 'merged' && !leftOut.has(OWN_SOURCE));
   return {
+    reading,
     available,
     observers,
     historyDays,

@@ -145,12 +145,12 @@ function overview(overrides: Partial<LanObserverOverview> = {}): LanObserverOver
   };
 }
 
-function show(data: LanObserverOverview = overview()) {
+function show(data: LanObserverOverview = overview(), observerKey: string | null = null) {
   mocks.lanObservers.mockResolvedValue(data);
   return render(
     <I18nProvider>
       <ConfirmProvider>
-        <LanObserversView />
+        <LanObserversView observerKey={observerKey} onOpen={() => {}} />
       </ConfirmProvider>
     </I18nProvider>
   );
@@ -158,6 +158,7 @@ function show(data: LanObserverOverview = overview()) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mocks.lanObserverHistory.mockResolvedValue([]);
 });
 
 describe('observerState', () => {
@@ -232,7 +233,7 @@ describe('LanObserversView', () => {
   });
 
   it('shows status, settings and hints of an observer', async () => {
-    show();
+    show(overview(), KEY);
     const card = await screen.findByTestId(`lan-obs-${KEY}`);
     expect(card).toHaveTextContent('Reporting');
     expect(card).toHaveTextContent('4.10 V');
@@ -240,7 +241,6 @@ describe('LanObserversView', () => {
     expect(card).toHaveTextContent('2 / 3');
     expect(within(card).getByTestId('lan-obs-hints')).toHaveTextContent('set mqtt.tx on');
 
-    fireEvent.click(within(card).getByRole('button', { name: 'Settings of the observer' }));
     expect(card).toHaveTextContent('869.618 MHz, 62.5 kHz, SF8, CR8');
     expect(card).toHaveTextContent('only its own adverts');
     expect(card).toHaveTextContent('2: custom');
@@ -335,7 +335,8 @@ describe('LanObserversView', () => {
         observers: [
           observer({ status: { received_at: now(), reported_at: reported, data: STATUS } }),
         ],
-      })
+      }),
+      KEY
     );
     expect(await screen.findByText(/Time on the observer/)).toHaveTextContent(/:37/);
   });
@@ -380,7 +381,7 @@ describe('LanObserversView', () => {
   });
 
   it('works in live events, and drops one for an observer that is not listed', async () => {
-    show();
+    show(overview(), KEY);
     const card = await screen.findByTestId(`lan-obs-${KEY}`);
     act(() => {
       emitLanObserverEvent({
@@ -407,7 +408,7 @@ describe('LanObserversView', () => {
   });
 
   it('removes an observer after a confirmation', async () => {
-    show();
+    show(overview(), KEY);
     mocks.deleteLanObserver.mockResolvedValue({ status: 'ok' });
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Attic' }));
     expect(mocks.deleteLanObserver).not.toHaveBeenCalled();

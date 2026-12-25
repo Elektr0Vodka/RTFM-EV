@@ -1,5 +1,6 @@
 /**
- * Tools > LAN Observers (`#lan-observers`): observers on the user's own network,
+ * Tools > LAN Observers (`#lan-observers`, one observer: `#lan-observers/<public key>`):
+ * observers on the user's own network,
  * read from the user's own MQTT broker by the server (`/api/lan-observers`).
  *
  * Read only in both directions: the server subscribes and never publishes, and
@@ -23,8 +24,10 @@ import { EmptyState } from '../ui/empty-state';
 import { Loading } from '../ui/loading';
 import { PageBody, PageHeader, PageShell } from '../ui/page';
 import { LanBrokerForm } from './LanBrokerForm';
-import { LanObserverCard, ago } from './LanObserverCard';
 import { LanObserverEditor } from './LanObserverEditor';
+import { LanObserverPage } from './LanObserverPage';
+import { LanObserverRow } from './LanObserverRow';
+import { ago } from './LanObserverTitle';
 import { applyLanObserverEvent, reasonCounts } from './lanObserverShared';
 
 const POLL_MS = 30_000;
@@ -44,7 +47,14 @@ const SETUP_COMMANDS = [
   'set mqtt4.password ...',
 ];
 
-export function LanObserversView() {
+export function LanObserversView({
+  observerKey,
+  onOpen,
+}: {
+  /** The observer to show; null for the list. */
+  observerKey: string | null;
+  onOpen: (observerKey: string | null) => void;
+}) {
   const t = useT();
   useMarkLanOnScreen();
   const confirm = useConfirm();
@@ -56,6 +66,14 @@ export function LanObserversView() {
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
   // A change made here while a poll is under way wins over the poll's older answer.
   const changes = useRef(0);
+  // What is on the page now, for an answer that comes when the user has moved on.
+  const shownKey = useRef<string | null>(null);
+  useEffect(() => {
+    shownKey.current = observerKey;
+    return () => {
+      shownKey.current = null;
+    };
+  }, [observerKey]);
 
   const refresh = useCallback(
     async (signal?: AbortSignal) => {
@@ -125,6 +143,7 @@ export function LanObserversView() {
         ...current,
         observers: current.observers.filter((o) => o.public_key !== observer.public_key),
       }));
+      if (shownKey.current === observer.public_key) onOpen(null);
     } catch (err) {
       setError(errorText(err, t));
     }
@@ -137,6 +156,58 @@ export function LanObserversView() {
   // Mosquitto accepts a subscription the login may not read, so this is not an error.
   const nothingYet = link?.state === 'connected' && (link.last_message_at ?? 0) < (link.since ?? 0);
   const refused = overview ? Object.values(overview.refusals).reduce((a, b) => a + b, 0) : 0;
+  const saved = (observer: LanObserver) =>
+    change((current) => applyLanObserverEvent(current, { observer }));
+  const notice = (
+    <>
+      {error && (
+        <p className="text-sm text-destructive" role="alert">
+          {t('lan_obs_load_failed', { error })}
+        </p>
+      )}
+      {link?.state === 'error' && (
+        <p
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+          role="alert"
+        >
+          {link.error_code === 'event_loop'
+            ? t('lan_obs_link_event_loop')
+            : t('lan_obs_link_failed', { error: link.error ?? '' })}
+        </p>
+      )}
+    </>
+  );
+
+  if (observerKey !== null && overview) {
+    const observer = overview.observers.find((o) => o.public_key === observerKey);
+    if (observer) {
+      return (
+        <LanObserverPage
+          key={observerKey}
+          observer={observer}
+          settings={overview.settings}
+          nowSec={nowSec}
+          notice={notice}
+          onBack={() => onOpen(null)}
+          onChanged={saved}
+          onDelete={(target) => void remove(target)}
+        />
+      );
+    }
+    return (
+      <PageShell>
+        <PageHeader
+          icon={Antenna}
+          title={t('nav_lan_observers')}
+          onBack={() => onOpen(null)}
+          backLabel={t('lan_obs_back')}
+        />
+        <PageBody>
+          <EmptyState icon={Antenna} title={t('lan_obs_not_listed')} />
+        </PageBody>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell>
@@ -175,24 +246,11 @@ export function LanObserversView() {
         }
       />
       <PageBody className="space-y-4">
-        {error && (
-          <p className="text-sm text-destructive" role="alert">
-            {t('lan_obs_load_failed', { error })}
-          </p>
-        )}
+        {!overview && notice}
         {!overview && !error && <Loading />}
         {overview && settings && link && (
           <>
-            {link.state === 'error' && (
-              <p
-                className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
-                role="alert"
-              >
-                {link.error_code === 'event_loop'
-                  ? t('lan_obs_link_event_loop')
-                  : t('lan_obs_link_failed', { error: link.error ?? '' })}
-              </p>
-            )}
+            {notice}
             {nothingYet && (
               <p className="text-xs text-muted-foreground" data-testid="lan-obs-nothing-yet">
                 {t('lan_obs_nothing_yet')}
@@ -229,18 +287,20 @@ export function LanObserversView() {
                 textClassName="max-w-md"
               />
             )}
-            {overview.observers.map((observer) => (
-              <LanObserverCard
-                key={observer.public_key}
-                observer={observer}
-                nowSec={nowSec}
-                historyDays={settings.history_days}
-                onChanged={(saved) =>
-                  change((current) => applyLanObserverEvent(current, { observer: saved }))
-                }
-                onDelete={(target) => void remove(target)}
-              />
-            ))}
+            {overview.observers.length > 0 && (
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+                {overview.observers.map((observer) => (
+                  <LanObserverRow
+                    key={observer.public_key}
+                    observer={observer}
+                    nowSec={nowSec}
+                    counted={settings.enabled && settings.read_packets && settings.viewpoints}
+                    onOpen={() => onOpen(observer.public_key)}
+                    onChanged={saved}
+                  />
+                ))}
+              </ul>
+            )}
 
             {overview.unlisted.length > 0 && (
               <section className="space-y-2 rounded-lg border border-border bg-card p-4">

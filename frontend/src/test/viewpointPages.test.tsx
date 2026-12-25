@@ -6,8 +6,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { LanObserversView } from '../components/lanObservers/LanObserversView';
 import { MeshHealthView } from '../components/MeshHealthView';
 import { PacketsPage } from '../components/PacketsPage';
+import { ConfirmProvider } from '../components/ui/confirm-dialog';
 import { recordRawPacket, resetRawPacketStore } from '../stores/rawPacketStore';
 import {
   OWN_SOURCE,
@@ -239,6 +241,37 @@ describe.each(views)('nothing leaves the app through %s', (_name, view) => {
     expect(undecided).toEqual([]);
     const asked = calls.map(({ method, path }) => `${method} ${path}`);
     expect(asked.length).toBeGreaterThan(0);
+    expect(asked.filter((call) => !READS.some((read) => read.test(call)))).toEqual([]);
+  });
+});
+
+describe('nothing leaves the app from the LAN Observers page', () => {
+  /** What sets an observer up; the rest of the page only shows. */
+  const MANAGE = ['Broker', 'Add observer', 'Read Shed', 'Change Shed', 'Remove Shed'];
+  const NAVIGATE = ['Attic', 'Shed', 'Off', 'Ourselves', 'Back to the observers', '7d', '3d'];
+  const allowed = new Set([...VIEW_ONLY, ...MANAGE, ...NAVIGATE]);
+
+  it.each([
+    ['the list', null],
+    ['one observer', SHED],
+  ])('%s', async (_name, observerKey) => {
+    const { container } = render(
+      <ConfirmProvider>
+        <LanObserversView observerKey={observerKey} onOpen={() => {}} />
+      </ConfirmProvider>
+    );
+    if (observerKey) {
+      await screen.findAllByRole('img', { name: 'Noise floor' });
+      await screen.findByRole('img', { name: 'Signal' });
+      await screen.findByTestId('packet-types-chart');
+    } else {
+      await screen.findAllByRole('img', { name: /packets heard in the last 24 hours/ });
+    }
+    const undecided = controls(container).filter(
+      (control) => !allowed.has(control) && !/^Read (Attic|Off|Ourselves)$/.test(control)
+    );
+    expect(undecided).toEqual([]);
+    const asked = calls.map(({ method, path }) => `${method} ${path}`);
     expect(asked.filter((call) => !READS.some((read) => read.test(call)))).toEqual([]);
   });
 });

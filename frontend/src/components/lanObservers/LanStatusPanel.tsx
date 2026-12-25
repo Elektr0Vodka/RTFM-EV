@@ -1,9 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
-import { api, isAbortError } from '../../api';
+import { useCallback, useMemo } from 'react';
+import { api } from '../../api';
 import { useT } from '../../i18n';
 import type { LanStatusSample } from '../../types';
 import { Loading } from '../ui/loading';
+import { LanNoiseByHour } from './LanNoiseByHour';
 import { LanTimeChart, type LanTimePoint } from './LanTimeChart';
+import { useRefreshed } from './useRefreshed';
 
 /** Airtime in percent of the time between two status messages, from the running totals. */
 export function airtimePoints(
@@ -62,20 +64,22 @@ const CHARTS = [
 ];
 
 /** What an observer reported about itself, from the stored status messages. */
-export function LanStatusPanel({ publicKey, hours }: { publicKey: string; hours: number }) {
+export function LanStatusPanel({
+  publicKey,
+  hours,
+  noiseByHour = false,
+}: {
+  publicKey: string;
+  hours: number;
+  /** Also the noise floor per hour of the day, for a period of two days or more. */
+  noiseByHour?: boolean;
+}) {
   const t = useT();
-  const [samples, setSamples] = useState<LanStatusSample[] | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    setSamples(null);
-    setFailed(false);
-    api.lanObserverHistory(publicKey, hours, controller.signal).then(setSamples, (err) => {
-      if (!isAbortError(err)) setFailed(true);
-    });
-    return () => controller.abort();
-  }, [publicKey, hours]);
+  const load = useCallback(
+    (signal: AbortSignal) => api.lanObserverHistory(publicKey, hours, signal),
+    [publicKey, hours]
+  );
+  const { value: samples, error } = useRefreshed(load);
 
   const charts = useMemo(
     () =>
@@ -85,7 +89,7 @@ export function LanStatusPanel({ publicKey, hours }: { publicKey: string; hours:
     [samples]
   );
 
-  if (failed) {
+  if (error !== null) {
     return (
       <p className="text-xs text-destructive" role="alert">
         {t('lan_obs_history_failed')}
@@ -97,21 +101,24 @@ export function LanStatusPanel({ publicKey, hours }: { publicKey: string; hours:
     return <p className="text-xs text-muted-foreground">{t('lan_obs_history_empty')}</p>;
   }
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      {charts.map(({ title, color, unit, points }) => (
-        <div key={title} className="min-w-0">
-          <h4 className="mb-1 text-xs font-medium text-muted-foreground">
-            {t(title)} ({unit})
-          </h4>
-          <LanTimeChart
-            publicKey={publicKey}
-            points={points}
-            label={t(title)}
-            color={color}
-            format={(value) => `${value} ${unit}`}
-          />
-        </div>
-      ))}
-    </div>
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        {charts.map(({ title, color, unit, points }) => (
+          <div key={title} className="min-w-0">
+            <h4 className="mb-1 text-xs font-medium text-muted-foreground">
+              {t(title)} ({unit})
+            </h4>
+            <LanTimeChart
+              publicKey={publicKey}
+              points={points}
+              label={t(title)}
+              color={color}
+              format={(value) => `${value} ${unit}`}
+            />
+          </div>
+        ))}
+      </div>
+      {noiseByHour && hours >= 48 && <LanNoiseByHour samples={samples} />}
+    </>
   );
 }
