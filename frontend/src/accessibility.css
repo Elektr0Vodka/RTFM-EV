@@ -19,7 +19,7 @@ html:root[data-reading-font='lexend'] {
    --font-sans: DarkDutch (Aldrich) and MCEU (Bricolage Grotesque). */
 html[data-reading-font][data-theme='darkdutch']
   :is(.app-statusbar h1, .conversation-header h2, .dd-section-label),
-html[data-reading-font][data-theme^='mceu-'] :is(h1, h2, h3) {
+html[data-reading-font][data-theme^='mceu-'] :is(h1, h2, h3, [data-slot='stat-tile-value']) {
   font-family: var(--font-sans);
 }
 

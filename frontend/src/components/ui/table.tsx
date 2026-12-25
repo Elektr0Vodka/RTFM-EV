@@ -87,7 +87,7 @@ function TableScroll({
 }
 
 function Table({ className, ...props }: React.ComponentProps<'table'>) {
-  return <table className={cn('w-full text-xs', className)} {...props} />;
+  return <table data-slot="table" className={cn('w-full text-xs', className)} {...props} />;
 }
 
 function TableHeader(props: React.ComponentProps<'thead'>) {
@@ -103,11 +103,13 @@ function TableRow(props: React.ComponentProps<'tr'>) {
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<'th'>) {
-  return <th className={cn('px-2 py-1 font-medium', className)} {...props} />;
+  return (
+    <th data-slot="table-head" className={cn('px-2 py-1 font-medium', className)} {...props} />
+  );
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<'td'>) {
-  return <td className={cn('px-2 py-1', className)} {...props} />;
+  return <td data-slot="table-cell" className={cn('px-2 py-1', className)} {...props} />;
 }
 
 export type TableSortDirection = 'asc' | 'desc';
