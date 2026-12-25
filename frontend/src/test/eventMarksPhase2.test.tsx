@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { api } from '../api';
-import { ExpandableChart } from '../components/charts/ChartExpand';
+import { Line, LineChart } from 'recharts';
+import { ChartPanelDialog, ExpandableChart } from '../components/charts/ChartExpand';
+import { PlotStoreContext, type PlotStore } from '../components/charts/markPlot';
+import { ResponsiveContainer } from '../components/charts/ResponsiveContainer';
 import { MarksOverrideContext } from '../components/charts/marksContext';
 import { binScale, indexScale, timeScale } from '../components/charts/markScale';
 import { ZoomableBinChart } from '../components/charts/ZoomableBinChart';
@@ -260,5 +263,28 @@ describe('the new-nodes bars', () => {
     const flag = await screen.findByTestId('event-mark');
     // 10 bars on the fallback width of 360 px: the middle of the third.
     expect(flag.parentElement!.style.left).toBe('90px');
+  });
+});
+
+describe('a recharts chart in the large panel', () => {
+  it('says where its plot is, so marks do not spread over the axis', async () => {
+    let area: unknown = null;
+    const store: PlotStore = {
+      get: () => null,
+      set: (next) => (area = next),
+      subscribe: () => () => {},
+    };
+    wrap(
+      <ChartPanelDialog open onClose={() => {}} title="Signal" zoomable={false}>
+        <PlotStoreContext.Provider value={store}>
+          <ResponsiveContainer width={400} height={200}>
+            <LineChart width={400} height={200} data={[{ v: 1 }, { v: 2 }]}>
+              <Line dataKey="v" isAnimationActive={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </PlotStoreContext.Provider>
+      </ChartPanelDialog>
+    );
+    await waitFor(() => expect(area).not.toBeNull());
   });
 });
