@@ -28,14 +28,40 @@ function guard() {
   end = installWakeGuard({ onWake: () => (woke += 1), onClear: () => (cleared += 1) });
 }
 /** True when the page may act on it (nobody cancelled it). */
-function key(type: 'keydown' | 'keyup', code: string, init: KeyboardEventInit = {}): boolean {
-  return document.body.dispatchEvent(
-    new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true, ...init })
-  );
+function key(
+  type: 'keydown' | 'keyup' | 'keypress',
+  code: string,
+  init: KeyboardEventInit = {},
+  stamp = performance.now()
+): boolean {
+  const event = new KeyboardEvent(type, {
+    code,
+    key: code,
+    bubbles: true,
+    cancelable: true,
+    ...init,
+  });
+  // When the system made the event, which is not always when the page gets to it.
+  Object.defineProperty(event, 'timeStamp', { value: stamp });
+  return document.body.dispatchEvent(event);
+}
+function beforeInput(): boolean {
+  return document.body.dispatchEvent(new Event('beforeinput', { bubbles: true, cancelable: true }));
+}
+/**
+ * One key typed as a browser sends it: down, the character, the text going in,
+ * up. True when all of it is the page's (the character lands in the box).
+ */
+function typed(code: string): boolean {
+  const all = [key('keydown', code), key('keypress', code), beforeInput(), key('keyup', code)];
+  return all.every(Boolean);
 }
 function fire(type: string, init: MouseEventInit = {}): boolean {
   const Kind = type === 'wheel' ? WheelEvent : MouseEvent;
-  return document.body.dispatchEvent(new Kind(type, { bubbles: true, cancelable: true, ...init }));
+  // A click made with the mouse counts its presses; one made with Enter or Space says 0.
+  return document.body.dispatchEvent(
+    new Kind(type, { bubbles: true, cancelable: true, detail: 1, ...init })
+  );
 }
 function touch(type: string, touches: number): boolean {
   const event = new Event(type, { bubbles: true, cancelable: true });
@@ -202,6 +228,134 @@ describe('wake guard: keys', () => {
     key('keyup', 'KeyV', { ctrlKey: true });
     key('keyup', 'ControlLeft');
     expect(seen).toEqual([]);
+  });
+});
+
+describe('wake guard: what is left of the waking input never gets in the way of typing', () => {
+  /** The app must be fully usable: typing, deleting, a line break, a paste from the menu. */
+  function expectUsable() {
+    expect(typed('KeyY')).toBe(true);
+    expect(typed('Backspace')).toBe(true);
+    expect(key('keydown', 'Enter', { shiftKey: true })).toBe(true);
+    expect(beforeInput()).toBe(true);
+    key('keyup', 'Enter');
+    // A paste from the menu: text going in with no key at all.
+    expect(beforeInput()).toBe(true);
+  }
+
+  it('Alt+Tab away: the key that was down is forgotten, typing works at once and later', () => {
+    guard();
+    key('keydown', 'AltLeft');
+    pass(30);
+    window.dispatchEvent(new Event('blur'));
+    // The release of Alt goes to the other window. Back by mouse:
+    pass(1500);
+    expectUsable();
+    pass(10 * 60_000);
+    expectUsable();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('Cmd+V whose letter is never released: typing works', () => {
+    guard();
+    key('keydown', 'MetaLeft', { key: 'Meta' });
+    key('keydown', 'KeyV', { metaKey: true });
+    pass(80);
+    key('keyup', 'MetaLeft', { key: 'Meta' });
+    pass(1200);
+    expect(cleared).toBe(1);
+    expectUsable();
+    pass(5000);
+    expectUsable();
+    // Nothing of the guard is left on the window.
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a key with no release and no repeat (a lock key): typing works', () => {
+    guard();
+    key('keydown', 'CapsLock');
+    pass(1200);
+    expectUsable();
+  });
+
+  it('a key still held and repeating: its own repeats are swallowed, every other key is typed', () => {
+    guard();
+    key('keydown', 'KeyA');
+    for (let t = 0; t < 3000; t += 30) {
+      pass(30);
+      // The repeat of A, with the character and the text it would put in.
+      expect(key('keydown', 'KeyA', { repeat: true })).toBe(false);
+      expect(key('keypress', 'KeyA', { repeat: true })).toBe(false);
+      expect(beforeInput()).toBe(false);
+      if (cleared === 1) expect(typed('KeyB')).toBe(true);
+    }
+    expect(cleared).toBe(1);
+    expect(seen.filter((name) => name.endsWith('KeyA'))).toEqual([]);
+    key('keyup', 'KeyA');
+  });
+
+  it('a key held without repeating is let go of after a while, with nothing left on the window', () => {
+    guard();
+    key('keydown', 'KeyQ');
+    pass(4000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(typed('KeyQ')).toBe(true);
+  });
+
+  it('a repeat that is not marked as one (after a modifier was tapped) is still a repeat', () => {
+    guard();
+    key('keydown', 'Enter');
+    for (let t = 0; t < 1500; t += 30) {
+      pass(30);
+      key('keydown', 'Enter', { repeat: true });
+    }
+    expect(cleared).toBe(1);
+    typed('ShiftRight');
+    // The browser lost track: the next repeats say they are new presses.
+    for (let i = 0; i < 20; i++) {
+      pass(30);
+      expect(key('keydown', 'Enter')).toBe(false);
+    }
+    expect(key('keyup', 'Enter')).toBe(false);
+    expect(seen.filter((name) => name === 'keydown:Enter')).toEqual([]);
+    pass(200);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('a press long after the last repeat is a new press, also without a release in between', () => {
+    guard();
+    key('keydown', 'Enter');
+    pass(1200);
+    key('keydown', 'Enter', { repeat: true });
+    pass(900);
+    expect(key('keydown', 'Enter')).toBe(true);
+  });
+
+  it('a release and press pair is told by when the system made them, not by when the page got them', () => {
+    guard();
+    key('keydown', 'Enter');
+    pass(1200);
+    const at = performance.now();
+    expect(key('keyup', 'Enter', {}, at)).toBe(false);
+    // The page was busy for a moment: the press is handled late, but was made 4 ms after the release.
+    pass(150);
+    expect(key('keydown', 'Enter', {}, at + 4)).toBe(false);
+    expect(key('keyup', 'Enter', {}, at + 40)).toBe(false);
+    pass(300);
+    expect(typed('Enter')).toBe(true);
+  });
+
+  it('a finger whose lift never arrives: the keyboard still presses buttons, and the guard lets go', () => {
+    guard();
+    touch('touchstart', 1);
+    pass(1200);
+    expect(cleared).toBe(1);
+    // Enter or Space on a button is a click with no pointer behind it.
+    expect(fire('click', { detail: 0 })).toBe(true);
+    expect(typed('Space')).toBe(true);
+    pass(6000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(fire('click', { detail: 1 })).toBe(true);
   });
 });
 

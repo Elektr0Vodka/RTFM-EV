@@ -110,10 +110,17 @@ afterEach(() => {
 function key(type: 'keydown' | 'keyup', name: string, repeat = false): boolean {
   const target = document.activeElement ?? document.body;
   let allowed = true;
+  const event = new KeyboardEvent(type, {
+    key: name,
+    code: name,
+    repeat,
+    bubbles: true,
+    cancelable: true,
+  });
+  // When the system made it: on the test's clock, like everything else here.
+  Object.defineProperty(event, 'timeStamp', { value: performance.now() });
   act(() => {
-    allowed = target.dispatchEvent(
-      new KeyboardEvent(type, { key: name, code: name, repeat, bubbles: true, cancelable: true })
-    );
+    allowed = target.dispatchEvent(event);
   });
   return allowed;
 }
@@ -408,6 +415,31 @@ describe('cockpit screensaver: waking', () => {
     // And typing works as before.
     fireEvent.change(box, { target: { value: 'half a message' } });
     expect(box.value).toBe('half a message');
+  });
+
+  it('with an input method still at work the draft is put back when it is done, not before', async () => {
+    const { box } = await started();
+    const put = (value: string) => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(
+        box,
+        value
+      );
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    act(() => {
+      fireEvent.compositionStart(box);
+      put('half a mess\u304b');
+    });
+    await pass(1200);
+    // The layer is gone, the candidate is still open: its text is not touched yet.
+    expect(saver()).toBeNull();
+    expect(box.value).toBe('half a mess\u304b');
+    act(() => {
+      put('half a mess\u6f22');
+      fireEvent.compositionEnd(box);
+    });
+    await pass(50);
+    expect(box.value).toBe('half a mess');
   });
 
   it('a mouse click to wake leaves the focus in the message box', async () => {

@@ -122,7 +122,14 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const guarding = saver !== 'off';
   useEffect(() => {
     if (!guarding) return;
-    return installWakeGuard({
+    // Whether an input method has text under way (it puts it in when it is done).
+    let composing = false;
+    const onComposing = (event: Event) => {
+      composing = event.type !== 'compositionend';
+    };
+    const compositionEvents = ['compositionstart', 'compositionupdate', 'compositionend'];
+    for (const name of compositionEvents) window.addEventListener(name, onComposing, true);
+    const stopGuard = installWakeGuard({
       onWake: () => {
         if (saverRef.current !== 'on') return;
         saverRef.current = 'shield';
@@ -139,12 +146,15 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         }
         // Text that came in without a key (an input method, a soft keyboard)
         // cannot be stopped on its way; the draft is put back as it was.
-        if (
-          draft &&
-          before?.isConnected &&
-          (before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement) &&
-          before.value !== draft.value
-        ) {
+        const putBack = () => {
+          if (
+            !draft ||
+            !before?.isConnected ||
+            !(before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement) ||
+            before.value === draft.value
+          ) {
+            return;
+          }
           const proto =
             before instanceof HTMLTextAreaElement
               ? HTMLTextAreaElement.prototype
@@ -158,11 +168,25 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
               /* an input type without a selection */
             }
           }
+        };
+        if (composing) {
+          // Putting the draft back now would make the input method put its
+          // whole text in again: wait until it is done.
+          window.addEventListener('compositionend', () => window.setTimeout(putBack, 0), {
+            capture: true,
+            once: true,
+          });
+        } else {
+          putBack();
         }
         saverRef.current = 'off';
         setSaver('off');
       },
     });
+    return () => {
+      for (const name of compositionEvents) window.removeEventListener(name, onComposing, true);
+      stopGuard();
+    };
   }, [guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {

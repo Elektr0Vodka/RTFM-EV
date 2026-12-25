@@ -16,6 +16,12 @@ import { packetBrightness, packetKindOf } from './data/packetKinds';
  * events. Everything here listens or reads; nothing sends, and nothing is
  * asked of the mesh. The two requests it makes go to this server's own stored
  * state (is Spam Guard in lockdown, is a node watch condition open).
+ *
+ * They are not the cockpit's only requests. Two modules it uses read from
+ * this server too: `useAdvertPathSummaries` asks for the stored advert paths
+ * every minute (hop counts, guessed positions), and `findMadeBuddy` reads the
+ * list of made buddies once for a pilot the user made. All four are reads of
+ * stored state; `cockpitNoSend.test.ts` names each of them.
  */
 export class AppCockpitSource implements CockpitSource {
   private readonly packetHandlers = new Set<(packet: HeardPacket) => void>();

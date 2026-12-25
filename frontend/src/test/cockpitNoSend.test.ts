@@ -74,6 +74,36 @@ const API_FILE = '../cockpit/appSource.ts';
 const API_IMPORT = "import { api } from '../api';";
 const ALLOWED_API = new Set(['getSpamGuard', 'getNodeWatchEvents']);
 
+/**
+ * Modules on the list above that talk to this server themselves. The cockpit
+ * may take these names from them and no others, and what those names do is
+ * read stored state. A module of the list that starts to talk to the server
+ * has to be added here by hand, with what it asks for.
+ */
+const SERVER_READERS: Record<string, { names: string[]; reads: string[] }> = {
+  // The stored advert paths, every minute: hop counts and guessed positions.
+  '../map/useAdvertPathSummaries': {
+    names: ['useAdvertPathSummaries'],
+    reads: ['getRepeaterAdvertPaths'],
+  },
+  // The list of made buddies, once, for a pilot the user made. The module can
+  // also save and delete one; the cockpit takes the reader only.
+  '../buddy/own/madeBuddies': { names: ['findMadeBuddy'], reads: ['listMadeBuddies'] },
+};
+
+/** The source of every module of the app, to look into the ones the cockpit imports. */
+const APP_SOURCES = import.meta.glob(['../**/*.{ts,tsx}', '!../test/**'], {
+  query: '?raw',
+  import: 'default',
+}) as Record<string, () => Promise<string>>;
+
+async function sourceOfModule(module: string): Promise<string | null> {
+  for (const file of [`${module}.ts`, `${module}.tsx`, `${module}/index.ts`]) {
+    if (APP_SOURCES[file]) return APP_SOURCES[file]();
+  }
+  return null;
+}
+
 /** Comments say what the code does not do; only the code counts. */
 function codeOf(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
@@ -167,6 +197,48 @@ describe('the cockpit never sends', () => {
     // The one file does make both calls, so the rule above is not empty.
     const calls = [...codeOf(SOURCES[API_FILE]).matchAll(/\bapi\.(\w+)\s*\(/g)].map((m) => m[1]);
     expect([...new Set(calls)].sort()).toEqual([...ALLOWED_API].sort());
+  });
+
+  it('knows every module it imports that talks to the server, and takes only readers from them', async () => {
+    const modules = [...ALLOWED_IMPORTS].filter((module) => !module.startsWith('@/'));
+    const sources = await Promise.all(modules.map(sourceOfModule));
+    const talkers: string[] = [];
+    modules.forEach((module, index) => {
+      const source = sources[index];
+      expect(source, module).not.toBeNull();
+      const code = codeOf(source as string);
+      // The app's server client (`api` at the top of `src`), or a request of its own.
+      const talks =
+        specifiersOf(code).some((specifier) => /^(\.\.?\/)+api$/.test(specifier)) ||
+        /\bfetch\s*\(/.test(code);
+      if (!talks) return;
+      talkers.push(module);
+      // What the cockpit may take from it does read what the list says.
+      for (const read of SERVER_READERS[module]?.reads ?? []) {
+        expect(code, module).toMatch(new RegExp(`\\b${read}\\b`));
+      }
+    });
+    expect(talkers.sort()).toEqual(Object.keys(SERVER_READERS).sort());
+
+    // The names the cockpit takes from those modules.
+    for (const [module, known] of Object.entries(SERVER_READERS)) {
+      const taken = new Set<string>();
+      for (const [file, source] of files) {
+        const pattern = /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*'([^']+)'/g;
+        for (const match of codeOf(source).matchAll(pattern)) {
+          if (fromCockpit(file, match[2]) !== module) continue;
+          for (const name of match[1].split(',')) {
+            const clean = name.trim();
+            if (clean) taken.add(clean);
+          }
+        }
+        // Not as a whole, where every function of it would be at hand.
+        expect(codeOf(source), file).not.toMatch(
+          new RegExp(`import\\s+\\*\\s+as\\s+\\w+\\s+from\\s*'[./]*${module.replace('../', '')}'`)
+        );
+      }
+      expect([...taken].sort(), module).toEqual([...known.names].sort());
+    }
   });
 
   it('catches every way round that rule', () => {
