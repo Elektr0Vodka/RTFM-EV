@@ -239,20 +239,28 @@ export interface SpriteBuddyAssets {
 }
 
 /**
+ * The sprite-sheet buddies by id, as maps: a map only answers for the ids put
+ * into it, where an object also answers for names every object has
+ * (`constructor`, `toString`).
+ */
+const CUSTOM_SPRITES: ReadonlyMap<string, AgentModuleLoaders> = new Map(
+  Object.entries(CUSTOM_AGENTS)
+);
+const LIBRARY_SPRITES: ReadonlyMap<string, () => Promise<{ default: AgentModuleLoaders }>> =
+  new Map(Object.entries(AGENT_MODULES));
+
+/**
  * The data and pictures of a sprite-sheet buddy, without putting it on the
  * page: for a host that draws it somewhere else (the Cockpit's cabin screen).
  * Null for a buddy that is not a sprite sheet, and for an id that names no
- * buddy at all (the id comes from stored settings, so it is looked up as an
- * own key and never trusted to be one).
+ * buddy at all: the id comes from stored settings and is never trusted to be
+ * one.
  */
 export async function loadSpriteBuddyAssets(id: BuddyAgentId): Promise<SpriteBuddyAssets | null> {
   if (isEvCharacterId(id) || isMadeBuddy(id)) return null;
-  const own = (table: object) => Object.prototype.hasOwnProperty.call(table, id);
-  let loaders: AgentModuleLoaders;
-  if (own(CUSTOM_AGENTS)) {
-    loaders = CUSTOM_AGENTS[id];
-  } else {
-    const load = own(AGENT_MODULES) ? AGENT_MODULES[id as ClippyjsAgentId] : undefined;
+  let loaders = CUSTOM_SPRITES.get(id);
+  if (!loaders) {
+    const load = LIBRARY_SPRITES.get(id);
     if (typeof load !== 'function') return null;
     loaders = (await load()).default;
   }
