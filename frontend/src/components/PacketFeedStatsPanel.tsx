@@ -717,7 +717,7 @@ export function PacketFeedStatsPanel({ contacts }: { contacts: Contact[] }) {
         )}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div data-slot="stat-strip" className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3">
         <StatTile
           label={t('packet_stat_packets_per_min')}
           value={formatRate(stats.packetsPerMinute)}

@@ -33,6 +33,7 @@ export function LanPacketRow({
       type="button"
       onClick={onOpen}
       data-testid="lan-packet-row"
+      data-slot="lan-packet-row"
       className="w-full rounded-md border border-dashed border-info/50 bg-card px-3 py-2 text-left transition-colors hover:bg-accent/40"
     >
       <span className="flex flex-wrap items-center gap-2">

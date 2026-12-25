@@ -236,7 +236,7 @@ export function MeshPrefixCollisionsPanel({ refreshKey, onLoadingChange, onOpenN
       )}
 
       {active && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <StatTile label={t('mesh_health_pc_stat_total')} value={active.total_nodes} />
           <StatTile
             label={t('mesh_health_pc_stat_space_used')}

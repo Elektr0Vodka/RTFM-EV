@@ -314,7 +314,10 @@ export function RawPacketFeedView({
           </div>
         }
       >
-        <div className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-1">
+        <div
+          data-slot="filter-bar"
+          className="touch-controls flex flex-wrap items-center gap-x-3 gap-y-1"
+        >
           {onSource && (
             <PacketSourceSelect
               value={source}
@@ -413,7 +416,7 @@ export function RawPacketFeedView({
             {t('lan_pkt_load_failed', { error: lan.error })}
           </p>
         )}
-        <div className="min-h-0 min-w-0 flex-1">
+        <div data-slot="packet-area" className="min-h-0 min-w-0 flex-1">
           <RawPacketList
             packets={displayedPackets}
             extraRows={lanRows}

@@ -273,7 +273,7 @@ export function MeshScopeAuditPanel({
 
   return (
     <div className="space-y-6" data-testid="mesh-scope-audit-panel">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label={t('scope_audit_tile_with_list')} value={data.declared_repeaters} />
         <StatTile label={t('scope_audit_status_mismatch')} value={mismatches} />
         <StatTile label={t('scope_audit_tile_copies')} value={data.totals.attributed_copies} />

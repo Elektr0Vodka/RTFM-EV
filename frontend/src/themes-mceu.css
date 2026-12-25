@@ -158,7 +158,7 @@
 }
 
 /* MCEU: cards and dialogs take the Atlas card corner, 12px */
-[data-theme^='mceu-'] .bg-card.rounded-lg,
+[data-theme^='mceu-'] .bg-card.rounded-lg:not([data-slot='stat-strip'] > *),
 [data-theme^='mceu-'] .bg-popover.rounded-lg {
   border-radius: 0.75rem;
 }
@@ -429,6 +429,103 @@
   }
 }
 
+/* MCEU: a row of number tiles is one card with hairlines between the numbers,
+   not a box per number. `stat-strip` sits on the row and each child is a cell.
+   A cell draws its line to the left, above and below. The next cell covers what
+   should not double, the outer lines are clipped away, and a cell above an empty
+   slot of a short last row keeps its line. */
+[data-theme^='mceu-'] [data-slot='stat-strip'] {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background-color: hsl(var(--card));
+}
+[data-theme^='mceu-'] [data-slot='stat-strip'] > * {
+  background-color: hsl(var(--card));
+  box-shadow:
+    -1px 0 hsl(var(--border)),
+    0 -1px hsl(var(--border)),
+    0 1px hsl(var(--border));
+}
+[data-theme^='mceu-'] [data-slot='stat-strip'] > *,
+[data-theme^='mceu-'] [data-slot='stat-strip'] [data-slot='stat-tile'] {
+  border-width: 0;
+  border-radius: 0;
+}
+/* A tile inside a wrapper: the wrapper is the cell. */
+[data-theme^='mceu-'] [data-slot='stat-strip'] > * > [data-slot='stat-tile'] {
+  background-color: transparent;
+}
+/* A tile that warns has a warning border of its own; inside a strip it becomes a
+   ring, so the mark stays. */
+[data-theme^='mceu-'] [data-slot='stat-strip'] > .border-warning\/50 {
+  box-shadow: inset 0 0 0 1px hsl(var(--warning) / 0.5);
+}
+/* A row with padding of its own keeps that room around the strip instead. */
+[data-theme^='mceu-'] [data-slot='stat-strip'].p-3 {
+  margin: 0.75rem;
+  padding: 0;
+}
+[data-theme^='mceu-'] [data-slot='stat-strip'].p-4 {
+  margin: 1rem;
+  padding: 0;
+}
+
+/* MCEU: the packet lists are one surface with a hairline between the packets, as
+   an Atlas table, not a card per packet. Only inside `packet-area` (the Packets
+   page), so the Visualizer's narrow list stays as it is. A LAN observer's packet
+   keeps its dashed box. */
+[data-theme^='mceu-'] [data-slot='packet-area'] [data-slot='packet-list'] {
+  gap: 0;
+  height: calc(100% - 0.75rem);
+  margin: 0 1rem 0.75rem;
+  padding: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: 0.75rem;
+  background-color: hsl(var(--card));
+}
+[data-theme^='mceu-'] [data-slot='packet-area'] [data-slot='packet-card'] {
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+}
+[data-theme^='mceu-']
+  [data-slot='packet-area']
+  [data-slot='packet-list']
+  > :is([data-slot='packet-row'], [data-slot='packet-card']) {
+  border-bottom: 1px solid hsl(var(--mceu-line-2));
+}
+/* A row with a checkbox answers the pointer as a whole. */
+[data-theme^='mceu-'] [data-slot='packet-area'] [data-slot='packet-row'] {
+  padding-left: 0.75rem;
+}
+[data-theme^='mceu-'] [data-slot='packet-area'] [data-slot='packet-row']:hover,
+[data-theme^='mceu-']
+  [data-slot='packet-area']
+  [data-slot='packet-list']
+  > button[data-slot='packet-card']:hover {
+  background-color: hsl(var(--mceu-surface-2));
+}
+[data-theme^='mceu-'] [data-slot='packet-area'] [data-slot='lan-packet-row'] {
+  width: auto;
+  margin: 0.375rem 0.5rem;
+}
+[data-theme^='mceu-'] [data-slot='packet-list-head'] {
+  padding-inline: 1rem;
+  border-bottom-color: transparent;
+}
+
+/* MCEU: one filter bar: fields and buttons of one height and text size, with the
+   control corner. On touch `.touch-controls` still makes them 44px. */
+[data-theme^='mceu-']
+  :is([data-slot='filter-bar'], [data-slot='packet-list-head'])
+  :is(input:not([type='checkbox'], [type='range']), select, [data-slot='button']) {
+  height: 2rem;
+  border-radius: calc(var(--radius) - 2px);
+  font-size: 0.75rem;
+}
+
 /* MCEU: the page behind a dialog or side sheet stays readable */
 [data-theme^='mceu-'] [data-slot='scrim'] {
   background-color: var(--mceu-scrim);
@@ -493,11 +590,16 @@
 }
 [data-theme^='mceu-']
   main
-  .rounded-lg.border.border-border:is(.bg-background, :not([class*='bg-'])):not(.bg-card *) {
+  .rounded-lg.border.border-border:is(.bg-background, :not([class*='bg-'])):not(
+    .bg-card *,
+    [data-slot='stat-strip'] *
+  ) {
   border-radius: 0.75rem;
 }
 /* The stat tiles use the small `rounded`; as cards they take the control radius. */
-[data-theme^='mceu-'] main div.rounded.border.border-border.bg-background:not(.bg-card *) {
+[data-theme^='mceu-']
+  main
+  div.rounded.border.border-border.bg-background:not(.bg-card *, [data-slot='stat-strip'] *) {
   border-radius: calc(var(--radius) - 2px);
 }
 

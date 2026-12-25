@@ -306,7 +306,7 @@ export function MeshPowerOutagePanel({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <StatTile label={t('mesh_health_po_stat_nodes')} value={total} />
         <StatTile
           label={t('mesh_health_po_stat_online')}

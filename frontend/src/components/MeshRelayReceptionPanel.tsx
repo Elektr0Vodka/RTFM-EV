@@ -344,7 +344,7 @@ export function MeshRelayReceptionPanel({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div data-slot="stat-strip" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile label={t('relay_reception_tile_receptions')} value={data.receptions} />
         <StatTile label={t('relay_reception_tile_packets')} value={data.total_packets} />
         <StatTile label={t('relay_reception_tile_multi')} value={data.multi_relay_packets} />

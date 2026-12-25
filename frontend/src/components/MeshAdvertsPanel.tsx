@@ -729,7 +729,7 @@ export function MeshAdvertsPanel({
 
       {/* Summary tiles */}
       {data && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <StatTile
             label={t('mesh_health_stat_contacts_heard')}
             value={data.total_contacts}
@@ -852,7 +852,7 @@ export function MeshAdvertsPanel({
 
       {/* Reachability rings */}
       {reachability.length > 0 && (
-        <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+        <div data-slot="stat-strip" className="grid grid-cols-2 gap-2 md:grid-cols-4">
           {reachability.map((r) => (
             <StatTile
               key={String(r.hops)}
