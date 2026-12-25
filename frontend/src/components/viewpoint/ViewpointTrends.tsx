@@ -62,6 +62,7 @@ export function ViewpointTrends() {
             )}
             <div
               className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+              data-slot="stat-strip"
               data-testid="viewpoint-traffic-tiles"
             >
               <StatTile

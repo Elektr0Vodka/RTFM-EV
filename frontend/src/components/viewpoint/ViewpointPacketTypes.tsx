@@ -92,6 +92,7 @@ export function ViewpointPacketTypes({
         <>
           <div
             className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            data-slot="stat-strip"
             data-testid="viewpoint-traffic-tiles"
           >
             <StatTile
