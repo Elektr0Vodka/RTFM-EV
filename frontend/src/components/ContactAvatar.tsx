@@ -1,12 +1,16 @@
 import { House, RadioTower } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getContactAvatar } from '../utils/contactAvatar';
+import { getContactAvatar, hashString } from '../utils/contactAvatar';
+import { ROLE_NAMES } from '../utils/roleTokens';
 
 interface ContactAvatarProps {
   name: string | null;
   publicKey: string;
   size?: number;
   contactType?: number;
+  /** Role for the MCEU ring where `contactType` is not passed, so the avatar
+   *  itself (icon, colour) stays as it is. */
+  roleType?: number;
   clickable?: boolean;
   variant?: 'default' | 'corrupt';
 }
@@ -44,6 +48,7 @@ export function ContactAvatar({
   publicKey,
   size = 28,
   contactType,
+  roleType,
   clickable,
   variant = 'default',
 }: ContactAvatarProps) {
@@ -67,8 +72,13 @@ export function ContactAvatar({
 
   const avatar = getContactAvatar(name, publicKey, contactType);
 
+  // The data-* attributes are read by the MCEU look only (themes-mceu.css).
   return (
     <div
+      data-slot="contact-avatar"
+      data-role={ROLE_NAMES[roleType ?? contactType ?? 0] ?? 'unknown'}
+      data-av-slot={hashString(publicKey) % 8}
+      data-av-size={size <= 20 ? 'small' : undefined}
       className={cn(
         'flex items-center justify-center rounded-full font-semibold shrink-0 select-none',
         clickable && 'cursor-pointer'

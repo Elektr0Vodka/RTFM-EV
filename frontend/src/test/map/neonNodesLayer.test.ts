@@ -185,3 +185,19 @@ describe('buildNeonNodeLayers', () => {
     }
   });
 });
+
+describe('neon ring for an unknown role', () => {
+  const ring = (colors: Record<number, string> | undefined) => {
+    const data = buildNeonNodeData([contact({ type: 0 })], now);
+    const [, core] = buildNeonNodeLayers(fakeDeck(), data, 1, colors) as unknown as FakeLayer[];
+    return (core.props.getLineColor as (d: NeonNodeDatum) => number[])(data[0]);
+  };
+
+  it('takes the set’s unknown colour when it has one', () => {
+    expect(ring({ 0: '#6b7080' })).toEqual([107, 112, 128, 220]);
+  });
+
+  it('keeps today’s dark ring without one', () => {
+    expect(ring(undefined)).toEqual([8, 14, 22, 220]);
+  });
+});

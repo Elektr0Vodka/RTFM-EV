@@ -13,6 +13,7 @@ import { api } from '../api';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { MapView } from '../components/MapView';
 import { applyTheme } from '../utils/theme';
+import { strokeColorExpr } from '../map/layers/nodesLayer';
 import { CONTACT_TYPE_REPEATER, type Contact } from '../types';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -173,5 +174,66 @@ describe('MapView node click', () => {
     rerender(view({ focusedKey: 'aa', contacts: [...contacts] }));
     await wait();
     expect(screen.queryByTestId('node-sheet')).toBeNull();
+  });
+});
+
+describe('role colours per theme', () => {
+  // The stub is shared and remembers sources: make each map add its node layer
+  // again, and report that layer so a colour change repaints it.
+  const own = {
+    getSource: (maplibre as any).__stub.getSource.getMockImplementation(),
+    getLayer: (maplibre as any).__stub.getLayer.getMockImplementation(),
+  };
+  beforeEach(() => {
+    (maplibre as any).__stub.getSource.mockImplementation((id: string) =>
+      id === 'rt-nodes' ? undefined : own.getSource(id)
+    );
+    (maplibre as any).__stub.getLayer.mockImplementation((id: string) =>
+      id === 'rt-nodes' ? {} : undefined
+    );
+  });
+  afterEach(() => {
+    (maplibre as any).__stub.getSource.mockImplementation(own.getSource);
+    (maplibre as any).__stub.getLayer.mockImplementation(own.getLayer);
+  });
+
+  const stroke = () => {
+    const layers = (maplibre as any).__stub.addLayer.mock.calls.map((c: any[]) => c[0]);
+    return layers.filter((l: any) => l.id === 'rt-nodes').pop()!.paint['circle-stroke-color'];
+  };
+  const paint = () =>
+    (maplibre as any).__stub.setPaintProperty.mock.calls
+      .filter((c: unknown[]) => c[0] === 'rt-nodes' && c[1] === 'circle-stroke-color')
+      .pop()?.[2];
+  const dot = () =>
+    document.querySelector<HTMLElement>('[data-slot="node-sheet-role"]')!.style.backgroundColor;
+
+  it('keeps today’s ring colours on the map under another theme', () => {
+    act(() => applyTheme('light'));
+    render(view());
+    act(() => stub.fire('load'));
+    expect(JSON.stringify(stroke())).toBe(JSON.stringify(strokeColorExpr()));
+  });
+
+  it('draws the map ring and the sheet dot from the MCEU set, per theme', async () => {
+    act(() => applyTheme('mceu-light'));
+    render(view());
+    act(() => stub.fire('load'));
+    await clickMap('aa');
+    expect(JSON.stringify(stroke())).toContain('#4d71de');
+    expect(dot()).toBe('rgb(77, 113, 222)');
+    act(() => applyTheme('mceu-dark'));
+    expect(JSON.stringify(paint())).toContain('#6087f6');
+    expect(dot()).toBe('rgb(96, 135, 246)');
+  });
+
+  it('lets a picked colour win', async () => {
+    localStorage.setItem('remoteterm-node-role-colors', JSON.stringify({ 2: '#ff0000' }));
+    act(() => applyTheme('mceu-dark'));
+    render(view());
+    act(() => stub.fire('load'));
+    await clickMap('aa');
+    expect(dot()).toBe('rgb(255, 0, 0)');
+    expect(JSON.stringify(stroke())).toContain('#ff0000');
   });
 });
