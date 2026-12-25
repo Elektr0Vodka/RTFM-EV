@@ -156,15 +156,15 @@ class DistressRepository:
 
     @staticmethod
     async def wrote_to(public_key: str) -> bool:
-        """Whether this contact acknowledged a direct message the user sent.
+        """Whether this app sent this contact a direct message.
 
-        The acknowledgement is what counts: ``outgoing`` alone is also set for
-        our own messages heard on air, which a received packet decides.
+        ``sent_here`` is what counts: ``outgoing`` alone is also set for our
+        own messages heard on air, which a received packet decides.
         """
         async with db.readonly() as conn:
             async with conn.execute(
                 "SELECT 1 FROM messages WHERE type = 'PRIV' AND conversation_key = ? "
-                "AND outgoing = 1 AND acked > 0 LIMIT 1",
+                "AND sent_here = 1 LIMIT 1",
                 (public_key.lower(),),
             ) as cursor:
                 return await cursor.fetchone() is not None

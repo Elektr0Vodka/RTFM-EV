@@ -29,18 +29,17 @@ async def _contact(n: int, name: str, *, first_seen: int, last_advert: int | Non
     return key
 
 
-async def _dm(key: str, *, at: int, outgoing: bool, acked: bool | None = None) -> None:
-    """A direct message; one of ours is acknowledged unless ``acked`` is False."""
-    msg_id = await MessageRepository.create(
+async def _dm(key: str, *, at: int, outgoing: bool, sent_here: bool | None = None) -> None:
+    """A direct message; one of ours was sent by the app unless ``sent_here`` is False."""
+    await MessageRepository.create(
         msg_type="PRIV",
         text=f"hello {at}",
         conversation_key=key,
         sender_timestamp=at,
         received_at=at,
         outgoing=outgoing,
+        sent_here=outgoing if sent_here is None else sent_here,
     )
-    if outgoing and acked is not False:
-        await MessageRepository.increment_ack_count(msg_id)
 
 
 async def _residency() -> list[tuple[str, str]]:
@@ -193,13 +192,13 @@ async def test_long_silent_contacts_do_not_block_active_ones(radio_of_100):
 
 
 @pytest.mark.asyncio
-async def test_a_sent_row_nobody_acknowledged_is_not_a_contact_we_wrote_to(radio_of_100):
+async def test_our_message_heard_on_air_is_not_a_contact_we_wrote_to(radio_of_100):
     now = radio_of_100
     for n in range(80):
         await _contact(n, f"Known {n}", first_seen=now - 90 * DAY, last_advert=now - 3600 - n)
     for n in range(80, 240):
         key = await _contact(n, f"Fresh {n}", first_seen=now - 60, last_advert=None)
-        await _dm(key, at=now - 500 + n, outgoing=True, acked=False)
+        await _dm(key, at=now - 500 + n, outgoing=True, sent_here=False)
 
     residency = await _residency()
 

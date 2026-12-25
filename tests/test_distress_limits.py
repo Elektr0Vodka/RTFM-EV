@@ -100,10 +100,14 @@ async def test_a_favourite_contact_still_sounds_after_a_run_of_alarms(test_db, c
 @pytest.mark.asyncio
 async def test_a_contact_we_wrote_to_still_sounds_too(test_db, clock, push):
     await _friend(favorite=False)
-    msg_id = await MessageRepository.create(
-        msg_type="PRIV", text="hi", received_at=1, conversation_key=FRIEND, outgoing=True
+    await MessageRepository.create(
+        msg_type="PRIV",
+        text="hi",
+        received_at=1,
+        conversation_key=FRIEND,
+        outgoing=True,
+        sent_here=True,
     )
-    await MessageRepository.increment_ack_count(msg_id)
     await _run_of_alarms(clock, HOUR_MAX + 5)
 
     clock.now += 30
@@ -242,7 +246,7 @@ async def test_the_held_push_can_be_shown_in_the_users_language(test_db, clock, 
 
 
 @pytest.mark.asyncio
-async def test_a_sent_row_nobody_acknowledged_gives_no_place_of_its_own(test_db, clock, push):
+async def test_our_message_heard_on_air_gives_no_place_of_its_own(test_db, clock, push):
     await _friend(favorite=False)
     await MessageRepository.create(
         msg_type="PRIV", text="hi", received_at=1, conversation_key=FRIEND, outgoing=True
@@ -253,3 +257,46 @@ async def test_a_sent_row_nobody_acknowledged_gives_no_place_of_its_own(test_db,
     event = await _alarm(sender="Friend", key=FRIEND, msg_type="PRIV")
 
     assert event is not None and event.throttled
+
+
+@pytest.mark.asyncio
+async def test_only_the_apps_own_send_marks_a_message_as_sent_here(test_db):
+    from app.services.messages import create_outgoing_direct_message
+
+    await create_outgoing_direct_message(
+        conversation_key=FRIEND,
+        text="from the app",
+        sender_timestamp=10,
+        received_at=10,
+        broadcast_fn=lambda *_a, **_k: None,
+    )
+    await MessageRepository.create(
+        msg_type="PRIV",
+        text="heard on air",
+        received_at=11,
+        conversation_key=STRANGER,
+        outgoing=True,
+    )
+
+    assert await DistressRepository.wrote_to(FRIEND) is True
+    assert await DistressRepository.wrote_to(STRANGER) is False
+
+
+@pytest.mark.asyncio
+async def test_an_ack_cannot_be_given_to_a_message_the_app_did_not_send(test_db):
+    from app.services import dm_ack_tracker
+    from app.services.dm_ack_apply import apply_dm_ack_code
+
+    msg_id = await MessageRepository.create(
+        msg_type="PRIV",
+        text="heard on air",
+        received_at=11,
+        conversation_key=STRANGER,
+        outgoing=True,
+    )
+    dm_ack_tracker._pending_acks.clear()
+
+    # No send registered a code for this row, so any code is only buffered.
+    assert await apply_dm_ack_code("deadbeef", broadcast_fn=lambda *_a, **_k: None) is False
+    acked, _paths = await MessageRepository.get_ack_and_paths(msg_id)
+    assert acked == 0

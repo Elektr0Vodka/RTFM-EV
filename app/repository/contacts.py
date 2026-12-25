@@ -665,9 +665,9 @@ class ContactRepository:
     ) -> list[Contact]:
         """Non-repeater contacts with direct messages.
 
-        ``we_wrote`` True: only contacts that acknowledged a message the user
-        sent (an ``outgoing`` row alone can come from a received packet), the
-        most recent conversation first. False: only contacts that wrote to us and
+        ``we_wrote`` True: only contacts this app sent a message to
+        (``messages.sent_here``; an ``outgoing`` row alone can come from a
+        received packet), the most recent conversation first. False: only contacts that wrote to us and
         never got an answer, the best known first (``_KNOWN_RANK``), each by
         the most recent message. None: both,
         the first group before the second.
@@ -682,7 +682,7 @@ class ContactRepository:
                 FROM contacts c
                 INNER JOIN (
                     SELECT conversation_key, MAX(received_at) AS last_dm,
-                           MAX(outgoing = 1 AND acked > 0) AS we_wrote
+                           MAX(sent_here) AS we_wrote
                     FROM messages
                     WHERE type = 'PRIV'
                     GROUP BY conversation_key
