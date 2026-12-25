@@ -7,6 +7,7 @@ import { formatDateTime } from '../../utils/dateTimeFormat';
 import { formatDistance } from '../../utils/pathUtils';
 import { resolveTraceNodeLocations } from '../../utils/traceMapUtils';
 import type { CardFigure, CardText } from '../cardChrome';
+import { isAtlasTheme } from '../atlasLook';
 import { shareFilename } from '../filename';
 import { loadShareBrand } from '../shareBrand';
 import type { ShareBuildOptions, ShareCardResult } from '../ShareCardDialog';
@@ -60,9 +61,12 @@ export function useTraceShareBuild(
       }
       const target = model.turnaroundName ?? localName;
       // Hidden position: no hop near my radio is named, not even in the title.
-      const title = opts.hidePosition
+      const shareTitle = opts.hidePosition
         ? t('share_trace_title_hidden')
         : t('share_trace_title', { name: target });
+      // The MCEU look has "Trace route" as its label already.
+      const title =
+        opts.hidePosition && isAtlasTheme() ? t('share_trace_headline_hidden') : shareTitle;
       const time = formatDateTime(ranAt, {
         day: 'numeric',
         month: 'short',
@@ -86,7 +90,7 @@ export function useTraceShareBuild(
         alt: opts.hidePosition
           ? t('share_trace_alt_hidden')
           : t('share_trace_alt', { name: target }),
-        shareTitle: title,
+        shareTitle,
       };
     },
     [nodes, ranAt, repeaters, config, localName, t, distanceUnit, cvd]

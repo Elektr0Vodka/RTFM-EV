@@ -8290,6 +8290,7 @@
   "share_window_range": "{from} bis {to}",
   "share_my_radio_name": "meinem Funkgerät",
   "share_trace_title_hidden": "Traceroute",
+  "share_trace_headline_hidden": "Von meinem Funkgerät und zurück",
   "share_trace_alt_hidden": "Schema einer Traceroute von meinem Funkgerät und zurück",
   "share_reach_title_hidden": "Wen mein Funkgerät direkt hört",
   "share_reach_alt_hidden": "Schema der Knoten, die mein Funkgerät direkt hört",

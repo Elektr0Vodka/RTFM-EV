@@ -113,6 +113,44 @@ describe('MapView node click', () => {
     expect(screen.queryByTestId('node-sheet')).toBeNull();
   });
 
+  it('goes with a removed contact and does not come back when it is heard again', async () => {
+    act(() => applyTheme('mceu-dark'));
+    const { rerender } = render(view());
+    act(() => stub.fire('load'));
+    await clickMap('aa');
+    expect(name()).toBe('Node aa');
+    rerender(view({ contacts: [contact('bb')] }));
+    expect(screen.queryByTestId('node-sheet')).toBeNull();
+    rerender(view());
+    expect(screen.queryByTestId('node-sheet')).toBeNull();
+  });
+
+  it.each(['in the sheet', 'outside it'])(
+    'keeps the sheet on the Escape that wakes the screensaver, focus %s',
+    async (where) => {
+      localStorage.setItem(
+        'remoteterm-map-prefs',
+        JSON.stringify({ v: 1, prefs: { since: 'all', screensaver: true } })
+      );
+      act(() => applyTheme('mceu-dark'));
+      render(view());
+      act(() => stub.fire('load'));
+      await clickMap('aa');
+      if (where === 'outside it') act(() => (document.activeElement as HTMLElement).blur());
+      const target = document.activeElement!;
+      const now = Date.now();
+      vi.spyOn(Date, 'now').mockImplementation(() => now + 3_600_000);
+      await screen.findByTestId('map-screensaver-overlay', undefined, { timeout: 3000 });
+
+      fireEvent.keyDown(target, { key: 'Escape' });
+      expect(screen.queryByTestId('map-screensaver-overlay')).toBeNull();
+      expect(name()).toBe('Node aa');
+      await act(() => new Promise<void>((r) => setTimeout(r, 5)));
+      fireEvent.keyDown(target, { key: 'Escape' });
+      expect(screen.queryByTestId('node-sheet')).toBeNull();
+    }
+  );
+
   it('opens for a focused node also when the map is ready after the contacts', async () => {
     act(() => applyTheme('mceu-light'));
     render(view({ focusedKey: 'aa' }));
