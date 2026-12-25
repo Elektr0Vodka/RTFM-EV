@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 
 from app.database import db
+from app.lan_observer import counts
 from app.lan_observer.messages import PacketReport
 from app.lan_observer.models import (
     LanConfig,
@@ -50,6 +51,7 @@ class StoredSettings:
     read_packets: bool = False
     packet_days: int = 3
     packet_max_rows: int = 100_000
+    viewpoints: bool = False
 
     def public(self) -> LanObserverSettings:
         fields = {name: getattr(self, name) for name in LanObserverSettingsUpdate.model_fields}
@@ -138,6 +140,7 @@ class LanObserverRepository:
             read_packets=bool(row["read_packets"]),
             packet_days=row["packet_days"],
             packet_max_rows=row["packet_max_rows"],
+            viewpoints=bool(row["viewpoints"]),
         )
 
     @staticmethod
@@ -147,8 +150,8 @@ class LanObserverRepository:
                 "INSERT OR REPLACE INTO lan_observer_settings (id, enabled, broker_host, "
                 "broker_port, transport, websocket_path, username, password, use_tls, "
                 "tls_insecure, topic_prefix, history_days, read_packets, packet_days, "
-                "packet_max_rows) "
-                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "packet_max_rows, viewpoints) "
+                "VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (
                     settings.enabled,
                     settings.broker_host,
@@ -164,6 +167,7 @@ class LanObserverRepository:
                     settings.read_packets,
                     settings.packet_days,
                     settings.packet_max_rows,
+                    settings.viewpoints,
                 ),
             )
 
@@ -216,6 +220,7 @@ class LanObserverRepository:
                 await _delete_receptions(conn, rows)
             if len(rows) < PRUNE_CHUNK:
                 break
+        await counts.forget_observer(public_key)
         async with db.tx() as conn:
             await conn.execute("DELETE FROM lan_status_history WHERE public_key = ?", (public_key,))
             await conn.execute("DELETE FROM lan_observers WHERE public_key = ?", (public_key,))
@@ -314,8 +319,14 @@ class LanObserverRepository:
     # ── packets ─────────────────────────────────────────────────────────
 
     @staticmethod
-    async def save_packets(batch: list[PendingPacket]) -> list[LanPacket]:
-        """Store a batch; returns what is new, oldest first. A repeated report is not."""
+    async def save_packets(
+        batch: list[PendingPacket], own: set[bytes] | None = None
+    ) -> list[LanPacket]:
+        """Store a batch; returns what is new, oldest first. A repeated report is not.
+
+        ``own``: which of these packets our own radio has, to count them as well;
+        None when nothing is counted.
+        """
         last_seen: dict[str, int] = {}
         for item in batch:
             last_seen[item.public_key] = item.received_at
@@ -353,6 +364,8 @@ class LanObserverRepository:
                 "UPDATE lan_observers SET last_seen = ? WHERE public_key = ?",
                 [(seen, key) for key, seen in last_seen.items()],
             )
+            if own is not None:
+                await counts.count_new(conn, newest, own)
             async with conn.execute(
                 f"{_PACKET_COLUMNS} WHERE r.id > ? ORDER BY r.id", (newest,)
             ) as cursor:
@@ -386,9 +399,14 @@ class LanObserverRepository:
 
     @staticmethod
     async def list_packets(
-        *, limit: int, before_id: int | None, after_ts: int | None, before_ts: int | None
+        *,
+        limit: int,
+        before_id: int | None,
+        after_ts: int | None,
+        before_ts: int | None,
+        observers: list[str] | None = None,
     ) -> list[LanPacket]:
-        """Newest first."""
+        """Newest first; ``observers``: only what these reported."""
         conditions = [
             (sql, value)
             for sql, value in (
@@ -398,11 +416,14 @@ class LanObserverRepository:
             )
             if value is not None
         ]
-        where = f"WHERE {' AND '.join(sql for sql, _ in conditions)} " if conditions else ""
+        wanted = [sql for sql, _ in conditions]
+        if observers is not None:
+            wanted.append(f"r.public_key IN ({','.join('?' * len(observers))})")
+        where = f"WHERE {' AND '.join(wanted)} " if wanted else ""
         async with db.readonly() as conn:
             async with conn.execute(
                 f"{_PACKET_COLUMNS} {where}ORDER BY r.id DESC LIMIT ?",
-                [value for _, value in conditions] + [limit],
+                [*(value for _, value in conditions), *(observers or []), limit],
             ) as cursor:
                 return [_to_packet(row) for row in await cursor.fetchall()]
 

@@ -205,6 +205,13 @@ async def _own_radio_keys() -> set[str]:
     return keys
 
 
+async def _own_radio_has(packet_hashes: list[bytes]) -> set[bytes]:
+    """Which of these packets our own radio has stored."""
+    from app.repository import RawPacketRepository
+
+    return set(await RawPacketRepository.ids_by_hash(packet_hashes))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Manage database and radio connection lifecycle."""
@@ -436,7 +443,7 @@ async def _services(app: FastAPI):
     # LAN observers: reads nodes on the user's own network over their own broker
     # (off unless set up; subscribes only, never sends).
     try:
-        await lan_observer_service.start(_own_radio_keys)
+        await lan_observer_service.start(_own_radio_keys, _own_radio_has)
     except Exception:
         logger.exception("Could not start the LAN observers")
 
