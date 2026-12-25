@@ -378,7 +378,9 @@ export class WarpField {
     halo.name = 'halo';
     this.beacon.position.set(BEACON_X, BEACON_Y, BEACON_Z);
     this.beacon.scale.setScalar(1.15);
-    this.beacon.visible = false;
+    // Drawn from the first frame, fully see-through: its shaders are then ready
+    // when it first shows, instead of holding a frame up at the first jump.
+    for (const material of Object.values(this.beaconParts)) material.opacity = 0;
     this.beacon.renderOrder = 1;
 
     this.group.add(this.backdrop, this.glow, this.beacon, mesh);
@@ -510,8 +512,7 @@ export class WarpField {
 
     // The beacon comes up out of the dark as the ship drops out of warp.
     const a = frame.arrival;
-    this.beacon.visible = a > 0.01;
-    if (this.beacon.visible) {
+    {
       if (!calm) this.spin += dt * 0.35;
       const depth = calm ? 0 : (1 - a) * 150;
       this.beacon.position.set(BEACON_X - (1 - a) * 6, BEACON_Y, BEACON_Z - depth);

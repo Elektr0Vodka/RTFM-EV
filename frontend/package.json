@@ -16,6 +16,7 @@
     "format:check": "prettier --check src/",
     "buddies": "vite -c harness/buddies/vite.config.ts",
     "cockpit": "vite -c harness/cockpit/vite.config.ts",
+    "cockpit:check": "tsc --noEmit -p harness/cockpit/tsconfig.json && eslint harness/cockpit && prettier --check harness/cockpit",
     "buddies:new": "node harness/buddies/new-buddy.mjs",
     "buddies:check": "tsc --noEmit -p harness/buddies/tsconfig.json && eslint harness/buddies && prettier --check harness/buddies"
   },
