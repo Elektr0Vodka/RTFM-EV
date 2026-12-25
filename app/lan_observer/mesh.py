@@ -314,6 +314,23 @@ async def links(
 # ── removal ─────────────────────────────────────────────────────────────
 
 
+# Written out per table: which tables this package touches has to be readable from the source.
+_COUNT_NODES = (
+    "SELECT COUNT(*), (SELECT COUNT(*) FROM lan_nodes WHERE last_seen < ?) FROM lan_nodes"
+)
+_COUNT_LINKS = (
+    "SELECT COUNT(*), (SELECT COUNT(*) FROM lan_links WHERE last_seen < ?) FROM lan_links"
+)
+_OLDEST_NODES = (
+    "DELETE FROM lan_nodes WHERE (public_key, node_key) IN "
+    "(SELECT public_key, node_key FROM lan_nodes ORDER BY last_seen LIMIT ?)"
+)
+_OLDEST_LINKS = (
+    "DELETE FROM lan_links WHERE (public_key, kind, from_id, to_id) IN "
+    "(SELECT public_key, kind, from_id, to_id FROM lan_links ORDER BY last_seen LIMIT ?)"
+)
+
+
 async def prune(before: int) -> None:
     """Remove what was last heard before then, and the oldest above the limits.
 
@@ -321,26 +338,19 @@ async def prune(before: int) -> None:
     not at every insert: how much can come in between two runs is bounded by the rate limit
     of the observers, and a page never gets more than its own limit.
     """
-    for table, key, limit in (
-        ("lan_nodes", "public_key, node_key", MAX_NODES),
-        ("lan_links", "public_key, kind, from_id, to_id", MAX_LINKS),
+    for count, delete, limit in (
+        (_COUNT_NODES, _OLDEST_NODES, MAX_NODES),
+        (_COUNT_LINKS, _OLDEST_LINKS, MAX_LINKS),
     ):
         async with db.readonly() as conn:
-            async with conn.execute(
-                f"SELECT COUNT(*), (SELECT COUNT(*) FROM {table} WHERE last_seen < ?) FROM {table}",
-                (before,),
-            ) as cursor:
+            async with conn.execute(count, (before,)) as cursor:
                 row = await cursor.fetchone()
         rows, old = tuple(row) if row else (0, 0)
         # The oldest first, so what is too old goes before what is only too much.
         left = max(old, rows - limit)
         while left > 0:
             async with db.tx() as conn:
-                await conn.execute(
-                    f"DELETE FROM {table} WHERE ({key}) IN "
-                    f"(SELECT {key} FROM {table} ORDER BY last_seen LIMIT ?)",
-                    (min(left, PRUNE_CHUNK),),
-                )
+                await conn.execute(delete, (min(left, PRUNE_CHUNK),))
             left -= PRUNE_CHUNK
 
 
