@@ -233,7 +233,14 @@ export default function CockpitStage({ data, onLost }: CockpitStageProps) {
   const chat = useMemo(
     () => chatContextOf(data),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the fields chatContextOf reads
-    [data.channels, data.contacts, data.blockedKeys, data.blockedNames]
+    [
+      data.channels,
+      data.contacts,
+      data.blockedKeys,
+      data.blockedNames,
+      data.activeConversation,
+      data.config,
+    ]
   );
   const counts = useMemo(
     () => chatCountsOf(data),

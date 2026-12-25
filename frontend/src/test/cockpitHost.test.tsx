@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CockpitAppData } from '../cockpit/cockpitAppData';
 import { CockpitHost } from '../cockpit/CockpitHost';
 import { setCockpitPrefs, setIdleMinutes, setScreensaverChoice } from '../cockpit/cockpitSettings';
+import { setMapScreensaverRunning } from '../map/screensaverRunning';
 
 const webgl = vi.hoisted(() => ({ available: true }));
 vi.mock('../map/engine/webgl', () => ({ isWebglAvailable: () => webgl.available }));
@@ -98,7 +99,40 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   delete document.documentElement.dataset.cockpitOn;
+  setMapScreensaverRunning(false);
+  document.body.style.pointerEvents = '';
+  delete (document as { fullscreenElement?: Element | null }).fullscreenElement;
 });
+
+/** A real key event on what has the focus, as the browser sends it. True when the page may act on it. */
+function key(type: 'keydown' | 'keyup', name: string, repeat = false): boolean {
+  const target = document.activeElement ?? document.body;
+  let allowed = true;
+  act(() => {
+    allowed = target.dispatchEvent(
+      new KeyboardEvent(type, { key: name, code: name, repeat, bubbles: true, cancelable: true })
+    );
+  });
+  return allowed;
+}
+
+/**
+ * A real mouse press and release on an element: the events in the browser's
+ * order, and its default action for a press that nobody cancelled, which is
+ * that a non-focusable target takes the focus away from the message box.
+ */
+function mouseClick(target: Element): void {
+  act(() => {
+    fireEvent.pointerDown(target, { pointerType: 'mouse', buttons: 1 });
+    const pressAllowed = fireEvent.mouseDown(target, { buttons: 1 });
+    if (pressAllowed && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    fireEvent.pointerUp(target, { pointerType: 'mouse' });
+    fireEvent.mouseUp(target);
+    fireEvent.click(target);
+  });
+}
 
 describe('cockpit screensaver: starting', () => {
   it('never starts on a fresh install', async () => {
@@ -160,6 +194,50 @@ describe('cockpit screensaver: starting', () => {
     visibility.mockRestore();
   });
 
+  it('does not start while a dialog is open, and starts once it is closed', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    // A confirm dialog waits for an answer: the page under it is switched off.
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'alertdialog');
+    document.body.append(dialog);
+    document.body.style.pointerEvents = 'none';
+    await pass(5 * MINUTE);
+    expect(saver()).toBeNull();
+    dialog.remove();
+    document.body.style.pointerEvents = '';
+    await pass(2000);
+    expect(saver()).not.toBeNull();
+  });
+
+  it('does not start on top of a map screensaver that is running', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    // An orbit started by hand from a node: the map camera is the screensaver now.
+    setMapScreensaverRunning(true);
+    await pass(5 * MINUTE);
+    expect(saver()).toBeNull();
+    setMapScreensaverRunning(false);
+    await pass(2000);
+    expect(saver()).not.toBeNull();
+  });
+
+  it('does not start behind a part of the page that is in full screen', async () => {
+    setScreensaverChoice('cockpit');
+    setIdleMinutes(1);
+    render(<App />);
+    let full: Element | null = screen.getByTestId('scroller');
+    Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => full });
+    await pass(5 * MINUTE);
+    expect(saver()).toBeNull();
+    // The whole page in full screen has the cockpit layer inside it.
+    full = document.documentElement;
+    await pass(2000);
+    expect(saver()).not.toBeNull();
+  });
+
   it('never starts without WebGL', async () => {
     webgl.available = false;
     setScreensaverChoice('cockpit');
@@ -216,9 +294,80 @@ describe('cockpit screensaver: waking', () => {
     expect(scroller.scrollTop).toBe(120);
     // Nothing under it was mounted again.
     expect(mounts).toBe(1);
+    act(() => {
+      box.dispatchEvent(new KeyboardEvent('keyup', { key: 'x', bubbles: true, cancelable: true }));
+    });
     await pass(500);
     expect(saver()).toBeNull();
     expect(document.documentElement.dataset.cockpitOn).toBeUndefined();
+  });
+
+  it('a key held down to wake never reaches the message box, however long it is held', async () => {
+    const onKey = vi.fn();
+    const { box } = await started(onKey);
+    const seenByPage = vi.fn();
+    document.addEventListener('keydown', seenByPage);
+    try {
+      expect(key('keydown', 'Enter')).toBe(false);
+      // Held: the system repeats the key, well past the time the layer used to stay.
+      for (let i = 0; i < 60; i++) {
+        await pass(33);
+        expect(key('keydown', 'Enter', true)).toBe(false);
+      }
+      expect(onKey).not.toHaveBeenCalled();
+      expect(seenByPage).not.toHaveBeenCalled();
+      // The scene is gone, the layer still stands between the key and the page.
+      expect(stage()).toBeNull();
+      expect(saver()).not.toBeNull();
+      expect(key('keyup', 'Enter')).toBe(false);
+      await pass(500);
+      expect(saver()).toBeNull();
+      expect(document.activeElement).toBe(box);
+      // From here a key is the user's again.
+      expect(key('keydown', 'Enter')).toBe(true);
+      expect(onKey).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener('keydown', seenByPage);
+    }
+  });
+
+  it('a mouse click to wake leaves the focus in the message box', async () => {
+    const onKey = vi.fn();
+    const { box } = await started(onKey);
+    const seenByPage = vi.fn();
+    document.addEventListener('click', seenByPage);
+    try {
+      mouseClick(saver() as HTMLElement);
+      expect(stage()).toBeNull();
+      expect(document.activeElement).toBe(box);
+      expect(seenByPage).not.toHaveBeenCalled();
+      await pass(500);
+      expect(saver()).toBeNull();
+      expect(document.activeElement).toBe(box);
+      expect([box.selectionStart, box.selectionEnd]).toEqual([3, 7]);
+    } finally {
+      document.removeEventListener('click', seenByPage);
+    }
+  });
+
+  it('a press on the layer does not reach a dialog that opened under it', async () => {
+    await started();
+    // A modal layer came up while the screensaver ran: it switches the page off
+    // and closes on a press it sees outside itself.
+    document.body.style.pointerEvents = 'none';
+    const outsidePress = vi.fn();
+    document.addEventListener('pointerdown', outsidePress);
+    try {
+      const layer = saver() as HTMLElement;
+      // The layer takes presses itself instead of letting them fall through.
+      expect(layer.className).toContain('pointer-events-auto');
+      mouseClick(layer);
+      expect(outsidePress).not.toHaveBeenCalled();
+      // The empty layer that stays for the release takes presses too.
+      expect((saver() as HTMLElement).className).toContain('pointer-events-auto');
+    } finally {
+      document.removeEventListener('pointerdown', outsidePress);
+    }
   });
 
   it('a click ends it without pressing what is under it', async () => {
@@ -231,6 +380,7 @@ describe('cockpit screensaver: waking', () => {
     expect(stage()).toBeNull();
     // The layer is still there, empty, for the click that follows the press.
     expect(saver()).not.toBeNull();
+    fireEvent.pointerUp(saver() as HTMLElement);
     fireEvent.click(saver() as HTMLElement);
     expect(onKey).not.toHaveBeenCalled();
     await pass(500);
@@ -263,6 +413,7 @@ describe('cockpit screensaver: waking', () => {
     await started();
     act(() => {
       fireEvent.keyDown(window, { key: 'a' });
+      fireEvent.keyUp(window, { key: 'a' });
     });
     // In steps: React applies a change of state when a step of the clock ends.
     await pass(500);

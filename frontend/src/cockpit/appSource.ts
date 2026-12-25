@@ -125,7 +125,7 @@ export class AppCockpitSource implements CockpitSource {
     this.eventHandlers.add(handler);
     // The lines that came in before the cockpit started, when the user asked for text.
     for (const entry of recentCockpitMessages()) {
-      handler({ type: 'message', message: entry.message, hidden: entry.hidden });
+      handler({ type: 'message', message: entry.message, hidden: entry.hidden, replay: true });
     }
     return () => this.eventHandlers.delete(handler);
   }

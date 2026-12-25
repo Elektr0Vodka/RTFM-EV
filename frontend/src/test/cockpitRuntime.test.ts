@@ -1,0 +1,264 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { EV_CHARACTERS } from '../buddy/own/evCharacters';
+import { DEFAULT_COCKPIT_PREFS, type CockpitPrefs } from '../cockpit/cockpitSettings';
+import type { ChatContext, ChatMessageLike } from '../cockpit/data/chatModel';
+import { EMPTY_RADIO } from '../cockpit/data/cockpitState';
+import { SLOTS } from '../cockpit/instruments/slots';
+import { FALLBACK_TOKENS, buildCockpitPalette } from '../cockpit/scene/cockpitPalette';
+
+/** Every string an instrument draws on its glass, in order. */
+const drawn = vi.hoisted(() => ({ texts: [] as string[] }));
+
+// The scene needs WebGL. Its stand-in gives every slot a glass that notes what
+// is written on it; the runtime and the instruments are the real ones.
+vi.mock('../cockpit/scene/cockpitScene', () => {
+  const glass = (): CanvasRenderingContext2D => {
+    const sink: unknown = new Proxy(function () {}, {
+      get: () => sink,
+      apply: () => sink,
+      set: () => true,
+    });
+    return new Proxy({} as CanvasRenderingContext2D, {
+      get: (_target, prop) => {
+        if (prop === 'fillText') return (text: string) => void drawn.texts.push(String(text));
+        if (prop === 'measureText') return (text: string) => ({ width: String(text).length });
+        return sink;
+      },
+      set: () => true,
+    });
+  };
+  class CockpitScene {
+    readonly quality = { fps: 40, packets: 60 };
+    readonly isLost = false;
+    readonly pods: Record<string, unknown> = {};
+    constructor() {
+      for (const slot of SLOTS) {
+        this.pods[slot.id] = {
+          slot,
+          canvas: { width: 400, height: 260 },
+          ctx: glass(),
+          group: { visible: true },
+          setAlert: () => {},
+          setFace: () => {},
+          drawn: () => {},
+        };
+      }
+    }
+    setPalette() {}
+    setPilot() {}
+    setSlotUsed() {}
+    setArrangement() {}
+    resize() {}
+    frame() {}
+    dispose() {}
+  }
+  return { CockpitScene };
+});
+
+import {
+  CockpitRuntime,
+  type CockpitContext,
+  type CockpitEvent,
+  type CockpitSource,
+} from '../cockpit/cockpitRuntime';
+
+const QUIET = 'c0ffee00';
+const OPEN = 'beef0001';
+const ANN = 'a1'.repeat(32);
+
+let nextId = 7000;
+const channelMessage = (over: Partial<ChatMessageLike> = {}): ChatMessageLike => ({
+  id: nextId++,
+  type: 'CHAN',
+  conversation_key: OPEN,
+  text: 'Ben: openword hello',
+  received_at: 1000 + nextId,
+  outgoing: false,
+  sender_key: null,
+  sender_name: 'Ben',
+  ...over,
+});
+const directMessage = (over: Partial<ChatMessageLike> = {}): ChatMessageLike => ({
+  id: nextId++,
+  type: 'PRIV',
+  conversation_key: ANN,
+  text: 'are you there',
+  received_at: 1000 + nextId,
+  outgoing: false,
+  sender_key: ANN,
+  sender_name: 'Ann',
+  ...over,
+});
+
+const chat = (over: Partial<ChatContext> = {}): ChatContext => ({
+  blockedKeys: new Set(),
+  blockedNames: new Set(),
+  mutedChannels: new Set(),
+  channelNames: new Map([
+    [QUIET, 'quiet'],
+    [OPEN, 'open'],
+  ]),
+  contactNames: new Map([[ANN, 'Ann']]),
+  ...over,
+});
+const context = (over: Partial<ChatContext> = {}): CockpitContext => ({
+  nodes: [],
+  own: null,
+  ownKey: null,
+  hops: new Map(),
+  guessed: new Map(),
+  radio: { ...EMPTY_RADIO },
+  chat: chat(over),
+  counts: { channels: 0, direct: 0, mention: false },
+});
+
+/** The app as the cockpit hears it: lines from before the start are handed over at once. */
+class FakeSource implements CockpitSource {
+  private handler: ((event: CockpitEvent) => void) | null = null;
+  constructor(private readonly before: ChatMessageLike[] = []) {}
+  onPacket() {
+    return () => {};
+  }
+  onEvent(handler: (event: CockpitEvent) => void) {
+    this.handler = handler;
+    for (const message of this.before) {
+      handler({ type: 'message', message, hidden: false, replay: true });
+    }
+    return () => {};
+  }
+  live(message: ChatMessageLike) {
+    this.handler?.({ type: 'message', message, hidden: false });
+  }
+}
+
+function runtimeOf(source: CockpitSource, prefs: Partial<CockpitPrefs> = {}) {
+  return new CockpitRuntime({
+    canvas: document.createElement('canvas'),
+    source,
+    prefs: { ...DEFAULT_COCKPIT_PREFS, ...prefs },
+    reducedMotion: false,
+    palette: buildCockpitPalette(FALLBACK_TOKENS),
+    font: 'monospace',
+    label: (key) => key,
+    pilot: { type: 'none' },
+  });
+}
+
+/** Let the instruments draw (they take turns, two a frame) and return what was written. */
+function draw(runtime: CockpitRuntime, seconds = 6): string[] {
+  drawn.texts = [];
+  for (let t = 0; t < seconds; t += 0.25) runtime.step(0.25);
+  return drawn.texts;
+}
+const shows = (texts: string[], word: string) =>
+  texts.some((text) => text.toLowerCase().includes(word));
+/** The number under a label of the chat instrument's counts. */
+const countAt = (texts: string[], label: string) => {
+  const at = texts.lastIndexOf(label.toUpperCase());
+  return at < 0 ? null : texts[at + 1];
+};
+
+beforeEach(() => {
+  drawn.texts = [];
+});
+
+describe('chat lines are filtered when they are shown, not when they are kept', () => {
+  const before = () => [
+    channelMessage(),
+    channelMessage({ conversation_key: QUIET, sender_name: 'Ann', text: 'Ann: mutedword' }),
+    channelMessage({ sender_name: 'Mallory', text: 'Mallory: blockword' }),
+  ];
+
+  it('shows no line at all before the app has handed over its lists', () => {
+    const runtime = runtimeOf(new FakeSource(before()), { chat: 'text' });
+    const texts = draw(runtime);
+    expect(shows(texts, 'openword')).toBe(false);
+    expect(shows(texts, 'mutedword')).toBe(false);
+    runtime.dispose();
+  });
+
+  it('a muted channel and a blocked name stay out, though their messages were kept before the lists were known', () => {
+    // The lines from before the start arrive while the runtime knows no list yet.
+    const runtime = runtimeOf(new FakeSource(before()), { chat: 'text' });
+    runtime.setContext(
+      context({ mutedChannels: new Set([QUIET]), blockedNames: new Set(['Mallory']) })
+    );
+    const texts = draw(runtime);
+    expect(shows(texts, 'openword')).toBe(true);
+    expect(shows(texts, 'mutedword')).toBe(false);
+    expect(shows(texts, 'blockword')).toBe(false);
+    expect(shows(texts, 'mallory')).toBe(false);
+    runtime.dispose();
+  });
+
+  it('a channel muted, or a contact blocked, while the cockpit runs loses its lines', () => {
+    const source = new FakeSource();
+    const runtime = runtimeOf(source, { chat: 'text', dmText: true });
+    runtime.setContext(context());
+    source.live(channelMessage({ conversation_key: QUIET, text: 'Ben: mutedword' }));
+    source.live(directMessage({ text: 'blockword from ann' }));
+    let texts = draw(runtime);
+    expect(shows(texts, 'mutedword')).toBe(true);
+    expect(shows(texts, 'blockword')).toBe(true);
+
+    runtime.setContext(context({ mutedChannels: new Set([QUIET]), blockedKeys: new Set([ANN]) }));
+    texts = draw(runtime);
+    expect(shows(texts, 'mutedword')).toBe(false);
+    expect(shows(texts, 'blockword')).toBe(false);
+    runtime.dispose();
+  });
+});
+
+describe('a message in the chat that is open under the screensaver', () => {
+  const own = { type: 'own', character: EV_CHARACTERS.elektrovodka } as const;
+
+  it('a direct message raises the count and turns the buddy round', () => {
+    const source = new FakeSource();
+    const runtime = runtimeOf(source);
+    runtime.setPilot(own);
+    runtime.setContext(context({ openChat: { kind: 'direct', key: ANN.toUpperCase() } }));
+    expect(countAt(draw(runtime), 'cockpit_i_chat_direct')).toBe('0');
+    expect(runtime.pilotControl?.isTurned).toBe(false);
+
+    const message = directMessage();
+    source.live(message);
+    expect(runtime.pilotControl?.isTurned).toBe(true);
+    expect(countAt(draw(runtime), 'cockpit_i_chat_direct')).toBe('1');
+    // The same message again (heard by a second path) is not a second one.
+    source.live(message);
+    expect(countAt(draw(runtime), 'cockpit_i_chat_direct')).toBe('1');
+    runtime.dispose();
+  });
+
+  it('a channel message raises the count; only a mention turns him round', () => {
+    const source = new FakeSource();
+    const runtime = runtimeOf(source);
+    runtime.setPilot(own);
+    runtime.setContext(context({ openChat: { kind: 'channel', key: OPEN }, ownName: 'Skiff One' }));
+    source.live(channelMessage());
+    expect(runtime.pilotControl?.isTurned).toBe(false);
+    expect(countAt(draw(runtime), 'cockpit_i_chat_channels')).toBe('1');
+    source.live(channelMessage({ text: 'Ben: @[Skiff One] are you there' }));
+    expect(runtime.pilotControl?.isTurned).toBe(true);
+    expect(countAt(draw(runtime), 'cockpit_i_chat_channels')).toBe('2');
+    runtime.dispose();
+  });
+
+  it('counts nothing for another chat (the app counts those), a blocked sender or a line from before the start', () => {
+    const source = new FakeSource([directMessage()]);
+    const runtime = runtimeOf(source);
+    runtime.setPilot(own);
+    runtime.setContext(
+      context({ openChat: { kind: 'direct', key: ANN }, blockedNames: new Set(['Mallory']) })
+    );
+    source.live(channelMessage());
+    source.live(directMessage({ conversation_key: 'b2'.repeat(32), sender_key: 'b2'.repeat(32) }));
+    source.live(directMessage({ sender_name: 'Mallory', conversation_key: 'c3'.repeat(32) }));
+    const texts = draw(runtime);
+    expect(countAt(texts, 'cockpit_i_chat_direct')).toBe('0');
+    expect(countAt(texts, 'cockpit_i_chat_channels')).toBe('0');
+    expect(runtime.pilotControl?.isTurned).toBe(false);
+    runtime.dispose();
+  });
+});

@@ -36,12 +36,14 @@ A screensaver is seen by whoever walks past, so you choose what the chat screen 
 | Counts only (default) | Unread counts for channels and direct messages, whether you were mentioned, how long ago the last message came |
 | Names and text | The last lines of channel messages with their sender. A direct message shows its sender and a count; a second switch adds its text |
 
-At every level, and whatever the chat's own show or hide switches say: a message the server flagged (spam, name filter, malformed) never shows, and neither does one from a blocked contact or in a muted channel. Message text is only kept for the cockpit while the level is "Names and text".
+At every level, and whatever the chat's own show or hide switches say: a message the server flagged (spam, name filter, malformed) never shows, and neither does one from a blocked contact or in a muted channel. These rules are applied each time the screen is drawn, so muting a channel or blocking a contact also takes away lines that were already there. Message text is only kept for the cockpit while the level is "Names and text".
 
 ## Starting and stopping
 
 - **The page** (**Cockpit** under Monitor, or the command palette): the scene covers the window until you leave with Escape, the **Leave the cockpit** button or the browser's back. **Cockpit settings** opens the settings over the scene. The two buttons fade when the pointer rests.
-- **The screensaver:** Settings > Appearance and accessibility > **Cockpit and screensaver**, or the settings on the page. One choice for the app: **Off**, **Map camera** (the Node Map moves its camera, as before) or **Cockpit** (over any page), and the minutes without input before it starts. Any key, click, touch or real mouse move ends it. The page under it is not touched: the open chat, its scroll position and a half-written message are as you left them, and the key or click that woke the app is not also an action in it.
+- **The screensaver:** Settings > Appearance and accessibility > **Cockpit and screensaver**, or the settings on the page. One choice for the app: **Off**, **Map camera** (the Node Map moves its camera, as before) or **Cockpit** (over any page), and the minutes without input before it starts. Any key, click, touch or real mouse move ends it. The page under it is not touched: the open chat, its scroll position and a half-written message are as you left them, and the key or click that woke the app is not also an action in it. That holds until the key or button is let go, so a key held down does not repeat into the message box.
+- It does not start by itself while a dialog, a sheet or a menu is open (a question waits for an answer), while a part of the page is in full screen (the map, the visualizer, the soundscape: the cockpit would run behind it), or while the map's own screensaver is running (an orbit or flyover started from a node).
+- A new message in the chat that is open under the screensaver counts on the chat screen and, for a direct message or a mention, turns the buddy round, like a message in any other chat.
 - A fresh install and an upgrade start with the screensaver off. The switch in the Node Map's own settings keeps working: switching it on makes the map camera the screensaver.
 - The idle clock only runs while the tab is visible, and the scene stops drawing while the tab is hidden.
 

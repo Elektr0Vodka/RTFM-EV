@@ -1,3 +1,4 @@
+import { messageContainsMention } from '../../utils/messageParser';
 import type { CockpitChatLevel } from '../cockpitSettings';
 
 /**
@@ -9,6 +10,11 @@ import type { CockpitChatLevel } from '../cockpitSettings';
  * and neither does one from a blocked contact or in a muted channel. With
  * names and text on, a direct message still shows its sender and a count only,
  * unless the second switch for direct message text is on.
+ *
+ * These rules are applied when the view is built, with what the app knows at
+ * that moment, never when a message is stored: a channel muted or a contact
+ * blocked after its message came in takes the line away, and a message that
+ * was kept before the cockpit knew the lists is still checked against them.
  *
  * Names and text come from the mesh: they are bounded here and drawn as plain
  * canvas text by the instrument, never as HTML.
@@ -44,6 +50,14 @@ export interface ChatContext {
   /** Channel key to name, and lower-case contact key to name. */
   channelNames: ReadonlyMap<string, string>;
   contactNames: ReadonlyMap<string, string>;
+  /**
+   * The chat that is open under the screensaver. The app counts nothing as
+   * unread there and tells nobody about a new message in it, because its user
+   * is looking at it; under the screensaver they are not.
+   */
+  openChat?: { kind: 'channel' | 'direct'; key: string } | null;
+  /** The own radio's name, to see a mention in the open channel. */
+  ownName?: string | null;
 }
 
 export interface ChatLine {
@@ -133,16 +147,69 @@ export function chatLineOf(
   };
 }
 
-/** Keep the newest lines; a message seen twice stays once. */
-export function addChatLine(lines: readonly ChatLine[], line: ChatLine): ChatLine[] {
-  if (lines.some((l) => l.id === line.id)) return [...lines];
-  return [...lines, line].sort((a, b) => a.at - b.at || a.id - b.id).slice(-CHAT_KEEP_LINES);
+/** A message as it is kept: the rules are applied each time the view is built. */
+export interface ChatFeedEntry {
+  message: ChatMessageLike;
+  hidden: boolean;
 }
 
-/** Lines of messages that were flagged or deleted after they came in. */
-export function dropChatLines(lines: readonly ChatLine[], ids: readonly number[]): ChatLine[] {
-  const gone = new Set(ids);
-  return lines.filter((l) => !gone.has(l.id));
+/** More than the lines shown, so lines that drop out later leave others to show. */
+export const CHAT_KEEP_MESSAGES = 48;
+
+/**
+ * The messages the chat instrument may draw from. It keeps messages, not
+ * lines: what may be shown is decided by `lines()` with the lists of that
+ * moment.
+ */
+export class ChatFeed {
+  private entries: ChatFeedEntry[] = [];
+
+  /** True when the message was not known yet. */
+  add(message: ChatMessageLike, hidden: boolean): boolean {
+    if (this.entries.some((entry) => entry.message.id === message.id)) return false;
+    this.entries = [...this.entries, { message, hidden }]
+      .sort((a, b) => a.message.received_at - b.message.received_at || a.message.id - b.message.id)
+      .slice(-CHAT_KEEP_MESSAGES);
+    return true;
+  }
+
+  /** Messages that were flagged or deleted after they came in. */
+  drop(ids: readonly number[]): void {
+    const gone = new Set(ids);
+    this.entries = this.entries.filter((entry) => !gone.has(entry.message.id));
+  }
+
+  /** The newest lines that may be shown with these lists. */
+  lines(ctx: ChatContext): ChatLine[] {
+    const lines: ChatLine[] = [];
+    for (const entry of this.entries) {
+      const line = chatLineOf(entry.message, entry.hidden, ctx);
+      if (line) lines.push(line);
+    }
+    return lines.slice(-CHAT_KEEP_LINES);
+  }
+}
+
+/**
+ * What a new message means when it lands in the chat that is open under the
+ * screensaver: one more unread message there, and for a direct message or a
+ * mention something to turn round for. Null for any other chat (the app
+ * counts those itself) and for a message that must not be shown.
+ */
+export function openChatNews(
+  message: ChatMessageLike,
+  hidden: boolean,
+  ctx: ChatContext
+): { kind: 'channel' | 'direct'; mention: boolean } | null {
+  const open = ctx.openChat;
+  if (!open) return null;
+  const line = chatLineOf(message, hidden, ctx);
+  if (!line || line.kind !== open.kind) return null;
+  if (line.from.toLowerCase() !== open.key.toLowerCase()) return null;
+  return {
+    kind: line.kind,
+    mention: line.kind === 'channel' && messageContainsMention(message.text, ctx.ownName ?? null),
+  };
 }
 
 export interface ChatCounts {

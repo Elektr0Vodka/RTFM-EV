@@ -14,6 +14,8 @@ Branch `feat/cockpit-screensaver`. No migration, no backend change.
 ### Screensaver
 
 - The app has one screensaver choice now, under Settings > Appearance and accessibility > **Cockpit and screensaver**: **Off**, **Map camera** (the Node Map's camera, as before) or **Cockpit** (over any page), with the minutes without input before it starts. Any key, click, touch or mouse move ends it, and the page under it is exactly as you left it.
+- The key or click that wakes the app does nothing else in it, also when a key is held down: nothing is typed or sent, the focus stays in the message box.
+- It does not start while a dialog or menu is open, while the map, the visualizer or the soundscape is in full screen, or while the map's own screensaver is running.
 - It is off after an install and after an upgrade. The switch in the Node Map's own settings keeps working and stands for "Map camera".
 - Settings for motion (full or calm), quality (normal or low), the layout (auto, full, compact), a switch for each instrument and warp intensity, all per browser. Every size of screen has the same choices; a phone held upright only starts on the compact layout. When the system asks for less motion the cockpit starts calm and the screensaver waits until you chose a motion yourself. The colours follow the theme. Without WebGL the page says so and the screensaver does not start.
 

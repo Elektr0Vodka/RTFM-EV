@@ -18,6 +18,8 @@ export interface CockpitAppData {
   mentions: Record<string, boolean>;
   blockedKeys?: readonly string[];
   blockedNames?: readonly string[];
+  /** What is open in the app (a chat, a page): `type` and `id` of the conversation. */
+  activeConversation?: { type: string; id: string } | null;
 }
 
 export function scopeNodesOf(contacts: readonly Contact[]): ScopeNode[] {
@@ -39,7 +41,16 @@ export function ownPositionOf(config: RadioConfig | null): LatLon | null {
 }
 
 export function chatContextOf(data: CockpitAppData): ChatContext {
+  const active = data.activeConversation;
+  const openChat =
+    active?.type === 'channel'
+      ? { kind: 'channel' as const, key: active.id }
+      : active?.type === 'contact'
+        ? { kind: 'direct' as const, key: active.id }
+        : null;
   return {
+    openChat,
+    ownName: data.config?.name ?? null,
     blockedKeys: new Set((data.blockedKeys ?? []).map((key) => key.toLowerCase())),
     blockedNames: new Set(data.blockedNames ?? []),
     mutedChannels: new Set(data.channels.filter((c) => c.muted).map((c) => c.key)),

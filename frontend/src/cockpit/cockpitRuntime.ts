@@ -1,10 +1,9 @@
 import { evPropsOf } from '../buddy/own/evOptions';
 import { effectiveLayout, effectiveMotion, type CockpitPrefs } from './cockpitSettings';
 import {
-  addChatLine,
   buildChatView,
-  chatLineOf,
-  dropChatLines,
+  ChatFeed,
+  openChatNews,
   type ChatContext,
   type ChatCounts,
   type ChatLine,
@@ -49,7 +48,8 @@ export interface HeardPacket {
 }
 
 export type CockpitEvent =
-  | { type: 'message'; message: ChatMessageLike; hidden: boolean }
+  /** `replay`: it came in before the cockpit started (a line to show, not news). */
+  | { type: 'message'; message: ChatMessageLike; hidden: boolean; replay?: boolean }
   | { type: 'messages-gone'; ids: number[] }
   /** A channel message mentions the user, or a direct message came in. */
   | { type: 'mention' }
@@ -163,7 +163,14 @@ export class CockpitRuntime {
   private arrangement: CockpitArrangement = 'full';
   private size = { width: 1, height: 1 };
 
+  private readonly feed = new ChatFeed();
+  /** The lines of the feed under the lists the app holds now; built again when either changes. */
   private lines: ChatLine[] = [];
+  private linesStale = false;
+  /** Until the app has handed over its lists no line is shown: nothing is known to be allowed. */
+  private hasContext = false;
+  /** New messages in the chat that is open under the screensaver: the app does not count those. */
+  private openChatUnread = { channels: 0, direct: 0, mention: false };
   private alerts: AlertState = { lockdown: false, watch: null, distress: null };
   private readonly signals = new Map<string, NodeSignal>();
   private lastPacketAt: number;
@@ -226,6 +233,9 @@ export class CockpitRuntime {
 
   setContext(context: CockpitContext): void {
     this.context = context;
+    this.hasContext = true;
+    // The lists may have changed: a muted channel or a blocked contact loses its lines.
+    this.linesStale = true;
     this.planner.setHalted(!context.radio.connected);
     this.scopeBuiltAt = -Infinity;
     this.candidatesAt = -Infinity;
@@ -320,12 +330,23 @@ export class CockpitRuntime {
   private happened(event: CockpitEvent): void {
     switch (event.type) {
       case 'message': {
-        const line = chatLineOf(event.message, event.hidden, this.context.chat);
-        if (line) this.lines = addChatLine(this.lines, line);
+        const fresh = this.feed.add(event.message, event.hidden);
+        this.linesStale = true;
+        if (!fresh || event.replay) break;
+        const news = openChatNews(event.message, event.hidden, this.context.chat);
+        if (!news) break;
+        const unread = this.openChatUnread;
+        if (news.kind === 'direct') unread.direct += 1;
+        else unread.channels += 1;
+        if (news.mention) unread.mention = true;
+        if (news.kind === 'direct' || news.mention) {
+          this.pilot?.turnRound({ expr: 'message', count: 1 }, 5);
+        }
         break;
       }
       case 'messages-gone':
-        this.lines = dropChatLines(this.lines, event.ids);
+        this.feed.drop(event.ids);
+        this.linesStale = true;
         break;
       case 'mention':
       case 'direct':
@@ -521,6 +542,11 @@ export class CockpitRuntime {
         current = true;
       }
     }
+    if (this.linesStale) {
+      this.linesStale = false;
+      this.lines = this.hasContext ? this.feed.lines(ctx.chat) : [];
+    }
+    const extra = this.openChatUnread;
     return {
       nowS,
       radio: ctx.radio,
@@ -531,7 +557,11 @@ export class CockpitRuntime {
         level: this.prefs.chat,
         dmText: this.prefs.dmText,
         lines: this.lines,
-        counts: ctx.counts,
+        counts: {
+          channels: ctx.counts.channels + extra.channels,
+          direct: ctx.counts.direct + extra.direct,
+          mention: ctx.counts.mention || extra.mention,
+        },
         maxRows: 4,
       }),
       jump: { phase: this.jump.phase, facts, current },

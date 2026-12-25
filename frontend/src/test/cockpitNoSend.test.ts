@@ -20,7 +20,6 @@ const SOURCES = import.meta.glob('../cockpit/**/*.{ts,tsx}', {
  */
 const ALLOWED_IMPORTS = new Set([
   // listening and reading
-  '../api',
   '../buddy/buddyEvents',
   '../soundscape/feed',
   '../stores/rawPacketStore',
@@ -49,10 +48,12 @@ const ALLOWED_IMPORTS = new Set([
   '../map/hopFilter',
   '../map/mapPrefs',
   '../map/screensaver',
+  '../map/screensaverRunning',
   '../utils/a11y',
   '../utils/accessibility',
   '../utils/conversationState',
   '../utils/cvd/palettes',
+  '../utils/messageParser',
   '../utils/theme',
   '@/lib/utils',
   // shared controls of the page and its settings
@@ -64,8 +65,64 @@ const ALLOWED_IMPORTS = new Set([
   '../components/ui/slider',
 ]);
 
-/** The server calls the cockpit makes: both read stored state. */
+/**
+ * The app's server client can send. One cockpit file may import it, under its
+ * own name, and may use it for these two calls only: both read stored state.
+ */
+const API_MODULE = '../api';
+const API_FILE = '../cockpit/appSource.ts';
+const API_IMPORT = "import { api } from '../api';";
 const ALLOWED_API = new Set(['getSpamGuard', 'getNodeWatchEvents']);
+
+/** Comments say what the code does not do; only the code counts. */
+function codeOf(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+/** Every module a file names: `from '…'`, `import '…'` and `import('…')`, in any quotes. */
+function specifiersOf(code: string): string[] {
+  const found: string[] = [];
+  const pattern =
+    /\bfrom\s*(['"`])([^'"`]*)\1|\bimport\s*\(\s*(['"`])([^'"`]*)\3\s*\)|\bimport\s*(['"`])([^'"`]*)\5/g;
+  for (const match of code.matchAll(pattern)) found.push(match[2] ?? match[4] ?? match[6]);
+  return found;
+}
+
+/**
+ * What is wrong with how one file reaches the server client. Empty for a file
+ * that keeps to the rules.
+ */
+function apiProblems(file: string, source: string): string[] {
+  const code = codeOf(source);
+  const problems: string[] = [];
+  // A module name built at run time cannot be checked: every import names its module outright.
+  if (/\bimport\s*\(\s*(?!['"])/.test(code))
+    problems.push('an import() without a plain module name');
+  if (/\bimport\s*\(\s*`|\bfrom\s*`/.test(code)) problems.push('a module name in a template');
+  // A name that says it sends, however it is reached (`api.x`, `api['x']`, `const { x } = api`).
+  const sender = code.match(/\bsend[A-Z]\w*/);
+  if (sender) problems.push(`names a sender: ${sender[0]}`);
+
+  const importsApi = specifiersOf(code).some(
+    (specifier) => fromCockpit(file, specifier) === API_MODULE
+  );
+  if (file !== API_FILE) {
+    if (importsApi) problems.push('imports the server client');
+    return problems;
+  }
+  if (!importsApi) return problems;
+  // Under its own name only: an alias would hide every use below.
+  if (!code.includes(API_IMPORT)) problems.push('imports the server client in another form');
+  const rest = code.replace(API_IMPORT, '');
+  const uses = rest.match(/\bapi\b/g)?.length ?? 0;
+  const calls = [...rest.matchAll(/\bapi\.(\w+)\s*\(/g)].map((match) => match[1]);
+  // Every mention of it is a direct call: not handed on, not taken apart, not indexed.
+  if (uses !== calls.length) problems.push('uses the server client other than by a direct call');
+  for (const call of calls) {
+    if (!ALLOWED_API.has(call)) problems.push(`calls api.${call}`);
+  }
+  return problems;
+}
 
 /** A path as the cockpit folder sees it: `../../buddy/x` from a subfolder is `../buddy/x`. */
 function fromCockpit(file: string, specifier: string): string | null {
@@ -94,12 +151,9 @@ describe('the cockpit never sends', () => {
   it('imports only modules that read, listen or draw', () => {
     const reached = new Map<string, string>();
     for (const [file, source] of files) {
-      for (const match of source.matchAll(
-        /from\s+'([^']+)'|import\(\s*'([^']+)'\s*\)|import\s+'([^']+)'/g
-      )) {
-        const specifier = match[1] ?? match[2] ?? match[3];
+      for (const specifier of specifiersOf(codeOf(source))) {
         const outside = fromCockpit(file, specifier);
-        if (outside !== null) reached.set(outside, file);
+        if (outside !== null && outside !== API_MODULE) reached.set(outside, file);
       }
     }
     const unknown = [...reached].filter(([module]) => !ALLOWED_IMPORTS.has(module));
@@ -108,18 +162,44 @@ describe('the cockpit never sends', () => {
     expect([...ALLOWED_IMPORTS].filter((module) => !reached.has(module))).toEqual([]);
   });
 
-  it('calls the server only to read stored state', () => {
-    const calls = new Set<string>();
-    for (const [, source] of files) {
-      for (const match of source.matchAll(/\bapi\.(\w+)/g)) calls.add(match[1]);
-    }
-    expect([...calls].sort()).toEqual([...ALLOWED_API].sort());
+  it('reaches the server client in one file, for two calls that read stored state', () => {
+    for (const [file, source] of files) expect(apiProblems(file, source), file).toEqual([]);
+    // The one file does make both calls, so the rule above is not empty.
+    const calls = [...codeOf(SOURCES[API_FILE]).matchAll(/\bapi\.(\w+)\s*\(/g)].map((m) => m[1]);
+    expect([...new Set(calls)].sort()).toEqual([...ALLOWED_API].sort());
+  });
+
+  it('catches every way round that rule', () => {
+    const inSource = (body: string) => apiProblems(API_FILE, `${API_IMPORT}\n${body}`);
+    const elsewhere = (source: string) => apiProblems('../cockpit/instruments/chat.ts', source);
+    // The form that is allowed.
+    expect(
+      inSource('void api.getSpamGuard();\nvoid api.getNodeWatchEvents(undefined, 20);')
+    ).toEqual([]);
+    // A call that is not one of the two.
+    expect(inSource("void api.createChannel('x');")).not.toEqual([]);
+    // Taken apart, indexed, handed on.
+    expect(inSource('const { sendChannelMessage } = api;')).not.toEqual([]);
+    expect(inSource('const { getContacts: load } = api;')).not.toEqual([]);
+    expect(inSource("void api['sendDirectMessage']('k', 't');")).not.toEqual([]);
+    expect(inSource('const client = api;\nvoid client.getSpamGuard();')).not.toEqual([]);
+    expect(inSource('run(api);')).not.toEqual([]);
+    // An alias, and the client from any other cockpit file.
+    expect(
+      apiProblems(API_FILE, "import { api as a } from '../api';\nvoid a.getSpamGuard();")
+    ).not.toEqual([]);
+    expect(elsewhere("import { api } from '../../api';\nvoid api.getSpamGuard();")).not.toEqual([]);
+    expect(elsewhere('import { api } from "../../api";')).not.toEqual([]);
+    // A module name that is put together when the code runs.
+    expect(elsewhere("const part = 'i';\nvoid import(`../../ap${part}`);")).not.toEqual([]);
+    expect(elsewhere("const name = '../../api';\nvoid import(name);")).not.toEqual([]);
+    // A sender by any route.
+    expect(elsewhere('helpers.sendAdvert();')).not.toEqual([]);
   });
 
   it('opens no connection of its own', () => {
     for (const [file, source] of files) {
-      // Comments say what the code does not do; only the code counts.
-      const code = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+      const code = codeOf(source);
       expect(code, file).not.toMatch(/\bfetch\s*\(/);
       expect(code, file).not.toMatch(/XMLHttpRequest|new WebSocket|sendBeacon|EventSource/);
       expect(code, file).not.toMatch(/\.send\w*\s*\(/);

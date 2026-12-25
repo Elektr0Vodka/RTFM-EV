@@ -4,6 +4,7 @@ import { Settings2, X } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { useT } from '../i18n';
 import { isWebglAvailable } from '../map/engine/webgl';
+import { isMapScreensaverRunning } from '../map/screensaverRunning';
 import { prefersReducedMotion } from '../utils/a11y';
 import { cn } from '@/lib/utils';
 import { setCockpitChatLog } from './chatLog';
@@ -11,14 +12,13 @@ import type { CockpitAppData } from './cockpitAppData';
 import { canIdleStart, useCockpitPrefs, useIdleMinutes } from './cockpitSettings';
 import { CockpitSettingsPanel } from './CockpitSettingsPanel';
 import { IdleTracker } from './idleTracker';
+import { idleStartBlocked, installWakeGuard } from './wakeGuard';
 import './cockpit.css';
 
 // The scene and everything it draws with: its own chunk, loaded on first use.
 const CockpitStage = lazy(() => import('./CockpitStage'));
 
 const IDLE_CHECK_MS = 1000;
-/** After a wake the layer stays, empty, this long: the click that woke it must land on it. */
-const SHIELD_MS = 350;
 /** The Cockpit page's buttons fade after this long without a pointer move. */
 const BAR_HIDE_MS = 3500;
 
@@ -38,7 +38,9 @@ export interface CockpitHostProps {
  * It is a sibling layer on top of the app. Nothing under it is moved, hidden
  * or remounted, and as a screensaver it never takes the focus, so on wake the
  * open chat, its scroll position and a half-written message are exactly where
- * they were.
+ * they were. The input that wakes it never reaches the app (`wakeGuard.ts`),
+ * and it does not start over an open dialog, behind a part of the page that
+ * is in full screen, or on top of the map's own screensaver.
  */
 export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const t = useT();
@@ -53,6 +55,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   const layerRef = useRef<HTMLDivElement>(null);
   const saverRef = useRef(saver);
   saverRef.current = saver;
+  /** What had the focus when the screensaver started. */
+  const focusedRef = useRef<HTMLElement | null>(null);
 
   const wanted = prefs.screensaver || pageOpen;
   useEffect(() => {
@@ -90,10 +94,14 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
       if (document.visibilityState !== 'visible') return;
       // The system's motion wish may have changed since the page loaded.
       if (!canIdleStart(prefs, { reducedMotion: prefersReducedMotion(), webgl: true })) return;
-      if (tracker.isIdle(Date.now())) {
-        setLost(false);
-        setSaver('on');
-      }
+      if (!tracker.isIdle(Date.now())) return;
+      // Not over a question that waits for an answer, not unseen, not as a second one.
+      if (idleStartBlocked(isMapScreensaverRunning())) return;
+      const active = document.activeElement;
+      focusedRef.current =
+        active instanceof HTMLElement && active !== document.body ? active : null;
+      setLost(false);
+      setSaver('on');
     }, IDLE_CHECK_MS);
     return () => {
       for (const name of inputs) window.removeEventListener(name, onInput, true);
@@ -104,55 +112,29 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
   }, [armed, idleMinutes, prefs]);
 
   // ---- the screensaver: any input ends it ------------------------------------
-  const wake = useCallback(() => {
-    if (saverRef.current !== 'on') return;
-    saverRef.current = 'shield';
-    setSaver('shield');
-  }, []);
+  // The guard stays from the start until the waking input has been let go, so
+  // neither that input nor its repeats reach the app.
+  const guarding = saver !== 'off';
   useEffect(() => {
-    if (saver !== 'on') return;
-    // Measured from where the pointer is when the first move arrives: a browser
-    // sends one for a mouse that did not move when a layer appears under it.
-    const tracker = new IdleTracker({ idleMs: Infinity, now: Date.now() });
-    const onMove = (event: PointerEvent) => {
-      if (tracker.pointerMove(event.clientX, event.clientY, Date.now(), { anchorOnly: true })) {
-        wake();
-      }
-    };
-    const swallow = (event: Event) => {
-      // The input that wakes the app is not also an action in it.
-      event.preventDefault();
-      event.stopPropagation();
-      wake();
-    };
-    const onPointer = () => wake();
-    window.addEventListener('keydown', swallow, true);
-    window.addEventListener('wheel', onPointer, { capture: true, passive: true });
-    window.addEventListener('pointerdown', onPointer, true);
-    window.addEventListener('touchstart', onPointer, { capture: true, passive: true });
-    window.addEventListener('pointermove', onMove, true);
-    return () => {
-      window.removeEventListener('keydown', swallow, true);
-      window.removeEventListener('wheel', onPointer, true);
-      window.removeEventListener('pointerdown', onPointer, true);
-      window.removeEventListener('touchstart', onPointer, true);
-      window.removeEventListener('pointermove', onMove, true);
-    };
-  }, [saver, wake]);
-  useEffect(() => {
-    if (saver !== 'shield') return;
-    // The key that woke it is let go a moment later: that is not for the page either.
-    const swallowKeyUp = (event: Event) => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    window.addEventListener('keyup', swallowKeyUp, true);
-    const timer = window.setTimeout(() => setSaver('off'), SHIELD_MS);
-    return () => {
-      window.removeEventListener('keyup', swallowKeyUp, true);
-      window.clearTimeout(timer);
-    };
-  }, [saver]);
+    if (!guarding) return;
+    return installWakeGuard({
+      onWake: () => {
+        if (saverRef.current !== 'on') return;
+        saverRef.current = 'shield';
+        setSaver('shield');
+      },
+      onClear: () => {
+        // The focus never moved; if something took it all the same, it goes back.
+        const before = focusedRef.current;
+        focusedRef.current = null;
+        if (before?.isConnected && document.activeElement === document.body) {
+          before.focus({ preventScroll: true });
+        }
+        saverRef.current = 'off';
+        setSaver('off');
+      },
+    });
+  }, [guarding]);
   // Switched off, or the page opened, while it runs.
   useEffect(() => {
     if (saver === 'on' && (!prefs.screensaver || pageOpen)) setSaver('off');
@@ -238,7 +220,8 @@ export function CockpitHost({ data, pageOpen, onClosePage }: CockpitHostProps) {
         aria-label={saver === 'on' ? t('cockpit_overlay_label') : undefined}
         aria-hidden={saver === 'on' ? undefined : true}
         className={cn(
-          'fixed inset-0 z-screensaver',
+          // Presses land on the layer, also while a modal layer has switched the page off.
+          'pointer-events-auto fixed inset-0 z-screensaver',
           saver === 'on' ? 'cockpit-layer cursor-none' : 'bg-transparent'
         )}
       >

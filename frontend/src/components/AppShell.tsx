@@ -417,6 +417,7 @@ function AppShellInner({
       mentions: sidebarProps.mentions,
       blockedKeys: sidebarProps.blockedKeys,
       blockedNames: sidebarProps.blockedNames,
+      activeConversation: conversationPaneProps.activeConversation,
     }),
     [
       sidebarProps.contacts,
@@ -427,6 +428,7 @@ function AppShellInner({
       sidebarProps.mentions,
       sidebarProps.blockedKeys,
       sidebarProps.blockedNames,
+      conversationPaneProps.activeConversation,
     ]
   );
   const { brandName, brandHidden, brandIcon } = statusProps;

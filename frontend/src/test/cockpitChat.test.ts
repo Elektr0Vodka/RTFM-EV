@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import {
   CHAT_KEEP_LINES,
+  CHAT_KEEP_MESSAGES,
   CHAT_NAME_MAX,
   CHAT_TEXT_MAX,
-  addChatLine,
+  ChatFeed,
   boundText,
   buildChatView,
   chatLineOf,
-  dropChatLines,
+  openChatNews,
   type ChatContext,
-  type ChatLine,
   type ChatMessageLike,
 } from '../cockpit/data/chatModel';
 
@@ -122,24 +122,86 @@ describe('chat lines', () => {
     expect(boundText('\u{1F600}\u{1F600}\u{1F600}', 2)).toBe('\u{1F600}\u2026');
   });
 
-  it('keeps the newest lines and no line twice', () => {
-    let lines: ChatLine[] = [];
-    const first = chatLineOf(chan({ id: 9000, received_at: 5 }), false, ctx())!;
-    lines = addChatLine(lines, first);
-    lines = addChatLine(lines, first);
-    expect(lines).toHaveLength(1);
-    for (let i = 0; i < 30; i++) {
-      lines = addChatLine(lines, chatLineOf(chan({ received_at: 100 + i }), false, ctx())!);
-    }
+  it('keeps the newest messages and no message twice', () => {
+    const feed = new ChatFeed();
+    const first = chan({ id: 9000, received_at: 5 });
+    expect(feed.add(first, false)).toBe(true);
+    expect(feed.add(first, false)).toBe(false);
+    expect(feed.lines(ctx())).toHaveLength(1);
+    for (let i = 0; i < CHAT_KEEP_MESSAGES + 10; i++)
+      feed.add(chan({ received_at: 100 + i }), false);
+    const lines = feed.lines(ctx());
     expect(lines).toHaveLength(CHAT_KEEP_LINES);
-    expect(lines[lines.length - 1].at).toBe(129);
+    expect(lines[lines.length - 1].at).toBe(100 + CHAT_KEEP_MESSAGES + 9);
     expect(lines.some((l) => l.id === 9000)).toBe(false);
   });
 
-  it('drops a line that was flagged afterwards', () => {
-    const a = chatLineOf(chan({ id: 501 }), false, ctx())!;
-    const b = chatLineOf(chan({ id: 502 }), false, ctx())!;
-    expect(dropChatLines([a, b], [501]).map((l) => l.id)).toEqual([502]);
+  it('drops a message that was flagged afterwards', () => {
+    const feed = new ChatFeed();
+    feed.add(chan({ id: 501 }), false);
+    feed.add(chan({ id: 502 }), false);
+    feed.drop([501]);
+    expect(feed.lines(ctx()).map((l) => l.id)).toEqual([502]);
+  });
+
+  it('applies the lists of the moment the lines are asked for', () => {
+    const feed = new ChatFeed();
+    // Kept while nothing was known: no muted channel, no blocked contact.
+    feed.add(chan({ id: 601 }), false);
+    feed.add(dm({ id: 602 }), false);
+    feed.add(chan({ id: 603, sender_name: 'Mallory', text: 'Mallory: hi' }), false);
+    const nothingKnown = ctx({ channelNames: new Map(), contactNames: new Map() });
+    expect(feed.lines(nothingKnown).map((l) => l.id)).toEqual([601, 602, 603]);
+    // The same messages under the real lists.
+    expect(feed.lines(ctx({ mutedChannels: new Set([CHANNEL]) })).map((l) => l.id)).toEqual([602]);
+    expect(
+      feed.lines(ctx({ blockedKeys: new Set([PEER.toLowerCase()]) })).map((l) => l.id)
+    ).toEqual([601, 603]);
+    expect(feed.lines(ctx({ blockedNames: new Set(['Mallory']) })).map((l) => l.id)).toEqual([
+      601, 602,
+    ]);
+    // And when a list is lifted again the line is back.
+    expect(feed.lines(ctx()).map((l) => l.id)).toEqual([601, 602, 603]);
+  });
+
+  it('a hidden or flagged message never becomes a line, whatever the lists say', () => {
+    const feed = new ChatFeed();
+    feed.add(chan({ id: 701 }), true);
+    feed.add(chan({ id: 702, spam: true }), false);
+    feed.add(chan({ id: 703, outgoing: true }), false);
+    expect(feed.lines(ctx())).toEqual([]);
+  });
+});
+
+describe('news in the chat that is open under the screensaver', () => {
+  const openChannel = ctx({ openChat: { kind: 'channel', key: CHANNEL }, ownName: 'Skiff One' });
+  const openDirect = ctx({ openChat: { kind: 'direct', key: PEER } });
+
+  it('is a message in that chat, and nothing else', () => {
+    expect(openChatNews(chan(), false, ctx())).toBeNull();
+    expect(openChatNews(chan(), false, openChannel)).toEqual({ kind: 'channel', mention: false });
+    expect(openChatNews(chan({ conversation_key: 'other' }), false, openChannel)).toBeNull();
+    expect(openChatNews(dm(), false, openChannel)).toBeNull();
+    expect(openChatNews(dm(), false, openDirect)).toEqual({ kind: 'direct', mention: false });
+    expect(openChatNews(dm({ conversation_key: 'ffff' }), false, openDirect)).toBeNull();
+  });
+
+  it('sees a mention of the own name in the open channel', () => {
+    const mention = chan({ text: 'Tobi: @[Skiff One] are you there' });
+    expect(openChatNews(mention, false, openChannel)).toEqual({ kind: 'channel', mention: true });
+    expect(openChatNews(mention, false, { ...openChannel, ownName: null })?.mention).toBe(false);
+  });
+
+  it('is nothing for a message that may not be shown', () => {
+    expect(openChatNews(chan(), true, openChannel)).toBeNull();
+    expect(openChatNews(chan({ spam: true }), false, openChannel)).toBeNull();
+    expect(openChatNews(chan({ outgoing: true }), false, openChannel)).toBeNull();
+    expect(
+      openChatNews(chan(), false, { ...openChannel, mutedChannels: new Set([CHANNEL]) })
+    ).toBeNull();
+    expect(
+      openChatNews(dm(), false, { ...openDirect, blockedKeys: new Set([PEER.toLowerCase()]) })
+    ).toBeNull();
   });
 });
 
