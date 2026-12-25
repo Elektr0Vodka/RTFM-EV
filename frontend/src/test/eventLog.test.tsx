@@ -285,3 +285,29 @@ describe('the order of the list', () => {
     expect(await screen.findByLabelText('Order')).toHaveValue('asc');
   });
 });
+
+describe('categories from the event form', () => {
+  it('can be added without losing what was typed or saving the event', async () => {
+    vi.spyOn(api, 'getContacts').mockResolvedValue([]);
+    const createCategory = vi.spyOn(api, 'createEventCategory').mockResolvedValue(category(4));
+    const create = vi.spyOn(api, 'createEventMark').mockResolvedValue(mark(1));
+    render(<Page />);
+    await screen.findByText('No events yet');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add event' })[0]);
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'Counts' } });
+    expect(within(dialog).getByLabelText('Note')).toHaveClass('resize-y');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Manage categories' }));
+    const manage = await screen.findByRole('dialog', { name: 'Categories and marks' });
+    fireEvent.click(within(manage).getByRole('button', { name: 'Add category' }));
+    fireEvent.change(within(manage).getByLabelText('Name'), { target: { value: 'Solar' } });
+    fireEvent.click(within(manage).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(createCategory).toHaveBeenCalled());
+    fireEvent.keyDown(manage, { key: 'Escape' });
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Categories and marks' })).toBeNull()
+    );
+    expect(create).not.toHaveBeenCalled();
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Counts');
+  });
+});

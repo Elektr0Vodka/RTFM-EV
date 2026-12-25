@@ -10440,6 +10440,7 @@
   "event_marks_list": "Events on this graph",
   "event_marks_group": "{count} events, {start} to {end}",
   "event_categories": "Categories",
+  "event_categories_manage": "Manage categories",
   "event_categories_intro": "The colour and shape of the flags. A built-in category can be recoloured and hidden, not renamed or deleted.",
   "event_category_firmware": "Firmware",
   "event_category_radio": "Radio settings",

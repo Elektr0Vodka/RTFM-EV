@@ -10445,6 +10445,7 @@
   "event_marks_list": "Ereignisse in diesem Diagramm",
   "event_marks_group": "{count} Ereignisse, {start} bis {end}",
   "event_categories": "Kategorien",
+  "event_categories_manage": "Kategorien verwalten",
   "event_categories_intro": "Farbe und Form der Fahnen. Eine eingebaute Kategorie lässt sich umfärben und ausblenden, nicht umbenennen oder löschen.",
   "event_category_firmware": "Firmware",
   "event_category_radio": "Funkeinstellungen",

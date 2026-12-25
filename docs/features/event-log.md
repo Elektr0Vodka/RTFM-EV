@@ -72,7 +72,7 @@ The tab **Categories and marks** on the page, and **Settings > Appearance and ac
 
 - **Offer event marks:** the master switch. Off, no graph has marks or the flag button.
 - **Show marks on every graph:** for graphs where you did not choose yourself. Off at first.
-- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note.
+- **Categories:** Firmware, Radio settings, Hardware, Spam, Outage, App update and Note are built in. You can recolour and hide them. Your own categories can also be renamed and deleted; their events then move to Note. The event form has **Manage categories** under the category, which opens the same settings without losing what you typed.
 
 Every category has a colour and a shape, so colour is never the only difference. Colours follow the theme and the colourblind mode, except a colour you pick yourself.
 

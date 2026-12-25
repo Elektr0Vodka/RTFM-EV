@@ -10445,6 +10445,7 @@
   "event_marks_list": "Gebeurtenissen op deze grafiek",
   "event_marks_group": "{count} gebeurtenissen, {start} tot {end}",
   "event_categories": "Categorieën",
+  "event_categories_manage": "Categorieën beheren",
   "event_categories_intro": "De kleur en vorm van de vlaggen. Een ingebouwde categorie kan een andere kleur krijgen en worden verborgen, niet hernoemd of verwijderd.",
   "event_category_firmware": "Firmware",
   "event_category_radio": "Radio-instellingen",

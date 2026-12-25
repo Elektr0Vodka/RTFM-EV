@@ -34,6 +34,7 @@ import { Label } from '../ui/label';
 import { Select } from '../ui/select';
 import { toast } from '../ui/sonner';
 import { Textarea } from '../ui/textarea';
+import { EventMarksSettings } from './EventMarksSettings';
 
 export type EventDraft = Pick<
   EventMarkInput,
@@ -92,6 +93,7 @@ export function EventDialog({
   const markColour = useMarkColour();
   const [title, setTitle] = useState(event?.title ?? '');
   const [note, setNote] = useState(event?.note ?? '');
+  const [managing, setManaging] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(event?.category_id ?? null);
   const [now] = useState(() => Math.floor(Date.now() / 1000));
   const given = event ?? initial;
@@ -226,6 +228,15 @@ export function EventDialog({
                 ))}
               </Select>
             </div>
+            <Button
+              type="button"
+              variant="link"
+              size="inline"
+              className="text-xs"
+              onClick={() => setManaging(true)}
+            >
+              {t('event_categories_manage')}
+            </Button>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
@@ -327,7 +338,7 @@ export function EventDialog({
               id={`${id}-note`}
               rows={8}
               // Monospace, so columns lined up with spaces stay lined up.
-              className="font-mono text-xs"
+              className="resize-y font-mono text-xs"
               value={note}
               maxLength={EVENT_NOTE_MAX_LENGTH}
               onChange={(e) => setNote(e.target.value)}
@@ -362,6 +373,16 @@ export function EventDialog({
             </Button>
           </DialogFooter>
         </form>
+        {/* Outside the form: a submit in here must not save the event. */}
+        <Dialog open={managing} onOpenChange={setManaging}>
+          <DialogContent size="lg">
+            <DialogHeader>
+              <DialogTitle>{t('event_log_tab_categories')}</DialogTitle>
+              <DialogDescription className="text-xs">{t('event_dialog_hint')}</DialogDescription>
+            </DialogHeader>
+            <EventMarksSettings />
+          </DialogContent>
+        </Dialog>
         <ConfirmDialog
           open={asking}
           destructive

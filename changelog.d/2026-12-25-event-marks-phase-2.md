@@ -18,3 +18,4 @@ Nothing new is switched on: graphs still show marks only where you switched them
 ### Event log: long notes and order
 - A note can be 10,000 characters (was 2,000). The list shows it as typed, with line breaks and runs of spaces, in a fixed-width font; long notes fold, with **Show the whole note**. Blank lines around a note are removed, the indentation of its first line is kept.
 - **Order** on the Event log: newest first (default) or oldest first, by start time and across categories, remembered per browser. `GET /api/event-marks` takes `order=asc|desc`.
+- **Manage categories** in the event form opens the category settings (add, edit, delete) without losing the form; the note field is resized by dragging it taller.
