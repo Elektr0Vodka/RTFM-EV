@@ -2072,6 +2072,8 @@
   "channel_link_key_mismatch": "Der Name beginnt mit #, aber der Schlüssel passt nicht zu diesem Namen. Der Kanal wurde nicht hinzugefügt.",
   "channel_link_chip": "Kanal",
   "channel_link_add": "Kanal hinzufügen",
+  "channel_link_confirm_title_clash": "Du hast schon einen Kanal mit diesem Namen",
+  "channel_link_confirm_clash": "Du hast schon einen Kanal namens {name}, mit einem anderen Schlüssel. Dieser Link öffnet nicht diesen Kanal: Er fügt einen zweiten mit demselben Namen hinzu, und wer den Link erstellt hat, kann lesen, was dort geschrieben wird.",
   "channel_link_confirm_title": "Diesen Kanal hinzufügen?",
   "channel_link_confirm": "Den Kanal {name} mit dem Schlüssel aus diesem Link hinzufügen. Es wird nichts gesendet.",
   "channel_link_confirm_region": "Den Kanal {name} mit dem Schlüssel aus diesem Link hinzufügen und darauf in der Region {region} senden. Jetzt wird nichts gesendet.",

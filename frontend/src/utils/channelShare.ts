@@ -17,6 +17,10 @@ const LINK_PREFIX = 'meshcore://channel/add?';
 const MAX_NAME_BYTES = 32;
 // eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
+// Characters that draw nothing or change the reading direction: with one of
+// them a name can look like another name. Control, format, private-use and
+// unassigned characters, line and paragraph separators, and blank letters.
+const UNSEEN_CHARS = /[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Zl}\p{Zp}\u115f\u1160\u3164\uffa0\u2800]/u;
 
 export interface ChannelShare {
   name: string;
@@ -55,9 +59,29 @@ export function parseChannelShareLink(text: string): ChannelShare | null {
   const secret = params.get('secret') ?? '';
   const regionScope = (params.get('region_scope') ?? '').trim().replace(/^#/, '');
   if (!name || CONTROL_CHARS.test(name) || CONTROL_CHARS.test(regionScope)) return null;
+  if (UNSEEN_CHARS.test(name) || UNSEEN_CHARS.test(regionScope)) return null;
   if (new TextEncoder().encode(name).length > MAX_NAME_BYTES) return null;
   if (!/^[0-9a-f]{32}$/i.test(secret)) return null;
   return { name, key: secret.toUpperCase(), regionScope: regionScope || null };
+}
+
+/** A channel name as it is compared: no '#', no case, spaces made plain. */
+function nameKey(name: string): string {
+  return name.trim().replace(/^#/, '').replace(/\s+/g, ' ').toLowerCase();
+}
+
+/**
+ * The channel the user already has under the name in this link, but with
+ * another key. Adding the link then makes a second channel of that name.
+ */
+export function findNameClash(
+  share: ChannelShare,
+  channels: readonly Pick<Channel, 'name' | 'key'>[]
+): Pick<Channel, 'name' | 'key'> | null {
+  const wanted = nameKey(share.name);
+  return (
+    channels.find((c) => nameKey(c.name) === wanted && c.key.toUpperCase() !== share.key) ?? null
+  );
 }
 
 /**

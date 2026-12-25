@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../api';
 import {
   addSharedChannel,
+  findNameClash,
   buildChannelShareLink,
   channelShareName,
   parseChannelShareLink,
@@ -80,6 +81,41 @@ describe('channel share links', () => {
     `https://example.test/channel/add?name=a&secret=${PRIVATE_KEY}`,
   ])('rejects %s', (text) => {
     expect(parseChannelShareLink(text)).toBeNull();
+  });
+
+  it.each([
+    ['a zero-width space', 'Te%E2%80%8Bam'],
+    ['a right-to-left override', '%E2%80%AEmaeT'],
+    ['a soft hyphen', 'Te%C2%ADam'],
+    ['a blank letter', 'Team%E3%85%A4'],
+    ['a byte order mark', 'Te%EF%BB%BFam'],
+  ])('rejects a name with %s', (_what, encoded) => {
+    expect(
+      parseChannelShareLink(`meshcore://channel/add?name=${encoded}&secret=${PRIVATE_KEY}`)
+    ).toBeNull();
+  });
+
+  it('still reads names with accents, other alphabets and plain emoji', () => {
+    for (const name of ['Zürich', 'Команда', '山田', 'Team 📡']) {
+      const link = `meshcore://channel/add?name=${encodeURIComponent(name)}&secret=${PRIVATE_KEY}`;
+      expect(parseChannelShareLink(link)?.name).toBe(name);
+    }
+  });
+});
+
+describe('findNameClash', () => {
+  const share = { name: 'Team', key: PRIVATE_KEY, regionScope: null };
+
+  it('finds a channel of that name with another key, whatever the case or a leading #', () => {
+    for (const name of ['Team', 'team', ' TEAM ', '#team']) {
+      expect(findNameClash(share, [{ name, key: 'AB'.repeat(16) }])?.name).toBe(name);
+    }
+  });
+
+  it('is silent for another name and for the same key', () => {
+    expect(findNameClash(share, [{ name: 'Teams', key: 'AB'.repeat(16) }])).toBeNull();
+    expect(findNameClash(share, [{ name: 'Team', key: PRIVATE_KEY.toLowerCase() }])).toBeNull();
+    expect(findNameClash(share, [])).toBeNull();
   });
 });
 

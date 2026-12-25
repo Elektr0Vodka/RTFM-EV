@@ -2072,6 +2072,8 @@
   "channel_link_key_mismatch": "De naam begint met #, maar de sleutel hoort niet bij die naam. Het kanaal is niet toegevoegd.",
   "channel_link_chip": "kanaal",
   "channel_link_add": "Kanaal toevoegen",
+  "channel_link_confirm_title_clash": "Je hebt al een kanaal met deze naam",
+  "channel_link_confirm_clash": "Je hebt al een kanaal met de naam {name}, met een andere sleutel. Deze link opent dat kanaal niet: hij voegt een tweede kanaal met dezelfde naam toe, en wie de link maakte kan lezen wat daar wordt geschreven.",
   "channel_link_confirm_title": "Dit kanaal toevoegen?",
   "channel_link_confirm": "Kanaal {name} toevoegen met de sleutel uit deze link. Er wordt niets verzonden.",
   "channel_link_confirm_region": "Kanaal {name} toevoegen met de sleutel uit deze link, en er in regio {region} op verzenden. Er wordt nu niets verzonden.",
