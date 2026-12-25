@@ -1,6 +1,6 @@
 ## Update 2026-12-25 (tracker reports and the TAK Stream)
 
-Branch: `fix/tracker-reports`. Migration `_207`.
+Branch: `fix/tracker-reports`. Migration `_206`.
 
 ### Map
 
@@ -19,6 +19,6 @@ Branch: `fix/tracker-reports`. Migration `_207`.
 ### API and database
 
 - Setting `keyless_tracker_reports` (`GET` / `PATCH /api/settings`).
-- Migration `_207`: one column on `app_settings`, off for everybody.
+- Migration `_206`: one column on `app_settings`, off for everybody.
 
 Not tried against ATAK, WinTAK or a real MeshCoreNG tracker; checked with crafted packets in the tests.

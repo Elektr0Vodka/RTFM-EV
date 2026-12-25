@@ -1937,7 +1937,7 @@ export interface AppSettings {
   /** Use a contact's hand-set location instead of the advertised one (migration _193).
    *  Optional: older servers lack it. */
   manual_location_first?: boolean;
-  /** Show MeshCoreNG Location packets (sent without a key) as trackers (migration _207).
+  /** Show MeshCoreNG Location packets (sent without a key) as trackers (migration _206).
    *  Optional: older servers lack it. */
   keyless_tracker_reports?: boolean;
   /** Where Line of sight reads elevation (migration _186). Optional: older servers lack it. */

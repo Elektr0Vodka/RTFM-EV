@@ -1,10 +1,10 @@
-"""Migration _207: the keyless tracker reports switch, off for everybody."""
+"""Migration _206: the keyless tracker reports switch, off for everybody."""
 
 import aiosqlite
 import pytest
 
 from app.migrations import run_migrations, set_version
-from app.migrations._207_add_keyless_tracker_reports import migrate
+from app.migrations._206_add_keyless_tracker_reports import migrate
 from tests.test_migrations.conftest import LATEST_SCHEMA_VERSION
 
 
@@ -14,10 +14,10 @@ async def test_adds_the_column_off_and_runs_twice():
     conn.row_factory = aiosqlite.Row
     try:
         await migrate(conn)  # no table yet: nothing to do
-        await set_version(conn, 206)
+        await set_version(conn, 205)
         await conn.execute("CREATE TABLE app_settings (id INTEGER PRIMARY KEY)")
         await conn.execute("INSERT INTO app_settings VALUES (1)")
-        assert await run_migrations(conn) == LATEST_SCHEMA_VERSION - 206
+        assert await run_migrations(conn) == LATEST_SCHEMA_VERSION - 205
         await migrate(conn)  # a second run changes nothing
         row = await (
             await conn.execute("SELECT keyless_tracker_reports FROM app_settings")
