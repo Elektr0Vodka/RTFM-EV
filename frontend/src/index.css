@@ -1331,3 +1331,95 @@
 :root[data-capturing] [data-capture-hide] {
   visibility: hidden !important;
 }
+
+/* Event marks on graphs (components/charts/EventMarksLayer, eventMarks/MarkShape).
+   Tokens a theme may set:
+   --mark-shape-<name>   outline of each flag, as a clip-path
+   --mark-theme-colour   colour a theme mixes into every mark, by
+   --mark-theme-share    this much; the CRT themes tint them to the phosphor
+   --mark-line-width, --mark-line-style, --mark-band-opacity
+   The colour itself comes from the category: a --cat-* token above, a colour
+   somebody picked, or the colourblind palette. */
+:root {
+  --mark-shape-flag: polygon(8% 0, 100% 28%, 30% 56%, 30% 100%, 8% 100%);
+  --mark-shape-circle: circle(50%);
+  --mark-shape-square: inset(8%);
+  --mark-shape-diamond: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  --mark-shape-triangle: polygon(50% 4%, 100% 96%, 0 96%);
+  --mark-shape-arrow: polygon(50% 0, 100% 50%, 68% 50%, 68% 100%, 32% 100%, 32% 50%, 0 50%);
+  --mark-shape-star: polygon(
+    50% 0,
+    62% 35%,
+    98% 35%,
+    69% 57%,
+    80% 92%,
+    50% 71%,
+    20% 92%,
+    31% 57%,
+    2% 35%,
+    38% 35%
+  );
+  --mark-shape-cross: polygon(
+    20% 0,
+    50% 30%,
+    80% 0,
+    100% 20%,
+    70% 50%,
+    100% 80%,
+    80% 100%,
+    50% 70%,
+    20% 100%,
+    0 80%,
+    30% 50%,
+    0 20%
+  );
+  --mark-shape-hexagon: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0 50%);
+  --mark-theme-colour: hsl(var(--primary));
+  --mark-theme-share: 0%;
+  --mark-line-width: 1px;
+  --mark-line-style: dashed;
+  --mark-band-opacity: 0.16;
+}
+
+:root[data-theme^='crt-'] {
+  --mark-theme-colour: hsl(var(--crt-phosphor));
+  --mark-theme-share: 60%;
+}
+
+.event-mark-shape,
+.event-mark-line,
+.event-mark-band,
+.event-mark-count {
+  --mark-ink: color-mix(
+    in oklab,
+    var(--mark-theme-colour) var(--mark-theme-share),
+    var(--mark-colour)
+  );
+  forced-color-adjust: none;
+}
+
+.event-mark-shape {
+  background: var(--mark-ink);
+}
+
+.event-mark-line {
+  border-left: var(--mark-line-width) var(--mark-line-style) var(--mark-ink);
+}
+
+.event-mark-band {
+  background: var(--mark-ink);
+  opacity: var(--mark-band-opacity);
+}
+
+.event-mark-count {
+  min-width: 16px;
+  border: 1px solid var(--mark-ink);
+  border-radius: 8px;
+  background: hsl(var(--popover));
+  color: hsl(var(--popover-foreground));
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 13px;
+  padding: 0 3px;
+  text-align: center;
+}

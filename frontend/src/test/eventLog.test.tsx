@@ -1,0 +1,211 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState } from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { api } from '../api';
+import { EventLogView, type EventLogTab } from '../components/eventLog/EventLogView';
+import { ConfirmProvider } from '../components/ui/confirm-dialog';
+import { resetEventStoreForTests } from '../eventMarks/store';
+import { I18nProvider } from '../i18n/I18nProvider';
+import type { EventCategory, EventMark } from '../types';
+import { readSetting } from '../utils/sharedSettings';
+
+const T0 = 1_760_000_000;
+const KEY = 'ab'.repeat(32);
+
+const category = (id: number, patch: Partial<EventCategory> = {}): EventCategory => ({
+  id,
+  builtin: null,
+  name: `Own ${id}`,
+  colour: 'sky',
+  shape: 'circle',
+  shown_by_default: true,
+  hidden: false,
+  event_count: 0,
+  sort: id,
+  ...patch,
+});
+const CATEGORIES = [
+  category(1, { builtin: 'firmware', name: null as unknown as string, event_count: 1 }),
+  category(2, { builtin: 'note', name: null as unknown as string }),
+  category(3, { event_count: 2 }),
+];
+const mark = (id: number, patch: Partial<EventMark> = {}): EventMark =>
+  ({
+    id,
+    category_id: 1,
+    title: `Event ${id}`,
+    note: null,
+    starts_at: T0,
+    ends_at: null,
+    subject_type: 'install',
+    subject_key: null,
+    subject_name: null,
+    hidden: false,
+    ...patch,
+  }) as EventMark;
+
+let events: EventMark[];
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  localStorage.clear();
+  resetEventStoreForTests();
+  events = [];
+  vi.spyOn(api, 'getEventMarks').mockImplementation(async () => ({
+    items: [...events],
+    total: events.length,
+  }));
+  vi.spyOn(api, 'getEventCategories').mockResolvedValue(CATEGORIES);
+});
+
+function Page({ start = 'event-log' }: { start?: EventLogTab }) {
+  const [tab, setTab] = useState<EventLogTab>(start);
+  return (
+    <I18nProvider>
+      <ConfirmProvider>
+        <EventLogView tab={tab} onTabChange={setTab} />
+      </ConfirmProvider>
+    </I18nProvider>
+  );
+}
+
+describe('Event log page', () => {
+  it('explains itself while empty and says nothing is recorded', async () => {
+    render(<Page />);
+    expect(await screen.findByText('No events yet')).toBeInTheDocument();
+    expect(screen.getByText(/Nothing is recorded until you add something/)).toBeInTheDocument();
+  });
+
+  it('adds an event about the whole install', async () => {
+    const create = vi.spyOn(api, 'createEventMark').mockResolvedValue(mark(1));
+    render(<Page />);
+    await screen.findByText('No events yet');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Add event' })[0]);
+    const dialog = await screen.findByTestId('event-dialog');
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Save' })).toBeEnabled());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Give the event a title.');
+    expect(create).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByLabelText('Title'), { target: { value: 'New antenna' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    expect(create.mock.calls[0][0]).toMatchObject({
+      title: 'New antenna',
+      // Note, until something else is chosen.
+      category_id: 2,
+      ends_at: null,
+      subject_type: 'install',
+      subject_key: null,
+      hidden: false,
+    });
+    await waitFor(() => expect(screen.queryByTestId('event-dialog')).toBeNull());
+  });
+
+  it('refuses an end before the start and a node event without a node', async () => {
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1));
+    vi.spyOn(api, 'getContacts').mockResolvedValue([]);
+    events = [mark(1, { ends_at: T0 + 3600 })];
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit Event 1' }));
+    const dialog = await screen.findByTestId('event-dialog');
+    fireEvent.change(within(dialog).getByLabelText('About'), { target: { value: 'contact' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Pick what the event');
+    fireEvent.change(within(dialog).getByLabelText('About'), { target: { value: 'install' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: /lasted a while/ }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(update).toHaveBeenCalledTimes(1));
+    // The time was not touched, so it keeps its seconds.
+    expect(update.mock.calls[0]).toEqual([
+      1,
+      expect.objectContaining({ starts_at: T0, ends_at: null, subject_type: 'install' }),
+    ]);
+  });
+
+  it('filters, and offers only events about one subject', async () => {
+    events = [
+      mark(1, { subject_type: 'contact', subject_key: KEY, subject_name: 'Tower <b>x</b>' }),
+    ];
+    render(<Page />);
+    const row = await screen.findByTestId('event-row');
+    // Names come from the mesh: text, never markup.
+    expect(row).toHaveTextContent('Tower <b>x</b>');
+    expect(row.querySelector('b')).toBeNull();
+    fireEvent.click(within(row).getByRole('button', { name: /Tower/ }));
+    await waitFor(() =>
+      expect(vi.mocked(api.getEventMarks).mock.lastCall![0]).toMatchObject({
+        subjectType: 'contact',
+        subjectKey: KEY,
+      })
+    );
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: '3' } });
+    await waitFor(() =>
+      expect(vi.mocked(api.getEventMarks).mock.lastCall![0]).toMatchObject({ categoryId: 3 })
+    );
+    events = [];
+    fireEvent.change(screen.getByLabelText('Category'), { target: { value: '1' } });
+    expect(await screen.findByText('No events match this filter.')).toBeInTheDocument();
+    events = [mark(1)];
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filter' }));
+    expect(await screen.findByTestId('event-row')).toBeInTheDocument();
+  });
+
+  it('hides an event, and deletes one only after a question', async () => {
+    events = [mark(1)];
+    const update = vi.spyOn(api, 'updateEventMark').mockResolvedValue(mark(1, { hidden: true }));
+    const remove = vi.spyOn(api, 'deleteEventMark').mockResolvedValue({ status: 'ok' } as never);
+    render(<Page />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Hide Event 1 on graphs' }));
+    await waitFor(() => expect(update).toHaveBeenCalledWith(1, { hidden: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Event 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    expect(remove).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Event 1' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete' }));
+    await waitFor(() => expect(remove).toHaveBeenCalledWith(1));
+  });
+});
+
+describe('categories and marks', () => {
+  it('lets a built-in category change its look but not its name, and keeps it', async () => {
+    const update = vi.spyOn(api, 'updateEventCategory').mockResolvedValue(CATEGORIES[0]);
+    render(<Page start="categories" />);
+    await screen.findByText('Firmware', { exact: false });
+    expect(screen.queryByRole('button', { name: 'Delete category Firmware' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Delete category Own 3' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit category Firmware' }));
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    fireEvent.click(screen.getByRole('radio', { name: 'Star' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Red' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith(1, {
+        colour: 'red',
+        shape: 'star',
+        shown_by_default: true,
+        hidden: false,
+      })
+    );
+  });
+
+  it('adds a category', async () => {
+    const create = vi.spyOn(api, 'createEventCategory').mockResolvedValue(category(9));
+    render(<Page start="categories" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add category' }));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Weather' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ name: 'Weather' }))
+    );
+  });
+
+  it('starts with marks offered and on for no graph', async () => {
+    render(<Page start="categories" />);
+    expect(await screen.findByRole('switch', { name: 'Offer event marks' })).toBeChecked();
+    const all = screen.getByRole('switch', { name: 'Show marks on every graph' });
+    expect(all).not.toBeChecked();
+    fireEvent.click(all);
+    expect(readSetting('event_marks', 'all_graphs')).toBe('1');
+  });
+});

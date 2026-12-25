@@ -37,6 +37,7 @@ import { SharedSettingsPanel } from './SharedSettingsPanel';
 import { ThisDeviceOnly } from './ThisDeviceOnly';
 import { CrtEffects } from './CrtEffects';
 import { WinterSettings } from './WinterSettings';
+import { EventMarksSettings } from '../eventLog/EventMarksSettings';
 import { BuddySettings, WhatsNewSetting } from './BuddySettings';
 import { BrandingSettings } from './BrandingSettings';
 import { LanguageSelector } from './LanguageSelector';
@@ -304,6 +305,10 @@ export function SettingsLocalSection({
           <h3 className="text-base font-semibold tracking-tight">{t('winter_heading')}</h3>
           <WinterSettings />
         </div>
+      </SettingsBlock>
+
+      <SettingsBlock id="event-marks">
+        <EventMarksSettings />
       </SettingsBlock>
 
       <SettingsBlock id="branding">

@@ -11,6 +11,9 @@ import {
   type ChartSnapshot,
   type PlotFrac,
 } from '../../share/cards/chartCapture';
+import { ChartMarksOverlay, useChartMarks, type ChartMarksInfo } from './ChartMarks';
+import { PlotStoreContext } from './markPlot';
+import { binScale, timeScale, type BinAlign, type MarkBins } from './markScale';
 import { useChartShareBuild, type ChartTimeRange } from '../../share/cards/useChartShare';
 
 // The "+" on every chart opens the same chart in a large panel, with the same
@@ -59,13 +62,21 @@ export function expandedChartHeight(): number {
   return Math.round(Math.max(260, Math.min(520, h * 0.55)));
 }
 
-export function ChartExpandButton({ onOpen }: { onOpen: () => void }) {
+export function ChartExpandButton({
+  onOpen,
+  offsetTop = 0,
+}: {
+  onOpen: () => void;
+  /** Pixels reserved above the chart (the flags of event marks). */
+  offsetTop?: number;
+}) {
   const t = useT();
   return (
     <button
       type="button"
       aria-label={t('chart_expand')}
       title={t('chart_expand')}
+      style={offsetTop ? { top: offsetTop + 4 } : undefined}
       className="absolute right-1 top-1 z-10 flex h-5 w-5 items-center justify-center rounded border border-border bg-background/80 text-muted-foreground opacity-70 transition-opacity hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
       // The chart under it pans on mouse down and resets on double click.
       onMouseDown={(e) => e.stopPropagation()}
@@ -202,6 +213,12 @@ export function ChartPanelDialog({
   );
 }
 
+export interface ExpandableChartMarks extends ChartMarksInfo {
+  bins?: () => MarkBins;
+  /** For a hand-drawn chart of bins: how they are placed. Needs `bins`. */
+  align?: BinAlign;
+}
+
 /**
  * Adds the "+" and the panel to a chart that has no zoom wrapper. Inside the
  * panel it renders the chart as is.
@@ -212,6 +229,7 @@ export function ExpandableChart({
   plot,
   legend,
   className,
+  marks: marksInfo,
   children,
 }: {
   title: string;
@@ -221,16 +239,45 @@ export function ExpandableChart({
   /** Plot area of a custom SVG chart (Recharts charts carry their own). */
   plot?: PlotFrac;
   className?: string;
+  /** Event marks, for a chart whose X axis runs over `timeRange`. Null: it shows no time. */
+  marks: ExpandableChartMarks | null;
   children: React.ReactNode;
 }) {
   const expanded = useChartExpanded();
   const [open, setOpen] = useState(false);
+  const marks = useChartMarks(marksInfo);
   if (expanded) return <>{children}</>;
   return (
     <>
-      <div className={className ? `relative ${className}` : 'relative'}>
-        {children}
-        <ChartExpandButton onOpen={() => setOpen(true)} />
+      <div
+        className={className ? `relative ${className}` : 'relative'}
+        style={marks.strip ? { paddingTop: marks.strip } : undefined}
+      >
+        <PlotStoreContext.Provider value={marks.offered ? marks.plot : null}>
+          {children}
+        </PlotStoreContext.Provider>
+        <ChartExpandButton onOpen={() => setOpen(true)} offsetTop={marks.strip} />
+        {marksInfo && marks.offered && (
+          <ChartMarksOverlay
+            info={marksInfo}
+            marks={marks}
+            scale={
+              marks.on && timeRange
+                ? marksInfo.align
+                  ? binScale(marksInfo.bins?.() ?? { starts: [] }, marksInfo.align)
+                  : timeScale(timeRange, marksInfo.bins?.())
+                : null
+            }
+            plotLeft={plot?.left}
+            pads={
+              plot && {
+                right: 1 - plot.left - plot.width,
+                bottom: 1 - plot.top - plot.height,
+                relative: true,
+              }
+            }
+          />
+        )}
       </div>
       {open && (
         <ChartPanelDialog

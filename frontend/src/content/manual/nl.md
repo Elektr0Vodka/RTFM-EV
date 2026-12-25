@@ -73,7 +73,7 @@ Het thema **Windows 95** heeft een **Bureaubladmaatje**: Clippy verschijnt zodra
 
 ### Hetzelfde op al je apparaten
 
-Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden en het maatje worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
+Het thema, de CRT-effecten, de kaartkleur, **Winter**, de geluiden, het maatje en de markeringen op grafieken worden gedeeld door elke browser die de app opent. Verander je er een, dan volgen de andere: meteen als ze openstaan, anders de volgende keer dat ze openen. Er zijn geen gebruikersaccounts, dus dit geldt voor iedereen die deze installatie gebruikt.
 
 - Vink **Alleen dit apparaat** aan naast een van deze instellingen om in deze browser een andere keuze te houden. Vink het uit om de gedeelde weer te volgen.
 - **Instellingen > Weergave en toegankelijkheid > Hetzelfde op al je apparaten** laat zien wat deze browser voor zichzelf houdt. **Deze instellingen op al mijn apparaten gebruiken** maakt de keuzes van deze browser de gedeelde. **Hier de gedeelde instellingen volgen** laat de eigen keuzes vallen.
@@ -609,6 +609,16 @@ Het tabblad **Trends** van Meshgezondheid. **Historisch** toont opgeslagen overz
 ### Volglijst
 
 De plek van **Node watch** (zie hierboven), in de groep Bewaking: de Web Push-schakelaar, de gevolgde nodes met hun toestand en de recente meldingen. **Regels bewerken** bij een node opent de regels ter plekke, met **Niet meer volgen**. **Nog een node volgen** neemt de naam van een node (kies hem uit de lijst) of de volledige publieke sleutel. **Route watch** blijft een tabblad van Meshgezondheid; de pagina heeft een knop die het opent. Hier wordt niets via de radio verzonden.
+
+### Gebeurtenissen
+
+Schrijf op wat je hebt veranderd of gemerkt, zoals een firmware-update, een nieuwe antenne of een storing, en zie het als markering op de grafieken. Er wordt niets vanzelf vastgelegd en niets verstuurd.
+
+- **Gebeurtenis toevoegen** vraagt om een titel, een categorie, een tijd (of een begin en een einde), waar het over gaat (de hele installatie, één node, één kanaal of één eigen radio) en een notitie. Filter de lijst op categorie, onderwerp en tijd.
+- Zodra er een gebeurtenis is, krijgen grafieken met een tijdas een vlagknop naast de **+**. Zet **Markeringen op deze grafiek** aan en vink de categorieën aan die je wilt zien. De keuze geldt voor dat soort grafiek.
+- Een moment is een dunne lijn met een vlag boven de grafiek, een periode een gekleurde band. Markeringen dicht bij elkaar worden er één met een aantal. Wijs een vlag aan of tik erop voor de details, klik erop om de gebeurtenis te openen. Met het toetsenbord volgen de markeringen als lijst na elke grafiek.
+- Een gebeurtenis over één node staat op de grafieken van die node en op grafieken van de hele installatie, niet op die van andere nodes.
+- **Categorieën en markeringen** bevat de hoofdschakelaar, **Markeringen op elke grafiek tonen** en de categorieën met hun kleur en vorm. Ingebouwde categorieën kun je een andere kleur geven en verbergen, niet verwijderen. Dezelfde instellingen staan onder **Instellingen > Weergave en toegankelijkheid**.
 
 ### Mesh-detectie
 

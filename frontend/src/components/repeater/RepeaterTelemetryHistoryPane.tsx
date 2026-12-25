@@ -32,6 +32,7 @@ import {
   type ChartWindow,
 } from '../../lib/chartZoom';
 import type { TelemetryHistoryEntry, TelemetryLppSensor, Contact } from '../../types';
+import { contactSubject } from '../../eventMarks/subject';
 
 const INDEX_MIN_SPAN = 2; // smallest zoom window, in samples
 
@@ -894,6 +895,7 @@ export function TelemetryHistoryPane({
         ) : (
           <ExpandableChart
             title={t('repeater_telemetry_history_title')}
+            marks={{ graph: 'repeater-telemetry', subject: contactSubject(publicKey) }}
             timeRange={
               visibleData.length > 1
                 ? [

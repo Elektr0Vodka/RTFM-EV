@@ -16,7 +16,7 @@ describe('chart expand panel', () => {
   it('opens a ZoomableChart in a panel with its title and a Share button', () => {
     const child = vi.fn(() => <Probe id="chart" />);
     wrap(
-      <ZoomableChart full={[0, 10]} minSpan={2} title="Packets per hour">
+      <ZoomableChart marks={null} full={[0, 10]} minSpan={2} title="Packets per hour">
         {child}
       </ZoomableChart>
     );
@@ -33,7 +33,7 @@ describe('chart expand panel', () => {
   it('starts the panel chart at the inline zoom', () => {
     const domains: number[][] = [];
     wrap(
-      <ZoomableChart full={[0, 10]} minSpan={2} title="T">
+      <ZoomableChart marks={null} full={[0, 10]} minSpan={2} title="T">
         {({ domain }) => {
           domains.push(domain);
           return <div />;
@@ -55,7 +55,7 @@ describe('chart expand panel', () => {
     const onDbl = vi.fn();
     wrap(
       <div onMouseDown={onDown} onDoubleClick={onDbl}>
-        <ZoomableChart full={[0, 10]} minSpan={2}>
+        <ZoomableChart marks={null} full={[0, 10]} minSpan={2}>
           {() => <div />}
         </ZoomableChart>
       </div>
@@ -70,10 +70,10 @@ describe('chart expand panel', () => {
   it('opens a bin chart and an unwrapped chart the same way', () => {
     wrap(
       <>
-        <ZoomableBinChart items={[1, 2, 3, 4]} title="Bins">
+        <ZoomableBinChart marks={null} items={[1, 2, 3, 4]} title="Bins">
           {() => <Probe id="bins" />}
         </ZoomableBinChart>
-        <ExpandableChart title="Pie" legend={[{ label: 'One byte', color: 'red' }]}>
+        <ExpandableChart marks={null} title="Pie" legend={[{ label: 'One byte', color: 'red' }]}>
           <Probe id="pie" />
         </ExpandableChart>
       </>

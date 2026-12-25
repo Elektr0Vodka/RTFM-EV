@@ -420,6 +420,10 @@ export function NeighborsPane({
               return (
                 <NeighborSignalDetailChart
                   name={nb?.name || selectedNeighbor}
+                  publicKeys={[
+                    repeaterKey,
+                    contacts.find((c) => c.public_key.startsWith(selectedNeighbor))?.public_key,
+                  ].filter((key): key is string => !!key)}
                   repeaterSamples={h?.repeater ?? []}
                   selfSamples={h?.self ?? []}
                 />
