@@ -103,9 +103,7 @@ function resolveMarks(el: HTMLElement, marks: PanelMarks): ChartMarkSnapshot {
   const colour = (css: string) =>
     resolveColor(
       el,
-      share
-        ? `color-mix(in oklab, var(--mark-theme-colour) var(--mark-theme-share), ${css})`
-        : css
+      share ? `color-mix(in oklab, var(--mark-theme-colour) var(--mark-theme-share), ${css})` : css
     );
   return {
     flags: marks.flags.map((f) => ({

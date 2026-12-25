@@ -1816,6 +1816,15 @@ export interface EventMarkInput {
 export type EventShape =
   'flag' | 'circle' | 'square' | 'diamond' | 'triangle' | 'arrow' | 'star' | 'cross' | 'hexagon';
 
+export interface EventImportResult {
+  added: number;
+  /** Events that were already there. */
+  skipped: number;
+  categories_added: number;
+  /** Rows that were not imported. */
+  errors: string[];
+}
+
 export interface EventCategory {
   id: number;
   /** Key of a built-in category, whose name the app translates; null for an own one. */

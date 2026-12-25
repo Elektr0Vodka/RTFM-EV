@@ -248,7 +248,7 @@ export function EventMarksLayer({
               {expanded && count === 1 && room >= MIN_TITLE && (
                 <span
                   data-testid="event-mark-title"
-                  className="absolute top-0.5 truncate rounded bg-background/80 text-[10px] leading-4 text-foreground"
+                  className="absolute top-0.5 truncate rounded bg-background/80 text-micro leading-4 text-foreground"
                   style={{ left: 10, maxWidth: room }}
                 >
                   {first.title}

@@ -22,6 +22,7 @@ import { toast } from '../ui/sonner';
 import { PageTabs } from '../ui/tabs';
 import { EVENT_SUBJECT_TYPES, EventDialog } from './EventDialog';
 import { EventMarksSettings } from './EventMarksSettings';
+import { EventTransfer } from './EventTransfer';
 
 const PAGE_SIZE = 50;
 /** Start of the day after `date` (YYYY-MM-DD) here; not every day has 24 hours. */
@@ -411,10 +412,13 @@ export function EventLogView({
             <EventMarksSettings />
           </div>
         ) : (
-          <EventList
-            onAdd={() => setDialog({ event: null })}
-            onEdit={(event) => setDialog({ event })}
-          />
+          <>
+            <EventList
+              onAdd={() => setDialog({ event: null })}
+              onEdit={(event) => setDialog({ event })}
+            />
+            <EventTransfer />
+          </>
         )}
       </PageBody>
       {dialog && <EventDialog event={dialog.event} onClose={() => setDialog(null)} />}

@@ -144,6 +144,7 @@ import type {
   DistressEvent,
   DistressSettings,
   EventCategory,
+  EventImportResult,
   EventCategoryInput,
   EventMark,
   EventMarkInput,
@@ -1390,6 +1391,12 @@ export const api = {
     fetchJson<EventMark>(`/event-marks/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteEventMark: (id: number) =>
     fetchJson<{ deleted: boolean }>(`/event-marks/${id}`, { method: 'DELETE' }),
+  eventExportUrl: (format: 'json' | 'csv') => `${API_BASE}/event-marks/export?format=${format}`,
+  importEvents: (format: 'json' | 'csv', content: string) =>
+    fetchJson<EventImportResult>('/event-marks/import', {
+      method: 'POST',
+      body: JSON.stringify({ format, content }),
+    }),
   getEventCategories: () => fetchJson<EventCategory[]>('/event-marks/categories'),
   createEventCategory: (category: EventCategoryInput) =>
     fetchJson<EventCategory>('/event-marks/categories', {
