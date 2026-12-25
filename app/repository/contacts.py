@@ -20,6 +20,13 @@ from app.path_utils import first_hop_hex, normalize_contact_route, normalize_rou
 
 logger = logging.getLogger(__name__)
 
+# A contact first heard longer ago than this is one we have known for a while.
+KNOWN_AFTER_SECONDS = 86400
+
+
+def _known_before(known_before: int | None) -> int:
+    return known_before if known_before is not None else int(time.time()) - KNOWN_AFTER_SECONDS
+
 
 class AmbiguousPublicKeyPrefixError(ValueError):
     """Raised when a public key prefix matches multiple contacts."""
@@ -636,40 +643,60 @@ class ContactRepository:
         return [ContactRepository._row_to_contact(row) for row in rows]
 
     @staticmethod
-    async def get_recently_dm_active_non_repeaters(limit: int = 200) -> list[Contact]:
-        """Get non-repeater contacts with the most recent DM activity (sent or received)."""
+    async def get_recently_dm_active_non_repeaters(
+        limit: int = 200, *, known_before: int | None = None
+    ) -> list[Contact]:
+        """Non-repeater contacts with direct messages, the ones we know best first.
+
+        Order: contacts we wrote to ourselves, then contacts first heard before
+        ``known_before`` (default: a day ago), then the rest; within each group
+        the most recent direct message first. A contact that only wrote to us,
+        and that we first heard of today, comes last.
+        """
+        cutoff = _known_before(known_before)
         async with db.readonly() as conn:
             async with conn.execute(
                 """
                 SELECT c.*
                 FROM contacts c
                 INNER JOIN (
-                    SELECT conversation_key, MAX(received_at) AS last_dm
+                    SELECT conversation_key, MAX(received_at) AS last_dm,
+                           MAX(outgoing) AS we_wrote
                     FROM messages
                     WHERE type = 'PRIV'
                     GROUP BY conversation_key
                 ) m ON c.public_key = m.conversation_key
                 WHERE c.type != 2 AND length(c.public_key) = 64
-                ORDER BY m.last_dm DESC
+                ORDER BY m.we_wrote DESC,
+                         (c.first_seen IS NOT NULL AND c.first_seen <= ?) DESC,
+                         m.last_dm DESC
                 LIMIT ?
                 """,
-                (limit,),
+                (cutoff, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]
 
     @staticmethod
-    async def get_recently_advertised_non_repeaters(limit: int = 200) -> list[Contact]:
-        """Get recently advert-heard non-repeater contacts."""
+    async def get_recently_advertised_non_repeaters(
+        limit: int = 200, *, known_before: int | None = None
+    ) -> list[Contact]:
+        """Advert-heard non-repeater contacts, the ones known for a while first.
+
+        Order: contacts first heard before ``known_before`` (default: a day
+        ago), then the newer ones; within each group the most recent advert first.
+        """
+        cutoff = _known_before(known_before)
         async with db.readonly() as conn:
             async with conn.execute(
                 """
                 SELECT * FROM contacts
                 WHERE type != 2 AND last_advert IS NOT NULL AND length(public_key) = 64
-                ORDER BY last_advert DESC
+                ORDER BY (first_seen IS NOT NULL AND first_seen <= ?) DESC,
+                         last_advert DESC
                 LIMIT ?
                 """,
-                (limit,),
+                (cutoff, limit),
             ) as cursor:
                 rows = await cursor.fetchall()
         return [ContactRepository._row_to_contact(row) for row in rows]

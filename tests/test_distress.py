@@ -24,7 +24,11 @@ from app.repository.distress import DistressRepository
 from app.repository.settings import AppSettingsRepository
 from app.routers import distress as distress_router
 from app.services.distress import (
+    DAY_MAX,
+    DAY_WINDOW,
     GLOBAL_MAX,
+    HOUR_MAX,
+    HOUR_WINDOW,
     PER_SENDER_MAX,
     PER_SENDER_WINDOW,
     DistressThrottle,
@@ -198,6 +202,31 @@ class TestThrottle:
         throttle = DistressThrottle()
         results = [throttle.allow(f"s{i}", 50.0) for i in range(GLOBAL_MAX + 1)]
         assert results == [True] * GLOBAL_MAX + [False]
+
+    def test_hourly_limit_for_alarms_under_ever_new_names(self):
+        throttle = DistressThrottle()
+        # One alarm every 15 seconds, each under a name not used before: the
+        # per-sender and per-minute limits never trip.
+        results = [throttle.allow(f"s{i}", 1000.0 + i * 15) for i in range(HOUR_MAX + 10)]
+        assert results == [True] * HOUR_MAX + [False] * 10
+        # An hour after the first one sounded there is room again.
+        assert throttle.allow("later", 1000.0 + HOUR_WINDOW + 1) is True
+
+    def test_daily_limit(self):
+        throttle = DistressThrottle()
+        sounded = 0
+        for i in range(DAY_MAX * 4):
+            # Spread over 20 hours, so the hourly limit alone lets them all through.
+            sounded += throttle.allow(f"s{i}", 1000.0 + i * 300)
+        assert sounded == DAY_MAX
+        assert throttle.allow("next day", 1000.0 + DAY_WINDOW + DAY_MAX * 4 * 300) is True
+
+    def test_reset_clears_the_long_limits(self):
+        throttle = DistressThrottle()
+        for i in range(HOUR_MAX):
+            throttle.allow(f"s{i}", 1000.0 + i * 15)
+        throttle.reset()
+        assert throttle.allow("again", 1000.0 + HOUR_MAX * 15) is True
 
 
 class TestBlockList:

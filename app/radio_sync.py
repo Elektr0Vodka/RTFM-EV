@@ -1723,8 +1723,11 @@ async def get_radio_residency() -> list[tuple[Contact, ResidencyReason]]:
     1. Pinned, then contacts loaded by a loadout since the last connect, then
        favorites (``radio_policy == 'pinned'`` first), then contacts with a
        message waiting in the DM outbox, always loaded up to full capacity.
-    2. Most recently DM-active non-repeaters (sent or received, up to 80% refill target)
-    3. Most recently advertised non-repeaters (up to 80% refill target)
+    2. Non-repeaters with direct messages (up to 80% refill target): the ones we
+       wrote to first, then the ones known for more than a day, each by the
+       most recent message
+    3. Advertised non-repeaters (up to 80% refill target): the ones known for
+       more than a day first, each by the most recent advert
 
     Contacts with ``radio_policy == 'excluded'`` are never selected, even when
     favorited or recently active (exclude wins over favorite). ``reason`` is one
@@ -1862,8 +1865,8 @@ async def _sync_contacts_to_radio_inner(mc: MeshCore) -> dict:
 
     Fill order is:
     1. Favorite contacts
-    2. Most recently DM-active non-repeaters (sent or received)
-    3. Most recently advert-heard non-repeaters
+    2. Non-repeaters with direct messages, the ones we wrote to first
+    3. Advert-heard non-repeaters, the ones known for more than a day first
 
     Favorite contacts are always reloaded first, up to the configured capacity.
     Additional non-favorite fill stops at the refill target (80% of capacity).

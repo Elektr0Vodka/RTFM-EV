@@ -29,11 +29,18 @@ from app.reaction_payloads import channel_sender, message_body
 logger = logging.getLogger(__name__)
 
 # Throttle (own constants): per sender at most PER_SENDER_MAX notifying alarms
-# in PER_SENDER_WINDOW seconds; overall at most GLOBAL_MAX in GLOBAL_WINDOW.
+# in PER_SENDER_WINDOW seconds; overall at most GLOBAL_MAX in GLOBAL_WINDOW,
+# HOUR_MAX in an hour and DAY_MAX in a day. The two long limits are for a run
+# of alarms under ever new names, which the per-sender limit cannot see. HOUR_MAX
+# sits above what one sender can reach in an hour (18).
 PER_SENDER_MAX = 3
 PER_SENDER_WINDOW = 600
 GLOBAL_MAX = 5
 GLOBAL_WINDOW = 60
+HOUR_MAX = 20
+HOUR_WINDOW = 3600
+DAY_MAX = 60
+DAY_WINDOW = 86400
 
 
 class DistressThrottle:
@@ -42,10 +49,13 @@ class DistressThrottle:
     def __init__(self) -> None:
         self._per_sender: dict[str, deque[float]] = {}
         self._global: deque[float] = deque()
+        # Every alarm that sounded in the last day, oldest first.
+        self._sounded: deque[float] = deque()
 
     def reset(self) -> None:
         self._per_sender.clear()
         self._global.clear()
+        self._sounded.clear()
 
     def allow(self, sender: str, now: float) -> bool:
         while self._global and now - self._global[0] >= GLOBAL_WINDOW:
@@ -55,10 +65,19 @@ class DistressThrottle:
             hits.popleft()
         for key in [k for k, v in self._per_sender.items() if not v and k != sender]:
             del self._per_sender[key]
-        if len(hits) >= PER_SENDER_MAX or len(self._global) >= GLOBAL_MAX:
+        while self._sounded and now - self._sounded[0] >= DAY_WINDOW:
+            self._sounded.popleft()
+        last_hour = sum(1 for ts in self._sounded if now - ts < HOUR_WINDOW)
+        if (
+            len(hits) >= PER_SENDER_MAX
+            or len(self._global) >= GLOBAL_MAX
+            or last_hour >= HOUR_MAX
+            or len(self._sounded) >= DAY_MAX
+        ):
             return False
         hits.append(now)
         self._global.append(now)
+        self._sounded.append(now)
         return True
 
 

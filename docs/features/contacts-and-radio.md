@@ -8,7 +8,7 @@ Per-screen detail: User Guide sections Contacts and nodes, and Settings ([Englis
 
 - **Contact Manager** (Library group): all contacts in one table with bulk actions, export, local names, a **Blocked** view with Unblock, and group rename and delete. See [Library](library.md#contact-manager).
 - **Contact pages** with position history, advert paths, previous names, nearest repeaters and scored message routes.
-- **Radio residency** per contact (Auto, Pin, App only), notes, owner, a manual location (used while the node advertises none, or always with **Settings > Map and location > Hand-set locations**), battery chemistry and telemetry sharing permissions.
+- **Radio residency** per contact (Auto, Pin, App only; with Auto, people you wrote to and contacts known for more than a day go onto the radio before ones first heard today), notes, owner, a manual location (used while the node advertises none, or always with **Settings > Map and location > Hand-set locations**), battery chemistry and telemetry sharing permissions.
 - **Delete** a contact only, or everything about the node (its history, and optionally its messages) so it counts as new when heard again; useful against fake nodes.
 - **Discovery filters:** block discovery of new node types, or skip new nodes of a type whose advert has no location.
 - **New contacts per hour:** received adverts create at most 500 new contacts per hour (Settings > Data and storage > New contacts; `0` for no limit). A node that is left out is added when a later advert of it arrives; contacts you already have are always updated. Mesh Health shows the count.
