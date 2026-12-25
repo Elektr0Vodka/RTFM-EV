@@ -91,6 +91,10 @@ export function useMessageRouteBuild(
         kicker: target.isChannel
           ? t('share_msg_kicker_channel', { channel: target.conversationLabel, time })
           : t('share_msg_kicker_dm', { name: target.conversationLabel, time }),
+        label: target.isChannel
+          ? target.conversationLabel
+          : t('share_msg_label_dm', { name: target.conversationLabel }),
+        at: message.received_at * 1000,
         title,
         quote: parsed.content,
         figures,

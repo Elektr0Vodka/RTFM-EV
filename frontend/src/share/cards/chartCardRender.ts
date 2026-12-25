@@ -1,6 +1,9 @@
+import { ATLAS_AREA, AtlasCard } from '../atlasCard';
+import { loadAtlasLook } from '../atlasLook';
 import type { CardBrand } from '../brand';
 import { CARD_H, CARD_W, cardPalette, wrapLines } from '../cardChrome';
 import { renderCard, type RenderedCard } from '../renderCard';
+import { drawAtlasChartFrame } from './chartCardAtlas';
 import type { ChartSnapshot, PxBox } from './chartCapture';
 
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -17,6 +20,8 @@ export interface ChartCardText {
   speed: string | null;
   /** The clock under the playing chart, for progress 0..1; null without a time range. */
   clock: ((progress: number) => string) | null;
+  /** The end of what the chart shows (Unix ms), for the MCEU look. */
+  at?: number;
 }
 
 export interface ChartImages {
@@ -24,14 +29,17 @@ export interface ChartImages {
   base: CanvasImageSource | null;
 }
 
-/** The chart scaled to fit `CHART_BOX`, centred, in card px. */
-export function fitChart(snap: Pick<ChartSnapshot, 'width' | 'height'>): PxBox {
-  const scale = Math.min(CHART_BOX.w / snap.width, CHART_BOX.h / snap.height);
+/** The chart scaled to fit `box`, centred, in card px. */
+export function fitChart(
+  snap: Pick<ChartSnapshot, 'width' | 'height'>,
+  box: PxBox = CHART_BOX
+): PxBox {
+  const scale = Math.min(box.w / snap.width, box.h / snap.height);
   const w = snap.width * scale;
   const h = snap.height * scale;
   return {
-    x: CHART_BOX.x + (CHART_BOX.w - w) / 2,
-    y: CHART_BOX.y + (CHART_BOX.h - h) / 2,
+    x: box.x + (box.w - w) / 2,
+    y: box.y + (box.h - h) / 2,
     w,
     h,
   };
@@ -142,28 +150,17 @@ function clipRevealed(ctx: CanvasRenderingContext2D, snap: ChartSnapshot, plot: 
   ctx.clip();
 }
 
-/**
- * One frame. At progress 1 the finished chart; before that the axes stay and
- * the data flows in over the plot area, left to right (a pie sweeps round),
- * with the clock running along.
- */
-export function drawChartFrame(
+/** The chart in `box` as far as it has played at progress `p` (0..1). */
+export function drawChartPlot(
   ctx: CanvasRenderingContext2D,
   snap: ChartSnapshot,
   images: ChartImages,
-  text: ChartCardText,
-  brand: CardBrand,
+  box: PxBox,
+  accent: string,
   progress: number
 ): void {
   const p = Math.max(0, Math.min(1, progress));
-  const pal = cardPalette(snap.tone);
-  ctx.save();
-  ctx.fillStyle = snap.background;
-  ctx.fillRect(0, 0, CARD_W, CARD_H);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-
-  const at = fitChart(snap);
+  const at = fitChart(snap, box);
   const plot = plotOnCard(snap, at);
   if (p >= 1) {
     ctx.drawImage(images.full, at.x, at.y, at.w, at.h);
@@ -185,24 +182,54 @@ export function drawChartFrame(
     ctx.drawImage(images.full, at.x, at.y, at.w, at.h);
     ctx.restore();
     if (snap.reveal === 'x' && p > 0) {
-      ctx.fillStyle = pal.accent;
+      ctx.fillStyle = accent;
       ctx.globalAlpha = 0.8;
       ctx.fillRect(plot.x + plot.w * p - 1, plot.y, 2, plot.h);
       ctx.globalAlpha = 1;
     }
   }
+}
 
+/**
+ * One frame. At progress 1 the finished chart; before that the axes stay and
+ * the data flows in over the plot area, left to right (a pie sweeps round),
+ * with the clock running along.
+ */
+export function drawChartFrame(
+  ctx: CanvasRenderingContext2D,
+  snap: ChartSnapshot,
+  images: ChartImages,
+  text: ChartCardText,
+  brand: CardBrand,
+  progress: number
+): void {
+  const p = Math.max(0, Math.min(1, progress));
+  const pal = cardPalette(snap.tone);
+  ctx.save();
+  ctx.fillStyle = snap.background;
+  ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  drawChartPlot(ctx, snap, images, CHART_BOX, pal.accent, p);
   drawHeader(ctx, text, brand, snap.tone);
   drawFooter(ctx, snap, text, p);
   ctx.restore();
 }
 
-export function renderChartCard(
+export async function renderChartCard(
   snap: ChartSnapshot,
   images: ChartImages,
   text: ChartCardText,
   brand: CardBrand
 ): Promise<RenderedCard> {
+  const look = await loadAtlasLook();
+  if (look) {
+    const card = new AtlasCard(look, ATLAS_AREA);
+    return renderCard((ctx, p) => drawAtlasChartFrame(ctx, card, snap, images, text, brand, p), {
+      animate: true,
+    });
+  }
   return renderCard((ctx, p) => drawChartFrame(ctx, snap, images, text, brand, p), {
     animate: true,
   });

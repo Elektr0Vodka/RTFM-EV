@@ -30,6 +30,8 @@ export interface ReachCardInput {
   /** "Forecast from terrain only, ..." */
   note: string;
   terrainCredit: string;
+  /** When the card is made (Unix ms), for the MCEU look. */
+  at?: number;
 }
 
 export interface ReachCardModel {

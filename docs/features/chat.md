@@ -100,6 +100,8 @@ The chat's filter menu can hide spam, duplicates, malformed messages, listed bot
 
 Images (PNG) and, where there is something to play, animations (GIF) for Discord and other chats: how a message reached your radio, a trace result, who your node hears directly, a summary of the mesh around you, and filter results. Message, trace and reach cards have **Hide my position**. They are made in the browser; nothing is sent over the radio.
 
+With the **MCEU Light** and **MCEU Dark** themes a card has the look of the analyzer's share images, light or dark like the theme: the map over the whole picture, your brand name at the top left, the time in UTC at the top right, and the figures in a bar at the bottom. The map then has no place names (satellite and other image maps keep the ones that are part of the picture). A saved basemap of the other brightness makes way for the automatic one. Cards look the same as before in every other theme.
+
 ## Chat window
 
 The **Chat window** button in the top bar opens a separate, lighter window with only messaging, laid out like a classic IRC client: conversation list, chat and recent senders. Classic lines or the regular bubbles, a mIRC, dark mIRC or app-theme skin, and a detached window per conversation. Each list section can be sorted and folded, with favorites-only, unread-only and hide-muted toggles. It does not load the map or packet views and skips the raw packet stream.

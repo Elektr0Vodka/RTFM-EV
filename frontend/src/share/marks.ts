@@ -1,5 +1,5 @@
-import { VISUAL_RECT, type CardTone } from './cardChrome';
-import type { PxRect } from './geo';
+import type { AtlasCard } from './atlasCard';
+import { CARD_H, CARD_W, VISUAL_RECT, type CardTone } from './cardChrome';
 
 /** Map marks shared by the cards: markers, labels and route segments. */
 
@@ -25,20 +25,27 @@ export function drawMarker(ctx: CanvasRenderingContext2D, at: Px, r: number, col
   ctx.stroke();
 }
 
-/** Draws a label unless it would overlap one already drawn (mush on a card). */
+/** Draws a label unless it would overlap one already drawn (mush on a card), or
+ *  under the MCEU look end up behind its text or glass. */
 export function drawLabel(
   ctx: CanvasRenderingContext2D,
   at: Px,
   label: string,
   tone: CardTone,
   taken: Box[],
-  area: PxRect = VISUAL_RECT
+  atlas?: AtlasCard | null
 ) {
-  ctx.font = '600 15px system-ui, sans-serif';
+  // A framed view can leave a marker outside the picture; so goes its label.
+  if (atlas && (at.x < 0 || at.x > CARD_W || at.y < 0 || at.y > CARD_H)) return;
+  const area = atlas ? { x: 0, w: CARD_W } : VISUAL_RECT;
+  ctx.font = `600 15px ${atlas ? atlas.look.sans : 'system-ui, sans-serif'}`;
   const w = ctx.measureText(label).width;
-  const x = Math.max(area.x + 4, Math.min(at.x + 14, area.x + area.w - 8 - w));
+  const maxX = area.x + area.w - 8 - w;
+  // No room at the right: the MCEU look puts the label left of its marker.
+  const wanted = atlas && at.x + 14 > maxX ? at.x - 14 - w : at.x + 14;
+  const x = Math.max(area.x + 4, Math.min(wanted, maxX));
   const box = { x: x - 2, y: at.y - 25, w: w + 4, h: 20 };
-  if (taken.some((t) => overlaps(t, box))) return;
+  if (taken.some((t) => overlaps(t, box)) || atlas?.covers(box)) return;
   taken.push(box);
   ctx.lineWidth = 4;
   ctx.strokeStyle = tone === 'light' ? 'rgba(255,255,255,0.9)' : 'rgba(0,0,0,0.75)';
