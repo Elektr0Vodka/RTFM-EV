@@ -2,16 +2,21 @@ import { useState } from 'react';
 import { MessageSquareWarning } from 'lucide-react';
 
 import { useT } from '../../i18n';
+import { useViewpoint } from '../../stores/viewpointStore';
 import { useReportButton } from '../../utils/reportButtonPreference';
 import { Button } from '../ui/button';
 import { ReportDialog } from './ReportDialog';
 
-/** The optional top bar button. Renders nothing while switched off. */
+/**
+ * The optional top bar button. Renders nothing while switched off, nor in a viewpoint: a
+ * report can carry a screenshot of the page, and LAN data may not leave the app.
+ */
 export function ReportButton() {
   const t = useT();
   const enabled = useReportButton();
+  const { isOwn } = useViewpoint();
   const [open, setOpen] = useState(false);
-  if (!enabled) return null;
+  if (!enabled || !isOwn) return null;
   return (
     <>
       <Button

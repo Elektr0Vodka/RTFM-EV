@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { ReportButton } from '../components/report/ReportButton';
 import { OwnRadioOnly } from '../components/viewpoint/OwnRadioOnly';
 import { ViewpointBanner } from '../components/viewpoint/ViewpointBanner';
 import { ViewpointSwitch } from '../components/viewpoint/ViewpointSwitch';
@@ -9,6 +10,7 @@ import {
   resetViewpointStore,
   setViewpoint,
 } from '../stores/viewpointStore';
+import { setSavedReportButton } from '../utils/reportButtonPreference';
 import { SHED, lanOverview } from './viewpointFixtures';
 
 function show() {
@@ -75,6 +77,15 @@ describe('the viewpoint in the app shell', () => {
     fireEvent.click(banner.getByLabelText('My radio'));
     fireEvent.click(banner.getByLabelText('Attic'));
     expect(banner.getByLabelText('Shed')).toHaveProperty('disabled', true);
+  });
+
+  it('has no report button, whose screenshot is meant for a public issue', () => {
+    setSavedReportButton(true);
+    act(() => applyViewpointOverview(lanOverview()));
+    render(<ReportButton />);
+    expect(screen.getByRole('button')).toBeTruthy();
+    act(() => setViewpoint({ kind: 'merged' }));
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('falls back to our own radio when the observer is switched off', () => {

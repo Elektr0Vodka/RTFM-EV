@@ -97,10 +97,10 @@ While you look through an observer or Merged, a bar on every page says whose dat
 
 The top bar, the chat list, alerts and the panels you open from them always belong to your own radio. A chat behind the notice is not marked as read.
 
-- Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either.
+- Selecting, exporting, copying, sharing and the large panel behind the **+** of a graph are not there in a viewpoint, for packets of your own radio in Merged either. Nor is the optional report button in the top bar, which can take a screenshot.
 - What an observer sent itself shows on the Packets page and does not count as heard.
 - Counts are kept per hour, for as long as **Keep history**, also after the packets themselves are gone. Packets that were already stored when you turn Viewpoints on are counted then. Turned off, nothing is counted.
-- Packet types your own radio tells apart by reading them (FUOTA, MeshCoreNG) are **Unknown** for an observer.
+- Packet types MeshCore has not assigned are **Unknown** for an observer. Your own radio reads some of them (FUOTA, MeshCoreNG), and notes no route or path hash size for the rest, so those few can differ.
 - If you change the setting in one browser, another one that is open shows it after a reload.
 
 ### Load
